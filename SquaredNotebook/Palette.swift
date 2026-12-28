@@ -18,9 +18,9 @@ enum Ink {
 }
 
 /// A small bar with the pen, the eraser and the lasso. As soon as the pen writes, it
-/// shrinks to one large circle with the tool in hand; a tap opens it again. The pen wears its
-/// colour, and tapping it again slides the other colours out. The bar follows the finger
-/// and springs to the nearest edge, upright at the sides.
+/// shrinks to one circle with the tool in hand; a tap opens it again. The pen wears its
+/// colour, and tapping it again slides the other colours out. Carried, it is that circle
+/// under the finger; let go, it springs to the nearest edge, upright at the sides.
 struct Palette: View {
     let desk: Desk
     let area: CGSize
@@ -32,12 +32,14 @@ struct Palette: View {
     /// While it is carried: where the finger is, and how far the middle of the bar is from it.
     @State private var finger: CGPoint?
     @State private var lag = CGSize.zero
+    @State private var carried = false
 
-    private static let button = 34.0, dot = 30.0, circle = 54.0
+    private static let button = 34.0, dot = 30.0, circle = 60.0
     private static let longest = 8 + 3 * button + Double(Ink.all.count + 1) * dot
-    private var thickness: Double { 8 + (desk.toolsOpen ? Self.button : Self.circle) }
+    private var open: Bool { desk.toolsOpen && !carried }
+    private var thickness: Double { 8 + (open ? Self.button : Self.circle) }
     private var length: Double {
-        guard desk.toolsOpen else { return thickness }
+        guard open else { return thickness }
         return 8 + 3 * Self.button + (colors ? Double(Ink.all.count + 1) * Self.dot : 0)
     }
     private var upright: Bool { side == .leading || side == .trailing }
@@ -45,10 +47,10 @@ struct Palette: View {
     var body: some View {
         let layout = upright ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
         layout {
-            if desk.toolsOpen || desk.tool == .pen {
+            if open || desk.tool == .pen {
                 tool(.pen, "pencil.tip", "Pen")
             }
-            if desk.toolsOpen, colors {
+            if open, colors {
                 ForEach(Ink.all, id: \.self) { color(for: $0) }
                 ColorPicker("Other colour", selection: Binding(get: { Color(Ink.color(desk.color)) }, set: { desk.paint(Ink.hex(UIColor($0))) }), supportsOpacity: false)
                     .labelsHidden()
@@ -56,8 +58,8 @@ struct Palette: View {
                     .frame(width: Self.dot, height: Self.dot)
                     .transition(Self.pop)
             }
-            if desk.toolsOpen || desk.tool == .eraser { tool(.eraser, "eraser", "Eraser") }
-            if desk.toolsOpen || desk.tool == .lasso { tool(.lasso, "lasso", "Lasso") }
+            if open || desk.tool == .eraser { tool(.eraser, "eraser", "Eraser") }
+            if open || desk.tool == .lasso { tool(.lasso, "lasso", "Lasso") }
         }
         .onChange(of: desk.toolsOpen) { if !desk.toolsOpen { colors = false } }
         .labelStyle(.iconOnly)
@@ -83,7 +85,7 @@ struct Palette: View {
                 }
             }
         } label: { Label(name, systemImage: symbol) }
-            .buttonStyle(Tap(on: desk.tool == tool, big: !desk.toolsOpen, color: tool == .pen ? Color(Ink.color(desk.color)) : .accentColor))
+            .buttonStyle(Tap(on: desk.tool == tool, big: !open, color: tool == .pen ? Color(Ink.color(desk.color)) : .accentColor))
             .accessibilityIdentifier("tool-\(tool.rawValue)")
             .transition(Self.pop)
     }
@@ -138,46 +140,42 @@ struct Palette: View {
         }
     }
 
-    private func nearest(_ point: CGPoint) -> (side: Side, distance: Double) {
-        var all: [(side: Side, distance: Double)] = [(.bottom, area.height - point.y), (.top, point.y)]
+    private func nearest(_ point: CGPoint) -> Side {
+        var all: [(Side, Double)] = [(.bottom, area.height - point.y), (.top, point.y)]
         if Self.longest + 20 < area.height { all += [(.leading, point.x), (.trailing, area.width - point.x)] }
-        return all.min { $0.distance < $1.distance }!
+        return all.min { $0.1 < $1.1 }!.0
     }
 
     private var drag: some Gesture {
         DragGesture(minimumDistance: 6, coordinateSpace: .named("desk"))
             .onChanged { value in
                 if finger == nil {
+                    // It gathers under the finger.
                     let middle = rest(side, along)
                     lag = CGSize(width: middle.x - value.location.x, height: middle.y - value.location.y)
+                    withAnimation(.spring(duration: 0.3, bounce: 0.15)) {
+                        carried = true
+                        lag = .zero
+                    }
                 }
                 var follow = Transaction()
                 follow.tracksVelocity = true
                 withTransaction(follow) { finger = value.location }
-                let near = nearest(value.location)
-                if near.side != side, near.distance < 130 {
-                    // It turns around the finger, so it never slips away from it.
-                    withAnimation(.spring(duration: 0.35, bounce: 0.15)) {
-                        side = near.side
-                        lag = .zero
-                    }
-                }
             }
             .onEnded { value in
-                let aim = value.predictedEndLocation, goal = nearest(aim).side
-                let flat = goal == .bottom || goal == .top
-                let total = flat ? area.width : area.height, end = length / 2 + 10
-                var spot: Double = total <= 2 * end ? 0.5 : ((flat ? aim.x + lag.width : aim.y + lag.height) - end) / (total - 2 * end)
-                spot = min(max(spot, 0), 1)
-                if abs(spot - 0.5) < 0.12 { spot = 0.5 }
+                let aim = value.predictedEndLocation, goal = nearest(aim)
                 withAnimation(.spring(duration: 0.45, bounce: 0.2)) {
-                    side = goal
-                    along = spot
+                    carried = false
                     finger = nil
                     lag = .zero
+                    side = goal
+                    let flat = goal == .bottom || goal == .top
+                    let total = flat ? area.width : area.height, end = length / 2 + 10
+                    let spot: Double = total <= 2 * end ? 0.5 : ((flat ? aim.x : aim.y) - end) / (total - 2 * end)
+                    along = abs(spot - 0.5) < 0.12 ? 0.5 : min(max(spot, 0), 1)
                 }
-                UserDefaults.standard.set(goal.rawValue, forKey: "palette.side")
-                UserDefaults.standard.set(spot, forKey: "palette.along")
+                UserDefaults.standard.set(side.rawValue, forKey: "palette.side")
+                UserDefaults.standard.set(along, forKey: "palette.along")
             }
     }
 }
