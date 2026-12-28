@@ -20,6 +20,8 @@ final class Desk {
     var panel = false
     var circled: Circled? { didSet { if circled == nil { view.ring(nil) } } }
     var trouble: String?
+    /// The pen palette is on the screen, floating over the bottom.
+    fileprivate(set) var palette = false
 
     @ObservationIgnored lazy var view: DeskView = {
         let view = DeskView()
@@ -176,7 +178,7 @@ struct DeskCanvas: UIViewRepresentable {
 }
 
 /// One squared A4 page under a PencilKit canvas.
-final class DeskView: UIView, PKCanvasViewDelegate {
+final class DeskView: UIView, PKCanvasViewDelegate, PKToolPickerObserver {
     /// A4 at 4 points to the millimetre, so a 5 mm square is 20 points.
     nonisolated static let page = CGSize(width: 840, height: 1188)
 
@@ -232,6 +234,7 @@ final class DeskView: UIView, PKCanvasViewDelegate {
 
         picker.stateAutosaveName = "pens"
         picker.addObserver(canvas)
+        picker.addObserver(self)
         picker.setVisible(true, forFirstResponder: canvas)
     }
 
@@ -240,6 +243,10 @@ final class DeskView: UIView, PKCanvasViewDelegate {
     override func didMoveToWindow() {
         super.didMoveToWindow()
         if window != nil { canvas.becomeFirstResponder() }
+    }
+
+    func toolPickerVisibilityDidChange(_ toolPicker: PKToolPicker) {
+        DispatchQueue.main.async { self.desk?.palette = toolPicker.isVisible }
     }
 
     func load(_ drawing: PKDrawing) {

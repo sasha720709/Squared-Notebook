@@ -6,12 +6,25 @@ final class Look: XCTestCase {
     func shot(_ name: String) {
         Thread.sleep(forTimeInterval: 1)
         n += 1
-        try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: String(format: "/tmp/shots/%02d-%@.png", n, name)))
+        try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: String(format: "/tmp/shots/%@%02d-%@.png", ProcessInfo.processInfo.environment["TAG"] ?? "", n, name)))
     }
     func line(_ a: (Double, Double), _ b: (Double, Double)) {
         let page = app.windows.firstMatch
         page.coordinate(withNormalizedOffset: CGVector(dx: a.0, dy: a.1))
             .press(forDuration: 0.05, thenDragTo: page.coordinate(withNormalizedOffset: CGVector(dx: b.0, dy: b.1)))
+    }
+    func testReal() {
+        continueAfterFailure = true
+        XCUIDevice.shared.orientation = .landscapeLeft
+        app.launch(); app.buttons["new"].firstMatch.tap()
+        let name = app.alerts.textFields.firstMatch
+        _ = name.waitForExistence(timeout: 5); name.typeText("Algorithms"); app.alerts.buttons["Create"].tap(); shot("wide")
+        line((0.3, 0.6), (0.5, 0.45)); shot("finger")
+        app.staticTexts["1 / 1"].firstMatch.tap(); shot("menu"); app.buttons["New page after this one"].firstMatch.tap(); shot("p2")
+        app.buttons["Previous page"].firstMatch.tap()
+        line((0.5, 0.75), (0.5, 0.15)); line((0.5, 0.75), (0.5, 0.15)); shot("scrolled"); line((0.5, 0.75), (0.5, 0.15)); line((0.5, 0.75), (0.5, 0.15)); shot("turned")
+        app.buttons["ask"].firstMatch.tap(); line((0.3, 0.3), (0.5, 0.5)); shot("asked")
+        app.buttons["Answers"].firstMatch.tap(); shot("panel")
     }
     func testLook() {
         continueAfterFailure = true
