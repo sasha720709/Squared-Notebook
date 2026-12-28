@@ -49,6 +49,8 @@ struct FolderView: View {
 
     @State private var fetching: String?
     @State private var shown: URL?
+    @State private var opened: URL?
+    @State private var copying: Item?
 
     private var writes: Bool { !Cloud.reads }
 
@@ -71,6 +73,8 @@ struct FolderView: View {
         .sheet(isPresented: $course) { if let id { CourseView(folder: id) } }
         .sheet(item: $moving) { MoveView(item: $0) }
         .quickLookPreview($shown)
+        .fullScreenCover(item: $opened) { DocumentView(url: $0) }
+        .sheet(item: $copying) { if case .notebook(let id) = $0 { CopyView(id: id) } }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.item], allowsMultipleSelection: true) { picked in
             do { try store.take(picked.get(), into: id) } catch { trouble = error.localizedDescription }
         }
@@ -237,6 +241,7 @@ struct FolderView: View {
                 prompt = .rename(item)
             }
             Button("Move to…", systemImage: "folder") { moving = item }
+            if case .notebook = item { Button("Make a PDF…", systemImage: "doc.richtext") { copying = item } }
             Button("Delete", systemImage: "trash", role: .destructive) { deleting = item }
         }
     }
@@ -314,7 +319,10 @@ struct FolderView: View {
         guard fetching == nil else { return }
         fetching = document.id
         Task {
-            do { shown = try await cloud.file(document) } catch { trouble = error.localizedDescription }
+            do {
+                let file = try await cloud.file(document)
+                if file.pathExtension.lowercased() == "pdf" { opened = file } else { shown = file }
+            } catch { trouble = error.localizedDescription }
             fetching = nil
         }
     }

@@ -1,0 +1,5 @@
+Parts of these fonts are used for the typed copy of notes, cut down to the letters it needs:
+SqSerif: CMU Serif, converted by Andrey V. Panov from TeX fonts; some glyphs copied from Blue Sky fonts released by AMS.
+SqHebrew: Noto Serif Hebrew, Copyright 2016 Google Inc.
+SqMono: Cousine, Copyright 2010 Google Inc.
+All are licensed under the SIL Open Font License, Version 1.1: https://openfontlicense.org

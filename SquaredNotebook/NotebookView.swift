@@ -11,6 +11,7 @@ struct NotebookView: View {
     @State private var desk = Desk()
     @State private var chat = Chat()
     @State private var removing = false
+    @State private var copying = false
 
     /// On an iPhone the pages are only read.
     private var writes: Bool { !Cloud.reads }
@@ -62,6 +63,10 @@ struct NotebookView: View {
                 if writes {
                     Menu {
                         if !wide { undoing }
+                        Button("Make a PDF…", systemImage: "doc.richtext") {
+                            desk.flush()
+                            copying = true
+                        }
                         Button("Delete this page", systemImage: "trash", role: .destructive) { removing = true }
                     } label: { count }
                     Button("New page", systemImage: "doc.badge.plus") { desk.addPage() }
@@ -77,6 +82,7 @@ struct NotebookView: View {
         .sheet(isPresented: Binding(get: { !wide && desk.panel }, set: { desk.panel = $0 })) {
             AskPanel(id: id, desk: desk, chat: chat, room: nil).presentationDetents([.medium, .large])
         }
+        .sheet(isPresented: $copying) { CopyView(id: id) }
         .alert("Delete this page?", isPresented: $removing) {
             Button("Delete", role: .destructive) { desk.removePage() }
             Button("Cancel", role: .cancel) {}
