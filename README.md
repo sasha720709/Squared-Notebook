@@ -15,7 +15,7 @@ Every push to `main` builds the app on GitHub's Mac and sends it to TestFlight
 
 The App Store Connect key is a team key with the Admin role: Apple then signs the
 build with a certificate it keeps, so none is stored here. The bundle ID is
-`com.sasha720709.squarednotebook`.
+`com.sasha.squarednotebook`.
 
 The Claude API key is not a secret of this repository. You type it into the app's
 settings, and it stays in the Keychain of that device.
