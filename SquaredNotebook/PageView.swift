@@ -233,8 +233,10 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         // and can be pushed out from under the answers.
         let free = bounds.width - cover.left - cover.right, fits = size.width <= free
         let side = max(0, ((fits ? free : bounds.width) - size.width) / 2)
+        // The end can be pulled up from behind the tool bar, unless the whole page is in view.
+        let below = bounds.height - cover.top - size.height
         canvas.contentInset = UIEdgeInsets(top: cover.top, left: fits ? cover.left + side : max(side, cover.left),
-                                           bottom: 84, right: fits ? cover.right + side : max(side, cover.right))
+                                           bottom: below < 0 ? 84 : min(below, 84), right: fits ? cover.right + side : max(side, cover.right))
     }
 
     /// The nearest place where the page may rest.
