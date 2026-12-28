@@ -22,11 +22,11 @@ final class Voice {
         guard state == .off else { return }
         trouble = nil
         guard await AVAudioApplication.requestRecordPermission() else {
-            trouble = "Allow the microphone for Squared in the Settings app, under Apps."
+            trouble = "Allow the microphone for Open Write in the Settings app, under Apps."
             return
         }
         guard await Self.allowed() else {
-            trouble = "Allow speech recognition for Squared in the Settings app, under Apps."
+            trouble = "Allow speech recognition for Open Write in the Settings app, under Apps."
             return
         }
         do {

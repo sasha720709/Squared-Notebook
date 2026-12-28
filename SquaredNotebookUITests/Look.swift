@@ -169,7 +169,7 @@ final class Look: XCTestCase {
     func signIn() {
         press("Sign in to Google Drive")
         let go = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Continue"].firstMatch
-        if go.waitForExistence(timeout: 10) { shot("google"); go.tap() } else { print("LOOK no Google sheet") }
+        if go.waitForExistence(timeout: 60) { shot("google"); go.tap() } else { print("LOOK no Google sheet") }
         sleep(4)
     }
 
@@ -233,7 +233,7 @@ final class Look: XCTestCase {
     /// A PDF on Drive that is only looked at stays the way it is.
     func testUntouched() {
         continueAfterFailure = true
-        app.launch(); sleep(3); tap("Settings"); signIn(); sleep(20); tap("Done"); shot("top", wait: 2)
+        app.launch(); sleep(3); tap("Settings"); signIn(); sleep(30); shot("signed-in"); tap("Done"); shot("top", wait: 2)
         control("do=pdf&name=Handout.pdf&in=Algorithms"); tap("Settings"); sleep(1); tap("Sync now"); sleep(14); tap("Done"); press("Algorithms"); shot("folder", wait: 2); press("Handout"); shot("open", wait: 4); out("Algorithms"); sleep(30); control("do=tree&as=looked"); shot("looked")
         press("Handout"); sleep(2); tap("tool-pen"); word(0.3, 0.4); sleep(1); out("Algorithms"); sleep(30); control("do=tree&as=written"); shot("written")
     }
