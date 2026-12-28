@@ -1,5 +1,5 @@
 import PencilKit
-import UIKit
+import SwiftUI
 import UIKit.UIGestureRecognizerSubclass
 
 /// The pages side by side. A finger slides them one at a time; pulling past the
@@ -79,6 +79,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
     func hold(_ on: Bool) {
         release?.cancel()
         if on {
+            if desk?.toolsOpen == true { withAnimation(.snappy(duration: 0.28)) { desk?.toolsOpen = false } }
             scroll.panGestureRecognizer.isEnabled = false
         } else {
             let work = DispatchWorkItem { [weak self] in self?.scroll.panGestureRecognizer.isEnabled = true }
