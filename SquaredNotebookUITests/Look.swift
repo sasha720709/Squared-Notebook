@@ -26,7 +26,12 @@ final class Look: XCTestCase {
         _ = name.waitForExistence(timeout: 5); name.typeText(title); app.alerts.buttons["Create"].tap()
     }
     /// One finger along a path, which the public calls can't do.
-    func draw(_ points: [(Double, Double)], seconds: Double = 0.8) {
+    func draw(_ points: [(Double, Double)], seconds: Double = 0.8) { touch([points], seconds: seconds) }
+    /// Two fingers that meet or part around a point, and rest before they lift.
+    func pinch(_ x: Double, _ y: Double, from a: Double, to b: Double, seconds: Double = 0.9) {
+        touch([[(x, y - a), (x, y - b)], [(x, y + a), (x, y + b)]], seconds: seconds, rest: 0.35)
+    }
+    func touch(_ fingers: [[(Double, Double)]], seconds: Double, rest: Double = 0) {
         typealias Start = @convention(c) (AnyObject, Selector, CGPoint, Double) -> AnyObject
         typealias Move = @convention(c) (AnyObject, Selector, CGPoint, Double) -> Void
         typealias Lift = @convention(c) (AnyObject, Selector, Double) -> Void
@@ -39,21 +44,24 @@ final class Look: XCTestCase {
         }
         func alloc(_ name: String) -> AnyObject { (NSClassFromString(name)! as AnyObject).perform(NSSelectorFromString("alloc")).takeUnretainedValue() }
         let size = app.windows.firstMatch.frame.size
-        var spots: [CGPoint] = []
-        for (a, b) in zip(points, points.dropFirst()) {
-            let p = CGPoint(x: a.0 * size.width, y: a.1 * size.height), q = CGPoint(x: b.0 * size.width, y: b.1 * size.height)
-            let steps = max(1, Int(hypot(q.x - p.x, q.y - p.y) / 6))
-            for i in 0..<steps { let t = Double(i) / Double(steps); spots.append(CGPoint(x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t)) }
-        }
-        if let last = points.last { spots.append(CGPoint(x: last.0 * size.width, y: last.1 * size.height)) }
-        var path = alloc("XCPointerEventPath")
-        let start = call(path, "initForTouchAtPoint:offset:", Start.self); path = start.0(path, start.1, spots[0], 0)
-        let move = call(path, "moveToPoint:atOffset:", Move.self), lift = call(path, "liftUpAtOffset:", Lift.self)
-        for (i, spot) in spots.enumerated().dropFirst() { move.0(path, move.1, spot, seconds * Double(i) / Double(spots.count)) }
-        lift.0(path, lift.1, seconds)
         var record = alloc("XCSynthesizedEventRecord")
-        let named = call(record, "initWithName:interfaceOrientation:", Named.self); record = named.0(record, named.1, "draw", 1)
-        let add = call(record, "addPointerEventPath:", Add.self); add.0(record, add.1, path)
+        let named = call(record, "initWithName:interfaceOrientation:", Named.self); record = named.0(record, named.1, "draw", XCUIDevice.shared.orientation == .landscapeLeft ? 3 : 1)
+        let add = call(record, "addPointerEventPath:", Add.self)
+        for points in fingers {
+            var spots: [CGPoint] = []
+            for (a, b) in zip(points, points.dropFirst()) {
+                let p = CGPoint(x: a.0 * size.width, y: a.1 * size.height), q = CGPoint(x: b.0 * size.width, y: b.1 * size.height)
+                let steps = max(1, Int(hypot(q.x - p.x, q.y - p.y) / 6))
+                for i in 0..<steps { let t = Double(i) / Double(steps); spots.append(CGPoint(x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t)) }
+            }
+            if let last = points.last { spots.append(CGPoint(x: last.0 * size.width, y: last.1 * size.height)) }
+            var path = alloc("XCPointerEventPath")
+            let start = call(path, "initForTouchAtPoint:offset:", Start.self); path = start.0(path, start.1, spots[0], 0)
+            let move = call(path, "moveToPoint:atOffset:", Move.self), lift = call(path, "liftUpAtOffset:", Lift.self)
+            for (i, spot) in spots.enumerated().dropFirst() { move.0(path, move.1, spot, seconds * Double(i) / Double(spots.count)) }
+            lift.0(path, lift.1, seconds + rest)
+            add.0(record, add.1, path)
+        }
         let go = call(record, "synthesizeWithError:", Go.self); var error: NSError?
         if !go.0(record, go.1, &error) { print("LOOK drawing failed", error ?? "") }
         Thread.sleep(forTimeInterval: 0.25)
@@ -103,16 +111,15 @@ final class Look: XCTestCase {
     /// Filmed: fingers zoom, as they do beside a Pencil.
     func testZoom() {
         continueAfterFailure = true
-        app.launchArguments = ["-pencil", "YES"]; app.launch(); app.staticTexts["Algorithms 1"].firstMatch.tap(); shot("open", wait: 1.5)
-        at(0.3, 0.5).press(forDuration: 0.05, thenDragTo: at(0.9, 0.5), withVelocity: .fast, thenHoldForDuration: 0); sleep(1)
-        at(0.3, 0.5).press(forDuration: 0.05, thenDragTo: at(0.9, 0.5), withVelocity: .fast, thenHoldForDuration: 0); sleep(1)
-        let page = app.descendants(matching: .any)["page"].firstMatch
-        page.pinch(withScale: 0.4, velocity: -1); shot("pinched", wait: 1)
-        page.pinch(withScale: 2, velocity: 2); shot("in", wait: 1); page.pinch(withScale: 0.3, velocity: -2); shot("out", wait: 1)
+        make("Algorithms 1"); sleep(1)
+        for y in stride(from: 0.12, to: 0.95, by: 0.08) { word(0.1, y); word(0.4, y); word(0.7, y) }
+        app.terminate(); app.launchArguments = ["-pencil", "YES"]; app.launch(); app.staticTexts["Algorithms 1"].firstMatch.tap(); shot("open", wait: 1.5)
+        pinch(0.5, 0.5, from: 0.3, to: 0.1); shot("pinched", wait: 1)
+        pinch(0.5, 0.4, from: 0.08, to: 0.28); shot("in", wait: 1); pinch(0.5, 0.5, from: 0.35, to: 0.05, seconds: 0.35); shot("out", wait: 1)
         XCUIDevice.shared.orientation = .landscapeLeft; shot("landscape", wait: 2)
-        page.pinch(withScale: 0.5, velocity: -1); shot("smaller", wait: 1); page.pinch(withScale: 0.3, velocity: -1); shot("whole", wait: 1)
+        pinch(0.4, 0.5, from: 0.3, to: 0.2); shot("smaller", wait: 1); pinch(0.5, 0.5, from: 0.4, to: 0.1); shot("whole", wait: 1)
         tap("Claude"); shot("panel", wait: 1.2); tap("Claude"); shot("no-panel", wait: 1)
-        page.pinch(withScale: 3, velocity: 2); shot("large", wait: 1)
+        pinch(0.5, 0.5, from: 0.1, to: 0.35); shot("large", wait: 1)
         XCUIDevice.shared.orientation = .portrait; shot("upright", wait: 2)
         tap("Claude"); shot("covered", wait: 1); at(0.4, 0.6).press(forDuration: 0.05, thenDragTo: at(0.1, 0.6), withVelocity: .default, thenHoldForDuration: 0.2); shot("pushed", wait: 1); tap("Claude"); shot("back", wait: 1)
     }
