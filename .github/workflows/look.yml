@@ -1,0 +1,21 @@
+name: Look
+on: { push: { branches: [look] } }
+permissions: { contents: read }
+jobs:
+  look:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: |
+          mkdir -p /tmp/shots; python3 stub.py & 
+          sed -i '' 's#https://api.anthropic.com#http://127.0.0.1:8787#' SquaredNotebook/Claude.swift
+          sed -i '' 's#canvas.drawingPolicy = .default#canvas.drawingPolicy = .anyInput#; s#let penOnly = .*#let penOnly = false#' SquaredNotebook/Desk.swift
+          sed -i '' 's#canvas.drawingPolicy = UIPencil.*#canvas.drawingPolicy = .anyInput#' SquaredNotebook/AskPanel.swift
+          id=$(xcrun simctl list devices available | grep "iPad" | grep -v mini | head -1 | grep -oE '[0-9A-F-]{36}'); xcrun simctl list devices available | grep iPad
+          xcodebuild test -quiet -project SquaredNotebook.xcodeproj -scheme SquaredNotebook -destination "id=$id" INFOPLIST_FILE=look.plist SWIFT_SUPPRESS_WARNINGS=YES || true
+          ls /tmp/shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: shots, path: /tmp/shots }
