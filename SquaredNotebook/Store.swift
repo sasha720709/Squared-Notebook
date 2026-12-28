@@ -52,6 +52,8 @@ struct Notebook: Codable, Identifiable, Hashable {
     var drive: Place?
     var original: String?
     var saved: Date?
+    /// When it was made out of a PDF on Drive. Until something changes, that file is left alone.
+    var taken: Date?
 
     var stamp: Date { max(changed, read ?? .distantPast) }
     func print(_ page: UUID) -> Print? { prints?[page.uuidString] }
@@ -249,7 +251,7 @@ final class Store {
     func write(on document: Document, at file: URL) throws -> Notebook {
         var notebook = try importPages(file, in: document.folder)
         notebook.name = (document.name as NSString).deletingPathExtension
-        if !document.waiting { notebook.drive = Place(file: document.id, name: notebook.name, parent: document.folder) }
+        if !document.waiting { (notebook.drive, notebook.taken) = (Place(file: document.id, name: notebook.name, parent: document.folder), notebook.changed) }
         adopt(notebook)
         documents.removeAll { $0.id == document.id }
         if document.waiting { Disk.queue.async { try? FileManager.default.removeItem(at: Disk.outbox.appending(path: document.id)) } }

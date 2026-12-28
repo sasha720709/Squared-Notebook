@@ -13,6 +13,7 @@ struct AskPanel: View {
     /// The keyboard is up.
     var typing = false
     @State private var text = ""
+    @FocusState private var writing: Bool
     @State private var voice = Voice()
     /// The card as it is, and as it was when its corner or its top was taken.
     @State private var size = CGSize.zero
@@ -228,8 +229,11 @@ struct AskPanel: View {
             case .off:
                 TextField("Type or say your question", text: $text, axis: .vertical)
                     .lineLimit(1...(filling ? 60 : 8))
+                    .focused($writing)
                     .padding(.leading, 14).padding(.vertical, 10)
                     .frame(maxHeight: filling ? .infinity : nil, alignment: .topLeading)
+                    .contentShape(Rectangle())
+                    .onTapGesture { writing = true }
                     .accessibilityIdentifier("type")
                 Button("Say it", systemImage: "mic.fill") { Task { await voice.start() } }
                     .labelStyle(.iconOnly).font(.system(size: 17, weight: .medium))

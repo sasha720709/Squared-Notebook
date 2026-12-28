@@ -296,6 +296,8 @@ final class Cloud {
             guard let book = store[book.id] else { return }
             // While it is being written in, only every few minutes: with a PDF inside it can be large.
             if store.inUse.contains(book.id), let saved = book.saved, book.saved != book.stamp, saved.timeIntervalSinceNow > (book.papers.isEmpty ? -120 : -600), UIApplication.shared.applicationState == .active { return }
+            // Without the PDFs behind its pages it isn't whole, and mustn't go over what is on Drive.
+            guard book.papers.allSatisfy({ FileManager.default.fileExists(atPath: Papers.file(book.id, $0).path) }) else { return }
             let pdf = try await present(book.drive?.file) ?? tree.first("pdf", book.id)
             let ink = try await present(book.original) ?? tree.first("ink", book.id)
             var name = book.name, parent = book.folder, agreed: Place?
@@ -308,21 +310,25 @@ final class Cloud {
             guard let up = agreed == nil ? theirs(parent) : tree.root else { return }
             let id = book.id.uuidString
             var seen = pdf, safe = ink
-            if pdf == nil || Self.older(pdf?.stamp, than: book.changed) {
-                let data = await Studio.make { Export.pdf(book) }
-                seen = try await Drive.put(data, name: name + ".pdf", type: "application/pdf", in: up, over: pdf?.id,
-                                           ["squared": "pdf", "book": id, "stamp": String(book.changed.timeIntervalSince1970)])
-            }
+            // The original goes first: after it, what was written may go into a PDF that lay there before.
             if ink == nil || Self.older(ink?.stamp, than: book.stamp) {
                 if originals == nil { originals = try await Drive.makeFolder("Originals (for the app)", in: tree.root, ["squared": "originals"]).id }
                 for paper in book.papers where tree.paper(paper, book.id) == nil {
-                    let file = Papers.file(book.id, paper)
-                    guard FileManager.default.fileExists(atPath: file.path) else { continue }
-                    tree.set(try await Drive.put(Data(contentsOf: file, options: .mappedIfSafe), name: paper, type: "application/pdf", in: originals!, ["squared": "paper", "book": id, "paper": paper]))
+                    tree.set(try await Drive.put(Data(contentsOf: Papers.file(book.id, paper), options: .mappedIfSafe), name: paper, type: "application/pdf", in: originals!, ["squared": "paper", "book": id, "paper": paper]))
                 }
                 let data = try await Task.detached(priority: .utility) { try Export.pack(book) }.value
                 safe = try await Drive.put(data, name: name + ".squared", type: "application/octet-stream", in: originals!, over: ink?.id,
                                            ["squared": "ink", "book": id, "stamp": String(book.stamp.timeIntervalSince1970)])
+            }
+            if pdf == nil || Self.older(pdf?.stamp, than: book.changed) {
+                let marks = ["squared": "pdf", "book": id, "stamp": String(book.changed.timeIntervalSince1970)]
+                if let pdf, pdf.kind == nil, book.taken == book.changed {
+                    // A PDF that lay there before is left as it is until something is written on it.
+                    seen = try await Drive.change(pdf.id, properties: marks)
+                } else {
+                    let data = await Studio.make { Export.pdf(book) }
+                    seen = try await Drive.put(data, name: name + ".pdf", type: "application/pdf", in: up, over: pdf?.id, marks)
+                }
             }
             if let seen { tree.set(seen) }
             if let safe { tree.set(safe) }
