@@ -311,14 +311,13 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     }
 
     private func drop() {
-        guard let lifted, var picked else { return }
+        guard let lifted, let picked else { return }
         let move = CGAffineTransform(translationX: lifted.shift.x, y: lifted.shift.y)
         var strokes = lifted.before.strokes
         for index in picked.strokes { strokes[index].transform = strokes[index].transform.concatenating(move) }
         self.lifted = nil
         put(PKDrawing(strokes: strokes), over: lifted.before)
         picked.path.apply(move)
-        self.picked = picked
         lifted.image.layer.shadowOpacity = 0
         // The canvas needs a moment to draw the ink in its new place.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { lifted.image.removeFromSuperview() }

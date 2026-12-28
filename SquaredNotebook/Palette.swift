@@ -65,7 +65,6 @@ struct Palette: View {
         .highPriorityGesture(drag)
         .offset(lag)
         .position(finger ?? rest(side, along))
-        .accessibilityIdentifier("palette")
     }
 
     private var gap: some View {
