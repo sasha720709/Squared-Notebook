@@ -10,7 +10,9 @@ enum Route: Hashable {
 }
 
 struct LibraryView: View {
+    @Environment(Store.self) private var store
     @State private var path: [Route] = []
+    @State private var trouble: String?
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -22,6 +24,22 @@ struct LibraryView: View {
                     }
                 }
         }
+        .onOpenURL(perform: take)
+        .alert("That didn't work", isPresented: Binding(get: { trouble != nil }, set: { if !$0 { trouble = nil } })) {
+            Button("OK") {}
+        } message: { Text(trouble ?? "") }
+    }
+}
+
+extension LibraryView {
+    /// A PDF that another app hands over becomes a notebook in the folder that is open.
+    private func take(_ url: URL) {
+        guard url.isFileURL, !Cloud.reads else { return }
+        let folders = path.compactMap { if case .folder(let id) = $0 { id } else { nil } }
+        do {
+            let notebook = try store.importPDF(url, in: folders.last)
+            path = Route.to(folders.last, in: store) + [.notebook(notebook.id)]
+        } catch { trouble = error.localizedDescription }
     }
 }
 
@@ -39,6 +57,7 @@ struct FolderView: View {
     @State private var moving: Item?
     @State private var deleting: Item?
     @State private var importing = false
+    @State private var writing = false
     @State private var settings = false
     @State private var course = false
     @State private var trouble: String?
@@ -78,7 +97,15 @@ struct FolderView: View {
         .sheet(isPresented: $course) { if let id { CourseView(folder: id) } }
         .sheet(item: $moving) { MoveView(item: $0) }
         .quickLookPreview($shown)
-        .fullScreenCover(item: $opened) { DocumentView(url: $0.url) }
+        .fullScreenCover(item: $opened) { opened in
+            DocumentView(url: opened.url, write: writes ? { write(on: opened.url) } : nil)
+        }
+        .background {
+            // A second file dialog needs a view of its own.
+            Color.clear.fileImporter(isPresented: $writing, allowedContentTypes: [.pdf]) { picked in
+                do { try write(on: picked.get()) } catch { trouble = error.localizedDescription }
+            }
+        }
         .sheet(item: $copying) { if case .notebook(let id) = $0 { CopyView(id: id) } }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.item], allowsMultipleSelection: true) { picked in
             do { try store.take(picked.get(), into: id) } catch { trouble = error.localizedDescription }
@@ -226,7 +253,8 @@ struct FolderView: View {
                 Menu {
                     Button("New notebook", systemImage: "book.closed") { start(.notebook) }
                     Button("New folder", systemImage: "folder.badge.plus") { start(.folder) }
-                    Button("Add documents", systemImage: "doc.badge.plus") { importing = true }
+                    Button("PDF to write on", systemImage: "pencil.and.outline") { writing = true }
+                    Button("Other files", systemImage: "doc.badge.plus") { importing = true }
                 } label: { Label("Add", systemImage: "plus") }
             }
             if Google.ready {
@@ -284,6 +312,10 @@ struct FolderView: View {
             let all = store.inside(id), books = store.notebooks.filter { $0.folder.map(all.contains) ?? false }.count
             return books == 0 ? "And everything in it." : "And everything in it. Its \(books) notebook\(books == 1 ? "" : "s") will stay in Settings, under Recently deleted, for 30 days."
         }
+    }
+
+    private func write(on url: URL) {
+        do { path.append(.notebook(try store.importPDF(url, in: id).id)) } catch { trouble = error.localizedDescription }
     }
 
     private func open(_ notebook: UUID) { path = Route.to(store[notebook]?.folder, in: store) + [.notebook(notebook)] }
@@ -448,7 +480,7 @@ private struct Cover: View {
         VStack(alignment: .leading, spacing: 7) {
             Color.white
                 .aspectRatio(840 / 1188, contentMode: .fit)
-                .overlay { if let picture { Image(uiImage: picture).resizable() } }
+                .overlay(alignment: .top) { if let picture { Image(uiImage: picture).resizable().scaledToFit() } }
                 .clipShape(RoundedRectangle(cornerRadius: 8))
                 .shadow(color: .black.opacity(0.18), radius: 5, y: 2)
             Text(notebook.name).font(path == nil ? .headline : .subheadline.weight(.semibold)).lineLimit(2)
@@ -460,10 +492,8 @@ private struct Cover: View {
         }
         .contentShape(Rectangle())
         .task(id: notebook.changed) {
-            let id = notebook.id, page = notebook.pages[min(notebook.open, notebook.pages.count - 1)]
-            picture = await Task.detached {
-                Export.ink(Disk.queue.sync { Disk.drawing(id, page) }, CGRect(origin: .zero, size: Paper.size), 0.6)
-            }.value
+            let notebook = notebook, page = notebook.pages[min(notebook.open, notebook.pages.count - 1)]
+            picture = await Task.detached { Export.picture(notebook, page, scale: 0.6) }.value
         }
     }
 }

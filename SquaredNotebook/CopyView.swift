@@ -40,6 +40,8 @@ struct CopyView: View {
     private struct Made: Identifiable, Hashable {
         let url: URL
         let document: PDFDocument
+        /// The typed copy as a LaTeX file.
+        let tex: URL?
         var id: URL { url }
     }
 
@@ -111,7 +113,14 @@ struct CopyView: View {
                     .navigationTitle(made.url.lastPathComponent)
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbar {
-                        ShareLink(item: made.url)
+                        if let tex = made.tex {
+                            Menu("Share", systemImage: "square.and.arrow.up") {
+                                ShareLink(item: made.url) { Label("PDF", systemImage: "doc.richtext") }
+                                ShareLink(item: tex) { Label("LaTeX", systemImage: "function") }
+                            }
+                        } else {
+                            ShareLink(item: made.url)
+                        }
                         Button("Save") { save(made.url) }
                     }
             }
@@ -211,7 +220,13 @@ struct CopyView: View {
                 let url = URL.temporaryDirectory.appending(path: UUID().uuidString).appending(path: name + ".pdf")
                 guard let data = whole.dataRepresentation() else { throw Trouble(text: "It couldn't be put together. Try again.") }
                 try Disk.write(data, to: url)
-                made = Made(url: url, document: PDFDocument(url: url) ?? whole)
+                var tex: URL?
+                if copy.typed, !self.copy.body.isEmpty {
+                    let file = url.deletingPathExtension().appendingPathExtension("tex")
+                    try Disk.write(Data(await setter.file(copy.front ? copy.title : "", copy.lines, self.copy.body).utf8), to: file)
+                    tex = file
+                }
+                made = Made(url: url, document: PDFDocument(url: url) ?? whole, tex: tex)
             } catch {
                 if !Task.isCancelled { trouble = error.localizedDescription }
             }
@@ -250,7 +265,7 @@ struct CopyView: View {
 
     private static let rules = #"""
     Transcribe a student's handwritten solution into LaTeX.
-    - Copy what is written: same content, order and language. Do not solve, correct, complete, translate or comment.
+    - Copy what is written by hand: same content, order and language. Do not solve, correct, complete, translate or comment. Print under the handwriting is there for context only: leave it out.
     - Leave out what is crossed out. Follow arrows and insertions to where they belong.
     - Write only words, maths, tables and code. Leave out every drawing, graph, diagram, doodle and stray mark in silence: no description, no placeholder, no mention of it.
     - When a word is hard to read, work it out from the context and write your best reading. Never write a note, bracket or question mark about how sure you are, and never say that something is unclear.
@@ -265,7 +280,7 @@ struct CopyView: View {
         let course = store.path(notebook.folder).dropFirst().first?.name ?? store.path(notebook.folder).last?.name
         var pictures: [Data] = []
         for page in pages {
-            if let picture = await Task.detached(priority: .userInitiated, operation: { Self.picture(notebook.id, page) }).value { pictures.append(picture) }
+            if let picture = await Task.detached(priority: .userInitiated, operation: { Self.picture(notebook, page) }).value { pictures.append(picture) }
         }
         var body = ""
         let step = 5
@@ -289,12 +304,11 @@ struct CopyView: View {
     }
 
     /// A page as large as Claude can see it, or nil for an empty one.
-    nonisolated private static func picture(_ notebook: UUID, _ page: UUID) -> Data? {
-        let drawing = Disk.queue.sync { Disk.drawing(notebook, page) }
-        guard !drawing.strokes.isEmpty else { return nil }
-        let box = CGRect(origin: .zero, size: Paper.size), scale = 2.1
-        let ink = Export.ink(drawing, box, scale), size = CGSize(width: box.width * scale, height: box.height * scale)
-        return Desk.render(size) { _ in ink.draw(in: CGRect(origin: .zero, size: size)) }
+    nonisolated private static func picture(_ notebook: Notebook, _ page: UUID) -> Data? {
+        guard !Disk.queue.sync(execute: { Disk.drawing(notebook.id, page) }).strokes.isEmpty else { return nil }
+        let whole = Paper.size(notebook.print(page)), scale = min(2.1, 2500 / whole.height)
+        let picture = Export.picture(notebook, page, scale: scale), size = CGSize(width: whole.width * scale, height: whole.height * scale)
+        return Desk.render(size) { _ in picture.draw(in: CGRect(origin: .zero, size: size)) }
     }
 }
 

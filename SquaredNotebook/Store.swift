@@ -23,6 +23,14 @@ struct Folder: Codable, Identifiable, Hashable {
     var drive: Place?
 }
 
+/// A page that came from a PDF: the file beside the notebook, and which of its pages.
+struct Print: Codable, Hashable {
+    var file: String
+    var page: Int
+    /// Its height for a width of 1.
+    var tall: Double
+}
+
 struct Notebook: Codable, Identifiable, Hashable {
     var id = UUID()
     var name: String
@@ -31,6 +39,10 @@ struct Notebook: Codable, Identifiable, Hashable {
     var pages = [UUID()]
     /// The page that was open last.
     var open = 0
+    /// Pages with a bookmark.
+    var marks: [UUID]?
+    /// Pages that are printed, by page.
+    var prints: [String: Print]?
     var course: String?
     /// When Claude last read its pages for the search.
     var read: Date?
@@ -40,6 +52,9 @@ struct Notebook: Codable, Identifiable, Hashable {
     var saved: Date?
 
     var stamp: Date { max(changed, read ?? .distantPast) }
+    func print(_ page: UUID) -> Print? { prints?[page.uuidString] }
+    /// The PDFs that its pages came from.
+    var papers: Set<String> { Set((prints ?? [:]).values.map(\.file)) }
 }
 
 /// Any other file: a PDF, a picture, a Google Doc.
@@ -198,6 +213,17 @@ final class Store {
 
     func add(_ name: String, in folder: UUID?) -> Notebook {
         let notebook = Notebook(name: name, folder: folder)
+        adopt(notebook)
+        changed()
+        return notebook
+    }
+
+    /// Makes a notebook out of a PDF, to write on its pages.
+    func importPDF(_ url: URL, in folder: UUID?) throws -> Notebook {
+        var notebook = Notebook(name: url.deletingPathExtension().lastPathComponent, folder: folder)
+        let new = try Papers.take(url, into: notebook.id)
+        notebook.pages = new.map(\.page)
+        notebook.prints = Dictionary(uniqueKeysWithValues: new.map { ($0.page.uuidString, $0.print) })
         adopt(notebook)
         changed()
         return notebook

@@ -16,6 +16,7 @@ jobs:
           sed -i '' -e 's#https://oauth2.googleapis.com/#http://127.0.0.1:8787/#' -e 's#https://accounts.google.com/o/oauth2/v2/auth#http://127.0.0.1:8787/auth#' SquaredNotebook/Google.swift
           sed -i '' 's#^        let file = recorder.url#        let file = URL(fileURLWithPath: "/tmp/voice.caf")#; s#^        defer { try? FileManager.default.removeItem(at: file) }##' SquaredNotebook/Voice.swift
           say -v '?' | grep -E "ru_RU|he_IL|en_US" | head -5; say -v Milena -o /tmp/voice.caf --data-format=LEI16@16000 "Объясни мне, как работает поиск в ширину на этой странице" || echo "LOOK no voice"
+          cp sample.pdf "/tmp/Homework 3.pdf"; sed -i '' 's#^        .onOpenURL(perform: take)#        .onOpenURL(perform: take).onAppear { if path.isEmpty, let p = UserDefaults.standard.string(forKey: "import") { take(URL(fileURLWithPath: p)) } }#' SquaredNotebook/LibraryView.swift
           pad=$(xcrun simctl list devices available | grep "iPad Air 11" | tail -1 | grep -oE '[0-9A-F-]{36}')
           phone=$(xcrun simctl list devices available | grep "iPhone" | tail -1 | grep -oE '[0-9A-F-]{36}')
           xcodebuild build-for-testing -quiet -project SquaredNotebook.xcodeproj -scheme SquaredNotebook -destination "id=$pad" -derivedDataPath /tmp/dd INFOPLIST_FILE=look.plist > /tmp/build.log 2>&1 || bad=1; grep -E "error:|warning:" /tmp/build.log | sort -u | head -30; [ -z "$bad" ] || exit 1

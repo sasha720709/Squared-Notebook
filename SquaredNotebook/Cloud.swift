@@ -43,6 +43,7 @@ private struct Tree {
         spots = Dictionary(uniqueKeysWithValues: files.enumerated().map { ($1.id, $0) })
     }
 
+    func paper(_ name: String) -> DriveFile? { files.first { $0.kind == "paper" && $0.appProperties?["paper"] == name } }
     func first(_ kind: String, _ book: UUID) -> DriveFile? { files.first { $0.kind == kind && $0.book == book } }
     /// The folder with the originals is the app's own business.
     var originals: DriveFile? { files.first { $0.kind == "originals" } }
@@ -293,6 +294,8 @@ final class Cloud {
         var originals = tree.originals?.id
         try await each(store.notebooks) { book in
             guard let book = store[book.id] else { return }
+            // While it is being written in, only every few minutes: with a PDF inside it can be large.
+            if store.inUse.contains(book.id), let saved = book.saved, book.saved != book.stamp, saved.timeIntervalSinceNow > (book.papers.isEmpty ? -120 : -600), UIApplication.shared.applicationState == .active { return }
             let pdf = try await present(book.drive?.file) ?? tree.first("pdf", book.id)
             let ink = try await present(book.original) ?? tree.first("ink", book.id)
             var name = book.name, parent = book.folder, agreed: Place?
@@ -312,6 +315,11 @@ final class Cloud {
             }
             if ink == nil || Self.older(ink?.stamp, than: book.stamp) {
                 if originals == nil { originals = try await Drive.makeFolder("Originals (for the app)", in: tree.root, ["squared": "originals"]).id }
+                for paper in book.papers where tree.paper(paper) == nil {
+                    let file = Papers.file(book.id, paper)
+                    guard FileManager.default.fileExists(atPath: file.path) else { continue }
+                    tree.set(try await Drive.put(Data(contentsOf: file, options: .mappedIfSafe), name: paper, type: "application/pdf", in: originals!, ["squared": "paper", "book": id, "paper": paper]))
+                }
                 let data = try await Task.detached(priority: .utility) { try Export.pack(book) }.value
                 safe = try await Drive.put(data, name: name + ".squared", type: "application/octet-stream", in: originals!, over: ink?.id,
                                            ["squared": "ink", "book": id, "stamp": String(book.stamp.timeIntervalSince1970)])
@@ -347,6 +355,11 @@ final class Cloud {
                     if Self.reads, let place { store.update(id, quietly: true) { ($0.name, $0.folder, $0.drive) = (place.name, place.parent, place) } }
                     return
                 }
+            }
+            for paper in tree.files where paper.kind == "paper" && paper.book == id {
+                guard let name = paper.appProperties?["paper"], !FileManager.default.fileExists(atPath: Papers.file(id, name).path) else { continue }
+                let data = try await Drive.download(paper.id)
+                try Disk.queue.sync { try Disk.write(data, to: Papers.file(id, name)) }
             }
             let data = try await Drive.download(ink.id)
             var book = try await Task.detached { try Export.unpack(data) }.value

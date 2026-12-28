@@ -4,6 +4,8 @@ import SwiftUI
 /// A PDF on the whole screen, to read. Without the tools that Apple's own viewer brings along.
 struct DocumentView: View {
     let url: URL
+    /// Makes a notebook of it.
+    var write: (() -> Void)?
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -14,7 +16,15 @@ struct DocumentView: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } }
-                    ToolbarItem(placement: .topBarTrailing) { ShareLink(item: url) }
+                    ToolbarItemGroup(placement: .topBarTrailing) {
+                        if let write {
+                            Button("Write on it", systemImage: "pencil.and.outline") {
+                                dismiss()
+                                write()
+                            }
+                        }
+                        ShareLink(item: url)
+                    }
                 }
         }
     }

@@ -8,17 +8,21 @@ final class Canvas: PKCanvasView {
     override var undoManager: UndoManager? { undo }
 }
 
-/// One squared page under a PencilKit canvas, with a lasso.
+/// One page under a PencilKit canvas, squared or printed, with a lasso.
 final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegate {
     weak var strip: StripView?
     private(set) var id = UUID()
     let canvas = Canvas()
+    private(set) var size = Paper.size
+    /// The page of a PDF under the ink.
+    private(set) var printed: CGPDFPage?
 
     /// Under the ink and over it. Both are as large as the page and are scaled as views,
     /// so they stay with the ink while a zoom springs back.
     private let paper = UIView()
     private let marks = UIView()
     private let squares = CAShapeLayer()
+    private let print = PrintView()
     /// The paper goes on above the page, behind the header.
     private let crown = UIView()
     private let more = CAShapeLayer()
@@ -75,15 +79,16 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     init() {
         super.init(frame: .zero)
         clipsToBounds = true
-        let page = Paper.size, above = CGRect(x: 0, y: -1200, width: page.width, height: 1200)
+        let above = CGRect(x: 0, y: -1200, width: Paper.size.width, height: 1200)
         paper.backgroundColor = .white
         paper.layer.addSublayer(squares)
+        paper.addSubview(print)
         crown.backgroundColor = .white
         crown.frame = above
         crown.bounds = above
         crown.layer.addSublayer(more)
         paper.addSubview(crown)
-        for (layer, area) in [(squares, CGRect(origin: .zero, size: page)), (more, above)] {
+        for (layer, area) in [(squares, CGRect(origin: .zero, size: Paper.size)), (more, above)] {
             let lines = CGMutablePath()
             for x in stride(from: 20.0, to: area.maxX, by: 20) {
                 lines.move(to: CGPoint(x: x, y: area.minY))
@@ -98,7 +103,6 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         }
         for view in [paper, marks] {
             view.isUserInteractionEnabled = false
-            view.bounds = CGRect(origin: .zero, size: page)
             view.layer.anchorPoint = .zero
             view.center = .zero
         }
@@ -137,8 +141,17 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
 
     required init?(coder: NSCoder) { fatalError("not from a storyboard") }
 
-    func load(_ id: UUID, _ drawing: PKDrawing) {
+    func load(_ id: UUID, _ drawing: PKDrawing, _ print: Print?, _ printed: CGPDFPage?) {
         self.id = id
+        self.printed = printed
+        size = Paper.size(print)
+        for view in [paper, marks] {
+            view.transform = .identity
+            view.bounds = CGRect(origin: .zero, size: size)
+        }
+        (squares.isHidden, crown.isHidden, self.print.isHidden) = (print != nil, print != nil, print == nil)
+        self.print.show(printed, size)
+        if fitted != .zero { measure() }
         set(drawing)
         canvas.undo.removeAllActions()
         canvas.zoomScale = fit
@@ -205,8 +218,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     /// How large the page may be: at least as wide as the screen, or, where that is much larger
     /// than the whole page, the whole page.
     private func measure() {
-        fit = min(bounds.width / Paper.size.width, 1.5)
-        let whole = (bounds.height - cover.top - 24) / Paper.size.height
+        fit = min(bounds.width / size.width, 1.5)
+        let whole = (bounds.height - cover.top - 24) / size.height
         canvas.minimumZoomScale = whole < 0.85 * fit ? whole : fit
         canvas.maximumZoomScale = 6
     }
@@ -216,13 +229,13 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     private func settle() {
         guard fitted != .zero else { return }
         let zoom = canvas.zoomScale
-        var size = CGSize(width: Paper.size.width * zoom, height: Paper.size.height * zoom)
+        var size = CGSize(width: self.size.width * zoom, height: self.size.height * zoom)
         // Exactly as wide as the screen, or the page would catch the sideways swipe.
         if abs(size.width - bounds.width) < 1 { size.width = bounds.width }
         for view in [paper, marks] { view.transform = CGAffineTransform(scaleX: zoom, y: zoom) }
         // Smaller than the screen, it is a sheet with an edge at the top too.
         crown.alpha = min(max(1 - (bounds.width - size.width) / 40, 0), 1)
-        mist.alpha = crown.alpha
+        clear()
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         squares.lineWidth = 0.8 / zoom
@@ -255,6 +268,12 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     }
 
     func scrollViewDidZoom(_ scrollView: UIScrollView) { settle() }
+    func scrollViewDidScroll(_ scrollView: UIScrollView) { if printed != nil { clear() } }
+
+    /// How much what is behind the header fades: a print starts below it, so only once it slides under.
+    private func clear() {
+        mist.alpha = printed == nil ? crown.alpha : min(max((canvas.contentOffset.y + canvas.contentInset.top) / 40, 0), 1)
+    }
 
     func scrollViewDidEndZooming(_ scrollView: UIScrollView, with view: UIView?, atScale scale: CGFloat) {
         let rest = within(canvas.contentOffset)
@@ -262,6 +281,15 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     }
 
     // MARK: Writing
+
+    /// Takes all ink off the page. Undo brings it back.
+    func wipe() {
+        deselect()
+        let old = canvas.drawing
+        guard !old.strokes.isEmpty else { return }
+        fade(old.strokes)
+        put(PKDrawing(), over: old)
+    }
 
     func canvasViewDrawingDidChange(_ canvasView: PKCanvasView) {
         guard !quiet else { return }
@@ -334,7 +362,9 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
                     present("paste", at: end)
                 }
             } else {
-                select(trace())
+                let path = trace()
+                path.close()
+                select(path)
             }
         default:
             strip?.hold(false)
@@ -342,8 +372,13 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         }
     }
 
-    /// The rectangle between where the touch began and where it is.
+    /// The way of the touch, or the rectangle between where it began and where it is.
     private func trace() -> UIBezierPath {
+        if strip?.desk?.free == true, tool == .lasso {
+            let path = UIBezierPath()
+            for (index, point) in loop.points.map(spot).enumerated() { if index == 0 { path.move(to: point) } else { path.addLine(to: point) } }
+            return path
+        }
         let ends = [loop.points.first, loop.points.last].compactMap { $0.map(spot) }
         guard ends.count == 2 else { return UIBezierPath() }
         return UIBezierPath(roundedRect: CGRect(origin: ends[0], size: .zero).union(CGRect(origin: ends[1], size: .zero)), cornerRadius: 3)
@@ -471,7 +506,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         }
         guard var lifted else { return }
         // It stays on the page.
-        lifted.shift = Self.kept(lifted.box, shift)
+        lifted.shift = kept(lifted.box, shift)
         self.lifted = lifted
         let zoom = canvas.zoomScale
         lifted.image.transform = CGAffineTransform(translationX: lifted.shift.x * zoom, y: lifted.shift.y * zoom)
@@ -479,9 +514,9 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         line.path = picked.path.cgPath.copy(using: &move)
     }
 
-    private static func kept(_ box: CGRect, _ shift: CGPoint) -> CGPoint {
-        CGPoint(x: min(max(shift.x, min(0, -box.minX)), max(0, Paper.size.width - box.maxX)),
-                y: min(max(shift.y, min(0, -box.minY)), max(0, Paper.size.height - box.maxY)))
+    private func kept(_ box: CGRect, _ shift: CGPoint) -> CGPoint {
+        CGPoint(x: min(max(shift.x, min(0, -box.minX)), max(0, size.width - box.maxX)),
+                y: min(max(shift.y, min(0, -box.minY)), max(0, size.height - box.maxY)))
     }
 
     private func drop() {
@@ -529,7 +564,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     private func ask() {
         guard let picked else { return }
         let ink = picked.strokes.map { canvas.drawing.strokes[$0].renderBounds }.reduce(picked.path.bounds) { $0.union($1) }
-        let part = ink.insetBy(dx: -14, dy: -14).intersection(CGRect(origin: .zero, size: Paper.size))
+        let part = ink.insetBy(dx: -14, dy: -14).intersection(CGRect(origin: .zero, size: size))
         if !part.isNull { strip?.desk?.ask(picked.path, around: part) }
     }
 
@@ -548,11 +583,53 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
 
     private func paste() {
         let part = PKDrawing(strokes: Desk.clip), box = part.bounds, old = canvas.drawing
-        let shift = Self.kept(box, CGPoint(x: pastePoint.x - box.midX, y: pastePoint.y - box.midY))
+        let shift = kept(box, CGPoint(x: pastePoint.x - box.midX, y: pastePoint.y - box.midY))
         let moved = part.transformed(using: CGAffineTransform(translationX: shift.x, y: shift.y))
         let first = old.strokes.count
         put(old.appending(moved), over: old)
         pick(Array(first..<first + moved.strokes.count), UIBezierPath(roundedRect: moved.bounds.insetBy(dx: -10, dy: -10), cornerRadius: 10))
+    }
+}
+
+/// A page of a PDF, drawn in tiles, so that it stays sharp however near it is.
+private final class PrintView: UIView {
+    private final class Tiles: CATiledLayer {
+        override class func fadeDuration() -> CFTimeInterval { 0.1 }
+    }
+
+    override class var layerClass: AnyClass { Tiles.self }
+    /// The tiles are drawn beside the main thread.
+    private let lock = NSLock()
+    private var page: CGPDFPage?
+    private var size = CGSize.zero
+
+    init() {
+        super.init(frame: .zero)
+        backgroundColor = .white
+        guard let tiles = layer as? CATiledLayer else { return }
+        tiles.tileSize = CGSize(width: 1024, height: 1024)
+        tiles.levelsOfDetail = 5
+        tiles.levelsOfDetailBias = 4
+    }
+
+    required init?(coder: NSCoder) { fatalError("not from a storyboard") }
+
+    func show(_ page: CGPDFPage?, _ size: CGSize) {
+        lock.withLock { (self.page, self.size) = (page, size) }
+        frame = CGRect(origin: .zero, size: size)
+        layer.contents = nil
+        layer.setNeedsDisplay()
+    }
+
+    /// With this, UIKit asks for the tiles.
+    override func draw(_ rect: CGRect) {}
+
+    override func draw(_ layer: CALayer, in context: CGContext) {
+        let (page, size) = lock.withLock { (self.page, self.size) }
+        guard let page else { return }
+        context.setFillColor(gray: 1, alpha: 1)
+        context.fill(context.boundingBoxOfClipPath)
+        Papers.draw(page, filling: size, in: context)
     }
 }
 

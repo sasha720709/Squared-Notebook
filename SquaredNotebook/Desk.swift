@@ -5,6 +5,8 @@ import SwiftUI
 /// A4 at 4 points to the millimetre, so a 5 mm square is 20 points.
 enum Paper {
     static let size = CGSize(width: 840, height: 1188)
+    /// A printed page is as wide as the others, and as high as it has to be.
+    static func size(_ print: Print?) -> CGSize { print.map { CGSize(width: size.width, height: (size.width * $0.tall).rounded()) } ?? size }
 }
 
 enum Tool: String { case pen, eraser, lasso }
@@ -24,6 +26,14 @@ final class Desk {
     private(set) var count = 1
     private(set) var tool = UserDefaults.standard.string(forKey: "tool").flatMap(Tool.init) ?? .pen
     private(set) var color = UserDefaults.standard.string(forKey: "color") ?? Ink.all[0]
+    /// Whether the lasso is drawn freely, or as a rectangle.
+    private(set) var free = UserDefaults.standard.bool(forKey: "lasso.free")
+    /// The page has been changed since the notebook was opened.
+    private(set) var turns = false
+    /// The overview of the pages is open.
+    private(set) var overview = false
+    /// Counts how often a page was saved, for its small picture.
+    private(set) var versions: [UUID: Int] = [:]
     /// Three colours for the menu of a squeezed Pencil: the last ones used, each in its place.
     private(set) var quick = UserDefaults.standard.stringArray(forKey: "quick") ?? Array(Ink.all.prefix(3))
     private(set) var eraser = UserDefaults.standard.object(forKey: "eraser") as? Double ?? Eraser.widths[1]
@@ -90,6 +100,7 @@ final class Desk {
 
     /// The strip has come to another page.
     func turned(to index: Int) {
+        turns = true
         at = index
         circled = nil
         undoChanged()
@@ -110,6 +121,7 @@ final class Desk {
         case .after: at + 1
         case .last: book.pages.count
         }
+        turns = true
         store?.update(book.id) {
             $0.pages.insert(page, at: index)
             $0.changed = .now
@@ -118,11 +130,66 @@ final class Desk {
         strip.insert(page, at: index)
     }
 
+    /// The pages of a PDF, behind the open one.
+    func addPDF(_ url: URL) throws {
+        flush()
+        guard let book, !reading else { return }
+        let new = try Papers.take(url, into: book.id)
+        store?.update(book.id) { book in
+            book.pages.insert(contentsOf: new.map(\.page), at: at + 1)
+            book.prints = (book.prints ?? [:]).merging(new.map { ($0.page.uuidString, $0.print) }) { $1 }
+            book.changed = .now
+        }
+        count = book.pages.count + new.count
+        strip.arrange(self.book?.pages ?? [], at: at + 1)
+        turned(to: at + 1)
+        rested()
+    }
+
+    func print(_ page: UUID) -> Print? { book?.print(page) }
+
+    func clearPage() { strip.page?.wipe() }
+    /// Nothing would be lost with the open page.
+    var blank: Bool { strip.page.map { $0.drawing.strokes.isEmpty && $0.printed == nil } ?? false }
+
+    func go(to index: Int) {
+        guard index != at else { return }
+        strip.go(to: index)
+    }
+
+    /// Puts a page somewhere else. The open one stays open.
+    func move(_ page: UUID, to index: Int) {
+        guard let book, !reading, let from = book.pages.firstIndex(of: page), from != index, book.pages.indices.contains(index) else { return }
+        flush()
+        var pages = book.pages
+        let open = pages[at]
+        pages.remove(at: from)
+        pages.insert(page, at: index)
+        at = pages.firstIndex(of: open) ?? 0
+        strip.arrange(pages, at: at)
+        store?.update(book.id) {
+            $0.pages = pages
+            $0.open = at
+            $0.changed = .now
+        }
+    }
+
+    func mark(_ page: UUID) {
+        guard let id, !reading else { return }
+        store?.update(id) {
+            var marks = $0.marks ?? []
+            if marks.contains(page) { marks.removeAll { $0 == page } } else { marks.append(page) }
+            $0.marks = marks
+            $0.changed = .now
+        }
+    }
+
     func removePage() {
         flush()
         guard let book, !reading else { return }
         var pages = book.pages
         let gone = pages.remove(at: at), file = Disk.ink(book.id, gone)
+        versions[gone] = nil
         if pages.isEmpty {
             pages = [UUID()]
             strip.open(book.id, pages: pages, at: 0)
@@ -134,6 +201,8 @@ final class Desk {
         store?.update(book.id) {
             $0.pages = pages
             $0.open = at
+            $0.marks?.removeAll { $0 == gone }
+            $0.prints?[gone.uuidString] = nil
             $0.changed = .now
         }
         Disk.queue.async { try? FileManager.default.removeItem(at: file) }
@@ -149,6 +218,12 @@ final class Desk {
         tool = new
         UserDefaults.standard.set(new.rawValue, forKey: "tool")
         strip.useTool()
+    }
+
+    func lasso(free: Bool) {
+        self.free = free
+        UserDefaults.standard.set(free, forKey: "lasso.free")
+        pick(.lasso)
     }
 
     func paint(_ new: String) {
@@ -223,6 +298,7 @@ final class Desk {
                 }
             }
         }
+        for id in unsaved.keys { versions[id, default: 0] += 1 }
         unsaved = [:]
         store?.update(book.id) { $0.changed = .now }
     }
@@ -233,7 +309,7 @@ final class Desk {
         circled = Circled(page: picture(ring: ring), part: closeUp(part))
         let place = strip.page?.place(of: part) ?? .zero
         withAnimation(Self.slide) {
-            if !panel { panelLeft = place.minX > strip.bounds.width * 0.42 }
+            if !panel { panelLeft = place.minX > strip.bounds.width * 0.42 && !overview }
             panel = true
         }
     }
@@ -246,11 +322,19 @@ final class Desk {
         }
     }
 
-    /// A tap on the page puts the answers away. Returns whether that is what the tap was for.
+    /// The button with the pages.
+    func toggleOverview() {
+        withAnimation(Self.slide) {
+            overview.toggle()
+            if overview, panel, panelLeft { panel = false }
+        }
+    }
+
+    /// A tap on the page puts the answers and the overview away. Returns whether that is what the tap was for.
     @discardableResult func closePanel() -> Bool {
-        guard panel else { return closed.timeIntervalSinceNow > -0.6 }
+        guard panel || overview else { return closed.timeIntervalSinceNow > -0.6 }
         closed = .now
-        withAnimation(Self.slide) { panel = false }
+        withAnimation(Self.slide) { (panel, overview) = (false, false) }
         return true
     }
 
@@ -258,10 +342,11 @@ final class Desk {
 
     /// The page as Claude sees it.
     func picture(ring: UIBezierPath? = nil) -> Data {
-        let scale = 1.6, whole = CGRect(origin: .zero, size: Paper.size)
-        let ink = (strip.page?.drawing ?? PKDrawing()).image(from: whole, scale: scale)
+        let page = strip.page, whole = CGRect(origin: .zero, size: page?.size ?? Paper.size), scale = min(1.6, 2300 / whole.height)
+        let ink = (page?.drawing ?? PKDrawing()).image(from: whole, scale: scale)
         return Self.render(CGSize(width: whole.width * scale, height: whole.height * scale)) { context in
             context.scaleBy(x: scale, y: scale)
+            if let print = page?.printed { Papers.draw(print, filling: whole.size, in: context) }
             ink.draw(in: whole)
             guard let ring else { return }
             UIColor.systemRed.setStroke()
@@ -272,9 +357,13 @@ final class Desk {
 
     private func closeUp(_ part: CGRect) -> Data {
         let scale = min(3, 1500 / max(part.width, part.height))
-        let ink = (strip.page?.drawing ?? PKDrawing()).image(from: part, scale: scale)
-        let size = CGSize(width: part.width * scale, height: part.height * scale)
-        return Self.render(size) { _ in ink.draw(in: CGRect(origin: .zero, size: size)) }
+        let page = strip.page, ink = (page?.drawing ?? PKDrawing()).image(from: part, scale: scale)
+        return Self.render(CGSize(width: part.width * scale, height: part.height * scale)) { context in
+            context.scaleBy(x: scale, y: scale)
+            context.translateBy(x: -part.minX, y: -part.minY)
+            if let page, let print = page.printed { Papers.draw(print, filling: page.size, in: context) }
+            ink.draw(in: part)
+        }
     }
 
     /// A JPEG on white paper.
