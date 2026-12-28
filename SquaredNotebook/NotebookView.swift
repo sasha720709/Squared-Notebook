@@ -30,8 +30,6 @@ struct NotebookView: View {
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     if width != .compact {
-                        Button("Undo", systemImage: "arrow.uturn.backward") { desk.view.canvas.undoManager?.undo() }
-                        Button("Redo", systemImage: "arrow.uturn.forward") { desk.view.canvas.undoManager?.redo() }
                         Button("Previous page", systemImage: "chevron.up") { desk.previous() }.disabled(desk.at == 0)
                     }
                     Menu {
@@ -41,12 +39,17 @@ struct NotebookView: View {
                         Text("\(desk.at + 1) / \(desk.count)").monospacedDigit()
                     }
                     Button("Next page", systemImage: desk.at == desk.count - 1 ? "plus" : "chevron.down") { desk.next() }
-                    Button { desk.ask(!desk.asking) } label: {
-                        Label("Ask", systemImage: "sparkles").labelStyle(.titleAndIcon)
-                    }
-                    .bold()
-                    .accessibilityIdentifier("ask")
                     Button("Answers", systemImage: "sidebar.trailing") { desk.panel.toggle() }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { desk.ask(!desk.asking) } label: {
+                        HStack(spacing: 5) {
+                            Image(systemName: "sparkles")
+                            Text("Ask")
+                        }
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .accessibilityIdentifier("ask")
                 }
             }
             .inspector(isPresented: $desk.panel) {

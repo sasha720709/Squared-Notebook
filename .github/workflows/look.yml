@@ -14,7 +14,7 @@ jobs:
           sed -i '' 's#canvas.drawingPolicy = .default#canvas.drawingPolicy = .anyInput#; s#let penOnly = .*#let penOnly = false#' SquaredNotebook/Desk.swift
           sed -i '' 's#canvas.drawingPolicy = UIPencil.*#canvas.drawingPolicy = .anyInput#' SquaredNotebook/AskPanel.swift
           id=$(xcrun simctl list devices available | grep "iPad" | grep -v mini | head -1 | grep -oE '[0-9A-F-]{36}'); xcrun simctl list devices available | grep iPad
-          xcodebuild test -quiet -project SquaredNotebook.xcodeproj -scheme SquaredNotebook -destination "id=$id" INFOPLIST_FILE=look.plist SWIFT_SUPPRESS_WARNINGS=YES || true
+          xcodebuild test -quiet -project SquaredNotebook.xcodeproj -scheme SquaredNotebook -destination "id=$id" INFOPLIST_FILE=look.plist SWIFT_SUPPRESS_WARNINGS=YES 2>&1 | tail -40 || true
           ls /tmp/shots
       - if: always()
         env: { GH_TOKEN: "${{ github.token }}" }

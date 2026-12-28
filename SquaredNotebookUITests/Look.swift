@@ -23,10 +23,10 @@ final class Look: XCTestCase {
         shot("page")
         line((0.2, 0.2), (0.4, 0.3)); line((0.4, 0.2), (0.2, 0.3)); line((0.5, 0.25), (0.7, 0.25)); line((0.5, 0.28), (0.7, 0.28))
         shot("ink")
-        app.buttons["Undo"].tap(); shot("undo"); app.buttons["Redo"].tap()
+        app.buttons["Undo"].firstMatch.tap(); shot("undo"); app.buttons["Redo"].firstMatch.tap()
         app.pinch(withScale: 2.5, velocity: 2); shot("zoomed")
         app.pinch(withScale: 0.2, velocity: -2); shot("out")
-        app.buttons["ask"].tap(); shot("asking")
+        app.buttons["ask"].firstMatch.tap(); shot("asking")
         line((0.15, 0.17), (0.75, 0.33)); shot("circled")
         if app.buttons["Add the key"].waitForExistence(timeout: 5) {
             app.buttons["Add the key"].tap()
@@ -41,10 +41,10 @@ final class Look: XCTestCase {
         let type = app.descendants(matching: .any)["type"].firstMatch
         if type.exists { type.tap(); type.typeText("Solve this for x") }
         shot("typed")
-        app.buttons["send"].tap(); Thread.sleep(forTimeInterval: 1); shot("waiting"); Thread.sleep(forTimeInterval: 6); shot("answer")
+        app.buttons["send"].firstMatch.tap(); Thread.sleep(forTimeInterval: 1); shot("waiting"); Thread.sleep(forTimeInterval: 6); shot("answer")
         app.buttons["Answers"].firstMatch.tap(); shot("closed")
         line((0.2, 0.5), (0.4, 0.5)); shot("more-ink")
-        app.buttons["Next page"].tap(); shot("page2"); app.buttons["Previous page"].tap(); shot("page1")
+        app.buttons["Next page"].firstMatch.tap(); shot("page2"); app.buttons["Previous page"].firstMatch.tap(); shot("page1")
         app.terminate(); app.launch(); shot("shelf-again")
         app.staticTexts["Calculus 2"].tap(); app.buttons["Answers"].firstMatch.tap(); shot("reopened")
     }
