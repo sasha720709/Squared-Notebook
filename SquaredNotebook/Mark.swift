@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The app's own sign, for everything that Claude does here.
+/// The sign on the button for Claude: the one that the user gave, in the colour of the other buttons.
 struct Mark: View {
     /// For menus of UIKit.
     static let image = UIImage(named: "Mark")

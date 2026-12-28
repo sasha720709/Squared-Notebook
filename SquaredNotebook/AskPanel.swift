@@ -30,30 +30,33 @@ struct AskPanel: View {
 
     var body: some View {
         Group {
-            if let area {
-                let spot = spot(area)
-                content
-                    .frame(width: min(desk.panelSize.width, area.width - 24), height: fixed ? min(desk.panelSize.height, area.height - 24) : nil)
-                    .background { if #unavailable(iOS 26) { Color(.systemBackground).opacity(0.7) } }
-                    .clipShape(shape)
-                    .modifier(Glass(shape: shape))
-                    .overlay { shape.strokeBorder(.black.opacity(0.07)) }
-                    .shadow(color: .black.opacity(0.13), radius: 22, y: 8)
-                    .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
-                    .overlay(alignment: left(area) ? .bottomLeading : .bottomTrailing) { corner(area) }
-                    .frame(maxHeight: fixed ? area.height : max(min(area.height * 0.72, area.height - spot.y - 12), 260), alignment: .top)
-                    .offset(x: spot.x, y: spot.y)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                    .animation(.smooth(duration: 0.3), value: chat.answers.long)
-                    .animation(.smooth(duration: 0.3), value: chat.turns.isEmpty)
-            } else {
-                content.background(Color(.systemBackground))
-            }
+            if let area { card(area) } else { content.background(Color(.systemBackground)) }
         }
         .sheet(isPresented: $settings, onDismiss: { hasKey = Key.saved != nil }) { SettingsView() }
         .sheet(isPresented: $course, onDismiss: { known = along.names }) { CourseView(notebook: id) }
         .onAppear { known = along.names }
         .onDisappear { voice.cancel() }
+    }
+
+    /// The card, where it was left and as large as it was pulled.
+    private func card(_ area: CGSize) -> some View {
+        let spot = spot(area), wide = min(desk.panelSize.width, area.width - 24)
+        let high: CGFloat? = fixed ? min(desk.panelSize.height, area.height - 24) : nil
+        let room: CGFloat = fixed ? area.height : max(min(area.height * 0.72, area.height - spot.y - 12), 260)
+        return content
+            .frame(width: wide, height: high)
+            .background { if #unavailable(iOS 26) { Color(.systemBackground).opacity(0.7) } }
+            .clipShape(shape)
+            .modifier(Glass(shape: shape))
+            .overlay { shape.strokeBorder(.black.opacity(0.07)) }
+            .shadow(color: .black.opacity(0.13), radius: 22, y: 8)
+            .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
+            .overlay(alignment: left(area) ? .bottomLeading : .bottomTrailing) { corner(area) }
+            .frame(maxHeight: room, alignment: .top)
+            .offset(x: spot.x, y: spot.y)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .animation(.smooth(duration: 0.3), value: chat.answers.long)
+            .animation(.smooth(duration: 0.3), value: chat.turns.isEmpty)
     }
 
     // MARK: Its place and size
@@ -72,7 +75,11 @@ struct AskPanel: View {
     }
 
     /// Whether it is resized at the lower left: the corner that is further from the edge of the screen.
-    private func left(_ area: CGSize) -> Bool { spot(area).x + size.width / 2 >= area.width / 2 }
+    private func left(_ area: CGSize) -> Bool {
+        // It doesn't change sides while it is held.
+        if let start { return start.midX >= area.width / 2 }
+        return spot(area).x + size.width / 2 >= area.width / 2
+    }
 
     /// Taken by its top, it goes wherever it is dragged.
     private func move(_ area: CGSize) -> some Gesture {
@@ -91,7 +98,7 @@ struct AskPanel: View {
 
     /// The mark in the lower corner, as on a window.
     private func corner(_ area: CGSize) -> some View {
-        let left = start == nil ? left(area) : desk.panelAt.map { $0.x < start!.minX || start!.midX >= area.width / 2 } ?? left(area)
+        let left = left(area)
         return Circle().trim(from: left ? 0.29 : 0.04, to: left ? 0.46 : 0.21)
             .stroke(Color(white: 0.6), style: StrokeStyle(lineWidth: 4, lineCap: .round))
             .frame(width: 40, height: 40)
