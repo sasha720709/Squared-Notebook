@@ -96,7 +96,7 @@ private struct Cover: View {
         .task(id: notebook.changed) {
             let id = notebook.id, page = notebook.pages[min(notebook.open, notebook.pages.count - 1)]
             picture = await Task.detached {
-                Disk.drawing(id, page).image(from: CGRect(origin: .zero, size: DeskView.page), scale: 0.6)
+                Disk.drawing(id, page).image(from: CGRect(origin: .zero, size: Paper.size), scale: 0.6)
             }.value
         }
     }

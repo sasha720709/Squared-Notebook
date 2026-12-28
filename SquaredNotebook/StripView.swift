@@ -1,0 +1,288 @@
+import PencilKit
+import UIKit
+import UIKit.UIGestureRecognizerSubclass
+
+/// The pages side by side. A finger slides them one at a time; pulling past the
+/// last one adds a page. Only the open page and its neighbours are alive.
+final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate {
+    weak var desk: Desk?
+    private(set) var at = 0
+
+    private static let gap = 24.0
+    private let scroll = UIScrollView()
+    private let ghost = NewPageHint()
+    private var book = UUID()
+    private var pages: [UUID] = []
+    private var views: [UUID: PageView] = [:]
+    private var spare: [PageView] = []
+    private var laid = CGSize.zero
+    private var arranging = false
+    private var release: DispatchWorkItem?
+
+    /// Whether fingers write. On an iPad they stop for good once a Pencil has touched it.
+    private(set) var fingers = true
+
+    init() {
+        super.init(frame: .zero)
+        clipsToBounds = true
+        scroll.isPagingEnabled = true
+        scroll.alwaysBounceHorizontal = true
+        scroll.showsHorizontalScrollIndicator = false
+        scroll.showsVerticalScrollIndicator = false
+        scroll.contentInsetAdjustmentBehavior = .never
+        scroll.delaysContentTouches = false
+        scroll.delegate = self
+        scroll.panGestureRecognizer.allowedTouchTypes = [UITouch.TouchType.direct, .indirectPointer].map { NSNumber(value: $0.rawValue) }
+        scroll.addSubview(ghost)
+        addSubview(scroll)
+        addInteraction(UIPencilInteraction(delegate: self))
+        let spotter = PencilSpotter()
+        spotter.seen = { [weak self] in
+            UserDefaults.standard.set(true, forKey: "pencil")
+            self?.useTool()
+        }
+        addGestureRecognizer(spotter)
+        for name in [Notification.Name.NSUndoManagerDidCloseUndoGroup, .NSUndoManagerDidUndoChange, .NSUndoManagerDidRedoChange] {
+            NotificationCenter.default.addObserver(self, selector: #selector(undoChanged), name: name, object: nil)
+        }
+    }
+
+    required init?(coder: NSCoder) { fatalError("not from a storyboard") }
+
+    @objc private func undoChanged() { DispatchQueue.main.async { self.desk?.undoChanged() } }
+
+    var page: PageView? { pages.indices.contains(at) ? views[pages[at]] : nil }
+    private var step: CGFloat { bounds.width + Self.gap }
+
+    func open(_ book: UUID, pages: [UUID], at: Int) {
+        self.book = book
+        self.pages = pages
+        self.at = at
+        for view in views.values { retire(view) }
+        views = [:]
+        if laid != .zero {
+            place()
+            tile()
+        }
+    }
+
+    // MARK: Tools
+
+    func useTool() {
+        let penOnly = UIPencilInteraction.prefersPencilOnlyDrawing || UserDefaults.standard.bool(forKey: "pencil")
+        fingers = !(penOnly && UIDevice.current.userInterfaceIdiom == .pad)
+        scroll.panGestureRecognizer.minimumNumberOfTouches = fingers ? 2 : 1
+        for view in views.values { view.use(desk?.tool ?? .pen, color: Ink.color(desk?.color ?? "")) }
+    }
+
+    /// Nothing slides under a resting hand while the pen is down.
+    func hold(_ on: Bool) {
+        release?.cancel()
+        if on {
+            scroll.panGestureRecognizer.isEnabled = false
+        } else {
+            let work = DispatchWorkItem { [weak self] in self?.scroll.panGestureRecognizer.isEnabled = true }
+            release = work
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25, execute: work)
+        }
+    }
+
+    func pencilInteraction(_ interaction: UIPencilInteraction, didReceiveTap tap: UIPencilInteraction.Tap) {
+        let action = UIPencilInteraction.preferredTapAction
+        if action != .ignore { desk?.doubleTap(back: action == .switchPrevious) }
+    }
+
+    // MARK: Laying out
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        guard bounds.size != laid, bounds.width > 0, bounds.height > 0 else { return }
+        laid = bounds.size
+        arranging = true
+        scroll.frame = CGRect(x: -Self.gap / 2, y: 0, width: step, height: bounds.height)
+        arranging = false
+        place()
+        tile()
+    }
+
+    private func frame(_ index: Int) -> CGRect {
+        CGRect(x: step * CGFloat(index) + Self.gap / 2, y: 0, width: bounds.width, height: bounds.height)
+    }
+
+    /// Puts everything where it belongs, with the open page in view.
+    private func place(staying: Bool = false) {
+        arranging = true
+        scroll.contentSize = CGSize(width: step * CGFloat(pages.count), height: bounds.height)
+        for (index, id) in pages.enumerated() { views[id]?.frame = frame(index) }
+        ghost.frame = frame(pages.count)
+        if !staying { scroll.contentOffset = CGPoint(x: step * CGFloat(at), y: 0) }
+        arranging = false
+    }
+
+    /// Brings the open page and its neighbours to life and rests the others.
+    private func tile() {
+        guard laid != .zero else { return }
+        let near = [at, at + 1, at - 1].filter(pages.indices.contains)
+        let wanted = Set(near.map { pages[$0] })
+        for (id, view) in views where !wanted.contains(id) {
+            views[id] = nil
+            retire(view)
+        }
+        for index in near where views[pages[index]] == nil { wake(pages[index], index) }
+    }
+
+    private func wake(_ id: UUID, _ index: Int) {
+        let view = spare.popLast() ?? PageView()
+        view.strip = self
+        view.alpha = 1
+        view.transform = .identity
+        view.frame = frame(index)
+        scroll.addSubview(view)
+        view.layoutIfNeeded()
+        view.load(id, Disk.queue.sync { Disk.drawing(book, id) })
+        views[id] = view
+        useTool()
+    }
+
+    private func retire(_ view: PageView) {
+        desk?.save()
+        view.deselect()
+        view.removeFromSuperview()
+        if spare.count < 2 { spare.append(view) }
+    }
+
+    // MARK: Adding and removing
+
+    func insert(_ id: UUID, at index: Int) {
+        pages.insert(id, at: index)
+        place(staying: true)
+        wake(id, index)
+        glide(to: index)
+    }
+
+    func remove(_ id: UUID) {
+        guard let index = pages.firstIndex(of: id) else { return }
+        let gone = views.removeValue(forKey: id)
+        let last = index == pages.count - 1
+        pages.remove(at: index)
+        at = min(index, pages.count - 1)
+        if page == nil { tile() }
+        arranging = true
+        UIView.animate(withDuration: 0.35, delay: 0, options: .curveEaseInOut) {
+            gone?.alpha = 0
+            gone?.transform = CGAffineTransform(scaleX: 0.9, y: 0.9)
+            if last {
+                self.scroll.contentOffset.x = self.step * CGFloat(self.at)
+            } else {
+                for (index, id) in self.pages.enumerated() { self.views[id]?.frame = self.frame(index) }
+            }
+        } completion: { _ in
+            if let gone { self.retire(gone) }
+            self.place()
+            self.tile()
+        }
+        desk?.turned(to: at)
+    }
+
+    func glide(to index: Int) {
+        scroll.setContentOffset(CGPoint(x: step * CGFloat(index), y: 0), animated: true)
+    }
+
+    // MARK: Sliding
+
+    func scrollViewWillBeginDragging(_ scrollView: UIScrollView) { tile() }
+
+    func scrollViewDidScroll(_ scrollView: UIScrollView) {
+        guard !arranging, laid != .zero else { return }
+        let index = min(max(Int((scroll.contentOffset.x / step).rounded()), 0), pages.count - 1)
+        if index != at {
+            page?.deselect()
+            at = index
+            if page == nil { tile() }
+            desk?.turned(to: index)
+        }
+        ghost.pull = scroll.contentOffset.x - step * CGFloat(pages.count - 1)
+    }
+
+    func scrollViewWillEndDragging(_ scrollView: UIScrollView, withVelocity velocity: CGPoint, targetContentOffset: UnsafeMutablePointer<CGPoint>) {
+        guard ghost.armed else { return }
+        targetContentOffset.pointee = scroll.contentOffset
+        DispatchQueue.main.async { self.desk?.addPage(last: true) }
+    }
+
+    func scrollViewDidEndDragging(_ scrollView: UIScrollView, willDecelerate: Bool) { if !willDecelerate { rest() } }
+    func scrollViewDidEndDecelerating(_ scrollView: UIScrollView) { rest() }
+    func scrollViewDidEndScrollingAnimation(_ scrollView: UIScrollView) { rest() }
+
+    private func rest() {
+        tile()
+        desk?.rested()
+    }
+}
+
+/// Waits past the last page: a dashed sheet with a plus that fills when letting go adds a page.
+private final class NewPageHint: UIView {
+    private let sheet = CAShapeLayer()
+    private let plus = UIImageView(image: UIImage(systemName: "plus", withConfiguration: UIImage.SymbolConfiguration(pointSize: 20, weight: .semibold)))
+    private let label = UILabel()
+
+    private(set) var armed = false {
+        didSet {
+            guard armed != oldValue else { return }
+            if armed { UIImpactFeedbackGenerator(style: .medium).impactOccurred() }
+            UIView.animate(withDuration: 0.25, delay: 0, usingSpringWithDamping: 0.6, initialSpringVelocity: 0) {
+                self.plus.transform = self.armed ? CGAffineTransform(scaleX: 1.2, y: 1.2) : .identity
+                self.plus.backgroundColor = self.armed ? .tintColor : .white
+                self.plus.tintColor = self.armed ? .white : .tintColor
+            }
+        }
+    }
+
+    /// How far it is pulled into view.
+    var pull = 0.0 { didSet { armed = pull > 66 } }
+
+    init() {
+        super.init(frame: .zero)
+        isUserInteractionEnabled = false
+        sheet.fillColor = UIColor.white.withAlphaComponent(0.35).cgColor
+        sheet.strokeColor = UIColor.black.withAlphaComponent(0.3).cgColor
+        sheet.lineDashPattern = [8, 6]
+        sheet.lineWidth = 1.5
+        layer.addSublayer(sheet)
+        plus.contentMode = .center
+        plus.backgroundColor = .white
+        plus.layer.cornerRadius = 22
+        label.text = "New page"
+        label.font = .systemFont(ofSize: 11, weight: .medium)
+        label.textColor = .secondaryLabel
+        label.textAlignment = .center
+        addSubview(plus)
+        addSubview(label)
+    }
+
+    required init?(coder: NSCoder) { fatalError("not from a storyboard") }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        sheet.path = UIBezierPath(rect: bounds.insetBy(dx: 1, dy: 12)).cgPath
+        plus.bounds = CGRect(x: 0, y: 0, width: 44, height: 44)
+        plus.center = CGPoint(x: 36, y: bounds.midY)
+        label.frame = CGRect(x: 2, y: bounds.midY + 30, width: 68, height: 16)
+    }
+}
+
+/// Notices that there is a Pencil, and does nothing else.
+private final class PencilSpotter: UIGestureRecognizer {
+    var seen: () -> Void = {}
+
+    init() {
+        super.init(target: nil, action: nil)
+        allowedTouchTypes = [NSNumber(value: UITouch.TouchType.pencil.rawValue)]
+        cancelsTouchesInView = false
+    }
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+        state = .failed
+        if !UserDefaults.standard.bool(forKey: "pencil") { DispatchQueue.main.async { self.seen() } }
+    }
+}

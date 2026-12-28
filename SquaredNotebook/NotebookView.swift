@@ -11,45 +11,27 @@ struct NotebookView: View {
 
     var body: some View {
         DeskCanvas(desk: desk)
+            .overlay {
+                GeometryReader { Palette(desk: desk, area: $0.size) }
+                    .coordinateSpace(.named("desk"))
+            }
             .ignoresSafeArea(edges: .bottom)
             .background(Color.desk.ignoresSafeArea())
-            .overlay(alignment: .top) {
-                if desk.asking {
-                    HStack(spacing: 14) {
-                        Text("Circle what you're asking about, or tap for the whole page")
-                        Button("Cancel") { desk.ask(false) }.bold()
-                    }
-                    .font(.callout)
-                    .padding(.horizontal, 18).padding(.vertical, 11)
-                    .background(.regularMaterial, in: Capsule())
-                    .padding(12)
-                }
-            }
             .navigationTitle(store[id]?.name ?? "")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
-                    if width != .compact {
-                        Button("Previous page", systemImage: "chevron.up") { desk.previous() }.disabled(desk.at == 0)
-                    }
                     Menu {
-                        Button("New page after this one", systemImage: "plus") { desk.insert() }
+                        if width == .compact {
+                            Button("Undo", systemImage: "arrow.uturn.backward") { desk.undo() }.disabled(!desk.canUndo)
+                            Button("Redo", systemImage: "arrow.uturn.forward") { desk.redo() }.disabled(!desk.canRedo)
+                        }
                         Button("Delete this page", systemImage: "trash", role: .destructive) { removing = true }
                     } label: {
-                        Text("\(desk.at + 1) / \(desk.count)").monospacedDigit()
+                        Text("\(desk.at + 1) / \(desk.count)").monospacedDigit().contentTransition(.numericText())
                     }
-                    Button("Next page", systemImage: desk.at == desk.count - 1 ? "plus" : "chevron.down") { desk.next() }
-                    Button("Answers", systemImage: "sidebar.trailing") { desk.panel.toggle() }
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button { desk.ask(!desk.asking) } label: {
-                        HStack(spacing: 5) {
-                            Image(systemName: "sparkles")
-                            Text("Ask")
-                        }
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .accessibilityIdentifier("ask")
+                    Button("New page", systemImage: "doc.badge.plus") { desk.addPage() }
+                    Button("Claude", systemImage: "sparkles") { desk.panel.toggle() }
                 }
             }
             .inspector(isPresented: $desk.panel) {
@@ -69,7 +51,6 @@ struct NotebookView: View {
                 chat.open(id)
             }
             .onDisappear { desk.flush() }
-            .onChange(of: desk.panel) { if !desk.panel { desk.view.canvas.becomeFirstResponder() } }
             .onChange(of: phase) { if phase != .active { desk.flush() } }
     }
 }

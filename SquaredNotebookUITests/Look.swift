@@ -3,62 +3,49 @@ import XCTest
 final class Look: XCTestCase {
     let app = XCUIApplication()
     var n = 0
-    func shot(_ name: String) {
-        Thread.sleep(forTimeInterval: 1)
+    func shot(_ name: String, wait: Double = 0.7) {
+        Thread.sleep(forTimeInterval: wait)
         n += 1
         try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: String(format: "/tmp/shots/%@%02d-%@.png", ProcessInfo.processInfo.environment["TAG"] ?? "", n, name)))
     }
-    func line(_ a: (Double, Double), _ b: (Double, Double)) {
-        let page = app.windows.firstMatch
-        page.coordinate(withNormalizedOffset: CGVector(dx: a.0, dy: a.1))
-            .press(forDuration: 0.05, thenDragTo: page.coordinate(withNormalizedOffset: CGVector(dx: b.0, dy: b.1)))
-    }
-    func testReal() {
-        continueAfterFailure = true
-        XCUIDevice.shared.orientation = .landscapeLeft
-        app.launch(); app.buttons["new"].firstMatch.tap()
+    func at(_ x: Double, _ y: Double) -> XCUICoordinate { app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)) }
+    func line(_ a: (Double, Double), _ b: (Double, Double)) { at(a.0, a.1).press(forDuration: 0.05, thenDragTo: at(b.0, b.1)) }
+    func tap(_ name: String) { let b = app.buttons[name].firstMatch; if b.waitForExistence(timeout: 4) { b.tap() } else { print("LOOK missing \(name)") } }
+    func make(_ title: String) {
+        app.launch(); tap("new")
         let name = app.alerts.textFields.firstMatch
-        _ = name.waitForExistence(timeout: 5); name.typeText("Algorithms"); app.alerts.buttons["Create"].tap(); shot("wide")
-        line((0.3, 0.6), (0.5, 0.45)); shot("finger")
-        app.staticTexts["1 / 1"].firstMatch.tap(); shot("menu"); app.buttons["New page after this one"].firstMatch.tap(); shot("p2")
-        app.buttons["Previous page"].firstMatch.tap()
-        line((0.5, 0.75), (0.5, 0.15)); line((0.5, 0.75), (0.5, 0.15)); shot("scrolled"); line((0.5, 0.75), (0.5, 0.15)); line((0.5, 0.75), (0.5, 0.15)); shot("turned")
-        app.buttons["ask"].firstMatch.tap(); line((0.3, 0.3), (0.5, 0.5)); shot("asked")
-        app.buttons["Answers"].firstMatch.tap(); shot("panel")
+        _ = name.waitForExistence(timeout: 5); name.typeText(title); app.alerts.buttons["Create"].tap()
     }
+    func testPhone() { continueAfterFailure = true; make("Calculus 2"); line((0.2, 0.3), (0.5, 0.4)); shot("page") }
     func testLook() {
         continueAfterFailure = true
-        if ProcessInfo.processInfo.environment["WIDE"] != nil { XCUIDevice.shared.orientation = .landscapeLeft }
-        app.launch(); shot("shelf")
-        app.buttons["new"].tap()
-        let name = app.alerts.textFields.firstMatch
-        _ = name.waitForExistence(timeout: 5); name.typeText("Calculus 2"); app.alerts.buttons["Create"].tap()
-        shot("page")
-        line((0.2, 0.2), (0.4, 0.3)); line((0.4, 0.2), (0.2, 0.3)); line((0.5, 0.25), (0.7, 0.25)); line((0.5, 0.28), (0.7, 0.28))
-        shot("ink")
-        app.buttons["Undo"].firstMatch.tap(); shot("undo"); app.buttons["Redo"].firstMatch.tap()
-        app.pinch(withScale: 2.5, velocity: 2); shot("zoomed")
-        app.pinch(withScale: 0.2, velocity: -2); shot("out")
-        app.buttons["ask"].firstMatch.tap(); shot("asking")
-        line((0.15, 0.17), (0.75, 0.33)); shot("circled")
-        if app.buttons["Add the key"].waitForExistence(timeout: 5) {
-            app.buttons["Add the key"].tap()
-            let key = app.secureTextFields["key"]; _ = key.waitForExistence(timeout: 5); key.tap(); key.typeText("sk-ant-demo")
-            shot("settings"); app.buttons["Save"].tap(); shot("saved"); app.buttons["Done"].firstMatch.tap()
-        }
-        shot("question")
-        let pad = app.descendants(matching: .any)["pad"].firstMatch
-        if pad.exists {
-            pad.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.3)).press(forDuration: 0.05, thenDragTo: pad.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.7)))
-        }
+        make("Calculus 2"); shot("page")
+        line((0.2, 0.2), (0.4, 0.3)); line((0.4, 0.2), (0.2, 0.3)); line((0.5, 0.25), (0.7, 0.25)); line((0.5, 0.28), (0.7, 0.28)); shot("ink")
+        tap("Undo"); shot("undo"); tap("Redo"); shot("redo")
+        tap("Colour 3"); line((0.2, 0.6), (0.7, 0.6)); shot("red")
+        tap("tool-lasso"); line((0.17, 0.17), (0.43, 0.33)); shot("lassoed")
+        at(0.3, 0.27).press(forDuration: 0.05, thenDragTo: at(0.55, 0.45)); shot("moved")
+        tap("Undo"); shot("unmoved"); tap("Redo"); shot("removed")
+        line((0.40, 0.33), (0.70, 0.53)); at(0.55, 0.45).tap(); shot("menu", wait: 1.2)
+        tap("Copy"); at(0.8, 0.8).tap(); shot("away"); at(0.5, 0.75).tap(); shot("paste", wait: 1.2); tap("Paste"); shot("pasted")
+        at(0.5, 0.75).tap(); sleep(1); tap("Ask Claude"); shot("asked", wait: 1.5)
+        tap("Add the key")
+        let key = app.secureTextFields["key"]; _ = key.waitForExistence(timeout: 5); key.tap(); key.typeText("sk-ant-demo"); tap("Save"); tap("Done"); shot("question")
         let type = app.descendants(matching: .any)["type"].firstMatch
-        if type.exists { type.tap(); type.typeText("Solve this for x") }
-        shot("typed")
-        app.buttons["send"].firstMatch.tap(); Thread.sleep(forTimeInterval: 1); shot("waiting"); Thread.sleep(forTimeInterval: 6); shot("answer")
-        app.buttons["Answers"].firstMatch.tap(); shot("closed")
-        line((0.2, 0.5), (0.4, 0.5)); shot("more-ink")
-        app.buttons["Next page"].firstMatch.tap(); shot("page2"); app.buttons["Previous page"].firstMatch.tap(); shot("page1")
-        app.terminate(); app.launch(); shot("shelf-again")
-        app.staticTexts["Calculus 2"].tap(); app.buttons["Answers"].firstMatch.tap(); shot("reopened")
+        if type.exists { type.tap(); type.typeText("Solve this") }
+        tap("send"); shot("answer", wait: 7); tap("Claude"); shot("closed", wait: 1)
+        tap("tool-pen")
+        let bar = app.buttons["tool-lasso"].firstMatch
+        bar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 0.1, thenDragTo: at(0.03, 0.4), withVelocity: .default, thenHoldForDuration: 0.4); shot("left", wait: 1)
+        bar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 0.1, thenDragTo: at(0.5, 0.12), withVelocity: .default, thenHoldForDuration: 0.4); shot("top", wait: 1)
+        bar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 0.1, thenDragTo: at(0.6, 0.95), withVelocity: .fast, thenHoldForDuration: 0); shot("bottom", wait: 1)
+        tap("New page"); shot("adding", wait: 0.05); shot("page2"); line((0.3, 0.3), (0.6, 0.3)); shot("page2ink")
+        app.terminate()
+        app.launchArguments = ["-pencil", "YES"]; app.launch(); app.staticTexts["Calculus 2"].firstMatch.tap(); shot("reopened", wait: 1.5)
+        at(0.2, 0.5).press(forDuration: 0.05, thenDragTo: at(0.8, 0.5), withVelocity: .default, thenHoldForDuration: 0); shot("back", wait: 1)
+        at(0.8, 0.5).press(forDuration: 0.05, thenDragTo: at(0.2, 0.5), withVelocity: .default, thenHoldForDuration: 0); shot("forth", wait: 1)
+        at(0.9, 0.5).press(forDuration: 0.05, thenDragTo: at(0.3, 0.5), withVelocity: .slow, thenHoldForDuration: 1); shot("pulled", wait: 1.2)
+        at(0.5, 0.8).press(forDuration: 0.05, thenDragTo: at(0.5, 0.3), withVelocity: .default, thenHoldForDuration: 0); shot("scrolled")
+        app.buttons.matching(NSPredicate(format: "label CONTAINS '/ 3'")).firstMatch.tap(); tap("Delete this page"); sleep(1); app.alerts.buttons["Delete"].firstMatch.tap(); shot("deleted", wait: 1)
     }
 }

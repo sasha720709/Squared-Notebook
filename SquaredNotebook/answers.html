@@ -20,7 +20,8 @@ function inline(el,t){const re=/\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\$([^$\n]+
   while(m=re.exec(t)){el.append(t.slice(i,m.index));const big=m[1]??m[2],tex=m[3]??m[4];
     if(big!=null)el.append(math(big,true));else if(tex!=null)el.append(math(tex,false));
     else if(m[5]!=null){const b=document.createElement('b');inline(b,m[5]);el.append(b)}
-    else{const c=document.createElement('code');c.textContent=m[6];el.append(c)}i=re.lastIndex}
+    else{const c=document.createElement('code');c.textContent=m[6];el.append(c)}i=re.lastIndex;
+    const end=tex!=null&&/^[.,;:!?)]+/.exec(t.slice(i));if(end){const n=document.createElement('span');n.style.whiteSpace='nowrap';el.lastChild.replaceWith(n);n.append(math(tex,false),end[0]);re.lastIndex=i+=end[0].length}}
   el.append(t.slice(i));return el}
 function rich(el,t){el.replaceChildren();
   t.split(/```\w*\n?([\s\S]*?)(?:```|$)/).forEach((s,n)=>{if(n%2){const p=document.createElement('pre');p.textContent=s.trimEnd();el.append(p);return}

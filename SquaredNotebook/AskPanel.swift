@@ -16,7 +16,7 @@ struct AskPanel: View {
             Answers(turns: chat.turns, busy: chat.busy)
                 .overlay {
                     if chat.turns.isEmpty {
-                        Text("Tap Ask, circle something on the page, and write your question below.")
+                        Text("Circle something with the lasso, tap it and choose Ask Claude. Or just write a question about this page below.")
                             .foregroundStyle(.secondary).multilineTextAlignment(.center).padding(32)
                     }
                 }
@@ -88,9 +88,6 @@ struct AskPanel: View {
             }
         }
         .padding(12)
-        // Room for the pen palette, which floats over the bottom of an iPad.
-        .padding(.bottom, desk.palette && UIDevice.current.userInterfaceIdiom == .pad ? 100 : 0)
-        .animation(.default, value: desk.palette)
     }
 
     private var typed: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -101,7 +98,6 @@ struct AskPanel: View {
         pad.clear()
         desk.circled = nil
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
-        desk.view.canvas.becomeFirstResponder()
     }
 }
 
