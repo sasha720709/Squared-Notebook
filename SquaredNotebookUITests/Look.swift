@@ -1,3 +1,4 @@
+import PencilKit
 import XCTest
 
 final class Look: XCTestCase {
@@ -23,6 +24,88 @@ final class Look: XCTestCase {
         app.launch(); tap("new")
         let name = app.alerts.textFields.firstMatch
         _ = name.waitForExistence(timeout: 5); name.typeText(title); app.alerts.buttons["Create"].tap()
+    }
+    /// One finger along a path, which the public calls can't do.
+    func draw(_ points: [(Double, Double)], seconds: Double = 0.8) {
+        typealias Start = @convention(c) (AnyObject, Selector, CGPoint, Double) -> AnyObject
+        typealias Move = @convention(c) (AnyObject, Selector, CGPoint, Double) -> Void
+        typealias Lift = @convention(c) (AnyObject, Selector, Double) -> Void
+        typealias Named = @convention(c) (AnyObject, Selector, NSString, Int) -> AnyObject
+        typealias Add = @convention(c) (AnyObject, Selector, AnyObject) -> Void
+        typealias Go = @convention(c) (AnyObject, Selector, UnsafeMutablePointer<NSError?>?) -> Bool
+        func call<T>(_ object: AnyObject, _ name: String, _ type: T.Type) -> (T, Selector) {
+            let selector = NSSelectorFromString(name)
+            return (unsafeBitCast(class_getMethodImplementation(object_getClass(object), selector)!, to: type), selector)
+        }
+        func alloc(_ name: String) -> AnyObject { (NSClassFromString(name)! as AnyObject).perform(NSSelectorFromString("alloc")).takeUnretainedValue() }
+        let size = app.windows.firstMatch.frame.size
+        var spots: [CGPoint] = []
+        for (a, b) in zip(points, points.dropFirst()) {
+            let p = CGPoint(x: a.0 * size.width, y: a.1 * size.height), q = CGPoint(x: b.0 * size.width, y: b.1 * size.height)
+            let steps = max(1, Int(hypot(q.x - p.x, q.y - p.y) / 6))
+            for i in 0..<steps { let t = Double(i) / Double(steps); spots.append(CGPoint(x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t)) }
+        }
+        if let last = points.last { spots.append(CGPoint(x: last.0 * size.width, y: last.1 * size.height)) }
+        var path = alloc("XCPointerEventPath")
+        let start = call(path, "initForTouchAtPoint:offset:", Start.self); path = start.0(path, start.1, spots[0], 0)
+        let move = call(path, "moveToPoint:atOffset:", Move.self), lift = call(path, "liftUpAtOffset:", Lift.self)
+        for (i, spot) in spots.enumerated().dropFirst() { move.0(path, move.1, spot, seconds * Double(i) / Double(spots.count)) }
+        lift.0(path, lift.1, seconds)
+        var record = alloc("XCSynthesizedEventRecord")
+        let named = call(record, "initWithName:interfaceOrientation:", Named.self); record = named.0(record, named.1, "draw", 1)
+        let add = call(record, "addPointerEventPath:", Add.self); add.0(record, add.1, path)
+        let go = call(record, "synthesizeWithError:", Go.self); var error: NSError?
+        if !go.0(record, go.1, &error) { print("LOOK drawing failed", error ?? "") }
+        Thread.sleep(forTimeInterval: 0.25)
+    }
+    func word(_ x: Double, _ y: Double, _ wide: Double = 0.15) {
+        draw((0...10).map { (x + wide * Double($0) / 10, y + ($0 % 2 == 0 ? 0.008 : -0.008)) })
+    }
+    func ring(_ x: Double, _ y: Double, _ w: Double, _ h: Double) {
+        draw((0...36).map { let a = Double($0) / 36 * 2 * Double.pi; return (x + w * cos(a), y + h * sin(a)) })
+    }
+    func scribble(_ x: Double, _ y: Double, _ w: Double, _ h: Double, _ turns: Int = 14) {
+        draw((0...turns).map { (x - w + 2 * w * Double($0) / Double(turns), y + ($0 % 2 == 0 ? h : -h)) })
+    }
+    func squeeze() { CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(), CFNotificationName("look.squeeze" as CFString), nil, nil, true) }
+    func testPen() {
+        continueAfterFailure = true
+        print("LOOK range", PKEraserTool.EraserType.fixedWidthBitmap.validWidthRange, PKEraserTool.EraserType.fixedWidthBitmap.defaultWidth)
+        make("Algorithms 1"); shot("new", wait: 1.5)
+        word(0.15, 0.25); word(0.38, 0.25); word(0.6, 0.25); word(0.15, 0.32, 0.6); shot("words")
+        scribble(0.455, 0.25, 0.09, 0.016); shot("scribbled", wait: 0.05); shot("gone")
+        tap("Undo"); shot("undone"); tap("Redo"); shot("again")
+        ring(0.225, 0.25, 0.11, 0.03); shot("ring"); at(0.225, 0.25).tap(); shot("tapped", wait: 1)
+        at(0.02, 0.6).tap(); sleep(1); word(0.3, 0.5); shot("writes")
+        ring(0.225, 0.25, 0.11, 0.03); at(0.33, 0.25).tap(); sleep(1); at(0.02, 0.6).tap(); shot("let-go")
+        ring(0.225, 0.25, 0.11, 0.03); at(0.225, 0.25).tap(); sleep(1); at(0.225, 0.25).press(forDuration: 0.05, thenDragTo: at(0.4, 0.42)); shot("carried", wait: 1)
+        at(0.02, 0.7).tap(); word(0.3, 0.6); shot("still-writes")
+        ring(0.675, 0.25, 0.11, 0.03); at(0.675, 0.25).tap(); sleep(1); item("Ask Claude"); shot("asked", wait: 1.2)
+        tap("Add the key")
+        let key = app.secureTextFields["key"]; _ = key.waitForExistence(timeout: 5); key.tap(); key.typeText("sk-ant-demo"); tap("Save"); tap("Done"); shot("question", wait: 1)
+        tap("send"); shot("answering", wait: 2.5); shot("answer", wait: 6)
+        at(0.8, 0.5).press(forDuration: 0.05, thenDragTo: at(0.8, 0.6)); shot("beside")
+        tap("Close"); shot("closed", wait: 1)
+        tap("Claude"); shot("opened", wait: 1); tap("Claude"); sleep(1)
+        let page = app.descendants(matching: .any)["page"].firstMatch
+        print("LOOK pinch at \(Date())")
+        page.pinch(withScale: 0.35, velocity: -1.2); shot("pinched", wait: 1)
+        page.pinch(withScale: 2, velocity: 2); shot("in", wait: 1); page.pinch(withScale: 0.2, velocity: -2); shot("out", wait: 1)
+        squeeze(); shot("squeezed", wait: 1); tap("Eraser width"); shot("widths"); tap("Large eraser"); shot("large")
+        line((0.2, 0.32), (0.45, 0.32)); shot("erased"); squeeze(); sleep(1); shot("squeezed-eraser"); tap("Small eraser"); line((0.55, 0.32), (0.75, 0.32)); shot("erased-small")
+        tap("tool-eraser"); tap("tool-eraser"); shot("bar-widths"); tap("Medium eraser")
+        squeeze(); sleep(1); tap("Ink 2"); word(0.2, 0.7); shot("blue")
+        tap("tool-pen"); app.buttons["tool-lasso"].firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 0.1, thenDragTo: at(0.97, 0.5), withVelocity: .default, thenHoldForDuration: 0.3); shot("bar-right")
+        tap("Claude"); shot("bar-away", wait: 1); tap("Claude"); shot("bar-back", wait: 1)
+        XCUIDevice.shared.orientation = .landscapeLeft; shot("landscape", wait: 2)
+        print("LOOK pinch at \(Date())")
+        page.pinch(withScale: 0.3, velocity: -1.2); shot("landscape-whole", wait: 1)
+        tap("Claude"); shot("landscape-panel", wait: 1); tap("Claude"); shot("landscape-back", wait: 1)
+        XCUIDevice.shared.orientation = .portrait; sleep(2)
+        app.terminate(); app.launchArguments = ["-pencil", "YES"]; app.launch(); app.staticTexts["Algorithms 1"].firstMatch.tap(); shot("reopened", wait: 1.5)
+        at(0.5, 0.8).press(forDuration: 0.05, thenDragTo: at(0.5, 0.62), withVelocity: .default, thenHoldForDuration: 0.3); shot("under-glass", wait: 1)
+        tap("New page"); shot("second", wait: 1.2)
+        at(0.9, 0.5).press(forDuration: 0.05, thenDragTo: at(0.5, 0.5), withVelocity: .slow, thenHoldForDuration: 0); shot("pull", wait: 0.1)
     }
     func testPhone() { continueAfterFailure = true; make("Calculus 2"); line((0.2, 0.3), (0.5, 0.4)); shot("page") }
     func testBar() {

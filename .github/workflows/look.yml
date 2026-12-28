@@ -11,7 +11,7 @@ jobs:
       - run: |
           mkdir -p /tmp/shots; python3 stub.py & 
           sed -i '' 's#https://api.anthropic.com#http://127.0.0.1:8787#' SquaredNotebook/Claude.swift
-          sed -i '' 's#^                select(path)#                select(UIBezierPath(rect: path.bounds))#' SquaredNotebook/PageView.swift
+          sed -i '' 's#^        addGestureRecognizer(spotter)#        addGestureRecognizer(spotter); CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(), Unmanaged.passUnretained(self).toOpaque(), { _, me, _, _, _ in let strip = Unmanaged<StripView>.fromOpaque(me!).takeUnretainedValue(); DispatchQueue.main.async { strip.desk?.squeeze(at: CGPoint(x: 420, y: 560)) } }, "look.squeeze" as CFString, nil, .deliverImmediately)#' SquaredNotebook/StripView.swift
           pad=$(xcrun simctl list devices available | grep "iPad Air 11" | tail -1 | grep -oE '[0-9A-F-]{36}')
           phone=$(xcrun simctl list devices available | grep "iPhone" | tail -1 | grep -oE '[0-9A-F-]{36}')
           xcodebuild build-for-testing -quiet -project SquaredNotebook.xcodeproj -scheme SquaredNotebook -destination "id=$pad" -derivedDataPath /tmp/dd INFOPLIST_FILE=look.plist > /tmp/build.log 2>&1 || bad=1; grep -E "error:|warning:" /tmp/build.log | sort -u | head -30; [ -z "$bad" ] || exit 1

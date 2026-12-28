@@ -14,7 +14,10 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     private(set) var id = UUID()
     let canvas = Canvas()
 
+    /// Under the ink and over it. Both are as large as the page and are scaled as views,
+    /// so they stay with the ink while a zoom springs back.
     private let paper = UIView()
+    private let marks = UIView()
     private let squares = CAShapeLayer()
     private let line = CAShapeLayer()
     private let loop = LoopGesture()
@@ -22,6 +25,21 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     private var fitted = CGSize.zero
     private var fit = 1.0
     private var quiet = false
+    private var tool: Tool?
+    /// How many strokes there were before the last change.
+    private var known = 0
+    /// The pen lends the lasso its touches while something is circled with it.
+    private var lent = false
+    /// What floats over the page: the header, and the answers at one side.
+    var cover = UIEdgeInsets.zero {
+        didSet {
+            guard cover != oldValue, fitted != .zero else { return }
+            let down = canvas.contentOffset.y + canvas.contentInset.top
+            measure()
+            settle()
+            canvas.contentOffset = within(CGPoint(x: canvas.contentOffset.x, y: down - canvas.contentInset.top))
+        }
+    }
 
     /// The circled strokes, by their place in the drawing.
     private struct Picked {
@@ -61,14 +79,20 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         squares.path = lines
         squares.strokeColor = UIColor(red: 0.79, green: 0.85, blue: 0.93, alpha: 1).cgColor
         paper.backgroundColor = .white
-        paper.isUserInteractionEnabled = false
         paper.layer.addSublayer(squares)
+        for view in [paper, marks] {
+            view.isUserInteractionEnabled = false
+            view.bounds = CGRect(origin: .zero, size: page)
+            view.layer.anchorPoint = .zero
+            view.center = .zero
+        }
 
         line.fillColor = UIColor(red: 0.137, green: 0.22, blue: 0.722, alpha: 0.06).cgColor
         line.strokeColor = UIColor(red: 0.137, green: 0.22, blue: 0.722, alpha: 1).cgColor
         line.lineCap = .round
         line.lineJoin = .round
-        line.zPosition = 10
+        marks.layer.addSublayer(line)
+        marks.layer.zPosition = 10
 
         canvas.delegate = self
         canvas.backgroundColor = .clear
@@ -79,7 +103,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         canvas.showsHorizontalScrollIndicator = false
         canvas.accessibilityIdentifier = "page"
         canvas.insertSubview(paper, at: 0)
-        canvas.layer.addSublayer(line)
+        canvas.addSubview(marks)
         addSubview(canvas)
 
         loop.isEnabled = false
@@ -104,23 +128,33 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         canvas.contentOffset = CGPoint(x: -canvas.contentInset.left, y: -canvas.contentInset.top)
     }
 
-    func use(_ tool: Tool, color: UIColor) {
+    func use(_ tool: Tool, color: UIColor, eraser: CGFloat) {
+        self.tool = tool
         let policy: PKCanvasViewDrawingPolicy = strip?.fingers == true ? .anyInput : .pencilOnly
         if canvas.drawingPolicy != policy { canvas.drawingPolicy = policy }
         switch tool {
         case .pen: canvas.tool = PKInkingTool(.pen, color: color)
-        case .eraser: canvas.tool = PKEraserTool(.bitmap)
+        case .eraser:
+            let widths = PKEraserTool.EraserType.fixedWidthBitmap.validWidthRange
+            canvas.tool = PKEraserTool(.fixedWidthBitmap, width: min(max(eraser, widths.lowerBound), widths.upperBound))
         case .lasso: break
         }
-        loop.isEnabled = tool == .lasso
-        canvas.drawingGestureRecognizer.isEnabled = tool != .lasso
         if tool != .lasso { deselect() }
+        lend(tool == .lasso)
+    }
+
+    /// Whether touches circle and carry, or write.
+    private func lend(_ on: Bool) {
+        lent = on && tool != .lasso
+        loop.isEnabled = on || tool == .lasso
+        canvas.drawingGestureRecognizer.isEnabled = !loop.isEnabled
     }
 
     /// Changes the ink without taking it for writing.
     private func set(_ drawing: PKDrawing) {
         quiet = true
         canvas.drawing = drawing
+        known = drawing.strokes.count
         DispatchQueue.main.async { self.quiet = false }
     }
 
@@ -142,38 +176,72 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         guard bounds.size != fitted, bounds.width > 0, bounds.height > 0 else { return }
         let wasFit = fitted == .zero || abs(canvas.zoomScale - fit) < 0.01
         fitted = bounds.size
-        fit = min(bounds.width / Paper.size.width, 1.5)
-        canvas.minimumZoomScale = min(fit, (bounds.height - 24) / Paper.size.height)
-        canvas.maximumZoomScale = 6
+        measure()
         if wasFit { canvas.zoomScale = fit }
         settle()
         if wasFit { canvas.contentOffset.x = -canvas.contentInset.left }
     }
 
+    /// How large the page may be: at least as wide as the screen, or, where that is much larger
+    /// than the whole page, the whole page.
+    private func measure() {
+        fit = min(bounds.width / Paper.size.width, 1.5)
+        let whole = (bounds.height - cover.top - 24) / Paper.size.height
+        canvas.minimumZoomScale = whole < 0.85 * fit ? whole : fit
+        canvas.maximumZoomScale = 6
+    }
+
+    /// Everything that depends on the zoom. While the page springs back from being too small,
+    /// UIKit calls this inside its own animation, and the views go along.
     private func settle() {
+        guard fitted != .zero else { return }
         let zoom = canvas.zoomScale
         var size = CGSize(width: Paper.size.width * zoom, height: Paper.size.height * zoom)
         // Exactly as wide as the screen, or the page would catch the sideways swipe.
         if abs(size.width - bounds.width) < 1 { size.width = bounds.width }
+        for view in [paper, marks] { view.transform = CGAffineTransform(scaleX: zoom, y: zoom) }
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        paper.frame = CGRect(origin: .zero, size: size)
-        for layer in [squares, line] { layer.setAffineTransform(CGAffineTransform(scaleX: zoom, y: zoom)) }
         squares.lineWidth = 0.8 / zoom
         line.lineWidth = 1.8 / zoom
         line.lineDashPattern = [NSNumber(value: 7 / zoom), NSNumber(value: 6 / zoom)]
         CATransaction.commit()
         canvas.contentSize = size
-        let side = max(0, (bounds.width - size.width) / 2)
-        canvas.contentInset = UIEdgeInsets(top: 12, left: side, bottom: 84, right: side)
+        // In the middle of what is free, if it fits there. Otherwise it stays where it is,
+        // and can be pushed out from under the answers.
+        let free = bounds.width - cover.left - cover.right, fits = size.width <= free
+        let side = max(0, ((fits ? free : bounds.width) - size.width) / 2)
+        canvas.contentInset = UIEdgeInsets(top: cover.top + 10, left: fits ? cover.left + side : max(side, cover.left),
+                                           bottom: 84, right: fits ? cover.right + side : max(side, cover.right))
+    }
+
+    /// The nearest place where the page may rest.
+    private func within(_ offset: CGPoint) -> CGPoint {
+        let inset = canvas.contentInset, size = canvas.contentSize
+        return CGPoint(x: min(max(offset.x, -inset.left), max(-inset.left, size.width + inset.right - bounds.width)),
+                       y: min(max(offset.y, -inset.top), max(-inset.top, size.height + inset.bottom - bounds.height)))
+    }
+
+    /// Where a part of the page is on the screen.
+    func place(of part: CGRect) -> CGRect {
+        let zoom = canvas.zoomScale
+        return canvas.convert(CGRect(x: part.minX * zoom, y: part.minY * zoom, width: part.width * zoom, height: part.height * zoom), to: self)
     }
 
     func scrollViewDidZoom(_ scrollView: UIScrollView) { settle() }
+
+    func scrollViewDidEndZooming(_ scrollView: UIScrollView, with view: UIView?, atScale scale: CGFloat) {
+        let rest = within(canvas.contentOffset)
+        if hypot(rest.x - canvas.contentOffset.x, rest.y - canvas.contentOffset.y) > 0.5 { canvas.setContentOffset(rest, animated: true) }
+    }
 
     // MARK: Writing
 
     func canvasViewDrawingDidChange(_ canvasView: PKCanvasView) {
         guard !quiet else { return }
+        let strokes = canvas.drawing.strokes, before = known
+        known = strokes.count
+        if tool == .pen, strokes.count == before + 1, meant(strokes) { return }
         deselect()
         strip?.desk?.changed(self)
     }
@@ -199,10 +267,11 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             lifted.image.removeFromSuperview()
             self.lifted = nil
         }
+        if picked != nil { menu.dismissMenu() }
         picked = nil
         line.removeAllAnimations()
         line.path = nil
-        menu.dismissMenu()
+        if lent { lend(false) }
     }
 
     @objc private func looped() {
@@ -215,7 +284,11 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             window?.endEditing(true)
             hadPicked = picked != nil
             carrying = holds(start)
-            if !carrying { deselect() }
+            if !carrying {
+                // For the pen this touch only lets go of what is circled.
+                if lent { strip?.hold(false) }
+                deselect()
+            }
         case .changed:
             if carrying {
                 if lifted != nil || !still { carry(by: CGPoint(x: end.x - start.x, y: end.y - start.y)) }
@@ -256,15 +329,82 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         let shape = path.cgPath, area = path.bounds
         let shares: [(Int, Double)] = canvas.drawing.strokes.enumerated().compactMap { index, stroke in
             guard stroke.renderBounds.intersects(area) else { return nil }
-            let points: [CGPoint] = stroke.mask == nil
-                ? stroke.path.map(\.location)
-                : stroke.maskedPathRanges.flatMap { stroke.path.interpolatedPoints(in: $0, by: .distance(6)).map(\.location) }
-            let inside = points.filter { shape.contains($0.applying(stroke.transform)) }.count
-            return inside == 0 ? nil : (index, Double(inside) / Double(points.count))
+            let share = Self.share(stroke, in: shape)
+            return share == 0 ? nil : (index, share)
         }
         let most = shares.filter { $0.1 >= 0.5 }
         let chosen = (most.isEmpty ? shares : most).map(\.0)
         if chosen.isEmpty { line.path = nil } else { pick(chosen, path) }
+    }
+
+    /// The part of a stroke that lies inside a shape.
+    private static func share(_ stroke: PKStroke, in shape: CGPath) -> Double {
+        let points: [CGPoint] = stroke.mask == nil
+            ? stroke.path.map(\.location)
+            : stroke.maskedPathRanges.flatMap { stroke.path.interpolatedPoints(in: $0, by: .distance(6)).map(\.location) }
+        guard !points.isEmpty else { return 0 }
+        return Double(points.filter { shape.contains($0.applying(stroke.transform)) }.count) / Double(points.count)
+    }
+
+    // MARK: What the pen can mean besides writing
+
+    /// A tap on a circle that was just drawn turns it into a lasso, and scratching over
+    /// something deletes it. Returns false for ordinary writing.
+    private func meant(_ strokes: [PKStroke]) -> Bool {
+        guard let new = strokes.last else { return false }
+        if Stroke.isTap(new), strokes.count > 2, let ring = Stroke.ring(strokes[strokes.count - 2]) {
+            let spot = new.renderBounds, middle = CGPoint(x: spot.midX, y: spot.midY)
+            let near = ring.cgPath.copy(strokingWithWidth: 18, lineCap: .round, lineJoin: .round, miterLimit: 1)
+            guard ring.contains(middle) || near.contains(middle) else { return false }
+            let rest = Array(strokes.dropLast(2)), shape = ring.cgPath
+            let chosen = rest.indices.filter { rest[$0].renderBounds.intersects(ring.bounds) && Self.share(rest[$0], in: shape) >= 0.5 }
+            guard !chosen.isEmpty else { return false }
+            take(back: 2, leaving: rest, felt: middle) { page in
+                page.pick(chosen, ring)
+                page.lend(true)
+                page.present("picked", at: middle)
+            }
+            return true
+        }
+        if let patch = Stroke.scratch(new) {
+            let shape = patch.cgPath, area = patch.bounds
+            let gone = Set(strokes.indices.dropLast().filter { strokes[$0].renderBounds.intersects(area) && Self.share(strokes[$0], in: shape) >= 0.5 })
+            guard !gone.isEmpty else { return false }
+            fade(strokes.enumerated().filter { gone.contains($0.offset) || $0.offset == strokes.count - 1 }.map(\.element))
+            let rest = Array(strokes.dropLast())
+            take(back: 1, leaving: rest, felt: CGPoint(x: area.midX, y: area.midY)) { page in
+                page.put(PKDrawing(strokes: rest.enumerated().filter { !gone.contains($0.offset) }.map(\.element)), over: PKDrawing(strokes: rest))
+            }
+            return true
+        }
+        return false
+    }
+
+    /// Takes the last strokes back as if they had never been written, then goes on.
+    private func take(back count: Int, leaving rest: [PKStroke], felt spot: CGPoint, then go: @escaping (PageView) -> Void) {
+        quiet = true
+        DispatchQueue.main.async {
+            for _ in 0..<count where self.canvas.undo.canUndo { self.canvas.undo.undo() }
+            if self.canvas.drawing.strokes.count != rest.count { self.canvas.drawing = PKDrawing(strokes: rest) }
+            self.known = rest.count
+            DispatchQueue.main.async { self.quiet = false }
+            go(self)
+            // The Pencil Pro lets the hand feel it.
+            UICanvasFeedbackGenerator(view: self).alignmentOccurred(at: self.place(of: CGRect(origin: spot, size: .zero)).origin)
+            self.strip?.desk?.changed(self)
+        }
+    }
+
+    /// Lets strokes that are being deleted fade away.
+    private func fade(_ strokes: [PKStroke]) {
+        let part = PKDrawing(strokes: strokes), box = part.bounds.insetBy(dx: -4, dy: -4), zoom = canvas.zoomScale
+        let image = UIImageView(image: part.image(from: box, scale: min(zoom * traitCollection.displayScale, 4000 / max(box.width, box.height))))
+        image.frame = CGRect(x: box.minX * zoom, y: box.minY * zoom, width: box.width * zoom, height: box.height * zoom)
+        canvas.addSubview(image)
+        UIView.animate(withDuration: 0.28, delay: 0.05, options: .curveEaseOut) {
+            image.alpha = 0
+            image.transform = CGAffineTransform(scaleX: 0.92, y: 0.92)
+        } completion: { _ in image.removeFromSuperview() }
     }
 
     private func pick(_ strokes: [Int], _ path: UIBezierPath) {
@@ -326,8 +466,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     // MARK: The menu
 
     private func present(_ name: String, at point: CGPoint) {
-        let place = canvas.convert(CGPoint(x: point.x * canvas.zoomScale, y: point.y * canvas.zoomScale), to: self)
-        menu.presentEditMenu(with: UIEditMenuConfiguration(identifier: name as NSString, sourcePoint: place))
+        menu.presentEditMenu(with: UIEditMenuConfiguration(identifier: name as NSString, sourcePoint: place(of: CGRect(origin: point, size: .zero)).origin))
     }
 
     func editMenuInteraction(_ interaction: UIEditMenuInteraction, menuFor configuration: UIEditMenuConfiguration, suggestedActions: [UIMenuElement]) -> UIMenu? {
@@ -349,9 +488,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         guard configuration.identifier as? String == "picked", let box = picked?.path.bounds else {
             return CGRect(origin: configuration.sourcePoint, size: .zero)
         }
-        let zoom = canvas.zoomScale
-        let place = canvas.convert(CGRect(x: box.minX * zoom, y: box.minY * zoom, width: box.width * zoom, height: box.height * zoom), to: self)
-        let seen = place.intersection(bounds)
+        let seen = place(of: box).intersection(bounds.inset(by: cover))
         return seen.isNull ? CGRect(origin: configuration.sourcePoint, size: .zero) : seen
     }
 
@@ -382,6 +519,92 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         let first = old.strokes.count
         put(old.appending(moved), over: old)
         pick(Array(first..<first + moved.strokes.count), UIBezierPath(roundedRect: moved.bounds.insetBy(dx: -10, dy: -10), cornerRadius: 10))
+    }
+}
+
+/// What a single stroke looks like, apart from its ink.
+enum Stroke {
+    private static func points(_ stroke: PKStroke, every distance: CGFloat) -> [CGPoint] {
+        stroke.path.interpolatedPoints(by: .distance(distance)).map { $0.location.applying(stroke.transform) }
+    }
+
+    static func isTap(_ stroke: PKStroke) -> Bool {
+        let points = points(stroke, every: 1)
+        guard let first = points.first else { return true }
+        return points.allSatisfy { hypot($0.x - first.x, $0.y - first.y) < 5 }
+    }
+
+    /// The outline if the stroke goes around something and ends about where it began.
+    static func ring(_ stroke: PKStroke) -> UIBezierPath? {
+        let points = points(stroke, every: 4)
+        guard points.count > 14, let first = points.first, let last = points.last else { return nil }
+        let path = UIBezierPath()
+        path.move(to: first)
+        for point in points.dropFirst() { path.addLine(to: point) }
+        path.close()
+        let box = path.bounds
+        guard min(box.width, box.height) > 16, hypot(first.x - last.x, first.y - last.y) < 0.4 * hypot(box.width, box.height) else { return nil }
+        // Round enough: its area fills a good part of its box, and it goes around about once.
+        var area = 0.0, length = 0.0
+        for (a, b) in zip(points, points.dropFirst() + [first]) {
+            area += Double(a.x * b.y - b.x * a.y) / 2
+            length += hypot(b.x - a.x, b.y - a.y)
+        }
+        guard abs(area) > 0.4 * box.width * box.height, length < 1.7 * 2 * (box.width + box.height) else { return nil }
+        return path
+    }
+
+    /// The patch that a stroke fills if it goes to and fro over the same place.
+    static func scratch(_ stroke: PKStroke) -> UIBezierPath? {
+        let points = points(stroke, every: 3)
+        guard points.count > 24 else { return nil }
+        // In some direction it has to turn back again and again.
+        let turns = [CGVector(dx: 1, dy: 0), CGVector(dx: 0, dy: 1), CGVector(dx: 0.707, dy: 0.707), CGVector(dx: 0.707, dy: -0.707)].map { way -> Int in
+            let along = points.map { $0.x * way.dx + $0.y * way.dy }
+            let step = max(4, (along.max()! - along.min()!) * 0.3)
+            var turns = 0, up = true, extreme = along[0]
+            for value in along {
+                if up ? value > extreme : value < extreme {
+                    extreme = value
+                } else if abs(value - extreme) > step {
+                    turns += 1
+                    up.toggle()
+                    extreme = value
+                }
+            }
+            return turns
+        }.max()!
+        guard turns >= 6 else { return nil }
+        // And leave little white between its lines, or it is a drawing.
+        let patch = hull(points)
+        return patch.area < 13 * 3 * CGFloat(points.count) ? patch.path : nil
+    }
+
+    /// The smallest shape without dents around the points.
+    private static func hull(_ points: [CGPoint]) -> (path: UIBezierPath, area: CGFloat) {
+        let sorted = points.sorted { ($0.x, $0.y) < ($1.x, $1.y) }
+        func half(_ points: [CGPoint]) -> [CGPoint] {
+            var chain: [CGPoint] = []
+            for point in points {
+                while chain.count > 1 {
+                    let a = chain[chain.count - 2], b = chain[chain.count - 1]
+                    if (b.x - a.x) * (point.y - a.y) - (b.y - a.y) * (point.x - a.x) > 0 { break }
+                    chain.removeLast()
+                }
+                chain.append(point)
+            }
+            return Array(chain.dropLast())
+        }
+        let around = half(sorted) + half(sorted.reversed())
+        let path = UIBezierPath()
+        var area: CGFloat = 0
+        for (index, point) in around.enumerated() {
+            if index == 0 { path.move(to: point) } else { path.addLine(to: point) }
+            let next = around[(index + 1) % around.count]
+            area += (point.x * next.y - next.x * point.y) / 2
+        }
+        path.close()
+        return (path, abs(area))
     }
 }
 
