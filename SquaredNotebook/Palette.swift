@@ -17,89 +17,102 @@ enum Ink {
     }
 }
 
-/// A small bar with the pen, the eraser, the lasso and the colours. It follows
-/// the finger and springs to the nearest edge, upright at the sides.
+/// A small bar with the pen, the eraser and the lasso. As soon as the pen writes, it
+/// shrinks to one circle with the tool in hand; a tap opens it again. The pen wears its
+/// colour, and tapping it again slides the other colours out. The bar follows the finger
+/// and springs to the nearest edge, upright at the sides.
 struct Palette: View {
     let desk: Desk
     let area: CGSize
-    @Environment(\.horizontalSizeClass) private var width
+    @State private var colors = false
 
     private enum Side: String { case bottom, top, leading, trailing }
     @State private var side = UserDefaults.standard.string(forKey: "palette.side").flatMap(Side.init) ?? .bottom
     @State private var along = UserDefaults.standard.object(forKey: "palette.along") as? Double ?? 0.5
-    @State private var size = CGSize(width: 390, height: 50)
     /// While it is carried: where the finger is, and how far the middle of the bar is from it.
     @State private var finger: CGPoint?
     @State private var lag = CGSize.zero
 
-    private var length: Double { max(size.width, size.height) }
-    private var thickness: Double { min(size.width, size.height) }
+    private static let button = 34.0, dot = 30.0, thickness = 42.0
+    private static let longest = 8 + 3 * button + Double(Ink.all.count + 1) * dot
+    private var length: Double {
+        guard desk.toolsOpen else { return Self.thickness }
+        return 8 + 3 * Self.button + (colors ? Double(Ink.all.count + 1) * Self.dot : 0)
+    }
     private var upright: Bool { side == .leading || side == .trailing }
 
     var body: some View {
-        let layout = upright ? AnyLayout(VStackLayout(spacing: 2)) : AnyLayout(HStackLayout(spacing: 2))
+        let layout = upright ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
         layout {
-            tool(.pen, "pencil.tip", "Pen")
-            tool(.eraser, "eraser", "Eraser")
-            tool(.lasso, "lasso", "Lasso")
-            gap
-            ForEach(Ink.all, id: \.self) { color(for: $0) }
-            ColorPicker("Other colour", selection: Binding(get: { Color(Ink.color(desk.color)) }, set: { desk.paint(Ink.hex(UIColor($0))) }), supportsOpacity: false)
-                .labelsHidden()
-                .scaleEffect(0.82)
-                .frame(width: 32, height: 32)
-            if width != .compact {
-                gap
-                Button("Undo", systemImage: "arrow.uturn.backward") { desk.undo() }.disabled(!desk.canUndo)
-                    .buttonStyle(Tap())
-                Button("Redo", systemImage: "arrow.uturn.forward") { desk.redo() }.disabled(!desk.canRedo)
-                    .buttonStyle(Tap())
+            if desk.toolsOpen || desk.tool == .pen {
+                tool(.pen, "pencil.tip", "Pen")
             }
+            if desk.toolsOpen, colors {
+                ForEach(Ink.all, id: \.self) { color(for: $0) }
+                ColorPicker("Other colour", selection: Binding(get: { Color(Ink.color(desk.color)) }, set: { desk.paint(Ink.hex(UIColor($0))) }), supportsOpacity: false)
+                    .labelsHidden()
+                    .scaleEffect(0.75)
+                    .frame(width: Self.dot, height: Self.dot)
+                    .transition(Self.pop)
+            }
+            if desk.toolsOpen || desk.tool == .eraser { tool(.eraser, "eraser", "Eraser") }
+            if desk.toolsOpen || desk.tool == .lasso { tool(.lasso, "lasso", "Lasso") }
         }
+        .onChange(of: desk.toolsOpen) { if !desk.toolsOpen { colors = false } }
         .labelStyle(.iconOnly)
-        .padding(6)
+        .padding(4)
         .modifier(Floating())
         .contentShape(Capsule())
-        .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
         .scaleEffect(finger == nil ? 1 : 1.05)
         .highPriorityGesture(drag)
         .offset(lag)
         .position(finger ?? rest(side, along))
     }
 
-    private var gap: some View {
-        Rectangle().fill(.primary.opacity(0.12))
-            .frame(width: upright ? 24 : 1, height: upright ? 1 : 24)
-            .padding(upright ? .vertical : .horizontal, 5)
-    }
+    private static let pop = AnyTransition.scale(scale: 0.3).combined(with: .opacity)
 
     private func tool(_ tool: Tool, _ symbol: String, _ name: String) -> some View {
-        Button { desk.pick(tool) } label: { Label(name, systemImage: symbol) }
-            .buttonStyle(Tap(on: desk.tool == tool))
+        Button {
+            withAnimation(.snappy(duration: 0.28)) {
+                if !desk.toolsOpen {
+                    desk.toolsOpen = true
+                } else {
+                    colors = tool == .pen && desk.tool == .pen && !colors
+                    desk.pick(tool)
+                }
+            }
+        } label: { Label(name, systemImage: symbol) }
+            .buttonStyle(Tap(on: desk.tool == tool, color: tool == .pen ? Color(Ink.color(desk.color)) : .accentColor))
             .accessibilityIdentifier("tool-\(tool.rawValue)")
+            .transition(Self.pop)
     }
 
     private func color(for hex: String) -> some View {
-        Button { desk.paint(hex) } label: {
+        Button {
+            withAnimation(.snappy(duration: 0.25)) {
+                desk.paint(hex)
+                colors = false
+            }
+        } label: {
             Circle().fill(Color(Ink.color(hex)))
-                .frame(width: 20, height: 20)
-                .overlay { if desk.color == hex { Circle().stroke(Color(Ink.color(hex)), lineWidth: 2).padding(-4) } }
-                .frame(width: 32, height: 38)
+                .frame(width: 18, height: 18)
+                .frame(width: Self.dot, height: Self.button)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .transition(Self.pop)
         .accessibilityLabel("Colour \((Ink.all.firstIndex(of: hex) ?? 0) + 1)")
     }
 
     private struct Tap: ButtonStyle {
         var on = false
-        @Environment(\.isEnabled) private var enabled
+        var color = Color.accentColor
         func makeBody(configuration: Configuration) -> some View {
             configuration.label
-                .font(.system(size: 18, weight: .medium))
-                .foregroundStyle(on ? AnyShapeStyle(.white) : AnyShapeStyle(.primary.opacity(enabled ? 0.85 : 0.25)))
-                .frame(width: 38, height: 38)
-                .background(on ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.clear), in: Circle())
+                .font(.system(size: 16, weight: .medium))
+                .foregroundStyle(on ? AnyShapeStyle(.white) : AnyShapeStyle(.primary.opacity(0.85)))
+                .frame(width: Palette.button, height: Palette.button)
+                .background(on ? AnyShapeStyle(color) : AnyShapeStyle(.clear), in: Circle())
                 .contentShape(Rectangle())
                 .scaleEffect(configuration.isPressed ? 0.88 : 1)
                 .animation(.snappy(duration: 0.18), value: configuration.isPressed)
@@ -110,7 +123,7 @@ struct Palette: View {
     // MARK: Carrying it
 
     private func rest(_ side: Side, _ along: Double) -> CGPoint {
-        let edge = 10 + thickness / 2
+        let edge = 10 + Self.thickness / 2
         func place(_ total: Double) -> Double {
             let end = length / 2 + 10
             return total <= 2 * end ? total / 2 : end + (total - 2 * end) * along
@@ -125,7 +138,7 @@ struct Palette: View {
 
     private func nearest(_ point: CGPoint) -> (side: Side, distance: Double) {
         var all: [(side: Side, distance: Double)] = [(.bottom, area.height - point.y), (.top, point.y)]
-        if length + 20 < area.height { all += [(.leading, point.x), (.trailing, area.width - point.x)] }
+        if Self.longest + 20 < area.height { all += [(.leading, point.x), (.trailing, area.width - point.x)] }
         return all.min { $0.distance < $1.distance }!
     }
 

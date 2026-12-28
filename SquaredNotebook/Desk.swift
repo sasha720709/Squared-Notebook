@@ -27,6 +27,8 @@ final class Desk {
     private(set) var canUndo = false
     private(set) var canRedo = false
     var panel = false
+    /// The bar with the tools; one circle while the pen writes.
+    var toolsOpen = true
     var circled: Circled? { didSet { if circled == nil { strip.page?.deselect() } } }
     var trouble: String?
 

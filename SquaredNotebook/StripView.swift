@@ -1,5 +1,5 @@
 import PencilKit
-import UIKit
+import SwiftUI
 import UIKit.UIGestureRecognizerSubclass
 
 /// The pages side by side. A finger slides them one at a time; pulling past the
@@ -79,6 +79,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
     func hold(_ on: Bool) {
         release?.cancel()
         if on {
+            if desk?.toolsOpen == true { withAnimation(.snappy(duration: 0.28)) { desk?.toolsOpen = false } }
             scroll.panGestureRecognizer.isEnabled = false
         } else {
             let work = DispatchWorkItem { [weak self] in self?.scroll.panGestureRecognizer.isEnabled = true }
@@ -225,6 +226,7 @@ private final class NewPageHint: UIView {
     private let sheet = CAShapeLayer()
     private let plus = UIImageView(image: UIImage(systemName: "plus", withConfiguration: UIImage.SymbolConfiguration(pointSize: 20, weight: .semibold)))
     private let label = UILabel()
+    private static let blue = UIColor(red: 0.137, green: 0.22, blue: 0.722, alpha: 1)
 
     private(set) var armed = false {
         didSet {
@@ -232,8 +234,8 @@ private final class NewPageHint: UIView {
             if armed { UIImpactFeedbackGenerator(style: .medium).impactOccurred() }
             UIView.animate(withDuration: 0.25, delay: 0, usingSpringWithDamping: 0.6, initialSpringVelocity: 0) {
                 self.plus.transform = self.armed ? CGAffineTransform(scaleX: 1.2, y: 1.2) : .identity
-                self.plus.backgroundColor = self.armed ? .tintColor : .white
-                self.plus.tintColor = self.armed ? .white : .tintColor
+                self.plus.backgroundColor = self.armed ? Self.blue : .white
+                self.plus.tintColor = self.armed ? .white : Self.blue
             }
         }
     }
@@ -251,6 +253,7 @@ private final class NewPageHint: UIView {
         layer.addSublayer(sheet)
         plus.contentMode = .center
         plus.backgroundColor = .white
+        plus.tintColor = Self.blue
         plus.layer.cornerRadius = 22
         label.text = "New page"
         label.font = .systemFont(ofSize: 11, weight: .medium)

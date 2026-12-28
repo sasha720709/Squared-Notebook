@@ -25,6 +25,17 @@ final class Look: XCTestCase {
         _ = name.waitForExistence(timeout: 5); name.typeText(title); app.alerts.buttons["Create"].tap()
     }
     func testPhone() { continueAfterFailure = true; make("Calculus 2"); line((0.2, 0.3), (0.5, 0.4)); shot("page") }
+    func testBar() {
+        continueAfterFailure = true
+        make("Calculus 2"); shot("bar")
+        tap("tool-pen"); shot("colours"); tap("Colour 3"); shot("picked")
+        line((0.2, 0.2), (0.4, 0.3)); shot("circle", wait: 0.5); line((0.4, 0.2), (0.2, 0.3)); shot("still")
+        tap("Undo"); shot("undone"); tap("Redo")
+        tap("tool-pen"); shot("open"); tap("tool-eraser"); shot("eraser"); line((0.2, 0.25), (0.4, 0.25)); shot("erased")
+        tap("tool-eraser"); tap("tool-lasso"); line((0.17, 0.17), (0.43, 0.33)); shot("lasso")
+        app.buttons["tool-lasso"].firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 0.1, thenDragTo: at(0.97, 0.4), withVelocity: .default, thenHoldForDuration: 0.3); shot("side")
+        tap("tool-lasso"); shot("side-open"); tap("tool-pen"); tap("tool-pen"); shot("side-colours")
+    }
     func testLook() {
         continueAfterFailure = true
         make("Calculus 2"); shot("page")

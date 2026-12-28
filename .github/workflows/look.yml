@@ -18,7 +18,7 @@ jobs:
           run() { TEST_RUNNER_TAG=$1 xcodebuild test-without-building -project SquaredNotebook.xcodeproj -scheme SquaredNotebook -destination "id=$2" -derivedDataPath /tmp/dd -only-testing:SquaredNotebookUITests/Look/$3 2>&1 | grep -E "error:|FAILED|LOOK|passed" | head -12 || true; }
           xcrun simctl boot $pad; xcrun simctl bootstatus $pad >/dev/null
           xcrun simctl io $pad recordVideo --codec h264 --force /tmp/shots/pad.mov &
-          run pad $pad testLook
+          run pad $pad $(cat which.txt)
           pkill -INT -f recordVideo; sleep 4; pkill -9 -f recordVideo || true
           ls /tmp/shots
       - if: always()
