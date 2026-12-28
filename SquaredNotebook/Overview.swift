@@ -1,87 +1,134 @@
 import SwiftUI
-import UniformTypeIdentifiers
 
 /// All pages of the notebook at a glance: a tap goes to one, the ribbon marks it, and held
 /// and dragged it changes its place. Nothing else.
-struct Overview: View {
+struct Overview: UIViewRepresentable {
     static let width = 316.0
     let id: UUID
     let desk: Desk
     @Environment(Store.self) private var store
-    @State private var dragged: UUID?
+
+    func makeCoordinator() -> Shelf { Shelf(id, desk, store) }
+    func makeUIView(context: Context) -> UICollectionView { context.coordinator.view }
+    func updateUIView(_ view: UICollectionView, context: Context) { context.coordinator.show(store[id]?.pages ?? []) }
+
+    /// A collection view, because it knows how to let things be dragged to another place.
+    @MainActor final class Shelf: NSObject, UICollectionViewDelegate {
+        let view = UICollectionView(frame: .zero, collectionViewLayout: Grid())
+        private let desk: Desk
+        private var source: UICollectionViewDiffableDataSource<Int, UUID>?
+        /// From the finger to the middle of the page it holds.
+        private var grip = CGPoint.zero
+
+        init(_ id: UUID, _ desk: Desk, _ store: Store) {
+            self.desk = desk
+            super.init()
+            view.backgroundColor = .clear
+            view.showsVerticalScrollIndicator = false
+            view.alwaysBounceVertical = true
+            view.delegate = self
+            let cell = UICollectionView.CellRegistration<UICollectionViewCell, UUID> { cell, _, page in
+                cell.contentConfiguration = UIHostingConfiguration { Tile(id: id, page: page, desk: desk).environment(store) }.margins(.all, 0)
+                cell.backgroundConfiguration = .clear()
+            }
+            let source = UICollectionViewDiffableDataSource<Int, UUID>(collectionView: view) { view, place, page in
+                view.dequeueConfiguredReusableCell(using: cell, for: place, item: page)
+            }
+            source.reorderingHandlers.canReorderItem = { _ in !desk.reading }
+            source.reorderingHandlers.didReorder = { desk.order($0.finalSnapshot.itemIdentifiers) }
+            self.source = source
+            let hold = UILongPressGestureRecognizer(target: self, action: #selector(held))
+            hold.minimumPressDuration = 0.25
+            view.addGestureRecognizer(hold)
+        }
+
+        func show(_ pages: [UUID]) {
+            guard let source, source.snapshot().itemIdentifiers != pages else { return }
+            let first = source.snapshot().numberOfItems == 0
+            var new = NSDiffableDataSourceSnapshot<Int, UUID>()
+            new.appendSections([0])
+            new.appendItems(pages)
+            source.apply(new, animatingDifferences: !first)
+            guard first else { return }
+            DispatchQueue.main.async { [view, desk] in
+                if desk.at < view.numberOfItems(inSection: 0) { view.scrollToItem(at: IndexPath(item: desk.at, section: 0), at: .centeredVertically, animated: false) }
+            }
+        }
+
+        func collectionView(_ view: UICollectionView, didSelectItemAt place: IndexPath) {
+            view.deselectItem(at: place, animated: false)
+            desk.go(to: place.item)
+        }
+
+        @objc private func held(_ hold: UILongPressGestureRecognizer) {
+            let point = hold.location(in: view)
+            switch hold.state {
+            case .began:
+                guard let place = view.indexPathForItem(at: point), let cell = view.cellForItem(at: place), view.beginInteractiveMovementForItem(at: place) else { return }
+                grip = CGPoint(x: cell.center.x - point.x, y: cell.center.y - point.y)
+                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                view.updateInteractiveMovementTargetPosition(cell.center)
+            case .changed: view.updateInteractiveMovementTargetPosition(CGPoint(x: point.x + grip.x, y: point.y + grip.y))
+            case .ended: view.endInteractiveMovement()
+            default: view.cancelInteractiveMovement()
+            }
+        }
+    }
+
+    /// Two pages in a row, more where there is room. One that is held comes a little nearer.
+    private final class Grid: UICollectionViewFlowLayout {
+        override init() {
+            super.init()
+            let wide = (Overview.width - 54) / 2
+            itemSize = CGSize(width: wide, height: (wide * Paper.size.height / Paper.size.width).rounded() + 24)
+            minimumInteritemSpacing = 18
+            minimumLineSpacing = 14
+            sectionInset = UIEdgeInsets(top: 18, left: 18, bottom: 18, right: 18)
+        }
+
+        required init?(coder: NSCoder) { fatalError("not from a storyboard") }
+
+        override func layoutAttributesForInteractivelyMovingItem(at place: IndexPath, withTargetPosition position: CGPoint) -> UICollectionViewLayoutAttributes {
+            let held = super.layoutAttributesForInteractivelyMovingItem(at: place, withTargetPosition: position)
+            held.transform = CGAffineTransform(scaleX: 1.08, y: 1.08)
+            return held
+        }
+    }
+}
+
+/// One page in small, with its ribbon and its number.
+private struct Tile: View {
+    let id: UUID
+    let page: UUID
+    let desk: Desk
+    @Environment(Store.self) private var store
 
     var body: some View {
-        let notebook = store[id], marks = Set(notebook?.marks ?? [])
-        ScrollViewReader { reader in
-            ScrollView {
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: 18, alignment: .bottom), GridItem(.flexible(), alignment: .bottom)], spacing: 16) {
-                    ForEach(Array((notebook?.pages ?? []).enumerated()), id: \.element) { index, page in
-                        if let notebook {
-                            tile(notebook, page, index, marked: marks.contains(page)).id(page)
+        if let notebook = store[id], let index = notebook.pages.firstIndex(of: page) {
+            let open = index == desk.at, marked = notebook.marks?.contains(page) == true
+            VStack(spacing: 6) {
+                Thumb(notebook: notebook, page: page, version: desk.versions[page] ?? 0)
+                    .overlay { RoundedRectangle(cornerRadius: 7).strokeBorder(Color.accentColor, lineWidth: open ? 3 : 0) }
+                    .overlay(alignment: .topTrailing) {
+                        if marked || !desk.reading {
+                            Button { desk.mark(page) } label: {
+                                Image(systemName: marked ? "bookmark.fill" : "bookmark")
+                                    .font(.system(size: 17))
+                                    .foregroundStyle(marked ? AnyShapeStyle(.red) : AnyShapeStyle(.black.opacity(0.28)))
+                                    .frame(width: 40, height: 40).contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(desk.reading)
+                            .accessibilityLabel(marked ? "Remove bookmark \(index + 1)" : "Bookmark \(index + 1)")
                         }
                     }
-                }
-                .padding(18)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                Text("\(index + 1)").font(.system(size: 12, weight: open ? .bold : .regular)).monospacedDigit()
+                    .foregroundStyle(open ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                    .frame(height: 18)
             }
-            .scrollIndicators(.hidden)
-            .onAppear { if let pages = notebook?.pages, pages.indices.contains(desk.at) { reader.scrollTo(pages[desk.at], anchor: .center) } }
-        }
-    }
-
-    private func tile(_ notebook: Notebook, _ page: UUID, _ index: Int, marked: Bool) -> some View {
-        let open = index == desk.at
-        return VStack(spacing: 6) {
-            Thumb(notebook: notebook, page: page, version: desk.versions[page] ?? 0)
-                .overlay { RoundedRectangle(cornerRadius: 7).strokeBorder(Color.accentColor, lineWidth: open ? 3 : 0) }
-                .overlay(alignment: .topTrailing) {
-                    if marked || !desk.reading {
-                        Button { desk.mark(page) } label: {
-                            Image(systemName: marked ? "bookmark.fill" : "bookmark")
-                                .font(.system(size: 17))
-                                .foregroundStyle(marked ? AnyShapeStyle(.red) : AnyShapeStyle(.black.opacity(0.28)))
-                                .frame(width: 40, height: 40).contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .disabled(desk.reading)
-                        .accessibilityLabel(marked ? "Remove bookmark \(index + 1)" : "Bookmark \(index + 1)")
-                    }
-                }
-            Text("\(index + 1)").font(.caption.weight(open ? .bold : .regular)).monospacedDigit()
-                .foregroundStyle(open ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
-        }
-        .contentShape(Rectangle())
-        .onTapGesture { desk.go(to: index) }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("overview-\(index + 1)")
-        .opacity(dragged == page ? 0.35 : 1)
-        .onDrag {
-            guard !desk.reading else { return NSItemProvider() }
-            dragged = page
-            return NSItemProvider(object: page.uuidString as NSString)
-        } preview: {
-            Thumb(notebook: notebook, page: page, version: desk.versions[page] ?? 0).frame(width: 120)
-        }
-        .onDrop(of: [.text], delegate: Swap(page: page, desk: desk, pages: notebook.pages, dragged: $dragged))
-    }
-
-    /// The others make room while a page is carried over them.
-    private struct Swap: DropDelegate {
-        let page: UUID
-        let desk: Desk
-        let pages: [UUID]
-        @Binding var dragged: UUID?
-
-        func validateDrop(info: DropInfo) -> Bool { dragged != nil }
-        func dropUpdated(info: DropInfo) -> DropProposal? { DropProposal(operation: .move) }
-
-        func dropEntered(info: DropInfo) {
-            guard let dragged, dragged != page, let place = pages.firstIndex(of: page) else { return }
-            withAnimation(.snappy(duration: 0.25)) { desk.move(dragged, to: place) }
-        }
-
-        func performDrop(info: DropInfo) -> Bool {
-            dragged = nil
-            return true
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("overview-\(index + 1)")
         }
     }
 }

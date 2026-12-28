@@ -108,19 +108,21 @@ struct Hanging: View {
                                 desk.paint(hex)
                                 desk.hanging = false
                             }
-                        } label: { Dot(color: Color(Ink.color(hex)), on: desk.color == hex).frame(width: 44, height: Self.step) }
+                        } label: { Dot(color: Color(Ink.color(hex)), on: desk.color == hex).frame(width: 44, height: Self.step).contentShape(Rectangle()) }
                             .accessibilityLabel("Colour \((Ink.all.firstIndex(of: hex) ?? 0) + 1)")
                     }
-                    ColorPicker("Other colour", selection: Binding(get: { Color(Ink.color(desk.color)) }, set: { desk.paint(Ink.hex(UIColor($0))) }), supportsOpacity: false)
-                        .labelsHidden()
-                        .frame(width: 44, height: Self.step)
+                    Button {
+                        desk.hanging = false
+                        Colours.ask(from: desk.color, at: desk.places[.pen] ?? .zero) { desk.paint($0) }
+                    } label: { Rainbow(color: Ink.all.contains(desk.color) ? nil : Color(Ink.color(desk.color))).frame(width: 44, height: Self.step).contentShape(Rectangle()) }
+                        .accessibilityLabel("Other colour")
                 }
             }
             .buttonStyle(.plain)
             .padding(.vertical, 4)
-            .modifier(Glass(shape: Capsule()))
+            .background { Color.clear.modifier(Glass(shape: Capsule())) }
+            .padding(.leading, max(0, middle - area.minX - 22)).padding(.top, 6)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .offset(x: middle - area.minX - 22, y: 6)
             .transition(.scale(scale: 0.5, anchor: UnitPoint(x: (middle - area.minX) / max(area.width, 1), y: 0)).combined(with: .opacity))
         }
     }
@@ -155,6 +157,17 @@ private struct Dot: View {
         Circle().fill(color).frame(width: 26, height: 26)
             .overlay { Circle().strokeBorder(color.opacity(on ? 1 : 0), lineWidth: 2.5).frame(width: 36, height: 36) }
             .contentShape(Rectangle())
+    }
+}
+
+/// Any other colour, with the one in use in the middle.
+private struct Rainbow: View {
+    let color: Color?
+
+    var body: some View {
+        Circle().fill(AngularGradient(colors: [.red, .yellow, .green, .cyan, .blue, .purple, .red], center: .center)).frame(width: 26, height: 26)
+            .overlay { Circle().fill(color ?? .white).strokeBorder(.white, lineWidth: 2).frame(width: 18, height: 18) }
+            .overlay { Circle().strokeBorder(color ?? .clear, lineWidth: 2.5).frame(width: 36, height: 36) }
     }
 }
 

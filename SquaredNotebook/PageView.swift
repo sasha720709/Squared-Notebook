@@ -23,6 +23,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     private let marks = UIView()
     private let squares = CAShapeLayer()
     private let print = PrintView()
+    /// The print once more, less sharp, until it is drawn.
+    private let under = UIImageView()
     /// The paper goes on above the page, behind the header.
     private let crown = UIView()
     private let more = CAShapeLayer()
@@ -82,6 +84,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         let above = CGRect(x: 0, y: -1200, width: Paper.size.width, height: 1200)
         paper.backgroundColor = .white
         paper.layer.addSublayer(squares)
+        paper.addSubview(under)
         paper.addSubview(print)
         crown.backgroundColor = .white
         crown.frame = above
@@ -151,12 +154,22 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         }
         (squares.isHidden, crown.isHidden, self.print.isHidden) = (print != nil, print != nil, print == nil)
         self.print.show(printed, size)
+        under.frame = CGRect(origin: .zero, size: size)
+        under.image = nil
+        if let printed {
+            let size = size
+            DispatchQueue.global(qos: .userInitiated).async {
+                let image = Papers.image(printed, size)
+                DispatchQueue.main.async { if self.id == id, self.printed === printed { self.under.image = image } }
+            }
+        }
         if fitted != .zero { measure() }
         set(drawing)
         canvas.undo.removeAllActions()
         canvas.zoomScale = fit
         settle()
-        canvas.contentOffset = CGPoint(x: -canvas.contentInset.left, y: -canvas.contentInset.top)
+        // Where it would be if nothing floated over it.
+        canvas.contentOffset = within(CGPoint(x: -max(0, (bounds.width - canvas.contentSize.width) / 2), y: -canvas.contentInset.top))
     }
 
     /// Without a tool the page is only read.
@@ -212,7 +225,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         measure()
         if wasFit { canvas.zoomScale = fit }
         settle()
-        if wasFit { canvas.contentOffset.x = -canvas.contentInset.left }
+        if wasFit { canvas.contentOffset.x = within(CGPoint(x: -max(0, (bounds.width - canvas.contentSize.width) / 2), y: 0)).x }
     }
 
     /// How large the page may be: at least as wide as the screen, or, where that is much larger
@@ -605,7 +618,8 @@ private final class PrintView: UIView {
 
     init() {
         super.init(frame: .zero)
-        backgroundColor = .white
+        backgroundColor = .clear
+        isOpaque = false
         guard let tiles = layer as? CATiledLayer else { return }
         tiles.tileSize = CGSize(width: 1024, height: 1024)
         tiles.levelsOfDetail = 5

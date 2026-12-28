@@ -172,7 +172,6 @@ final class Look: XCTestCase {
         tap("new"); name("HW 2"); write(4); back(); sleep(1)
         let cover = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'HW 2'")).firstMatch, home = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Homework'")).firstMatch
         drag(cover, onto: home); shot("dragged", wait: 1.2)
-        press("Lecture 4", long: true); shot("menu"); at(0.9, 0.93).tap(); sleep(1)
         press("Notebooks"); shot("top", wait: 1)
         tap("Settings"); shot("settings", wait: 1)
         let key = app.secureTextFields["key"]; _ = key.waitForExistence(timeout: 5); key.tap(); key.typeText("sk-ant-demo"); tap("Save"); sleep(1)
@@ -200,9 +199,9 @@ final class Look: XCTestCase {
         app.launch(); sleep(1); tap("Settings")
         let key = app.secureTextFields["key"]; if key.waitForExistence(timeout: 4) { key.tap(); key.typeText("sk-ant-demo"); tap("Save"); sleep(1) }; tap("Done"); sleep(1)
         make("Algorithms 1"); shot("header", wait: 1.5); word(0.15, 0.25); word(0.38, 0.25); word(0.6, 0.25)
-        tap("tool-pen"); shot("colours"); tap("Colour 3"); shot("picked"); word(0.15, 0.32, 0.6); tap("tool-pen"); sleep(1); word(0.15, 0.4); shot("let-go")
+        tap("tool-pen"); shot("colours"); tap("Colour 3"); shot("picked"); word(0.15, 0.32, 0.6); tap("tool-pen"); sleep(1); word(0.15, 0.4); shot("let-go"); tap("tool-pen"); sleep(1); tap("Other colour"); shot("other", wait: 2.5); at(0.1, 0.9).tap(); sleep(1); tap("tool-pen"); sleep(1); tap("Colour 2"); shot("blue")
         tap("tool-eraser"); shot("eraser"); tap("tool-eraser"); shot("widths"); tap("Large eraser"); line((0.6, 0.25), (0.78, 0.25)); shot("erased")
-        tap("tool-lasso"); at(0.12, 0.21).press(forDuration: 0.05, thenDragTo: at(0.56, 0.29), withVelocity: .slow, thenHoldForDuration: 0.2); shot("rectangle"); at(0.3, 0.25).tap(); shot("menu", wait: 1); item("Ask Claude"); shot("asked", wait: 1.2)
+        tap("tool-lasso"); tap("tool-lasso"); sleep(1); tap("Rectangle"); at(0.12, 0.21).press(forDuration: 0.05, thenDragTo: at(0.56, 0.29), withVelocity: .slow, thenHoldForDuration: 0.2); shot("rectangle"); at(0.3, 0.25).tap(); shot("menu", wait: 1); item("Ask Claude"); shot("asked", wait: 1.2)
         let type = app.descendants(matching: .any)["type"].firstMatch; type.tap(); type.typeText("Explain this, and then tell me what I should write in the next line, please"); shot("typed"); tap("send"); shot("answer", wait: 7)
         let corner = app.descendants(matching: .any)["resize"].firstMatch; print("LOOK corner", corner.exists, corner.frame)
         corner.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.7)).press(forDuration: 0.1, thenDragTo: at(0.75, 0.85), withVelocity: .slow, thenHoldForDuration: 0.3); shot("resized", wait: 1)
@@ -241,19 +240,27 @@ final class Look: XCTestCase {
         app.navigationBars.buttons.firstMatch.tap(); shot("again", wait: 1); app.swipeUp(); tap("Edit the typed text"); shot("tex", wait: 1); tap("Cancel"); sleep(1); tap("Make"); sleep(4); tap("Save"); shot("saved", wait: 1); back(); shot("folder", wait: 1)
         sleep(30); control("do=tree&as=5")
     }
+    /// Something small to restore: a notebook, and a PDF that was written on.
+    func testSeed() {
+        continueAfterFailure = true
+        app.launch(); sleep(1); tap("Settings"); let key = app.secureTextFields["key"]; if key.waitForExistence(timeout: 4) { key.tap(); key.typeText("sk-ant-demo"); tap("Save"); sleep(1) }; tap("Done"); sleep(1)
+        add("New folder", "Semester 3"); press("Semester 3"); add("New folder", "Algorithms"); press("Algorithms"); tap("new"); name("Lecture 4"); write(3); tap("Page"); item("Add after"); sleep(1); write(5); tap("Pages"); sleep(1); tap("Bookmark 1"); sleep(1); at(0.8, 0.9).tap(); sleep(1); back()
+        app.terminate(); app.launchArguments = ["-import", "/tmp/Homework 3.pdf"]; app.launch(); sleep(3); tap("tool-pen"); word(0.2, 0.35, 0.4); word(0.2, 0.38, 0.4); sleep(1); back(); app.terminate()
+        app.launchArguments = []; app.launch(); sleep(2); tap("Settings"); signIn(); sleep(20); shot("synced"); tap("Done"); shot("top"); control("do=tree&as=1")
+    }
     /// The app was deleted and installed again.
     func testRestore() {
         continueAfterFailure = true
         app.launch(); sleep(2)
         if app.buttons["new"].firstMatch.waitForExistence(timeout: 3), !app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Semester 3'")).firstMatch.waitForExistence(timeout: 14) { tap("Settings"); signIn(); sleep(14); tap("Done") }
         shot("restored", wait: 1); press("Semester 3"); shot("semester", wait: 1); press("Algorithms"); shot("course", wait: 1)
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Lecture 4'")).element(boundBy: 0).tap(); shot("page", wait: 2); tap("Claude"); shot("chat", wait: 2); control("do=tree&as=4")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Lecture 4'")).element(boundBy: 0).tap(); shot("page", wait: 2); tap("Claude"); shot("chat", wait: 2); tap("Close"); sleep(1); tap("Pages"); shot("pages", wait: 1.5); at(0.8, 0.9).tap(); sleep(1); back(); press("Notebooks"); sleep(1); press("Homework 3"); shot("paper", wait: 3); back(); control("do=tree&as=4")
     }
     func testReader() {
         continueAfterFailure = true
         app.launch(); shot("start", wait: 1.5); signIn(); sleep(14); shot("top"); press("Semester 3"); shot("semester", wait: 1); press("Algorithms"); shot("course", wait: 1)
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Lecture 4'")).element(boundBy: 0).tap(); shot("page", wait: 2); app.swipeRight(); shot("first", wait: 1); tap("Claude"); shot("chat", wait: 2)
-        app.swipeDown(); app.swipeDown(); sleep(1); back(); press("Lecture 4.pdf"); shot("pdf", wait: 3); tap("Close"); sleep(1); press("Notebooks"); sleep(1); tap("Settings"); shot("settings", wait: 1)
+        app.swipeDown(); app.swipeDown(); sleep(1); back(); if app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Lecture 4.pdf'")).firstMatch.exists { press("Lecture 4.pdf"); shot("pdf", wait: 3); tap("Close"); sleep(1) }; press("Notebooks"); sleep(1); press("Homework 3"); shot("paper", wait: 3); tap("Pages"); shot("pages", wait: 1.5); app.swipeDown(); app.swipeDown(); sleep(1); tap("Share"); shot("share", wait: 1); at(0.5, 0.6).tap(); sleep(1); back(); tap("Settings"); shot("settings", wait: 1)
     }
     func testPhone() { continueAfterFailure = true; make("Calculus 2"); line((0.2, 0.3), (0.5, 0.4)); shot("page") }
     func testBar() {

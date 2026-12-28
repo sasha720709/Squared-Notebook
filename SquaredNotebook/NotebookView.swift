@@ -13,8 +13,6 @@ struct NotebookView: View {
     @State private var removing = false
     @State private var copying = false
     @State private var importing = false
-    /// Where the button for sharing is.
-    @State private var corner = CGRect.zero
     /// “2 of 7” is there for a moment when the page changes.
     @State private var counting = false
 
@@ -118,7 +116,6 @@ struct NotebookView: View {
                         }
                     }
                 } label: { Label("Share", systemImage: "square.and.arrow.up") }
-                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { corner = $0 }
             }
             if #available(iOS 26, *) { ToolbarSpacer(.fixed, placement: .topBarTrailing) }
             ToolbarItem(placement: .topBarTrailing) {
@@ -179,7 +176,7 @@ struct NotebookView: View {
         let name = all ? book.name : "\(book.name), page \(desk.at + 1)"
         if !all { book.pages = [book.pages[desk.at]] }
         Task { [book] in
-            do { try await Share.pages(book, named: name, from: corner) } catch { desk.trouble = error.localizedDescription }
+            do { try await Share.pages(book, named: name) } catch { desk.trouble = error.localizedDescription }
         }
     }
 

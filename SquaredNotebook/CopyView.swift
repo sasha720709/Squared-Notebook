@@ -70,7 +70,7 @@ struct CopyView: View {
                 Section {
                     Toggle("Typed copy", isOn: $copy.typed)
                     if copy.typed {
-                        TextField("Anything Claude should know? (optional)", text: $copy.wishes, axis: .vertical).lineLimit(1...5)
+                        TextField("Your instructions (optional)", text: $copy.wishes, axis: .vertical).lineLimit(1...5)
                         if !copy.body.isEmpty {
                             Button("Edit the typed text", systemImage: "pencil") { editing = true }
                             Button("Forget it and type it again", systemImage: "arrow.clockwise", role: .destructive) { copy.body = "" }
