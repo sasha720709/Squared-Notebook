@@ -120,6 +120,8 @@ class H(BaseHTTPRequestHandler):
         elif "find things in the user's notebooks" in sys_:
             ask=b['messages'][0]['content'][0]['text'];word=next((w for w in re.findall(r'\w+',ask) if w.isupper() and len(w)>1),'?');wait=1
             hits=[int(x) for x in re.findall(r'^(\d+)\. page: .*'+word,sys_,re.M)];t='```json\n'+json.dumps({'open':hits[0] if hits else None,'found':hits})+'\n```'
+        elif 'Speech recognisers for different languages' in sys_:
+            lines=b['messages'][0]['content'][0]['text'].split('\n');t=next((l.split(': ',1)[1] for l in lines if l.startswith('Russian: ')),lines[0].split(': ',1)[-1])
         elif 'handwritten solution into LaTeX' in sys_:
             wait=2;t=TEX
         else:

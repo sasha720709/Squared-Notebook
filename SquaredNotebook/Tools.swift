@@ -1,0 +1,249 @@
+import SwiftUI
+
+/// The colours of the pen, as hex.
+enum Ink {
+    static let all = ["000000", "2338B8", "C42B30", "1E8A4C", "E07A10"]
+
+    static func color(_ hex: String) -> UIColor {
+        guard let value = UInt32(hex, radix: 16) else { return color(all[0]) }
+        return UIColor(red: CGFloat(value >> 16 & 255) / 255, green: CGFloat(value >> 8 & 255) / 255, blue: CGFloat(value & 255) / 255, alpha: 1)
+    }
+
+    static func hex(_ color: UIColor) -> String {
+        var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
+        color.getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+        let parts = [red, green, blue].map { Int((min(max($0, 0), 1) * 255).rounded()) }
+        return String(format: "%02X%02X%02X", parts[0], parts[1], parts[2])
+    }
+}
+
+/// How wide the eraser may be.
+enum Eraser {
+    static let widths = [10.0, 32, 70]
+    static let names = ["Small eraser", "Medium eraser", "Large eraser"]
+    static let dots = [8.0, 14, 21]
+}
+
+/// Glass where there is glass.
+struct Glass<Outline: InsettableShape>: ViewModifier {
+    let shape: Outline
+    func body(content: Content) -> some View {
+        if #available(iOS 26, *) {
+            content.glassEffect(.regular, in: shape)
+        } else {
+            content.background(.regularMaterial, in: shape).shadow(color: .black.opacity(0.18), radius: 8, y: 3)
+        }
+    }
+}
+
+/// The pen, the eraser and the rectangle that selects, in the middle of the header. The pen
+/// wears its colour. Tapped again, the pen lets its colours hang down, and the eraser its widths.
+struct Tools: View {
+    let desk: Desk
+
+    var body: some View {
+        HStack(spacing: 2) {
+            button(.pen, "pencil.tip", "Pen")
+            button(.eraser, "eraser", "Eraser")
+            button(.lasso, "rectangle.dashed", "Select")
+        }
+        .labelStyle(.iconOnly)
+        .padding(.horizontal, 4)
+        .frame(height: 44)
+        .modifier(Glass(shape: Capsule()))
+    }
+
+    private func button(_ tool: Tool, _ symbol: String, _ name: String) -> some View {
+        let on = desk.tool == tool
+        return Button {
+            withAnimation(.snappy(duration: 0.25)) {
+                let again = on && tool != .lasso && !desk.hanging
+                desk.pick(tool)
+                desk.hanging = again
+            }
+        } label: { Label(name, systemImage: symbol) }
+            .buttonStyle(Tap(on: on, color: tool == .pen ? Color(Ink.color(desk.color)) : .accentColor))
+            .accessibilityIdentifier("tool-\(tool.rawValue)")
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { desk.places[tool] = $0 }
+    }
+
+    private struct Tap: ButtonStyle {
+        let on: Bool
+        let color: Color
+        func makeBody(configuration: Configuration) -> some View {
+            configuration.label
+                .font(.system(size: 17, weight: .medium))
+                .foregroundStyle(on ? AnyShapeStyle(.white) : AnyShapeStyle(.primary.opacity(0.85)))
+                .frame(width: 36, height: 36)
+                .background(on ? AnyShapeStyle(color) : AnyShapeStyle(.clear), in: Circle())
+                .frame(width: 40, height: 44)
+                .contentShape(Rectangle())
+                .scaleEffect(configuration.isPressed ? 0.88 : 1)
+                .animation(.snappy(duration: 0.18), value: configuration.isPressed)
+                .animation(.snappy(duration: 0.18), value: on)
+        }
+    }
+}
+
+/// What hangs below the pen or the eraser: its colours or its widths, one under the other.
+struct Hanging: View {
+    let desk: Desk
+    /// Where the free part of the screen is in the window.
+    let area: CGRect
+    private static let step = 42.0
+
+    var body: some View {
+        if desk.hanging, desk.tool != .lasso {
+            VStack(spacing: 0) {
+                if desk.tool == .eraser {
+                    Widths(desk: desk, size: CGSize(width: 44, height: Self.step)) { desk.hanging = false }
+                } else {
+                    ForEach(Ink.all, id: \.self) { hex in
+                        Button {
+                            withAnimation(.snappy(duration: 0.25)) {
+                                desk.paint(hex)
+                                desk.hanging = false
+                            }
+                        } label: { Dot(color: Color(Ink.color(hex)), on: desk.color == hex).frame(width: 44, height: Self.step) }
+                            .accessibilityLabel("Colour \((Ink.all.firstIndex(of: hex) ?? 0) + 1)")
+                    }
+                    ColorPicker("Other colour", selection: Binding(get: { Color(Ink.color(desk.color)) }, set: { desk.paint(Ink.hex(UIColor($0))) }), supportsOpacity: false)
+                        .labelsHidden()
+                        .frame(width: 44, height: Self.step)
+                }
+            }
+            .buttonStyle(.plain)
+            .padding(.vertical, 4)
+            .modifier(Glass(shape: Capsule()))
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .offset(x: middle - area.minX - 22, y: 6)
+            .transition(.scale(scale: 0.5, anchor: UnitPoint(x: (middle - area.minX) / max(area.width, 1), y: 0)).combined(with: .opacity))
+        }
+    }
+
+    private var middle: Double { desk.places[desk.tool].map(\.midX) ?? area.midX }
+}
+
+/// A colour to choose, with a ring around the one in use.
+private struct Dot: View {
+    let color: Color
+    let on: Bool
+
+    var body: some View {
+        Circle().fill(color).frame(width: 26, height: 26)
+            .overlay { Circle().strokeBorder(color.opacity(on ? 1 : 0), lineWidth: 2.5).frame(width: 36, height: 36) }
+            .contentShape(Rectangle())
+    }
+}
+
+/// The widths of the eraser, as dots.
+private struct Widths: View {
+    let desk: Desk
+    let size: CGSize
+    let done: () -> Void
+
+    var body: some View {
+        ForEach(Eraser.widths.indices, id: \.self) { index in
+            let on = desk.tool == .eraser && desk.eraser == Eraser.widths[index]
+            Button {
+                withAnimation(.snappy(duration: 0.25)) {
+                    desk.erase(width: Eraser.widths[index])
+                    done()
+                }
+            } label: {
+                Circle().fill(on ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(Color(white: 0.42)))
+                    .frame(width: Eraser.dots[index], height: Eraser.dots[index])
+                    .frame(width: size.width, height: size.height)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Eraser.names[index])
+        }
+    }
+}
+
+/// Opens at the tip of a squeezed Pencil Pro: three colours and the eraser, whose widths
+/// come out when it is tapped. A choice closes it, and so does writing on.
+struct SqueezeMenu: View {
+    let desk: Desk
+    /// Where the free part of the screen is in the window.
+    let area: CGRect
+
+    var body: some View {
+        if let tip = desk.squeezed {
+            Menu(desk: desk)
+                .modifier(Place(tip: CGPoint(x: tip.x - area.minX, y: tip.y - area.minY), area: area.size))
+        }
+    }
+
+    private struct Menu: View {
+        let desk: Desk
+        @State private var widths = false
+        private static let button = 44.0
+
+        var body: some View {
+            HStack(spacing: 2) {
+                ForEach(desk.quick, id: \.self) { hex in
+                    Button {
+                        desk.paint(hex)
+                        desk.closeMenu()
+                    } label: {
+                        Dot(color: Color(Ink.color(hex)), on: desk.tool == .pen && desk.color == hex)
+                            .frame(width: Self.button, height: Self.button)
+                    }
+                    .accessibilityLabel("Ink \((desk.quick.firstIndex(of: hex) ?? 0) + 1)")
+                }
+                Capsule().fill(.primary.opacity(0.15)).frame(width: 1.5, height: 24).padding(.horizontal, 5)
+                Button {
+                    withAnimation(.spring(duration: 0.3, bounce: 0.2)) {
+                        desk.pick(.eraser)
+                        widths = true
+                    }
+                } label: {
+                    let on = desk.tool == .eraser
+                    Image(systemName: "eraser").font(.system(size: 19, weight: .medium))
+                        .foregroundStyle(on ? AnyShapeStyle(.white) : AnyShapeStyle(.primary.opacity(0.85)))
+                        .frame(width: 38, height: 38)
+                        .background(on ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.clear), in: Circle())
+                        .frame(width: Self.button, height: Self.button)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel("Eraser width")
+                if widths {
+                    Widths(desk: desk, size: CGSize(width: 38, height: Self.button)) { desk.closeMenu() }
+                        .transition(.scale(scale: 0.3).combined(with: .opacity))
+                }
+            }
+            .buttonStyle(Press())
+            .padding(5)
+            .modifier(Glass(shape: Capsule()))
+            .onAppear { widths = desk.tool == .eraser }
+        }
+    }
+
+    private struct Press: ButtonStyle {
+        func makeBody(configuration: Configuration) -> some View {
+            configuration.label
+                .scaleEffect(configuration.isPressed ? 0.85 : 1)
+                .animation(.snappy(duration: 0.18), value: configuration.isPressed)
+        }
+    }
+
+    /// Above the tip, inside the screen, and grown out of the tip.
+    private struct Place: ViewModifier {
+        let tip: CGPoint
+        let area: CGSize
+        @State private var size = CGSize(width: 240, height: 54)
+
+        func body(content: Content) -> some View {
+            let half = CGSize(width: size.width / 2 + 10, height: size.height / 2 + 8)
+            let above = tip.y - half.height - 22
+            let spot = CGPoint(x: min(max(tip.x, half.width), area.width - half.width),
+                               y: above > half.height ? above : tip.y + half.height + 30)
+            content
+                .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
+                .position(spot)
+                .transition(.scale(scale: 0.4, anchor: UnitPoint(x: tip.x / max(area.width, 1), y: tip.y / max(area.height, 1))).combined(with: .opacity))
+        }
+    }
+}

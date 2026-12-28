@@ -194,6 +194,26 @@ final class Look: XCTestCase {
         tap("Settings"); sleep(1); app.swipeUp(); shot("bin", wait: 1); tap("Put back"); tap("Done"); shot("back", wait: 1)
         sleep(28); control("do=tree&as=3")
     }
+    /// The header, the answers and the voice.
+    func testHead() {
+        continueAfterFailure = true
+        app.launch(); sleep(1); tap("Settings")
+        let key = app.secureTextFields["key"]; if key.waitForExistence(timeout: 4) { key.tap(); key.typeText("sk-ant-demo"); tap("Save"); sleep(1) }; tap("Done"); sleep(1)
+        make("Algorithms 1"); shot("header", wait: 1.5); word(0.15, 0.25); word(0.38, 0.25); word(0.6, 0.25)
+        tap("tool-pen"); shot("colours"); tap("Colour 3"); shot("picked"); word(0.15, 0.32, 0.6); tap("tool-pen"); sleep(1); word(0.15, 0.4); shot("let-go")
+        tap("tool-eraser"); shot("eraser"); tap("tool-eraser"); shot("widths"); tap("Large eraser"); line((0.6, 0.25), (0.78, 0.25)); shot("erased")
+        tap("tool-lasso"); at(0.12, 0.21).press(forDuration: 0.05, thenDragTo: at(0.56, 0.29), withVelocity: .slow, thenHoldForDuration: 0.2); shot("rectangle"); at(0.3, 0.25).tap(); shot("menu", wait: 1); item("Ask Claude"); shot("asked", wait: 1.2)
+        let type = app.descendants(matching: .any)["type"].firstMatch; type.tap(); type.typeText("Explain this, and then tell me what I should write in the next line, please"); shot("typed"); tap("send"); shot("answer", wait: 7)
+        let corner = app.descendants(matching: .any)["resize"].firstMatch; print("LOOK corner", corner.exists, corner.frame)
+        corner.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.7)).press(forDuration: 0.1, thenDragTo: at(0.75, 0.85), withVelocity: .slow, thenHoldForDuration: 0.3); shot("resized", wait: 1)
+        tap("tool-pen"); word(0.2, 0.9); shot("writes-beside"); sleep(2); at(0.9, 0.93).tap(); shot("tapped-away", wait: 1.2); tap("Claude"); shot("opened", wait: 1.2)
+        tap("Say it")
+        let board = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        for _ in 0..<2 { let ok = board.buttons.matching(NSPredicate(format: "label IN {'Allow', 'OK'}")).firstMatch; if ok.waitForExistence(timeout: 6) { shot("may-I"); ok.tap(); sleep(1) } }
+        shot("listening", wait: 2); tap("Write it down"); shot("writing", wait: 0.5); shot("said", wait: 25)
+        tap("Close"); sleep(1); tap("New page"); shot("where"); item("Before this page"); shot("coming", wait: 0.05); shot("before", wait: 1); tap("New page"); item("After this page"); shot("after", wait: 1.2)
+        app.buttons.matching(NSPredicate(format: "label CONTAINS ' / '")).firstMatch.tap(); shot("page-menu")
+    }
     /// The PDF to hand in.
     func testCopy() {
         continueAfterFailure = true

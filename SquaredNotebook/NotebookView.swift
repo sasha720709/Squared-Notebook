@@ -18,7 +18,7 @@ struct NotebookView: View {
     /// On a wide screen the answers float over the page; on a phone they come from below.
     private var wide: Bool { width != .compact }
     private var taken: UIEdgeInsets {
-        let room = wide && desk.panel ? AskPanel.width + 24 : 0
+        let room = wide && desk.panel ? desk.panelSize.width + 24 : 0
         return UIEdgeInsets(top: 0, left: desk.panelLeft ? room : 0, bottom: 0, right: desk.panelLeft ? 0 : room)
     }
 
@@ -26,20 +26,18 @@ struct NotebookView: View {
         ZStack {
             DeskCanvas(desk: desk).ignoresSafeArea()
             if writes {
-                GeometryReader { proxy in
-                    Palette(desk: desk, area: proxy.size, taken: (taken.left, taken.right))
-                    SqueezeMenu(desk: desk, area: proxy.frame(in: .global))
-                }
-                .coordinateSpace(.named("desk"))
-                .ignoresSafeArea(edges: .bottom)
+                GeometryReader { SqueezeMenu(desk: desk, area: $0.frame(in: .global)) }.ignoresSafeArea(edges: .bottom)
             }
             if wide, desk.panel {
                 GeometryReader { proxy in
-                    AskPanel(id: id, desk: desk, chat: chat, room: proxy.size.height - 24)
+                    AskPanel(id: id, desk: desk, chat: chat, room: CGSize(width: proxy.size.width - 24, height: proxy.size.height - 24))
                         .padding(12)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: desk.panelLeft ? .topLeading : .topTrailing)
                 }
                 .transition(.scale(scale: 0.6, anchor: desk.panelLeft ? .topLeading : .topTrailing).combined(with: .opacity))
+            }
+            if writes {
+                GeometryReader { Hanging(desk: desk, area: $0.frame(in: .global)) }.ignoresSafeArea(edges: .bottom)
             }
         }
         .background(Color.desk.ignoresSafeArea())
@@ -48,15 +46,19 @@ struct NotebookView: View {
         .toolbarBackground(.hidden, for: .navigationBar)
         .toolbar {
             ToolbarItem(placement: .principal) {
-                Menu { others } label: {
-                    HStack(spacing: 6) {
-                        Text(store[id]?.name ?? "").font(.headline).lineLimit(1)
-                        Image(systemName: "chevron.down").font(.caption2.weight(.bold)).foregroundStyle(.secondary)
+                if writes {
+                    Tools(desk: desk)
+                } else {
+                    Menu { others } label: {
+                        HStack(spacing: 6) {
+                            Text(store[id]?.name ?? "").font(.headline).lineLimit(1)
+                            Image(systemName: "chevron.down").font(.caption2.weight(.bold)).foregroundStyle(.secondary)
+                        }
+                        .padding(.horizontal, 18).frame(height: 44)
+                        .modifier(Glass(shape: Capsule()))
                     }
-                    .padding(.horizontal, 18).frame(height: 44)
-                    .modifier(Glass(shape: Capsule()))
+                    .buttonStyle(.plain)
                 }
-                .buttonStyle(.plain)
             }
             if wide, writes {
                 ToolbarItemGroup(placement: .topBarTrailing) { undoing }
@@ -66,13 +68,19 @@ struct NotebookView: View {
                 if writes {
                     Menu {
                         if !wide { undoing }
-                        Button("Make a PDF…", systemImage: "doc.richtext") {
-                            desk.flush()
-                            copying = true
+                        Section(store[id]?.name ?? "") {
+                            Button("Make a PDF…", systemImage: "doc.richtext") {
+                                desk.flush()
+                                copying = true
+                            }
+                            Menu("Other notebooks here", systemImage: "books.vertical") { others }
+                            Button("Delete this page", systemImage: "trash", role: .destructive) { removing = true }
                         }
-                        Button("Delete this page", systemImage: "trash", role: .destructive) { removing = true }
                     } label: { count }
-                    Button("New page", systemImage: "doc.badge.plus") { desk.addPage() }
+                    Menu {
+                        Button("Before this page", systemImage: "arrow.left") { desk.addPage(.before) }
+                        Button("After this page", systemImage: "arrow.right") { desk.addPage(.after) }
+                    } label: { Label("New page", systemImage: "doc.badge.plus") }
                 } else {
                     count
                 }
@@ -104,7 +112,8 @@ struct NotebookView: View {
             try? await Task.sleep(for: .seconds(1))
             chat.answers.show(chat.turns, busy: chat.busy)
         }
-        .onChange(of: taken) { desk.strip.panel = taken }
+        .onChange(of: taken) { if !desk.sizing { desk.strip.panel = taken } }
+        .onChange(of: desk.sizing) { if !desk.sizing { desk.strip.panel = taken } }
         .onDisappear {
             desk.close()
             Task {
