@@ -144,7 +144,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         canvas.contentOffset = CGPoint(x: -canvas.contentInset.left, y: -canvas.contentInset.top)
     }
 
-    func use(_ tool: Tool, color: UIColor, eraser: CGFloat) {
+    /// Without a tool the page is only read.
+    func use(_ tool: Tool?, color: UIColor, eraser: CGFloat) {
         self.tool = tool
         let policy: PKCanvasViewDrawingPolicy = strip?.fingers == true ? .anyInput : .pencilOnly
         if canvas.drawingPolicy != policy { canvas.drawingPolicy = policy }
@@ -153,7 +154,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         case .eraser:
             let widths = PKEraserTool.EraserType.fixedWidthBitmap.validWidthRange
             canvas.tool = PKEraserTool(.fixedWidthBitmap, width: min(max(eraser, widths.lowerBound), widths.upperBound))
-        case .lasso: break
+        case .lasso, nil: break
         }
         if tool != .lasso { deselect() }
         lend(tool == .lasso)
@@ -163,7 +164,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     private func lend(_ on: Bool) {
         lent = on && tool != .lasso
         loop.isEnabled = on || tool == .lasso
-        canvas.drawingGestureRecognizer.isEnabled = !loop.isEnabled
+        canvas.drawingGestureRecognizer.isEnabled = !loop.isEnabled && tool != nil
     }
 
     /// Changes the ink without taking it for writing.

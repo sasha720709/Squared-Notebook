@@ -27,6 +27,7 @@ jobs:
       - if: always()
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
+          [ -s which.txt ] || exit 0
           cd /tmp/shots && for f in *.png; do sips -Z 1100 "$f" >/dev/null; done
           git init -q -b shots && git add -A && git -c user.name=look -c user.email=look@example.com commit -qm shots
           git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" shots

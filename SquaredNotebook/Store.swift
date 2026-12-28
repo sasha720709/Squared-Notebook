@@ -1,22 +1,82 @@
 import Foundation
 import Observation
 import PencilKit
+import UniformTypeIdentifiers
+
+/// Where something is on Google Drive, as both sides last agreed. What differs
+/// from it has changed since, here or there.
+struct Place: Codable, Hashable {
+    var file: String
+    var name: String
+    var parent: UUID?
+}
+
+struct Folder: Codable, Identifiable, Hashable {
+    var id = UUID()
+    var name: String
+    var parent: UUID?
+    /// What the course's Claude project wrote about it.
+    var course: String?
+    /// The document with that text on Drive, and its version as both sides last agreed.
+    var brief: String?
+    var briefVersion: String?
+    var drive: Place?
+}
 
 struct Notebook: Codable, Identifiable, Hashable {
     var id = UUID()
     var name: String
+    var folder: UUID?
     var changed = Date()
     var pages = [UUID()]
     /// The page that was open last.
     var open = 0
-    /// What its Claude project knows about the course.
     var course: String?
+    /// When Claude last read its pages for the search.
+    var read: Date?
+    /// Its PDF on Drive, the file there that it can be brought back from, and what is in it.
+    var drive: Place?
+    var original: String?
+    var saved: Date?
+
+    var stamp: Date { max(changed, read ?? .distantPast) }
 }
 
-/// Everything lives in Documents/Notebooks/<notebook>/: notebook.json, chat.json
-/// and one PencilKit file for each page.
+/// Any other file: a PDF, a picture, a Google Doc.
+struct Document: Codable, Identifiable, Hashable {
+    /// Its Drive id; "new-…" until it is there.
+    var id: String
+    var name: String
+    var type: String
+    var folder: UUID?
+    var version = ""
+    var size: Int?
+    var place: Place?
+    /// The course brief that the app itself keeps there.
+    var brief = false
+
+    var waiting: Bool { id.hasPrefix("new-") }
+    /// Whether its words can go along with a question.
+    var isText: Bool {
+        type == "application/vnd.google-apps.document" || type.hasPrefix("text/") || type == "application/json" || name.hasSuffix(".md") || name.hasSuffix(".tex")
+    }
+}
+
+/// A notebook in the bin.
+struct Thrown: Codable, Identifiable, Hashable {
+    var notebook: Notebook
+    var from: String
+    var date = Date()
+    var id: UUID { notebook.id }
+}
+
+/// Everything lives in Documents. Notebooks/<notebook>/ holds notebook.json, chat.json,
+/// pages.json and one PencilKit file for each page; library.json holds the folders.
 enum Disk {
     static let root = URL.documentsDirectory.appending(path: "Notebooks")
+    static let bin = URL.documentsDirectory.appending(path: "Bin")
+    static let outbox = URL.documentsDirectory.appending(path: "Outbox")
+    static let library = URL.documentsDirectory.appending(path: "library.json")
     static let queue = DispatchQueue(label: "disk")
 
     static func folder(_ notebook: UUID) -> URL { root.appending(path: notebook.uuidString) }
@@ -37,53 +97,333 @@ enum Disk {
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try data.write(to: url, options: .atomic)
     }
+
+    static func save(_ notebook: Notebook) {
+        guard let data = try? JSONEncoder().encode(notebook) else { return }
+        queue.async { try? write(data, to: folder(notebook.id).appending(path: "notebook.json")) }
+    }
 }
 
+/// The folders, notebooks and documents.
 @MainActor @Observable
 final class Store {
     private(set) var notebooks: [Notebook] = []
+    private(set) var folders: [Folder] = []
+    private(set) var documents: [Document] = []
+    private(set) var bin: [Thrown] = []
+    /// What was deleted here and still has to go to the bin of Drive: files, and notebooks.
+    private(set) var goneFiles: [String] = []
+    private(set) var goneBooks: [UUID] = []
+    /// Notebooks that are open right now.
+    @ObservationIgnored var inUse: Set<UUID> = []
+    /// Called after every change that Drive has to hear about.
+    @ObservationIgnored var changed: () -> Void = {}
+
+    private struct Saved: Codable {
+        var folders: [Folder]
+        var documents: [Document]
+        var bin: [Thrown]
+        var goneFiles: [String]
+        var goneBooks: [UUID]
+    }
 
     init() {
-        let folders = (try? FileManager.default.contentsOfDirectory(at: Disk.root, includingPropertiesForKeys: nil)) ?? []
-        notebooks = folders.compactMap { folder in
+        let found = (try? FileManager.default.contentsOfDirectory(at: Disk.root, includingPropertiesForKeys: nil)) ?? []
+        notebooks = found.compactMap { folder in
             guard let data = try? Data(contentsOf: folder.appending(path: "notebook.json")) else { return nil }
             return try? JSONDecoder().decode(Notebook.self, from: data)
         }
-        .sorted { $0.changed > $1.changed }
+        sort()
+        guard let data = try? Data(contentsOf: Disk.library), let saved = try? JSONDecoder().decode(Saved.self, from: data) else { return }
+        (folders, documents, bin) = (saved.folders, saved.documents, saved.bin)
+        (goneFiles, goneBooks) = (saved.goneFiles, saved.goneBooks)
+        for old in bin where old.date < .now.addingTimeInterval(-30 * 86_400) {
+            Disk.queue.async { try? FileManager.default.removeItem(at: Disk.bin.appending(path: old.id.uuidString)) }
+        }
+        bin.removeAll { $0.date < .now.addingTimeInterval(-30 * 86_400) }
     }
 
-    subscript(id: UUID) -> Notebook? { notebooks.first { $0.id == id } }
+    private func sort() { notebooks.sort { $0.changed > $1.changed } }
 
-    func add(_ name: String) -> Notebook {
-        let notebook = Notebook(name: name)
-        put(notebook)
+    private func keep(quietly: Bool = false) {
+        let saved = Saved(folders: folders, documents: documents, bin: bin, goneFiles: goneFiles, goneBooks: goneBooks)
+        if let data = try? JSONEncoder().encode(saved) { Disk.queue.async { try? Disk.write(data, to: Disk.library) } }
+        if !quietly { changed() }
+    }
+
+    // MARK: Looking
+
+    subscript(id: UUID) -> Notebook? { notebooks.first { $0.id == id } }
+    func folder(_ id: UUID?) -> Folder? { id.flatMap { id in folders.first { $0.id == id } } }
+    func document(_ id: String) -> Document? { documents.first { $0.id == id } }
+
+    /// What lies in a folder that is no more lies at the top.
+    private func home(_ id: UUID?) -> UUID? { folder(id)?.id }
+
+    func folders(in parent: UUID?) -> [Folder] {
+        folders.filter { home($0.parent) == parent }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+    func notebooks(in parent: UUID?) -> [Notebook] { notebooks.filter { home($0.folder) == parent } }
+    func documents(in parent: UUID?) -> [Document] {
+        documents.filter { home($0.folder) == parent }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+
+    /// From the top down to the folder itself.
+    func path(_ id: UUID?) -> [Folder] {
+        var path: [Folder] = [], next = id
+        while let folder = folder(next), !path.contains(where: { $0.id == folder.id }) {
+            path.insert(folder, at: 0)
+            next = folder.parent
+        }
+        return path
+    }
+
+    func pathName(_ id: UUID?) -> String { path(id).map(\.name).joined(separator: " › ") }
+
+    /// The folder and every folder in it.
+    func inside(_ id: UUID) -> Set<UUID> {
+        var all: Set<UUID> = [id], more = [id]
+        while let next = more.popLast() {
+            for folder in folders where folder.parent == next && all.insert(folder.id).inserted { more.append(folder.id) }
+        }
+        return all
+    }
+
+    /// Parents before their children.
+    var foldersTopDown: [Folder] {
+        folders.map { ($0, path($0.id).count) }.sorted { $0.1 < $1.1 }.map(\.0)
+    }
+
+    // MARK: Notebooks
+
+    func add(_ name: String, in folder: UUID?) -> Notebook {
+        let notebook = Notebook(name: name, folder: folder)
+        adopt(notebook)
+        changed()
         return notebook
     }
 
-    func put(_ notebook: Notebook) {
+    /// Takes in a notebook whose files are already in place, or replaces it.
+    func adopt(_ notebook: Notebook) {
         notebooks.removeAll { $0.id == notebook.id }
         notebooks.append(notebook)
-        notebooks.sort { $0.changed > $1.changed }
-        guard let data = try? JSONEncoder().encode(notebook) else { return }
-        Disk.queue.async {
-            try? Disk.write(data, to: Disk.folder(notebook.id).appending(path: "notebook.json"))
+        sort()
+        Disk.save(notebook)
+    }
+
+    func update(_ id: UUID, quietly: Bool = false, _ change: (inout Notebook) -> Void) {
+        guard let index = notebooks.firstIndex(where: { $0.id == id }) else { return }
+        let old = notebooks[index]
+        var new = old
+        change(&new)
+        guard new != old else { return }
+        notebooks[index] = new
+        if new.changed != old.changed { sort() }
+        Disk.save(new)
+        if !quietly { changed() }
+    }
+
+    // MARK: Folders
+
+    @discardableResult func addFolder(_ name: String, in parent: UUID?) -> Folder {
+        let folder = Folder(name: name, parent: parent)
+        folders.append(folder)
+        keep()
+        return folder
+    }
+
+    func adopt(_ folder: Folder) {
+        folders.removeAll { $0.id == folder.id }
+        folders.append(folder)
+        keep(quietly: true)
+    }
+
+    func update(folder id: UUID, quietly: Bool = false, _ change: (inout Folder) -> Void) {
+        guard let index = folders.firstIndex(where: { $0.id == id }) else { return }
+        let old = folders[index]
+        var new = old
+        change(&new)
+        // A folder can't lie in itself.
+        if let parent = new.parent, inside(id).contains(parent) { new.parent = old.parent == parent ? nil : old.parent }
+        guard new != old else { return }
+        folders[index] = new
+        keep(quietly: quietly)
+    }
+
+    /// Takes a folder off the list; what was in it moves to the top.
+    func forget(folder id: UUID) {
+        folders.removeAll { $0.id == id }
+        keep(quietly: true)
+    }
+
+    func hasNotebooks(in folder: UUID) -> Bool {
+        let all = inside(folder)
+        return notebooks.contains { $0.folder.map(all.contains) ?? false }
+    }
+
+    // MARK: Documents
+
+    /// Copies files in. They wait here until Drive has them.
+    func take(_ urls: [URL], into folder: UUID?) throws {
+        for url in urls {
+            let open = url.startAccessingSecurityScopedResource()
+            defer { if open { url.stopAccessingSecurityScopedResource() } }
+            let id = "new-" + UUID().uuidString, spot = Disk.outbox.appending(path: id)
+            try FileManager.default.createDirectory(at: spot, withIntermediateDirectories: true)
+            try FileManager.default.copyItem(at: url, to: spot.appending(path: url.lastPathComponent))
+            let type = UTType(filenameExtension: url.pathExtension)?.preferredMIMEType ?? "application/octet-stream"
+            documents.append(Document(id: id, name: url.lastPathComponent, type: type, folder: folder))
+        }
+        keep()
+    }
+
+    func update(document id: String, _ change: (inout Document) -> Void) {
+        guard let index = documents.firstIndex(where: { $0.id == id }) else { return }
+        change(&documents[index])
+        keep()
+    }
+
+    func setDocuments(_ new: [Document]) {
+        guard new != documents else { return }
+        documents = new
+        keep(quietly: true)
+    }
+
+    // MARK: Any of them
+
+    func rename(_ item: Item, to name: String) {
+        switch item {
+        case .folder(let id): update(folder: id) { $0.name = name }
+        case .notebook(let id): update(id) { $0.name = name }
+        case .document(let id): update(document: id) { document in
+            // The ending says what kind of file it is.
+            let ending = (document.name as NSString).pathExtension
+            document.name = ending.isEmpty || name.lowercased().hasSuffix("." + ending.lowercased()) ? name : name + "." + ending
+        }
         }
     }
 
-    func rename(_ id: UUID, to name: String) {
-        guard var notebook = self[id] else { return }
-        notebook.name = name
-        put(notebook)
+    func move(_ item: Item, to folder: UUID?) {
+        switch item {
+        case .folder(let id):
+            guard id != folder, folder.map({ !inside(id).contains($0) }) ?? true else { return }
+            update(folder: id) { $0.parent = folder }
+        case .notebook(let id): update(id) { $0.folder = folder }
+        case .document(let id): update(document: id) { $0.folder = folder }
+        }
     }
 
-    func setCourse(_ id: UUID, _ text: String?) {
-        guard var notebook = self[id] else { return }
-        notebook.course = text
-        put(notebook)
+    func name(_ item: Item) -> String {
+        switch item {
+        case .folder(let id): folder(id)?.name ?? ""
+        case .notebook(let id): self[id]?.name ?? ""
+        case .document(let id): document(id)?.name ?? ""
+        }
     }
 
-    func delete(_ id: UUID) {
+    func parent(_ item: Item) -> UUID? {
+        switch item {
+        case .folder(let id): home(folder(id)?.parent)
+        case .notebook(let id): home(self[id]?.folder)
+        case .document(let id): home(document(id)?.folder)
+        }
+    }
+
+    /// Notebooks go to the bin for 30 days. On Drive everything goes to its bin.
+    func delete(_ item: Item) {
+        switch item {
+        case .notebook(let id):
+            throwAway(id)
+        case .document(let id):
+            remove(document: id)
+        case .folder(let id):
+            let all = inside(id)
+            for notebook in notebooks where notebook.folder.map(all.contains) ?? false { throwAway(notebook.id) }
+            for document in documents where document.folder.map(all.contains) ?? false { remove(document: document.id) }
+            goneFiles += folders.filter { all.contains($0.id) }.compactMap { $0.drive?.file }
+            folders.removeAll { all.contains($0.id) }
+        }
+        keep()
+    }
+
+    private func remove(document id: String) {
+        documents.removeAll { $0.id == id }
+        if id.hasPrefix("new-") {
+            Disk.queue.async { try? FileManager.default.removeItem(at: Disk.outbox.appending(path: id)) }
+        } else {
+            goneFiles.append(id)
+        }
+    }
+
+    private func throwAway(_ id: UUID) {
+        guard let notebook = self[id] else { return }
+        notebooks.removeAll { $0.id == id }
+        bin.insert(Thrown(notebook: notebook, from: pathName(notebook.folder)), at: 0)
+        if notebook.drive != nil || notebook.original != nil { goneBooks.append(id) }
+        Disk.queue.async {
+            try? FileManager.default.createDirectory(at: Disk.bin, withIntermediateDirectories: true)
+            try? FileManager.default.moveItem(at: Disk.folder(id), to: Disk.bin.appending(path: id.uuidString))
+        }
+    }
+
+    /// Takes a notebook out of the bin again, into its folder if that is still there.
+    func putBack(_ id: UUID) {
+        guard let thrown = bin.first(where: { $0.id == id }) else { return }
+        bin.removeAll { $0.id == id }
+        goneBooks.removeAll { $0 == id }
+        var notebook = thrown.notebook
+        (notebook.drive, notebook.original, notebook.saved) = (nil, nil, nil)
+        Disk.queue.sync {
+            try? FileManager.default.createDirectory(at: Disk.root, withIntermediateDirectories: true)
+            try? FileManager.default.moveItem(at: Disk.bin.appending(path: id.uuidString), to: Disk.folder(id))
+        }
+        adopt(notebook)
+        keep()
+    }
+
+    /// Drops a notebook that was only a copy of what is on Drive.
+    func drop(_ id: UUID) {
         notebooks.removeAll { $0.id == id }
         Disk.queue.async { try? FileManager.default.removeItem(at: Disk.folder(id)) }
+    }
+
+    func forgetGone(files: [String], books: [UUID]) {
+        goneFiles.removeAll { files.contains($0) }
+        goneBooks.removeAll { books.contains($0) }
+        keep(quietly: true)
+    }
+
+    /// Forgets where everything is on Drive, after signing out.
+    func forgetDrive() {
+        for index in folders.indices { (folders[index].drive, folders[index].brief, folders[index].briefVersion) = (nil, nil, nil) }
+        for notebook in notebooks { update(notebook.id, quietly: true) { ($0.drive, $0.original, $0.saved) = (nil, nil, nil) } }
+        documents.removeAll { !$0.waiting }
+        (goneFiles, goneBooks) = ([], [])
+        keep(quietly: true)
+    }
+}
+
+/// Something in the library that can be renamed, moved or deleted.
+enum Item: Hashable, Identifiable {
+    case folder(UUID), notebook(UUID), document(String)
+
+    var id: String {
+        switch self {
+        case .folder(let id): "folder:" + id.uuidString
+        case .notebook(let id): "notebook:" + id.uuidString
+        case .document(let id): "document:" + id
+        }
+    }
+
+    /// What a dragged item carries.
+    init?(_ tag: String) {
+        let parts = tag.split(separator: ":", maxSplits: 1).map(String.init)
+        guard parts.count == 2 else { return nil }
+        switch (parts[0], UUID(uuidString: parts[1])) {
+        case ("folder", let id?): self = .folder(id)
+        case ("notebook", let id?): self = .notebook(id)
+        case ("document", _): self = .document(parts[1])
+        default: return nil
+        }
     }
 }

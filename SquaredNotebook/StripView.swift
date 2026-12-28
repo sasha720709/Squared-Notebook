@@ -85,12 +85,14 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
 
     func useTool() {
         let penOnly = UIPencilInteraction.prefersPencilOnlyDrawing || UserDefaults.standard.bool(forKey: "pencil")
-        fingers = !(penOnly && UIDevice.current.userInterfaceIdiom == .pad)
+        let reading = desk?.reading ?? false
+        fingers = !reading && !(penOnly && UIDevice.current.userInterfaceIdiom == .pad)
+        ghost.isHidden = reading
         // Two fingers on a page zoom it; they don't slide it away.
         scroll.panGestureRecognizer.minimumNumberOfTouches = fingers ? 2 : 1
         scroll.panGestureRecognizer.maximumNumberOfTouches = fingers ? .max : 1
         guard let desk else { return }
-        for view in views.values { view.use(desk.tool, color: Ink.color(desk.color), eraser: desk.eraser) }
+        for view in views.values { view.use(reading ? nil : desk.tool, color: Ink.color(desk.color), eraser: desk.eraser) }
     }
 
     /// Nothing slides under a resting hand while the pen is down.
@@ -240,7 +242,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
     }
 
     func scrollViewWillEndDragging(_ scrollView: UIScrollView, withVelocity velocity: CGPoint, targetContentOffset: UnsafeMutablePointer<CGPoint>) {
-        guard ghost.armed else { return }
+        guard ghost.armed, !ghost.isHidden else { return }
         targetContentOffset.pointee = scroll.contentOffset
         DispatchQueue.main.async { self.desk?.addPage(last: true) }
     }
@@ -265,7 +267,7 @@ private final class NewPageHint: UIView {
     private(set) var armed = false {
         didSet {
             guard armed != oldValue else { return }
-            if armed { UIImpactFeedbackGenerator(style: .medium).impactOccurred() }
+            if armed, !isHidden { UIImpactFeedbackGenerator(style: .medium).impactOccurred() }
             UIView.animate(withDuration: 0.25, delay: 0, usingSpringWithDamping: 0.6, initialSpringVelocity: 0) {
                 self.plus.transform = self.armed ? CGAffineTransform(scaleX: 1.2, y: 1.2) : .identity
                 self.plus.backgroundColor = self.armed ? Self.blue : .white
