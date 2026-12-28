@@ -160,8 +160,11 @@ final class Desk {
 
     private func keep(_ book: Notebook) {
         var book = book
-        // The name can change on the shelf.
-        if let name = store?[book.id]?.name { book.name = name }
+        // These two are changed elsewhere.
+        if let now = store?[book.id] {
+            book.name = now.name
+            book.course = now.course
+        }
         self.book = book
         store?.put(book)
     }

@@ -4,15 +4,28 @@ import SwiftUI
 import WebKit
 
 struct AskPanel: View {
+    let id: UUID
     let desk: Desk
     let chat: Chat
     @State private var text = ""
     @State private var pad = Pad()
     @State private var settings = false
+    @State private var course = false
+    @Environment(Store.self) private var store
     @State private var hasKey = Key.saved != nil
 
     var body: some View {
         VStack(spacing: 0) {
+            Button { course = true } label: {
+                Label(knows ? "Knows your course" : "Share a Claude project with this notebook", systemImage: "books.vertical")
+                    .font(.footnote.weight(.medium))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 16).padding(.vertical, 10)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(knows ? AnyShapeStyle(.secondary) : AnyShapeStyle(.tint))
+            Divider()
             Answers(turns: chat.turns, busy: chat.busy)
                 .overlay {
                     if chat.turns.isEmpty {
@@ -25,7 +38,10 @@ struct AskPanel: View {
         }
         .background(Color(.systemBackground))
         .sheet(isPresented: $settings, onDismiss: { hasKey = Key.saved != nil }) { SettingsView() }
+        .sheet(isPresented: $course) { CourseView(id: id) }
     }
+
+    private var knows: Bool { store[id]?.course != nil }
 
     private var keyNeeded: some View {
         VStack(spacing: 12) {
@@ -93,7 +109,7 @@ struct AskPanel: View {
     private var typed: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     private func send() {
-        chat.ask(Turn(text: typed, part: desk.circled?.part, hand: pad.picture), page: desk.circled?.page ?? desk.picture())
+        chat.ask(Turn(text: typed, part: desk.circled?.part, hand: pad.picture), page: desk.circled?.page ?? desk.picture(), course: store[id]?.course)
         text = ""
         pad.clear()
         desk.circled = nil

@@ -11,6 +11,14 @@ final class Look: XCTestCase {
     func at(_ x: Double, _ y: Double) -> XCUICoordinate { app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)) }
     func line(_ a: (Double, Double), _ b: (Double, Double)) { at(a.0, a.1).press(forDuration: 0.05, thenDragTo: at(b.0, b.1)) }
     func tap(_ name: String) { let b = app.buttons[name].firstMatch; if b.waitForExistence(timeout: 4) { b.tap() } else { print("LOOK missing \(name)") } }
+    /// An item of the edit menu, whatever kind of element it is.
+    func item(_ name: String) {
+        for all in [app.menuItems, app.buttons, app.staticTexts, app.otherElements] {
+            let e = all[name].firstMatch
+            if e.waitForExistence(timeout: 1.5) { e.tap(); return }
+        }
+        print("LOOK no item \(name)")
+    }
     func make(_ title: String) {
         app.launch(); tap("new")
         let name = app.alerts.textFields.firstMatch
@@ -27,12 +35,16 @@ final class Look: XCTestCase {
         at(0.3, 0.27).press(forDuration: 0.05, thenDragTo: at(0.55, 0.45)); shot("moved")
         tap("Undo"); shot("unmoved"); tap("Redo"); shot("removed")
         line((0.40, 0.33), (0.70, 0.53)); at(0.55, 0.45).tap(); shot("menu", wait: 1.2)
-        tap("Copy"); at(0.8, 0.8).tap(); shot("away"); at(0.5, 0.75).tap(); shot("paste", wait: 1.2); tap("Paste"); shot("pasted")
-        at(0.5, 0.75).tap(); sleep(1); tap("Ask Claude"); shot("asked", wait: 1.5)
+        item("Copy"); at(0.8, 0.8).tap(); shot("away"); at(0.5, 0.75).tap(); shot("paste", wait: 1.2); item("Paste"); shot("pasted")
+        at(0.5, 0.75).tap(); sleep(1); item("Ask Claude"); shot("asked", wait: 1.5)
         tap("Add the key")
         let key = app.secureTextFields["key"]; _ = key.waitForExistence(timeout: 5); key.tap(); key.typeText("sk-ant-demo"); tap("Save"); tap("Done"); shot("question")
         let type = app.descendants(matching: .any)["type"].firstMatch
         if type.exists { type.tap(); type.typeText("Solve this") }
+        tap("Share a Claude project with this notebook"); shot("course", wait: 1)
+        let brief = app.descendants(matching: .any)["brief"].firstMatch
+        if brief.waitForExistence(timeout: 3) { brief.tap(); brief.typeText("We write T(n) for the running time.") }
+        tap("Save"); shot("knows", wait: 1)
         tap("send"); shot("answer", wait: 7); tap("Claude"); shot("closed", wait: 1)
         tap("tool-pen")
         let bar = app.buttons["tool-lasso"].firstMatch

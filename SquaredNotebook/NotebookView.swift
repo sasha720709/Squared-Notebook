@@ -35,7 +35,7 @@ struct NotebookView: View {
                 }
             }
             .inspector(isPresented: $desk.panel) {
-                AskPanel(desk: desk, chat: chat).inspectorColumnWidth(min: 320, ideal: 380, max: 520)
+                AskPanel(id: id, desk: desk, chat: chat).inspectorColumnWidth(min: 320, ideal: 380, max: 520)
             }
             .alert("Delete this page?", isPresented: $removing) {
                 Button("Delete", role: .destructive) { desk.removePage() }

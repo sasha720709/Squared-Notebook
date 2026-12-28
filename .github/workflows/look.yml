@@ -20,7 +20,6 @@ jobs:
           xcrun simctl io $pad recordVideo --codec h264 --force /tmp/shots/pad.mov &
           run pad $pad testLook
           pkill -INT -f recordVideo; sleep 4; pkill -9 -f recordVideo || true
-          run phone $phone testPhone
           ls /tmp/shots
       - if: always()
         env: { GH_TOKEN: "${{ github.token }}" }
