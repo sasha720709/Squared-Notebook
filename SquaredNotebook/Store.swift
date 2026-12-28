@@ -9,6 +9,8 @@ struct Notebook: Codable, Identifiable, Hashable {
     var pages = [UUID()]
     /// The page that was open last.
     var open = 0
+    /// What its Claude project knows about the course.
+    var course: String?
 }
 
 /// Everything lives in Documents/Notebooks/<notebook>/: notebook.json, chat.json
@@ -71,6 +73,12 @@ final class Store {
     func rename(_ id: UUID, to name: String) {
         guard var notebook = self[id] else { return }
         notebook.name = name
+        put(notebook)
+    }
+
+    func setCourse(_ id: UUID, _ text: String?) {
+        guard var notebook = self[id] else { return }
+        notebook.course = text
         put(notebook)
     }
 

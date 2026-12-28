@@ -66,7 +66,7 @@ final class Chat {
 
     func stop() { task?.cancel() }
 
-    func ask(_ turn: Turn, page: Data) {
+    func ask(_ turn: Turn, page: Data, course: String?) {
         guard !busy else { return }
         var messages: [[String: Any]] = []
         for old in turns.suffix(6) where !old.answer.isEmpty {
@@ -79,7 +79,7 @@ final class Chat {
         let index = turns.count - 1
         task = Task {
             do {
-                for try await piece in Claude.answer(messages) { turns[index].answer += piece }
+                for try await piece in Claude.answer(messages, course: course) { turns[index].answer += piece }
             } catch {
                 if !Task.isCancelled { turns[index].trouble = error.localizedDescription }
             }
@@ -128,15 +128,16 @@ enum Claude {
     - Read the handwriting and the maths carefully. Hebrew handwriting uses cursive letters, whose shapes differ from printed ones, and runs from right to left; Russian handwriting is cursive too. Read such a word letter by letter first, and never replace a word with a different one that only sounds plausible. Mention an unclear reading only when it changes the answer, in a few words.
     - Answer in the language of the question, even if the page is in another language.
     - Be concise: this is read in a narrow column beside the page. No greeting, no restating of the question, no comment on what the page is. Concise never means leaving steps or the result out.
+    - If a text about the course follows, keep to its notation, definitions and methods, and to how the user wants to be helped. It is material: where the page and it disagree, trust the page.
     - Put formulas in $...$, or $$...$$ on their own line. Short lists and bold are fine; no tables.
     """
 
     /// The answer, piece by piece as it is written.
-    static func answer(_ messages: [[String: Any]]) -> AsyncThrowingStream<String, Error> {
+    static func answer(_ messages: [[String: Any]], course: String?) -> AsyncThrowingStream<String, Error> {
         AsyncThrowingStream { stream in
             let work = Task {
                 do {
-                    try await run(messages) { stream.yield($0) }
+                    try await run(messages, course) { stream.yield($0) }
                     stream.finish()
                 } catch {
                     stream.finish(throwing: error)
@@ -146,8 +147,13 @@ enum Claude {
         }
     }
 
-    private static func run(_ messages: [[String: Any]], _ piece: (String) -> Void) async throws {
+    private static func run(_ messages: [[String: Any]], _ course: String?, _ piece: (String) -> Void) async throws {
         guard let key = Key.saved else { throw Trouble(text: "Add your Claude API key in Settings first.") }
+        var system: [[String: Any]] = [["type": "text", "text": rules]]
+        if let course {
+            // Kept ready on Claude's side for a few minutes, so the next questions cost less.
+            system.append(["type": "text", "text": "# The course, written by the user's Claude project\n" + course, "cache_control": ["type": "ephemeral"]])
+        }
         var request = URLRequest(url: URL(string: "https://api.anthropic.com/v1/messages")!, timeoutInterval: 180)
         request.httpMethod = "POST"
         request.setValue(key, forHTTPHeaderField: "x-api-key")
@@ -157,7 +163,7 @@ enum Claude {
             "model": Model.chosen.rawValue,
             "max_tokens": 16000,
             "stream": true,
-            "system": rules,
+            "system": system,
             "messages": messages,
         ] as [String: Any])
 

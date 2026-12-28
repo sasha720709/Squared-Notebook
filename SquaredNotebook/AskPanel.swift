@@ -4,31 +4,44 @@ import SwiftUI
 import WebKit
 
 struct AskPanel: View {
+    let id: UUID
     let desk: Desk
     let chat: Chat
     @State private var text = ""
     @State private var pad = Pad()
     @State private var settings = false
+    @State private var course = false
+    @Environment(Store.self) private var store
     @State private var hasKey = Key.saved != nil
 
     var body: some View {
         VStack(spacing: 0) {
+            Button { course = true } label: {
+                Label(knows ? "Knows your course" : "Share a Claude project with this notebook", systemImage: "books.vertical")
+                    .font(.footnote.weight(.medium))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 16).padding(.vertical, 10)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(knows ? AnyShapeStyle(.secondary) : AnyShapeStyle(.tint))
+            Divider()
             Answers(turns: chat.turns, busy: chat.busy)
                 .overlay {
                     if chat.turns.isEmpty {
-                        Text("Tap Ask, circle something on the page, and write your question below.")
+                        Text("Circle something with the lasso, tap it and choose Ask Claude. Or just write a question about this page below.")
                             .foregroundStyle(.secondary).multilineTextAlignment(.center).padding(32)
                     }
                 }
             Divider()
-            Group { if hasKey { question } else { keyNeeded } }
-                // Room for the pen palette, which floats over the bottom of an iPad.
-                .padding(.bottom, desk.palette && UIDevice.current.userInterfaceIdiom == .pad ? 100 : 0)
-                .animation(.default, value: desk.palette)
+            if hasKey { question } else { keyNeeded }
         }
         .background(Color(.systemBackground))
         .sheet(isPresented: $settings, onDismiss: { hasKey = Key.saved != nil }) { SettingsView() }
+        .sheet(isPresented: $course) { CourseView(id: id) }
     }
+
+    private var knows: Bool { store[id]?.course != nil }
 
     private var keyNeeded: some View {
         VStack(spacing: 12) {
@@ -96,12 +109,11 @@ struct AskPanel: View {
     private var typed: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     private func send() {
-        chat.ask(Turn(text: typed, part: desk.circled?.part, hand: pad.picture), page: desk.circled?.page ?? desk.picture())
+        chat.ask(Turn(text: typed, part: desk.circled?.part, hand: pad.picture), page: desk.circled?.page ?? desk.picture(), course: store[id]?.course)
         text = ""
         pad.clear()
         desk.circled = nil
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
-        desk.view.canvas.becomeFirstResponder()
     }
 }
 
