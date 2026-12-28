@@ -18,7 +18,7 @@ enum Ink {
 }
 
 /// A small bar with the pen, the eraser and the lasso. As soon as the pen writes, it
-/// shrinks to one circle with the tool in hand; a tap opens it again. The pen wears its
+/// shrinks to one large circle with the tool in hand; a tap opens it again. The pen wears its
 /// colour, and tapping it again slides the other colours out. The bar follows the finger
 /// and springs to the nearest edge, upright at the sides.
 struct Palette: View {
@@ -33,10 +33,11 @@ struct Palette: View {
     @State private var finger: CGPoint?
     @State private var lag = CGSize.zero
 
-    private static let button = 34.0, dot = 30.0, thickness = 42.0
+    private static let button = 34.0, dot = 30.0, circle = 54.0
     private static let longest = 8 + 3 * button + Double(Ink.all.count + 1) * dot
+    private var thickness: Double { 8 + (desk.toolsOpen ? Self.button : Self.circle) }
     private var length: Double {
-        guard desk.toolsOpen else { return Self.thickness }
+        guard desk.toolsOpen else { return thickness }
         return 8 + 3 * Self.button + (colors ? Double(Ink.all.count + 1) * Self.dot : 0)
     }
     private var upright: Bool { side == .leading || side == .trailing }
@@ -82,7 +83,7 @@ struct Palette: View {
                 }
             }
         } label: { Label(name, systemImage: symbol) }
-            .buttonStyle(Tap(on: desk.tool == tool, color: tool == .pen ? Color(Ink.color(desk.color)) : .accentColor))
+            .buttonStyle(Tap(on: desk.tool == tool, big: !desk.toolsOpen, color: tool == .pen ? Color(Ink.color(desk.color)) : .accentColor))
             .accessibilityIdentifier("tool-\(tool.rawValue)")
             .transition(Self.pop)
     }
@@ -105,13 +106,14 @@ struct Palette: View {
     }
 
     private struct Tap: ButtonStyle {
-        var on = false
-        var color = Color.accentColor
+        let on: Bool
+        let big: Bool
+        let color: Color
         func makeBody(configuration: Configuration) -> some View {
             configuration.label
-                .font(.system(size: 16, weight: .medium))
+                .font(.system(size: big ? 25 : 16, weight: .medium))
                 .foregroundStyle(on ? AnyShapeStyle(.white) : AnyShapeStyle(.primary.opacity(0.85)))
-                .frame(width: Palette.button, height: Palette.button)
+                .frame(width: big ? Palette.circle : Palette.button, height: big ? Palette.circle : Palette.button)
                 .background(on ? AnyShapeStyle(color) : AnyShapeStyle(.clear), in: Circle())
                 .contentShape(Rectangle())
                 .scaleEffect(configuration.isPressed ? 0.88 : 1)
@@ -123,7 +125,7 @@ struct Palette: View {
     // MARK: Carrying it
 
     private func rest(_ side: Side, _ along: Double) -> CGPoint {
-        let edge = 10 + Self.thickness / 2
+        let edge = 10 + thickness / 2
         func place(_ total: Double) -> Double {
             let end = length / 2 + 10
             return total <= 2 * end ? total / 2 : end + (total - 2 * end) * along
