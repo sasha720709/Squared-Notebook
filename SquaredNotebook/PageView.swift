@@ -104,16 +104,17 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         canvas.contentOffset = CGPoint(x: -canvas.contentInset.left, y: -canvas.contentInset.top)
     }
 
-    func use(_ tool: Tool, color: UIColor) {
+    /// Without a tool the page is only read.
+    func use(_ tool: Tool?, color: UIColor) {
         let policy: PKCanvasViewDrawingPolicy = strip?.fingers == true ? .anyInput : .pencilOnly
         if canvas.drawingPolicy != policy { canvas.drawingPolicy = policy }
         switch tool {
         case .pen: canvas.tool = PKInkingTool(.pen, color: color)
         case .eraser: canvas.tool = PKEraserTool(.bitmap)
-        case .lasso: break
+        case .lasso, nil: break
         }
         loop.isEnabled = tool == .lasso
-        canvas.drawingGestureRecognizer.isEnabled = tool != .lasso
+        canvas.drawingGestureRecognizer.isEnabled = tool == .pen || tool == .eraser
         if tool != .lasso { deselect() }
     }
 

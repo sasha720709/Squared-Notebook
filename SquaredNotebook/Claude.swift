@@ -83,7 +83,7 @@ final class Chat {
 
     func stop() { task?.cancel() }
 
-    func ask(_ turn: Turn, page: Data, course: String?) {
+    func ask(_ turn: Turn, page: Data, along: [String]) {
         guard !busy else { return }
         var messages: [[String: Any]] = []
         for old in turns.suffix(6) where !old.answer.isEmpty {
@@ -96,7 +96,7 @@ final class Chat {
         let index = turns.count - 1
         task = Task {
             do {
-                for try await piece in Claude.answer(messages, course: course) { turns[index].answer += piece }
+                for try await piece in Claude.answer(messages, along: along) { turns[index].answer += piece }
             } catch {
                 if !Task.isCancelled { turns[index].trouble = error.localizedDescription }
             }
@@ -150,12 +150,10 @@ enum Claude {
     """
 
     /// The answer to a question, piece by piece as it is written.
-    static func answer(_ messages: [[String: Any]], course: String?) -> AsyncThrowingStream<String, Error> {
+    static func answer(_ messages: [[String: Any]], along: [String]) -> AsyncThrowingStream<String, Error> {
         var system: [[String: Any]] = [["type": "text", "text": rules]]
-        if let course {
-            // Kept ready on Claude's side for a few minutes, so the next questions cost less.
-            system.append(["type": "text", "text": course, "cache_control": ["type": "ephemeral"]])
-        }
+        // Kept ready on Claude's side for a few minutes, so the next questions cost less.
+        for text in along { system.append(["type": "text", "text": text, "cache_control": ["type": "ephemeral"]]) }
         return AsyncThrowingStream { stream in
             let work = Task {
                 do {

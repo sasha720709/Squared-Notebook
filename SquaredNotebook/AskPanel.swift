@@ -12,19 +12,23 @@ struct AskPanel: View {
     @State private var settings = false
     @State private var course = false
     @Environment(Store.self) private var store
+    @Environment(Cloud.self) private var cloud
+    @Environment(Reading.self) private var reading
     @State private var hasKey = Key.saved != nil
 
     var body: some View {
+        let along = along
         VStack(spacing: 0) {
             Button { course = true } label: {
-                Label(knows ? "Knows your course" : "Share a Claude project with this notebook", systemImage: "books.vertical")
-                    .font(.footnote.weight(.medium))
+                Label(along.names.isEmpty ? "Share a Claude project with this course" : "Knows " + along.names.formatted(.list(type: .and)), systemImage: "books.vertical")
+                    .font(.footnote.weight(.medium)).lineLimit(2).multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 16).padding(.vertical, 10)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .foregroundStyle(knows ? AnyShapeStyle(.secondary) : AnyShapeStyle(.tint))
+            .foregroundStyle(along.names.isEmpty ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+            .disabled(Cloud.reads)
             Divider()
             Answers(turns: chat.turns, busy: chat.busy)
                 .overlay {
@@ -38,10 +42,19 @@ struct AskPanel: View {
         }
         .background(Color(.systemBackground))
         .sheet(isPresented: $settings, onDismiss: { hasKey = Key.saved != nil }) { SettingsView() }
-        .sheet(isPresented: $course) { CourseView(id: id) }
+        .sheet(isPresented: $course) { CourseView(notebook: id) }
     }
 
-    private var knows: Bool { store[id]?.course != nil }
+    /// What goes along with a question: the course first, then the other pages.
+    private var along: (names: [String], texts: [String]) {
+        var (names, course) = cloud.knowledge(id)
+        var texts = course.isEmpty ? [] : [course]
+        if let rest = reading.rest(of: id, without: desk.at) {
+            names.append("the rest of this notebook")
+            texts.append(rest)
+        }
+        return (names, texts)
+    }
 
     private var keyNeeded: some View {
         VStack(spacing: 12) {
@@ -109,7 +122,7 @@ struct AskPanel: View {
     private var typed: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     private func send() {
-        chat.ask(Turn(text: typed, part: desk.circled?.part, hand: pad.picture), page: desk.circled?.page ?? desk.picture(), course: store[id]?.course)
+        chat.ask(Turn(text: typed, part: desk.circled?.part, hand: pad.picture), page: desk.circled?.page ?? desk.picture(), along: along.texts)
         text = ""
         pad.clear()
         desk.circled = nil

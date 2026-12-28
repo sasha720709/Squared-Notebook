@@ -63,6 +63,8 @@ final class Cloud {
     /// The words of the text documents, by document and version.
     private(set) var words: [String: String] = [:]
 
+    /// Called when notebooks have come from Drive.
+    @ObservationIgnored var fetched: () -> Void = {}
     @ObservationIgnored private let store: Store
     @ObservationIgnored private var run: Task<Void, Never>?
     @ObservationIgnored private var soon: Task<Void, Never>?
@@ -353,6 +355,7 @@ final class Cloud {
             book.original = ink.id
             book.saved = Date(timeIntervalSince1970: ink.stamp ?? book.stamp.timeIntervalSince1970)
             store.adopt(book)
+            fetched()
         }
         guard Self.reads else { return }
         for book in store.notebooks where book.original != nil && !inks.contains(where: { $0.book == book.id }) { store.drop(book.id) }

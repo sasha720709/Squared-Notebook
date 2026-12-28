@@ -40,19 +40,29 @@ final class Desk {
         strip.desk = self
         return strip
     }()
-    @ObservationIgnored private var book: Notebook?
+    /// On an iPhone the pages are only read.
+    @ObservationIgnored private(set) var reading = false
+    @ObservationIgnored private var id: UUID?
     @ObservationIgnored private weak var store: Store?
     @ObservationIgnored private var unsaved: [UUID: PageView] = [:]
     @ObservationIgnored private var pending: Task<Void, Never>?
     @ObservationIgnored private var before = Tool.pen
 
-    func open(_ notebook: Notebook, in store: Store) {
-        guard book == nil else { return }
-        self.store = store
-        book = notebook
+    private var book: Notebook? { id.flatMap { store?[$0] } }
+
+    func open(_ id: UUID, in store: Store, reading: Bool) {
+        guard let notebook = store[id] else { return }
+        store.inUse.insert(id)
+        guard self.id == nil else { return }
+        (self.id, self.store, self.reading) = (id, store, reading)
         count = notebook.pages.count
         at = min(max(notebook.open, 0), count - 1)
-        strip.open(notebook.id, pages: notebook.pages, at: at)
+        strip.open(id, pages: notebook.pages, at: at)
+    }
+
+    func close() {
+        flush()
+        if let id { store?.inUse.remove(id) }
     }
 
     // MARK: Pages
@@ -66,34 +76,38 @@ final class Desk {
 
     /// The strip has come to rest.
     func rested() {
-        guard var book, book.open != at else { return }
-        book.open = at
-        keep(book)
+        if let id { store?.update(id, quietly: true) { $0.open = at } }
     }
 
     func addPage(last: Bool = false) {
-        guard var book else { return }
+        guard let book, !reading else { return }
         let page = UUID(), index = last ? book.pages.count : at + 1
-        book.pages.insert(page, at: index)
-        count = book.pages.count
-        keep(book)
+        store?.update(book.id) {
+            $0.pages.insert(page, at: index)
+            $0.changed = .now
+        }
+        count = book.pages.count + 1
         strip.insert(page, at: index)
     }
 
     func removePage() {
         flush()
-        guard var book else { return }
-        let gone = book.pages.remove(at: at), file = Disk.ink(book.id, gone)
-        if book.pages.isEmpty {
-            book.pages = [UUID()]
-            strip.open(book.id, pages: book.pages, at: 0)
+        guard let book, !reading else { return }
+        var pages = book.pages
+        let gone = pages.remove(at: at), file = Disk.ink(book.id, gone)
+        if pages.isEmpty {
+            pages = [UUID()]
+            strip.open(book.id, pages: pages, at: 0)
             turned(to: 0)
         } else {
             strip.remove(gone)
         }
-        count = book.pages.count
-        book.open = at
-        keep(book)
+        count = pages.count
+        store?.update(book.id) {
+            $0.pages = pages
+            $0.open = at
+            $0.changed = .now
+        }
         Disk.queue.async { try? FileManager.default.removeItem(at: file) }
     }
 
@@ -143,7 +157,7 @@ final class Desk {
     }
 
     func save() {
-        guard var book, !unsaved.isEmpty else { return }
+        guard let book, !unsaved.isEmpty else { return }
         for (id, page) in unsaved {
             let drawing = page.drawing, file = Disk.ink(book.id, id)
             Disk.queue.async { [weak self] in
@@ -156,19 +170,7 @@ final class Desk {
             }
         }
         unsaved = [:]
-        book.changed = .now
-        keep(book)
-    }
-
-    private func keep(_ book: Notebook) {
-        var book = book
-        // These two are changed elsewhere.
-        if let now = store?[book.id] {
-            book.name = now.name
-            book.course = now.course
-        }
-        self.book = book
-        store?.put(book)
+        store?.update(book.id) { $0.changed = .now }
     }
 
     // MARK: Asking
