@@ -9,52 +9,87 @@ struct NotebookView: View {
     @State private var chat = Chat()
     @State private var removing = false
 
+    /// On a wide screen the answers float over the page; on a phone they come from below.
+    private var wide: Bool { width != .compact }
+    private var taken: UIEdgeInsets {
+        let room = wide && desk.panel ? AskPanel.width + 24 : 0
+        return UIEdgeInsets(top: 0, left: desk.panelLeft ? room : 0, bottom: 0, right: desk.panelLeft ? 0 : room)
+    }
+
     var body: some View {
-        DeskCanvas(desk: desk)
-            .overlay {
-                GeometryReader { Palette(desk: desk, area: $0.size) }
-                    .coordinateSpace(.named("desk"))
+        ZStack {
+            DeskCanvas(desk: desk).ignoresSafeArea()
+            GeometryReader { proxy in
+                Palette(desk: desk, area: proxy.size, taken: (taken.left, taken.right))
+                SqueezeMenu(desk: desk, area: proxy.frame(in: .global))
             }
+            .coordinateSpace(.named("desk"))
             .ignoresSafeArea(edges: .bottom)
-            .background(Color.desk.ignoresSafeArea())
-            .navigationTitle(store[id]?.name ?? "")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItemGroup(placement: .topBarTrailing) {
-                    if width != .compact {
-                        Button("Undo", systemImage: "arrow.uturn.backward") { desk.undo() }.disabled(!desk.canUndo)
-                        Button("Redo", systemImage: "arrow.uturn.forward") { desk.redo() }.disabled(!desk.canRedo)
-                    }
-                    Menu {
-                        if width == .compact {
-                            Button("Undo", systemImage: "arrow.uturn.backward") { desk.undo() }.disabled(!desk.canUndo)
-                            Button("Redo", systemImage: "arrow.uturn.forward") { desk.redo() }.disabled(!desk.canRedo)
-                        }
-                        Button("Delete this page", systemImage: "trash", role: .destructive) { removing = true }
-                    } label: {
-                        Text("\(desk.at + 1) / \(desk.count)").monospacedDigit().contentTransition(.numericText())
-                    }
-                    Button("New page", systemImage: "doc.badge.plus") { desk.addPage() }
-                    Button("Claude", systemImage: "sparkles") { desk.panel.toggle() }
+            if wide, desk.panel {
+                GeometryReader { proxy in
+                    AskPanel(id: id, desk: desk, chat: chat, room: proxy.size.height - 24)
+                        .padding(12)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: desk.panelLeft ? .topLeading : .topTrailing)
                 }
+                .transition(.scale(scale: 0.6, anchor: desk.panelLeft ? .topLeading : .topTrailing).combined(with: .opacity))
             }
-            .inspector(isPresented: $desk.panel) {
-                AskPanel(id: id, desk: desk, chat: chat).inspectorColumnWidth(min: 320, ideal: 380, max: 520)
+        }
+        .background(Color.desk.ignoresSafeArea())
+        .navigationTitle(store[id]?.name ?? "")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(.hidden, for: .navigationBar)
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                Text(store[id]?.name ?? "").font(.headline).lineLimit(1)
+                    .padding(.horizontal, 18).frame(height: 44)
+                    .modifier(Glass(shape: Capsule()))
             }
-            .alert("Delete this page?", isPresented: $removing) {
-                Button("Delete", role: .destructive) { desk.removePage() }
-                Button("Cancel", role: .cancel) {}
+            if wide {
+                ToolbarItemGroup(placement: .topBarTrailing) { undoing }
+                if #available(iOS 26, *) { ToolbarSpacer(.fixed, placement: .topBarTrailing) }
             }
-            .alert("This page wasn't saved", isPresented: Binding(get: { desk.trouble != nil }, set: { if !$0 { desk.trouble = nil } })) {
-                Button("OK") {}
-            } message: {
-                Text(desk.trouble ?? "")
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                Menu {
+                    if !wide { undoing }
+                    Button("Delete this page", systemImage: "trash", role: .destructive) { removing = true }
+                } label: {
+                    Text("\(desk.at + 1) / \(desk.count)").monospacedDigit().contentTransition(.numericText())
+                }
+                Button("New page", systemImage: "doc.badge.plus") { desk.addPage() }
             }
-            .onAppear {
-                if let notebook = store[id] { desk.open(notebook, in: store) }
-                chat.open(id)
+            if #available(iOS 26, *) { ToolbarSpacer(.fixed, placement: .topBarTrailing) }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("Claude", systemImage: "sparkles") { desk.togglePanel() }
             }
-            .onDisappear { desk.flush() }
-            .onChange(of: phase) { if phase != .active { desk.flush() } }
+        }
+        .sheet(isPresented: Binding(get: { !wide && desk.panel }, set: { desk.panel = $0 })) {
+            AskPanel(id: id, desk: desk, chat: chat, room: nil).presentationDetents([.medium, .large])
+        }
+        .alert("Delete this page?", isPresented: $removing) {
+            Button("Delete", role: .destructive) { desk.removePage() }
+            Button("Cancel", role: .cancel) {}
+        }
+        .alert("This page wasn't saved", isPresented: Binding(get: { desk.trouble != nil }, set: { if !$0 { desk.trouble = nil } })) {
+            Button("OK") {}
+        } message: {
+            Text(desk.trouble ?? "")
+        }
+        .onAppear {
+            if let notebook = store[id] { desk.open(notebook, in: store) }
+            chat.open(id)
+        }
+        .task {
+            // The page for the answers is ready before the first question.
+            try? await Task.sleep(for: .seconds(1))
+            chat.answers.show(chat.turns, busy: chat.busy)
+        }
+        .onChange(of: taken) { desk.strip.panel = taken }
+        .onDisappear { desk.flush() }
+        .onChange(of: phase) { if phase != .active { desk.flush() } }
+    }
+
+    @ViewBuilder private var undoing: some View {
+        Button("Undo", systemImage: "arrow.uturn.backward") { desk.undo() }.disabled(!desk.canUndo)
+        Button("Redo", systemImage: "arrow.uturn.forward") { desk.redo() }.disabled(!desk.canRedo)
     }
 }

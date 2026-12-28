@@ -19,6 +19,14 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
     private var arranging = false
     private var release: DispatchWorkItem?
 
+    /// The answers, floating over one side.
+    var panel = UIEdgeInsets.zero {
+        didSet { if panel != oldValue { UIView.animate(springDuration: 0.4, bounce: 0.1) { self.layOver() } } }
+    }
+    private var cover: UIEdgeInsets { UIEdgeInsets(top: safeAreaInsets.top, left: panel.left, bottom: 0, right: panel.right) }
+    /// Where the Pencil touched last.
+    private var tip: CGPoint?
+
     /// Whether fingers write. On an iPad they stop for good once a Pencil has touched it.
     private(set) var fingers = true
 
@@ -36,10 +44,16 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         scroll.addSubview(ghost)
         addSubview(scroll)
         addInteraction(UIPencilInteraction(delegate: self))
-        let spotter = PencilSpotter()
-        spotter.seen = { [weak self] in
-            UserDefaults.standard.set(true, forKey: "pencil")
-            self?.useTool()
+        let spotter = Spotter()
+        spotter.touched = { [weak self] point, pencil in
+            guard let self else { return }
+            self.desk?.closeMenu()
+            guard pencil else { return }
+            self.tip = point
+            if !UserDefaults.standard.bool(forKey: "pencil") {
+                UserDefaults.standard.set(true, forKey: "pencil")
+                self.useTool()
+            }
         }
         addGestureRecognizer(spotter)
         for name in [Notification.Name.NSUndoManagerDidCloseUndoGroup, .NSUndoManagerDidUndoChange, .NSUndoManagerDidRedoChange] {
@@ -71,8 +85,11 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
     func useTool() {
         let penOnly = UIPencilInteraction.prefersPencilOnlyDrawing || UserDefaults.standard.bool(forKey: "pencil")
         fingers = !(penOnly && UIDevice.current.userInterfaceIdiom == .pad)
+        // Two fingers on a page zoom it; they don't slide it away.
         scroll.panGestureRecognizer.minimumNumberOfTouches = fingers ? 2 : 1
-        for view in views.values { view.use(desk?.tool ?? .pen, color: Ink.color(desk?.color ?? "")) }
+        scroll.panGestureRecognizer.maximumNumberOfTouches = fingers ? .max : 1
+        guard let desk else { return }
+        for view in views.values { view.use(desk.tool, color: Ink.color(desk.color), eraser: desk.eraser) }
     }
 
     /// Nothing slides under a resting hand while the pen is down.
@@ -93,6 +110,11 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         if action != .ignore { desk?.doubleTap(back: action == .switchPrevious) }
     }
 
+    func pencilInteraction(_ interaction: UIPencilInteraction, didReceiveSqueeze squeeze: UIPencilInteraction.Squeeze) {
+        guard squeeze.phase == .ended, ![.ignore, .runSystemShortcut].contains(UIPencilInteraction.preferredSqueezeAction) else { return }
+        desk?.squeeze(at: convert(squeeze.hoverPose?.location ?? tip ?? CGPoint(x: bounds.midX, y: bounds.midY), to: nil))
+    }
+
     // MARK: Laying out
 
     override func layoutSubviews() {
@@ -104,6 +126,16 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         arranging = false
         place()
         tile()
+    }
+
+    override func safeAreaInsetsDidChange() {
+        super.safeAreaInsetsDidChange()
+        layOver()
+    }
+
+    private func layOver() {
+        ghost.top = safeAreaInsets.top + 10
+        for view in views.values { view.cover = cover }
     }
 
     private func frame(_ index: Int) -> CGRect {
@@ -138,6 +170,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         view.alpha = 1
         view.transform = .identity
         view.frame = frame(index)
+        view.cover = cover
         scroll.addSubview(view)
         view.layoutIfNeeded()
         view.load(id, Disk.queue.sync { Disk.drawing(book, id) })
@@ -240,6 +273,9 @@ private final class NewPageHint: UIView {
         }
     }
 
+    /// Where the pages begin.
+    var top = 12.0 { didSet { setNeedsLayout() } }
+
     /// How far it is pulled into view.
     var pull = 0.0 { didSet { armed = pull > 66 } }
 
@@ -267,25 +303,26 @@ private final class NewPageHint: UIView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        sheet.path = UIBezierPath(rect: bounds.insetBy(dx: 1, dy: 12)).cgPath
+        sheet.path = UIBezierPath(rect: bounds.inset(by: UIEdgeInsets(top: top, left: 1, bottom: 12, right: 1))).cgPath
         plus.bounds = CGRect(x: 0, y: 0, width: 44, height: 44)
         plus.center = CGPoint(x: 36, y: bounds.midY)
         label.frame = CGRect(x: 2, y: bounds.midY + 30, width: 68, height: 16)
     }
 }
 
-/// Notices that there is a Pencil, and does nothing else.
-private final class PencilSpotter: UIGestureRecognizer {
-    var seen: () -> Void = {}
+/// Notices where something touches, and does nothing else.
+private final class Spotter: UIGestureRecognizer {
+    var touched: (CGPoint, Bool) -> Void = { _, _ in }
 
     init() {
         super.init(target: nil, action: nil)
-        allowedTouchTypes = [NSNumber(value: UITouch.TouchType.pencil.rawValue)]
         cancelsTouchesInView = false
     }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
         state = .failed
-        if !UserDefaults.standard.bool(forKey: "pencil") { DispatchQueue.main.async { self.seen() } }
+        guard let touch = touches.first else { return }
+        let point = touch.location(in: view), pencil = touch.type == .pencil
+        DispatchQueue.main.async { self.touched(point, pencil) }
     }
 }
