@@ -24,9 +24,16 @@ final class Desk {
     private(set) var count = 1
     private(set) var tool = UserDefaults.standard.string(forKey: "tool").flatMap(Tool.init) ?? .pen
     private(set) var color = UserDefaults.standard.string(forKey: "color") ?? Ink.all[0]
+    /// Three colours for the menu of a squeezed Pencil: the last ones used, each in its place.
+    private(set) var quick = UserDefaults.standard.stringArray(forKey: "quick") ?? Array(Ink.all.prefix(3))
+    private(set) var eraser = UserDefaults.standard.object(forKey: "eraser") as? Double ?? Eraser.widths[1]
     private(set) var canUndo = false
     private(set) var canRedo = false
     var panel = false
+    /// The answers are at the side away from what is asked about.
+    private(set) var panelLeft = false
+    /// Where the Pencil was squeezed, in the window; its menu is open there.
+    private(set) var squeezed: CGPoint?
     /// The bar with the tools; one circle while the pen writes.
     var toolsOpen = true
     var circled: Circled? { didSet { if circled == nil { strip.page?.deselect() } } }
@@ -47,6 +54,7 @@ final class Desk {
     @ObservationIgnored private var unsaved: [UUID: PageView] = [:]
     @ObservationIgnored private var pending: Task<Void, Never>?
     @ObservationIgnored private var before = Tool.pen
+    @ObservationIgnored private var painted: [String] = []
 
     private var book: Notebook? { id.flatMap { store?[$0] } }
 
@@ -123,7 +131,30 @@ final class Desk {
     func paint(_ new: String) {
         color = new
         UserDefaults.standard.set(new, forKey: "color")
+        painted.removeAll { $0 == new }
+        painted.append(new)
+        if !quick.contains(new) {
+            // It takes the place of the one that wasn't used for longest.
+            let oldest = quick.indices.min { (painted.lastIndex(of: quick[$0]) ?? -1) < (painted.lastIndex(of: quick[$1]) ?? -1) }!
+            quick[oldest] = new
+            UserDefaults.standard.set(quick, forKey: "quick")
+        }
         pick(.pen)
+    }
+
+    func erase(width: Double) {
+        eraser = width
+        UserDefaults.standard.set(width, forKey: "eraser")
+        pick(.eraser)
+    }
+
+    /// The Pencil was squeezed: its menu opens at the tip, or closes.
+    func squeeze(at point: CGPoint) {
+        withAnimation(.spring(duration: 0.28, bounce: 0.25)) { squeezed = squeezed == nil ? point : nil }
+    }
+
+    func closeMenu() {
+        if squeezed != nil { withAnimation(.easeOut(duration: 0.16)) { squeezed = nil } }
     }
 
     /// A double tap on the Pencil.
@@ -177,8 +208,22 @@ final class Desk {
 
     func ask(_ ring: UIBezierPath, around part: CGRect) {
         circled = Circled(page: picture(ring: ring), part: closeUp(part))
-        panel = true
+        let place = strip.page?.place(of: part) ?? .zero
+        withAnimation(Self.slide) {
+            if !panel { panelLeft = place.minX > strip.bounds.width * 0.42 }
+            panel = true
+        }
     }
+
+    /// The button with the sparkles.
+    func togglePanel() {
+        withAnimation(Self.slide) {
+            if !panel { panelLeft = false }
+            panel.toggle()
+        }
+    }
+
+    private static let slide = Animation.spring(duration: 0.42, bounce: 0.14)
 
     /// The page as Claude sees it.
     func picture(ring: UIBezierPath? = nil) -> Data {

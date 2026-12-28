@@ -71,6 +71,8 @@ struct Turn: Codable, Identifiable {
 final class Chat {
     private(set) var turns: [Turn] = []
     private(set) var busy = false
+    /// Where they are shown.
+    @ObservationIgnored lazy var answers = Answers()
     @ObservationIgnored private var task: Task<Void, Never>?
     @ObservationIgnored private var file: URL?
 
