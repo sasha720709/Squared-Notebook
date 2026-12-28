@@ -31,7 +31,14 @@ final class Look: XCTestCase {
     func pinch(_ x: Double, _ y: Double, from a: Double, to b: Double, seconds: Double = 0.9) {
         touch([[(x, y - a), (x, y - b)], [(x, y + a), (x, y + b)]], seconds: seconds, rest: 0.35)
     }
-    func touch(_ fingers: [[(Double, Double)]], seconds: Double, rest: Double = 0) {
+    /// Holds first, so that things lift, then drags slowly.
+    func drag(_ a: XCUIElement, onto b: XCUIElement) {
+        let size = app.windows.firstMatch.frame.size
+        func middle(_ e: XCUIElement) -> (Double, Double) { (e.frame.midX / size.width, e.frame.midY / size.height) }
+        let p = middle(a), q = middle(b)
+        touch([[p, (p.0 + 0.02, p.1 + 0.02), (q.0 + 0.05, q.1 + 0.02), q]], seconds: 1.6, rest: 0.8, hold: 0.9)
+    }
+    func touch(_ fingers: [[(Double, Double)]], seconds: Double, rest: Double = 0, hold: Double = 0) {
         typealias Start = @convention(c) (AnyObject, Selector, CGPoint, Double) -> AnyObject
         typealias Move = @convention(c) (AnyObject, Selector, CGPoint, Double) -> Void
         typealias Lift = @convention(c) (AnyObject, Selector, Double) -> Void
@@ -58,8 +65,8 @@ final class Look: XCTestCase {
             var path = alloc("XCPointerEventPath")
             let start = call(path, "initForTouchAtPoint:offset:", Start.self); path = start.0(path, start.1, spots[0], 0)
             let move = call(path, "moveToPoint:atOffset:", Move.self), lift = call(path, "liftUpAtOffset:", Lift.self)
-            for (i, spot) in spots.enumerated().dropFirst() { move.0(path, move.1, spot, seconds * Double(i) / Double(spots.count)) }
-            lift.0(path, lift.1, seconds + rest)
+            for (i, spot) in spots.enumerated().dropFirst() { move.0(path, move.1, spot, hold + seconds * Double(i) / Double(spots.count)) }
+            lift.0(path, lift.1, hold + seconds + rest)
             add.0(record, add.1, path)
         }
         let go = call(record, "synthesizeWithError:", Go.self); var error: NSError?
@@ -164,8 +171,8 @@ final class Look: XCTestCase {
         add("New folder", "Homework"); tap("new"); name("Lecture 4"); write(3); tap("New page"); sleep(1); write(5); shot("written"); back(); shot("course")
         tap("new"); name("HW 2"); write(4); back(); sleep(1)
         let cover = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'HW 2'")).firstMatch, home = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Homework'")).firstMatch
-        cover.press(forDuration: 1, thenDragTo: home, withVelocity: .default, thenHoldForDuration: 0.6); shot("dragged", wait: 1.2)
-        press("HW 2", long: true); shot("menu"); app.tap(); sleep(1)
+        drag(cover, onto: home); shot("dragged", wait: 1.2)
+        press("Lecture 4", long: true); shot("menu"); app.tap(); sleep(1)
         press("Notebooks"); shot("top", wait: 1)
         tap("Settings"); shot("settings", wait: 1)
         let key = app.secureTextFields["key"]; _ = key.waitForExistence(timeout: 5); key.tap(); key.typeText("sk-ant-demo"); tap("Save"); sleep(1)
@@ -177,14 +184,26 @@ final class Look: XCTestCase {
         control("do=rename&name=Algorithms&to=Algorithms (Weiss)"); control("do=doc&name=Course brief&in=Algorithms (Weiss)&text=We write T(n) for the running time.")
         control("do=pdf&name=Lecture 4.pdf&in=Algorithms (Weiss)"); control("do=folder&name=Physics&in=Semester 3")
         tap("Google Drive"); tap("Sync now"); sleep(12); shot("synced-again"); tap("Done"); press("Semester 3"); shot("from-drive", wait: 1); press("Algorithms"); shot("documents", wait: 1)
-        press("Lecture 4.pdf"); shot("pdf", wait: 3); tap("Done"); sleep(1)
-        press("Course"); shot("course-sheet", wait: 1); tap("Cancel"); sleep(1)
+        press("Lecture 4.pdf"); shot("pdf", wait: 3); tap("Close"); sleep(1)
+        tap("Course"); shot("course-sheet", wait: 1); tap("Cancel"); sleep(1)
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Lecture 4'")).element(boundBy: 0).tap(); sleep(1); word(0.2, 0.7); tap("Claude"); sleep(1); tap("send"); shot("with-brief", wait: 6); tap("Close"); sleep(1); back()
-        press("Homework"); sleep(1); press("HW 2", long: true); item("Move to…"); shot("move", wait: 1); press("Calculus 2"); shot("moved", wait: 1); back(); back(); press("Calculus 2"); shot("in-calculus", wait: 1)
+        press("Homework"); sleep(1); shot("homework"); if !app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'HW 2'")).firstMatch.exists { print("LOOK the drag did nothing"); back() }
+        press("HW 2", long: true); item("Move to…"); shot("move", wait: 1); press("Calculus 2"); shot("moved", wait: 1); press("Semester 3"); sleep(1); press("Calculus 2"); shot("in-calculus", wait: 1)
         press("HW 2", long: true); item("Delete"); shot("deleting", wait: 1); app.alerts.buttons["Delete"].tap(); shot("deleted", wait: 1)
         sleep(28); control("do=tree&as=2")
         tap("Settings"); sleep(1); app.swipeUp(); shot("bin", wait: 1); tap("Put back"); tap("Done"); shot("back", wait: 1)
         sleep(28); control("do=tree&as=3")
+    }
+    /// The PDF to hand in.
+    func testCopy() {
+        continueAfterFailure = true
+        app.launch(); sleep(2); press("Semester 3"); sleep(1); press("Algorithms"); sleep(1)
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Lecture 4'")).element(boundBy: 0).tap(); sleep(1)
+        app.buttons.matching(NSPredicate(format: "label CONTAINS ' / '")).firstMatch.tap(); shot("menu"); tap("Make a PDF…"); shot("form", wait: 1)
+        let title = app.textFields["title"].firstMatch; title.tap(); title.typeText(": homework"); let lines = app.descendants(matching: .any)["lines"].firstMatch; lines.tap(); lines.typeText("\nAlexander Ishutkin\n28 December 2026"); shot("filled")
+        tap("Make"); shot("typing", wait: 1); shot("made", wait: 9); app.swipeUp(); shot("made-2", wait: 1); app.swipeUp(); app.swipeUp(); shot("made-3", wait: 1)
+        app.navigationBars.buttons.firstMatch.tap(); shot("again", wait: 1); app.swipeUp(); tap("Edit the typed text"); shot("tex", wait: 1); tap("Cancel"); sleep(1); tap("Make"); sleep(4); tap("Save"); shot("saved", wait: 1); back(); shot("folder", wait: 1)
+        sleep(30); control("do=tree&as=5")
     }
     /// The app was deleted and installed again.
     func testRestore() {
@@ -198,7 +217,7 @@ final class Look: XCTestCase {
         continueAfterFailure = true
         app.launch(); shot("start", wait: 1.5); signIn(); sleep(14); shot("top"); press("Semester 3"); shot("semester", wait: 1); press("Algorithms"); shot("course", wait: 1)
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Lecture 4'")).element(boundBy: 0).tap(); shot("page", wait: 2); app.swipeRight(); shot("first", wait: 1); tap("Claude"); shot("chat", wait: 2)
-        app.swipeDown(); app.swipeDown(); sleep(1); back(); press("Lecture 4.pdf"); shot("pdf", wait: 3); tap("Done"); sleep(1); press("Notebooks"); sleep(1); tap("Settings"); shot("settings", wait: 1)
+        app.swipeDown(); app.swipeDown(); sleep(1); back(); press("Lecture 4.pdf"); shot("pdf", wait: 3); tap("Close"); sleep(1); press("Notebooks"); sleep(1); tap("Settings"); shot("settings", wait: 1)
     }
     func testPhone() { continueAfterFailure = true; make("Calculus 2"); line((0.2, 0.3), (0.5, 0.4)); shot("page") }
     func testBar() {

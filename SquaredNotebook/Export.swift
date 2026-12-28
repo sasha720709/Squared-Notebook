@@ -57,6 +57,7 @@ enum Export {
         var inks: [String: Data]
         var chat: Data?
         var texts: Data?
+        var copy: Data?
     }
 
     static func pack(_ notebook: Notebook) throws -> Data {
@@ -70,7 +71,8 @@ enum Export {
             }
             return Pack(notebook: notebook, inks: inks,
                         chat: try? Data(contentsOf: folder.appending(path: "chat.json")),
-                        texts: try? Data(contentsOf: folder.appending(path: "pages.json")))
+                        texts: try? Data(contentsOf: folder.appending(path: "pages.json")),
+                        copy: try? Data(contentsOf: Copy.file(notebook.id)))
         }
         let encoder = PropertyListEncoder()
         encoder.outputFormat = .binary
@@ -87,6 +89,7 @@ enum Export {
         let mine = try? Data(contentsOf: place.appending(path: "chat.json"))
         if let chat = Turn.joined(pack.chat, mine) { try Disk.write(chat, to: new.appending(path: "chat.json")) }
         if let texts = pack.texts { try Disk.write(texts, to: new.appending(path: "pages.json")) }
+        if let copy = pack.copy { try Disk.write(copy, to: new.appending(path: "copy.json")) }
         try Disk.write(JSONEncoder().encode(pack.notebook), to: new.appending(path: "notebook.json"))
         try Disk.queue.sync {
             try FileManager.default.createDirectory(at: Disk.root, withIntermediateDirectories: true)

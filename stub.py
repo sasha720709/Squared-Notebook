@@ -120,6 +120,8 @@ class H(BaseHTTPRequestHandler):
         elif "find things in the user's notebooks" in sys_:
             ask=b['messages'][0]['content'][0]['text'];word=next((w for w in re.findall(r'\w+',ask) if w.isupper() and len(w)>1),'?');wait=1
             hits=[int(x) for x in re.findall(r'^(\d+)\. page: .*'+word,sys_,re.M)];t='```json\n'+json.dumps({'open':hits[0] if hits else None,'found':hits})+'\n```'
+        elif 'handwritten solution into LaTeX' in sys_:
+            wait=2;t=TEX
         else:
             wait=2;t="**Factor it.** The equation is $x^2-5x+6=0$, so\n\n$$x=\\frac{5\\pm\\sqrt{25-24}}{2}$$\n\n1. $x_1=2$\n2. $x_2=3$\n\nבדיקה: עבור $x=2$ מתקבל $4-10+6=0$, נכון."
         s.send_response(200);s.send_header('content-type','text/event-stream');s.send_header('connection','close');s.end_headers();s.close_connection=True
@@ -127,6 +129,34 @@ class H(BaseHTTPRequestHandler):
         ev({'type':'message_start','message':{}});ev({'type':'content_block_start','index':0,'content_block':{'type':'thinking','thinking':''}});time.sleep(wait)
         for i in range(0,len(t),9): ev({'type':'content_block_delta','index':1,'delta':{'type':'text_delta','text':t[i:i+9]}});time.sleep(.03)
         ev({'type':'message_delta','delta':{'stop_reason':'end_turn'},'usage':{}});ev({'type':'message_stop'})
+TEX=r'''\section*{Question 1}
+We show that BFS finds shortest paths. Let $d(s,v)$ be the distance.
+\begin{enumerate}
+\item Put $s$ in the queue and set $d[s]=0$.
+\item For every vertex $u$ taken out of the queue:
+\begin{enumerate}
+\item look at each edge $(u,v)\in E$;
+\item if $d[v]=\infty$, set $d[v]=d[u]+1$.
+\end{enumerate}
+\end{enumerate}
+\begin{claim}[Layers]
+Every vertex of layer $i$ enters the queue before any vertex of layer $i+1$.
+\end{claim}
+\begin{proof}
+By induction on $i$. Then
+\begin{align*}
+T(n) &= \sum_{v\in V} \bigl(1+\deg(v)\bigr)\\
+&= |V| + 2|E| = O(V+E).
+\end{align*}
+\end{proof}
+\section*{שאלה 2}
+נוכיח באינדוקציה כי $T(n)=O(n\log n)$. לפי משפט המאסטר, מקרה 2.
+\begin{lstlisting}
+void bfs(Graph *g, int s) {
+    queue_push(q, s);
+}
+\end{lstlisting}
+'''+'\n\n'.join('Line %d of a longer solution, so that it goes on to a second sheet: $x_{%d}=\\frac{%d}{2}$, and some more words to fill the line until it wraps around.'%(i,i,i) for i in range(1,26))
 def all_(f,prop): return all((f.get('appProperties') or {}).get(k)==v for k,v in prop)
 PDF=b'%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Contents 4 0 R/Resources<</Font<</F 5 0 R>>>>>>endobj\n4 0 obj<</Length 62>>stream\nBT /F 28 Tf 70 740 Td (Lecture 4: graph searches) Tj ET      \nendstream endobj\n5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF'
 if __name__=='__main__': ThreadingHTTPServer(('127.0.0.1',8787),H).serve_forever()

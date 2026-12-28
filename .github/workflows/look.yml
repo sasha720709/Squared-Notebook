@@ -20,7 +20,7 @@ jobs:
           run() { TEST_RUNNER_TAG=$1 xcodebuild test-without-building -project SquaredNotebook.xcodeproj -scheme SquaredNotebook -destination "id=$2" -derivedDataPath /tmp/dd -only-testing:SquaredNotebookUITests/Look/$3 2>&1 | grep -E "error:|FAILED|LOOK|passed" | head -40 || true; }
           for t in $(cat which.txt); do
             how=${t#*:}; t=${t%%:*}; on=$pad; [ "$how" = phone ] && on=$phone
-            xcrun simctl boot $on 2>/dev/null; xcrun simctl bootstatus $on >/dev/null
+            xcrun simctl boot $on 2>/dev/null || true; xcrun simctl bootstatus $on >/dev/null
             if [ "$how" = fresh ]; then xcrun simctl uninstall $on com.sasha720709.squarednotebook; fi
             if [ "$how" = film ]; then xcrun simctl io $on recordVideo --codec h264 --force /tmp/shots/$t.mov & sleep 2; fi
             run $t- $on $t

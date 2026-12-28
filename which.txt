@@ -1,1 +1,1 @@
-testLibrary testRestore:fresh testReader:phone
+testLibrary testCopy testRestore:fresh testReader:phone
