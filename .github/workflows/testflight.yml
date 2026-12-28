@@ -1,0 +1,67 @@
+name: TestFlight
+
+# Every push to main that changes the app builds it on a Mac and sends it to
+# TestFlight. The four secrets are in the repository's settings, never here.
+
+on:
+  push:
+    branches: [main]
+    paths: ["SquaredNotebook/**", "SquaredNotebook.xcodeproj/**", ".github/workflows/testflight.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testflight
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build
+        # Unsigned: the upload signs it with a certificate that Apple keeps.
+        run: |
+          xcodebuild archive -quiet -project SquaredNotebook.xcodeproj -scheme SquaredNotebook \
+            -configuration Release -destination generic/platform=iOS \
+            -archivePath "$RUNNER_TEMP/app.xcarchive" \
+            CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" CODE_SIGNING_ALLOWED=NO
+
+      - name: Send to TestFlight
+        shell: bash
+        env:
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID || vars.APPLE_TEAM_ID }}
+        run: |
+          for name in KEY_ID ISSUER_ID PRIVATE_KEY TEAM_ID; do
+            if [ -z "${!name}" ]; then
+              echo "::warning::The app builds, but it was not sent to TestFlight: the secret for $name is missing."
+              exit 0
+            fi
+          done
+          key="$RUNNER_TEMP/AuthKey.p8"
+          trap 'rm -f "$key"' EXIT
+          (umask 077 && printf '%s\n' "$PRIVATE_KEY" > "$key")
+          plutil -create xml1 "$RUNNER_TEMP/export.plist"
+          plutil -insert method -string app-store-connect "$RUNNER_TEMP/export.plist"
+          plutil -insert destination -string upload "$RUNNER_TEMP/export.plist"
+          plutil -insert signingStyle -string automatic "$RUNNER_TEMP/export.plist"
+          plutil -insert teamID -string "$TEAM_ID" "$RUNNER_TEMP/export.plist"
+          plutil -insert manageAppVersionAndBuildNumber -bool NO "$RUNNER_TEMP/export.plist"
+          if ! xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/app.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/export.plist" -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates -authenticationKeyPath "$key" \
+            -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID" 2>&1 | tee "$RUNNER_TEMP/export.log"
+          then
+            grep -h "error:" "$RUNNER_TEMP/export.log" | sort -u | head -5 | sed 's/^/::error::/'
+            exit 1
+          fi
+          echo "Build $GITHUB_RUN_NUMBER is on its way to TestFlight." >> "$GITHUB_STEP_SUMMARY"
