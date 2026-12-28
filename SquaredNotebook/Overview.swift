@@ -149,8 +149,7 @@ private struct Thumb: View {
             .clipShape(RoundedRectangle(cornerRadius: 7))
             .shadow(color: .black.opacity(0.16), radius: 4, y: 1.5)
             .task(id: version) {
-                let notebook = notebook, page = page
-                picture = await Task.detached { Export.picture(notebook, page, scale: 0.42) }.value
+                if let new = await Studio.picture(notebook, page, scale: 0.42) { picture = new }
             }
     }
 }

@@ -68,7 +68,7 @@ final class Reading {
         var changed = false, fine = true
         for page in notebook.pages {
             let old = texts[id]?[page.uuidString]
-            let work = Task.detached(priority: .utility) { () -> (PageText, Data?)? in
+            let new = await Studio.make { () -> (PageText, Data?)? in
                 let data = Disk.queue.sync { try? Data(contentsOf: Disk.ink(id, page)) }, print = notebook.print(page)
                 let drawing = data.flatMap { try? PKDrawing(data: $0) }
                 if drawing?.strokes.isEmpty ?? true, let print {
@@ -83,7 +83,7 @@ final class Reading {
                 guard old?.ink != mark else { return nil }
                 return (PageText(ink: mark, about: "", text: ""), drawing.strokes.isEmpty ? nil : Self.picture(notebook, page))
             }
-            guard let (plain, picture) = await work.value else { continue }
+            guard let (plain, picture) = new else { continue }
             do {
                 texts[id, default: [:]][page.uuidString] = try await picture.asyncMap { try await Self.words($0, plain.ink) } ?? plain
                 changed = true

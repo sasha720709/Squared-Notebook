@@ -20,7 +20,8 @@ enum Share {
     static func pages(_ notebook: Notebook, named name: String) async throws {
         let bad = CharacterSet(charactersIn: "/\\:")
         let url = URL.temporaryDirectory.appending(path: UUID().uuidString).appending(path: name.components(separatedBy: bad).joined(separator: "-") + ".pdf")
-        try await Task.detached { try Disk.write(Export.pdf(notebook), to: url) }.value
+        let data = await Studio.make { Export.pdf(notebook) }
+        try Disk.write(data, to: url)
         // Below its button, the second from the right.
         Front.show(UIActivityViewController(activityItems: [url], applicationActivities: nil)) { CGRect(x: $0.maxX - 107, y: 36, width: 36, height: 36) }
     }

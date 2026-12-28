@@ -251,6 +251,8 @@ final class Look: XCTestCase {
         add("New folder", "Semester 3"); press("Semester 3"); tap("new"); name("Lecture 4"); write(3); sleep(1); back(); sleep(1); print("LOOK one")
         app.terminate(); app.launchArguments = ["-import", "/tmp/Homework 3.pdf"]; app.launch(); sleep(3); tap("tool-pen"); word(0.2, 0.35, 0.4); sleep(1); back(); sleep(4); print("LOOK two"); shot("two"); app.terminate()
         app.launchArguments = []; app.launch(); sleep(3); print("LOOK three"); tap("Settings"); print("LOOK four"); shot("four"); tap("Done"); sleep(1)
+        for n in 1...9 { tap("new"); name("Many \(n)"); word(0.2, 0.2 + 0.03 * Double(n)); word(0.5, 0.25); sleep(1); back() }
+        app.terminate(); app.launch(); sleep(3); print("LOOK five"); shot("many"); tap("Settings"); print("LOOK six"); shot("six"); tap("Done")
     }
     /// Something small to restore: a notebook, and a PDF that was written on.
     func testSeed() {
