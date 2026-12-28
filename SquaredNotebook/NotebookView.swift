@@ -49,9 +49,12 @@ struct NotebookView: View {
         .toolbar {
             ToolbarItem(placement: .principal) {
                 Menu { others } label: {
-                    Text(store[id]?.name ?? "").font(.headline).lineLimit(1)
-                        .padding(.horizontal, 18).frame(height: 44)
-                        .modifier(Glass(shape: Capsule()))
+                    HStack(spacing: 6) {
+                        Text(store[id]?.name ?? "").font(.headline).lineLimit(1)
+                        Image(systemName: "chevron.down").font(.caption2.weight(.bold)).foregroundStyle(.secondary)
+                    }
+                    .padding(.horizontal, 18).frame(height: 44)
+                    .modifier(Glass(shape: Capsule()))
                 }
                 .buttonStyle(.plain)
             }

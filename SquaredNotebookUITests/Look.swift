@@ -172,7 +172,7 @@ final class Look: XCTestCase {
         tap("new"); name("HW 2"); write(4); back(); sleep(1)
         let cover = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'HW 2'")).firstMatch, home = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Homework'")).firstMatch
         drag(cover, onto: home); shot("dragged", wait: 1.2)
-        press("Lecture 4", long: true); shot("menu"); app.tap(); sleep(1)
+        press("Lecture 4", long: true); shot("menu"); at(0.9, 0.93).tap(); sleep(1)
         press("Notebooks"); shot("top", wait: 1)
         tap("Settings"); shot("settings", wait: 1)
         let key = app.secureTextFields["key"]; _ = key.waitForExistence(timeout: 5); key.tap(); key.typeText("sk-ant-demo"); tap("Save"); sleep(1)
@@ -200,7 +200,7 @@ final class Look: XCTestCase {
         app.launch(); sleep(2); press("Semester 3"); sleep(1); press("Algorithms"); sleep(1)
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Lecture 4'")).element(boundBy: 0).tap(); sleep(1)
         app.buttons.matching(NSPredicate(format: "label CONTAINS ' / '")).firstMatch.tap(); shot("menu"); tap("Make a PDF…"); shot("form", wait: 1)
-        let title = app.textFields["title"].firstMatch; title.tap(); title.typeText(": homework"); let lines = app.descendants(matching: .any)["lines"].firstMatch; lines.tap(); lines.typeText("\nAlexander Ishutkin\n28 December 2026"); shot("filled")
+        let title = app.textFields["title"].firstMatch; title.tap(); title.typeText(": homework"); let lines = app.descendants(matching: .any)["lines"].firstMatch; lines.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.15)).tap(); lines.typeText("\nAlexander Ishutkin\n28 December 2026"); shot("filled")
         tap("Make"); shot("typing", wait: 1); shot("made", wait: 9); app.swipeUp(); shot("made-2", wait: 1); app.swipeUp(); app.swipeUp(); shot("made-3", wait: 1)
         app.navigationBars.buttons.firstMatch.tap(); shot("again", wait: 1); app.swipeUp(); tap("Edit the typed text"); shot("tex", wait: 1); tap("Cancel"); sleep(1); tap("Make"); sleep(4); tap("Save"); shot("saved", wait: 1); back(); shot("folder", wait: 1)
         sleep(30); control("do=tree&as=5")
