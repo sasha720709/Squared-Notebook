@@ -36,8 +36,8 @@ struct Glass<Outline: InsettableShape>: ViewModifier {
     }
 }
 
-/// The pen, the eraser and the rectangle that selects, in the middle of the header. The pen
-/// wears its colour. Tapped again, the pen lets its colours hang down, and the eraser its widths.
+/// The pen, the eraser and the lasso, in the middle of the header. The pen wears its colour.
+/// Tapped again, each lets its choices hang down: colours, widths, or a rectangle and a free line.
 struct Tools: View {
     let desk: Desk
 
@@ -45,7 +45,7 @@ struct Tools: View {
         HStack(spacing: 2) {
             button(.pen, "pencil.tip", "Pen")
             button(.eraser, "eraser", "Eraser")
-            button(.lasso, "rectangle.dashed", "Select")
+            button(.lasso, desk.free ? "lasso" : "rectangle.dashed", "Lasso")
         }
         .labelStyle(.iconOnly)
         .padding(.horizontal, 4)
@@ -57,7 +57,7 @@ struct Tools: View {
         let on = desk.tool == tool
         return Button {
             withAnimation(.snappy(duration: 0.25)) {
-                let again = on && tool != .lasso && !desk.hanging
+                let again = on && !desk.hanging
                 desk.pick(tool)
                 desk.hanging = again
             }
@@ -85,7 +85,7 @@ struct Tools: View {
     }
 }
 
-/// What hangs below the pen or the eraser: its colours or its widths, one under the other.
+/// What hangs below the tool in hand: its choices, one under the other.
 struct Hanging: View {
     let desk: Desk
     /// Where the free part of the screen is in the window.
@@ -93,11 +93,15 @@ struct Hanging: View {
     private static let step = 42.0
 
     var body: some View {
-        if desk.hanging, desk.tool != .lasso {
+        if desk.hanging {
             VStack(spacing: 0) {
-                if desk.tool == .eraser {
+                switch desk.tool {
+                case .eraser:
                     Widths(desk: desk, size: CGSize(width: 44, height: Self.step)) { desk.hanging = false }
-                } else {
+                case .lasso:
+                    kind("rectangle.dashed", "Rectangle", free: false)
+                    kind("lasso", "Freehand", free: true)
+                case .pen:
                     ForEach(Ink.all, id: \.self) { hex in
                         Button {
                             withAnimation(.snappy(duration: 0.25)) {
@@ -119,6 +123,24 @@ struct Hanging: View {
             .offset(x: middle - area.minX - 22, y: 6)
             .transition(.scale(scale: 0.5, anchor: UnitPoint(x: (middle - area.minX) / max(area.width, 1), y: 0)).combined(with: .opacity))
         }
+    }
+
+    private func kind(_ symbol: String, _ name: String, free: Bool) -> some View {
+        let on = desk.free == free
+        return Button {
+            withAnimation(.snappy(duration: 0.25)) {
+                desk.lasso(free: free)
+                desk.hanging = false
+            }
+        } label: {
+            Image(systemName: symbol).font(.system(size: 17, weight: .medium))
+                .foregroundStyle(on ? AnyShapeStyle(.white) : AnyShapeStyle(.primary.opacity(0.85)))
+                .frame(width: 36, height: 36)
+                .background(on ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.clear), in: Circle())
+                .frame(width: 44, height: Self.step)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel(name)
     }
 
     private var middle: CGFloat { desk.places[desk.tool]?.midX ?? area.midX }

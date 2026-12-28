@@ -29,6 +29,12 @@ final class Typeset: NSObject, WKNavigationDelegate {
     func title(_ title: String, _ lines: String) async throws -> PDFDocument? { try await print(title, lines, "", numbers: false) }
     func body(_ tex: String) async throws -> PDFDocument? { try await print("", "", tex, numbers: true) }
 
+    /// The whole as one LaTeX file.
+    func file(_ title: String, _ lines: String, _ body: String) async throws -> String {
+        try await open()
+        return try await web.callAsyncJavaScript("return texFile(title, lines, body)", arguments: ["title": title, "lines": lines, "body": body], contentWorld: .page) as? String ?? body
+    }
+
     private func print(_ title: String, _ lines: String, _ body: String, numbers: Bool) async throws -> PDFDocument? {
         try await open()
         _ = try await web.callAsyncJavaScript("return await paper(title, lines, body)", arguments: ["title": title, "lines": lines, "body": body], contentWorld: .page)

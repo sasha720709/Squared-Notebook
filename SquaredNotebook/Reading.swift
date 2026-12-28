@@ -68,15 +68,24 @@ final class Reading {
         var changed = false, fine = true
         for page in notebook.pages {
             let old = texts[id]?[page.uuidString]
-            let work = Task.detached(priority: .utility) { () -> (String, Data?)? in
-                guard let data = Disk.queue.sync(execute: { try? Data(contentsOf: Disk.ink(id, page)) }) else { return nil }
+            let work = Task.detached(priority: .utility) { () -> (PageText, Data?)? in
+                let data = Disk.queue.sync { try? Data(contentsOf: Disk.ink(id, page)) }, print = notebook.print(page)
+                let drawing = data.flatMap { try? PKDrawing(data: $0) }
+                if drawing?.strokes.isEmpty ?? true, let print {
+                    // Only printed: the PDF knows its words.
+                    guard old?.ink != "print" else { return nil }
+                    let words = Papers.words(id, print).trimmingCharacters(in: .whitespacesAndNewlines)
+                    let first = words.split(whereSeparator: \.isNewline).prefix(2).joined(separator: ", ")
+                    return (PageText(ink: "print", about: String(first.prefix(120)), text: String(words.prefix(6000))), nil)
+                }
+                guard let data, let drawing else { return nil }
                 let mark = Insecure.MD5.hash(data: data).map { String(format: "%02x", $0) }.joined()
-                guard old?.ink != mark, let drawing = try? PKDrawing(data: data) else { return nil }
-                return (mark, drawing.strokes.isEmpty ? nil : Self.picture(drawing))
+                guard old?.ink != mark else { return nil }
+                return (PageText(ink: mark, about: "", text: ""), drawing.strokes.isEmpty ? nil : Self.picture(notebook, page))
             }
-            guard let (mark, picture) = await work.value else { continue }
+            guard let (plain, picture) = await work.value else { continue }
             do {
-                texts[id, default: [:]][page.uuidString] = try await picture.asyncMap { try await Self.words($0, mark) } ?? PageText(ink: mark, about: "", text: "")
+                texts[id, default: [:]][page.uuidString] = try await picture.asyncMap { try await Self.words($0, plain.ink) } ?? plain
                 changed = true
             } catch {
                 fine = false
@@ -92,10 +101,10 @@ final class Reading {
         return fine
     }
 
-    nonisolated private static func picture(_ drawing: PKDrawing) -> Data {
-        let box = CGRect(origin: .zero, size: Paper.size), scale = 1.5
-        let ink = Export.ink(drawing, box, scale), size = CGSize(width: box.width * scale, height: box.height * scale)
-        return Desk.render(size) { _ in ink.draw(in: CGRect(origin: .zero, size: size)) }
+    nonisolated private static func picture(_ notebook: Notebook, _ page: UUID) -> Data {
+        let whole = Paper.size(notebook.print(page)), scale = min(1.5, 2200 / whole.height)
+        let picture = Export.picture(notebook, page, scale: scale), size = CGSize(width: whole.width * scale, height: whole.height * scale)
+        return Desk.render(size) { _ in picture.draw(in: CGRect(origin: .zero, size: size)) }
     }
 
     nonisolated private static func words(_ picture: Data, _ mark: String) async throws -> PageText {

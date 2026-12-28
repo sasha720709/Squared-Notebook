@@ -102,6 +102,12 @@ const bare=t=>t.split(/(\\begin\{(?:lstlisting|verbatim)\}[\s\S]*?\\end\{(?:lstl
 
 const tidy=t=>t.replace(/\\text(?:it|bf|tt)\{\s*\[(?:\?|[^\]\\$]{0,24}(?:drawing|graph|sketch|diagram|figure|doodle|scribble|illegible|unclear|unreadable|рисунок|схема|неразборчиво|ציור|שרטוט|איור|לא קריא)[^\]]*)\]\s*\}/gi,'').replace(/\[(?:\?+|illegible|unclear|unreadable|неразборчиво|לא קריא|drawing[^\]]*)\]/gi,'').replace(/\n{3,}/g,'\n\n').trim();
 
+/* the same document as one LaTeX file */
+function texFile(title,lines,body){
+  const tex=bare(tidy(clean(body))),l=langOf(plain(tex)),M=NAMES[l],esc=t=>t.split(/(\$[^$]*\$|\\[a-zA-Z]+\{[^}]*\})/).map((x,i)=>i%2?x:x.replace(/[&%#_]/g,'\\$&')).join('');
+  const front=title.trim()?'\\begin{titlepage}\n\\centering\n\\vspace*{\\stretch{1}}\n{\\Huge '+esc(title.trim())+'\\par}\n\\bigskip\n'+lines.split('\n').map(q=>q.trim()?esc(q.trim())+'\\par':'\\bigskip').join('\n')+'\n\\vspace*{\\stretch{2}}\n\\end{titlepage}\n\n':'';
+  const lang={en:'',ru:'\\usepackage{polyglossia}\n\\setmainlanguage{russian}\n\\setotherlanguage{english}\n\\setmainfont{FreeSerif}\n\\newfontfamily\\cyrillicfont{FreeSerif}\n\\newfontfamily\\cyrillicfonttt{FreeMono}\n',he:'\\usepackage[english,main=hebrew,provide=*,bidi=basic]{babel}\n\\babelfont{rm}{FreeSerif}\n\\babelfont{tt}{FreeMono}\n'}[l];
+  return `${{en:'',ru:'% !TEX program = xelatex\n',he:'% !TEX program = lualatex\n'}[l]}\\documentclass[11pt,a4paper]{article}\n\\usepackage[margin=2.5cm]{geometry}\n\\usepackage{amsmath,amssymb,amsthm}\n\\usepackage{listings}\n\\lstset{basicstyle=\\ttfamily\\small,breaklines=true}\n${l==='en'?'':'\\usepackage{fontspec}\n'}${lang}\\theoremstyle{definition}\n${Object.entries(M).filter(([k])=>k!=='proof').map(([k,v])=>l==='he'?`\\newenvironment{${k}}[1][]{\\par\\medskip\\noindent\\textbf{${v}\\if\\relax\\detokenize{#1}\\relax\\else\\ (#1)\\fi.}\\ }{\\par\\medskip}`:`\\newtheorem*{${k}}{${v}}`).join('\n')}\n${l==='en'?'':`\\renewcommand{\\proofname}{${M.proof}}\n`}\n\\begin{document}\n${front}${tex}\n\n\\end{document}\n`}
 const langOf=t=>{const n=r=>(t.match(r)||[]).length,h=n(/[א-ת]/g),c=n(/[а-яё]/gi),l=n(/[a-z]/gi);return h>l*.5&&h>=c?'he':c>l?'ru':'en'};
 function paper(title,lines,body){
   document.body.className='sheet';log.replaceChildren();const o=document.createElement('div');log.append(o);

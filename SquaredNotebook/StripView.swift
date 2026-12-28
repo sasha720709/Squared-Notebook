@@ -188,7 +188,8 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         view.cover = cover
         scroll.addSubview(view)
         view.layoutIfNeeded()
-        view.load(id, Disk.queue.sync { Disk.drawing(book, id) })
+        let print = desk?.print(id)
+        view.load(id, Disk.queue.sync { Disk.drawing(book, id) }, print, Papers.page(book, print))
         views[id] = view
         useTool()
     }
@@ -238,6 +239,29 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
             self.tile()
         }
         desk?.turned(to: at)
+    }
+
+    /// The same pages in another order, or with new ones among them.
+    func arrange(_ pages: [UUID], at: Int) {
+        self.pages = pages
+        self.at = at
+        guard laid != .zero else { return }
+        place()
+        tile()
+    }
+
+    /// Slides to a neighbour. To a page further away it fades.
+    func go(to index: Int) {
+        guard pages.indices.contains(index), index != at else { return }
+        page?.deselect()
+        if abs(index - at) == 1 { return glide(to: index) }
+        UIView.transition(with: self, duration: 0.22, options: .transitionCrossDissolve) {
+            self.at = index
+            self.place()
+            self.tile()
+        }
+        desk?.turned(to: index)
+        desk?.rested()
     }
 
     func glide(to index: Int) {
