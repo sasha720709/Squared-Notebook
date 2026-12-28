@@ -21,7 +21,10 @@ struct AskPanel: View {
                     }
                 }
             Divider()
-            if hasKey { question } else { keyNeeded }
+            Group { if hasKey { question } else { keyNeeded } }
+                // Room for the pen palette, which floats over the bottom of an iPad.
+                .padding(.bottom, desk.palette && UIDevice.current.userInterfaceIdiom == .pad ? 100 : 0)
+                .animation(.default, value: desk.palette)
         }
         .background(Color(.systemBackground))
         .sheet(isPresented: $settings, onDismiss: { hasKey = Key.saved != nil }) { SettingsView() }
@@ -88,9 +91,6 @@ struct AskPanel: View {
             }
         }
         .padding(12)
-        // Room for the pen palette, which floats over the bottom of an iPad.
-        .padding(.bottom, desk.palette && UIDevice.current.userInterfaceIdiom == .pad ? 100 : 0)
-        .animation(.default, value: desk.palette)
     }
 
     private var typed: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }

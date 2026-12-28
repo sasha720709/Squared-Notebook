@@ -33,6 +33,11 @@ struct NotebookView: View {
                         Button("Previous page", systemImage: "chevron.up") { desk.previous() }.disabled(desk.at == 0)
                     }
                     Menu {
+                        if width == .compact {
+                            // The palette of an iPhone has no undo.
+                            Button("Undo", systemImage: "arrow.uturn.backward") { desk.view.canvas.undoManager?.undo() }
+                            Button("Redo", systemImage: "arrow.uturn.forward") { desk.view.canvas.undoManager?.redo() }
+                        }
                         Button("New page after this one", systemImage: "plus") { desk.insert() }
                         Button("Delete this page", systemImage: "trash", role: .destructive) { removing = true }
                     } label: {
