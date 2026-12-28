@@ -34,6 +34,8 @@ struct CopyView: View {
     @State private var trouble: String?
     @State private var made: Made?
     @State private var editing = false
+    /// The pages have changed since they were typed.
+    @State private var outdated = false
 
     private struct Made: Identifiable, Hashable {
         let url: URL
@@ -89,7 +91,7 @@ struct CopyView: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { stop() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Make", action: make).disabled(work != nil || !(copy.front || copy.typed || copy.ink))
+                    Button("Make") { make() }.disabled(work != nil || !(copy.front || copy.typed || copy.ink))
                 }
             }
             .safeAreaInset(edge: .bottom) {
@@ -114,6 +116,11 @@ struct CopyView: View {
                     }
             }
             .sheet(isPresented: $editing) { TexView(text: $copy.body) }
+            .alert("The pages have changed", isPresented: $outdated) {
+                Button("Type them again") { make(again: true) }
+                Button("Keep the typed text") { make(again: false) }
+                Button("Cancel", role: .cancel) {}
+            } message: { Text("Or the instructions have, since Claude typed them. Typing again replaces the typed text and what you changed in it.") }
             .alert("The PDF wasn't made", isPresented: Binding(get: { trouble != nil }, set: { if !$0 { trouble = nil } })) {
                 Button("OK") {}
             } message: { Text(trouble ?? "") }
@@ -160,7 +167,7 @@ struct CopyView: View {
 
     // MARK: Making it
 
-    private func make() {
+    private func make(again: Bool? = nil) {
         guard let notebook = store[id] else { return }
         let pages = pages, copy = copy
         work = Task {
@@ -179,8 +186,12 @@ struct CopyView: View {
                     UserDefaults.standard.set(copy.lines, forKey: "front")
                 }
                 if copy.typed {
-                    let mark = await Self.mark(id, pages) + copy.wishes
-                    if copy.body.isEmpty || copy.from != mark {
+                    let mark = await Self.mark(id, pages) + copy.wishes, changed = copy.from != mark
+                    if changed, !copy.body.isEmpty, again == nil {
+                        outdated = true
+                        return
+                    }
+                    if copy.body.isEmpty || changed && again == true {
                         let body = try await type(pages, of: notebook)
                         (self.copy.body, self.copy.from) = (body, mark)
                         keep()

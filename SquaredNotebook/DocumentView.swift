@@ -36,7 +36,3 @@ struct Sheets: UIViewRepresentable {
         if view.document !== document { view.document = document }
     }
 }
-
-extension URL: @retroactive Identifiable {
-    public var id: String { absoluteString }
-}
