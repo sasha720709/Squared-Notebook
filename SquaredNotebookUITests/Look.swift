@@ -23,7 +23,7 @@ final class Look: XCTestCase {
     func make(_ title: String) {
         app.launch(); tap("new")
         let name = app.alerts.textFields.firstMatch
-        _ = name.waitForExistence(timeout: 5); name.typeText(title); app.alerts.buttons["Create"].tap()
+        _ = name.waitForExistence(timeout: 5); name.typeText(title); app.alerts.buttons["OK"].tap()
     }
     /// One finger along a path, which the public calls can't do.
     func draw(_ points: [(Double, Double)], seconds: Double = 0.8) { touch([points], seconds: seconds) }
@@ -122,6 +122,83 @@ final class Look: XCTestCase {
         pinch(0.5, 0.5, from: 0.1, to: 0.35); shot("large", wait: 1)
         XCUIDevice.shared.orientation = .portrait; shot("upright", wait: 2)
         tap("Claude"); shot("covered", wait: 1); at(0.4, 0.6).press(forDuration: 0.05, thenDragTo: at(0.1, 0.6), withVelocity: .default, thenHoldForDuration: 0.2); shot("pushed", wait: 1); tap("Claude"); shot("back", wait: 1)
+    }
+    // MARK: Folders, Drive, finding
+
+    func press(_ start: String, long: Bool = false) {
+        let e = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", start)).firstMatch
+        guard e.waitForExistence(timeout: 6) else { print("LOOK no button \(start)"); return }
+        if long { e.press(forDuration: 1.1) } else { e.tap() }
+    }
+    func back() { app.navigationBars.buttons.firstMatch.tap(); sleep(1) }
+    func name(_ text: String) {
+        let field = app.alerts.textFields.firstMatch
+        guard field.waitForExistence(timeout: 5) else { print("LOOK nowhere to type \(text)"); return }
+        field.typeText(text); app.alerts.buttons["OK"].tap(); sleep(1)
+    }
+    func add(_ what: String, _ text: String) { tap("Add"); item(what); name(text) }
+    func write(_ lines: Int) { for i in 0..<lines { word(0.15, 0.2 + 0.07 * Double(i)); word(0.4, 0.2 + 0.07 * Double(i), 0.3) } }
+    /// Changes something on the stand-in Drive, behind the app's back.
+    func control(_ query: String) {
+        var read: InputStream?, write: OutputStream?
+        Stream.getStreamsToHost(withName: "127.0.0.1", port: 8787, inputStream: &read, outputStream: &write)
+        read?.open(); write?.open()
+        let ask = Array("GET /control?\(query.replacingOccurrences(of: " ", with: "+")) HTTP/1.0\r\n\r\n".utf8)
+        _ = write?.write(ask, maxLength: ask.count)
+        var buffer = [UInt8](repeating: 0, count: 4000)
+        let n = read?.read(&buffer, maxLength: buffer.count) ?? 0
+        print("LOOK drive", String(decoding: buffer.prefix(max(n, 0)), as: UTF8.self).components(separatedBy: "\r\n").last ?? "")
+        read?.close(); write?.close()
+    }
+    func signIn() {
+        press("Sign in to Google Drive")
+        let go = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Continue"].firstMatch
+        if go.waitForExistence(timeout: 10) { shot("google"); go.tap() } else { print("LOOK no Google sheet") }
+        sleep(4)
+    }
+    func testLibrary() {
+        continueAfterFailure = true
+        app.launch(); shot("empty", wait: 1.5)
+        add("New folder", "Semester 3"); shot("one"); press("Semester 3")
+        add("New folder", "Algorithms"); add("New folder", "Calculus 2"); shot("semester"); press("Algorithms")
+        add("New folder", "Homework"); tap("new"); name("Lecture 4"); write(3); tap("New page"); sleep(1); write(5); shot("written"); back(); shot("course")
+        tap("new"); name("HW 2"); write(4); back(); sleep(1)
+        let cover = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'HW 2'")).firstMatch, home = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Homework'")).firstMatch
+        cover.press(forDuration: 1, thenDragTo: home, withVelocity: .default, thenHoldForDuration: 0.6); shot("dragged", wait: 1.2)
+        press("HW 2", long: true); shot("menu"); app.tap(); sleep(1)
+        press("Notebooks"); shot("top", wait: 1)
+        tap("Settings"); shot("settings", wait: 1)
+        let key = app.secureTextFields["key"]; _ = key.waitForExistence(timeout: 5); key.tap(); key.typeText("sk-ant-demo"); tap("Save"); sleep(1)
+        app.swipeDown(); signIn(); shot("signed-in"); sleep(14); shot("synced"); tap("Done"); control("do=tree&as=1")
+        let find = app.textFields["find"].firstMatch
+        find.tap(); find.typeText("shortest"); shot("quick", wait: 1); tap("Clear")
+        find.tap(); find.typeText("open the context on BFS\n"); shot("asking", wait: 0.6); shot("opened", wait: 4)
+        tap("Claude"); shot("knows", wait: 1); tap("Close"); sleep(1); back(); shot("behind", wait: 1); press("Notebooks"); sleep(1)
+        control("do=rename&name=Algorithms&to=Algorithms (Weiss)"); control("do=doc&name=Course brief&in=Algorithms (Weiss)&text=We write T(n) for the running time.")
+        control("do=pdf&name=Lecture 4.pdf&in=Algorithms (Weiss)"); control("do=folder&name=Physics&in=Semester 3")
+        tap("Google Drive"); tap("Sync now"); sleep(12); shot("synced-again"); tap("Done"); press("Semester 3"); shot("from-drive", wait: 1); press("Algorithms"); shot("documents", wait: 1)
+        press("Lecture 4.pdf"); shot("pdf", wait: 3); tap("Done"); sleep(1)
+        press("Course"); shot("course-sheet", wait: 1); tap("Cancel"); sleep(1)
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Lecture 4'")).element(boundBy: 0).tap(); sleep(1); word(0.2, 0.7); tap("Claude"); sleep(1); tap("send"); shot("with-brief", wait: 6); tap("Close"); sleep(1); back()
+        press("Homework"); sleep(1); press("HW 2", long: true); item("Move to…"); shot("move", wait: 1); press("Calculus 2"); shot("moved", wait: 1); back(); back(); press("Calculus 2"); shot("in-calculus", wait: 1)
+        press("HW 2", long: true); item("Delete"); shot("deleting", wait: 1); app.alerts.buttons["Delete"].tap(); shot("deleted", wait: 1)
+        sleep(28); control("do=tree&as=2")
+        tap("Settings"); sleep(1); app.swipeUp(); shot("bin", wait: 1); tap("Put back"); tap("Done"); shot("back", wait: 1)
+        sleep(28); control("do=tree&as=3")
+    }
+    /// The app was deleted and installed again.
+    func testRestore() {
+        continueAfterFailure = true
+        app.launch(); sleep(2)
+        if app.buttons["new"].firstMatch.waitForExistence(timeout: 3), !app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Semester 3'")).firstMatch.waitForExistence(timeout: 14) { tap("Settings"); signIn(); sleep(14); tap("Done") }
+        shot("restored", wait: 1); press("Semester 3"); shot("semester", wait: 1); press("Algorithms"); shot("course", wait: 1)
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Lecture 4'")).element(boundBy: 0).tap(); shot("page", wait: 2); tap("Claude"); shot("chat", wait: 2); control("do=tree&as=4")
+    }
+    func testReader() {
+        continueAfterFailure = true
+        app.launch(); shot("start", wait: 1.5); signIn(); sleep(14); shot("top"); press("Semester 3"); shot("semester", wait: 1); press("Algorithms"); shot("course", wait: 1)
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Lecture 4'")).element(boundBy: 0).tap(); shot("page", wait: 2); app.swipeRight(); shot("first", wait: 1); tap("Claude"); shot("chat", wait: 2)
+        app.swipeDown(); app.swipeDown(); sleep(1); back(); press("Lecture 4.pdf"); shot("pdf", wait: 3); tap("Done"); sleep(1); press("Notebooks"); sleep(1); tap("Settings"); shot("settings", wait: 1)
     }
     func testPhone() { continueAfterFailure = true; make("Calculus 2"); line((0.2, 0.3), (0.5, 0.4)); shot("page") }
     func testBar() {

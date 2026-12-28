@@ -1,18 +1,132 @@
-import json,time,base64
+"""Stands in for Claude, for Google's sign-in and for Google Drive while the app is looked at."""
+import json,time,base64,hashlib,threading,re,os,sys,uuid
 from http.server import *
+from urllib.parse import *
+OUT='/tmp/shots';lock=threading.RLock();log=open(OUT+'/calls.txt','a',1)
+FOLDER='application/vnd.google-apps.folder';DOC='application/vnd.google-apps.document'
+files={};data={};born={};sessions={};challenge={};tokens=set();state={'n':0,'pages':0,'refused':False}
+LAG=float(os.environ.get('LAG','4'))   # new files take this long to show up in lists
+def now(): return time.strftime('%Y-%m-%dT%H:%M:%S',time.gmtime())+'.%03dZ'%(time.time()%1*1000)
+def new(name,kind,parents,props=None,body=None,id=None):
+    id=id or 'f'+uuid.uuid4().hex[:20];f={'id':id,'name':name,'mimeType':kind,'modifiedTime':now(),'parents':parents,'trashed':False}
+    if props:f['appProperties']=props
+    files[id]=f;born[id]=time.time();store(id,body);return f
+def store(id,body):
+    f=files[id];f['modifiedTime']=now()
+    if body is None:return
+    data[id]=body
+    if not f['mimeType'].startswith('application/vnd.google-apps'):f['md5Checksum']=hashlib.md5(body).hexdigest();f['size']=str(len(body))
+def gone(id):
+    f=files.get(id);return f is not None and (f['trashed'] or any(gone(p) for p in f['parents']))
+def path(id): f=files[id];return '/'.join([path(p) for p in f['parents'] if p in files]+[f['name']])
+def shown(f): return dict(f,trashed=gone(f['id']))
+def named(n): return next((f for f in files.values() if f['name']==n and not gone(f['id'])),None)
+READ=['Breadth-first search: the queue, layers and distances | BFS, breadth-first search, queue, shortest path, graph, layers\nBFS(G, s)\nput $s$ in the queue, $d[s]=0$\nevery vertex once: $O(V+E)$',
+ 'Dijkstra with a priority queue | Dijkstra, priority queue, shortest path, relaxation\nrelax every edge: $d[v]=\\min(d[v], d[u]+w)$',
+ 'משפט המאסטר, נוסחאות נסיגה | master theorem, recurrence, T(n), divide and conquer\n$T(n)=2T(n/2)+n$',
+ 'Limits and continuity | limit, continuity, epsilon delta\n$\\lim_{x\\to 0} \\sin x / x = 1$']
 class H(BaseHTTPRequestHandler):
-    def do_POST(s):
-        b=json.loads(s.rfile.read(int(s.headers['content-length'])));n=0
+    protocol_version='HTTP/1.1'
+    def log_message(s,*a): pass
+    def body(s): return s.rfile.read(int(s.headers.get('content-length') or 0))
+    def send(s,code,body=b'',kind='application/json',**more):
+        if not isinstance(body,(bytes,bytearray)):body=json.dumps(body,ensure_ascii=False).encode()
+        s.send_response(code);s.send_header('content-type',kind);s.send_header('content-length',str(len(body)))
+        for k,v in more.items():s.send_header(k.replace('_','-'),v)
+        s.end_headers();s.wfile.write(body)
+    def no(s,code,reason,text): s.send(code,{'error':{'code':code,'message':text,'errors':[{'reason':reason}]}})
+    def do_GET(s): s.go('GET')
+    def do_POST(s): s.go('POST')
+    def do_PATCH(s): s.go('PATCH')
+    def do_PUT(s): s.go('PUT')
+    def go(s,m):
+        u=urlparse(s.path);q={k:v[0] for k,v in parse_qs(u.query,keep_blank_values=True).items()};p=u.path;b=s.body()
+        if p!='/v1/messages':log.write(f"{m} {unquote(s.path)[:260]} {b[:200] if m!='PUT' else len(b)}\n")
+        try:
+            if p=='/v1/messages':return s.claude(json.loads(b))
+            with lock:
+                if p=='/auth':
+                    challenge['c']=q['code_challenge'];assert q['code_challenge_method']=='S256' and q['scope'].endswith('/auth/drive')
+                    return s.send(302,b'',Location=q['redirect_uri']+'?'+urlencode({'state':q['state'],'code':'demo-code','scope':q['scope']}))
+                if p=='/token':
+                    f={k:v[0] for k,v in parse_qs(b.decode()).items()};t='t'+uuid.uuid4().hex;r={'access_token':t,'expires_in':3599,'scope':'https://www.googleapis.com/auth/drive','token_type':'Bearer'}
+                    if f['grant_type']=='authorization_code':
+                        if base64.urlsafe_b64encode(hashlib.sha256(f['code_verifier'].encode()).digest()).decode().rstrip('=')!=challenge['c'] or f['code']!='demo-code':return s.send(400,{'error':'invalid_grant'})
+                        r['refresh_token']='demo-refresh'
+                    elif f.get('refresh_token')!='demo-refresh':return s.send(400,{'error':'invalid_grant'})
+                    tokens.add(t);return s.send(200,r)
+                if p=='/revoke':return s.send(200,{})
+                if p=='/control':return s.control(q)
+                if p.startswith('/session/'):
+                    x=sessions.pop(p[9:])
+                    if x['over']:
+                        f=files[x['over']];f['name']=x['about'].get('name',f['name']);f.setdefault('appProperties',{}).update(x['about'].get('appProperties',{}));store(f['id'],b)
+                    else:f=new(x['about']['name'],x['about'].get('mimeType') or x['kind'],x['about'].get('parents') or ['root'],x['about'].get('appProperties'),b)
+                    return s.send(200,shown(f))
+                if s.headers.get('authorization','')[7:] not in tokens:return s.no(401,'authError','Invalid Credentials')
+                if not state['refused'] and state['n']>6:state['refused']=True;tokens.clear();return s.no(401,'authError','Invalid Credentials')
+                state['n']+=1;about=json.loads(b) if b else {}
+                if p.startswith('/upload/drive/v3/files'):
+                    over=p[len('/upload/drive/v3/files/'):] or None
+                    if over and over not in files:return s.no(404,'notFound','File not found')
+                    for x in about.get('parents',[]):
+                        if x not in files:return s.no(404,'notFound','Parent not found')
+                    k=uuid.uuid4().hex;sessions[k]={'over':over,'about':about,'kind':s.headers.get('x-upload-content-type')};return s.send(200,b'',Location='http://127.0.0.1:8787/session/'+k)
+                if p=='/drive/v3/files' and m=='POST':return s.send(200,shown(new(about['name'],about['mimeType'],about.get('parents') or ['root'],about.get('appProperties'))))
+                if p=='/drive/v3/files':
+                    want=q['q'];assert 'trashed = false' in want;par=re.findall(r"'([^']+)' in parents",want);prop=re.findall(r"key='([^']+)' and value='([^']+)'",want)
+                    all=[f for f in files.values() if not gone(f['id']) and time.time()-born[f['id']]>LAG and (not par or set(par)&set(f['parents'])) and all_(f,prop)]
+                    at=int(q.get('pageToken') or 0);r={'files':[shown(f) for f in all[at:at+4]]}
+                    if at+4<len(all):r['nextPageToken']=str(at+4)
+                    return s.send(200,r)
+                id,_,what=p[len('/drive/v3/files/'):].partition('/')
+                if id not in files:return s.no(404,'notFound','File not found: '+id)
+                f=files[id]
+                if m=='PATCH':
+                    if 'name' in about:f['name']=about['name']
+                    if about.get('trashed'):f['trashed']=True
+                    f.setdefault('appProperties',{}).update(about.get('appProperties',{}))
+                    if q.get('addParents'):f['parents']=[x for x in f['parents'] if x!=q.get('removeParents')]+[q['addParents']]
+                    f['modifiedTime']=now();return s.send(200,shown(f))
+                if what=='export':return s.send(200,data[id] if q['mimeType'].startswith('text/') else PDF,q['mimeType'])
+                if q.get('alt')=='media':return s.send(200,data[id],f['mimeType'])
+                return s.send(200,shown(f))
+        except Exception as e:
+            log.write('!! '+repr(e)+'\n');s.no(500,'backendError',repr(e))
+    def control(s,q):
+        do=q['do'];f=named(q.get('name',''))
+        if do=='rename':f['name']=q['to'];f['modifiedTime']=now()
+        if do=='move':f['parents']=[named(q['to'])['id']]
+        if do=='trash':f['trashed']=True
+        if do=='doc':new(q['name'],DOC,[named(q['in'])['id']],body=q['text'].encode());
+        if do=='pdf':new(q['name'],'application/pdf',[named(q['in'])['id']],body=PDF)
+        if do=='folder':new(q['name'],FOLDER,[named(q['in'])['id']])
+        for id in born:born[id]=0 if do!='tree' else born[id]
+        tree='\n'.join(sorted(path(i)+('  [bin]' if gone(i) else '')+'  '+' '.join(f'{k}={v[:36]}' for k,v in (f.get('appProperties') or {}).items())+f"  {f.get('size','')}" for i,f in files.items()))
+        open(f"{OUT}/drive-{q.get('as','now')}.txt",'w').write(tree+'\n');os.makedirs(OUT+'/drive',exist_ok=True)
+        for i,f in files.items():
+            if i in data and not gone(i):open(f"{OUT}/drive/{f['name'].replace('/','-')}",'wb').write(data[i])
+        s.send(200,(f"{do} {len(files)} files").encode(),'text/plain')
+    def claude(s,b):
+        sys_=' '.join(x['text'] for x in b['system']);n=0
         for m in b['messages']:
             for p in m['content'] if isinstance(m['content'],list) else []:
                 if p['type']=='image':
-                    n+=1;open(f'/tmp/shots/sent-{n}.jpg','wb').write(base64.b64decode(p['source']['data']));p['source']['data']='…'
-        json.dump({'key':s.headers['x-api-key'],'v':s.headers['anthropic-version'],'body':b},open('/tmp/shots/sent.json','w'),indent=1,ensure_ascii=False)
-        s.send_response(200);s.send_header('content-type','text/event-stream');s.end_headers()
+                    n+=1;kind='read' if 'write down what is on a photo' in sys_ else 'sent';open(f'{OUT}/{kind}-{n}.jpg','wb').write(base64.b64decode(p['source']['data']));p['source']['data']='…'
+        with lock:open(OUT+'/claude.jsonl','a').write(json.dumps({'key':s.headers['x-api-key'],'body':b},ensure_ascii=False)+'\n')
+        wait=0
+        if 'write down what is on a photo' in sys_:
+            with lock:t=READ[state['pages']%len(READ)];state['pages']+=1
+        elif "find things in the user's notebooks" in sys_:
+            ask=b['messages'][0]['content'][0]['text'];word=next((w for w in re.findall(r'\w+',ask) if w.isupper() and len(w)>1),'?');wait=1
+            hits=[int(x) for x in re.findall(r'^(\d+)\. page: .*'+word,sys_,re.M)];t='```json\n'+json.dumps({'open':hits[0] if hits else None,'found':hits})+'\n```'
+        else:
+            wait=2;t="**Factor it.** The equation is $x^2-5x+6=0$, so\n\n$$x=\\frac{5\\pm\\sqrt{25-24}}{2}$$\n\n1. $x_1=2$\n2. $x_2=3$\n\nבדיקה: עבור $x=2$ מתקבל $4-10+6=0$, נכון."
+        s.send_response(200);s.send_header('content-type','text/event-stream');s.send_header('connection','close');s.end_headers();s.close_connection=True
         def ev(d): s.wfile.write(f"event: {d['type']}\ndata: {json.dumps(d)}\n\n".encode());s.wfile.flush()
-        ev({'type':'message_start','message':{}});ev({'type':'content_block_start','index':0,'content_block':{'type':'thinking','thinking':''}});time.sleep(3)
-        t="**Factor it.** The equation is $x^2-5x+6=0$, so\n\n$$x=\\frac{5\\pm\\sqrt{25-24}}{2}$$\n\n1. $x_1=2$\n2. $x_2=3$\n\nבדיקה: עבור $x=2$ מתקבל $4-10+6=0$, נכון."
-        for i in range(0,len(t),9): ev({'type':'content_block_delta','index':1,'delta':{'type':'text_delta','text':t[i:i+9]}});time.sleep(.05)
+        ev({'type':'message_start','message':{}});ev({'type':'content_block_start','index':0,'content_block':{'type':'thinking','thinking':''}});time.sleep(wait)
+        for i in range(0,len(t),9): ev({'type':'content_block_delta','index':1,'delta':{'type':'text_delta','text':t[i:i+9]}});time.sleep(.03)
         ev({'type':'message_delta','delta':{'stop_reason':'end_turn'},'usage':{}});ev({'type':'message_stop'})
-    def log_message(s,*a): pass
-ThreadingHTTPServer(('127.0.0.1',8787),H).serve_forever()
+def all_(f,prop): return all((f.get('appProperties') or {}).get(k)==v for k,v in prop)
+PDF=b'%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Contents 4 0 R/Resources<</Font<</F 5 0 R>>>>>>endobj\n4 0 obj<</Length 62>>stream\nBT /F 28 Tf 70 740 Td (Lecture 4: graph searches) Tj ET      \nendstream endobj\n5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF'
+if __name__=='__main__': ThreadingHTTPServer(('127.0.0.1',8787),H).serve_forever()
