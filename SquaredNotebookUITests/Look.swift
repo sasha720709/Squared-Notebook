@@ -227,7 +227,14 @@ final class Look: XCTestCase {
     }
     func testReader() {
         continueAfterFailure = true
-        app.launch(); shot("start", wait: 2); signIn(); sleep(16); shot("top"); press("Algorithms"); shot("folder", wait: 1); press("Lecture 4"); shot("page", wait: 2); tap("Read"); shot("reading", wait: 1.5); at(0.5, 0.5).tap(); sleep(1)
-        tap("Pages"); shot("pages", wait: 1.5); app.swipeDown(); app.swipeDown(); sleep(1); app.navigationBars.buttons.firstMatch.tap(); sleep(1); press("Slides"); shot("slides", wait: 3); app.navigationBars.buttons.firstMatch.tap(); sleep(1); press("Notebooks"); sleep(1); press("Homework 3"); shot("paper", wait: 3)
+        app.launch(); shot("start", wait: 2); signIn(); sleep(20); shot("top"); press("Algorithms"); shot("folder", wait: 2); press("Lecture 4"); shot("page", wait: 4); shot("page-later", wait: 12); tap("Read"); shot("reading", wait: 2); at(0.5, 0.5).tap(); sleep(1)
+        tap("Pages"); shot("pages", wait: 4); shot("pages-later", wait: 8); at(0.5, 0.1).tap(); sleep(2); shot("away"); app.navigationBars.buttons.firstMatch.tap(); sleep(1); press("Slides"); shot("slides", wait: 5); app.navigationBars.buttons.firstMatch.tap(); sleep(1); press("Notebooks"); sleep(1); press("Homework 3"); shot("paper", wait: 5); shot("paper-later", wait: 8)
+    }
+    /// A PDF on Drive that is only looked at stays the way it is.
+    func testUntouched() {
+        continueAfterFailure = true
+        app.launch(); sleep(3); tap("Settings"); signIn(); sleep(20); tap("Done"); shot("top", wait: 2)
+        control("do=pdf&name=Handout.pdf&in=Algorithms"); tap("Settings"); sleep(1); tap("Sync now"); sleep(14); tap("Done"); press("Algorithms"); shot("folder", wait: 2); press("Handout"); shot("open", wait: 4); out("Algorithms"); sleep(30); control("do=tree&as=looked"); shot("looked")
+        press("Handout"); sleep(2); tap("tool-pen"); word(0.3, 0.4); sleep(1); out("Algorithms"); sleep(30); control("do=tree&as=written"); shot("written")
     }
 }

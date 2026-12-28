@@ -21,6 +21,8 @@ def gone(id):
 def path(id): f=files[id];return '/'.join([path(p) for p in f['parents'] if p in files]+[f['name']])
 def shown(f): return dict(f,trashed=gone(f['id']))
 def named(n): return next((f for f in files.values() if f['name']==n and not gone(f['id'])),None)
+if os.path.exists('seed.json') and os.environ.get('SEED','1')=='1':
+    for x in json.load(open('seed.json')):new(x['name'],x['mimeType'],x['parents'],x['props'],x['data'] and base64.b64decode(x['data']),x['id']);born[x['id']]=0
 READ=['Breadth-first search: the queue, layers and distances | BFS, breadth-first search, queue, shortest path, graph, layers\nBFS(G, s)\nput $s$ in the queue, $d[s]=0$\nevery vertex once: $O(V+E)$',
  'Dijkstra with a priority queue | Dijkstra, priority queue, shortest path, relaxation\nrelax every edge: $d[v]=\\min(d[v], d[u]+w)$',
  'משפט המאסטר, נוסחאות נסיגה | master theorem, recurrence, T(n), divide and conquer\n$T(n)=2T(n/2)+n$',
