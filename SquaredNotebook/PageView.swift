@@ -256,7 +256,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         for view in [paper, marks] { view.transform = CGAffineTransform(scaleX: zoom, y: zoom) }
         // Smaller than the screen, it is a sheet with an edge at the top too.
         crown.alpha = min(max(1 - (bounds.width - size.width) / 40, 0), 1)
-        (crest.alpha, mist.alpha) = (crown.alpha, crown.alpha)
+        (crest.alpha, mist.alpha) = (head == 0 ? 0 : crown.alpha, crown.alpha)
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         squares.lineWidth = 0.8 / zoom
@@ -266,8 +266,10 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         CATransaction.commit()
         canvas.contentSize = size
         // In the middle, if it is narrower than the screen. Its end can be pulled up a little.
-        let side = max(0, (bounds.width - size.width) / 2), below = bounds.height - head - size.height
-        canvas.contentInset = UIEdgeInsets(top: head, left: side, bottom: below < 0 ? (head == 0 ? 0 : 84) : min(below, 84), right: side)
+        // Without a header the page is alone on the screen: there it is in the middle of the height too.
+        let side = max(0, (bounds.width - size.width) / 2), below = bounds.height - head - size.height, half = max(below / 2, 0)
+        canvas.contentInset = head == 0 ? UIEdgeInsets(top: half, left: side, bottom: half, right: side)
+            : UIEdgeInsets(top: head, left: side, bottom: below < 0 ? 84 : min(below, 84), right: side)
     }
 
     /// The nearest place where the page may rest.

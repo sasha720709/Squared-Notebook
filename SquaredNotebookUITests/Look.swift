@@ -196,14 +196,16 @@ final class Look: XCTestCase {
         tap("Instructions for Claude"); shot("instructions", wait: 1); tap("Cancel"); sleep(1); tap("Add"); shot("add", wait: 1); at(0.5, 0.8).tap(); sleep(1)
         with("/tmp/Homework 3.pdf"); out(); shot("home", wait: 2); with("/tmp/Homework 3.pdf"); shot("twin", wait: 1); app.alerts.buttons["Open it"].tap(); shot("opened", wait: 1.5); with(nil)
         with("/tmp/Homework 3.pdf"); app.alerts.buttons["Import again"].tap(); sleep(2); out(); sleep(6); shot("twice")
-        let find = app.textFields["find"].firstMatch; find.tap(); find.typeText("BFS"); shot("looking", wait: 1); shot("found", wait: 4); find.typeText("\n"); shot("best", wait: 2)
+        let find = app.textFields["find"].firstMatch; find.tap(); find.typeText("BFS"); shot("looking", wait: 1); shot("found", wait: 9); find.typeText("\n"); shot("best", wait: 2); tap("home"); shot("popup", wait: 1); at(0.8, 0.8).tap(); sleep(1); tap("Read"); shot("read", wait: 1.2); at(0.5, 0.5).tap(); sleep(1); tap("home"); item("Lecture 4"); shot("switched", wait: 1.5); tap("Read"); shot("read-squares", wait: 1.2); at(0.5, 0.5).tap(); sleep(1)
         out(); find.tap(); find.typeText("nothing like this\n"); shot("nothing", wait: 4)
     }
     /// Typing in LaTeX: an imported page, and a change by saying so.
     func testType() {
         continueAfterFailure = true
         app.launch(); sleep(4); key(); with("/tmp/Homework 3.pdf"); tap("Share"); item("Typed, in LaTeX"); shot("form", wait: 1.5); tap("Type it"); shot("typing", wait: 2); shot("result", wait: 22); app.swipeUp(); shot("result-2", wait: 1)
-        let wish = any("wish"); wish.tap(); wish.typeText("Call it changed"); shot("wish"); tap("Change it"); shot("changing", wait: 1); shot("changed", wait: 16); tap("Edit the LaTeX"); shot("latex", wait: 1); tap("Cancel"); sleep(4); tap("Share"); shot("share", wait: 1); at(0.5, 0.5).tap(); sleep(1); tap("Save"); shot("saved", wait: 2)
+        let wish = any("wish"); wish.tap(); shot("wish-tapped", wait: 2); print("LOOK keyboard", app.keyboards.firstMatch.exists)
+        if !app.keyboards.firstMatch.exists { wish.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5)).tap(); shot("wish-again", wait: 3); print("LOOK keyboard", app.keyboards.firstMatch.exists) }
+        if app.keyboards.firstMatch.exists { app.typeText("Call it changed") }; shot("wish"); tap("Change it"); shot("changing", wait: 1); shot("changed", wait: 16); tap("Edit the LaTeX"); shot("latex", wait: 1); tap("Cancel"); sleep(4); tap("Share"); shot("share", wait: 1); at(0.5, 0.5).tap(); sleep(1); tap("Save"); shot("saved", wait: 2)
         out(); shot("home", wait: 1); press("Homework 3 typed"); shot("opened", wait: 3)
     }
     /// Something small to restore: a notebook, and a PDF that was written on.

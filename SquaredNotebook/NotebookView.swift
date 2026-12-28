@@ -26,7 +26,7 @@ struct NotebookView: View {
             DeskCanvas(desk: desk).ignoresSafeArea()
             if !desk.still { floating }
         }
-        .background(Color.desk.ignoresSafeArea())
+        .background((desk.still ? Color.white : .desk).ignoresSafeArea())
         .navigationTitle(writes ? "" : store[id]?.name ?? "")
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(writes)
@@ -41,7 +41,7 @@ struct NotebookView: View {
         .sheet(isPresented: Binding(get: { !wide && desk.overview }, set: { if !$0, desk.overview { desk.toggleOverview() } })) {
             Overview(id: id, desk: desk).presentationDetents([.medium, .large])
         }
-        .sheet(isPresented: $copying) { CopyView(id: id) }
+        .sheet(isPresented: $copying) { CopyView(id: id).presentationSizing(.page) }
         .alert("Delete this page?", isPresented: $removing) {
             Button("Delete", role: .destructive) { desk.removePage() }
             Button("Cancel", role: .cancel) {}

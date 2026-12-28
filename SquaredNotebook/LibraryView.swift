@@ -152,7 +152,7 @@ struct FolderView: View {
         .quickLookPreview($shown)
         .fullScreenCover(item: $opened) { DocumentView(url: $0.url) }
         .modifier(Importing(files: $picked, folder: id, path: $path))
-        .sheet(item: $copying) { if case .notebook(let id) = $0 { CopyView(id: id) } }
+        .sheet(item: $copying) { if case .notebook(let id) = $0 { CopyView(id: id).presentationSizing(.page) } }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
             do { picked = try result.get() } catch { trouble = error.localizedDescription }
         }

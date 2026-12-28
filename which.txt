@@ -1,1 +1,1 @@
-testHome:fresh
+testType:fresh
