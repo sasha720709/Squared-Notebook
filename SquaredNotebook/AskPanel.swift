@@ -16,6 +16,8 @@ struct AskPanel: View {
     @State private var pad = Pad()
     @State private var settings = false
     @State private var course = false
+    /// What goes along with a question, by name.
+    @State private var known: [String] = []
     @Environment(Store.self) private var store
     @Environment(Cloud.self) private var cloud
     @Environment(Reading.self) private var reading
@@ -39,21 +41,21 @@ struct AskPanel: View {
             }
         }
         .sheet(isPresented: $settings, onDismiss: { hasKey = Key.saved != nil }) { SettingsView() }
-        .sheet(isPresented: $course) { CourseView(notebook: id) }
+        .sheet(isPresented: $course, onDismiss: { known = along.names }) { CourseView(notebook: id) }
+        .onAppear { known = along.names }
     }
 
     private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: 26, style: .continuous) }
 
     private var content: some View {
-        let names = along.names
-        return VStack(spacing: 0) {
+        VStack(spacing: 0) {
             HStack {
                 Button { course = true } label: {
-                    Label(names.isEmpty ? "Share a Claude project with this course" : "Knows " + names.formatted(.list(type: .and)), systemImage: "books.vertical")
+                    Label(known.isEmpty ? "Share a Claude project with this course" : "Knows " + known.formatted(.list(type: .and)), systemImage: "books.vertical")
                         .font(.footnote.weight(.medium)).lineLimit(2).multilineTextAlignment(.leading)
                         .frame(minHeight: 44).contentShape(Rectangle())
                 }
-                .foregroundStyle(names.isEmpty ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                .foregroundStyle(known.isEmpty ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
                 .disabled(Cloud.reads)
                 Spacer(minLength: 0)
                 Button("Close", systemImage: "xmark") { desk.togglePanel() }
