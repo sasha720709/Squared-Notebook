@@ -242,16 +242,16 @@ final class Look: XCTestCase {
         tap("Share"); shot("menu"); item("Typed, in LaTeX"); shot("form", wait: 1)
         let title = app.textFields["title"].firstMatch; title.tap(); title.typeText(": homework"); let lines = app.descendants(matching: .any)["lines"].firstMatch; lines.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.15)).tap(); lines.typeText("\nAlexander Ishutkin\n28 December 2026"); shot("filled")
         tap("Make"); shot("typing", wait: 1); shot("made", wait: 9); app.swipeUp(); shot("made-2", wait: 1); app.swipeUp(); app.swipeUp(); shot("made-3", wait: 1)
-        app.navigationBars.buttons.firstMatch.tap(); shot("again", wait: 1); app.swipeUp(); tap("Edit the typed text"); shot("tex", wait: 1); tap("Cancel"); sleep(1); tap("Make"); sleep(4); tap("Save"); shot("saved", wait: 1); back(); shot("folder", wait: 1)
+        tap("Back"); shot("again", wait: 1); app.swipeUp(); tap("Edit the typed text"); shot("tex", wait: 1); tap("Cancel"); sleep(1); tap("Make"); sleep(4); tap("Save"); shot("saved", wait: 1); back(); shot("folder", wait: 1)
         sleep(30); control("do=tree&as=5")
     }
     /// Something small to restore: a notebook, and a PDF that was written on.
     func testSeed() {
         continueAfterFailure = true
-        app.launch(); sleep(1); tap("Settings"); let key = app.secureTextFields["key"]; if key.waitForExistence(timeout: 4) { key.tap(); key.typeText("sk-ant-demo"); tap("Save"); sleep(1) }; tap("Done"); sleep(1)
+        app.launch(); sleep(6); tap("Settings"); let key = app.secureTextFields["key"]; if key.waitForExistence(timeout: 4) { key.tap(); key.typeText("sk-ant-demo"); tap("Save"); sleep(1) }; tap("Done"); sleep(1)
         add("New folder", "Semester 3"); press("Semester 3"); add("New folder", "Algorithms"); press("Algorithms"); tap("new"); name("Lecture 4"); write(3); tap("Page"); item("Add after"); sleep(1); write(5); tap("Pages"); sleep(1); tap("Bookmark 1"); sleep(1); at(0.8, 0.9).tap(); sleep(1); back()
         app.terminate(); app.launchArguments = ["-import", "/tmp/Homework 3.pdf"]; app.launch(); sleep(3); tap("tool-pen"); word(0.2, 0.35, 0.4); word(0.2, 0.38, 0.4); sleep(1); back(); app.terminate()
-        app.launchArguments = []; app.launch(); sleep(2); tap("Settings"); signIn(); sleep(20); shot("synced"); tap("Done"); shot("top"); control("do=tree&as=1")
+        app.launchArguments = []; app.launch(); sleep(2); tap("Settings"); signIn(); sleep(20); shot("synced"); tap("Done"); shot("top"); control("do=doc&name=Course brief&in=Algorithms&text=We write T(n) for the running time."); control("do=tree&as=1")
     }
     /// The app was deleted and installed again.
     func testRestore() {
@@ -259,7 +259,7 @@ final class Look: XCTestCase {
         app.launch(); sleep(2)
         if app.buttons["new"].firstMatch.waitForExistence(timeout: 3), !app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Semester 3'")).firstMatch.waitForExistence(timeout: 14) { tap("Settings"); signIn(); sleep(14); tap("Done") }
         shot("restored", wait: 1); press("Semester 3"); shot("semester", wait: 1); press("Algorithms"); shot("course", wait: 1)
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Lecture 4'")).element(boundBy: 0).tap(); shot("page", wait: 2); tap("Claude"); shot("chat", wait: 2); tap("Close"); sleep(1); tap("Pages"); shot("pages", wait: 1.5); at(0.8, 0.9).tap(); sleep(1); back(); press("Notebooks"); sleep(1); press("Homework 3"); shot("paper", wait: 3); back(); control("do=tree&as=4")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Lecture 4'")).element(boundBy: 0).tap(); shot("page", wait: 2); tap("Claude"); shot("chat", wait: 2); let type = app.descendants(matching: .any)["type"].firstMatch; type.tap(); type.typeText("What do we call the running time?"); tap("send"); shot("answered", wait: 7); tap("Close"); sleep(1); tap("Pages"); shot("pages", wait: 1.5); at(0.8, 0.9).tap(); sleep(1); back(); press("Notebooks"); sleep(1); press("Homework 3"); shot("paper", wait: 3); back(); control("do=tree&as=4")
     }
     func testReader() {
         continueAfterFailure = true
