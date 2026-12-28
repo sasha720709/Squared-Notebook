@@ -245,6 +245,13 @@ final class Look: XCTestCase {
         tap("Back"); shot("again", wait: 1); app.swipeUp(); tap("Edit the typed text"); shot("tex", wait: 1); tap("Cancel"); sleep(1); tap("Make"); sleep(4); tap("Save"); shot("saved", wait: 1); back(); shot("folder", wait: 1)
         sleep(30); control("do=tree&as=5")
     }
+    func testHang() {
+        continueAfterFailure = false
+        app.launch(); sleep(6); tap("Settings"); let key = app.secureTextFields["key"]; if key.waitForExistence(timeout: 4) { key.tap(); key.typeText("sk-ant-demo"); tap("Save"); sleep(1) }; tap("Done"); sleep(1)
+        add("New folder", "Semester 3"); press("Semester 3"); tap("new"); name("Lecture 4"); write(3); sleep(1); back(); sleep(1); print("LOOK one")
+        app.terminate(); app.launchArguments = ["-import", "/tmp/Homework 3.pdf"]; app.launch(); sleep(3); tap("tool-pen"); word(0.2, 0.35, 0.4); sleep(1); back(); sleep(4); print("LOOK two"); shot("two"); app.terminate()
+        app.launchArguments = []; app.launch(); sleep(3); print("LOOK three"); tap("Settings"); print("LOOK four"); shot("four"); tap("Done"); sleep(1)
+    }
     /// Something small to restore: a notebook, and a PDF that was written on.
     func testSeed() {
         continueAfterFailure = true
