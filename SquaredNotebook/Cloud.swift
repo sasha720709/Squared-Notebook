@@ -417,7 +417,7 @@ final class Cloud {
         try await each(store.folders.filter { $0.drive != nil }) { folder in
             let there = try await present(folder.brief) ?? tree.files.first { $0.kind == "brief" && $0.appProperties?["folder"] == folder.id.uuidString }
             let text = folder.course, version = text.map { Insecure.MD5.hash(data: Data($0.utf8)).map { String(format: "%02x", $0) }.joined() }
-            func agree(_ course: String?, _ file: String?, _ version: String?) {
+            @MainActor func agree(_ course: String?, _ file: String?, _ version: String?) {
                 store.update(folder: folder.id, quietly: true) {
                     if $0.course == folder.course { $0.course = course }
                     ($0.brief, $0.briefVersion) = (file, version)

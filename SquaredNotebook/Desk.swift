@@ -247,7 +247,7 @@ final class Desk {
     }
 
     /// A JPEG on white paper.
-    static func render(_ size: CGSize, _ draw: (CGContext) -> Void) -> Data {
+    nonisolated static func render(_ size: CGSize, _ draw: (CGContext) -> Void) -> Data {
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         format.opaque = true
