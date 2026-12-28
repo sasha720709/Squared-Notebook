@@ -181,7 +181,7 @@ final class Look: XCTestCase {
         rect((0.08, 0.17), (0.75, 0.24)); sleep(1); item("Ask Claude"); shot("asked", wait: 1.2); any("type").tap(); any("type").typeText("Prove it"); tap("send"); shot("answer", wait: 9)
         let top = any("top"); print("LOOK top", top.exists, top.frame)
         top.coordinate(withNormalizedOffset: CGVector(dx: 0.55, dy: 0.2)).press(forDuration: 0.1, thenDragTo: at(0.35, 0.55), withVelocity: .slow, thenHoldForDuration: 0.2); shot("moved", wait: 1)
-        let corner = any("resize"); print("LOOK corner", corner.frame); corner.press(forDuration: 0.1, thenDragTo: at(0.85, 0.92), withVelocity: .slow, thenHoldForDuration: 0.2); shot("larger", wait: 1)
+        let corner = any("resize"); print("LOOK corner", corner.frame); corner.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 0.1, thenDragTo: at(0.85, 0.92), withVelocity: .slow, thenHoldForDuration: 0.2); shot("larger", wait: 1)
         any("type").tap(); shot("typing", wait: 1.5); any("type").typeText("x\n"); sleep(1)
         tap("tool-pen"); at(0.95, 0.3).press(forDuration: 0.05, thenDragTo: at(0.1, 0.3), withVelocity: .slow, thenHoldForDuration: 0); shot("between", wait: 0.3); shot("next", wait: 1.5)
         tap("Close"); sleep(1); tap("Pages"); sleep(1); tap("Bookmark 2"); sleep(1); tap("Only bookmarks"); shot("bookmarks", wait: 1); tap("All pages"); sleep(1); any("overview-3").tap(); shot("third", wait: 1.2); at(0.8, 0.8).tap(); sleep(1)

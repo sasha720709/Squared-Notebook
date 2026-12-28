@@ -25,7 +25,7 @@ struct Typist {
     - Keep the structure: \section*{} for a heading, enumerate or itemize for lists and numbered parts, and theorem, lemma, definition, claim, proposition, corollary, example, remark, exercise, solution or proof where the notes mark one. \newpage starts a new page. If a page begins in the middle of a sentence, just go on with it.
     - Code goes in lstlisting.
     - Hebrew handwriting uses cursive letters, whose shapes differ from printed ones, and runs from right to left; Russian handwriting is cursive too. Read such a word letter by letter first. Then check that your reading has as many letters as are written, that each one fits its shape, and that the word makes sense in the sentence. Never replace a word with a different one that only sounds plausible.
-    Reply with only the LaTeX body: no preamble, no title page, no \begin{document}, no code fence, no remarks. Use only standard LaTeX and amsmath, with these text commands: \textbf, \textit, \underline, \texttt, and tabular for tables. If there is nothing to type, reply with a single %.
+    Reply with only the LaTeX body: no preamble, no title page, no \begin{document}, no code fence, no remarks. Use only standard LaTeX and amsmath, with these text commands: \textbf, \textit, \underline, \texttt, and tabular for tables, with the columns in the order in which they stand from left to right. If there is nothing to type, reply with a single %.
     """#
 
     private static let check = """

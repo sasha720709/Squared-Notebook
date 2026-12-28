@@ -28,6 +28,7 @@ jobs:
             if [ "$how" = fresh ]; then xcrun simctl uninstall $on com.sasha720709.squarednotebook; fi
             if [ "$how" = film ]; then xcrun simctl io $on recordVideo --codec h264 --force /tmp/shots/$t.mov & sleep 2; fi
             run $t- $on $t
+            mkdir -p /tmp/shots/pdf; box=$(xcrun simctl get_app_container $on com.sasha720709.squarednotebook data 2>/dev/null || true); [ -n "$box" ] && find "$box" -name '*yped*.pdf' -exec cp {} /tmp/shots/pdf/ \; || true
             if [ $t = testColour ]; then xcrun simctl spawn $on log show --style compact --last 5m --predicate 'process == "SquaredNotebook"' | grep -iE "present|picker|popover" | cut -c1-400 | sed 's/^/LOOK /' | tail -40; fi
             if [ "$how" = film ]; then pkill -INT -f recordVideo; sleep 4; pkill -9 -f recordVideo || true; fi
           done

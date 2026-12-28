@@ -37,38 +37,31 @@ final class Typeset: NSObject, WKNavigationDelegate {
 
     private func print(_ title: String, _ lines: String, _ body: String, numbers: Bool) async throws -> PDFDocument? {
         try await open()
-        _ = try await web.callAsyncJavaScript("return await paper(title, lines, body)", arguments: ["title": title, "lines": lines, "body": body], contentWorld: .page)
-        let printer = Printer(numbers: numbers), form = web.viewPrintFormatter()
-        form.perPageContentInsets = UIEdgeInsets(top: Self.edge, left: Self.edge, bottom: Self.edge, right: Self.edge)
-        printer.addPrintFormatter(form, startingAtPageAt: 0)
-        let data = NSMutableData()
-        UIGraphicsBeginPDFContextToData(data, Export.sheet, nil)
-        printer.prepare(forDrawingPages: NSRange(location: 0, length: printer.numberOfPages))
-        for page in 0..<printer.numberOfPages {
-            UIGraphicsBeginPDFPage()
-            printer.drawPage(at: page, in: Export.sheet)
+        // The page itself says where its sheets begin and end. Each is taken alone: printing the
+        // whole at once gave the right number of sheets, but empty ones.
+        let cuts = try await web.callAsyncJavaScript("return await paper(title, lines, body, high)", arguments: ["title": title, "lines": lines, "body": body, "high": web.bounds.height], contentWorld: .page) as? [[Double]] ?? []
+        var parts: [PDFPage] = []
+        for cut in cuts where cut.count == 2 {
+            try Task.checkCancellation()
+            _ = try await web.callAsyncJavaScript("return part(from, to)", arguments: ["from": cut[0], "to": cut[1]], contentWorld: .page)
+            if let page = PDFDocument(data: try await web.pdf())?.page(at: 0) { parts.append(page) }
         }
-        UIGraphicsEndPDFContext()
-        return PDFDocument(data: data as Data)
-    }
-
-    private final class Printer: UIPrintPageRenderer {
-        let numbers: Bool
-
-        init(numbers: Bool) {
-            self.numbers = numbers
-            super.init()
-            footerHeight = numbers ? 44 : 0
+        guard !parts.isEmpty else { return nil }
+        let data = UIGraphicsPDFRenderer(bounds: Export.sheet).pdfData { sheet in
+            for (index, part) in parts.enumerated() {
+                sheet.beginPage()
+                let context = sheet.cgContext, box = part.bounds(for: .mediaBox)
+                context.saveGState()
+                context.translateBy(x: Self.edge - box.minX, y: Self.edge + box.maxY)
+                context.scaleBy(x: 1, y: -1)
+                if let page = part.pageRef { context.drawPDFPage(page) }
+                context.restoreGState()
+                guard numbers, parts.count > 1 else { continue }
+                let number = NSAttributedString(string: "\(index + 1)", attributes: [.font: UIFont(name: "TimesNewRomanPSMT", size: 10.5) ?? .systemFont(ofSize: 10.5)])
+                number.draw(at: CGPoint(x: Export.sheet.midX - number.size().width / 2, y: Export.sheet.height - 40))
+            }
         }
-
-        override var paperRect: CGRect { Export.sheet }
-        override var printableRect: CGRect { Export.sheet }
-
-        override func drawFooterForPage(at index: Int, in rect: CGRect) {
-            guard numbers, numberOfPages > 1 else { return }
-            let text = NSAttributedString(string: "\(index + 1)", attributes: [.font: UIFont(name: "TimesNewRomanPSMT", size: 10.5) ?? .systemFont(ofSize: 10.5)])
-            text.draw(at: CGPoint(x: rect.midX - text.size().width / 2, y: Export.sheet.height - 40))
-        }
+        return PDFDocument(data: data)
     }
 
     func webView(_ web: WKWebView, didFinish navigation: WKNavigation!) { finish(nil) }
