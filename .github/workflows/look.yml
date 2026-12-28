@@ -21,7 +21,7 @@ jobs:
           phone=$(xcrun simctl list devices available | grep "iPhone" | tail -1 | grep -oE '[0-9A-F-]{36}')
           xcodebuild build-for-testing -quiet -project SquaredNotebook.xcodeproj -scheme SquaredNotebook -destination "id=$pad" -derivedDataPath /tmp/dd INFOPLIST_FILE=look.plist > /tmp/build.log 2>&1 || bad=1; grep -E "error:|warning:" /tmp/build.log | sort -u | head -30; [ -z "$bad" ] || exit 1
           run() { TEST_RUNNER_TAG=$1 xcodebuild test-without-building -project SquaredNotebook.xcodeproj -scheme SquaredNotebook -destination "id=$2" -derivedDataPath /tmp/dd -only-testing:SquaredNotebookUITests/Look/$3 2>&1 | grep -E "error:|FAILED|LOOK|passed" | head -40 || true; }
-          (for n in $(seq 100 180); do sleep 15; p=$(pgrep -x SquaredNotebook | tail -1); [ -n "$p" ] && sample $p 1 -file /tmp/shots/sample-$n.txt >/dev/null 2>&1; done; true) &
+          (for n in $(seq 100 220); do sleep 6; p=$(pgrep -x SquaredNotebook | tail -1); [ -n "$p" ] && sample $p 1 -file /tmp/shots/sample-$n.txt >/dev/null 2>&1; done; true) &
           for t in $(cat which.txt); do
             how=${t#*:}; t=${t%%:*}; on=$pad; [ "$how" = phone ] && on=$phone
             xcrun simctl boot $on 2>/dev/null || true; xcrun simctl bootstatus $on >/dev/null

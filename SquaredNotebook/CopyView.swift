@@ -38,6 +38,7 @@ struct CopyView: View {
     @State private var shown = false
     @State private var editing = false
     @State private var wish = ""
+    @FocusState private var wishing: Bool
     /// The pages have changed since they were typed.
     @State private var outdated = false
 
@@ -151,7 +152,10 @@ struct CopyView: View {
     private var changing: some View {
         HStack(alignment: .bottom, spacing: 8) {
             TextField("What should be different?", text: $wish, axis: .vertical).lineLimit(1...5)
+                .focused($wishing)
                 .padding(.leading, 16).padding(.vertical, 12)
+                .contentShape(Rectangle())
+                .onTapGesture { wishing = true }
                 .accessibilityIdentifier("wish")
             Button("Change it", systemImage: "arrow.up.circle.fill", action: change)
                 .labelStyle(.iconOnly).font(.system(size: 34)).padding(5)
