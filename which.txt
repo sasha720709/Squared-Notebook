@@ -1,1 +1,0 @@
-testSeed testCopy testRestore:fresh testReader:phone

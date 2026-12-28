@@ -2,19 +2,21 @@ import Observation
 import SwiftUI
 import WebKit
 
-/// Questions and answers: a card that floats over the page and grows with the answer, until
-/// its lower corner is dragged and it keeps that size. On a phone it is a sheet.
+/// Questions and answers: a card that floats over the page. It can be moved by its top, and it
+/// grows with the answer until its lower corner is dragged. On a phone it is a sheet.
 struct AskPanel: View {
     let id: UUID
     let desk: Desk
     let chat: Chat
-    /// How large the card may be; nil in a sheet.
-    let room: CGSize?
+    /// The room it may be moved in; nil in a sheet.
+    let area: CGSize?
+    /// The keyboard is up.
+    var typing = false
     @State private var text = ""
     @State private var voice = Voice()
-    /// The card as it is, and as it was when the corner was taken.
+    /// The card as it is, and as it was when its corner or its top was taken.
     @State private var size = CGSize.zero
-    @State private var start: CGSize?
+    @State private var start: CGRect?
     /// The corner was dragged since the card was opened.
     @State private var pulled = false
     @State private var settings = false
@@ -28,17 +30,20 @@ struct AskPanel: View {
 
     var body: some View {
         Group {
-            if let room {
+            if let area {
+                let spot = spot(area)
                 content
-                    .frame(width: min(desk.panelSize.width, room.width), height: fixed ? min(desk.panelSize.height, room.height) : nil)
+                    .frame(width: min(desk.panelSize.width, area.width - 24), height: fixed ? min(desk.panelSize.height, area.height - 24) : nil)
                     .background { if #unavailable(iOS 26) { Color(.systemBackground).opacity(0.7) } }
                     .clipShape(shape)
                     .modifier(Glass(shape: shape))
                     .overlay { shape.strokeBorder(.black.opacity(0.07)) }
                     .shadow(color: .black.opacity(0.13), radius: 22, y: 8)
                     .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
-                    .overlay(alignment: desk.panelLeft ? .bottomTrailing : .bottomLeading) { corner(room) }
-                    .frame(maxHeight: fixed ? room.height : min(room.height, max(room.height * 0.72, 480)), alignment: .top)
+                    .overlay(alignment: left(area) ? .bottomLeading : .bottomTrailing) { corner(area) }
+                    .frame(maxHeight: fixed ? area.height : max(min(area.height * 0.72, area.height - spot.y - 12), 260), alignment: .top)
+                    .offset(x: spot.x, y: spot.y)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                     .animation(.smooth(duration: 0.3), value: chat.answers.long)
                     .animation(.smooth(duration: 0.3), value: chat.turns.isEmpty)
             } else {
@@ -51,32 +56,67 @@ struct AskPanel: View {
         .onDisappear { voice.cancel() }
     }
 
+    // MARK: Its place and size
+
     /// The corner was dragged. Before the first question that counts only while the card stays open:
     /// an empty card needs little room.
-    private var fixed: Bool { room != nil && desk.panelSize.height > 0 && (pulled || !chat.turns.isEmpty) }
+    private var fixed: Bool { area != nil && desk.panelSize.height > 0 && (pulled || !chat.turns.isEmpty) }
 
-    /// The mark in the lower corner that is away from the edge of the screen, as on a window.
-    private func corner(_ room: CGSize) -> some View {
-        let left = desk.panelLeft
-        return Circle().trim(from: left ? 0.04 : 0.29, to: left ? 0.21 : 0.46)
+    /// Where its upper left corner is. Wherever it was moved, a part of its top stays in reach,
+    /// and while something is typed all of it is there.
+    private func spot(_ area: CGSize) -> CGPoint {
+        let wide = min(desk.panelSize.width, area.width - 24)
+        guard let at = desk.panelAt else { return CGPoint(x: desk.panelLeft ? 12 : area.width - wide - 12, y: 12) }
+        let low = typing ? area.height - size.height - 8 : area.height - 64
+        return CGPoint(x: min(max(at.x, 120 - wide), area.width - 120), y: max(min(at.y, low), 4))
+    }
+
+    /// Whether it is resized at the lower left: the corner that is further from the edge of the screen.
+    private func left(_ area: CGSize) -> Bool { spot(area).x + size.width / 2 >= area.width / 2 }
+
+    /// Taken by its top, it goes wherever it is dragged.
+    private func move(_ area: CGSize) -> some Gesture {
+        DragGesture(minimumDistance: 5, coordinateSpace: .global)
+            .onChanged { drag in
+                let first = start ?? CGRect(origin: spot(area), size: size)
+                start = first
+                desk.panelAt = CGPoint(x: first.minX + drag.translation.width, y: first.minY + drag.translation.height)
+            }
+            .onEnded { _ in
+                desk.panelAt = spot(area)
+                start = nil
+                desk.keepPanel()
+            }
+    }
+
+    /// The mark in the lower corner, as on a window.
+    private func corner(_ area: CGSize) -> some View {
+        let left = start == nil ? left(area) : desk.panelAt.map { $0.x < start!.minX || start!.midX >= area.width / 2 } ?? left(area)
+        return Circle().trim(from: left ? 0.29 : 0.04, to: left ? 0.46 : 0.21)
             .stroke(Color(white: 0.6), style: StrokeStyle(lineWidth: 4, lineCap: .round))
             .frame(width: 40, height: 40)
             .padding(6)
-            .contentShape(.interaction, Path(CGRect(x: left ? 24 : -14, y: 24, width: 42, height: 42)))
+            .contentShape(.interaction, Path(CGRect(x: left ? -14 : 24, y: 24, width: 42, height: 42)))
             .gesture(
                 DragGesture(minimumDistance: 1, coordinateSpace: .global)
                     .onChanged { drag in
-                        let first = start ?? size
-                        if start == nil { (start, desk.sizing, pulled) = (first, true, true) }
-                        let wider = left ? drag.translation.width : -drag.translation.width
-                        desk.panelSize = CGSize(width: min(max(first.width + wider, 300), room.width), height: min(max(first.height + drag.translation.height, 170), room.height))
+                        let first = start ?? CGRect(origin: spot(area), size: size)
+                        (start, pulled) = (first, true)
+                        let left = first.midX >= area.width / 2
+                        let wide = min(max(first.width + (left ? -1 : 1) * drag.translation.width, 300), area.width - 24)
+                        desk.panelSize = CGSize(width: wide, height: min(max(first.height + drag.translation.height, 170), area.height - 24))
+                        // The other side stays where it is.
+                        if desk.panelAt != nil { desk.panelAt = CGPoint(x: left ? first.maxX - wide : first.minX, y: first.minY) }
                     }
-                    .onEnded { _ in (start, desk.sizing) = (nil, false) }
+                    .onEnded { _ in
+                        start = nil
+                        desk.keepPanel()
+                    }
             )
             .onTapGesture(count: 2) {
-                // Back to growing by itself.
-                withAnimation(.smooth(duration: 0.3)) { desk.panelSize = CGSize(width: 364, height: 0) }
-                desk.sizing = false
+                // Back to its first place, and to growing by itself.
+                withAnimation(.smooth(duration: 0.3)) { (desk.panelSize, desk.panelAt, pulled) = (CGSize(width: 364, height: 0), nil, false) }
+                desk.keepPanel()
             }
             .accessibilityElement()
             .accessibilityLabel("Resize")
@@ -85,36 +125,39 @@ struct AskPanel: View {
 
     private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: 26, style: .continuous) }
 
+    // MARK: What is in it
+
     private var content: some View {
         VStack(spacing: 0) {
-            HStack {
-                Button { course = true } label: {
-                    Label(known.isEmpty ? "Share a Claude project" : "Knows " + known.formatted(.list(type: .and)), systemImage: "books.vertical")
-                        .font(.footnote.weight(.medium)).lineLimit(1)
-                        .frame(minHeight: 44).contentShape(Rectangle())
-                }
-                .foregroundStyle(known.isEmpty ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
-                .disabled(Cloud.reads)
-                Spacer(minLength: 0)
-                Button("Close", systemImage: "xmark") { desk.togglePanel() }
-                    .labelStyle(.iconOnly).font(.footnote.weight(.bold)).foregroundStyle(.secondary)
-                    .frame(width: 44, height: 44).contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .padding(.leading, 16).padding(.trailing, 4)
-            if room == nil || !chat.turns.isEmpty {
+            if let area { top.highPriorityGesture(move(area)) } else { top }
+            if area == nil || !chat.turns.isEmpty {
                 AnswersView(answers: chat.answers, turns: chat.turns, busy: chat.busy)
-                    .frame(minHeight: 90, maxHeight: room == nil || fixed ? .infinity : max(chat.answers.long, 90))
+                    .frame(minHeight: 90, maxHeight: area == nil || fixed ? .infinity : max(chat.answers.long, 90))
                     .background(Color(.systemBackground).opacity(0.85))
-            }
-            if chat.turns.isEmpty, desk.circled == nil {
-                Text("Ask about this page. Or circle something with the pen, tap the circle and choose Ask Claude.")
-                    .font(.footnote).foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 16).padding(.bottom, 2)
             }
             if hasKey { question } else { keyNeeded }
         }
+    }
+
+    private var top: some View {
+        HStack {
+            Button { course = true } label: {
+                Label(known.isEmpty ? "Add instructions" : "Knows " + known.formatted(.list(type: .and)), systemImage: "list.clipboard")
+                    .font(.footnote.weight(.medium)).lineLimit(1)
+                    .frame(minHeight: 44).contentShape(Rectangle())
+            }
+            .foregroundStyle(known.isEmpty ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+            .disabled(Cloud.reads)
+            Spacer(minLength: 0)
+            Button("Close", systemImage: "xmark") { desk.togglePanel() }
+                .labelStyle(.iconOnly).font(.footnote.weight(.bold)).foregroundStyle(.secondary)
+                .frame(width: 44, height: 44).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .padding(.leading, 16).padding(.trailing, 4)
+        .overlay(alignment: .top) { if area != nil { Capsule().fill(.primary.opacity(0.2)).frame(width: 38, height: 5).padding(.top, 5) } }
+        .contentShape(Rectangle())
+        .accessibilityIdentifier("top")
     }
 
     /// What goes along with a question: the course first, then the other pages.

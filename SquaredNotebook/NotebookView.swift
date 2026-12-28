@@ -20,110 +20,23 @@ struct NotebookView: View {
     private var writes: Bool { !Cloud.reads }
     /// On a wide screen the answers float over the page; on a phone they come from below.
     private var wide: Bool { width != .compact }
-    private var taken: UIEdgeInsets {
-        let room = wide && desk.panel ? desk.panelSize.width + 24 : 0
-        return UIEdgeInsets(top: 0, left: wide && desk.overview ? Overview.width + 24 : desk.panelLeft ? room : 0, bottom: 0, right: desk.panelLeft ? 0 : room)
-    }
 
     var body: some View {
         ZStack {
             DeskCanvas(desk: desk).ignoresSafeArea()
-            if writes {
-                GeometryReader { SqueezeMenu(desk: desk, area: $0.frame(in: .global)) }.ignoresSafeArea(edges: .bottom)
-            }
-            if counting {
-                Text("\(desk.at + 1) of \(desk.count)").font(.footnote.weight(.semibold)).monospacedDigit().contentTransition(.numericText())
-                    .padding(.horizontal, 13).frame(height: 32)
-                    .modifier(Glass(shape: Capsule()))
-                    .padding(16).padding(.leading, wide && desk.overview ? Overview.width + 12 : 0)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
-                    .allowsHitTesting(false)
-                    .transition(.opacity)
-                    .accessibilityIdentifier("count")
-            }
-            if wide, desk.overview {
-                let shape = RoundedRectangle(cornerRadius: 26, style: .continuous)
-                Overview(id: id, desk: desk)
-                    .frame(width: Overview.width)
-                    .clipShape(shape)
-                    .modifier(Glass(shape: shape))
-                    .shadow(color: .black.opacity(0.13), radius: 22, y: 8)
-                    .padding(12)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                    .transition(.move(edge: .leading).combined(with: .opacity))
-            }
-            if wide, desk.panel {
-                GeometryReader { proxy in
-                    AskPanel(id: id, desk: desk, chat: chat, room: CGSize(width: proxy.size.width - 24, height: proxy.size.height - 24))
-                        .padding(12)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: desk.panelLeft ? .topLeading : .topTrailing)
-                }
-                .transition(.scale(scale: 0.6, anchor: desk.panelLeft ? .topLeading : .topTrailing).combined(with: .opacity))
-            }
-            if writes {
-                GeometryReader { Hanging(desk: desk, area: $0.frame(in: .global)) }.ignoresSafeArea(edges: .bottom)
-            }
+            if !desk.still { floating }
         }
         .background(Color.desk.ignoresSafeArea())
-        .navigationTitle(store[id]?.name ?? "")
+        .navigationTitle(writes ? "" : store[id]?.name ?? "")
         .navigationBarTitleDisplayMode(.inline)
+        .navigationBarBackButtonHidden(writes)
         .toolbarBackground(.hidden, for: .navigationBar)
-        .toolbar {
-            ToolbarItem(placement: .principal) {
-                if writes {
-                    Tools(desk: desk)
-                } else {
-                    Menu { others } label: {
-                        HStack(spacing: 6) {
-                            Text(store[id]?.name ?? "").font(.headline).lineLimit(1)
-                            Image(systemName: "chevron.down").font(.caption2.weight(.bold)).foregroundStyle(.secondary)
-                        }
-                        .padding(.horizontal, 18).frame(height: 44)
-                        .modifier(Glass(shape: Capsule()))
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-            ToolbarItem(placement: wide ? .topBarLeading : .topBarTrailing) {
-                Button("Pages", systemImage: "sidebar.left") { desk.toggleOverview() }
-            }
-            if wide, writes {
-                ToolbarItemGroup(placement: .topBarTrailing) { undoing }
-                if #available(iOS 26, *) { ToolbarSpacer(.fixed, placement: .topBarTrailing) }
-            }
-            ToolbarItemGroup(placement: .topBarTrailing) {
-                if writes {
-                    Menu {
-                        if !wide { undoing }
-                        Section {
-                            Button("Add before", systemImage: "arrow.left") { desk.addPage(.before) }
-                            Button("Add after", systemImage: "arrow.right") { desk.addPage(.after) }
-                            Button("Add a PDF", systemImage: "doc.richtext") { importing = true }
-                        }
-                        Section {
-                            Button("Clear", systemImage: "eraser.line.dashed") { desk.clearPage() }
-                            Button("Delete", systemImage: "trash", role: .destructive) { if desk.blank { desk.removePage() } else { removing = true } }
-                        }
-                    } label: { Label("Page", systemImage: "doc.badge.plus") }
-                }
-                Menu {
-                    Button("This page", systemImage: "doc") { share(false) }
-                    Button("Whole notebook", systemImage: "book.closed") { share(true) }
-                    if writes {
-                        Button("Typed, in LaTeX", systemImage: "function") {
-                            desk.flush()
-                            copying = true
-                        }
-                    }
-                } label: { Label("Share", systemImage: "square.and.arrow.up") }
-            }
-            if #available(iOS 26, *) { ToolbarSpacer(.fixed, placement: .topBarTrailing) }
-            ToolbarItem(placement: .topBarTrailing) {
-                Button("Claude", systemImage: "sparkles") { desk.togglePanel() }
-            }
-        }
+        .toolbarVisibility(desk.still ? .hidden : .visible, for: .navigationBar)
+        .statusBarHidden(desk.still)
+        .persistentSystemOverlays(desk.still ? .hidden : .automatic)
+        .toolbar { header }
         .sheet(isPresented: Binding(get: { !wide && desk.panel }, set: { desk.panel = $0 })) {
-            AskPanel(id: id, desk: desk, chat: chat, room: nil).presentationDetents([.medium, .large])
+            AskPanel(id: id, desk: desk, chat: chat, area: nil).presentationDetents([.medium, .large])
         }
         .sheet(isPresented: Binding(get: { !wide && desk.overview }, set: { if !$0, desk.overview { desk.toggleOverview() } })) {
             Overview(id: id, desk: desk).presentationDetents([.medium, .large])
@@ -157,8 +70,6 @@ struct NotebookView: View {
             try? await Task.sleep(for: .seconds(1))
             chat.answers.show(chat.turns, busy: chat.busy)
         }
-        .onChange(of: taken) { if !desk.sizing { desk.strip.panel = taken } }
-        .onChange(of: desk.sizing) { if !desk.sizing { desk.strip.panel = taken } }
         .onDisappear {
             desk.close()
             Task {
@@ -167,6 +78,144 @@ struct NotebookView: View {
             }
         }
         .onChange(of: phase) { if phase != .active { desk.flush() } }
+    }
+
+    // MARK: Over the page
+
+    @ViewBuilder private var floating: some View {
+        if writes {
+            GeometryReader { SqueezeMenu(desk: desk, area: $0.frame(in: .global)) }.ignoresSafeArea(edges: .bottom)
+        }
+        corner
+        if wide, desk.overview {
+            let shape = RoundedRectangle(cornerRadius: 26, style: .continuous)
+            Overview(id: id, desk: desk)
+                .frame(width: Overview.width)
+                .clipShape(shape)
+                .modifier(Glass(shape: shape))
+                .shadow(color: .black.opacity(0.13), radius: 22, y: 8)
+                .padding(12)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .transition(.move(edge: .leading).combined(with: .opacity))
+        }
+        if wide, desk.panel {
+            GeometryReader { proxy in
+                AskPanel(id: id, desk: desk, chat: chat, area: proxy.size, typing: proxy.safeAreaInsets.bottom > 120)
+            }
+            .transition(.opacity.combined(with: .scale(scale: 0.95)))
+        }
+        if writes {
+            GeometryReader { Hanging(desk: desk, area: $0.frame(in: .global)) }.ignoresSafeArea(edges: .bottom)
+        }
+    }
+
+    /// Down on the left: the way out, which makes room for the pen, and for a moment the number of the page.
+    private var corner: some View {
+        HStack(spacing: 10) {
+            if writes, !desk.writing {
+                Menu {
+                    Section {
+                        ForEach(store.recent.filter { $0.id != id }.prefix(5)) { other in
+                            Button { go(Route.to(other.folder, in: store) + [.notebook(other.id)]) } label: {
+                                Text(other.name)
+                                if let folder = store.folder(other.folder) { Text(folder.name) }
+                            }
+                        }
+                    }
+                    if let folder = store.folder(store[id]?.folder) {
+                        Button(folder.name, systemImage: "folder") { go(Route.to(folder.id, in: store)) }
+                    }
+                    Button("Home", systemImage: "house") { go([]) }
+                } label: {
+                    Image(systemName: "house").font(.system(size: 20, weight: .medium)).foregroundStyle(.primary)
+                        .frame(width: 54, height: 54)
+                        .contentShape(Circle())
+                        .modifier(Glass(shape: Circle()))
+                }
+                .menuOrder(.fixed)
+                .buttonStyle(.plain)
+                .accessibilityLabel("Home and last notebooks")
+                .accessibilityIdentifier("home")
+                .transition(.opacity.combined(with: .scale(scale: 0.8)))
+            }
+            if counting {
+                Text("\(desk.at + 1) of \(desk.count)").font(.footnote.weight(.semibold)).monospacedDigit().contentTransition(.numericText())
+                    .padding(.horizontal, 13).frame(height: 32)
+                    .modifier(Glass(shape: Capsule()))
+                    .allowsHitTesting(false)
+                    .transition(.opacity)
+                    .accessibilityIdentifier("count")
+            }
+        }
+        .frame(height: 54)
+        .padding(16).padding(.leading, wide && desk.overview ? Overview.width + 12 : 0)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+        .ignoresSafeArea(.keyboard)
+    }
+
+    private func go(_ way: [Route]) {
+        var plain = Transaction()
+        // From one notebook to another without passing the folder.
+        plain.disablesAnimations = !way.isEmpty
+        withTransaction(plain) { path = way }
+    }
+
+    // MARK: The header
+
+    @ToolbarContentBuilder private var header: some ToolbarContent {
+        if wide, writes {
+            ToolbarItemGroup(placement: .topBarLeading) { undoing }
+            if #available(iOS 26, *) { ToolbarSpacer(.fixed, placement: .topBarLeading) }
+        }
+        ToolbarItemGroup(placement: wide ? .topBarLeading : .topBarTrailing) {
+            Button("Pages", systemImage: "sidebar.left") { desk.toggleOverview() }
+            Button("Read", systemImage: "book") { desk.toggleStill() }
+        }
+        ToolbarItem(placement: .principal) {
+            if writes {
+                Tools(desk: desk)
+            } else {
+                Menu { others } label: {
+                    HStack(spacing: 6) {
+                        Text(store[id]?.name ?? "").font(.headline).lineLimit(1)
+                        Image(systemName: "chevron.down").font(.caption2.weight(.bold)).foregroundStyle(.secondary)
+                    }
+                    .padding(.horizontal, 18).frame(height: 44)
+                    .modifier(Glass(shape: Capsule()))
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        ToolbarItemGroup(placement: .topBarTrailing) {
+            if writes {
+                Menu {
+                    if !wide { undoing }
+                    Section {
+                        Button("Add before", systemImage: "arrow.left") { desk.addPage(.before) }
+                        Button("Add after", systemImage: "arrow.right") { desk.addPage(.after) }
+                        Button("Add a PDF", systemImage: "doc.richtext") { importing = true }
+                    }
+                    Section {
+                        Button("Clear", systemImage: "eraser.line.dashed") { desk.clearPage() }
+                        Button("Delete", systemImage: "trash", role: .destructive) { if desk.blank { desk.removePage() } else { removing = true } }
+                    }
+                } label: { Label("Page", systemImage: "doc.badge.plus") }
+            }
+            Menu {
+                Button("This page", systemImage: "doc") { share(false) }
+                Button("Whole notebook", systemImage: "book.closed") { share(true) }
+                if writes {
+                    Button("Typed, in LaTeX", systemImage: "function") {
+                        desk.flush()
+                        copying = true
+                    }
+                }
+            } label: { Label("Share", systemImage: "square.and.arrow.up") }
+        }
+        if #available(iOS 26, *) { ToolbarSpacer(.fixed, placement: .topBarTrailing) }
+        ToolbarItem(placement: .topBarTrailing) {
+            Button { desk.togglePanel() } label: { Label { Text("Claude") } icon: { Mark() } }
+        }
     }
 
     /// Hands out a PDF of this page, or of all.

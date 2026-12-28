@@ -1,6 +1,7 @@
 import CoreGraphics
-import PDFKit
+import CryptoKit
 import UIKit
+import UniformTypeIdentifiers
 
 /// The PDFs that pages came from. Each lies beside its notebook and is never changed.
 enum Papers {
@@ -20,11 +21,29 @@ enum Papers {
         return document.page(at: print.page + 1)
     }
 
-    /// Copies a PDF to a notebook and returns a new page for each of its pages.
-    static func take(_ url: URL, into notebook: UUID) throws -> [(page: UUID, print: Print)] {
+    /// Whether a file can become pages: PDFs and pictures can.
+    static func fits(_ url: URL) -> Bool {
+        UTType(filenameExtension: url.pathExtension).map { $0.conforms(to: .pdf) || $0.conforms(to: .image) } ?? false
+    }
+
+    /// The file as a PDF, and the name it gets here, which is always the same for the same file.
+    /// A picture becomes a page of its own shape.
+    static func read(_ url: URL) throws -> (pdf: Data, name: String) {
         let held = url.startAccessingSecurityScopedResource()
         defer { if held { url.stopAccessingSecurityScopedResource() } }
-        let data = try Data(contentsOf: url), name = "paper-" + UUID().uuidString + ".pdf"
+        let data = try Data(contentsOf: url)
+        let name = "paper-" + Insecure.MD5.hash(data: data).map { String(format: "%02x", $0) }.joined() + ".pdf"
+        guard UTType(filenameExtension: url.pathExtension)?.conforms(to: .image) == true, let picture = UIImage(data: data), picture.size.width > 0 else { return (data, name) }
+        let page = CGRect(x: 0, y: 0, width: Export.sheet.width, height: Export.sheet.width * picture.size.height / picture.size.width)
+        return (UIGraphicsPDFRenderer(bounds: page).pdfData { context in
+            context.beginPage()
+            picture.draw(in: page)
+        }, name)
+    }
+
+    /// Copies a PDF to a notebook and returns a new page for each of its pages.
+    static func take(_ url: URL, into notebook: UUID) throws -> [(page: UUID, print: Print)] {
+        let (data, name) = try read(url)
         guard let source = CGDataProvider(data: data as CFData), let document = CGPDFDocument(source), document.isUnlocked || document.unlockWithPassword(""), document.numberOfPages > 0 else {
             throw Trouble(text: "“\(url.lastPathComponent)” can't be opened. It may have a password.")
         }
@@ -78,8 +97,18 @@ enum Papers {
         context.restoreGState()
     }
 
-    /// The words that are printed on a page.
-    static func words(_ notebook: UUID, _ print: Print) -> String {
-        PDFDocument(url: file(notebook, print.file))?.page(at: print.page)?.string ?? ""
+    /// The upper edge of a page, one point high, to go on with above it: from the lightest of its
+    /// first rows, so that a line across the page isn't taken for it.
+    static func edge(_ image: UIImage) -> UIImage? {
+        guard let whole = image.cgImage, whole.height > 12, let strip = whole.cropping(to: CGRect(x: 0, y: 1, width: whole.width, height: 9)) else { return nil }
+        var pixels = [UInt8](repeating: 0, count: strip.width * strip.height)
+        pixels.withUnsafeMutableBytes { room in
+            CGContext(data: room.baseAddress, width: strip.width, height: strip.height, bitsPerComponent: 8, bytesPerRow: strip.width,
+                      space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue)?
+                .draw(strip, in: CGRect(x: 0, y: 0, width: strip.width, height: strip.height))
+        }
+        let light = (0..<strip.height).map { row in pixels[(row * strip.width)..<((row + 1) * strip.width)].reduce(0) { $0 + Int($1) } }
+        let row = light.indices.max { light[$0] < light[$1] } ?? 0
+        return strip.cropping(to: CGRect(x: 0, y: row, width: strip.width, height: 1)).map { UIImage(cgImage: $0) }
     }
 }

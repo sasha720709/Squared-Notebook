@@ -39,6 +39,8 @@ struct Notebook: Codable, Identifiable, Hashable {
     var pages = [UUID()]
     /// The page that was open last.
     var open = 0
+    /// When it was opened last.
+    var seen: Date?
     /// Pages with a bookmark.
     var marks: [UUID]?
     /// Pages that are printed, by page.
@@ -179,6 +181,8 @@ final class Store {
         folders.filter { home($0.parent) == parent }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
     func notebooks(in parent: UUID?) -> [Notebook] { notebooks.filter { home($0.folder) == parent } }
+    /// The last opened first.
+    var recent: [Notebook] { notebooks.sorted { ($0.seen ?? $0.changed) > ($1.seen ?? $1.changed) } }
     func documents(in parent: UUID?) -> [Document] {
         documents.filter { home($0.folder) == parent }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
@@ -218,14 +222,38 @@ final class Store {
         return notebook
     }
 
-    /// Makes a notebook out of a PDF, to write on its pages.
-    func importPDF(_ url: URL, in folder: UUID?) throws -> Notebook {
+    /// Makes a notebook out of a PDF or a picture, to write on its pages.
+    func importPages(_ url: URL, in folder: UUID?) throws -> Notebook {
         var notebook = Notebook(name: url.deletingPathExtension().lastPathComponent, folder: folder)
         let new = try Papers.take(url, into: notebook.id)
         notebook.pages = new.map(\.page)
         notebook.prints = Dictionary(uniqueKeysWithValues: new.map { ($0.page.uuidString, $0.print) })
         adopt(notebook)
         changed()
+        return notebook
+    }
+
+    /// A notebook that was made out of the very same file.
+    func twin(of url: URL) -> Notebook? {
+        guard Papers.fits(url), let (data, name) = try? Papers.read(url) else { return nil }
+        return notebooks.first { book in
+            book.papers.contains { paper in
+                if paper == name { return true }
+                let file = Papers.file(book.id, paper)
+                return (try? file.resourceValues(forKeys: [.fileSizeKey]))?.fileSize == data.count && (try? Data(contentsOf: file, options: .mappedIfSafe)) == data
+            }
+        }
+    }
+
+    /// Makes a notebook out of a PDF that lies on Drive. What is written goes into that same file.
+    func write(on document: Document, at file: URL) throws -> Notebook {
+        var notebook = try importPages(file, in: document.folder)
+        notebook.name = (document.name as NSString).deletingPathExtension
+        if !document.waiting { notebook.drive = Place(file: document.id, name: notebook.name, parent: document.folder) }
+        adopt(notebook)
+        documents.removeAll { $0.id == document.id }
+        if document.waiting { Disk.queue.async { try? FileManager.default.removeItem(at: Disk.outbox.appending(path: document.id)) } }
+        keep()
         return notebook
     }
 

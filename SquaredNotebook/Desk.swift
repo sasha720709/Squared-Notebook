@@ -40,20 +40,18 @@ final class Desk {
     private(set) var canUndo = false
     private(set) var canRedo = false
     var panel = false
-    /// The answers are at the side away from what is asked about.
+    /// The answers are at the side away from what is asked about, until they are moved.
     private(set) var panelLeft = false
+    /// Where the answers were moved to: their upper left corner.
+    var panelAt = UserDefaults.standard.string(forKey: "panel.at").map { NSCoder.cgPoint(for: $0) }
+    /// Only the page is there, to be read. A tap ends it.
+    private(set) var still = false
+    /// Something is being written, or was a moment ago.
+    private(set) var writing = false
     /// Where the Pencil was squeezed, in the window; its menu is open there.
     private(set) var squeezed: CGPoint?
     /// How large the answers are; without a height, as high as they need to be.
     var panelSize = CGSize(width: UserDefaults.standard.object(forKey: "panel.width") as? Double ?? 364, height: UserDefaults.standard.double(forKey: "panel.height"))
-    /// While their corner is being dragged.
-    var sizing = false {
-        didSet {
-            guard !sizing else { return }
-            UserDefaults.standard.set(panelSize.width, forKey: "panel.width")
-            UserDefaults.standard.set(panelSize.height, forKey: "panel.height")
-        }
-    }
     /// The colours or the widths are out, below their tool in the header.
     var hanging = false
     /// Where the tools are in the window.
@@ -78,6 +76,7 @@ final class Desk {
     @ObservationIgnored private var before = Tool.pen
     @ObservationIgnored private var painted: [String] = []
     @ObservationIgnored private var closed = Date.distantPast
+    @ObservationIgnored private var pause: Task<Void, Never>?
 
     private var book: Notebook? { id.flatMap { store?[$0] } }
 
@@ -89,6 +88,7 @@ final class Desk {
         count = notebook.pages.count
         at = min(max(notebook.open, 0), count - 1)
         strip.open(id, pages: notebook.pages, at: at)
+        store.update(id, quietly: true) { $0.seen = .now }
     }
 
     func close() {
@@ -244,6 +244,7 @@ final class Desk {
 
     /// The Pencil was squeezed: its menu opens at the tip, or closes.
     func squeeze(at point: CGPoint) {
+        guard !still else { return }
         withAnimation(.spring(duration: 0.28, bounce: 0.25)) { squeezed = squeezed == nil ? point : nil }
     }
 
@@ -310,7 +311,7 @@ final class Desk {
         }
     }
 
-    /// The button with the sparkles.
+    /// The button with Claude's sign.
     func togglePanel() {
         withAnimation(Self.slide) {
             if !panel { panelLeft = false }
@@ -332,6 +333,36 @@ final class Desk {
         closed = .now
         withAnimation(Self.slide) { (panel, overview) = (false, false) }
         return true
+    }
+
+    /// Where the answers are and how large stays that way.
+    func keepPanel() {
+        UserDefaults.standard.set(panelSize.width, forKey: "panel.width")
+        UserDefaults.standard.set(panelSize.height, forKey: "panel.height")
+        UserDefaults.standard.set(panelAt.map { NSCoder.string(for: $0) }, forKey: "panel.at")
+    }
+
+    /// Everything but the page goes away, or comes back.
+    func toggleStill() {
+        flush()
+        withAnimation(.easeInOut(duration: 0.3)) {
+            still.toggle()
+            (panel, overview, hanging, squeezed) = (false, false, false, nil)
+        }
+        strip.stillChanged()
+    }
+
+    /// The pen has touched the page, or left it.
+    func touching(_ on: Bool) {
+        pause?.cancel()
+        if on {
+            if !writing { withAnimation(.easeOut(duration: 0.15)) { writing = true } }
+        } else {
+            pause = Task {
+                try? await Task.sleep(for: .seconds(2))
+                if !Task.isCancelled { withAnimation(.easeOut(duration: 0.3)) { writing = false } }
+            }
+        }
     }
 
     private static let slide = Animation.spring(duration: 0.42, bounce: 0.14)
@@ -358,6 +389,21 @@ final class Desk {
             context.scaleBy(x: scale, y: scale)
             context.translateBy(x: -part.minX, y: -part.minY)
             if let page, let print = page.printed { Papers.draw(print, filling: page.size, in: context) }
+            ink.draw(in: part)
+        }
+    }
+
+    /// A part of the page the way it looks, with its squares.
+    func screenshot(_ part: CGRect) -> UIImage {
+        let page = strip.page, format = UIGraphicsImageRendererFormat()
+        format.scale = min(4, 3000 / max(part.width, part.height))
+        format.opaque = true
+        let ink = (page?.drawing ?? PKDrawing()).image(from: part, scale: format.scale)
+        return UIGraphicsImageRenderer(size: part.size, format: format).image { context in
+            UIColor.white.setFill()
+            context.fill(CGRect(origin: .zero, size: part.size))
+            context.cgContext.translateBy(x: -part.minX, y: -part.minY)
+            if let page, let print = page.printed { Papers.draw(print, filling: page.size, in: context.cgContext) } else { Export.squares(page?.size ?? Paper.size, in: context.cgContext) }
             ink.draw(in: part)
         }
     }

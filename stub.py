@@ -112,25 +112,27 @@ class H(BaseHTTPRequestHandler):
         for m in b['messages']:
             for p in m['content'] if isinstance(m['content'],list) else []:
                 if p['type']=='image':
-                    n+=1;kind='read' if 'write down what is on a photo' in sys_ else 'sent';open(f'{OUT}/{kind}-{n}.jpg','wb').write(base64.b64decode(p['source']['data']));p['source']['data']='…'
+                    n+=1;kind='read' if 'write down what is on a picture' in sys_ else 'sent';open(f'{OUT}/{kind}-{n}.jpg','wb').write(base64.b64decode(p['source']['data']));p['source']['data']='…'
         with lock:open(OUT+'/claude.jsonl','a').write(json.dumps({'key':s.headers['x-api-key'],'body':b},ensure_ascii=False)+'\n')
         wait=0
-        if 'write down what is on a photo' in sys_:
+        if 'write down what is on a picture' in sys_:
             with lock:t=READ[state['pages']%len(READ)];state['pages']+=1
         elif "find things in the user's notebooks" in sys_:
-            ask=b['messages'][0]['content'][0]['text'];word=next((w for w in re.findall(r'\w+',ask) if w.isupper() and len(w)>1),'?');wait=1
-            hits=[int(x) for x in re.findall(r'^(\d+)\. page: .*'+word,sys_,re.M)];t='```json\n'+json.dumps({'open':hits[0] if hits else None,'found':hits})+'\n```'
+            ask=b['messages'][0]['content'][0]['text'].lower();wait=1;entries=re.findall(r'^\[(\w+)\] (\w+) “([^”]*)”(.*(?:\n    .*)?)',sys_,re.M)
+            words=[w for w in re.findall(r'\w+',ask) if w not in('the','open','context','on','page','of')]
+            hits=[{'tag':t,'title':n} for t,k,n,rest in entries if k=='page' and all(w in (n+rest).lower() for w in words)][:8]
+            t='```json\n'+json.dumps({'open':hits[0] if hits else None,'found':hits},ensure_ascii=False)+'\n```'
         elif 'Speech recognisers for different languages' in sys_:
             lines=b['messages'][0]['content'][0]['text'].split('\n');t=next((l.split(': ',1)[1] for l in lines if l.startswith('Russian: ')),lines[0].split(': ',1)[-1])
-        elif 'handwritten solution into LaTeX' in sys_:
-            wait=2;t=TEX
+        elif 'pages in LaTeX' in sys_:
+            wait=2;last=b['messages'][-1]['content'];last=last if isinstance(last,str) else last[-1]['text'];t=TEX.replace('Question 1','Question 1, changed') if 'wants a change' in last else TEX
         else:
             wait=2;t="**Factor it.** The equation is $x^2-5x+6=0$, so\n\n$$x=\\frac{5\\pm\\sqrt{25-24}}{2}$$\n\n1. $x_1=2$\n2. $x_2=3$\n\nבדיקה: עבור $x=2$ מתקבל $4-10+6=0$, נכון."
         s.connection.setsockopt(6,1,1)
         s.send_response(200);s.send_header('content-type','text/event-stream');s.send_header('connection','close');s.end_headers();s.close_connection=True
         def ev(d): s.wfile.write(f"event: {d['type']}\ndata: {json.dumps(d)}\n\n".encode());s.wfile.flush()
         ev({'type':'message_start','message':{}});ev({'type':'content_block_start','index':0,'content_block':{'type':'thinking','thinking':''}});time.sleep(wait)
-        step=90 if t is TEX else 9
+        step=90 if len(t)>2000 else 9
         for i in range(0,len(t),step): ev({'type':'content_block_delta','index':1,'delta':{'type':'text_delta','text':t[i:i+step]}});time.sleep(.03)
         ev({'type':'message_delta','delta':{'stop_reason':'end_turn'},'usage':{}});ev({'type':'message_stop'})
 TEX=r'''\section*{Question 1}

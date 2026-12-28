@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// Gives a course what its Claude project knows. Apps can't look into projects, so the
-/// project writes a brief: into the course's folder on Drive, or to be pasted here.
+/// What Claude should always keep to in a course: how the user wants to be helped, the
+/// lecturer's notation, the rules for homework. The user writes it, or their Claude project
+/// for the course does: apps can't look into projects, so it is asked for it.
 struct CourseView: View {
     @Environment(Store.self) private var store
     @Environment(Cloud.self) private var cloud
@@ -21,64 +22,67 @@ struct CourseView: View {
     init(notebook: UUID) { self.notebook = notebook }
 
     private var chain: [Folder] { store.path(notebook.flatMap { store[$0]?.folder } ?? folder) }
+    private var name: String { store.folder(folder)?.name ?? notebook.flatMap { store[$0]?.name } ?? "" }
     private var saved: String { store.folder(folder)?.course ?? (folder == nil ? notebook.flatMap { store[$0]?.course } : nil) ?? "" }
     private var link: URL? { cloud.signedIn ? store.folder(folder)?.drive.flatMap { URL(string: "https://drive.google.com/drive/folders/" + $0.file) } : nil }
 
     private var request: String {
         let start = """
-        I solve problems for this course in my own handwriting app and ask Claude about them there. That Claude can't see this project, so write a brief for it.
+        I solve problems for this course in my own handwriting app and ask Claude about them there. That Claude can't see this project, so write instructions for it.
         Read this project's instructions and files, and anything else you know here about the course. Then write, at most 15,000 characters:
+        - how I want to be helped, and the rules for assignments;
         - the notation and definitions the lecturer uses;
         - the theorems, algorithms and methods we are expected to use, each stated;
-        - the rules for assignments, and how I want to be helped;
         - where the course is now.
         Put formulas in $...$. Leave out what you aren't sure of.
 
         """
-        guard let link else { return start + "Answer with the brief alone, in one code block, so that I can copy it." }
+        guard let link else { return start + "Answer with the instructions alone, in one code block, so that I can copy them." }
         return start + """
-        Save it as a Google Doc named “Course brief” in this folder on my Google Drive: \(link.absoluteString)
-        My app reads it from there. If there is already one that you wrote, update it. My handwritten notebooks for the course are in the same folder as PDFs, so you can look at them too.
-        If you can't reach my Google Drive, answer with the brief alone, in one code block, so that I can copy it.
+        Save them as a Google Doc named “Instructions for Claude” in this folder on my Google Drive: \(link.absoluteString)
+        My app reads them from there. If there is already one that you wrote, update it. My handwritten notebooks for the course are in the same folder as PDFs, so you can look at them too.
+        If you can't reach my Google Drive, answer with the instructions alone, in one code block, so that I can copy them.
         """
     }
 
     var body: some View {
         NavigationStack {
             Form {
-                if notebook != nil, chain.count > 1 {
-                    Section { Picker("For the folder", selection: $folder) { ForEach(chain) { Text($0.name).tag(Optional($0.id)) } } } footer: {
-                        Text("It goes along with every question in this folder and the folders in it.")
+                Section {
+                    if notebook != nil, chain.count > 1 {
+                        Picker("For", selection: $folder) { ForEach(chain) { Text($0.name).tag(Optional($0.id)) } }
                     }
+                    TextEditor(text: $text).frame(minHeight: 200).font(.callout)
+                        .overlay(alignment: .topLeading) {
+                            if text.isEmpty {
+                                Text("For example: Explain in English, but use the Hebrew terms from the lectures. Never use a theorem we haven't proved. We write δ(s,v) for the distance.")
+                                    .font(.callout).foregroundStyle(.tertiary).padding(.top, 8).padding(.leading, 5).allowsHitTesting(false)
+                            }
+                        }
+                        .accessibilityIdentifier("instructions")
+                } footer: {
+                    Text("Claude gets this with every question you ask in “\(name)”, so you never have to repeat it.")
                 }
                 Section {
                     Button(copied ? "Copied" : "Copy the request", systemImage: copied ? "checkmark" : "doc.on.doc") {
                         UIPasteboard.general.string = request
                         copied = true
                     }
-                    Link(destination: URL(string: "https://claude.ai/projects")!) { Label("Open your Claude projects", systemImage: "arrow.up.forward") }
-                } header: { Text("Ask the course's project") } footer: {
+                    Button("Open Claude", systemImage: "arrow.up.forward") { Self.openClaude() }
+                    if link == nil { Button("Paste the answer", systemImage: "clipboard") { if let new = UIPasteboard.general.string { text = Self.clean(new) } } }
+                } header: { Text("Or let your Claude project write it") } footer: {
                     Text(link == nil
-                        ? "Send it in a new chat inside the project, copy the brief that comes back, and paste it below."
-                        : "Send it in a new chat inside the project. It saves the brief in this folder on your Drive, and the app takes it from there. Or paste the brief below.")
+                        ? "Your project for the course knows most of this already. Send it the request in a new chat, copy its answer and paste it here."
+                        : "Your project for the course knows most of this already. Send it the request in a new chat. It saves the instructions in this folder on your Drive, and the app finds them there.")
                 }
-                Section {
-                    Button("Paste the brief", systemImage: "clipboard") { if let new = UIPasteboard.general.string { text = Self.clean(new) } }
-                    TextEditor(text: $text).frame(minHeight: 200).font(.callout).accessibilityIdentifier("brief")
-                } header: { Text("The brief") }
                 if let folder {
                     let along = store.documents(in: folder).filter { $0.isText && !$0.brief }
-                    Section {
-                        ForEach(along) { Label($0.name, systemImage: "doc.text") }
-                        if let link { Link(destination: link) { Label("Open this folder on Drive", systemImage: "arrow.up.forward") } }
-                    } header: { Text("Documents that go along") } footer: {
-                        Text(along.isEmpty
-                            ? "Google Docs and text files in this folder go along with every question too."
-                            : "The words of these go along with every question. PDFs don't: they would make each question expensive.")
+                    if !along.isEmpty {
+                        Section("Claude also gets these documents") { ForEach(along) { Label($0.name, systemImage: "doc.text") } }
                     }
                 }
             }
-            .navigationTitle(store.folder(folder)?.name ?? "Course")
+            .navigationTitle("Instructions for Claude")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
@@ -95,6 +99,13 @@ struct CourseView: View {
                 text = saved
                 copied = false
             }
+        }
+    }
+
+    /// The Claude app, or the website if it isn't installed.
+    private static func openClaude() {
+        UIApplication.shared.open(URL(string: "claude://claude.ai/projects")!) { there in
+            if !there { UIApplication.shared.open(URL(string: "https://claude.ai/projects")!) }
         }
     }
 

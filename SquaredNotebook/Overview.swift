@@ -2,26 +2,62 @@ import SwiftUI
 
 /// All pages of the notebook at a glance: a tap goes to one, the ribbon marks it, and held
 /// and dragged it changes its place. Nothing else.
-struct Overview: UIViewRepresentable {
+struct Overview: View {
     static let width = 316.0
     let id: UUID
     let desk: Desk
     @Environment(Store.self) private var store
+    /// Only pages with a bookmark.
+    @State private var marked = false
+
+    var body: some View {
+        let marks = Set(store[id]?.marks ?? []), some = marked && !marks.isEmpty
+        Shelves(id: id, desk: desk, pages: (store[id]?.pages ?? []).filter { !some || marks.contains($0) }, whole: !some)
+            .overlay(alignment: .bottom) {
+                if !marks.isEmpty {
+                    Button { marked.toggle() } label: {
+                        Image(systemName: some ? "bookmark.fill" : "bookmark").font(.system(size: 18, weight: .medium))
+                            .foregroundStyle(some ? AnyShapeStyle(.red) : AnyShapeStyle(.primary))
+                            .frame(width: 46, height: 46)
+                            .contentShape(Circle())
+                            .modifier(Glass(shape: Circle()))
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.bottom, 14)
+                    .accessibilityLabel(some ? "All pages" : "Only bookmarks")
+                }
+            }
+    }
+}
+
+private struct Shelves: UIViewRepresentable {
+    let id: UUID
+    let desk: Desk
+    let pages: [UUID]
+    /// All of them are there, so that they can change places.
+    let whole: Bool
+    @Environment(Store.self) private var store
 
     func makeCoordinator() -> Shelf { Shelf(id, desk, store) }
     func makeUIView(context: Context) -> UICollectionView { context.coordinator.view }
-    func updateUIView(_ view: UICollectionView, context: Context) { context.coordinator.show(store[id]?.pages ?? []) }
+    func updateUIView(_ view: UICollectionView, context: Context) {
+        context.coordinator.whole = whole
+        context.coordinator.show(pages)
+    }
 
     /// A collection view, because it knows how to let things be dragged to another place.
     @MainActor final class Shelf: NSObject, UICollectionViewDelegate {
         let view = UICollectionView(frame: .zero, collectionViewLayout: Grid())
+        var whole = true
+        private let id: UUID
         private let desk: Desk
+        private let store: Store
         private var source: UICollectionViewDiffableDataSource<Int, UUID>?
         /// From the finger to the middle of the page it holds.
         private var grip = CGPoint.zero
 
         init(_ id: UUID, _ desk: Desk, _ store: Store) {
-            self.desk = desk
+            (self.id, self.desk, self.store) = (id, desk, store)
             super.init()
             view.backgroundColor = .clear
             view.showsVerticalScrollIndicator = false
@@ -34,7 +70,7 @@ struct Overview: UIViewRepresentable {
             let source = UICollectionViewDiffableDataSource<Int, UUID>(collectionView: view) { view, place, page in
                 view.dequeueConfiguredReusableCell(using: cell, for: place, item: page)
             }
-            source.reorderingHandlers.canReorderItem = { _ in !desk.reading }
+            source.reorderingHandlers.canReorderItem = { [weak self] _ in !desk.reading && self?.whole == true }
             source.reorderingHandlers.didReorder = { desk.order($0.finalSnapshot.itemIdentifiers) }
             self.source = source
             let hold = UILongPressGestureRecognizer(target: self, action: #selector(held))
@@ -51,13 +87,13 @@ struct Overview: UIViewRepresentable {
             source.apply(new, animatingDifferences: !first)
             guard first else { return }
             DispatchQueue.main.async { [view, desk] in
-                if desk.at < view.numberOfItems(inSection: 0) { view.scrollToItem(at: IndexPath(item: desk.at, section: 0), at: .centeredVertically, animated: false) }
+                if pages.count > desk.at, desk.at < view.numberOfItems(inSection: 0) { view.scrollToItem(at: IndexPath(item: desk.at, section: 0), at: .centeredVertically, animated: false) }
             }
         }
 
         func collectionView(_ view: UICollectionView, didSelectItemAt place: IndexPath) {
             view.deselectItem(at: place, animated: false)
-            desk.go(to: place.item)
+            if let page = source?.itemIdentifier(for: place), let index = store[id]?.pages.firstIndex(of: page) { desk.go(to: index) }
         }
 
         @objc private func held(_ hold: UILongPressGestureRecognizer) {
@@ -83,7 +119,7 @@ struct Overview: UIViewRepresentable {
             itemSize = CGSize(width: wide, height: (wide * Paper.size.height / Paper.size.width).rounded() + 24)
             minimumInteritemSpacing = 18
             minimumLineSpacing = 14
-            sectionInset = UIEdgeInsets(top: 18, left: 18, bottom: 18, right: 18)
+            sectionInset = UIEdgeInsets(top: 18, left: 18, bottom: 70, right: 18)
         }
 
         required init?(coder: NSCoder) { fatalError("not from a storyboard") }
