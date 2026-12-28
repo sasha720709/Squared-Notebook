@@ -25,8 +25,9 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     private let print = PrintView()
     /// The print once more, less sharp, until it is drawn.
     private let under = UIImageView()
-    /// The paper goes on above the page, behind the header.
+    /// The paper goes on above the page, behind the header: with squares, or with the upper edge of the print.
     private let crown = UIView()
+    private let crest = UIImageView()
     private let more = CAShapeLayer()
     /// Ink fades out towards the clock.
     private let mist = Mist()
@@ -43,19 +44,19 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     private var wrote = Date.distantPast
     /// The pen lends the lasso its touches while something is circled with it.
     private var lent = false
-    /// What floats over the page: the header, and the answers at one side.
-    var cover = UIEdgeInsets.zero {
+    /// How much of the top lies under the header.
+    var head = 0.0 {
         didSet {
-            guard cover != oldValue, fitted != .zero else { return }
+            guard head != oldValue, fitted != .zero else { return }
             let down = canvas.contentOffset.y + canvas.contentInset.top
             measure()
             settle()
             canvas.contentOffset = within(CGPoint(x: canvas.contentOffset.x, y: down - canvas.contentInset.top))
-            mist.frame.size.height = cover.top + 8
+            fog()
         }
     }
 
-    /// The circled strokes, by their place in the drawing.
+    /// The circled strokes, by their place in the drawing. None, if there is only paper or print inside.
     private struct Picked {
         var path: UIBezierPath
         var strokes: [Int]
@@ -90,7 +91,10 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         crown.frame = above
         crown.bounds = above
         crown.layer.addSublayer(more)
+        crest.frame = above
+        crest.contentMode = .scaleToFill
         paper.addSubview(crown)
+        paper.addSubview(crest)
         for (layer, area) in [(squares, CGRect(origin: .zero, size: Paper.size)), (more, above)] {
             let lines = CGMutablePath()
             for x in stride(from: 20.0, to: area.maxX, by: 20) {
@@ -152,15 +156,15 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             view.transform = .identity
             view.bounds = CGRect(origin: .zero, size: size)
         }
-        (squares.isHidden, crown.isHidden, self.print.isHidden) = (print != nil, print != nil, print == nil)
+        (squares.isHidden, crown.isHidden, self.print.isHidden, crest.isHidden) = (print != nil, print != nil, print == nil, print == nil)
         self.print.show(printed, size)
         under.frame = CGRect(origin: .zero, size: size)
-        under.image = nil
+        (under.image, crest.image) = (nil, nil)
         if let printed {
             let size = size
             DispatchQueue.global(qos: .userInitiated).async {
-                let image = Papers.image(printed, size)
-                DispatchQueue.main.async { if self.id == id, self.printed === printed { self.under.image = image } }
+                let image = Papers.image(printed, size), edge = Papers.edge(image)
+                DispatchQueue.main.async { if self.id == id, self.printed === printed { (self.under.image, self.crest.image) = (image, edge) } }
             }
         }
         if fitted != .zero { measure() }
@@ -168,8 +172,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         canvas.undo.removeAllActions()
         canvas.zoomScale = fit
         settle()
-        // Where it would be if nothing floated over it.
-        canvas.contentOffset = within(CGPoint(x: -max(0, (bounds.width - canvas.contentSize.width) / 2), y: -canvas.contentInset.top))
+        canvas.contentOffset = CGPoint(x: -canvas.contentInset.left, y: -canvas.contentInset.top)
     }
 
     /// Without a tool the page is only read.
@@ -218,21 +221,26 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     override func layoutSubviews() {
         super.layoutSubviews()
         canvas.frame = bounds
-        mist.frame = CGRect(x: 0, y: 0, width: bounds.width, height: cover.top + 8)
+        fog()
         guard bounds.size != fitted, bounds.width > 0, bounds.height > 0 else { return }
         let wasFit = fitted == .zero || abs(canvas.zoomScale - fit) < 0.01
         fitted = bounds.size
         measure()
         if wasFit { canvas.zoomScale = fit }
         settle()
-        if wasFit { canvas.contentOffset.x = within(CGPoint(x: -max(0, (bounds.width - canvas.contentSize.width) / 2), y: 0)).x }
+        if wasFit { canvas.contentOffset.x = -canvas.contentInset.left }
+    }
+
+    private func fog() {
+        mist.frame = CGRect(x: 0, y: 0, width: bounds.width, height: head + 8)
+        mist.isHidden = head == 0
     }
 
     /// How large the page may be: at least as wide as the screen, or, where that is much larger
     /// than the whole page, the whole page.
     private func measure() {
         fit = min(bounds.width / size.width, 1.5)
-        let whole = (bounds.height - cover.top - 24) / size.height
+        let whole = (bounds.height - head - 24) / size.height
         canvas.minimumZoomScale = whole < 0.85 * fit ? whole : fit
         canvas.maximumZoomScale = 6
     }
@@ -248,7 +256,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         for view in [paper, marks] { view.transform = CGAffineTransform(scaleX: zoom, y: zoom) }
         // Smaller than the screen, it is a sheet with an edge at the top too.
         crown.alpha = min(max(1 - (bounds.width - size.width) / 40, 0), 1)
-        clear()
+        (crest.alpha, mist.alpha) = (head == 0 ? 0 : crown.alpha, crown.alpha)
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         squares.lineWidth = 0.8 / zoom
@@ -257,14 +265,11 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         line.lineDashPattern = [NSNumber(value: 7 / zoom), NSNumber(value: 6 / zoom)]
         CATransaction.commit()
         canvas.contentSize = size
-        // In the middle of what is free, if it fits there. Otherwise it stays where it is,
-        // and can be pushed out from under the answers.
-        let free = bounds.width - cover.left - cover.right, fits = size.width <= free
-        let side = max(0, ((fits ? free : bounds.width) - size.width) / 2)
-        // The end can be pulled up from behind the tool bar, unless the whole page is in view.
-        let below = bounds.height - cover.top - size.height
-        canvas.contentInset = UIEdgeInsets(top: cover.top, left: fits ? cover.left + side : max(side, cover.left),
-                                           bottom: below < 0 ? 84 : min(below, 84), right: fits ? cover.right + side : max(side, cover.right))
+        // In the middle, if it is narrower than the screen. Its end can be pulled up a little.
+        // Without a header the page is alone on the screen: there it is in the middle of the height too.
+        let side = max(0, (bounds.width - size.width) / 2), below = bounds.height - head - size.height, half = max(below / 2, 0)
+        canvas.contentInset = head == 0 ? UIEdgeInsets(top: half, left: side, bottom: half, right: side)
+            : UIEdgeInsets(top: head, left: side, bottom: below < 0 ? 84 : min(below, 84), right: side)
     }
 
     /// The nearest place where the page may rest.
@@ -281,12 +286,6 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     }
 
     func scrollViewDidZoom(_ scrollView: UIScrollView) { settle() }
-    func scrollViewDidScroll(_ scrollView: UIScrollView) { if printed != nil { clear() } }
-
-    /// How much what is behind the header fades: a print starts below it, so only once it slides under.
-    private func clear() {
-        mist.alpha = printed == nil ? crown.alpha : min(max((canvas.contentOffset.y + canvas.contentInset.top) / 40, 0), 1)
-    }
 
     func scrollViewDidEndZooming(_ scrollView: UIScrollView, with view: UIView?, atScale scale: CGFloat) {
         let rest = within(canvas.contentOffset)
@@ -360,7 +359,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             }
         case .changed:
             if carrying {
-                if lifted != nil || !still { carry(by: CGPoint(x: end.x - start.x, y: end.y - start.y)) }
+                if lifted != nil || !still, picked?.strokes.isEmpty == false { carry(by: CGPoint(x: end.x - start.x, y: end.y - start.y)) }
             } else {
                 line.path = trace().cgPath
             }
@@ -398,6 +397,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     }
 
     /// Takes the strokes that are mostly inside, or, if there are none, those the loop touches.
+    /// Without any, the area itself is picked, to ask about it or to take a picture of it.
     private func select(_ path: UIBezierPath) {
         let shape = path.cgPath, area = path.bounds
         let shares: [(Int, Double)] = canvas.drawing.strokes.enumerated().compactMap { index, stroke in
@@ -407,7 +407,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         }
         let most = shares.filter { $0.1 >= 0.5 }
         let chosen = (most.isEmpty ? shares : most).map(\.0)
-        if chosen.isEmpty { line.path = nil } else { pick(chosen, path) }
+        pick(chosen, path)
+        if chosen.isEmpty { present("picked", at: CGPoint(x: area.midX, y: area.midY)) }
     }
 
     /// The part of a stroke that lies inside a shape.
@@ -453,7 +454,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         guard ring.contains(middle) || near.contains(middle) else { return false }
         let rest = Array(strokes.dropLast(2)), shape = ring.cgPath
         let chosen = rest.indices.filter { rest[$0].renderBounds.intersects(ring.bounds) && Self.share(rest[$0], in: shape) >= 0.5 }
-        guard !chosen.isEmpty else { return false }
+        guard !chosen.isEmpty || printed != nil else { return false }
         take(back: 2, leaving: rest, felt: middle) { page in
             page.pick(chosen, ring)
             page.lend(true)
@@ -555,14 +556,18 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         if configuration.identifier as? String == "paste" {
             return UIMenu(children: [UIAction(title: "Paste") { [weak self] _ in self?.paste() }])
         }
+        let ask = UIAction(title: "Ask Claude", image: Mark.image) { [weak self] _ in self?.ask() }
+        let shoot = UIAction(title: "Screenshot") { [weak self] _ in self?.shoot() }
+        if picked?.strokes.isEmpty ?? true { return UIMenu(children: [ask, shoot]) }
         return UIMenu(children: [
-            UIAction(title: "Ask Claude", image: UIImage(systemName: "sparkles")) { [weak self] _ in self?.ask() },
+            ask,
             UIAction(title: "Copy") { [weak self] _ in self?.copyPicked() },
             UIAction(title: "Cut") { [weak self] _ in
                 self?.copyPicked()
                 self?.erasePicked()
             },
             UIAction(title: "Delete", attributes: .destructive) { [weak self] _ in self?.erasePicked() },
+            shoot,
         ])
     }
 
@@ -570,7 +575,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         guard configuration.identifier as? String == "picked", let box = picked?.path.bounds else {
             return CGRect(origin: configuration.sourcePoint, size: .zero)
         }
-        let seen = place(of: box).intersection(bounds.inset(by: cover))
+        let seen = place(of: box).intersection(bounds.inset(by: UIEdgeInsets(top: head, left: 0, bottom: 0, right: 0)))
         return seen.isNull ? CGRect(origin: configuration.sourcePoint, size: .zero) : seen
     }
 
@@ -579,6 +584,15 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         let ink = picked.strokes.map { canvas.drawing.strokes[$0].renderBounds }.reduce(picked.path.bounds) { $0.union($1) }
         let part = ink.insetBy(dx: -14, dy: -14).intersection(CGRect(origin: .zero, size: size))
         if !part.isNull { strip?.desk?.ask(picked.path, around: part) }
+    }
+
+    /// Hands out what is inside as a picture, the way it looks on the page.
+    private func shoot() {
+        guard let picked, let desk = strip?.desk else { return }
+        let part = picked.path.bounds.intersection(CGRect(origin: .zero, size: size))
+        guard !part.isNull, part.width > 2, part.height > 2 else { return }
+        let spot = convert(place(of: part), to: nil)
+        Front.show(UIActivityViewController(activityItems: [desk.screenshot(part)], applicationActivities: nil)) { spot.intersection($0) }
     }
 
     private func copyPicked() {

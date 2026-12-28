@@ -19,11 +19,8 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
     private var arranging = false
     private var release: DispatchWorkItem?
 
-    /// The answers, floating over one side.
-    var panel = UIEdgeInsets.zero {
-        didSet { if panel != oldValue { UIView.animate(springDuration: 0.4, bounce: 0.1) { self.layOver() } } }
-    }
-    private var cover: UIEdgeInsets { UIEdgeInsets(top: safeAreaInsets.top, left: panel.left, bottom: 0, right: panel.right) }
+    /// How much of the top lies under the header. While it is only read, there is no header.
+    private var head: CGFloat { desk?.still == true ? 0 : safeAreaInsets.top }
     /// Where the Pencil touched last.
     private var tip: CGPoint?
 
@@ -68,11 +65,11 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
 
     required init?(coder: NSCoder) { fatalError("not from a storyboard") }
 
-    @objc private func tapped() { desk?.closePanel() }
+    @objc private func tapped() { if desk?.still == true { desk?.toggleStill() } else { desk?.closePanel() } }
 
     /// What a pen that writes means by a tap, the page finds out: it could be a dot.
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
-        touch.type != .pencil || desk?.tool != .pen
+        touch.type != .pencil || desk?.tool != .pen || desk?.still == true
     }
 
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
@@ -98,7 +95,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
 
     func useTool() {
         let penOnly = UIPencilInteraction.prefersPencilOnlyDrawing || UserDefaults.standard.bool(forKey: "pencil")
-        let reading = desk?.reading ?? false
+        let reading = desk.map { $0.reading || $0.still } ?? false
         fingers = !reading && !(penOnly && UIDevice.current.userInterfaceIdiom == .pad)
         ghost.isHidden = reading
         // Two fingers on a page zoom it; they don't slide it away.
@@ -108,8 +105,16 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         for view in views.values { view.use(reading ? nil : desk.tool, color: Ink.color(desk.color), eraser: desk.eraser) }
     }
 
+    /// The header has gone, to read on the whole screen, or is back.
+    func stillChanged() {
+        page?.deselect()
+        useTool()
+        UIView.animate(withDuration: 0.3) { self.layOver() }
+    }
+
     /// Nothing slides under a resting hand while the pen is down.
     func hold(_ on: Bool) {
+        desk?.touching(on)
         release?.cancel()
         if on {
             scroll.panGestureRecognizer.isEnabled = false
@@ -150,7 +155,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
 
     private func layOver() {
         ghost.top = safeAreaInsets.top + 10
-        for view in views.values { view.cover = cover }
+        for view in views.values { view.head = head }
     }
 
     private func frame(_ index: Int) -> CGRect {
@@ -185,7 +190,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         view.alpha = 1
         view.transform = .identity
         view.frame = frame(index)
-        view.cover = cover
+        view.head = head
         scroll.addSubview(view)
         view.layoutIfNeeded()
         let print = desk?.print(id)

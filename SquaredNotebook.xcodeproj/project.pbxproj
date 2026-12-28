@@ -179,6 +179,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = Squared;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "So that you can say a question instead of typing it.";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "So that a screenshot of a page can be saved.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "What you say is written down, by Apple's speech recognition, and becomes your question.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -210,6 +211,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = Squared;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "So that you can say a question instead of typing it.";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "So that a screenshot of a page can be saved.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "What you say is written down, by Apple's speech recognition, and becomes your question.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;

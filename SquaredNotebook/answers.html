@@ -18,11 +18,11 @@ pre{overflow-x:auto;padding:10px;border-radius:10px;background:#f3f4f7;font:14px
 .sheet{padding:0 3px;background:#fff}.paper{color:#000;font:11.5px/1.42 'Sq Serif','Sq Hebrew',serif;text-align:justify;overflow-wrap:break-word;font-synthesis-weight:none}
 .paper p,.paper ul,.paper ol,.paper pre,.paper table{margin:0 0 .55em}.paper p{orphans:2;widows:2}
 .paper h3{font-size:1.44em;line-height:1.25;margin:1.05em 0 .5em;text-align:start;break-after:avoid}.paper h4{font-size:1.18em;line-height:1.25;margin:.95em 0 .4em;text-align:start;break-after:avoid}.paper>:first-child{margin-top:0}
-.paper .katex{font-size:1em;direction:ltr;unicode-bidi:isolate}.paper .katex-display{direction:ltr;margin:.65em 0;break-inside:avoid}.paper .nw{white-space:nowrap}
+.paper .katex{font-size:1em;direction:ltr;unicode-bidi:isolate}.paper .katex-display{direction:ltr;margin:.65em 0;overflow:visible}.paper .nw{white-space:nowrap}
 .paper ul,.paper ol{padding-inline-start:1.95em;list-style:none}.paper li{position:relative;margin:0 0 .3em}.paper li>p{margin:0 0 .25em}.paper .mk{position:absolute;inset-inline-end:100%;margin-inline-end:.5em;white-space:nowrap}
 .paper .mk.in{position:static;display:inline-block;box-sizing:border-box;width:1.95em;margin-inline:-1.95em 0;padding-inline-end:.5em;text-align:end;text-align-last:end}
 .paper .thm{margin:.2em 0 .75em}.paper .thm>p:first-of-type{display:inline}.paper .thm>p:first-of-type::after{content:"\A";white-space:pre}.paper .qed{text-align:end;margin:-1.45em 0 .5em}.paper .qed.own{margin-top:-.4em}
-.paper pre,.paper code{font-family:'Sq Mono',monospace;font-size:.84em;background:none;padding:0}.paper pre{line-height:1.35;direction:ltr;text-align:left;white-space:pre-wrap;margin:.5em 0 .8em;break-inside:avoid}.paper u{text-decoration:none;border-bottom:.05em solid}
+.paper pre,.paper code{font-family:'Sq Mono',monospace;font-size:.84em;background:none;padding:0}.paper pre{line-height:1.35;direction:ltr;text-align:left;white-space:pre-wrap;margin:.5em 0 .8em;overflow:visible}.paper u{text-decoration:none;border-bottom:.05em solid}
 .paper table{border-collapse:collapse;margin-inline:auto;margin-block:.5em .8em;break-inside:avoid}.paper td{padding:.2em .6em;border:.045em solid #000;text-align:start}.paper .brk{height:0;break-after:page}
 .paper.front{text-align:center;padding-top:200px}.front h1{font-size:2.3em;line-height:1.2;font-weight:400;margin:0 0 .7em}.front p{font-size:1.2em;margin:0 0 .4em}.front .gap{height:1em}
 </style>
@@ -79,23 +79,24 @@ function words(host,s){
     if(s.startsWith('---',i)){buf+='—';i+=3;continue}if(s.startsWith('--',i)){buf+='–';i+=2;continue}if(s.startsWith('``',i)){buf+='“';i+=2;continue}if(s.startsWith("''",i)){buf+='”';i+=2;continue}
     buf+=c;i++}
   out();return host}
+const letters=(t,r)=>(t.match(r)||[]).length,own=t=>{const p=plain(t).replace(/\\(begin|end)\{[^}]*\}/g,' '),h=letters(p,/[א-ת]/g),o=letters(p,/[a-zа-яё]/gi);return h+o<2?DOCDIR||'ltr':h>o*.3||h&&DOCDIR==='rtl'?'rtl':'ltr'};
 let DOCMODE=true,DOCDIR='',depth=0;const MARKS=['\\arabic*.','(\\alph*)','\\roman*.','\\Alph*.'],roman=n=>{let s='';for(const[v,c]of[[10,'x'],[9,'ix'],[5,'v'],[4,'iv'],[1,'i']])while(n>=v){s+=c;n-=v}return s},mark=(f,n)=>f.replace(/\\(arabic|alph|Alph|roman|Roman|heb)\*?/g,(_,k)=>k==='arabic'?n:k==='heb'?'אבגדהוזחטיכלמנסעפצקרשת'[(n-1)%22]:/lph/.test(k)?String.fromCharCode((k[0]==='A'?64:96)+n):k[0]==='R'?roman(n).toUpperCase():roman(n)).replace(/\\text(?:bf|it)\{([^}]*)\}/g,'$1');
 function setTex(host,src,names){
-  const paras=t=>{for(const p of t.split(/\n\s*\n|\\par\b/)){if(!p.trim())continue;const e=document.createElement('p');e.dir='auto';words(e,p.trim());if(e.childNodes.length)host.append(e)}};
+  const paras=t=>{for(const p of t.split(/\n\s*\n|\\par\b/)){if(!p.trim())continue;const e=document.createElement('p');e.dir=own(p);words(e,p.trim());if(e.childNodes.length)host.append(e)}};
   const re=/\\begin\{([a-zA-Z]+\*?)\}|\\(?:newpage|clearpage|pagebreak)\b(?:\[\d\])?|\\\[|\$\$|\\(sub)*section\*?\{|\\(?:title|paragraph)\*?\{/g;let i=0,m;
   while(re.lastIndex=i,m=re.exec(src)){paras(src.slice(i,m.index));const a=re.lastIndex;
     if(/^\\(new|clear|page)/.test(m[0])){const o=document.createElement('div');o.className='brk';host.append(o);i=a;continue}
     if(m[1]){const env=m[1],E=env.replace('*',''),q=new RegExp('\\\\(begin|end)\\{'+env.replace('*','\\*')+'\\}','g');q.lastIndex=a;let d=1,x,end=src.length,next=src.length;while(d&&(x=q.exec(src))){d+=x[1]==='begin'?1:-1;if(!d){end=x.index;next=q.lastIndex}}
       let body=src.slice(a,end);i=next;
       if(/^(align|gather|equation|multline|alignat|eqnarray|displaymath)$/.test(E)){const o=document.createElement('div');o.append(math(E==='equation'||E==='displaymath'?body:E==='multline'||E==='eqnarray'?`\\begin{gather*}${body}\\end{gather*}`:`\\begin{${env}}${body}\\end{${env}}`,true));host.append(o)}
-      else if(/^(itemize|enumerate|description)$/.test(E)){const l=document.createElement(E==='enumerate'?'ol':'ul');l.dir=DOCDIR||'auto';const opt=/^\s*\[([^\]]*)\]/.exec(body),fm=/label\s*=\s*\{?([^,}]*(?:\{[^}]*\}[^,}]*)*)/.exec(opt?.[1]||'')?.[1]||(opt&&/^[^=]*[1aAiI][^=]*$/.test(opt[1])?opt[1].replace(/[1aAiI]/,c=>({1:'\\arabic*',a:'\\alph*',A:'\\Alph*',i:'\\roman*',I:'\\Roman*'})[c]):'')||(DOCDIR==='rtl'&&depth%4===1?'(\\heb*)':MARKS[depth%4]);let no=0;body=body.replace(/^\s*\[[^\]]*\]/,'');let d=0,cur=null,z=/\\(begin|end)\{[^}]*\}|\\item\b\s*(?:\[([^\]]*)\])?/g,x,from=0;const put=e=>{if(cur!=null){const li=document.createElement('li');li.dir='auto';if(cur){const b=document.createElement('b');words(b,cur+' ');li.append(b);li.style.listStyle='none'}else if(DOCMODE){const k=document.createElement('span');k.className='mk';k.textContent=E==='enumerate'?mark(fm,++no):'•–∗·'[depth%4];k.dir=DOCDIR||'ltr';li.append(k)}l.append(li);depth++;setTex(li,body.slice(from,e),names);depth--;const k=li.firstElementChild,q=k?.nextElementSibling;if(k?.className==='mk'&&q?.tagName==='P'){k.className='mk in';q.prepend(k)}}};
+      else if(/^(itemize|enumerate|description)$/.test(E)){const l=document.createElement(E==='enumerate'?'ol':'ul');l.dir=own(body);const opt=/^\s*\[([^\]]*)\]/.exec(body),fm=/label\s*=\s*\{?([^,}]*(?:\{[^}]*\}[^,}]*)*)/.exec(opt?.[1]||'')?.[1]||(opt&&/^[^=]*[1aAiI][^=]*$/.test(opt[1])?opt[1].replace(/[1aAiI]/,c=>({1:'\\arabic*',a:'\\alph*',A:'\\Alph*',i:'\\roman*',I:'\\Roman*'})[c]):'')||(l.dir==='rtl'&&depth%4===1?'(\\heb*)':MARKS[depth%4]);let no=0;body=body.replace(/^\s*\[[^\]]*\]/,'');let d=0,cur=null,z=/\\(begin|end)\{[^}]*\}|\\item\b\s*(?:\[([^\]]*)\])?/g,x,from=0;const put=e=>{if(cur!=null){const li=document.createElement('li');li.dir=l.dir;if(cur){const b=document.createElement('b');words(b,cur+' ');li.append(b);li.style.listStyle='none'}else if(DOCMODE){const k=document.createElement('span');k.className='mk';k.textContent=E==='enumerate'?mark(fm,++no):'•–∗·'[depth%4];k.dir=l.dir;li.append(k)}l.append(li);depth++;setTex(li,body.slice(from,e),names);depth--;const k=li.firstElementChild,q=k?.nextElementSibling;if(k?.className==='mk'&&q?.tagName==='P'){k.className='mk in';q.dir=l.dir;q.prepend(k)}}};
         while(x=z.exec(body)){if(x[1])d+=x[1]==='begin'?1:-1;else if(!d){put(x.index);cur=x[2]||'';from=z.lastIndex}}put(body.length);host.append(l)}
-      else if(names[E]){const t=/^\s*\[([^\]]*)\]/.exec(body),o=document.createElement('div'),b=document.createElement(E==='proof'?'i':'b');o.className='thm';o.dir='auto';words(b,E==='proof'?(t?t[1]:names[E])+'. ':names[E]+(t?' ('+t[1]+')':'')+'. ');o.append(b);setTex(o,t?body.slice(t[0].length):body,names);if(E==='proof'){const w=document.createElement('div');w.className='qed'+(/<\/p>$|<\/li><\/[ou]l>$/.test(o.innerHTML)&&!o.lastElementChild.querySelector?.('li:last-child > div:last-child')?'':' own');w.textContent='□';o.append(w)}host.append(o)}
+      else if(names[E]){const t=/^\s*\[([^\]]*)\]/.exec(body),o=document.createElement('div'),b=document.createElement(E==='proof'?'i':'b');o.className='thm';o.dir=own(body);names=letters(plain(body),/[a-zא-תа-яё]/gi)>3?NAMES[langOf(plain(body))]:names;words(b,E==='proof'?(t?t[1]:names[E])+'. ':names[E]+(t?' ('+t[1]+')':'')+'. ');o.append(b);setTex(o,t?body.slice(t[0].length):body,names);if(E==='proof'){const w=document.createElement('div');w.className='qed'+(/<\/p>$|<\/li><\/[ou]l>$/.test(o.innerHTML)&&!o.lastElementChild.querySelector?.('li:last-child > div:last-child')?'':' own');w.textContent='□';o.append(w)}host.append(o)}
       else if(/^(lstlisting|verbatim|minted)$/.test(E)){const p=document.createElement('pre');p.textContent=body.replace(/^\s*\[[^\]]*\]/,'').replace(/^\n|\s+$/g,'');host.append(p)}
-      else if(/^(tabular|array)$/.test(E)){const t=document.createElement('table');for(const row of body.slice(closing(body,body.indexOf('{'))+1).replace(/\\hline/g,'').split('\\\\')){if(!row.trim())continue;const r=t.insertRow();for(const c of row.split(/(?<!\\)&/))words(r.insertCell(),c.trim())}host.append(t)}
+      else if(/^(tabular|array)$/.test(E)){const t=document.createElement('table');t.dir='ltr';for(const row of body.slice(closing(body,body.indexOf('{'))+1).replace(/\\hline/g,'').split('\\\\')){if(!row.trim())continue;const r=t.insertRow();for(const c of row.split(/(?<!\\)&/)){const d=r.insertCell();d.dir=own(c);words(d,c.trim())}}host.append(t)}
       else{const o=document.createElement('div');if(E==='center')o.style.textAlign='center';setTex(o,body,names);host.append(o)}}
     else if(m[0]==='\\['||m[0]==='$$'){const close=m[0]==='$$'?'$$':'\\]';let e=src.indexOf(close,a);if(e<0)e=src.length;const o=document.createElement('div');o.append(math(src.slice(a,e),true));host.append(o);i=e+2}
-    else{const e=closing(src,a-1),h=document.createElement(/sub|para/.test(m[0])?'h4':'h3');h.dir='auto';words(h,src.slice(a,e));host.append(h);i=e+1}}
+    else{const e=closing(src,a-1),h=document.createElement(/sub|para/.test(m[0])?'h4':'h3');h.dir=own(src.slice(a,e));words(h,src.slice(a,e));host.append(h);i=e+1}}
   paras(src.slice(i))}
 const clean=t=>{t=t.trim().replace(/^```\w*\n?|\n?```$/g,'');const m=/\\begin\{document\}([\s\S]*?)(?:\\end\{document\}|$)/.exec(t);return(m?m[1]:t).trim()};
 const bare=t=>t.split(/(\\begin\{(?:lstlisting|verbatim)\}[\s\S]*?\\end\{(?:lstlisting|verbatim)\})/).map((x,i)=>i%2?x:x.replace(/(^|[^\\])%.*$/gm,'$1')).join('');
@@ -109,10 +110,30 @@ function texFile(title,lines,body){
   const lang={en:'',ru:'\\usepackage{polyglossia}\n\\setmainlanguage{russian}\n\\setotherlanguage{english}\n\\setmainfont{FreeSerif}\n\\newfontfamily\\cyrillicfont{FreeSerif}\n\\newfontfamily\\cyrillicfonttt{FreeMono}\n',he:'\\usepackage[english,main=hebrew,provide=*,bidi=basic]{babel}\n\\babelfont{rm}{FreeSerif}\n\\babelfont{tt}{FreeMono}\n'}[l];
   return `${{en:'',ru:'% !TEX program = xelatex\n',he:'% !TEX program = lualatex\n'}[l]}\\documentclass[11pt,a4paper]{article}\n\\usepackage[margin=2.5cm]{geometry}\n\\usepackage{amsmath,amssymb,amsthm}\n\\usepackage{listings}\n\\lstset{basicstyle=\\ttfamily\\small,breaklines=true}\n${l==='en'?'':'\\usepackage{fontspec}\n'}${lang}\\theoremstyle{definition}\n${Object.entries(M).filter(([k])=>k!=='proof').map(([k,v])=>l==='he'?`\\newenvironment{${k}}[1][]{\\par\\medskip\\noindent\\textbf{${v}\\if\\relax\\detokenize{#1}\\relax\\else\\ (#1)\\fi.}\\ }{\\par\\medskip}`:`\\newtheorem*{${k}}{${v}}`).join('\n')}\n${l==='en'?'':`\\renewcommand{\\proofname}{${M.proof}}\n`}\n\\begin{document}\n${front}${tex}\n\n\\end{document}\n`}
 const langOf=t=>{const n=r=>(t.match(r)||[]).length,h=n(/[א-ת]/g),c=n(/[а-яё]/gi),l=n(/[a-z]/gi);return h>l*.5&&h>=c?'he':c>l?'ru':'en'};
-function paper(title,lines,body){
-  document.body.className='sheet';log.replaceChildren();const o=document.createElement('div');log.append(o);
+function paper(title,lines,body,high){
+  document.body.className='sheet';log.style.cssText='';log.replaceChildren();const o=document.createElement('div');log.append(o);
   if(!body){o.className='paper front';const t=document.createElement('h1');t.dir='auto';words(t,title);o.append(t);
     for(const l of lines.split('\n')){const p=document.createElement('p');p.dir='auto';if(l.trim())words(p,l.trim());else p.className='gap';o.append(p)}}
   else{const tex=bare(tidy(clean(body))),l=langOf(plain(tex));o.className='paper';o.lang=l;DOCDIR=l==='he'?'rtl':'ltr';o.dir=DOCDIR;depth=0;setTex(o,tex,NAMES[l])}
-  return document.fonts.ready.then(()=>o.textContent.length)}
+  o.offsetHeight;return document.fonts.ready.then(()=>{for(const e of o.querySelectorAll('.katex-display,table')){const k=(e.tagName==='TABLE'?o:e).clientWidth/e.scrollWidth;if(k<.995)e.style.fontSize=Math.max(.5,k*.98)+'em'}return body?cuts(o,high):[[0,high]]})}
+/* Where each page begins and ends: between two lines, never inside a formula, after a heading, or with one line of a paragraph alone. */
+function cuts(o,high){
+  const zero=o.getBoundingClientRect().top,rows=[],add=(r,p,head)=>{if(r.height>.5&&r.width>.5)rows.push({a:r.top-zero,b:r.bottom-zero,p,head})};
+  (function walk(e,p,head){for(const n of e.childNodes){
+    if(n.nodeType===3){if(n.data.trim()){const g=document.createRange();g.selectNodeContents(n);for(const r of g.getClientRects())add(r,p,head)}}
+    else if(n.nodeType!==1)continue;
+    else if(n.className==='brk')rows.push({a:n.getBoundingClientRect().top-zero,force:true});
+    else if(n.matches('.katex-display,pre,table')&&n.offsetHeight<high)add(n.getBoundingClientRect(),n,head);
+    else if(n.matches('.katex'))for(const b of n.querySelectorAll('.base'))add(b.getBoundingClientRect(),p,head);
+    else walk(n,/^(P|LI|H[34])$/.test(n.tagName)?n:p,head||/^H[34]$/.test(n.tagName))}})(o,o,false);
+  rows.sort((x,y)=>x.a-y.a);const s=[];
+  for(const r of rows){const l=s[s.length-1];if(l&&!l.force&&!r.force&&r.a<l.b-1.5){l.b=Math.max(l.b,r.b);l.head=l.head||r.head}else s.push(r)}
+  const same=(i,j)=>s[i]&&s[j]&&s[i].p===s[j].p,tied=i=>s[i].head||same(i,i+1)&&(!same(i-1,i)||!same(i+1,i+2)),out=[];
+  for(let i=0;i<s.length;){if(s[i].force){i++;continue}
+    const from=s[i].a;let j=i,best=-1;while(j<s.length&&!s[j].force&&s[j].b-from<=high){if(!tied(j))best=j;j++}
+    if(j===i){out.push([from,from+high]);if(s[i].b-from-high>1)s[i].a=from+high;else i++;continue}
+    const last=j===s.length||s[j].force||best<i?j-1:best;out.push([from,s[last].b]);i=last+1}
+  return out}
+/* Shows one page alone. A little more than its lines, for what sticks out of them. */
+function part(from,to){log.style.cssText=`overflow:hidden;height:${to-from+4}px`;log.firstChild.style.marginTop=`${2-from}px`;return log.offsetHeight}
 </script>

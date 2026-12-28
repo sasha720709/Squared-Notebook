@@ -12,7 +12,7 @@ enum Route: Hashable {
 struct LibraryView: View {
     @Environment(Store.self) private var store
     @State private var path: [Route] = []
-    @State private var trouble: String?
+    @State private var arrived: [URL] = []
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -24,24 +24,67 @@ struct LibraryView: View {
                     }
                 }
         }
-        .onOpenURL(perform: take)
-        .alert("That didn't work", isPresented: Binding(get: { trouble != nil }, set: { if !$0 { trouble = nil } })) {
-            Button("OK") {}
-        } message: { Text(trouble ?? "") }
+        // Files that another app hands over go into the folder that is open.
+        .onOpenURL { if $0.isFileURL, !Cloud.reads { arrived = [$0] } }
+        .modifier(Importing(files: $arrived, folder: path.compactMap { if case .folder(let id) = $0 { id } else { nil } }.last, path: $path))
     }
 }
 
-extension LibraryView {
-    /// A PDF that another app hands over becomes a notebook in the folder that is open.
-    private func take(_ url: URL) {
-        guard url.isFileURL, !Cloud.reads else { return }
-        let folders = path.compactMap { if case .folder(let id) = $0 { id } else { nil } }
-        // iOS leaves a copy that nobody needs afterwards.
-        defer { if url.path.contains("/Documents/Inbox/") { try? FileManager.default.removeItem(at: url) } }
+/// Takes files in: PDFs and pictures become notebooks to write on, anything else a document.
+/// One that is there already is not taken in again without asking.
+private struct Importing: ViewModifier {
+    @Binding var files: [URL]
+    let folder: UUID?
+    @Binding var path: [Route]
+    @Environment(Store.self) private var store
+    @Environment(Reading.self) private var reading
+    @State private var twin: (file: URL, notebook: Notebook)?
+    @State private var trouble: String?
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: files) { if !files.isEmpty { take() } }
+            .alert("“\(twin?.notebook.name ?? "")” is already here", isPresented: Binding(get: { twin != nil }, set: { if !$0 { twin = nil } }), presenting: twin) { twin in
+                Button("Open it") { open(twin.notebook.id) }
+                Button("Import again") { add(twin.file) }
+                Button("Cancel", role: .cancel) { done(twin.file) }
+            } message: { twin in
+                let place = store.pathName(twin.notebook.folder)
+                Text(place.isEmpty ? "It is the same file." : "It is the same file, in \(place).")
+            }
+            .alert("That didn't work", isPresented: Binding(get: { trouble != nil }, set: { if !$0 { trouble = nil } })) {
+                Button("OK") {}
+            } message: { Text(trouble ?? "") }
+    }
+
+    private func take() {
+        let all = files
+        files = []
+        var twins = 0
+        for file in all {
+            if let old = store.twin(of: file) {
+                if all.count == 1 { twin = (file, old) } else { twins += 1 }
+            } else {
+                add(file, opens: all.count == 1)
+            }
+        }
+        if twins > 0 { trouble = twins == 1 ? "One of the files was here already, so it wasn't imported again." : "\(twins) of the files were here already, so they weren't imported again." }
+    }
+
+    private func add(_ file: URL, opens: Bool = true) {
+        defer { done(file) }
         do {
-            let notebook = try store.importPDF(url, in: folders.last)
-            path = Route.to(folders.last, in: store) + [.notebook(notebook.id)]
+            guard Papers.fits(file) else { return try store.take([file], into: folder) }
+            let new = try store.importPages(file, in: folder)
+            if opens { open(new.id) } else { Task { await reading.read(new.id) } }
         } catch { trouble = error.localizedDescription }
+    }
+
+    private func open(_ notebook: UUID) { path = Route.to(store[notebook]?.folder, in: store) + [.notebook(notebook)] }
+
+    /// iOS leaves a copy of what another app handed over, which nobody needs afterwards.
+    private func done(_ file: URL) {
+        if file.path.contains("/Documents/Inbox/") { try? FileManager.default.removeItem(at: file) }
     }
 }
 
@@ -59,14 +102,20 @@ struct FolderView: View {
     @State private var moving: Item?
     @State private var deleting: Item?
     @State private var importing = false
-    @State private var writing = false
+    @State private var picked: [URL] = []
     @State private var settings = false
     @State private var course = false
     @State private var trouble: String?
 
     @State private var request = ""
     @State private var found: [Hit]?
+    /// What was clearly meant.
+    @State private var best: Hit?
     @State private var asking: Task<Void, Never>?
+    /// The request is on its way.
+    @State private var looking = false
+    /// Return was pressed: what is clearly meant opens.
+    @State private var opens = false
 
     @State private var fetching: String?
     @State private var shown: URL?
@@ -79,6 +128,8 @@ struct FolderView: View {
     }
 
     private var writes: Bool { !Cloud.reads }
+    /// So many of the last opened are at the top.
+    private static let row = 8
 
     var body: some View {
         ScrollView {
@@ -91,26 +142,19 @@ struct FolderView: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .background(Color.desk.ignoresSafeArea())
-        .navigationTitle(id.map { store.folder($0)?.name ?? "" } ?? "Notebooks")
-        .navigationBarTitleDisplayMode(id == nil ? .automatic : .inline)
+        .navigationTitle(id.map { store.folder($0)?.name ?? "" } ?? "")
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar { tools }
         .refreshable { await cloud.sync()?.value }
         .sheet(isPresented: $settings) { SettingsView() }
         .sheet(isPresented: $course) { if let id { CourseView(folder: id) } }
         .sheet(item: $moving) { MoveView(item: $0) }
         .quickLookPreview($shown)
-        .fullScreenCover(item: $opened) { opened in
-            DocumentView(url: opened.url, write: writes ? { write(on: opened.url) } : nil)
-        }
-        .background {
-            // A second file dialog needs a view of its own.
-            Color.clear.fileImporter(isPresented: $writing, allowedContentTypes: [.pdf]) { picked in
-                do { try write(on: picked.get()) } catch { trouble = error.localizedDescription }
-            }
-        }
-        .sheet(item: $copying) { if case .notebook(let id) = $0 { CopyView(id: id) } }
-        .fileImporter(isPresented: $importing, allowedContentTypes: [.item], allowsMultipleSelection: true) { picked in
-            do { try store.take(picked.get(), into: id) } catch { trouble = error.localizedDescription }
+        .fullScreenCover(item: $opened) { DocumentView(url: $0.url) }
+        .modifier(Importing(files: $picked, folder: id, path: $path))
+        .sheet(item: $copying) { if case .notebook(let id) = $0 { CopyView(id: id).presentationSizing(.page) } }
+        .fileImporter(isPresented: $importing, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
+            do { picked = try result.get() } catch { trouble = error.localizedDescription }
         }
         .alert(title, isPresented: Binding(get: { prompt != nil }, set: { if !$0 { prompt = nil } }), presenting: prompt) { prompt in
             TextField("Name", text: $name)
@@ -144,16 +188,13 @@ struct FolderView: View {
     private var finder: some View {
         HStack(spacing: 10) {
             Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-            TextField("Find, or ask: open the page on BFS", text: $request)
-                .submitLabel(.go)
-                .onSubmit(ask)
+            TextField("", text: $request)
+                .submitLabel(.search)
+                .onSubmit { ask(opening: true) }
                 .autocorrectionDisabled()
+                .accessibilityLabel("Find")
                 .accessibilityIdentifier("find")
-            if asking != nil {
-                ProgressView()
-            } else if !request.isEmpty {
-                Button("Ask Claude", systemImage: "sparkles", action: ask).labelStyle(.iconOnly)
-            }
+            if asking != nil { ProgressView() }
             if !request.isEmpty {
                 Button("Clear", systemImage: "xmark.circle.fill") { request = "" }.labelStyle(.iconOnly).foregroundStyle(.secondary)
             }
@@ -161,14 +202,19 @@ struct FolderView: View {
         .padding(.horizontal, 14).padding(.vertical, 11)
         .background(.white.opacity(0.8), in: RoundedRectangle(cornerRadius: 14))
         .onChange(of: request) {
-            found = nil
             asking?.cancel()
-            asking = nil
+            (found, best, asking, looking) = (nil, nil, nil, false)
+            // Claude looks once nothing has been typed for a moment.
+            ask(after: 0.8)
         }
     }
 
     @ViewBuilder private var content: some View {
-        let folders = store.folders(in: id), notebooks = store.notebooks(in: id), documents = store.documents(in: id)
+        let all = store.documents(in: id), folders = store.folders(in: id)
+        // PDFs look like notebooks, and become one when they are opened.
+        let sheets = all.filter { $0.type == "application/pdf" }, documents = all.filter { $0.type != "application/pdf" }
+        // At the top, the last opened ones are there already.
+        let shown = id == nil ? Set(store.recent.prefix(Self.row).map(\.id)) : [], notebooks = store.notebooks(in: id).filter { !shown.contains($0.id) }
         if Cloud.reads, !cloud.signedIn {
             VStack(spacing: 14) {
                 Text("Everything you write on your iPad is on your Google Drive. Sign in to see it here.").multilineTextAlignment(.center)
@@ -177,14 +223,15 @@ struct FolderView: View {
             .padding(24).frame(maxWidth: .infinity)
             .background(.white, in: RoundedRectangle(cornerRadius: 16))
         }
-        if id == nil, store.notebooks.contains(where: { $0.folder != nil }) {
+        if id == nil, !store.notebooks.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
                 Text("Last opened").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(alignment: .top, spacing: 18) {
-                        ForEach(store.notebooks.prefix(8)) { notebook in
+                        ForEach(store.recent.prefix(Self.row)) { notebook in
                             Button { open(notebook.id) } label: { Cover(notebook: notebook, path: store.pathName(notebook.folder)).frame(width: 118) }
                                 .buttonStyle(.plain)
+                                .draggable(Item.notebook(notebook.id).id)
                                 .contextMenu { menu(.notebook(notebook.id)) }
                         }
                     }
@@ -201,16 +248,19 @@ struct FolderView: View {
                 }
             }
         }
-        if writes || !notebooks.isEmpty {
+        if !notebooks.isEmpty || !sheets.isEmpty {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 140, maximum: 200), spacing: 24, alignment: .top)], spacing: 26) {
-                if writes {
-                    Button { start(.notebook) } label: { NewTile() }.buttonStyle(.plain).accessibilityIdentifier("new")
-                }
                 ForEach(notebooks) { notebook in
                     Button { path.append(.notebook(notebook.id)) } label: { Cover(notebook: notebook) }
                         .buttonStyle(.plain)
                         .draggable(Item.notebook(notebook.id).id)
                         .contextMenu { menu(.notebook(notebook.id)) }
+                }
+                ForEach(sheets) { document in
+                    Button { show(document) } label: { SheetCover(document: document, busy: fetching == document.id) }
+                        .buttonStyle(.plain)
+                        .draggable(Item.document(document.id).id)
+                        .contextMenu { menu(.document(document.id)) }
                 }
             }
         }
@@ -224,39 +274,35 @@ struct FolderView: View {
                 }
             }
         }
-        if !writes, cloud.signedIn, folders.isEmpty, notebooks.isEmpty, documents.isEmpty {
+        if !writes, cloud.signedIn, folders.isEmpty, notebooks.isEmpty, all.isEmpty, id != nil || store.notebooks.isEmpty {
             Text(cloud.busy ? "Looking at your Drive…" : cloud.trouble ?? "Nothing here yet.")
                 .foregroundStyle(.secondary).frame(maxWidth: .infinity).padding(.top, 40)
         }
     }
 
     @ViewBuilder private var results: some View {
-        let hits = found ?? Finder(store: store, reading: reading).quick(request)
-        VStack(alignment: .leading, spacing: 0) {
-            if found != nil {
-                Text(hits.isEmpty ? "Nothing like that in your notebooks." : "Claude found").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary).padding(.bottom, 8)
-            } else if hits.isEmpty {
-                Text("Press return to ask Claude.").foregroundStyle(.secondary)
+        if let found {
+            VStack(alignment: .leading, spacing: 0) {
+                if found.isEmpty { Text("Nothing like that in your notebooks.").foregroundStyle(.secondary) }
+                ForEach(found) { hit in
+                    Button { open(hit) } label: { HitRow(hit: hit) }.buttonStyle(.plain)
+                    if hit != found.last { Divider().padding(.leading, 46) }
+                }
             }
-            ForEach(hits) { hit in
-                Button { open(hit) } label: { HitRow(hit: hit) }.buttonStyle(.plain)
-                if hit != hits.last { Divider().padding(.leading, 46) }
-            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(16)
+            .background(.white, in: RoundedRectangle(cornerRadius: 16))
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(16)
-        .background(.white, in: RoundedRectangle(cornerRadius: 16))
     }
 
     @ToolbarContentBuilder private var tools: some ToolbarContent {
         ToolbarItemGroup(placement: .topBarTrailing) {
-            if id != nil { Button("Course", systemImage: "books.vertical") { course = true } }
+            if id != nil { Button("Instructions for Claude", systemImage: "list.clipboard") { course = true } }
             if writes {
                 Menu {
                     Button("New notebook", systemImage: "book.closed") { start(.notebook) }
                     Button("New folder", systemImage: "folder.badge.plus") { start(.folder) }
-                    Button("PDF to write on", systemImage: "pencil.and.outline") { writing = true }
-                    Button("Other files", systemImage: "doc.badge.plus") { importing = true }
+                    Button("Import file", systemImage: "square.and.arrow.down") { importing = true }
                 } label: { Label("Add", systemImage: "plus") }
             }
             if Google.ready {
@@ -276,7 +322,7 @@ struct FolderView: View {
                 prompt = .rename(item)
             }
             Button("Move to…", systemImage: "folder") { moving = item }
-            if case .notebook = item { Button("Make a PDF…", systemImage: "doc.richtext") { copying = item } }
+            if case .notebook = item { Button("Typed, in LaTeX", systemImage: "function") { copying = item } }
             Button("Delete", systemImage: "trash", role: .destructive) { deleting = item }
         }
     }
@@ -316,10 +362,6 @@ struct FolderView: View {
         }
     }
 
-    private func write(on url: URL) {
-        do { path.append(.notebook(try store.importPDF(url, in: id).id)) } catch { trouble = error.localizedDescription }
-    }
-
     private func open(_ notebook: UUID) { path = Route.to(store[notebook]?.folder, in: store) + [.notebook(notebook)] }
 
     private func open(_ hit: Hit) {
@@ -334,22 +376,33 @@ struct FolderView: View {
         if case .document = hit.kind {} else { request = "" }
     }
 
-    private func ask() {
+    /// Has Claude look for it, or, without a key, goes by the names.
+    private func ask(opening: Bool = false, after pause: Double = 0) {
         let request = request.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !request.isEmpty, asking == nil else { return }
+        guard !request.isEmpty else { return }
+        opens = opening
+        if opening, let best { return open(best) }
+        // It is on its way already, or nothing was clearly meant.
+        if opening, looking || found != nil { return }
+        asking?.cancel()
+        let finder = Finder(store: store, reading: reading)
         guard Key.saved != nil else {
-            trouble = "Add your Claude API key in Settings, and you can ask in your own words."
+            found = finder.named(request)
             return
         }
         asking = Task {
-            defer { if !Task.isCancelled { asking = nil } }
+            defer { if !Task.isCancelled { (asking, looking) = (nil, false) } }
             do {
-                let answer = try await Finder(store: store, reading: reading).ask(request)
-                guard !Task.isCancelled else { return }
-                found = answer.found
-                if let hit = answer.open { open(hit) }
+                if pause > 0 { try await Task.sleep(for: .seconds(pause)) }
+                looking = true
+                let answer = try await finder.ask(request)
+                try Task.checkCancellation()
+                (found, best) = (answer.found, answer.open)
+                if opens, let best { open(best) }
             } catch {
-                if !Task.isCancelled { trouble = error.localizedDescription }
+                guard !Task.isCancelled else { return }
+                found = finder.named(request)
+                if opens { trouble = error.localizedDescription }
             }
         }
     }
@@ -360,7 +413,13 @@ struct FolderView: View {
         Task {
             do {
                 let file = try await cloud.file(document)
-                if file.pathExtension.lowercased() == "pdf" { opened = Opened(url: file) } else { shown = file }
+                if writes, document.type == "application/pdf" {
+                    path.append(.notebook(try store.write(on: document, at: file).id))
+                } else if file.pathExtension.lowercased() == "pdf" {
+                    opened = Opened(url: file)
+                } else {
+                    shown = file
+                }
             } catch { trouble = error.localizedDescription }
             fetching = nil
         }
@@ -460,16 +519,23 @@ private struct DocumentCard: View {
     }
 }
 
-private struct NewTile: View {
+/// A PDF that lies on Drive and wasn't opened yet.
+private struct SheetCover: View {
+    let document: Document
+    let busy: Bool
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            RoundedRectangle(cornerRadius: 8)
-                .strokeBorder(.secondary, style: StrokeStyle(lineWidth: 1.5, dash: [6, 5]))
+        VStack(alignment: .leading, spacing: 7) {
+            Color.white
                 .aspectRatio(840 / 1188, contentMode: .fit)
-                .overlay { Image(systemName: "plus").font(.largeTitle) }
-                .contentShape(Rectangle())
-            Text("New notebook").font(.headline)
+                .overlay {
+                    if busy { ProgressView() } else { Image(systemName: "doc.richtext").font(.system(size: 34, weight: .light)).foregroundStyle(.secondary) }
+                }
+                .clipShape(RoundedRectangle(cornerRadius: 8))
+                .shadow(color: .black.opacity(0.18), radius: 5, y: 2)
+            Text((document.name as NSString).deletingPathExtension).font(.headline).lineLimit(2).multilineTextAlignment(.leading)
         }
+        .contentShape(Rectangle())
     }
 }
 
@@ -516,7 +582,8 @@ private struct HitRow: View {
             Image(systemName: symbol).foregroundStyle(.tint).frame(width: 30)
             VStack(alignment: .leading, spacing: 2) {
                 Text(hit.title).font(.body.weight(.medium))
-                if !hit.detail.isEmpty { Text(hit.detail).font(.caption).foregroundStyle(.secondary).lineLimit(2) }
+                // Behind the bar are words for finding it.
+                if !hit.detail.isEmpty { Text(hit.detail.components(separatedBy: " | ")[0]).font(.caption).foregroundStyle(.secondary).lineLimit(2) }
             }
             Spacer(minLength: 0)
         }

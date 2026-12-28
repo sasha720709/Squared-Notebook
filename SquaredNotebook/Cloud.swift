@@ -43,7 +43,7 @@ private struct Tree {
         spots = Dictionary(uniqueKeysWithValues: files.enumerated().map { ($1.id, $0) })
     }
 
-    func paper(_ name: String) -> DriveFile? { files.first { $0.kind == "paper" && $0.appProperties?["paper"] == name } }
+    func paper(_ name: String, _ book: UUID) -> DriveFile? { files.first { $0.kind == "paper" && $0.book == book && $0.appProperties?["paper"] == name } }
     func first(_ kind: String, _ book: UUID) -> DriveFile? { files.first { $0.kind == kind && $0.book == book } }
     /// The folder with the originals is the app's own business.
     var originals: DriveFile? { files.first { $0.kind == "originals" } }
@@ -315,7 +315,7 @@ final class Cloud {
             }
             if ink == nil || Self.older(ink?.stamp, than: book.stamp) {
                 if originals == nil { originals = try await Drive.makeFolder("Originals (for the app)", in: tree.root, ["squared": "originals"]).id }
-                for paper in book.papers where tree.paper(paper) == nil {
+                for paper in book.papers where tree.paper(paper, book.id) == nil {
                     let file = Papers.file(book.id, paper)
                     guard FileManager.default.fileExists(atPath: file.path) else { continue }
                     tree.set(try await Drive.put(Data(contentsOf: file, options: .mappedIfSafe), name: paper, type: "application/pdf", in: originals!, ["squared": "paper", "book": id, "paper": paper]))
@@ -378,7 +378,9 @@ final class Cloud {
 
     private func syncDocuments() async throws {
         let originals = tree.originals?.id
-        let shown = tree.files.filter { !$0.isFolder && ($0.kind == nil || $0.kind == "brief") && ($0.parent != originals || originals == nil) }
+        // One that was made into a notebook is no document any more.
+        let books = Set(store.notebooks.compactMap { $0.drive?.file })
+        let shown = tree.files.filter { !$0.isFolder && ($0.kind == nil || $0.kind == "brief") && ($0.parent != originals || originals == nil) && !books.contains($0.id) }
         let before = store.documents
         var after: [Document] = []
         try await each(shown) { there in
@@ -453,7 +455,7 @@ final class Cloud {
                 // Deleted on Drive.
                 agree(nil, nil, nil)
             } else if let text, let up = theirs(folder.id), !Self.reads {
-                let new = try await Drive.put(Data(text.utf8), name: "Course brief.md", type: "text/markdown", in: up, ["squared": "brief", "folder": folder.id.uuidString])
+                let new = try await Drive.put(Data(text.utf8), name: "Instructions for Claude.md", type: "text/markdown", in: up, ["squared": "brief", "folder": folder.id.uuidString])
                 agree(text, new.id, new.version)
             }
         }
@@ -509,9 +511,9 @@ final class Cloud {
             parts.append("# " + title + "\n" + text.prefix(room))
             room -= text.count
         }
-        add("the brief of this notebook", "The course, written by the user's Claude project", notebook.course)
+        add("your instructions for this notebook", "The user's instructions for this notebook", notebook.course)
         for folder in store.path(notebook.folder).reversed() {
-            add("the brief of " + folder.name, "The course “\(folder.name)”, written by the user's Claude project", folder.course)
+            add("your instructions for " + folder.name, "The user's instructions for the course “\(folder.name)”", folder.course)
             for document in store.documents(in: folder.id) where document.isText && !document.brief {
                 add(document.name, "Document “\(document.name)” in the folder “\(folder.name)”", words[document.id + document.version])
             }

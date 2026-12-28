@@ -35,22 +35,26 @@ enum Export {
         if let printed = Papers.page(notebook.id, print) {
             Papers.draw(printed, filling: size, in: context)
         } else {
-            for x in stride(from: 20.0, to: size.width, by: 20) {
-                context.move(to: CGPoint(x: x, y: 0))
-                context.addLine(to: CGPoint(x: x, y: size.height))
-            }
-            for y in stride(from: 20.0, to: size.height, by: 20) {
-                context.move(to: CGPoint(x: 0, y: y))
-                context.addLine(to: CGPoint(x: size.width, y: y))
-            }
-            context.setStrokeColor(UIColor(red: 0.79, green: 0.85, blue: 0.93, alpha: 1).cgColor)
-            context.setLineWidth(0.6)
-            context.strokePath()
+            squares(size, in: context)
         }
         let drawing = Disk.queue.sync { Disk.drawing(notebook.id, page) }
         let box = drawing.bounds.intersection(CGRect(origin: .zero, size: size))
         if !box.isNull, !box.isEmpty { ink(drawing, box, 2.5).draw(in: box) }
         context.restoreGState()
+    }
+
+    static func squares(_ size: CGSize, in context: CGContext) {
+        for x in stride(from: 20.0, to: size.width, by: 20) {
+            context.move(to: CGPoint(x: x, y: 0))
+            context.addLine(to: CGPoint(x: x, y: size.height))
+        }
+        for y in stride(from: 20.0, to: size.height, by: 20) {
+            context.move(to: CGPoint(x: 0, y: y))
+            context.addLine(to: CGPoint(x: size.width, y: y))
+        }
+        context.setStrokeColor(UIColor(red: 0.79, green: 0.85, blue: 0.93, alpha: 1).cgColor)
+        context.setLineWidth(0.6)
+        context.strokePath()
     }
 
     /// A page as a picture: the print and the ink, without the squares.

@@ -65,40 +65,56 @@ final class Reading {
 
     private func go(through id: UUID) async -> Bool {
         guard let notebook = store[id] else { return true }
-        var changed = false, fine = true
-        for page in notebook.pages {
-            let old = texts[id]?[page.uuidString]
-            let new = await Studio.make { () -> (PageText, Data?)? in
-                let data = Disk.queue.sync { try? Data(contentsOf: Disk.ink(id, page)) }, print = notebook.print(page)
-                let drawing = data.flatMap { try? PKDrawing(data: $0) }
-                if drawing?.strokes.isEmpty ?? true, let print {
-                    // Only printed: the PDF knows its words.
-                    guard old?.ink != "print" else { return nil }
-                    let words = Papers.words(id, print).trimmingCharacters(in: .whitespacesAndNewlines)
-                    let first = words.split(whereSeparator: \.isNewline).prefix(2).joined(separator: ", ")
-                    return (PageText(ink: "print", about: String(first.prefix(120)), text: String(words.prefix(6000))), nil)
-                }
-                guard let data, let drawing else { return nil }
-                let mark = Insecure.MD5.hash(data: data).map { String(format: "%02x", $0) }.joined()
-                guard old?.ink != mark else { return nil }
-                return (PageText(ink: mark, about: "", text: ""), drawing.strokes.isEmpty ? nil : Self.picture(notebook, page))
+        var fine = true, changed = 0
+        let known = (texts[id] ?? [:]).mapValues(\.ink)
+        await withTaskGroup(of: (page: UUID, text: PageText?, fine: Bool).self) { group in
+            var rest = notebook.pages[...]
+            // A few at a time: a book has hundreds.
+            func next() {
+                guard fine, let page = rest.popFirst() else { return }
+                let old = known[page.uuidString]
+                group.addTask { await Self.look(at: page, in: notebook, old) }
             }
-            guard let (plain, picture) = new else { continue }
-            do {
-                texts[id, default: [:]][page.uuidString] = try await picture.asyncMap { try await Self.words($0, plain.ink) } ?? plain
-                changed = true
-            } catch {
-                fine = false
-                break
+            for _ in 0..<4 { next() }
+            for await result in group {
+                if let text = result.text {
+                    texts[id, default: [:]][result.page.uuidString] = text
+                    changed += 1
+                    if changed % 12 == 0 { keep(id) }
+                }
+                if !result.fine { fine = false }
+                next()
             }
         }
-        if changed {
-            let kept = texts[id]?.filter { page, _ in notebook.pages.contains { $0.uuidString == page } } ?? [:]
-            texts[id] = kept
-            if let data = try? JSONEncoder().encode(kept) { Disk.queue.async { try? Disk.write(data, to: Self.file(id)) } }
+        if changed > 0 {
+            let pages = Set((store[id] ?? notebook).pages.map(\.uuidString))
+            texts[id] = texts[id]?.filter { pages.contains($0.key) }
+            keep(id)
             store.update(id) { $0.read = .now }
         }
         return fine
+    }
+
+    private func keep(_ id: UUID) {
+        guard let data = try? JSONEncoder().encode(texts[id] ?? [:]) else { return }
+        Disk.queue.async { try? Disk.write(data, to: Self.file(id)) }
+    }
+
+    /// Reads one page, unless it is the way it was. What a PDF says about its own words isn't
+    /// trusted: under handwriting from another app there is often a bad guess.
+    nonisolated private static func look(at page: UUID, in notebook: Notebook, _ old: String?) async -> (page: UUID, text: PageText?, fine: Bool) {
+        let new = await Studio.make { () -> (mark: String, picture: Data?)? in
+            let data = Disk.queue.sync { try? Data(contentsOf: Disk.ink(notebook.id, page)) }, print = notebook.print(page)
+            let bare = data.flatMap { try? PKDrawing(data: $0) }?.strokes.isEmpty ?? true
+            guard data != nil || print != nil else { return nil }
+            let mark = bare && print != nil ? "print 2" : Insecure.MD5.hash(data: data ?? Data()).map { String(format: "%02x", $0) }.joined()
+            guard old != mark else { return nil }
+            return (mark, bare && print == nil ? nil : picture(notebook, page))
+        }
+        guard let new else { return (page, nil, true) }
+        guard let picture = new.picture else { return (page, PageText(ink: new.mark, about: "", text: ""), true) }
+        let text = try? await Claude.patiently { try await words(picture, new.mark) }
+        return (page, text, text != nil)
     }
 
     nonisolated private static func picture(_ notebook: Notebook, _ page: UUID) -> Data {
@@ -109,10 +125,10 @@ final class Reading {
 
     nonisolated private static func words(_ picture: Data, _ mark: String) async throws -> PageText {
         let answer = try await Claude.say(.haiku, """
-        You write down what is on a photo of one handwritten notebook page, so that the page can be found later. Answer in this form and with nothing else.
+        You write down what is on a picture of one page of a notebook, handwritten or printed, so that the page can be found later. Answer in this form and with nothing else.
         First line: what the page is about, in 3 to 12 words, in the language of the page, then " | " and up to ten key terms in English, including the usual abbreviations (for example: BFS, breadth-first search, queue, shortest path).
         Then the text of the page, line by line from top to bottom, with formulas in $...$. Leave out drawings and any word that can't be read. Don't explain, translate or comment.
-        The handwriting can be English, Hebrew or Russian. Hebrew is written in cursive letters, from right to left.
+        It can be in English, Hebrew or Russian. Hebrew is written in cursive letters, from right to left.
         """, [Claude.picture(picture)], effort: "low", room: 6000)
         let lines = answer.trimmingCharacters(in: .whitespacesAndNewlines).split(separator: "\n", maxSplits: 1, omittingEmptySubsequences: false)
         return PageText(ink: mark, about: lines.first.map(String.init) ?? "", text: lines.count > 1 ? lines[1].trimmingCharacters(in: .whitespacesAndNewlines) : "")
@@ -132,13 +148,6 @@ final class Reading {
     }
 }
 
-private extension Optional {
-    func asyncMap<Result>(_ change: (Wrapped) async throws -> Result) async throws -> Result? {
-        guard let self else { return nil }
-        return try await change(self)
-    }
-}
-
 // MARK: Finding
 
 /// Something that was found.
@@ -155,61 +164,77 @@ struct Finder {
     let store: Store
     let reading: Reading
 
-    /// Everything there is, with what each page is about.
-    var everything: [Hit] {
-        var all: [Hit] = store.foldersTopDown.map { Hit(kind: .folder($0.id), title: $0.name, detail: store.pathName($0.parent)) }
-        for notebook in store.notebooks {
+    /// Everything there is, the last used first, and with a page what it says.
+    private var everything: [(tag: String, hit: Hit, text: String)] {
+        var all: [(tag: String, hit: Hit, text: String)] = []
+        for notebook in store.recent {
             let path = store.pathName(notebook.folder)
-            all.append(Hit(kind: .notebook(notebook.id), title: notebook.name, detail: path))
+            all.append(("n\(all.count + 1)", Hit(kind: .notebook(notebook.id), title: notebook.name, detail: path), ""))
             for (index, page) in notebook.pages.enumerated() {
                 guard let text = reading.texts[notebook.id]?[page.uuidString], !text.about.isEmpty else { continue }
-                all.append(Hit(kind: .page(notebook.id, index), title: "\(notebook.name), page \(index + 1)", detail: text.about))
+                all.append(("p\(all.count + 1)", Hit(kind: .page(notebook.id, index), title: "\(notebook.name), page \(index + 1)", detail: text.about), text.text))
             }
         }
-        return all + store.documents.map { Hit(kind: .document($0.id), title: $0.name, detail: store.pathName($0.folder)) }
+        for document in store.documents { all.append(("d\(all.count + 1)", Hit(kind: .document(document.id), title: document.name, detail: store.pathName(document.folder)), "")) }
+        for folder in store.foldersTopDown {
+            let count = store.folders(in: folder.id).count + store.notebooks(in: folder.id).count + store.documents(in: folder.id).count
+            all.append(("f\(all.count + 1)", Hit(kind: .folder(folder.id), title: folder.name, detail: store.pathName(folder.parent)), count == 0 ? "(empty)" : ""))
+        }
+        return all
     }
 
-    /// What has all the words in it, while they are being typed.
-    func quick(_ request: String) -> [Hit] {
+    /// What has all the words in its name: without Claude.
+    func named(_ request: String) -> [Hit] {
         let words = request.split(whereSeparator: \.isWhitespace).map(String.init)
-        guard !words.isEmpty else { return [] }
-        func fits(_ text: String) -> Bool { words.allSatisfy { text.localizedStandardContains($0) } }
-        let named = everything.filter { hit in
-            if case .page(let notebook, let index) = hit.kind {
-                let page = store[notebook].map { $0.pages[index].uuidString }
-                return fits(hit.detail + "\n" + (page.flatMap { reading.texts[notebook]?[$0]?.text } ?? ""))
-            }
-            return fits(hit.title)
-        }
-        return Array(named.prefix(40))
+        return Array(everything.map(\.hit).filter { hit in words.allSatisfy { (hit.title + " " + hit.detail).localizedStandardContains($0) } }.prefix(40))
     }
 
     /// Asks Claude in plain words. Returns what it found, and what to open right away if one thing is clearly meant.
     func ask(_ request: String) async throws -> (open: Hit?, found: [Hit]) {
-        let all = Array(everything.prefix(4000))
-        let list = all.enumerated().map { number, hit in
+        let all = everything
+        // The pages go along with all they say, until it is too much to read at once.
+        var room = 150_000
+        let list = all.map { tag, hit, text in
             let kind = switch hit.kind {
             case .folder: "folder"
             case .notebook: "notebook"
             case .page: "page"
             case .document: "document"
             }
-            return "\(number + 1). \(kind): \(hit.title)" + (hit.detail.isEmpty ? "" : " (\(hit.detail))")
+            let line = "[\(tag)] \(kind) “\(hit.title)”" + (hit.detail.isEmpty ? "" : ": \(hit.detail)")
+            guard !text.isEmpty, room > 0 else { return line }
+            let part = text.prefix(1800).replacingOccurrences(of: "\n", with: " / ")
+            room -= part.count
+            return line + "\n    " + part
         }.joined(separator: "\n")
         let answer = try await Claude.say(.haiku, """
-        You find things in the user's notebooks. The list below is everything there is: folders, notebooks, handwritten pages with what each is about, and documents.
-        The user says in their own words, in any language, what they are looking for. It may be dictated and misheard (“the context on BFS” can mean the content, the page about BFS).
-        Answer with JSON alone: {"open": number or null, "found": [numbers, the best first, at most 8]}. Set "open" when one entry is clearly what they mean; for a topic that is usually the page that explains it, not a notebook. If nothing fits, answer {"open": null, "found": []}.
+        You find things in the user's notebooks. The list below is everything there is: notebooks, their pages with what each is about and the text on it, documents and folders. Each entry begins with its tag, such as [p12].
+        The user says in their own words, in any language, what they are looking for. It may be dictated and misheard (“the context on BFS” can mean the content, the page about BFS), and it may name something in one language that the page has in another.
+        Read the texts of the pages, not only their first lines. Answer with JSON alone:
+        {"open": {"tag": "p12", "title": "DFS, page 5"} or null, "found": [the same for at most 8 entries, the best first]}
+        - Copy tag and title exactly from the list.
+        - Set "open" when one entry is clearly what they mean. For a topic, a proof or a term that is the page that contains it, or the first of the pages if it goes over several.
+        - Choose a notebook only when they name the notebook, and a folder only when they name the folder. Never choose something empty for a topic.
+        - If nothing fits, answer {"open": null, "found": []}.
 
-        """ + list, [["type": "text", "text": request]], effort: "low", room: 3000)
+        """ + list, [["type": "text", "text": request]], effort: "low", room: 3000, kept: true)
+        struct Entry: Decodable {
+            let tag: String
+            let title: String?
+        }
         struct Reply: Decodable {
-            let open: Int?
-            let found: [Int]?
+            let open: Entry?
+            let found: [Entry]?
         }
         guard let start = answer.firstIndex(of: "{"), let end = answer.lastIndex(of: "}"), start < end,
               let reply = try? JSONDecoder().decode(Reply.self, from: Data(answer[start...end].utf8))
         else { throw Trouble(text: "That didn't work. Try saying it differently.") }
-        func hit(_ number: Int) -> Hit? { all.indices.contains(number - 1) ? all[number - 1] : nil }
+        // Where tag and title don't belong together, the title counts.
+        func hit(_ entry: Entry) -> Hit? {
+            let tagged = all.first { $0.tag == entry.tag }?.hit
+            guard let title = entry.title, tagged?.title != title else { return tagged }
+            return all.first { $0.hit.title == title }?.hit
+        }
         let open = reply.open.flatMap(hit)
         var found = (reply.found ?? []).compactMap(hit)
         if let open, !found.contains(open) { found.insert(open, at: 0) }
