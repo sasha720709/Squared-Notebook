@@ -212,6 +212,11 @@ final class Look: XCTestCase {
         shot("listening", wait: 2); tap("Write it down"); shot("writing", wait: 0.5); shot("said", wait: 25)
         tap("Close"); sleep(1); tap("Page"); shot("page-menu"); item("Add before"); shot("coming", wait: 0.05); shot("before", wait: 1); tap("Page"); item("Add after"); shot("after", wait: 1.2); shot("quiet", wait: 2)
     }
+    func testColour() {
+        continueAfterFailure = true
+        make("Colours"); sleep(1); tap("tool-pen"); sleep(1); tap("Other colour"); shot("other", wait: 1); shot("other-4", wait: 3); shot("other-9", wait: 5); print("LOOK", app.windows.count, app.otherElements["PopoverDismissRegion"].exists)
+        at(0.1, 0.9).tap(); sleep(1); word(0.2, 0.3); shot("then")
+    }
     /// Pages at a glance, two kinds of lasso, a PDF to write on, sharing.
     func testPages() {
         continueAfterFailure = true
