@@ -41,30 +41,38 @@ struct Typist {
         return all
     }
 
+    /// How far it is, in words, for each of the pieces that are typed at once.
+    private final class Words {
+        var typed: [Int: Int] = [:]
+        var checked: [Int: Int] = [:]
+    }
+
     func type() async throws -> String {
         // Two pages at a time, three times at once.
         let parts = stride(from: 0, to: pages.count, by: 2).map { Array(pages[$0..<min($0 + 2, pages.count)]) }
-        var done = 0
-        func tell() { progress(pages.count == 1 ? "Claude is typing your page" : "Claude is typing: \(done) of \(pages.count) pages") }
-        tell()
+        let words = Words()
+        progress(pages.count == 1 ? "Claude is reading your page" : "Claude is reading your \(pages.count) pages")
         let pieces = try await withThrowingTaskGroup(of: (Int, String).self) { group in
             var all = [String](repeating: "", count: parts.count), next = 0
             func start() {
                 guard next < parts.count else { return }
                 let index = next
                 next += 1
-                group.addTask { (index, try await piece(parts[index])) }
+                group.addTask { (index, try await piece(parts[index], index, words)) }
             }
             for _ in 0..<3 { start() }
             for try await (index, text) in group {
                 all[index] = text
-                done += parts[index].count
-                tell()
                 start()
             }
             return all
         }
         return pieces.filter { !$0.isEmpty && $0 != "%" }.joined(separator: "\n\n")
+    }
+
+    private func tell(_ words: Words) {
+        let typed = words.typed.values.reduce(0, +), checked = words.checked.values.reduce(0, +)
+        progress(checked == 0 ? "Claude is typing: \(typed) words" : "Claude is comparing it with your pages: \(checked) of \(max(typed, checked)) words")
     }
 
     /// Changes what was typed, the way the user says.
@@ -75,18 +83,35 @@ struct Typist {
         return try await Claude.patiently { Self.clean(try await Claude.talk(.opus, system, [["role": "user", "content": content]], effort: "high", room: 32_000)) }
     }
 
-    private func piece(_ part: [UUID]) async throws -> String {
+    private func piece(_ part: [UUID], _ index: Int, _ words: Words) async throws -> String {
         var content = try await pictures(part)
         guard !content.isEmpty else { return "" }
         // Claude keeps the pictures at hand for the second look.
         content[content.count - 1]["cache_control"] = ["type": "ephemeral"]
         content.append(["type": "text", "text": "Type these pages."])
         let first: [String: Any] = ["role": "user", "content": content]
-        let draft = try await Claude.patiently { try await Claude.talk(.opus, system, [first], effort: "high", room: 32_000) }
+        func count(_ text: String) -> Int { text.split(whereSeparator: \.isWhitespace).count }
+        let draft = try await Claude.patiently {
+            try await Claude.talk(.opus, system, [first], effort: "high", room: 32_000) { text in
+                let so = count(text)
+                Task { @MainActor in
+                    words.typed[index] = max(words.typed[index] ?? 0, so)
+                    tell(words)
+                }
+            }
+        }
         // Formulas and English are read well at once.
         guard draft.unicodeScalars.contains(where: { (0x0590...0x05FF).contains($0.value) || (0x0400...0x04FF).contains($0.value) }) else { return Self.clean(draft) }
         let again: [[String: Any]] = [first, ["role": "assistant", "content": draft.trimmingCharacters(in: .whitespacesAndNewlines)], ["role": "user", "content": Self.check]]
-        return try await Claude.patiently { Self.clean(try await Claude.talk(.opus, system, again, effort: "high", room: 32_000)) }
+        return try await Claude.patiently {
+            Self.clean(try await Claude.talk(.opus, system, again, effort: "high", room: 32_000) { text in
+                let so = count(text)
+                Task { @MainActor in
+                    words.checked[index] = max(words.checked[index] ?? 0, so)
+                    tell(words)
+                }
+            })
+        }
     }
 
     /// Two pictures of each page that has something on it.

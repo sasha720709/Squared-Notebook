@@ -231,6 +231,7 @@ struct FolderView: View {
                         ForEach(store.recent.prefix(Self.row)) { notebook in
                             Button { open(notebook.id) } label: { Cover(notebook: notebook, path: store.pathName(notebook.folder)).frame(width: 118) }
                                 .buttonStyle(.plain)
+                                .draggable(Item.notebook(notebook.id).id)
                                 .contextMenu { menu(.notebook(notebook.id)) }
                         }
                     }
@@ -321,7 +322,7 @@ struct FolderView: View {
                 prompt = .rename(item)
             }
             Button("Move to…", systemImage: "folder") { moving = item }
-            if case .notebook = item { Button("Make a PDF…", systemImage: "doc.richtext") { copying = item } }
+            if case .notebook = item { Button("Typed, in LaTeX", systemImage: "function") { copying = item } }
             Button("Delete", systemImage: "trash", role: .destructive) { deleting = item }
         }
     }
@@ -581,7 +582,8 @@ private struct HitRow: View {
             Image(systemName: symbol).foregroundStyle(.tint).frame(width: 30)
             VStack(alignment: .leading, spacing: 2) {
                 Text(hit.title).font(.body.weight(.medium))
-                if !hit.detail.isEmpty { Text(hit.detail).font(.caption).foregroundStyle(.secondary).lineLimit(2) }
+                // Behind the bar are words for finding it.
+                if !hit.detail.isEmpty { Text(hit.detail.components(separatedBy: " | ")[0]).font(.caption).foregroundStyle(.secondary).lineLimit(2) }
             }
             Spacer(minLength: 0)
         }

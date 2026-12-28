@@ -176,11 +176,14 @@ enum Claude {
         try await talk(model, system, [["role": "user", "content": content]], effort: effort, room: room, kept: kept)
     }
 
-    /// The same with what was said before.
-    static func talk(_ model: Model, _ system: String, _ messages: [[String: Any]], effort: String? = nil, room: Int = 8000, kept: Bool = false) async throws -> String {
+    /// The same with what was said before. `heard` gets all that was said so far, again and again.
+    static func talk(_ model: Model, _ system: String, _ messages: [[String: Any]], effort: String? = nil, room: Int = 8000, kept: Bool = false, heard: ((String) -> Void)? = nil) async throws -> String {
         var all = "", first: [String: Any] = ["type": "text", "text": system]
         if kept { first["cache_control"] = ["type": "ephemeral"] }
-        try await run(model, [first], messages, effort: effort, room: room) { all += $0 }
+        try await run(model, [first], messages, effort: effort, room: room) {
+            all += $0
+            heard?(all)
+        }
         return all
     }
 

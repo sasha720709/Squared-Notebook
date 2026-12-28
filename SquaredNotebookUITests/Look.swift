@@ -202,10 +202,10 @@ final class Look: XCTestCase {
     /// Typing in LaTeX: an imported page, and a change by saying so.
     func testType() {
         continueAfterFailure = true
-        app.launch(); sleep(4); key(); with("/tmp/Homework 3.pdf"); tap("Share"); item("Typed, in LaTeX"); shot("form", wait: 1.5); tap("Type it"); shot("typing", wait: 2); shot("result", wait: 22); app.swipeUp(); shot("result-2", wait: 1)
+        app.launch(); sleep(4); key(); with("/tmp/Homework 3.pdf"); tap("Share"); item("Typed, in LaTeX"); shot("form", wait: 1.5); tap("Type it"); shot("typing", wait: 5); shot("checking", wait: 9); print("LOOK typed", any("wish").waitForExistence(timeout: 120)); shot("result", wait: 2); app.swipeUp(); shot("result-2", wait: 1)
         let wish = any("wish"); wish.tap(); shot("wish-tapped", wait: 2); print("LOOK keyboard", app.keyboards.firstMatch.exists)
         if !app.keyboards.firstMatch.exists { wish.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5)).tap(); shot("wish-again", wait: 3); print("LOOK keyboard", app.keyboards.firstMatch.exists) }
-        if app.keyboards.firstMatch.exists { app.typeText("Call it changed") }; shot("wish"); tap("Change it"); shot("changing", wait: 1); shot("changed", wait: 16); tap("Edit the LaTeX"); shot("latex", wait: 1); tap("Cancel"); sleep(4); tap("Share"); shot("share", wait: 1); at(0.5, 0.5).tap(); sleep(1); tap("Save"); shot("saved", wait: 2)
+        if app.keyboards.firstMatch.exists { app.typeText("Call it changed") }; shot("wish"); tap("Change it"); shot("changing", wait: 1); sleep(2); print("LOOK changed", any("wish").waitForExistence(timeout: 120)); shot("changed", wait: 2); tap("Edit the LaTeX"); shot("latex", wait: 1); tap("Cancel"); sleep(4); tap("Share"); shot("share", wait: 1); at(0.5, 0.5).tap(); sleep(1); tap("Save"); shot("saved", wait: 2)
         out(); shot("home", wait: 1); press("Homework 3 typed"); shot("opened", wait: 3)
     }
     /// Something small to restore: a notebook, and a PDF that was written on.
