@@ -10,7 +10,7 @@ enum Ink {
     }
 
     static func hex(_ color: UIColor) -> String {
-        var red = 0.0, green = 0.0, blue = 0.0, alpha = 0.0
+        var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
         color.getRed(&red, green: &green, blue: &blue, alpha: &alpha)
         let parts = [red, green, blue].map { Int((min(max($0, 0), 1) * 255).rounded()) }
         return String(format: "%02X%02X%02X", parts[0], parts[1], parts[2])

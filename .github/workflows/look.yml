@@ -14,7 +14,7 @@ jobs:
           sed -i '' 's#^                select(path)#                select(UIBezierPath(rect: path.bounds))#' SquaredNotebook/PageView.swift
           pad=$(xcrun simctl list devices available | grep "iPad Air 11" | tail -1 | grep -oE '[0-9A-F-]{36}')
           phone=$(xcrun simctl list devices available | grep "iPhone" | tail -1 | grep -oE '[0-9A-F-]{36}')
-          xcodebuild build-for-testing -quiet -project SquaredNotebook.xcodeproj -scheme SquaredNotebook -destination "id=$pad" -derivedDataPath /tmp/dd INFOPLIST_FILE=look.plist 2>&1 | grep -E "error:|warning:" | sort -u | head -30
+          xcodebuild build-for-testing -quiet -project SquaredNotebook.xcodeproj -scheme SquaredNotebook -destination "id=$pad" -derivedDataPath /tmp/dd INFOPLIST_FILE=look.plist > /tmp/build.log 2>&1 || bad=1; grep -E "error:|warning:" /tmp/build.log | sort -u | head -30; [ -z "$bad" ] || exit 1
           run() { TEST_RUNNER_TAG=$1 xcodebuild test-without-building -project SquaredNotebook.xcodeproj -scheme SquaredNotebook -destination "id=$2" -derivedDataPath /tmp/dd -only-testing:SquaredNotebookUITests/Look/$3 2>&1 | grep -E "error:|FAILED|LOOK|passed" | head -12 || true; }
           xcrun simctl boot $pad; xcrun simctl bootstatus $pad >/dev/null
           xcrun simctl io $pad recordVideo --codec h264 --force /tmp/shots/pad.mov & rec=$!
