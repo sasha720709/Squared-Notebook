@@ -22,6 +22,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     /// The paper goes on above the page, behind the header.
     private let crown = UIView()
     private let more = CAShapeLayer()
+    /// Ink fades out towards the clock.
+    private let mist = Mist()
     private let line = CAShapeLayer()
     private let loop = LoopGesture()
     private lazy var menu = UIEditMenuInteraction(delegate: self)
@@ -41,6 +43,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             measure()
             settle()
             canvas.contentOffset = within(CGPoint(x: canvas.contentOffset.x, y: down - canvas.contentInset.top))
+            mist.frame.size.height = cover.top + 8
         }
     }
 
@@ -116,6 +119,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         canvas.insertSubview(paper, at: 0)
         canvas.addSubview(marks)
         addSubview(canvas)
+        addSubview(mist)
+        if #available(iOS 26, *) { canvas.topEdgeEffect.isHidden = true }
 
         loop.isEnabled = false
         loop.accepts = { [weak self] touch in
@@ -184,6 +189,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     override func layoutSubviews() {
         super.layoutSubviews()
         canvas.frame = bounds
+        mist.frame = CGRect(x: 0, y: 0, width: bounds.width, height: cover.top + 8)
         guard bounds.size != fitted, bounds.width > 0, bounds.height > 0 else { return }
         let wasFit = fitted == .zero || abs(canvas.zoomScale - fit) < 0.01
         fitted = bounds.size
@@ -213,6 +219,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         for view in [paper, marks] { view.transform = CGAffineTransform(scaleX: zoom, y: zoom) }
         // Smaller than the screen, it is a sheet with an edge at the top too.
         crown.alpha = min(max(1 - (bounds.width - size.width) / 40, 0), 1)
+        mist.alpha = crown.alpha
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         squares.lineWidth = 0.8 / zoom
@@ -534,6 +541,20 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         put(old.appending(moved), over: old)
         pick(Array(first..<first + moved.strokes.count), UIBezierPath(roundedRect: moved.bounds.insetBy(dx: -10, dy: -10), cornerRadius: 10))
     }
+}
+
+/// White at the top, clear at the bottom.
+private final class Mist: UIView {
+    override class var layerClass: AnyClass { CAGradientLayer.self }
+
+    init() {
+        super.init(frame: .zero)
+        isUserInteractionEnabled = false
+        (layer as? CAGradientLayer)?.colors = [0.94, 0.8, 0].map { UIColor.white.withAlphaComponent($0).cgColor }
+        (layer as? CAGradientLayer)?.locations = [0, 0.35, 1]
+    }
+
+    required init?(coder: NSCoder) { fatalError("not from a storyboard") }
 }
 
 /// What a single stroke looks like, apart from its ink.
