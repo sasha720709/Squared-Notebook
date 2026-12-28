@@ -34,8 +34,20 @@ final class Desk {
     private(set) var panelLeft = false
     /// Where the Pencil was squeezed, in the window; its menu is open there.
     private(set) var squeezed: CGPoint?
-    /// The bar with the tools; one circle while the pen writes.
-    var toolsOpen = true
+    /// How large the answers are; without a height, as high as they need to be.
+    var panelSize = CGSize(width: UserDefaults.standard.object(forKey: "panel.width") as? Double ?? 364, height: UserDefaults.standard.double(forKey: "panel.height"))
+    /// While their corner is being dragged.
+    var sizing = false {
+        didSet {
+            guard !sizing else { return }
+            UserDefaults.standard.set(panelSize.width, forKey: "panel.width")
+            UserDefaults.standard.set(panelSize.height, forKey: "panel.height")
+        }
+    }
+    /// The colours or the widths are out, below their tool in the header.
+    var hanging = false
+    /// Where the tools are in the window.
+    var places: [Tool: CGRect] = [:]
     var circled: Circled? { didSet { if circled == nil { strip.page?.deselect() } } }
     var trouble: String?
 
@@ -55,6 +67,7 @@ final class Desk {
     @ObservationIgnored private var pending: Task<Void, Never>?
     @ObservationIgnored private var before = Tool.pen
     @ObservationIgnored private var painted: [String] = []
+    @ObservationIgnored private var closed = Date.distantPast
 
     private var book: Notebook? { id.flatMap { store?[$0] } }
 
@@ -87,9 +100,16 @@ final class Desk {
         if let id { store?.update(id, quietly: true) { $0.open = at } }
     }
 
-    func addPage(last: Bool = false) {
+    enum Spot { case before, after, last }
+
+    /// A new page beside the open one, or at the end.
+    func addPage(_ spot: Spot) {
         guard let book, !reading else { return }
-        let page = UUID(), index = last ? book.pages.count : at + 1
+        let page = UUID(), index = switch spot {
+        case .before: at
+        case .after: at + 1
+        case .last: book.pages.count
+        }
         store?.update(book.id) {
             $0.pages.insert(page, at: index)
             $0.changed = .now
@@ -122,7 +142,10 @@ final class Desk {
     // MARK: Tools
 
     func pick(_ new: Tool) {
-        if new != tool { before = tool }
+        if new != tool {
+            before = tool
+            hanging = false
+        }
         tool = new
         UserDefaults.standard.set(new.rawValue, forKey: "tool")
         strip.useTool()
@@ -154,7 +177,7 @@ final class Desk {
     }
 
     func closeMenu() {
-        if squeezed != nil { withAnimation(.easeOut(duration: 0.16)) { squeezed = nil } }
+        if squeezed != nil || hanging { withAnimation(.easeOut(duration: 0.16)) { (squeezed, hanging) = (nil, false) } }
     }
 
     /// A double tap on the Pencil.
@@ -221,6 +244,14 @@ final class Desk {
             if !panel { panelLeft = false }
             panel.toggle()
         }
+    }
+
+    /// A tap on the page puts the answers away. Returns whether that is what the tap was for.
+    @discardableResult func closePanel() -> Bool {
+        guard panel else { return closed.timeIntervalSinceNow > -0.6 }
+        closed = .now
+        withAnimation(Self.slide) { panel = false }
+        return true
     }
 
     private static let slide = Animation.spring(duration: 0.42, bounce: 0.14)

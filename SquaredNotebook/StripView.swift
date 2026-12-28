@@ -4,7 +4,7 @@ import UIKit.UIGestureRecognizerSubclass
 
 /// The pages side by side. A finger slides them one at a time; pulling past the
 /// last one adds a page. Only the open page and its neighbours are alive.
-final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate {
+final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate, UIGestureRecognizerDelegate {
     weak var desk: Desk?
     private(set) var at = 0
 
@@ -57,12 +57,25 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
             }
         }
         addGestureRecognizer(spotter)
+        let tap = UITapGestureRecognizer(target: self, action: #selector(tapped))
+        tap.cancelsTouchesInView = false
+        tap.delegate = self
+        addGestureRecognizer(tap)
         for name in [Notification.Name.NSUndoManagerDidCloseUndoGroup, .NSUndoManagerDidUndoChange, .NSUndoManagerDidRedoChange] {
             NotificationCenter.default.addObserver(self, selector: #selector(undoChanged), name: name, object: nil)
         }
     }
 
     required init?(coder: NSCoder) { fatalError("not from a storyboard") }
+
+    @objc private func tapped() { desk?.closePanel() }
+
+    /// What a pen that writes means by a tap, the page finds out: it could be a dot.
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        touch.type != .pencil || desk?.tool != .pen
+    }
+
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
 
     @objc private func undoChanged() { DispatchQueue.main.async { self.desk?.undoChanged() } }
 
@@ -99,7 +112,6 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
     func hold(_ on: Bool) {
         release?.cancel()
         if on {
-            if desk?.toolsOpen == true { withAnimation(.snappy(duration: 0.28)) { desk?.toolsOpen = false } }
             scroll.panGestureRecognizer.isEnabled = false
         } else {
             let work = DispatchWorkItem { [weak self] in self?.scroll.panGestureRecognizer.isEnabled = true }
@@ -193,6 +205,13 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
     func insert(_ id: UUID, at index: Int) {
         pages.insert(id, at: index)
         place(staying: true)
+        if index <= at {
+            // The open page stays in view, and the new one comes in from the left.
+            at += 1
+            arranging = true
+            scroll.contentOffset.x += step
+            arranging = false
+        }
         wake(id, index)
         glide(to: index)
     }
@@ -244,7 +263,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
     func scrollViewWillEndDragging(_ scrollView: UIScrollView, withVelocity velocity: CGPoint, targetContentOffset: UnsafeMutablePointer<CGPoint>) {
         guard ghost.armed, !ghost.isHidden else { return }
         targetContentOffset.pointee = scroll.contentOffset
-        DispatchQueue.main.async { self.desk?.addPage(last: true) }
+        DispatchQueue.main.async { self.desk?.addPage(.last) }
     }
 
     func scrollViewDidEndDragging(_ scrollView: UIScrollView, willDecelerate: Bool) { if !willDecelerate { rest() } }

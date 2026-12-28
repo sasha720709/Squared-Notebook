@@ -33,6 +33,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     private var tool: Tool?
     /// How many strokes there were before the last change.
     private var known = 0
+    /// When something was last written: a dot right after it belongs to the writing.
+    private var wrote = Date.distantPast
     /// The pen lends the lasso its touches while something is circled with it.
     private var lent = false
     /// What floats over the page: the header, and the answers at one side.
@@ -265,7 +267,9 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         guard !quiet else { return }
         let strokes = canvas.drawing.strokes, before = known
         known = strokes.count
-        if tool == .pen, strokes.count == before + 1, meant(strokes) { return }
+        let pause = -wrote.timeIntervalSinceNow
+        wrote = .now
+        if tool == .pen, strokes.count == before + 1, meant(strokes, after: pause) { return }
         deselect()
         strip?.desk?.changed(self)
     }
@@ -330,9 +334,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
                     present("paste", at: end)
                 }
             } else {
-                let path = trace()
-                path.close()
-                select(path)
+                select(trace())
             }
         default:
             strip?.hold(false)
@@ -340,12 +342,11 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         }
     }
 
+    /// The rectangle between where the touch began and where it is.
     private func trace() -> UIBezierPath {
-        let path = UIBezierPath()
-        for (index, point) in loop.points.map(spot).enumerated() {
-            if index == 0 { path.move(to: point) } else { path.addLine(to: point) }
-        }
-        return path
+        let ends = [loop.points.first, loop.points.last].compactMap { $0.map(spot) }
+        guard ends.count == 2 else { return UIBezierPath() }
+        return UIBezierPath(roundedRect: CGRect(origin: ends[0], size: .zero).union(CGRect(origin: ends[1], size: .zero)), cornerRadius: 3)
     }
 
     /// Takes the strokes that are mostly inside, or, if there are none, those the loop touches.
@@ -373,21 +374,13 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     // MARK: What the pen can mean besides writing
 
     /// A tap on a circle that was just drawn turns it into a lasso, and scratching over
-    /// something deletes it. Returns false for ordinary writing.
-    private func meant(_ strokes: [PKStroke]) -> Bool {
+    /// something deletes it. A tap anywhere puts the answers away. Returns false for ordinary writing.
+    private func meant(_ strokes: [PKStroke], after pause: TimeInterval) -> Bool {
         guard let new = strokes.last else { return false }
-        if Stroke.isTap(new), strokes.count > 2, let ring = Stroke.ring(strokes[strokes.count - 2]) {
-            let spot = new.renderBounds, middle = CGPoint(x: spot.midX, y: spot.midY)
-            let near = ring.cgPath.copy(strokingWithWidth: 18, lineCap: .round, lineJoin: .round, miterLimit: 1)
-            guard ring.contains(middle) || near.contains(middle) else { return false }
-            let rest = Array(strokes.dropLast(2)), shape = ring.cgPath
-            let chosen = rest.indices.filter { rest[$0].renderBounds.intersects(ring.bounds) && Self.share(rest[$0], in: shape) >= 0.5 }
-            guard !chosen.isEmpty else { return false }
-            take(back: 2, leaving: rest, felt: middle) { page in
-                page.pick(chosen, ring)
-                page.lend(true)
-                page.present("picked", at: middle)
-            }
+        if Stroke.isTap(new) {
+            if circles(strokes) { return true }
+            guard pause > 1.5, strip?.desk?.closePanel() == true else { return false }
+            take(back: 1, leaving: Array(strokes.dropLast())) { _ in }
             return true
         }
         if let patch = Stroke.scratch(new) {
@@ -404,8 +397,25 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         return false
     }
 
+    /// Whether the last stroke is a tap on or in a circle that was drawn just before it.
+    private func circles(_ strokes: [PKStroke]) -> Bool {
+        guard strokes.count > 2, let tap = strokes.last, let ring = Stroke.ring(strokes[strokes.count - 2]) else { return false }
+        let spot = tap.renderBounds, middle = CGPoint(x: spot.midX, y: spot.midY)
+        let near = ring.cgPath.copy(strokingWithWidth: 18, lineCap: .round, lineJoin: .round, miterLimit: 1)
+        guard ring.contains(middle) || near.contains(middle) else { return false }
+        let rest = Array(strokes.dropLast(2)), shape = ring.cgPath
+        let chosen = rest.indices.filter { rest[$0].renderBounds.intersects(ring.bounds) && Self.share(rest[$0], in: shape) >= 0.5 }
+        guard !chosen.isEmpty else { return false }
+        take(back: 2, leaving: rest, felt: middle) { page in
+            page.pick(chosen, ring)
+            page.lend(true)
+            page.present("picked", at: middle)
+        }
+        return true
+    }
+
     /// Takes the last strokes back as if they had never been written, then goes on.
-    private func take(back count: Int, leaving rest: [PKStroke], felt spot: CGPoint, then go: @escaping (PageView) -> Void) {
+    private func take(back count: Int, leaving rest: [PKStroke], felt spot: CGPoint? = nil, then go: @escaping (PageView) -> Void) {
         quiet = true
         DispatchQueue.main.async {
             for _ in 0..<count where self.canvas.undo.canUndo { self.canvas.undo.undo() }
@@ -414,7 +424,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             DispatchQueue.main.async { self.quiet = false }
             go(self)
             // The Pencil Pro lets the hand feel it.
-            UICanvasFeedbackGenerator(view: self).alignmentOccurred(at: self.place(of: CGRect(origin: spot, size: .zero)).origin)
+            if let spot { UICanvasFeedbackGenerator(view: self).alignmentOccurred(at: self.place(of: CGRect(origin: spot, size: .zero)).origin) }
             self.strip?.desk?.changed(self)
         }
     }
