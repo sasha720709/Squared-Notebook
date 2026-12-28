@@ -61,9 +61,13 @@ enum Export {
 
     static func pack(_ notebook: Notebook) throws -> Data {
         let folder = Disk.folder(notebook.id)
-        let pack = Disk.queue.sync {
+        let pack = try Disk.queue.sync {
             var inks: [String: Data] = [:]
-            for page in notebook.pages { inks[page.uuidString] = try? Data(contentsOf: Disk.ink(notebook.id, page)) }
+            // A page without ink has no file. One whose file can't be read must not go up as an empty page.
+            for page in notebook.pages {
+                let file = Disk.ink(notebook.id, page)
+                if FileManager.default.fileExists(atPath: file.path) { inks[page.uuidString] = try Data(contentsOf: file) }
+            }
             return Pack(notebook: notebook, inks: inks,
                         chat: try? Data(contentsOf: folder.appending(path: "chat.json")),
                         texts: try? Data(contentsOf: folder.appending(path: "pages.json")))
