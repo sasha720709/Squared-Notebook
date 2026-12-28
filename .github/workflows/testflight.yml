@@ -31,6 +31,7 @@ jobs:
           # Says which app asks for Google Drive. Without it the app works on this device only.
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID || vars.GOOGLE_CLIENT_ID }}
         run: |
+          [ -n "$GOOGLE_CLIENT_ID" ] || echo "::warning::This build has no Google Drive: the secret GOOGLE_CLIENT_ID is missing."
           xcodebuild archive -quiet -project SquaredNotebook.xcodeproj -scheme SquaredNotebook \
             -configuration Release -destination generic/platform=iOS \
             -archivePath "$RUNNER_TEMP/app.xcarchive" \
