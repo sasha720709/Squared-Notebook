@@ -1,1 +1,1 @@
-testType:fresh
+testSeed testRestore:fresh testReader:phone
