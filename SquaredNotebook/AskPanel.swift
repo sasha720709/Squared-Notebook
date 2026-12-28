@@ -16,8 +16,6 @@ struct AskPanel: View {
     @State private var pad = Pad()
     @State private var settings = false
     @State private var course = false
-    /// How long the answers are.
-    @State private var long = 0.0
     @Environment(Store.self) private var store
     @State private var hasKey = Key.saved != nil
 
@@ -29,8 +27,10 @@ struct AskPanel: View {
                     .background { if #unavailable(iOS 26) { Color(.systemBackground).opacity(0.7) } }
                     .clipShape(shape)
                     .modifier(Glass(shape: shape))
+                    .overlay { shape.strokeBorder(.black.opacity(0.07)) }
+                    .shadow(color: .black.opacity(0.13), radius: 22, y: 8)
                     .frame(maxHeight: min(room, max(room * 0.72, 480)), alignment: .top)
-                    .animation(.smooth(duration: 0.3), value: long)
+                    .animation(.smooth(duration: 0.3), value: chat.answers.long)
                     .animation(.smooth(duration: 0.3), value: chat.turns.isEmpty)
             } else {
                 content.background(Color(.systemBackground))
@@ -59,11 +59,11 @@ struct AskPanel: View {
             .buttonStyle(.plain)
             .padding(.leading, 16).padding(.trailing, 4)
             if room == nil || !chat.turns.isEmpty {
-                Answers(turns: chat.turns, busy: chat.busy) { long = $0 }
-                    .frame(minHeight: 90, maxHeight: room == nil ? .infinity : max(long, 90))
+                AnswersView(answers: chat.answers, turns: chat.turns, busy: chat.busy)
+                    .frame(minHeight: 90, maxHeight: room == nil ? .infinity : max(chat.answers.long, 90))
                     .background(Color(.systemBackground).opacity(0.85))
             }
-            if chat.turns.isEmpty {
+            if chat.turns.isEmpty, desk.circled == nil {
                 Text("Circle something with the pen, tap the circle and choose Ask Claude. Or ask about this page:")
                     .font(.footnote).foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -102,7 +102,7 @@ struct AskPanel: View {
             }
             PadView(pad: pad)
                 .frame(height: 132)
-                .background(Color(.systemBackground).opacity(0.75))
+                .background(.black.opacity(0.045))
                 .overlay {
                     if pad.empty {
                         Text("Write your question here").foregroundStyle(.tertiary).allowsHitTesting(false)
@@ -122,7 +122,7 @@ struct AskPanel: View {
                 TextField("or type it", text: $text, axis: .vertical)
                     .lineLimit(1...5)
                     .padding(.horizontal, 12).padding(.vertical, 9)
-                    .background(Color(.systemBackground).opacity(0.75), in: RoundedRectangle(cornerRadius: 12))
+                    .background(.black.opacity(0.045), in: RoundedRectangle(cornerRadius: 12))
                     .accessibilityIdentifier("type")
                 if chat.busy {
                     Button("Stop", systemImage: "stop.circle.fill") { chat.stop() }
@@ -197,77 +197,77 @@ private struct PadView: UIViewRepresentable {
 
 // MARK: The answers, a small web page for the sake of the formulas
 
-private struct Answers: UIViewRepresentable {
+private struct AnswersView: UIViewRepresentable {
+    let answers: Answers
     let turns: [Turn]
     let busy: Bool
-    /// Tells how long they have become.
-    let grew: (Double) -> Void
+    func makeUIView(context: Context) -> WKWebView { answers.web }
+    func updateUIView(_ web: WKWebView, context: Context) { answers.show(turns, busy: busy) }
+}
 
-    func makeCoordinator() -> Coordinator { Coordinator() }
+/// Lives as long as the notebook is open, so the panel opens with everything in it.
+@MainActor @Observable
+final class Answers: NSObject, WKNavigationDelegate {
+    /// How long they have become.
+    private(set) var long = 0.0
+    @ObservationIgnored let web = WKWebView()
+    @ObservationIgnored private var turns: [Turn] = []
+    @ObservationIgnored private var busy = false
+    @ObservationIgnored private var ready = false
+    @ObservationIgnored private var sent: [UUID: String] = [:]
+    @ObservationIgnored private var length: NSKeyValueObservation?
 
-    func makeUIView(context: Context) -> WKWebView {
-        let web = WKWebView()
-        web.navigationDelegate = context.coordinator
+    override init() {
+        super.init()
+        web.navigationDelegate = self
         web.isOpaque = false
         web.backgroundColor = .clear
-        context.coordinator.load(web)
-        context.coordinator.length = web.scrollView.observe(\.contentSize) { [grew] view, _ in
+        web.scrollView.backgroundColor = .clear
+        length = web.scrollView.observe(\.contentSize) { [weak self] view, _ in
             let height = view.contentSize.height
-            DispatchQueue.main.async { grew(height) }
+            DispatchQueue.main.async { if let self, self.ready, self.long != height { self.long = height } }
         }
-        return web
+        load()
     }
 
-    func updateUIView(_ web: WKWebView, context: Context) {
-        context.coordinator.turns = turns
-        context.coordinator.busy = busy
-        context.coordinator.push(web)
+    private func load() {
+        ready = false
+        sent = [:]
+        guard let page = Bundle.main.url(forResource: "answers", withExtension: "html") else { return }
+        web.loadFileURL(page, allowingReadAccessTo: page)
     }
 
-    final class Coordinator: NSObject, WKNavigationDelegate {
-        var turns: [Turn] = []
-        var busy = false
-        var length: NSKeyValueObservation?
-        private var ready = false
-        private var sent: [UUID: String] = [:]
-
-        func load(_ web: WKWebView) {
-            ready = false
+    /// Sends only what changed: pictures once, the growing answer each time.
+    func show(_ turns: [Turn], busy: Bool) {
+        self.turns = turns
+        self.busy = busy
+        guard ready else { return }
+        if turns.isEmpty, !sent.isEmpty {
             sent = [:]
-            guard let page = Bundle.main.url(forResource: "answers", withExtension: "html") else { return }
-            web.loadFileURL(page, allowingReadAccessTo: page)
+            run("wipe", [])
         }
-
-        /// Sends only what changed: pictures once, the growing answer each time.
-        func push(_ web: WKWebView) {
-            guard ready else { return }
-            if turns.isEmpty, !sent.isEmpty {
-                sent = [:]
-                run("wipe", [String](), web)
+        for turn in turns {
+            if sent[turn.id] == nil {
+                run("question", [turn.id.uuidString, turn.text, turn.part?.base64EncodedString() ?? "", turn.hand?.base64EncodedString() ?? ""])
             }
-            for turn in turns {
-                if sent[turn.id] == nil {
-                    run("question", [turn.id.uuidString, turn.text, turn.part?.base64EncodedString() ?? "", turn.hand?.base64EncodedString() ?? ""], web)
-                }
-                let waiting = busy && turn.id == turns.last?.id
-                let state = "\(waiting)|\(turn.trouble ?? "")|\(turn.answer)"
-                if sent[turn.id] != state {
-                    run("answer", [turn.id.uuidString, turn.answer, turn.trouble ?? "", waiting ? "1" : ""], web)
-                    sent[turn.id] = state
-                }
+            let waiting = busy && turn.id == turns.last?.id
+            let state = "\(waiting)|\(turn.trouble ?? "")|\(turn.answer)"
+            if sent[turn.id] != state {
+                run("answer", [turn.id.uuidString, turn.answer, turn.trouble ?? "", waiting ? "1" : ""])
+                sent[turn.id] = state
             }
         }
-
-        private func run(_ name: String, _ values: [String], _ web: WKWebView) {
-            guard let data = try? JSONEncoder().encode(values), let list = String(data: data, encoding: .utf8) else { return }
-            web.evaluateJavaScript("\(name)(...\(list))")
-        }
-
-        func webView(_ web: WKWebView, didFinish navigation: WKNavigation!) {
-            ready = true
-            push(web)
-        }
-
-        func webViewWebContentProcessDidTerminate(_ web: WKWebView) { load(web) }
     }
+
+    private func run(_ name: String, _ values: [String]) {
+        guard let data = try? JSONEncoder().encode(values), let list = String(data: data, encoding: .utf8) else { return }
+        web.evaluateJavaScript("\(name)(...\(list))")
+    }
+
+    func webView(_ web: WKWebView, didFinish navigation: WKNavigation!) {
+        ready = true
+        show(turns, busy: busy)
+    }
+
+    func webViewWebContentProcessDidTerminate(_ web: WKWebView) { load() }
 }

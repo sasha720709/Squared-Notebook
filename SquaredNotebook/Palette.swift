@@ -19,9 +19,9 @@ enum Ink {
 
 /// How wide the eraser may be.
 enum Eraser {
-    static let widths = [9.0, 24, 60]
+    static let widths = [10.0, 32, 70]
     static let names = ["Small eraser", "Medium eraser", "Large eraser"]
-    static let dots = [7.0, 12, 19]
+    static let dots = [8.0, 14, 21]
 }
 
 /// Glass where there is glass.
@@ -232,7 +232,7 @@ private struct Widths: View {
                     done()
                 }
             } label: {
-                Circle().fill(on ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.primary.opacity(0.45)))
+                Circle().fill(on ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(Color(white: 0.42)))
                     .frame(width: Eraser.dots[index], height: Eraser.dots[index])
                     .frame(width: size.width, height: size.height)
                     .contentShape(Rectangle())

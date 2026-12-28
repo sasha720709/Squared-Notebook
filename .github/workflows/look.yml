@@ -17,9 +17,12 @@ jobs:
           xcodebuild build-for-testing -quiet -project SquaredNotebook.xcodeproj -scheme SquaredNotebook -destination "id=$pad" -derivedDataPath /tmp/dd INFOPLIST_FILE=look.plist > /tmp/build.log 2>&1 || bad=1; grep -E "error:|warning:" /tmp/build.log | sort -u | head -30; [ -z "$bad" ] || exit 1
           run() { TEST_RUNNER_TAG=$1 xcodebuild test-without-building -project SquaredNotebook.xcodeproj -scheme SquaredNotebook -destination "id=$2" -derivedDataPath /tmp/dd -only-testing:SquaredNotebookUITests/Look/$3 2>&1 | grep -E "error:|FAILED|LOOK|passed" | head -12 || true; }
           xcrun simctl boot $pad; xcrun simctl bootstatus $pad >/dev/null
-          xcrun simctl io $pad recordVideo --codec h264 --force /tmp/shots/pad.mov &
-          run pad $pad $(cat which.txt)
-          pkill -INT -f recordVideo; sleep 4; pkill -9 -f recordVideo || true
+          for t in $(cat which.txt); do
+            film=${t#*:}; t=${t%%:*}
+            if [ "$film" = film ]; then xcrun simctl io $pad recordVideo --codec h264 --force /tmp/shots/$t.mov & sleep 2; fi
+            run $t- $pad $t
+            if [ "$film" = film ]; then pkill -INT -f recordVideo; sleep 4; pkill -9 -f recordVideo || true; fi
+          done
           ls /tmp/shots
       - if: always()
         env: { GH_TOKEN: "${{ github.token }}" }

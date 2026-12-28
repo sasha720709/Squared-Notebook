@@ -78,6 +78,11 @@ struct NotebookView: View {
             if let notebook = store[id] { desk.open(notebook, in: store) }
             chat.open(id)
         }
+        .task {
+            // The page for the answers is ready before the first question.
+            try? await Task.sleep(for: .seconds(1))
+            chat.answers.show(chat.turns, busy: chat.busy)
+        }
         .onChange(of: taken) { desk.strip.panel = taken }
         .onDisappear { desk.flush() }
         .onChange(of: phase) { if phase != .active { desk.flush() } }

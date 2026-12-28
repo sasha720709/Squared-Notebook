@@ -86,26 +86,35 @@ final class Look: XCTestCase {
         tap("send"); shot("answering", wait: 2.5); shot("answer", wait: 6)
         at(0.8, 0.5).press(forDuration: 0.05, thenDragTo: at(0.8, 0.6)); shot("beside")
         tap("Close"); shot("closed", wait: 1)
+        app.buttons["tool-pen"].firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 0.1, thenDragTo: at(0.5, 0.14), withVelocity: .default, thenHoldForDuration: 0.4); shot("bar-top", wait: 1); tap("tool-pen"); shot("bar-top-open"); line((0.5, 0.75), (0.7, 0.75)); shot("bar-top-writing")
+        app.buttons["tool-pen"].firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 0.1, thenDragTo: at(0.5, 0.95), withVelocity: .default, thenHoldForDuration: 0.4); sleep(1)
         tap("Claude"); shot("opened", wait: 1); tap("Claude"); sleep(1)
-        let page = app.descendants(matching: .any)["page"].firstMatch
-        print("LOOK pinch at \(Date())")
-        page.pinch(withScale: 0.35, velocity: -1.2); shot("pinched", wait: 1)
-        page.pinch(withScale: 2, velocity: 2); shot("in", wait: 1); page.pinch(withScale: 0.2, velocity: -2); shot("out", wait: 1)
         squeeze(); shot("squeezed", wait: 1); tap("Eraser width"); shot("widths"); tap("Large eraser"); shot("large")
         line((0.2, 0.32), (0.45, 0.32)); shot("erased"); squeeze(); sleep(1); shot("squeezed-eraser"); tap("Small eraser"); line((0.55, 0.32), (0.75, 0.32)); shot("erased-small")
         tap("tool-eraser"); tap("tool-eraser"); shot("bar-widths"); tap("Medium eraser")
         squeeze(); sleep(1); tap("Ink 2"); word(0.2, 0.7); shot("blue")
         tap("tool-pen"); app.buttons["tool-lasso"].firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 0.1, thenDragTo: at(0.97, 0.5), withVelocity: .default, thenHoldForDuration: 0.3); shot("bar-right")
         tap("Claude"); shot("bar-away", wait: 1); tap("Claude"); shot("bar-back", wait: 1)
-        XCUIDevice.shared.orientation = .landscapeLeft; shot("landscape", wait: 2)
-        print("LOOK pinch at \(Date())")
-        page.pinch(withScale: 0.3, velocity: -1.2); shot("landscape-whole", wait: 1)
-        tap("Claude"); shot("landscape-panel", wait: 1); tap("Claude"); shot("landscape-back", wait: 1)
-        XCUIDevice.shared.orientation = .portrait; sleep(2)
         app.terminate(); app.launchArguments = ["-pencil", "YES"]; app.launch(); app.staticTexts["Algorithms 1"].firstMatch.tap(); shot("reopened", wait: 1.5)
         at(0.5, 0.8).press(forDuration: 0.05, thenDragTo: at(0.5, 0.62), withVelocity: .default, thenHoldForDuration: 0.3); shot("under-glass", wait: 1)
         tap("New page"); shot("second", wait: 1.2)
         at(0.9, 0.5).press(forDuration: 0.05, thenDragTo: at(0.5, 0.5), withVelocity: .slow, thenHoldForDuration: 0); shot("pull", wait: 0.1)
+    }
+    /// Filmed: fingers zoom, as they do beside a Pencil.
+    func testZoom() {
+        continueAfterFailure = true
+        app.launchArguments = ["-pencil", "YES"]; app.launch(); app.staticTexts["Algorithms 1"].firstMatch.tap(); shot("open", wait: 1.5)
+        at(0.3, 0.5).press(forDuration: 0.05, thenDragTo: at(0.9, 0.5), withVelocity: .fast, thenHoldForDuration: 0); sleep(1)
+        at(0.3, 0.5).press(forDuration: 0.05, thenDragTo: at(0.9, 0.5), withVelocity: .fast, thenHoldForDuration: 0); sleep(1)
+        let page = app.descendants(matching: .any)["page"].firstMatch
+        page.pinch(withScale: 0.4, velocity: -1); shot("pinched", wait: 1)
+        page.pinch(withScale: 2, velocity: 2); shot("in", wait: 1); page.pinch(withScale: 0.3, velocity: -2); shot("out", wait: 1)
+        XCUIDevice.shared.orientation = .landscapeLeft; shot("landscape", wait: 2)
+        page.pinch(withScale: 0.5, velocity: -1); shot("smaller", wait: 1); page.pinch(withScale: 0.3, velocity: -1); shot("whole", wait: 1)
+        tap("Claude"); shot("panel", wait: 1.2); tap("Claude"); shot("no-panel", wait: 1)
+        page.pinch(withScale: 3, velocity: 2); shot("large", wait: 1)
+        XCUIDevice.shared.orientation = .portrait; shot("upright", wait: 2)
+        tap("Claude"); shot("covered", wait: 1); at(0.4, 0.6).press(forDuration: 0.05, thenDragTo: at(0.1, 0.6), withVelocity: .default, thenHoldForDuration: 0.2); shot("pushed", wait: 1); tap("Claude"); shot("back", wait: 1)
     }
     func testPhone() { continueAfterFailure = true; make("Calculus 2"); line((0.2, 0.3), (0.5, 0.4)); shot("page") }
     func testBar() {

@@ -19,6 +19,9 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     private let paper = UIView()
     private let marks = UIView()
     private let squares = CAShapeLayer()
+    /// The paper goes on above the page, behind the header.
+    private let crown = UIView()
+    private let more = CAShapeLayer()
     private let line = CAShapeLayer()
     private let loop = LoopGesture()
     private lazy var menu = UIEditMenuInteraction(delegate: self)
@@ -67,19 +70,27 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     init() {
         super.init(frame: .zero)
         clipsToBounds = true
-        let lines = CGMutablePath(), page = Paper.size
-        for x in stride(from: 20.0, to: page.width, by: 20) {
-            lines.move(to: CGPoint(x: x, y: 0))
-            lines.addLine(to: CGPoint(x: x, y: page.height))
-        }
-        for y in stride(from: 20.0, to: page.height, by: 20) {
-            lines.move(to: CGPoint(x: 0, y: y))
-            lines.addLine(to: CGPoint(x: page.width, y: y))
-        }
-        squares.path = lines
-        squares.strokeColor = UIColor(red: 0.79, green: 0.85, blue: 0.93, alpha: 1).cgColor
+        let page = Paper.size, above = CGRect(x: 0, y: -1200, width: page.width, height: 1200)
         paper.backgroundColor = .white
         paper.layer.addSublayer(squares)
+        crown.backgroundColor = .white
+        crown.frame = above
+        crown.bounds = above
+        crown.layer.addSublayer(more)
+        paper.addSubview(crown)
+        for (layer, area) in [(squares, CGRect(origin: .zero, size: page)), (more, above)] {
+            let lines = CGMutablePath()
+            for x in stride(from: 20.0, to: area.maxX, by: 20) {
+                lines.move(to: CGPoint(x: x, y: area.minY))
+                lines.addLine(to: CGPoint(x: x, y: area.maxY))
+            }
+            for y in stride(from: area.minY + 20, through: area.maxY - (area.minY < 0 ? 0 : 1), by: 20) {
+                lines.move(to: CGPoint(x: 0, y: y))
+                lines.addLine(to: CGPoint(x: area.maxX, y: y))
+            }
+            layer.path = lines
+            layer.strokeColor = UIColor(red: 0.79, green: 0.85, blue: 0.93, alpha: 1).cgColor
+        }
         for view in [paper, marks] {
             view.isUserInteractionEnabled = false
             view.bounds = CGRect(origin: .zero, size: page)
@@ -200,9 +211,12 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         // Exactly as wide as the screen, or the page would catch the sideways swipe.
         if abs(size.width - bounds.width) < 1 { size.width = bounds.width }
         for view in [paper, marks] { view.transform = CGAffineTransform(scaleX: zoom, y: zoom) }
+        // Smaller than the screen, it is a sheet with an edge at the top too.
+        crown.alpha = min(max(1 - (bounds.width - size.width) / 40, 0), 1)
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         squares.lineWidth = 0.8 / zoom
+        more.lineWidth = 0.8 / zoom
         line.lineWidth = 1.8 / zoom
         line.lineDashPattern = [NSNumber(value: 7 / zoom), NSNumber(value: 6 / zoom)]
         CATransaction.commit()
@@ -211,7 +225,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         // and can be pushed out from under the answers.
         let free = bounds.width - cover.left - cover.right, fits = size.width <= free
         let side = max(0, ((fits ? free : bounds.width) - size.width) / 2)
-        canvas.contentInset = UIEdgeInsets(top: cover.top + 10, left: fits ? cover.left + side : max(side, cover.left),
+        canvas.contentInset = UIEdgeInsets(top: cover.top, left: fits ? cover.left + side : max(side, cover.left),
                                            bottom: 84, right: fits ? cover.right + side : max(side, cover.right))
     }
 
