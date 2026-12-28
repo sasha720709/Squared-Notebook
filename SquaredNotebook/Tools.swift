@@ -121,7 +121,7 @@ struct Hanging: View {
         }
     }
 
-    private var middle: Double { desk.places[desk.tool].map(\.midX) ?? area.midX }
+    private var middle: CGFloat { desk.places[desk.tool]?.midX ?? area.midX }
 }
 
 /// A colour to choose, with a ring around the one in use.
