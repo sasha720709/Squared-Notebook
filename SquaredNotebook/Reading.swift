@@ -66,12 +66,13 @@ final class Reading {
     private func go(through id: UUID) async -> Bool {
         guard let notebook = store[id] else { return true }
         var fine = true, changed = 0
+        let known = (texts[id] ?? [:]).mapValues(\.ink)
         await withTaskGroup(of: (page: UUID, text: PageText?, fine: Bool).self) { group in
             var rest = notebook.pages[...]
             // A few at a time: a book has hundreds.
             func next() {
                 guard fine, let page = rest.popFirst() else { return }
-                let old = texts[id]?[page.uuidString]?.ink
+                let old = known[page.uuidString]
                 group.addTask { await Self.look(at: page, in: notebook, old) }
             }
             for _ in 0..<4 { next() }
