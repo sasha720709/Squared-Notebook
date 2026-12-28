@@ -1,1 +1,1 @@
-testSeed testRestore:fresh testReader:phone
+testPage:fresh testHome:fresh
