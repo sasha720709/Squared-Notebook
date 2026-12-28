@@ -157,15 +157,11 @@ final class Desk {
         strip.go(to: index)
     }
 
-    /// Puts a page somewhere else. The open one stays open.
-    func move(_ page: UUID, to index: Int) {
-        guard let book, !reading, let from = book.pages.firstIndex(of: page), from != index, book.pages.indices.contains(index) else { return }
+    /// Puts the pages in another order. The open one stays open.
+    func order(_ pages: [UUID]) {
+        guard let book, !reading, pages != book.pages, Set(pages) == Set(book.pages) else { return }
         flush()
-        var pages = book.pages
-        let open = pages[at]
-        pages.remove(at: from)
-        pages.insert(page, at: index)
-        at = pages.firstIndex(of: open) ?? 0
+        at = pages.firstIndex(of: book.pages[at]) ?? 0
         strip.arrange(pages, at: at)
         store?.update(book.id) {
             $0.pages = pages

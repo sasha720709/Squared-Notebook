@@ -36,6 +36,8 @@ extension LibraryView {
     private func take(_ url: URL) {
         guard url.isFileURL, !Cloud.reads else { return }
         let folders = path.compactMap { if case .folder(let id) = $0 { id } else { nil } }
+        // iOS leaves a copy that nobody needs afterwards.
+        defer { if url.path.contains("/Documents/Inbox/") { try? FileManager.default.removeItem(at: url) } }
         do {
             let notebook = try store.importPDF(url, in: folders.last)
             path = Route.to(folders.last, in: store) + [.notebook(notebook.id)]

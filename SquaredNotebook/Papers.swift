@@ -5,6 +5,8 @@ import UIKit
 /// The PDFs that pages came from. Each lies beside its notebook and is never changed.
 enum Papers {
     private static let open = NSCache<NSString, CGPDFDocument>()
+    /// One page is drawn at a time: a document may not be used in two places at once.
+    private static let turn = NSLock()
 
     static func file(_ notebook: UUID, _ name: String) -> URL { Disk.folder(notebook).appending(path: name) }
 
@@ -39,14 +41,26 @@ enum Papers {
         return page.rotationAngle % 180 == 0 ? box : CGSize(width: box.height, height: box.width)
     }
 
+    /// A small picture of a page, to be there at once.
+    static func image(_ page: CGPDFPage, _ size: CGSize) -> UIImage {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        return UIGraphicsImageRenderer(size: size, format: format).image { context in
+            UIColor.white.setFill()
+            context.fill(CGRect(origin: .zero, size: size))
+            draw(page, filling: size, in: context.cgContext)
+        }
+    }
+
     /// Draws a page so that it fills `size`, with the origin at the top left.
     static func draw(_ page: CGPDFPage, filling size: CGSize, in context: CGContext) {
-        let box = page.getBoxRect(.cropBox), shown = shown(page), turn = ((Int(page.rotationAngle) % 360) + 360) % 360
+        let box = page.getBoxRect(.cropBox), shown = shown(page), angle = ((Int(page.rotationAngle) % 360) + 360) % 360
         guard shown.width > 0, shown.height > 0 else { return }
         context.saveGState()
         context.translateBy(x: 0, y: size.height)
         context.scaleBy(x: size.width / shown.width, y: -size.height / shown.height)
-        switch turn {
+        switch angle {
         case 90:
             context.translateBy(x: 0, y: shown.height)
             context.rotate(by: -.pi / 2)
@@ -60,7 +74,7 @@ enum Papers {
         }
         context.translateBy(x: -box.minX, y: -box.minY)
         context.clip(to: box)
-        context.drawPDFPage(page)
+        turn.withLock { context.drawPDFPage(page) }
         context.restoreGState()
     }
 

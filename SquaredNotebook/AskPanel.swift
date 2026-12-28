@@ -15,6 +15,8 @@ struct AskPanel: View {
     /// The card as it is, and as it was when the corner was taken.
     @State private var size = CGSize.zero
     @State private var start: CGSize?
+    /// The corner was dragged since the card was opened.
+    @State private var pulled = false
     @State private var settings = false
     @State private var course = false
     /// What goes along with a question, by name.
@@ -49,8 +51,9 @@ struct AskPanel: View {
         .onDisappear { voice.cancel() }
     }
 
-    /// The corner was dragged.
-    private var fixed: Bool { room != nil && desk.panelSize.height > 0 }
+    /// The corner was dragged. Before the first question that counts only while the card stays open:
+    /// an empty card needs little room.
+    private var fixed: Bool { room != nil && desk.panelSize.height > 0 && (pulled || !chat.turns.isEmpty) }
 
     /// The mark in the lower corner that is away from the edge of the screen, as on a window.
     private func corner(_ room: CGSize) -> some View {
@@ -64,7 +67,7 @@ struct AskPanel: View {
                 DragGesture(minimumDistance: 1, coordinateSpace: .global)
                     .onChanged { drag in
                         let first = start ?? size
-                        if start == nil { (start, desk.sizing) = (first, true) }
+                        if start == nil { (start, desk.sizing, pulled) = (first, true, true) }
                         let wider = left ? drag.translation.width : -drag.translation.width
                         desk.panelSize = CGSize(width: min(max(first.width + wider, 300), room.width), height: min(max(first.height + drag.translation.height, 170), room.height))
                     }
@@ -86,8 +89,8 @@ struct AskPanel: View {
         VStack(spacing: 0) {
             HStack {
                 Button { course = true } label: {
-                    Label(known.isEmpty ? "Share a Claude project with this course" : "Knows " + known.formatted(.list(type: .and)), systemImage: "books.vertical")
-                        .font(.footnote.weight(.medium)).lineLimit(2).multilineTextAlignment(.leading)
+                    Label(known.isEmpty ? "Share a Claude project" : "Knows " + known.formatted(.list(type: .and)), systemImage: "books.vertical")
+                        .font(.footnote.weight(.medium)).lineLimit(1)
                         .frame(minHeight: 44).contentShape(Rectangle())
                 }
                 .foregroundStyle(known.isEmpty ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
@@ -231,12 +234,16 @@ private struct Waves: View {
     let levels: [Double]
 
     var body: some View {
-        HStack(spacing: 3) {
-            ForEach(0..<32, id: \.self) { index in
-                let at = index - (32 - levels.count)
-                Capsule().fill(Color.accentColor.opacity(at < 0 ? 0.25 : 1))
-                    .frame(width: 3, height: at < 0 ? 4 : 4 + 26 * levels[at])
+        GeometryReader { proxy in
+            let count = max(Int((proxy.size.width - 8) / 6), 1)
+            HStack(spacing: 3) {
+                ForEach(0..<count, id: \.self) { index in
+                    let at = index - (count - levels.count)
+                    Capsule().fill(Color.accentColor.opacity(at < 0 ? 0.25 : 1))
+                        .frame(width: 3, height: at < 0 ? 4 : 4 + 26 * levels[at])
+                }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .animation(.linear(duration: 0.07), value: levels)
         .accessibilityLabel("Listening")

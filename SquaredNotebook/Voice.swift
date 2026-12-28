@@ -51,7 +51,7 @@ final class Voice {
         meter = Task {
             while !Task.isCancelled, let recorder {
                 recorder.updateMeters()
-                levels = levels.suffix(31) + [min(max((Double(recorder.averagePower(forChannel: 0)) + 48) / 42, 0), 1)]
+                levels = levels.suffix(119) + [min(max((Double(recorder.averagePower(forChannel: 0)) + 48) / 42, 0), 1)]
                 try? await Task.sleep(for: .milliseconds(70))
             }
         }
