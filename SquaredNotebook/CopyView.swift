@@ -212,7 +212,7 @@ struct CopyView: View {
                     progress = "Adding the pages as written"
                     var part = notebook
                     part.pages = pages
-                    add(PDFDocument(data: await Task.detached { [part] in Export.pdf(part) }.value))
+                    add(PDFDocument(data: await Studio.make { [part] in Export.pdf(part) }))
                 }
                 try Task.checkCancellation()
                 let name = Self.fileName(copy.name)
@@ -280,7 +280,7 @@ struct CopyView: View {
         let course = store.path(notebook.folder).dropFirst().first?.name ?? store.path(notebook.folder).last?.name
         var pictures: [Data] = []
         for page in pages {
-            if let picture = await Task.detached(priority: .userInitiated, operation: { Self.picture(notebook, page) }).value { pictures.append(picture) }
+            if let picture = await Studio.make({ Self.picture(notebook, page) }) { pictures.append(picture) }
         }
         var body = ""
         let step = 5

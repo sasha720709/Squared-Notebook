@@ -494,8 +494,7 @@ private struct Cover: View {
         }
         .contentShape(Rectangle())
         .task(id: notebook.changed) {
-            let notebook = notebook, page = notebook.pages[min(notebook.open, notebook.pages.count - 1)]
-            picture = await Task.detached { Export.picture(notebook, page, scale: 0.6) }.value
+            if let new = await Studio.picture(notebook, notebook.pages[min(notebook.open, notebook.pages.count - 1)], scale: 0.6) { picture = new }
         }
     }
 }

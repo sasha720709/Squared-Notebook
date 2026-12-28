@@ -309,7 +309,7 @@ final class Cloud {
             let id = book.id.uuidString
             var seen = pdf, safe = ink
             if pdf == nil || Self.older(pdf?.stamp, than: book.changed) {
-                let data = await Task.detached(priority: .utility) { Export.pdf(book) }.value
+                let data = await Studio.make { Export.pdf(book) }
                 seen = try await Drive.put(data, name: name + ".pdf", type: "application/pdf", in: up, over: pdf?.id,
                                            ["squared": "pdf", "book": id, "stamp": String(book.changed.timeIntervalSince1970)])
             }
