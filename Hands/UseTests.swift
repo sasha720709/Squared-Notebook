@@ -219,6 +219,12 @@ final class UseTests: HandsCase {
         tap("Add"); tap("Canvas"); word(0.3, 0.3, 0.5); shot("canvas", wait: 1); home(); shot("home-canvas", wait: 1)
         tap("Settings"); app.swipeUp(); shot("settings"); let move = button(from: "Move from GoodNotes"); if move.waitForExistence(timeout: 3) { move.tap(); shot("goodnotes", wait: 1.5) } else { XCTFail("no way over from GoodNotes") }
     }
+    /// What is written on a page that was just added below stays on that page.
+    func testNewPagesBelow() {
+        begin(); make("Notebook", "Below", ["Downwards"]); word(0.3, 0.3)
+        for n in 0..<4 { tap("Page"); tap("Add after"); Thread.sleep(forTimeInterval: [0.8, 2, 0.4, 4][n]); shot("added\(n)"); word(0.2, 0.3 + Double(n) * 0.1, 0.4); shot("written\(n)", wait: 1) }
+        tap("Pages"); shot("pages", wait: 2); tap("Pages"); XCTAssertEqual(book("Below")?.pages.count, 5)
+    }
     /// One page and right after it the next, again and again.
     func testWriteOnPagesInTurn() {
         begin(); make("Notebook", "Turns"); word(0.3, 0.3)
