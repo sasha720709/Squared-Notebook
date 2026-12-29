@@ -293,7 +293,7 @@ final class LocalAI {
     @ObservationIgnored private var part: (URL, Data)?
 
     /// Brings one file. When the connection is lost, it goes on from there.
-    private func load(_ from: URL, _ far: (Int64) -> Void) async throws -> URL {
+    private func load(_ from: URL, _ far: @escaping (Int64) -> Void) async throws -> URL {
         for turn in 0..<6 {
             let watch = Watch(), rest = part?.0 == from ? part?.1 : nil
             part = nil
