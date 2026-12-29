@@ -191,6 +191,7 @@ final class Try: UIViewController {
         if CommandLine.arguments.contains("smooth") { return await smooth() }
         if CommandLine.arguments.contains("boards") { return await boards() }
         if CommandLine.arguments.contains("bars") { return await bars() }
+        if CommandLine.arguments.contains("kept") { return kept() }
         if CommandLine.arguments.contains("mixed") {
             return await mixed()
         }
@@ -447,6 +448,42 @@ final class Try: UIViewController {
             }
         }
         say("\(wrong) things wrong")
+    }
+
+    /// Bars that were saved by older builds: who never changed one gets the new one, and all others keep theirs.
+    func kept() {
+        func bar(_ groups: [String: String], numbers: Bool = true, paper: Bool = true) -> Data {
+            let all = groups.map { key, items in "\"\(key)\":[" + items.split(separator: " ").map { "{\"item\":\"\($0)\",\"size\":1}" }.joined(separator: ",") + "]" }.joined(separator: ",")
+            return Data("{\"groups\":{\(all)}\(paper ? ",\"paper\":true" : "")\(numbers ? ",\"numbers\":true" : "")}".utf8)
+        }
+        let book = ["left": "home pages read", "middle": "pen marker eraser lasso", "right": "photo template page share ai", "below": "undo redo", "foot.right": "number"]
+        check(TopBar(Data()).looks(like: .usual), "nothing saved")
+        check(TopBar(bar(book)).looks(like: .usual), "the one before")
+        var one = book
+        one["foot"] = ""
+        check(TopBar(bar(one)).looks(like: .usual), "the one before with an empty place")
+        one = book
+        one["foot.right"] = nil
+        check(TopBar(bar(one, numbers: false)).looks(like: .usual), "without the number of the page")
+        one["right"] = "photo page share ai"
+        check(TopBar(bar(one, numbers: false, paper: false)).looks(like: .usual), "without the paper")
+        one = book
+        one["middle"] = "pen marker eraser lasso laser"
+        let own = TopBar(bar(one))
+        check(own[.middle].map(\.item) == [.pen, .marker, .eraser, .lasso, .laser], "one with a laser pointer stays")
+        one["middle"] = "eraser pen marker lasso"
+        check(TopBar(bar(one))[.middle].map(\.item) == [.eraser, .pen, .marker, .lasso], "one in another order stays")
+        let board = ["left": "home all", "middle": "pen marker eraser lasso shape note text", "right": "photo share ai", "below": "undo redo"]
+        check(TopBar(bar(board), .board).looks(like: .board), "whiteboard before")
+        let canvas = ["left": "home pages", "middle": "pencil brush fountain shape eraser", "right": "photo page share ai", "below": "undo redo"]
+        check(TopBar(bar(canvas), .canvas).looks(like: .canvas), "canvas before")
+        check(TopBar(TopBar.usual.data).looks(like: .usual), "saved and read again")
+        for (width, stacked) in [(1180.0, false), (1024, false), (834, false), (820, false), (744, true), (590, true), (390, true)] {
+            check(TopBar.usual.stacks(width, solid: true) == stacked, "rows at \(width)")
+            let bar = TopBar.usual, fit = bar.fit(width, stacked ? [.left, .right] : TopBar.Zone.row, solid: true), tools = stacked ? bar.alone(width) : fit
+            say("\(Int(width)): buttons \(short(40 * fit)) wide, tools \(short(40 * tools))")
+        }
+        say("kept bars: \(wrong) things wrong")
     }
 
     /// The bar as it is from the start, in windows of several widths.

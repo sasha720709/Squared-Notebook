@@ -119,7 +119,7 @@ enum Helper: String, CaseIterable, Identifiable {
     var name: String { rawValue.capitalized }
     /// The picture of its sign.
     /// In the App Store it is the app's own for every AI: the companies' signs need their permission.
-    var sign: String { true ? ["claude": "Mark", "gemini": "Gemini"][rawValue] ?? "Qwen" : "Own" }
+    var sign: String { Google.ready ? ["claude": "Mark", "gemini": "Gemini"][rawValue] ?? "Qwen" : "Own" }
 
     /// Whose model it is.
     static func of(_ model: String) -> Helper { model == Model.qwen.id ? .qwen : model.hasPrefix("claude") ? .claude : .gemini }
