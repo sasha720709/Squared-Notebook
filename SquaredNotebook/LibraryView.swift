@@ -32,6 +32,7 @@ struct LibraryView: View {
     var body: some View {
         Group { if Self.pad { desktop } else { phone } }
             // Files that another app hands over go into the folder that is open.
+            .modifier(Announcing())
             .onAppear { Look.use() }
             .onOpenURL { if $0.isFileURL, !Cloud.reads { arrived = [$0] } }
             .modifier(Importing(files: $arrived, folder: Self.pad ? store.folder(folder)?.id : path.compactMap { if case .folder(let id) = $0 { id } else { nil } }.last, path: Self.pad ? way : $path))
@@ -723,7 +724,10 @@ struct FolderView: View {
         asking?.cancel()
         let finder = Finder(store: store, reading: reading)
         guard Job.finding.ready else {
-            found = finder.named(request)
+            asking = Task {
+                let new = await finder.named(request)
+                if !Task.isCancelled { (found, asking) = (new, nil) }
+            }
             return
         }
         asking = Task {
@@ -736,8 +740,9 @@ struct FolderView: View {
                 (found, best) = (answer.found, answer.open)
                 if opens, let best { open(best) }
             } catch {
+                let new = await finder.named(request)
                 guard !Task.isCancelled else { return }
-                found = finder.named(request)
+                found = new
                 if opens { trouble = error.localizedDescription }
             }
         }

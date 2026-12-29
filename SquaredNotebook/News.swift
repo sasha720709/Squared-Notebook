@@ -1,0 +1,73 @@
+import SwiftUI
+
+/// What the last updates have brought. Opens by itself once after an update, and stays in the settings.
+struct News: View {
+    struct Change: Identifiable {
+        let sign: String
+        let title: String
+        let text: String
+        var id: String { title }
+    }
+
+    /// One list for every build with something that people would not find by themselves. New ones go to the end.
+    static let updates: [[Change]] = [
+        [
+            Change(sign: "hand.tap", title: "Undo with two fingers", text: "Tap the page with two fingers to undo, and with three to redo."),
+            Change(sign: "hand.point.up.left", title: "Tools under your finger", text: "If you write with a Pencil, hold one finger on the page. Colours, the eraser and Paste open right there."),
+            Change(sign: "eraser", title: "Erase whole strokes", text: "Tap the eraser again to choose how it erases."),
+            Change(sign: "photo.on.rectangle", title: "More ways to add photos", text: "Paste several at once, or drag them onto the page."),
+        ],
+        [
+            Change(sign: "text.magnifyingglass", title: "Search finds your handwriting", text: "Without an AI, and in Hebrew too. Choose your languages in Settings, under Finding."),
+            Change(sign: "cpu", title: "A free AI on your iPad", text: "Download Qwen in Settings. It works offline and costs nothing."),
+            Change(sign: "arrow.uturn.backward", title: "Steadier undo", text: "Tapping quickly with two fingers no longer closes the app."),
+        ],
+    ]
+
+    /// How many of the updates are known already.
+    var known = 0
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 26) {
+                ForEach(Self.updates.dropFirst(known).reversed().flatMap { $0 }) { change in
+                    HStack(alignment: .top, spacing: 16) {
+                        Image(systemName: change.sign).font(.title2).foregroundStyle(.tint).frame(width: 38)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(change.title).font(.headline)
+                            Text(change.text).font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            }
+            .frame(maxWidth: 520, alignment: .leading)
+            .padding(28)
+            .frame(maxWidth: .infinity)
+        }
+        .navigationTitle("What's new").navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// Opens the news when there are some.
+struct Announcing: ViewModifier {
+    @Environment(Store.self) private var store
+    @AppStorage("news") private var known = -1
+    @State private var open = false
+
+    func body(content: Content) -> some View {
+        content
+            .task {
+                // To someone who has just begun, everything is new.
+                if known < 0, store.notebooks.isEmpty { known = News.updates.count }
+                guard !Cloud.reads, known < News.updates.count else { return }
+                try? await Task.sleep(for: .seconds(0.8))
+                open = true
+            }
+            .sheet(isPresented: $open, onDismiss: { known = News.updates.count }) {
+                NavigationStack {
+                    News(known: max(known, 0)).toolbar { Button("Done") { open = false } }
+                }
+            }
+    }
+}

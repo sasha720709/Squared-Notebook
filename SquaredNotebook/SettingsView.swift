@@ -57,6 +57,7 @@ struct SettingsView: View {
                 }
                 ExportSection(everything: everything)
                 Section {
+                    if !Cloud.reads { NavigationLink("What's new") { News() } }
                     LabeledContent("Build", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "")
                 }
             }
