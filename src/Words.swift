@@ -28,7 +28,7 @@ final class Words {
         var tabs: [(Double, String)] = [], tab = 72.0
     }
 
-    private struct Line {
+    fileprivate struct Line {
         let ctLine: CTLine?
         let box: Box?
         let x: Double, y: Double, high: Double
