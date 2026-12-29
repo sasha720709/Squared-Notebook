@@ -305,6 +305,7 @@ final class Desk {
             $0.changed = .now
         }
         strip.turn()
+        undoChanged()
     }
 
     /// Lays other paper under this page, or under all of them. New pages take it from there.
