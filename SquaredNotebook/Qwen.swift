@@ -16,6 +16,7 @@ actor Qwen {
         var active = true
         var open = false
         var asked = 0
+        var charging = false
     }
     static let around = OSAllocatedUnfairLock(initialState: Around())
     /// Work that nobody waits for.
@@ -204,13 +205,20 @@ final class LocalAI {
         center.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: nil) { _ in Qwen.around.withLock { $0.active = false } }
         center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: nil) { _ in Qwen.around.withLock { $0.active = true } }
         UIDevice.current.isBatteryMonitoringEnabled = true
+        charge()
+        center.addObserver(forName: UIDevice.batteryStateDidChangeNotification, object: nil, queue: .main) { _ in MainActor.assumeIsolated { LocalAI.shared.charge() } }
+    }
+
+    private func charge() {
+        let on = [.charging, .full].contains(UIDevice.current.batteryState)
+        Qwen.around.withLock { $0.charging = on }
     }
 
     /// Whether pages may be read now. Many of them only while the device is charging.
-    static func quiet(_ pages: Int) -> Bool {
+    nonisolated static func quiet(_ pages: Int) -> Bool {
         let now = Qwen.around.withLock { $0 }, info = ProcessInfo.processInfo
         guard now.active, !now.open, now.asked == 0, !info.isLowPowerModeEnabled, info.thermalState.rawValue < ProcessInfo.ThermalState.serious.rawValue else { return false }
-        return pages <= 20 || [.charging, .full].contains(UIDevice.current.batteryState)
+        return pages <= 20 || now.charging
     }
 
     func get() {
