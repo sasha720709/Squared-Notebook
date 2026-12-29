@@ -42,6 +42,8 @@ final class Try: UIViewController {
     var desk = Desk()
     var strip: StripView { desk.strip }
     var shots: [(String, UIImage)] = []
+    /// Where the ink of the grid begins on this page.
+    var shift = CGPoint.zero
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
@@ -139,7 +141,7 @@ final class Try: UIViewController {
         for one in all {
             let near = one.place.width / one.view.size.width
             for spot in one.view.drawing.strokes.count >= spots.count ? spots : [] {
-                let at = CGPoint(x: one.place.minX + spot.x * near, y: one.place.minY + spot.y * near), half = 30 * near
+                let at = CGPoint(x: one.place.minX + (spot.x + shift.x) * near, y: one.place.minY + (spot.y + shift.y) * near), half = 30 * near
                 guard at.x > half, at.y > half, at.x < strip.room.width - half, at.y < Double(high) - half else { continue }
                 seen += 1
                 var many = 0.0, x = 0.0, y = 0.0
@@ -157,6 +159,25 @@ final class Try: UIViewController {
         check(inked == seen && most < 3, "\(name): ink \(inked) of \(seen), off by \(short(most))")
     }
 
+    /// Whiteboards after notebooks, and notebooks after whiteboards.
+    func boards() async {
+        let empty = store.add("Empty", in: nil, board: true).id, full = store.add("Full", in: nil, board: true).id
+        let middle = CGPoint(x: Board.size.width / 2 - 450, y: Board.size.height / 2 - 450)
+        try! Disk.write(grid.transformed(using: CGAffineTransform(translationX: middle.x, y: middle.y)).dataRepresentation(), to: Disk.ink(full, store[full]!.pages[0]))
+        for down in [false, true] {
+            let book = make(5, down: down, wide: [1]), bare = make(5, down: down, wide: [1])
+            for page in store[bare]?.pages ?? [] { try! Disk.write(PKDrawing().dataRepresentation(), to: Disk.ink(bare, page)) }
+            for (name, id) in [("notebook", book), ("empty board", empty), ("notebook again", book), ("empty notebook", bare), ("full board", full), ("empty board after it", empty), ("full board again", full), ("empty notebook after it", bare), ("notebook at the end", book)] {
+                shift = id == full ? middle : .zero
+                open(id)
+                await wait(1.2)
+                look("\(down ? "down" : "side"): \(name)", keep: name == "full board")
+            }
+        }
+        shift = .zero
+        say("boards: \(wrong) things wrong")
+    }
+
     func scroll(by: Double) async {
         guard let canvas = strip.page?.canvas else { return check(false, "no page to scroll") }
         canvas.setContentOffset(CGPoint(x: canvas.contentOffset.x, y: canvas.contentOffset.y + by), animated: true)
@@ -167,6 +188,7 @@ final class Try: UIViewController {
         await wait(0.5)
         if CommandLine.arguments.contains("ghosts") { return await ghosts() }
         if CommandLine.arguments.contains("smooth") { return await smooth() }
+        if CommandLine.arguments.contains("boards") { return await boards() }
         if CommandLine.arguments.contains("mixed") {
             return await mixed()
         }
