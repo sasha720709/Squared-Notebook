@@ -76,6 +76,7 @@ struct News: View {
             Change(sign: "books.vertical", title: "Covers", text: "Eight patterns in seven colours. For a notebook you have, hold it and tap Cover."),
             Change(sign: "character.cursor.ibeam", title: "Tap a name to change it", text: "Right below a notebook, a folder or a file."),
             Change(sign: "paintpalette", title: "Canvas", text: "A plain white page to sketch on, in the plus menu. It has a pencil, a brush, a fountain pen, shapes and an eraser, and remembers their colours and widths apart from your notebooks."),
+            Change(sign: "square.and.arrow.down", title: "Move from GoodNotes", text: "Bring in all your notebooks at once, with their folders. How it works is in Settings. A zip of PDFs from any other app works too, under Import."),
         ],
     ]
 

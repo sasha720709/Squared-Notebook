@@ -33,6 +33,7 @@ struct LibraryView: View {
         Group { if Self.pad { desktop } else { phone } }
             // Files that another app hands over go into the folder that is open.
             .modifier(Announcing())
+            .modifier(Moved())
             .onAppear { Look.use() }
             .onOpenURL { if $0.isFileURL, !Cloud.reads { arrived = [$0] } }
             .modifier(Importing(files: $arrived, folder: Self.pad ? store.folder(folder)?.id : path.compactMap { if case .folder(let id) = $0 { id } else { nil } }.last, path: Self.pad ? way : $path))
@@ -109,14 +110,17 @@ private struct Importing: ViewModifier {
         let all = files
         files = []
         Task {
-            var twins = 0
+            var twins = 0, zips: [URL] = []
             for file in all {
-                if let old = store.twin(of: file) {
+                if await Mover.fits(file) {
+                    zips.append(file)
+                } else if let old = store.twin(of: file) {
                     if all.count == 1 { twin = (file, old) } else { twins += 1 }
                 } else {
                     await add(file, opens: all.count == 1)
                 }
             }
+            if !zips.isEmpty { Mover.shared.start(zips, in: folder, store) { [zips] in zips.forEach(done) } }
             if twins > 0, trouble == nil { trouble = twins == 1 ? "One of the files was here already, so it wasn't imported again." : "\(twins) of the files were here already, so they weren't imported again." }
         }
     }

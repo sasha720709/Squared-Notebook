@@ -51,7 +51,7 @@ enum Papers {
         if slides(url) {
             do { return (try Slides.pdf(data), name) } catch { throw Trouble(text: "“\(url.lastPathComponent)” can't be opened. \(error.localizedDescription)") }
         }
-        guard UTType(filenameExtension: url.pathExtension)?.conforms(to: .image) == true, let picture = UIImage(data: data), picture.size.width > 0 else { return (data, name) }
+        guard UTType(filenameExtension: url.pathExtension)?.conforms(to: .image) == true, let picture = UIImage(data: data), picture.size.width > 0 else { return (Burn.flat(data) ?? data, name) }
         let page = CGRect(x: 0, y: 0, width: Export.sheet.width, height: Export.sheet.width * picture.size.height / picture.size.width)
         return (UIGraphicsPDFRenderer(bounds: page).pdfData { context in
             context.beginPage()
