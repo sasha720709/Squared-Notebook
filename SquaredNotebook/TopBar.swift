@@ -286,7 +286,7 @@ struct BarEditor: View {
     @AppStorage(TopBar.key) private var pages = Data()
     @AppStorage(TopBar.boardKey) private var boards = Data()
     /// The bar of the whiteboards, and not that of the notebooks.
-    @State private var board: Bool
+    @State private var board = false
     @State private var bar = TopBar.usual
     /// The button under the finger, and the one that was tapped.
     @State private var held: BarItem?
@@ -295,8 +295,6 @@ struct BarEditor: View {
     @State private var places: [BarItem: CGRect] = [:]
     @State private var zones: [String: CGRect] = [:]
     private static let space = "editor"
-
-    init(board: Bool = false) { _board = State(initialValue: board) }
 
     var body: some View {
         GeometryReader { proxy in

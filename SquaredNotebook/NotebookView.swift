@@ -17,7 +17,6 @@ struct NotebookView: View {
     @State private var laying = false
     @State private var shooting = false
     @State private var choosing = false
-    @State private var arranging = false
     /// Whether there is a bar across the top, and the buttons as they were set up in Customize.
     @AppStorage(TopBar.solidKey) private var solid = true
     @AppStorage(TopBar.key) private var layout = Data()
@@ -95,7 +94,6 @@ struct NotebookView: View {
             Overview(id: id, desk: desk).presentationDetents([.medium, .large])
         }
         .modifier(Hands(desk: desk))
-        .fullScreenCover(isPresented: $arranging) { BarEditor(board: isBoard) }
         .sheet(isPresented: $copying) { CopyView(id: id).presentationSizing(.page) }
         .alert("Delete this page?", isPresented: $removing) {
             Button("Delete", role: .destructive) { desk.removePage() }
@@ -266,7 +264,7 @@ struct NotebookView: View {
 
     @ViewBuilder private func item(_ item: BarItem, _ size: Double) -> some View {
         switch item {
-        case .home: menu(item, size) { Ways(id: id, go: go) { arranging = true } }.menuOrder(.fixed).accessibilityIdentifier("home")
+        case .home: menu(item, size) { Ways(id: id, go: go) }.menuOrder(.fixed).accessibilityIdentifier("home")
         case .pages: button(item, size, lit: desk.overview) { desk.toggleOverview() }
         case .read: button(item, size) { desk.toggleStill() }
         case .pen: ToolButton(desk: desk, tool: .pen, size: size)
@@ -535,11 +533,10 @@ private struct Counter: View {
     }
 }
 
-/// The way out: the home page, the folder, and the last notebooks. And where the buttons are set up.
+/// The way out: the home page, the folder, and the last notebooks.
 private struct Ways: View {
     let id: UUID
     let go: ([Route]) -> Void
-    let arrange: () -> Void
     @Environment(Store.self) private var store
 
     var body: some View {
@@ -557,7 +554,6 @@ private struct Ways: View {
                 }
             }
         }
-        Section { Button("Arrange the buttons", systemImage: "slider.horizontal.below.rectangle", action: arrange) }
     }
 }
 

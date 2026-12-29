@@ -105,6 +105,10 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     /// How wide the eraser is, right where it is.
     private let ring = CAShapeLayer()
     private let loop = LoopGesture()
+    /// The printed words that a finger has selected, and the gesture that pulls at their ends.
+    private let chosen = Chosen()
+    private let pull = LoopGesture()
+    private var source: Print?
     private lazy var menu = UIEditMenuInteraction(delegate: self)
     private var fitted = CGSize.zero
     private var fit = 1.0
@@ -209,6 +213,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         line.lineCap = .round
         line.lineJoin = .round
         ground.masksToBounds = true
+        marks.layer.addSublayer(chosen.layer)
         marks.layer.addSublayer(ground)
         marks.layer.addSublayer(line)
         ring.fillColor = UIColor(white: 1, alpha: 0.35).cgColor
@@ -250,6 +255,10 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         addGestureRecognizer(UIHoverGestureRecognizer(target: self, action: #selector(hovered)))
         loop.addTarget(self, action: #selector(looped))
         canvas.addGestureRecognizer(loop)
+        pull.accepts = { [weak self] touch in self.map { $0.chosen.grabs($0.spot(touch.location(in: $0.canvas))) } ?? false }
+        pull.addTarget(self, action: #selector(pulled))
+        canvas.addGestureRecognizer(pull)
+        pen.accepts = { [weak self] touch in self.map { !$0.chosen.grabs($0.spot(touch.location(in: $0.canvas))) } ?? true }
         pen.isEnabled = false
         pen.begins = { [weak self] in self?.penDown($0) }
         pen.goes = { [weak self] in self?.penGoes($0, $1) }
@@ -269,6 +278,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         self.board = board
         self.id = id
         self.printed = printed
+        source = print
+        chosen.forget()
         size = board ? Board.size : Paper.size(print)
         paper.backgroundColor = board ? .clear : .white
         dots.isHidden = !board
@@ -450,6 +461,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     // MARK: The app's own pen
 
     private func penDown(_ touch: Touched) {
+        chosen.drop()
         merging?.cancel()
         strip?.hold(true)
         window?.endEditing(true)
@@ -676,6 +688,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         ring.lineWidth = 1.2 / zoom
         line.lineDashPattern = [NSNumber(value: 7 / zoom), NSNumber(value: 6 / zoom)]
         CATransaction.commit()
+        chosen.zoom = zoom
         canvas.contentSize = size
         // In the middle, if it is narrower than the screen. Its end can be pulled up a little.
         // What is lower than the room below the header, like a slide, is in the middle of the height too.
@@ -802,7 +815,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
 
     /// A finger that doesn't write takes a picture into the hand.
     @objc private func tapped(_ tap: UITapGestureRecognizer) {
-        guard held == nil, writing == nil, strip?.fingers == false, tool != nil else { return }
+        guard held == nil, writing == nil, chosen.range == nil, strip?.fingers == false, tool != nil else { return }
         let point = spot(tap.location(in: canvas))
         if !take(at: point) { drop(at: point) }
     }
@@ -1142,6 +1155,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         touches += 1
         // The canvas shows a circle of its own, which goes with the eraser. The one from before it touched would stay behind.
         (using, ring.path) = (true, nil)
+        chosen.drop()
         if tool == .eraser { bare() }
         strip?.hold(true)
         window?.endEditing(true)
@@ -1232,7 +1246,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             lifted.image.removeFromSuperview()
             self.lifted = nil
         }
-        if picked != nil { menu.dismissMenu() }
+        if picked != nil || chosen.range != nil { menu.dismissMenu() }
+        chosen.drop()
         picked = nil
         line.removeAllAnimations()
         line.path = nil
@@ -1438,6 +1453,54 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { lifted.image.removeFromSuperview() }
     }
 
+    // MARK: Printed words
+
+    /// A finger is held on the page. False, if no printed word is under it.
+    func selects(at point: CGPoint, in book: UUID) -> Bool {
+        guard let source, held == nil, writing == nil, !chosen.grabs(point) else { return false }
+        deselect()
+        guard chosen.begin(at: point, Papers.file(book, source.file), source.page, filling: size) else { return false }
+        canvas.panGestureRecognizer.isEnabled = false
+        return true
+    }
+
+    func selects(to point: CGPoint) { chosen.go(to: point) }
+
+    func selected() {
+        canvas.panGestureRecognizer.isEnabled = true
+        offer()
+    }
+
+    /// A tap on the selected words opens their menu again, and one beside them lets go of them. False, if there are none.
+    func tapsWords(at point: CGPoint) -> Bool {
+        guard chosen.range != nil else { return false }
+        // Others ask about the same tap.
+        if chosen.holds(point) || chosen.grabs(point) { offer() } else { DispatchQueue.main.async { self.chosen.drop() } }
+        return true
+    }
+
+    private func offer() { if chosen.range != nil { present("words", at: CGPoint(x: chosen.box.midX, y: chosen.box.midY)) } }
+
+    @objc private func pulled() {
+        guard let last = pull.points.last else { return }
+        switch pull.state {
+        case .began:
+            menu.dismissMenu()
+            strip?.hold(true)
+            chosen.grab(spot(last))
+        case .changed: chosen.pull(to: spot(last))
+        default:
+            strip?.hold(false)
+            offer()
+        }
+    }
+
+    private func askWords() {
+        let box = chosen.box, part = box.insetBy(dx: -14, dy: -14).intersection(CGRect(origin: .zero, size: size))
+        chosen.drop()
+        if !part.isNull { strip?.desk?.ask(UIBezierPath(roundedRect: box.insetBy(dx: -4, dy: -4), cornerRadius: 4), around: part) }
+    }
+
     // MARK: The menu
 
     private func present(_ name: String, at point: CGPoint) {
@@ -1448,7 +1511,14 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         if configuration.identifier as? String == "paste" {
             return UIMenu(children: [UIAction(title: "Paste") { [weak self] _ in if let self { self.strip?.desk?.paste(at: self.pastePoint) } }])
         }
-        let ask = UIAction(title: "Ask \(Job.answers.name)", image: UIImage(named: Job.answers.sign)) { [weak self] _ in self?.ask() }
+        let words = configuration.identifier as? String == "words"
+        let ask = UIAction(title: "Ask \(Job.answers.name)", image: UIImage(named: Job.answers.sign)) { [weak self] _ in if words { self?.askWords() } else { self?.ask() } }
+        if words {
+            return UIMenu(children: [UIAction(title: "Copy") { [weak self] _ in
+                UIPasteboard.general.string = self?.chosen.text
+                self?.chosen.drop()
+            }, ask])
+        }
         let shoot = UIAction(title: "Screenshot") { [weak self] _ in self?.shoot() }
         if picked?.strokes.isEmpty ?? true { return UIMenu(children: [ask, shoot]) }
         return UIMenu(children: [
@@ -1464,7 +1534,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     }
 
     func editMenuInteraction(_ interaction: UIEditMenuInteraction, targetRectFor configuration: UIEditMenuConfiguration) -> CGRect {
-        guard configuration.identifier as? String == "picked", let box = picked?.path.bounds else {
+        guard let box = configuration.identifier as? String == "picked" ? picked?.path.bounds : configuration.identifier as? String == "words" ? chosen.box : nil, !box.isNull else {
             return CGRect(origin: configuration.sourcePoint, size: .zero)
         }
         let seen = place(of: box).intersection(bounds.inset(by: UIEdgeInsets(top: head, left: 0, bottom: 0, right: 0)))

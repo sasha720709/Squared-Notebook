@@ -121,7 +121,12 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in self?.pencilOnly() }
     }
 
-    @objc private func tapped() { if desk?.still == true { desk?.toggleStill() } else { desk?.closePanel() } }
+    @objc private func tapped(_ tap: UITapGestureRecognizer) {
+        // It may be the end of the touch that has selected something.
+        guard !selecting, Date.now.timeIntervalSince(selected) > 0.2 else { return }
+        if let page, page.tapsWords(at: page.spot(from: self, tap.location(in: self))) { return }
+        if desk?.still == true { desk?.toggleStill() } else { desk?.closePanel() }
+    }
 
     /// When the Pencil last touched the page: right after it, fingers are a resting hand.
     private var wrote = Date.distantPast
@@ -153,12 +158,31 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         }
     }
 
-    /// Where fingers don't write, one that is held opens the menu that a squeezed Pencil Pro opens.
+    /// A finger selects printed words, and when it did so last.
+    private var selecting = false
+    private var selected = Date.distantPast
+
+    /// Where fingers don't write, one that is held selects the printed word under it. Where there is none, it opens the
+    /// menu that a squeezed Pencil Pro opens.
     @objc private func pressed(_ press: UILongPressGestureRecognizer) {
-        guard press.state == .began, Self.gestures, !fingers, !resting, let desk, let page else { return }
-        let point = press.location(in: self)
-        guard !page.holds(from: self, point) else { return }
-        desk.holdDown(at: convert(point, to: nil), on: page.spot(from: self, point))
+        guard let desk, let page else { return }
+        let point = press.location(in: self), spot = page.spot(from: self, point)
+        switch press.state {
+        case .began:
+            guard !fingers, !resting, !page.holds(from: self, point) else { return }
+            if page.selects(at: spot, in: book) {
+                selecting = true
+                hold(true)
+            } else if Self.gestures {
+                desk.holdDown(at: convert(point, to: nil), on: spot)
+            }
+        case .changed: if selecting { page.selects(to: spot) }
+        default:
+            guard selecting else { return }
+            (selecting, selected) = (false, .now)
+            hold(false)
+            page.selected()
+        }
     }
 
     // MARK: Pictures that are dragged here

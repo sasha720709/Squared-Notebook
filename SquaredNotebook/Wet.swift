@@ -11,6 +11,7 @@ final class PenGesture: UIGestureRecognizer {
     var learns: (Double, Int) -> Void = { _, _ in }
     /// Where it was lifted; nil if the touch was taken away.
     var ends: (Touched?) -> Void = { _ in }
+    var accepts: (UITouch) -> Bool = { _ in true }
     private var touch: UITouch?
 
     init() {
@@ -23,7 +24,7 @@ final class PenGesture: UIGestureRecognizer {
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
         for new in touches {
-            guard touch == nil else {
+            guard touch == nil, accepts(new) else {
                 ignore(new, for: event)
                 continue
             }
