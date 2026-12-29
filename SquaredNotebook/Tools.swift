@@ -1,9 +1,9 @@
 import PencilKit
 import SwiftUI
 
-/// The colours of the pen, as hex.
+/// The colours of the pens, as hex.
 enum Ink {
-    /// What everyone begins with, for the pen and for the highlighter.
+    /// What everyone begins with, for the pens and for the highlighter.
     static let all = ["000000", "2338B8", "C42B30", "1E8A4C", "E07A10"]
     static let lights = ["FFD60A", "5FE36A", "FF7AB8", "5CC8FF", "FFA23A"]
 
@@ -14,6 +14,13 @@ enum Ink {
     }
 
     static func keep(_ colours: [String], light: Bool) { UserDefaults.standard.set(colours, forKey: light ? "lights" : "inks") }
+
+    /// Where the colour of a tool is kept.
+    static func key(_ tool: Tool) -> String { tool == .pen ? "color" : tool == .marker ? "light" : tool.rawValue + ".color" }
+    /// What it wrote in last. In the beginning a fountain pen has blue ink.
+    static func last(_ tool: Tool) -> String {
+        UserDefaults.standard.string(forKey: key(tool)) ?? (tool == .marker ? lights[0] : tool == .laser ? Laser.colors[0] : tool == .fountain ? all[1] : all[0])
+    }
 
     static func color(_ hex: String) -> UIColor {
         guard let value = UInt32(hex, radix: 16) else { return color(all[0]) }
@@ -28,16 +35,32 @@ enum Ink {
     }
 }
 
-/// How wide the pen and the highlighter write, and how much the pen feels the hand.
+/// How wide the pens and the highlighter write, and how much they feel the hand.
 enum Pen {
     /// In points of the page: four are a millimetre.
-    static let widths = 1.0...12.0
-    static let usual = 2.4
-    static let markers = 6.0...40.0
-    static let marker = 18.0
+    static func widths(_ tool: Tool) -> ClosedRange<Double> {
+        switch tool {
+        case .marker: 6...40
+        case .brush: 2...28
+        case .pencil: 1.5...16
+        default: 1...12
+        }
+    }
+
+    static func usual(_ tool: Tool) -> Double {
+        switch tool {
+        case .marker: 18
+        case .fountain: 3.2
+        case .liner: 1.6
+        case .brush: 8
+        case .pencil: 3
+        default: 2.4
+        }
+    }
 
     private static func number(_ key: String) -> Double? { UserDefaults.standard.object(forKey: key) as? Double }
-    static var width: Double { number("pen.width") ?? usual }
+    static func key(_ tool: Tool) -> String { tool.rawValue + ".width" }
+    static func width(_ tool: Tool) -> Double { number(key(tool)) ?? usual(tool) }
     /// Pressure can be turned off. How much it does goes from 0 to 1.
     static var feels: Bool { UserDefaults.standard.object(forKey: "pen.feels") as? Bool ?? (UserDefaults.standard.string(forKey: "pen.pressure") != "off") }
     static let touch = 0.6
@@ -57,17 +80,31 @@ enum Pen {
         if count < 1000 { UserDefaults.standard.set(count + 1, forKey: "pen.forces") }
     }
 
-    static func marker(_ color: UIColor) -> PKInkingTool {
-        let range = PKInkingTool.InkType.marker.validWidthRange
-        return PKInkingTool(.marker, color: color, width: min(max(number("marker.width") ?? marker, range.lowerBound), range.upperBound))
+    /// Whether the app draws the line of a tool itself, with the hand in it from its first moment on. PencilKit draws the
+    /// grain of the pencil, and what is even.
+    @MainActor static func owns(_ tool: Tool) -> Bool { tool == .pen ? much > 0 : tool == .fountain || tool == .brush }
+
+    /// The nib of the fountain pen is long and thin, and the brush is round and gives way.
+    @MainActor static func feel(_ tool: Tool) -> Line.Feel {
+        switch tool {
+        case .fountain: Line.Feel(wide: width(tool), much: plain ? 0 : 0.35, usual: force, flat: 0.26)
+        case .brush: Line.Feel(wide: width(tool), much: plain ? 0 : 1, usual: force, flat: 1)
+        default: Line.Feel(wide: width(tool), much: much, usual: force)
+        }
     }
 
-    /// The fountain pen is the one whose line changes most.
-    static func tool(_ color: UIColor) -> PKInkingTool {
+    /// The tool that PencilKit has for it. Its own fountain pen is the one whose line changes most.
+    static func tool(_ tool: Tool, _ color: UIColor) -> PKInkingTool {
         let much = number("pen.touch") ?? touch
-        let kind: PKInkingTool.InkType = !feels ? .monoline : much < 0.25 ? .pen : .fountainPen
+        let kind: PKInkingTool.InkType = switch tool {
+        case .marker: .marker
+        case .pencil: .pencil
+        case .liner: .monoline
+        case .fountain, .brush: .fountainPen
+        default: !feels ? .monoline : much < 0.25 ? .pen : .fountainPen
+        }
         let range = kind.validWidthRange
-        return PKInkingTool(kind, color: color, width: min(max(width, range.lowerBound), range.upperBound))
+        return PKInkingTool(kind, color: color, width: min(max(width(tool), range.lowerBound), range.upperBound))
     }
 }
 
@@ -136,7 +173,7 @@ struct Lit: ViewModifier {
     func body(content: Content) -> some View { content.background(.primary.opacity(on ? 0.13 : 0), in: Circle()) }
 }
 
-/// The sign of a tool. The tips of the pen and the highlighter have the colour they write in.
+/// The sign of a tool. The tip of what writes has the colour it writes in.
 struct ToolSign: View {
     let symbol: String
     /// As hex.
@@ -144,67 +181,126 @@ struct ToolSign: View {
     let size: Double
 
     var body: some View {
-        let ink = color.map { Color(Ink.color($0)) } ?? .primary
-        Group {
-            switch symbol {
-            case "pencil.tip": Tipped(tip: .penTip, rest: .penRest, ink: ink, size: size)
-            case "highlighter": Tipped(tip: .markerTip, rest: .markerRest, ink: ink, size: size)
-            default: Image(systemName: symbol).foregroundStyle(.primary.opacity(0.85))
-            }
+        if let sketch = Sketch.all[symbol] {
+            Drawn(sketch: sketch, ink: color.map { Color(Ink.color($0)) } ?? .primary, size: size)
+        } else {
+            Image(systemName: symbol).foregroundStyle(.primary.opacity(0.85)).font(.system(size: size, weight: .medium))
         }
-        .font(.system(size: size, weight: .medium))
     }
 }
 
-/// The pen and the highlighter are drawn in the lines of Apple's eraser beside them, with the colour of the ink in the
+/// The pens and the highlighter are drawn in the lines of Apple's eraser beside them, with the colour of the ink in the
 /// tip. Apple's symbols can't have a tip of another colour.
-private struct Tipped: View {
-    let tip: Path
-    let rest: Path
+private struct Drawn: View {
+    let sketch: Sketch
     let ink: Color
     let size: Double
 
     var body: some View {
         let part = size / 116, way = CGAffineTransform(scaleX: part, y: part), line = StrokeStyle(lineWidth: 11.2 * part, lineCap: .round, lineJoin: .round)
         ZStack {
-            tip.applying(way).fill(ink)
-            Path { path in
-                path.addPath(tip, transform: way)
-                path.addPath(rest, transform: way)
-            }
-            .stroke(.primary.opacity(0.85), style: line)
+            sketch.ink.applying(way).fill(ink, style: FillStyle(eoFill: true))
+            sketch.lines.applying(way).stroke(.primary.opacity(0.85), style: line)
+            sketch.tip.applying(way).fill(ink)
+            sketch.tip.applying(way).stroke(ink, style: line)
         }
         .frame(width: 128 * part, height: 128 * part)
     }
 }
 
 private extension Path {
-    /// Along the pen from its tip, and across it.
-    private static func pen(_ along: Double, _ across: Double) -> CGPoint {
+    static func + (one: Path, other: Path) -> Path {
+        var both = one
+        both.addPath(other)
+        return both
+    }
+}
+
+/// How a tool looks, in a box of 128.
+private struct Sketch {
+    /// Filled with the colour of the ink.
+    var ink = Path()
+    var lines = Path()
+    /// Lines that have the colour of the ink themselves.
+    var tip = Path()
+
+    static let all = ["pencil.tip": pen, "highlighter": marker, "fountain": fountain, "liner": liner, "brush": brush, "pencil": pencil, "laser": laser]
+
+    /// Along the tool from its tip, and across it.
+    private static func at(_ along: Double, _ across: Double) -> CGPoint {
         let half = 0.5.squareRoot()
         return CGPoint(x: 11 + (along + across) * half, y: 117 - (along - across) * half)
     }
 
-    static let penTip = Path { path in
-        path.addLines([pen(47, -22), pen(0, 0), pen(47, 22)])
-        path.closeSubpath()
-    }
-    static let penRest = Path { path in
-        path.move(to: pen(47, -22))
-        path.addArc(tangent1End: pen(140, -22), tangent2End: pen(140, 22), radius: 10)
-        path.addArc(tangent1End: pen(140, 22), tangent2End: pen(47, 22), radius: 10)
-        path.addLine(to: pen(47, 22))
+    private static func line(_ points: CGPoint..., closed: Bool = false) -> Path {
+        Path { path in
+            path.addLines(points)
+            if closed { path.closeSubpath() }
+        }
     }
 
-    static let markerTip = Path { path in
-        path.addLines([CGPoint(x: 21, y: 84), CGPoint(x: 1, y: 105), CGPoint(x: 31, y: 124), CGPoint(x: 47, y: 108.5)])
-        path.closeSubpath()
+    /// The part that is held, round at its end.
+    private static func body(from start: Double, half: Double, closed: Bool = false) -> Path {
+        Path { path in
+            path.move(to: at(start, -half))
+            path.addArc(tangent1End: at(140, -half), tangent2End: at(140, half), radius: 10)
+            path.addArc(tangent1End: at(140, half), tangent2End: at(start, half), radius: 10)
+            path.addLine(to: at(start, half))
+            if closed { path.closeSubpath() }
+        }
     }
-    static let markerRest = Path { path in
-        path.addLines([CGPoint(x: 72, y: 6), CGPoint(x: 34.5, y: 43.5), CGPoint(x: 21, y: 84)])
-        path.addLines([CGPoint(x: 47, y: 108.5), CGPoint(x: 87, y: 96.5), CGPoint(x: 124, y: 59)])
-        path.addLines([CGPoint(x: 34.5, y: 43.5), CGPoint(x: 87, y: 96.5)])
+
+    /// A nib or a tuft: along two curves from the tip to where it is held, and on the other side back.
+    private static func drop(_ curves: (Double, Double)...) -> Path {
+        let one = curves.map { at($0.0, -$0.1) }, other = curves.map { at($0.0, $0.1) }
+        return Path { path in
+            path.move(to: at(0, 0))
+            path.addCurve(to: one[2], control1: one[0], control2: one[1])
+            path.addCurve(to: one[5], control1: one[3], control2: one[4])
+            path.addLine(to: other[5])
+            path.addCurve(to: other[2], control1: other[4], control2: other[3])
+            path.addCurve(to: at(0, 0), control1: other[1], control2: other[0])
+            path.closeSubpath()
+        }
     }
+
+    private static let pen: Sketch = {
+        let tip = line(at(47, -22), at(0, 0), at(47, 22), closed: true)
+        return Sketch(ink: tip, lines: tip + body(from: 47, half: 22))
+    }()
+
+    private static let marker: Sketch = {
+        let tip = line(CGPoint(x: 21, y: 84), CGPoint(x: 1, y: 105), CGPoint(x: 31, y: 124), CGPoint(x: 47, y: 108.5), closed: true)
+        let rest = line(CGPoint(x: 72, y: 6), CGPoint(x: 34.5, y: 43.5), CGPoint(x: 21, y: 84)) + line(CGPoint(x: 47, y: 108.5), CGPoint(x: 87, y: 96.5), CGPoint(x: 124, y: 59))
+        return Sketch(ink: tip, lines: tip + rest + line(CGPoint(x: 34.5, y: 43.5), CGPoint(x: 87, y: 96.5)))
+    }()
+
+    /// A nib with a slit, through which one sees what is behind it.
+    private static let fountain: Sketch = {
+        let nib = drop((12, 5), (24, 21), (40, 21), (50, 21), (54, 14), (58, 11))
+        return Sketch(ink: nib + line(at(20, 0), at(38, 0)).strokedPath(StrokeStyle(lineWidth: 8, lineCap: .round)), lines: nib + body(from: 58, half: 17))
+    }()
+
+    private static let liner = Sketch(lines: body(from: 46, half: 22, closed: true) + line(at(46, -11), at(22, -6), at(22, 6), at(46, 11)), tip: line(at(2, 0), at(20, 0)))
+
+    private static let brush: Sketch = {
+        let tuft = drop((16, 3), (20, 19), (36, 19), (45, 19), (48, 14), (52, 13))
+        let handle = Path { path in
+            path.addLines([at(52, -13), at(74, -13), at(136, -7)])
+            path.addQuadCurve(to: at(136, 7), control: at(143, 0))
+            path.addLines([at(136, 7), at(74, 13), at(52, 13)])
+        }
+        return Sketch(ink: tuft, lines: tuft + handle + line(at(74, -13), at(74, 13)))
+    }()
+
+    private static let pencil = Sketch(lines: line(at(22, -10.3), at(47, -22), at(47, 22), at(22, 10.3)) + body(from: 47, half: 22) + line(at(112, -22), at(112, 22)),
+                                       tip: line(at(22, -10.3), at(0, 0), at(22, 10.3), closed: true))
+
+    /// The light is not at the pointer, but where it points.
+    private static let laser: Sketch = {
+        let dot = at(9, 0)
+        return Sketch(ink: Path(ellipseIn: CGRect(x: dot.x - 13, y: dot.y - 13, width: 26, height: 26)), lines: body(from: 50, half: 16, closed: true) + line(at(78, -16), at(78, 16)))
+    }()
 }
 
 /// A tool in the bar. Tapped again, each lets its choices hang down.
@@ -220,9 +316,9 @@ struct ToolButton: View {
             // It opens from there, and doesn't come flying from another side.
             if desk.hangs != dock { desk.hangs = dock }
             withAnimation(.snappy(duration: 0.25)) { if on { desk.hanging.toggle() } else { desk.pick(tool) } }
-        } label: { ToolSign(symbol: symbol, color: tool == .pen ? desk.color : tool == .marker ? desk.light : nil, size: 17 * size) }
+        } label: { ToolSign(symbol: symbol, color: tool.writes || tool == .laser ? desk.ink(of: tool) : nil, size: 17 * size) }
             .buttonStyle(Tap(on: on, size: size, upright: dock.upright))
-            .accessibilityLabel(name)
+            .accessibilityLabel(tool.item.name)
             .accessibilityAddTraits(on ? .isSelected : [])
             .accessibilityIdentifier("tool-\(tool.rawValue)")
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { desk.places[tool] = $0 }
@@ -230,25 +326,9 @@ struct ToolButton: View {
 
     private var symbol: String {
         switch tool {
-        case .pen: "pencil.tip"
-        case .marker: "highlighter"
-        case .eraser: "eraser"
         case .lasso: desk.free ? "lasso" : "rectangle.dashed"
         case .shape: desk.shape.symbol
-        case .note: Thing.Kind.note.symbol
-        case .text: Thing.Kind.text.symbol
-        }
-    }
-
-    private var name: String {
-        switch tool {
-        case .pen: "Pen"
-        case .marker: "Highlighter"
-        case .eraser: "Eraser"
-        case .lasso: "Lasso"
-        case .shape: "Shape"
-        case .note: "Note"
-        case .text: "Text"
+        default: tool.item.symbol
         }
     }
 
@@ -275,12 +355,13 @@ struct Hanging: View {
     let desk: Desk
     /// Where the free part of the screen is in the window.
     let area: CGRect
+    /// Those in the bar.
+    let tools: [Tool]
     @State private var ready = false
 
     var body: some View {
         ZStack {
-            // Notes and words have nothing to choose: their colour is in their own menu.
-            if ready { ForEach([Tool.pen, .marker, .eraser, .lasso, .shape], id: \.self) { Hung(desk: desk, tool: $0, area: area) } }
+            if ready { ForEach(tools, id: \.self) { Hung(desk: desk, tool: $0, area: area) } }
         }
         .task {
             // Not while the notebook opens.
@@ -341,7 +422,17 @@ private struct Choices: View {
     var body: some View {
         switch tool {
         case .pen: PenChoices(desk: desk)
-        case .marker: MarkerChoices(desk: desk)
+        case .fountain, .liner, .brush, .pencil, .marker: InkChoices(desk: desk, tool: tool)
+        case .laser:
+            HStack(spacing: 4) {
+                ForEach(Laser.colors, id: \.self) { hex in
+                    Button { withAnimation(.snappy(duration: 0.25)) { close { desk.paint(hex, .laser) } } } label: {
+                        Dot(color: Color(Ink.color(hex)), on: desk.ink(of: .laser) == hex).frame(width: 42, height: 42).contentShape(Rectangle())
+                    }
+                        .accessibilityLabel("Colour \((Laser.colors.firstIndex(of: hex) ?? 0) + 1)")
+                }
+            }
+            .padding(6)
         case .eraser:
             HStack(spacing: 2) {
                 Widths(desk: desk, size: CGSize(width: 42, height: 52)) {}
@@ -362,6 +453,7 @@ private struct Choices: View {
                 ForEach(Thing.Kind.shapes) { shape in kind(shape.symbol, shape.name, on: desk.shape == shape) { close { desk.draw(shape) } } }
             }
             .padding(6)
+        // Their colour is in their own menu.
         case .note, .text: EmptyView()
         }
     }
@@ -390,41 +482,64 @@ private struct Choices: View {
 
 private struct PenChoices: View {
     let desk: Desk
-    @AppStorage("pen.width") private var width = Pen.usual
+    @AppStorage(Pen.key(.pen)) private var width = Pen.usual(.pen)
     @AppStorage("pen.feels") private var feels = Pen.feels
     @AppStorage("pen.touch") private var touch = Pen.touch
 
     var body: some View {
         VStack(spacing: 6) {
-            Palette(desk: desk, light: false)
-            Dial(name: "Width", value: thick($width, Pen.widths)) { Capsule().fill(Color(Ink.color(desk.color))).frame(width: 24, height: width) }
+            Palette(desk: desk, tool: .pen)
+            Dial(name: "Width", value: thick($width, Pen.widths(.pen))) { Capsule().fill(Color(Ink.color(desk.color))).frame(width: 24, height: width) }
             Dial(name: "Pressure", value: Binding { feels ? touch : 0 } set: { new in
                 if feels != (new > 0.03) { feels.toggle() }
                 if feels { touch = new }
             }) { Squeezed(much: feels ? touch : 0).fill(Color(Ink.color(desk.color))).frame(width: 24, height: 12) }
         }
         .padding(12)
+        .modifier(Rested(desk: desk, values: [width, feels ? touch : -1]))
     }
 }
 
-private struct MarkerChoices: View {
+/// For whatever else writes: its colour, and how wide it is.
+private struct InkChoices: View {
     let desk: Desk
-    @AppStorage("marker.width") private var width = Pen.marker
+    let tool: Tool
+    @AppStorage private var width: Double
+
+    init(desk: Desk, tool: Tool) {
+        (self.desk, self.tool) = (desk, tool)
+        _width = AppStorage(wrappedValue: Pen.usual(tool), Pen.key(tool))
+    }
 
     var body: some View {
         VStack(spacing: 6) {
-            Palette(desk: desk, light: true)
-            Dial(name: "Width", value: thick($width, Pen.markers)) { Rectangle().fill(Color(Ink.color(desk.light))).frame(width: 24, height: min(width, 32)) }
+            Palette(desk: desk, tool: tool)
+            Dial(name: "Width", value: thick($width, Pen.widths(tool))) {
+                RoundedRectangle(cornerRadius: tool == .marker ? 0 : width / 2).fill(Color(Ink.color(desk.ink(of: tool)))).frame(width: 24, height: min(width, 32))
+            }
         }
         .padding(12)
+        .modifier(Rested(desk: desk, values: [width]))
+    }
+}
+
+/// The tool in the hand is as it was set, once the slider rests.
+private struct Rested: ViewModifier {
+    let desk: Desk
+    let values: [Double]
+
+    func body(content: Content) -> some View {
+        content.task(id: values) {
+            try? await Task.sleep(for: .seconds(0.15))
+            if !Task.isCancelled { desk.strip.useTool() }
+        }
     }
 }
 
 /// The colours in rows, with the user's own among them. The last two places add one and take some away.
 private struct Palette: View {
     let desk: Desk
-    /// For the highlighter.
-    let light: Bool
+    let tool: Tool
     @State private var taking = false
     /// Where the plus is in the window. It moves while all of this opens, and nothing has to be drawn again for that.
     @State private var plus = Spot()
@@ -433,12 +548,13 @@ private struct Palette: View {
     private final class Spot { var box = CGRect.zero }
 
     var body: some View {
-        let all = light ? desk.lights : desk.inks, now = light ? desk.light : desk.color
+        // The highlighter has its own, and all pens have the same.
+        let light = tool == .marker, all = light ? desk.lights : desk.inks, now = desk.ink(of: tool)
         Rows(across: 6, step: Self.step) {
             ForEach(all, id: \.self) { hex in
                 Button {
                     withAnimation(.snappy(duration: 0.25)) {
-                        if taking { desk.remove(hex, light: light) } else if light { desk.highlight(hex) } else { desk.paint(hex) }
+                        if taking { desk.remove(hex, light: light) } else { desk.paint(hex, tool) }
                     }
                 } label: {
                     Dot(color: Color(Ink.color(hex)), on: hex == now && !taking)
@@ -456,7 +572,7 @@ private struct Palette: View {
             Button {
                 if taking { return withAnimation(.snappy(duration: 0.25)) { desk.restore(light: light) } }
                 var last: String?
-                Colours.ask(from: now, at: plus.box) { new in withAnimation(.snappy(duration: 0.25)) { last = desk.add(new, for: last, light: light) } }
+                Colours.ask(from: now, at: plus.box) { new in withAnimation(.snappy(duration: 0.25)) { last = desk.add(new, for: last, tool) } }
             } label: { sign(taking ? "arrow.counterclockwise" : "plus") }
                 .accessibilityLabel(taking ? "Bring back the first colours" : "Add a colour")
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { plus.box = $0 }
@@ -640,10 +756,10 @@ struct SqueezeMenu: View {
             HStack(spacing: 2) {
                 ForEach(desk.quick, id: \.self) { hex in
                     Button {
-                        desk.paint(hex)
+                        desk.paint(hex, desk.nib)
                         desk.closeMenu()
                     } label: {
-                        Dot(color: Color(Ink.color(hex)), on: desk.tool == .pen && desk.color == hex)
+                        Dot(color: Color(Ink.color(hex)), on: desk.tool == desk.nib && desk.ink(of: desk.nib) == hex)
                             .frame(width: Self.button, height: Self.button)
                     }
                     .accessibilityLabel("Ink \((desk.quick.firstIndex(of: hex) ?? 0) + 1)")

@@ -89,7 +89,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         tap.delegate = self
         addGestureRecognizer(tap)
         for count in [2, 3] {
-            let tap = UITapGestureRecognizer(target: self, action: #selector(tappedWithMore))
+            let tap = StillTap(target: self, action: #selector(tappedWithMore))
             tap.numberOfTouchesRequired = count
             tap.allowedTouchTypes = [NSNumber(value: UITouch.TouchType.direct.rawValue)]
             tap.delegate = self
@@ -200,7 +200,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
 
     /// What a pen that writes means by a tap, the page finds out: it could be a dot.
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
-        touch.type != .pencil || desk?.still == true || desk.map { [.pen, .marker].contains($0.tool) } != true
+        touch.type != .pencil || desk?.still == true || desk.map { $0.tool.writes || $0.tool == .laser } != true
     }
 
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
@@ -244,7 +244,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
     /// Puts the tool into the hand of a page.
     private func hand(_ view: PageView) {
         guard let desk else { return }
-        view.use(desk.reading || desk.still ? nil : desk.tool, color: Ink.color(desk.tool == .marker ? desk.light : desk.color), eraser: desk.eraser, ruled: desk.ruled && !desk.still && view === page)
+        view.use(desk.reading || desk.still ? nil : desk.tool, color: Ink.color(desk.ink(of: desk.tool)), eraser: desk.eraser, ruled: desk.ruled && !desk.still && view === page)
     }
 
     /// The pages have another template.
@@ -573,5 +573,30 @@ private final class Spotter: UIGestureRecognizer {
         guard let touch = touches.first else { return }
         let point = touch.location(in: view), pencil = touch.type == .pencil
         DispatchQueue.main.async { self.touched(point, pencil) }
+    }
+}
+
+/// A tap with several fingers. The one of the system looks only at the middle between them, which stays where it is
+/// when two fingers zoom, so that a zoom would take back what was written.
+private final class StillTap: UITapGestureRecognizer {
+    private var starts: [ObjectIdentifier: CGPoint] = [:]
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+        for touch in touches { starts[ObjectIdentifier(touch)] = touch.location(in: nil) }
+        super.touchesBegan(touches, with: event)
+    }
+
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
+        super.touchesMoved(touches, with: event)
+        for touch in touches {
+            guard let start = starts[ObjectIdentifier(touch)] else { continue }
+            let now = touch.location(in: nil)
+            if hypot(now.x - start.x, now.y - start.y) > 14, state == .possible { state = .failed }
+        }
+    }
+
+    override func reset() {
+        super.reset()
+        starts = [:]
     }
 }
