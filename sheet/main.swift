@@ -65,7 +65,7 @@ final class Try: UIViewController {
         super.viewDidAppear(animated)
         say("window \(view.window?.bounds.size ?? .zero) scale \(view.window?.screen.scale ?? 0)")
         view.backgroundColor = UIColor(red: 0.8, green: 0.85, blue: 1, alpha: 1)
-        for first in [0, 48] { plan(first) }
+        plan(0)
         steps.append { self.finish() }
         link = CADisplayLink(target: self, selector: #selector(step))
         link?.add(to: .main, forMode: .common)
@@ -79,45 +79,61 @@ final class Try: UIViewController {
     }
 
     func plan(_ first: Int) {
-        steps.append {
-            for leaf in self.leaves { leaf.removeFromSuperview() }
-            self.leaves = (first..<first + 4).map { Leaf($0, of: self.count) }
-            for leaf in self.leaves { self.view.addSubview(leaf) }
-            (self.near, self.top) = (1, CGPoint(x: 0, y: Double(first) * (page.height + slit)))
-            self.put()
-        }
-        rest(30)
-        look("page \(first + 1), at rest", keep: true)
-        for step in 0..<90 {
-            steps.append { self.top.y += 24; self.put() }
-            if step % 9 == 8 { look("page \(first + 1), scrolling", keep: step == 44) }
-        }
-        rest(20)
-        look("page \(first + 1), after scrolling", keep: true)
-        for step in 0..<60 {
+        for way in Way.allCases {
             steps.append {
-                let old = self.near, middle = CGPoint(x: 420, y: 480)
-                self.near = 1 + 1.4 * Double(step + 1) / 60
-                self.top = CGPoint(x: (self.top.x + middle.x) / old * self.near - middle.x, y: (self.top.y - head + middle.y) / old * self.near - middle.y + head)
+                for leaf in self.leaves { leaf.removeFromSuperview() }
+                self.leaves = (first..<first + 4).map { Leaf($0, of: self.count) }
+                for leaf in self.leaves { self.view.addSubview(leaf) }
+                (self.near, self.top) = (1, CGPoint(x: 0, y: Double(first) * (page.height + slit)))
                 self.put()
             }
-            if step % 6 == 5 { look("page \(first + 1), zooming in", keep: step == 29 || step == 59) }
+            rest(30)
+            for step in 0..<20 { steps.append { self.top.y += 24; self.put() }; if step == 19 { rest(5) } }
+            zoom(from: 1, to: 2.4)
+            again(way, "\(way) in")
+            zoom(from: 2.4, to: 0.6)
+            again(way, "\(way) out")
         }
-        rest(40)
-        look("page \(first + 1), zoomed in", keep: true)
-        for step in 0..<60 {
+    }
+
+    enum Way: String, CaseIterable { case nothing, drawing, animated, rect, away, layout, frame, scroll }
+
+    func again(_ way: Way, _ name: String) {
+        look(name + ", just there")
+        steps.append {
+            let start = CACurrentMediaTime()
+            for leaf in self.leaves {
+                let canvas = leaf.canvas
+                switch way {
+                case .nothing: break
+                case .drawing: canvas.drawing = canvas.drawing
+                case .animated: canvas.setZoomScale(canvas.zoomScale * 1.002, animated: true)
+                case .rect: canvas.zoom(to: CGRect(origin: canvas.contentOffset, size: canvas.bounds.size), animated: false)
+                case .away: canvas.removeFromSuperview(); leaf.addSubview(canvas)
+                case .layout: canvas.setNeedsLayout(); canvas.setNeedsDisplay(); canvas.layoutIfNeeded()
+                case .frame: canvas.frame.size.height += 1; canvas.layoutIfNeeded(); canvas.frame.size.height -= 1; canvas.layoutIfNeeded()
+                case .scroll: canvas.contentOffset.y += 1; canvas.layoutIfNeeded(); canvas.contentOffset.y -= 1
+                }
+            }
+            say("\(name): took \(String(format: "%.2f", (CACurrentMediaTime() - start) * 1000)) ms")
+        }
+        rest(3)
+        look(name + ", 3 frames later")
+        rest(24)
+        look(name + ", 27 frames later", keep: true)
+        if way == .nothing { rest(120); look(name + ", 150 frames later") }
+    }
+
+    func zoom(from: Double, to: Double) {
+        for step in 0..<40 {
             steps.append {
                 let old = self.near, middle = CGPoint(x: 420, y: 480)
-                self.near = 2.4 - 1.8 * Double(step + 1) / 60
+                self.near = from + (to - from) * Double(step + 1) / 40
                 self.top.y = (self.top.y - head + middle.y) / old * self.near - middle.y + head
                 self.top.x = self.near < 1 ? -(room.width - page.width * self.near) / 2 : (self.top.x + middle.x) / old * self.near - middle.x
                 self.put()
             }
-            if step % 6 == 5 { look("page \(first + 1), zooming out", keep: step == 59) }
         }
-        rest(40)
-        look("page \(first + 1), far away", keep: true)
-        steps.append { say("page \(first + 1): a step takes \(String(format: "%.2f", self.all / Double(self.frames))) ms, at most \(String(format: "%.2f", self.slow))"); (self.slow, self.all, self.frames) = (0, 0, 0) }
     }
 
     func rest(_ frames: Int) { for _ in 0..<frames { steps.append {} } }
@@ -138,15 +154,16 @@ final class Try: UIViewController {
         let wide = picture.width, high = picture.height
         var bytes = [UInt8](repeating: 0, count: wide * high * 4)
         CGContext(data: &bytes, width: wide, height: high, bitsPerComponent: 8, bytesPerRow: wide * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!.draw(picture, in: CGRect(x: 0, y: 0, width: wide, height: high))
-        var seen = 0, inked = 0, sum = 0.0, most = 0.0, red = 0
+        var seen = 0, inked = 0, sum = 0.0, most = 0.0, red = 0, softs = 0.0
         for leaf in leaves {
             for spot in spots {
                 let at = CGPoint(x: spot.x * near - top.x, y: (spot.y + leaf.above) * near - top.y + head), half = 40 * near
                 guard at.x > half, at.y > half, at.x < room.width - half, at.y < room.height - half else { continue }
-                var many = 0.0, x = 0.0, y = 0.0, reds = 0, redX = 0.0, redY = 0.0
+                var many = 0.0, x = 0.0, y = 0.0, soft = 0.0, reds = 0, redX = 0.0, redY = 0.0
                 for row in Int(at.y - half)..<Int(at.y + half) {
                     for column in Int(at.x - half)..<Int(at.x + half) {
                         let place = (row * wide + column) * 4, r = Int(bytes[place]), g = Int(bytes[place + 1])
+                        if r >= 40, r < 235, g < 128 { soft += 1 }
                         if r < 90, g < 90 { many += 1; x += Double(column) + 0.5; y += Double(row) + 0.5 }
                         if r > 200, g < 190 || r < 90 { reds += 1; redX += Double(column) + 0.5; redY += Double(row) + 0.5 }
                     }
@@ -155,12 +172,13 @@ final class Try: UIViewController {
                 if reds > 0 { red += 1 }
                 guard many > 3 else { continue }
                 inked += 1
+                softs += soft / many
                 let off = hypot(x / many - at.x, y / many - at.y)
                 sum += off
                 most = max(most, off)
             }
         }
-        say("\(name): near \(String(format: "%.2f", near)), \(seen) marks, \(red) with paper, \(inked) with ink, off by \(String(format: "%.1f", sum / Double(max(inked, 1)))), at most \(String(format: "%.1f", most))")
+        say("\(name): near \(String(format: "%.2f", near)), \(seen) marks, \(red) with paper, \(inked) with ink, off by \(String(format: "%.1f", sum / Double(max(inked, 1)))), at most \(String(format: "%.1f", most)), soft \(String(format: "%.2f", softs / Double(max(inked, 1))))")
     }
 
     @objc func step() {
