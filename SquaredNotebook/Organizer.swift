@@ -138,7 +138,7 @@ enum Organizer {
     /// Names the quick notes and scans that have been read, and puts them where they belong. What the user
     /// has named or put somewhere is left alone.
     static func tidy(_ store: Store, _ reading: Reading) async {
-        guard on, !Cloud.reads else { return }
+        guard on, !Phone.here else { return }
         missed(store)
         // A note that was closed in the meantime gets its turn too.
         guard !busy else { return again = true }

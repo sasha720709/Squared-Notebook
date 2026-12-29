@@ -93,7 +93,7 @@ struct Notebook: Codable, Identifiable, Hashable {
 
 /// Any other file: a PDF, a picture, a Google Doc.
 struct Document: Codable, Identifiable, Hashable {
-    /// Its Drive id; "new-…" until it is there.
+    /// "new-…". One without that is still only on Google Drive, from older builds: see Leaving.swift.
     var id: String
     var name: String
     var type: String
@@ -180,14 +180,14 @@ final class Store {
         didSet { if !oldValue.isEmpty { tell("Files/", Set(oldValue.filter(\.waiting).map(\.id)).subtracting(documents.map(\.id))) } }
     }
     private(set) var bin: [Thrown] = []
-    /// What was deleted here and still has to go to the bin of Drive: files, and notebooks.
+    /// What was deleted here and may still be on Drive, so that it isn't brought back from there: files, and notebooks.
     private(set) var goneFiles: [String] = []
     private(set) var goneBooks: [UUID] = []
     /// Notebooks that are open right now.
     @ObservationIgnored var inUse: Set<UUID> = []
-    /// Called after every change that Drive has to hear about.
+    /// Called after every change that iCloud has to hear about.
     @ObservationIgnored var changed: () -> Void = {}
-    /// Called with what is no longer here: deleted, or, for a file, because Drive or a notebook has it now.
+    /// Called with what is no longer here: deleted, or, for a file, because a notebook has it now.
     @ObservationIgnored var removed: ([String]) -> Void = { _ in }
     private func tell(_ kind: String, _ ids: Set<String>) { if !ids.isEmpty { removed(ids.map { kind + $0 }) } }
     /// When something was written last in a notebook that is open. The list hears of it later.
@@ -448,7 +448,7 @@ final class Store {
 
     // MARK: Documents
 
-    /// Copies files in. They wait here until Drive has them.
+    /// Copies files in.
     func take(_ urls: [URL], into folder: UUID?) throws {
         for url in urls {
             let open = url.startAccessingSecurityScopedResource()
@@ -470,6 +470,9 @@ final class Store {
 
     /// Takes in a file that is in place already.
     func adopt(_ document: Document) {
+        // The entry for the same file while it was only on Drive.
+        let old = document.id.dropFirst(4)
+        if document.waiting, documents.contains(where: { $0.id == old }) { documents.removeAll { $0.id == old } }
         if let index = documents.firstIndex(where: { $0.id == document.id }) { documents[index] = document } else { documents.append(document) }
         keep()
     }
@@ -520,7 +523,7 @@ final class Store {
         }
     }
 
-    /// Notebooks go to the bin for 30 days. On Drive everything goes to its bin.
+    /// Notebooks go to the bin for 30 days.
     @discardableResult func delete(_ item: Item) -> Gone? {
         var gone: Gone?
         switch item {
@@ -531,7 +534,7 @@ final class Store {
             remove(document: id)
         case .folder(let id):
             let all = inside(id)
-            // What was a file on Drive only is gone from here at once, so that can't be taken back.
+            // Other files are gone at once, so that can't be taken back.
             if !documents.contains(where: { $0.folder.map(all.contains) ?? false }) {
                 gone = Gone(name: name(item), books: notebooks.filter { $0.folder.map(all.contains) ?? false }.map(\.id), folders: folders.filter { all.contains($0.id) })
             }
@@ -613,27 +616,6 @@ final class Store {
         }
         adopt(notebook)
         keep()
-    }
-
-    /// Drops a notebook that was only a copy of what is on Drive.
-    func drop(_ id: UUID) {
-        notebooks.removeAll { $0.id == id }
-        Disk.queue.async { try? FileManager.default.removeItem(at: Disk.folder(id)) }
-    }
-
-    func forgetGone(files: [String], books: [UUID]) {
-        goneFiles.removeAll { files.contains($0) }
-        goneBooks.removeAll { books.contains($0) }
-        keep(quietly: true)
-    }
-
-    /// Forgets where everything is on Drive, after signing out.
-    func forgetDrive() {
-        for index in folders.indices { (folders[index].drive, folders[index].brief, folders[index].briefVersion) = (nil, nil, nil) }
-        for notebook in notebooks { update(notebook.id, quietly: true) { ($0.drive, $0.original, $0.saved) = (nil, nil, nil) } }
-        documents.removeAll { !$0.waiting }
-        (goneFiles, goneBooks) = ([], [])
-        keep(quietly: true)
     }
 }
 

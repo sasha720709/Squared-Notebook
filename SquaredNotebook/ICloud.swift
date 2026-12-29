@@ -6,17 +6,14 @@ import UIKit
 
 /// Keeps a copy of everything in the user's own iCloud, so that it comes back after the app was deleted, and on
 /// their other devices. It lies in the app's hidden place there, side by side:
-/// Notebooks~<id>: a notebook with its ink, the same file as the original on Drive
+/// Notebooks~<id>: a notebook with its ink
 /// Papers~<id>~<name>: a PDF behind its pages, never changed
 /// Folders~<id>: a folder
 /// Files~<id> and Data~<id>: what another file is called, and the file itself
 /// Gone~<kind>~<id>: it was deleted. Nothing else ever counts as deleted: what is only missing is not.
-/// It knows nothing of Google Drive. Both can be used at once, each with its own notes of what was agreed.
 @MainActor @Observable
 final class ICloud {
     static let key = "icloud"
-    /// The iPhone app that only shows what is on Drive keeps nothing.
-    static let possible = !Cloud.reads
 
     /// Whether the user wants it. They do until they say no.
     private(set) var on = UserDefaults.standard.object(forKey: ICloud.key) as? Bool ?? true
@@ -87,7 +84,6 @@ final class ICloud {
 
     init(_ store: Store) {
         self.store = store
-        guard Self.possible else { return }
         let before = store.changed
         store.changed = { [weak self] in
             before()
@@ -128,7 +124,7 @@ final class ICloud {
     /// The earliest of all that ask for it counts.
     private func later(_ seconds: Double) {
         let time = Date.now + seconds
-        guard on, Self.possible, soon == nil || time < due else { return }
+        guard on, soon == nil || time < due else { return }
         soon?.cancel()
         due = time
         soon = Task {
@@ -140,7 +136,7 @@ final class ICloud {
     }
 
     @discardableResult func sync() -> Task<Void, Never>? {
-        guard on, Self.possible else { return nil }
+        guard on else { return nil }
         if let run {
             again = true
             return run
@@ -172,7 +168,7 @@ final class ICloud {
 
     /// The app is going to the background: iOS leaves it half a minute. What is in iCloud's place by then, iOS sends by itself.
     func finish() {
-        guard on, Self.possible, reachable == true else { return }
+        guard on, reachable == true else { return }
         var ticket = UIBackgroundTaskIdentifier.invalid
         func done() {
             guard ticket != .invalid else { return }
@@ -249,10 +245,9 @@ final class ICloud {
         for id in there.sorted(by: { date("Notebooks", $0) > date("Notebooks", $1) }) + here {
             try await each { if try await self.notebook(id, marks[id]) { came = true } }
         }
-        // Where Drive has the files, two devices that both bring one there would make two of it.
-        if !Google.signedIn { for id in Set(store.documents.filter(\.waiting).map(\.id)).union(list.keys.filter { $0.hasPrefix("Files/") }.map { String($0.dropFirst(6)) }) {
+        for id in Set(store.documents.filter(\.waiting).map(\.id)).union(list.keys.filter { $0.hasPrefix("Files/") }.map { String($0.dropFirst(6)) }) {
             try await each { try await self.file(id) }
-        } }
+        }
         going = list.values.filter { !$0.up }.count
         state.keep()
         if came { fetched() }
@@ -321,16 +316,18 @@ final class ICloud {
             let key = String(grave.dropFirst(5)), id = String(key.split(separator: "/").last ?? "")
             let agreed = state.marks[key]?.mine
             var here = false, same = false
-            if key.hasPrefix("Notebooks/"), let id = UUID(uuidString: id), store[id] != nil {
-                (here, same) = (true, agreed != nil && agreed == marks[id])
+            // What an older build only had from Drive, and iCloud never heard of, doesn't bring back what was deleted
+            // on another device since.
+            if key.hasPrefix("Notebooks/"), let id = UUID(uuidString: id), let book = store[id] {
+                (here, same) = (true, agreed == nil ? book.original != nil && book.saved == book.stamp : agreed == marks[id])
                 if same, store.inUse.contains(id) { continue }
                 if same { store.delete(.notebook(id)) }
             } else if key.hasPrefix("Folders/"), let folder = store.folder(UUID(uuidString: id)) {
-                (here, same) = (true, agreed != nil && agreed == Self.print(folder))
+                (here, same) = (true, agreed == nil ? folder.drive != nil : agreed == Self.print(folder))
                 // What is still in it moves to the top.
                 if same { store.forget(folder: folder.id) }
             } else if key.hasPrefix("Files/"), let document = store.document(id) {
-                (here, same) = (true, agreed != nil && agreed == Self.print(document))
+                (here, same) = (true, agreed == nil ? UUID(uuidString: String(id.dropFirst(4))) == nil : agreed == Self.print(document))
                 if same { store.delete(.document(id)) }
             }
             if here, !same {
@@ -456,7 +453,7 @@ final class ICloud {
                 // Changed on both sides. Only a name or a place is no reason for two notebooks, what was written is.
                 if mark == nil, mine.stamp > new.stamp || mine.changed > new.changed { return try await up(mine, print) }
                 if let base = mark?.changed, new.changed == base, mine.changed != base { return try await up(mine, print) }
-                // One that is just as it is on Drive holds nothing that could get lost.
+                // One that is just as it came here holds nothing that could get lost.
                 let safe = mine.saved == mine.stamp
                 if safe, mine.changed > new.changed { return try await up(mine, print) }
                 if !safe, mine.changed != new.changed, mark?.changed != mine.changed {
@@ -466,7 +463,7 @@ final class ICloud {
             }
             guard store[id] == mine, !store.inUse.contains(id) else { return false }
             try await Self.off { _ = try Export.unpack(data) }
-            // Drive is a matter of this device.
+            // What was on Drive is a matter of this device.
             var book = new
             (book.drive, book.original, book.saved, book.taken) = (mine?.drive, mine?.original, mine == nil ? new.stamp : mine?.saved, mine?.taken)
             book.seen = [mine?.seen, new.seen].compactMap { $0 }.max()
