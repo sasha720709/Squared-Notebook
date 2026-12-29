@@ -52,7 +52,6 @@ private final class Aside: UndoManager {
     override func undo() { history.undo() }
     override func redo() { history.redo() }
     override func undoNestedGroup() { history.undoNestedGroup() }
-    override func redoNestedGroup() { history.redoNestedGroup() }
 }
 
 /// One page under a PencilKit canvas, squared or printed, with a lasso.
@@ -96,8 +95,10 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     /// The ink before the last change, and how many strokes it had.
     private var ink = PKDrawing()
     private var known = 0
-    /// How often a tool has touched the page, and which of these touches erased something last.
+    /// How often a tool has touched the page, how many of these touches PencilKit has handed over, which it does
+    /// a little later, and which of them erased something last.
     private var touches = 0
+    private var dry = 0
     private var erased = 0
     /// How many of the last strokes don't have all of the hand in them yet.
     private var fresh = 0
@@ -212,7 +213,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
 
     func load(_ id: UUID, _ drawing: PKDrawing, _ print: Print?, _ printed: CGPDFPage?, _ sheet: Sheet, _ pictures: [Picture], _ things: [Thing], board: Bool) {
         letGo()
-        (steps, fresh) = ([], 0)
+        (steps, fresh, dry) = ([], 0, touches)
         self.board = board
         self.id = id
         self.printed = printed
@@ -329,9 +330,9 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         }
     }
 
-    /// Something is being written, or two fingers zoom: the ink can't be changed now.
+    /// Something is being written or isn't handed over yet, or two fingers zoom: the ink can't be changed now.
     private var busy: Bool {
-        canvas.isZooming || canvas.isZoomBouncing || [.began, .changed].contains(canvas.drawingGestureRecognizer.state)
+        dry < touches || canvas.isZooming || canvas.isZoomBouncing || [.began, .changed].contains(canvas.drawingGestureRecognizer.state)
     }
 
     /// Undo or redo, as soon as the page rests.
@@ -359,6 +360,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     /// Gives the strokes written last more of the hand. Only while the pen rests, because the page is drawn anew.
     func feel() {
         feeling?.cancel()
+        guard dry == touches else { return feelSoon() }
         let count = fresh, much = Pen.gain
         fresh = 0
         guard count > 0, much > 0, lifted == nil else { return }
@@ -793,6 +795,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
 
     func canvasViewDrawingDidChange(_ canvasView: PKCanvasView) {
         guard !quiet else { return }
+        dry = min(dry + 1, touches)
         let old = ink, new = canvas.drawing, strokes = new.strokes, more = strokes.count - known
         let pause = -wrote.timeIntervalSinceNow
         wrote = .now
@@ -800,26 +803,34 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         (ink, known) = (new, strokes.count)
         if tool == .pen || tool == .marker, more > 0 {
             written(more)
-            if tool == .pen {
-                fresh += more
-                feelSoon()
-            }
         } else if erased != touches, more != 0 || new != old {
             // One touch of the eraser is one step, however often it changes the ink.
             erased = touches
             back(to: old)
         }
+        if more < 0 { fresh = 0 } else if tool == .pen || fresh > 0 { fresh += more }
+        feelSoon()
         deselect()
         strip?.desk?.changed(self)
     }
 
     func canvasViewDidBeginUsingTool(_ canvasView: PKCanvasView) {
         touches += 1
+        feeling?.cancel()
         strip?.hold(true)
         window?.endEditing(true)
     }
 
-    func canvasViewDidEndUsingTool(_ canvasView: PKCanvasView) { strip?.hold(false) }
+    func canvasViewDidEndUsingTool(_ canvasView: PKCanvasView) {
+        strip?.hold(false)
+        // A touch that came to nothing is never handed over.
+        let last = touches
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
+            guard let self, self.touches == last, self.dry < last else { return }
+            self.dry = last
+            self.feelSoon()
+        }
+    }
 
     // MARK: The eraser for the highlighter
 
