@@ -7,6 +7,8 @@ import UniformTypeIdentifiers
 /// A4 at 4 points to the millimetre, so a 5 mm square is 20 points.
 enum Paper {
     static let size = CGSize(width: 840, height: 1188)
+    /// The same sheet on its long side.
+    static let wide = CGSize(width: size.height, height: size.width)
     /// A printed page is as wide as the others, and as high as it has to be.
     static func size(_ print: Print?) -> CGSize { print.map { CGSize(width: size.width, height: (size.width * $0.tall).rounded()) } ?? size }
 }

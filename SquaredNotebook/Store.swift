@@ -51,6 +51,12 @@ struct Notebook: Codable, Identifiable, Hashable {
     var sheets: [String: Sheet]?
     /// Pages whose lines are gray and not blue.
     var grays: Set<String>?
+    /// Pages that lie on their long side. One that is printed has the shape of its print.
+    var wides: Set<String>?
+    /// Its pages follow each other downwards, for writing as for reading. Without it they are side by side.
+    var down: Bool?
+    /// What is on its cover. Without one, it shows the page that was open last.
+    var cover: String?
     var pictures: [String: [Picture]]?
     /// One large page, with shapes, notes and words on it.
     var board: Bool?
@@ -77,6 +83,7 @@ struct Notebook: Codable, Identifiable, Hashable {
     var papers: Set<String> { Set((prints ?? [:]).values.map(\.file) + (pictures ?? [:]).values.joined().map(\.file)) }
     func sheet(_ page: UUID) -> Sheet { sheets?[page.uuidString] ?? .squares }
     func gray(_ page: UUID) -> Bool { grays?.contains(page.uuidString) == true }
+    func wide(_ page: UUID) -> Bool { wides?.contains(page.uuidString) == true && print(page) == nil }
     func pictures(_ page: UUID) -> [Picture] { pictures?[page.uuidString] ?? [] }
 }
 
@@ -154,8 +161,12 @@ final class Store {
     private(set) var notebooks: [Notebook] = [] { didSet { sortBoards() } }
     /// Those that are whiteboards. This hardly ever changes, and the notebooks do all the time.
     private(set) var boards: Set<UUID> = []
-    private(set) var folders: [Folder] = []
-    private(set) var documents: [Document] = []
+    private(set) var folders: [Folder] = [] {
+        didSet { if folders.count < oldValue.count { tell("Folders/", Set(oldValue.map(\.id.uuidString)).subtracting(folders.map(\.id.uuidString))) } }
+    }
+    private(set) var documents: [Document] = [] {
+        didSet { if !oldValue.isEmpty { tell("Files/", Set(oldValue.filter(\.waiting).map(\.id)).subtracting(documents.map(\.id))) } }
+    }
     private(set) var bin: [Thrown] = []
     /// What was deleted here and still has to go to the bin of Drive: files, and notebooks.
     private(set) var goneFiles: [String] = []
@@ -164,6 +175,9 @@ final class Store {
     @ObservationIgnored var inUse: Set<UUID> = []
     /// Called after every change that Drive has to hear about.
     @ObservationIgnored var changed: () -> Void = {}
+    /// Called with what is no longer here: deleted, or, for a file, because Drive or a notebook has it now.
+    @ObservationIgnored var removed: ([String]) -> Void = { _ in }
+    private func tell(_ kind: String, _ ids: Set<String>) { if !ids.isEmpty { removed(ids.map { kind + $0 }) } }
     /// When something was written last in a notebook that is open. The list hears of it later.
     @ObservationIgnored private var touched: [UUID: Date] = [:]
 
@@ -252,12 +266,15 @@ final class Store {
 
     // MARK: Notebooks
 
-    func add(_ name: String, in folder: UUID?, board: Bool = false) -> Notebook {
+    func add(_ name: String, in folder: UUID?, board: Bool = false, cover: String? = nil) -> Notebook {
         var notebook = Notebook(name: name, folder: folder)
         if board { (notebook.board, notebook.endless) = (true, true) } else {
             let page = notebook.pages[0].uuidString
             if Sheet.usual != .squares { notebook.sheets = [page: Sheet.usual] }
             if Sheet.grayUsual { notebook.grays = [page] }
+            if Usual.wide { notebook.wides = [page] }
+            if Usual.down { notebook.down = true }
+            notebook.cover = cover
         }
         adopt(notebook)
         changed()
@@ -265,8 +282,8 @@ final class Store {
     }
 
     /// A note to write on right away. Its name is the time until it gets a better one.
-    func quick(in folder: UUID?) -> Notebook {
-        let new = add("Note " + Date.now.formatted(.dateTime.day().month().hour().minute()), in: folder)
+    func quick(in folder: UUID?, cover: String? = nil) -> Notebook {
+        let new = add("Note " + Date.now.formatted(.dateTime.day().month().hour().minute()), in: folder, cover: cover)
         update(new.id, quietly: true) { $0.quick = true }
         return new
     }
@@ -371,8 +388,7 @@ final class Store {
     }
 
     func adopt(_ folder: Folder) {
-        folders.removeAll { $0.id == folder.id }
-        folders.append(folder)
+        if let index = folders.firstIndex(where: { $0.id == folder.id }) { folders[index] = folder } else { folders.append(folder) }
         keep(quietly: true)
     }
 
@@ -418,6 +434,12 @@ final class Store {
     func update(document id: String, _ change: (inout Document) -> Void) {
         guard let index = documents.firstIndex(where: { $0.id == id }) else { return }
         change(&documents[index])
+        keep()
+    }
+
+    /// Takes in a file that is in place already.
+    func adopt(_ document: Document) {
+        if let index = documents.firstIndex(where: { $0.id == document.id }) { documents[index] = document } else { documents.append(document) }
         keep()
     }
 
@@ -538,6 +560,7 @@ final class Store {
     private func throwAway(_ id: UUID) {
         guard let notebook = self[id] else { return }
         notebooks.removeAll { $0.id == id }
+        tell("Notebooks/", [id.uuidString])
         bin.insert(Thrown(notebook: notebook, from: pathName(notebook.folder)), at: 0)
         if notebook.drive != nil || notebook.original != nil { goneBooks.append(id) }
         Disk.queue.async {

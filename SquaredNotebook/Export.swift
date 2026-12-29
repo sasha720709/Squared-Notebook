@@ -6,10 +6,10 @@ enum Export {
     /// A4 in points of a PDF.
     static let sheet = CGRect(x: 0, y: 0, width: 595.28, height: 841.89)
 
-    /// A sheet for a page: A4, or as high as what is printed on it or what a whiteboard needs.
+    /// A sheet for a page: A4, upright or on its long side, or as high as what is printed on it or what a whiteboard needs.
     static func sheet(_ notebook: Notebook, _ area: CGRect, _ page: UUID) -> CGRect {
-        guard notebook.isBoard || notebook.print(page) != nil else { return sheet }
-        let width = notebook.isBoard ? sheet.height : sheet.width
+        guard notebook.isBoard || notebook.wide(page) || notebook.print(page) != nil else { return sheet }
+        let width = notebook.isBoard || notebook.wide(page) ? sheet.height : sheet.width
         return CGRect(x: 0, y: 0, width: width, height: width * area.height / area.width)
     }
 
@@ -106,6 +106,25 @@ enum Export {
         let encoder = PropertyListEncoder()
         encoder.outputFormat = .binary
         return try encoder.encode(pack)
+    }
+
+    /// Only what it says about itself.
+    static func notebook(in data: Data) throws -> Notebook {
+        let pack = try PropertyListDecoder().decode(Pack.self, from: data)
+        guard pack.version == 1 else { throw Trouble(text: "“\(pack.notebook.name)” was saved by a newer version of the app. Update the app.") }
+        return pack.notebook
+    }
+
+    /// Puts it in place as another notebook, beside the one that it is a version of.
+    static func double(_ data: Data, as id: UUID) throws -> Notebook {
+        var pack = try PropertyListDecoder().decode(Pack.self, from: data)
+        let old = pack.notebook.id
+        for paper in pack.notebook.papers where !FileManager.default.fileExists(atPath: Papers.file(id, paper).path) {
+            try Disk.write(Data(contentsOf: Papers.file(old, paper), options: .mappedIfSafe), to: Disk.root.appending(path: id.uuidString).appending(path: paper))
+        }
+        (pack.notebook.id, pack.notebook.name) = (id, pack.notebook.name + " (other version)")
+        (pack.notebook.drive, pack.notebook.original, pack.notebook.saved, pack.notebook.taken) = (nil, nil, nil, nil)
+        return try unpack(PropertyListEncoder().encode(pack))
     }
 
     /// Puts the files of a notebook in place, all or nothing, and returns it.

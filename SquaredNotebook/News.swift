@@ -61,7 +61,15 @@ struct News: View {
             Change(sign: "circle.lefthalf.filled", title: "More in Customize", text: "How much shines through the bar, palm rejection, and pulling to add a page."),
         ],
         [
-            Change(sign: "book.closed", title: "A new notebook without a name", text: "While “Organize quick notes by itself” is on, a new notebook opens at once, and the AI names it when you close it."),
+            Change(sign: "icloud", title: "Your notebooks stay", text: "They are saved to your own iCloud. If you delete the app and install it again, they come back. You can switch it off in Settings."),
+            Change(sign: "text.cursor", title: "Select printed text", text: "In a PDF or in slides, hold a finger on a word. Pull the knobs to take more, then copy it or ask the AI about it."),
+            Change(sign: "highlighter", title: "Straight highlights", text: "Keep the highlighter still at the end of a line, and it becomes straight."),
+            Change(sign: "book.closed", title: "Names by themselves", text: "While “Organize quick notes by itself” is on, a note without a name gets one from the AI when you close it."),
+        ],
+        [
+            Change(sign: "rectangle.portrait.rotate", title: "Portrait or landscape", text: "A new notebook asks for its pages, which way they scroll, and a cover. It remembers what you chose last."),
+            Change(sign: "books.vertical", title: "Covers", text: "Eight patterns in seven colours. For a notebook you have, hold it and tap Cover."),
+            Change(sign: "character.cursor.ibeam", title: "Tap a name to change it", text: "Right below a notebook, a folder or a file."),
         ],
     ]
 

@@ -25,6 +25,7 @@ struct SettingsView: View {
                         }
                     }
                 } footer: { if !Cloud.reads { Text("Who answers and what the AI may do, and the languages you write in, to find your words. The pen and the buttons are under Customize, in the menu.") } }
+                if ICloud.possible { ICloudSection() }
                 drive
                 if !Cloud.reads {
                     Section {
