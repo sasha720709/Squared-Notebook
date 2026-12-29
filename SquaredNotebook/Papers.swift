@@ -7,7 +7,7 @@ import UniformTypeIdentifiers
 enum Papers {
     private static let open = NSCache<NSString, CGPDFDocument>()
     /// One page is drawn at a time: a document may not be used in two places at once.
-    private static let turn = NSLock()
+    private static let turns = NSLock()
 
     static func file(_ notebook: UUID, _ name: String) -> URL { Disk.folder(notebook).appending(path: name) }
 
@@ -92,26 +92,25 @@ enum Papers {
 
     /// Draws a page so that it fills `size`, with the origin at the top left.
     static func draw(_ page: CGPDFPage, filling size: CGSize, in context: CGContext) {
-        let box = page.getBoxRect(.cropBox), shown = shown(page), angle = ((Int(page.rotationAngle) % 360) + 360) % 360
+        let shown = shown(page)
         guard shown.width > 0, shown.height > 0 else { return }
         context.saveGState()
-        context.translateBy(x: 0, y: size.height)
-        context.scaleBy(x: size.width / shown.width, y: -size.height / shown.height)
-        switch angle {
-        case 90:
-            context.translateBy(x: 0, y: shown.height)
-            context.rotate(by: -.pi / 2)
-        case 180:
-            context.translateBy(x: shown.width, y: shown.height)
-            context.rotate(by: .pi)
-        case 270:
-            context.translateBy(x: shown.width, y: 0)
-            context.rotate(by: .pi / 2)
-        default: break
-        }
-        context.translateBy(x: -box.minX, y: -box.minY)
-        context.clip(to: box)
-        turn.withLock { context.drawPDFPage(page) }
+        context.concatenate(turn(page, filling: size))
+        context.clip(to: page.getBoxRect(.cropBox))
+        turns.withLock { context.drawPDFPage(page) }
         context.restoreGState()
+    }
+
+    /// From the paper in the file to a page of this size, with the origin at the top left.
+    static func turn(_ page: CGPDFPage, filling size: CGSize) -> CGAffineTransform {
+        let box = page.getBoxRect(.cropBox), shown = shown(page), angle = ((Int(page.rotationAngle) % 360) + 360) % 360
+        let whole = CGAffineTransform(translationX: 0, y: size.height).scaledBy(x: size.width / shown.width, y: -size.height / shown.height)
+        let turned = switch angle {
+        case 90: whole.translatedBy(x: 0, y: shown.height).rotated(by: -.pi / 2)
+        case 180: whole.translatedBy(x: shown.width, y: shown.height).rotated(by: .pi)
+        case 270: whole.translatedBy(x: shown.width, y: 0).rotated(by: .pi / 2)
+        default: whole
+        }
+        return turned.translatedBy(x: -box.minX, y: -box.minY)
     }
 }

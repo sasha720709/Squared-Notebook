@@ -54,6 +54,12 @@ struct News: View {
             Change(sign: "checkmark.circle", title: "Select several", text: "Hold a notebook, a folder or a file and tap Select. Then tap the others, and move or delete them all at once."),
             Change(sign: "slider.horizontal.3", title: "Customize", text: "In the menu on the left: the buttons, the pen, the highlighter and the finger gestures, for all your notebooks."),
         ],
+        [
+            Change(sign: "menubar.rectangle", title: "With a bar or without", text: "Switch it right in Customize. With a bar, you can drag the tools to any side too."),
+            Change(sign: "ruler", title: "More to put where you want", text: "The page number, the zoom level, zoom buttons and a ruler. Tap the house, then “Arrange the buttons”."),
+            Change(sign: "hand.tap", title: "Tap twice to fit the page", text: "With one finger. The page is as wide as the screen again."),
+            Change(sign: "circle.lefthalf.filled", title: "More in Customize", text: "How much shines through the bar, palm rejection, and pulling to add a page."),
+        ],
     ]
 
     /// How many of the updates are known already.

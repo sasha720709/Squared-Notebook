@@ -4,6 +4,7 @@ import SwiftUI
 struct Customize: View {
     @Environment(\.dismiss) private var dismiss
     @State private var arranging = false
+    @AppStorage(TopBar.solidKey) private var solid = true
     @AppStorage(TopBar.staysKey) private var stays = false
     @AppStorage("gestures") private var gestures = true
     @AppStorage("palm") private var palm = true
@@ -14,9 +15,10 @@ struct Customize: View {
         NavigationStack {
             Form {
                 Section {
+                    Toggle("Bar at the top", isOn: $solid).accessibilityIdentifier("bar")
                     Button { arranging = true } label: { LabeledContent("Arrange the buttons") { Image(systemName: "slider.horizontal.below.rectangle") } }.foregroundStyle(.primary)
                     Toggle("Always show the page number", isOn: $stays)
-                } header: { Text("Buttons") } footer: { Text("Choose whether there is a bar at the top, and where each button is. There is more to add, like a ruler, zoom buttons and the zoom level.") }
+                } header: { Text("Buttons") } footer: { Text("Without a bar, the buttons lie in glass over the page. Put each one where you want it, and add more, like a ruler, zoom buttons or the zoom level.") }
                 GlassSettings()
                 PenSettings()
                 HoldSettings()
