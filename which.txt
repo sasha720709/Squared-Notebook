@@ -1,1 +1,1 @@
-testPhoneType:phone
+testType:fresh testUntouched:fresh
