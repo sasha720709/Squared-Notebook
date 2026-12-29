@@ -165,7 +165,7 @@ struct NotebookView: View {
         if writes, !desk.writing, !bar[.below].isEmpty {
             HStack(spacing: 0) { ForEach(bar[.below]) { item($0.item, $0.size) } }
                 .padding(.horizontal, 4)
-                .modifier(Glass(shape: Capsule()))
+                .modifier(Glass(shape: Capsule(), lively: true))
                 .padding(12).padding(.leading, beside)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 .ignoresSafeArea(.keyboard)
@@ -241,7 +241,7 @@ struct NotebookView: View {
 
     private func button(_ item: BarItem, _ size: Double, symbol: String? = nil, on: Bool = true, _ act: @escaping () -> Void) -> some View {
         Button(action: act) { BarSign(item: item, size: size, symbol: symbol, on: on) }
-            .buttonStyle(.plain).disabled(!on).accessibilityLabel(item.name)
+            .buttonStyle(Springy(depth: 0.82)).disabled(!on).accessibilityLabel(item.name)
     }
 
     private func menu(_ item: BarItem, _ size: Double, @ViewBuilder _ inside: () -> some View) -> some View {
@@ -326,7 +326,7 @@ struct NotebookView: View {
                     .frame(maxWidth: wide ? 360 : 92).frame(height: 44)
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(Springy(depth: 0.82))
             }
             .plain
             ToolbarItem(placement: .topBarTrailing) {
@@ -396,9 +396,9 @@ private struct Adding: ViewModifier {
 private struct Bar: View {
     var body: some View {
         Color.clear.frame(height: 0)
-            .background(.white.opacity(0.55), ignoresSafeAreaEdges: .top)
+            .background(Color.veil, ignoresSafeAreaEdges: .top)
             .background(.regularMaterial, ignoresSafeAreaEdges: .top)
-            .overlay(alignment: .bottom) { Rectangle().fill(.black.opacity(0.13)).frame(height: 0.5) }
+            .overlay(alignment: .bottom) { Rectangle().fill(.primary.opacity(0.13)).frame(height: 0.5) }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .allowsHitTesting(false)
     }

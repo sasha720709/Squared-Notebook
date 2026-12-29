@@ -23,6 +23,7 @@ struct SquaredApp: App {
         .onChange(of: phase) {
             switch phase {
             case .active:
+                Look.use()
                 cloud.sync()
                 Task { await reading.read() }
             case .background:
@@ -32,9 +33,4 @@ struct SquaredApp: App {
             }
         }
     }
-}
-
-extension Color {
-    /// The table the paper lies on.
-    static let desk = Color(red: 0.863, green: 0.847, blue: 0.816)
 }

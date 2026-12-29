@@ -170,9 +170,9 @@ struct BarLayout: Layout {
 extension View {
     /// The ground of the bar, up to the edge of the screen.
     func barGround() -> some View {
-        background(.white.opacity(0.55), ignoresSafeAreaEdges: .top)
+        background(Color.veil, ignoresSafeAreaEdges: .top)
             .background(.regularMaterial, ignoresSafeAreaEdges: .top)
-            .overlay(alignment: .bottom) { Rectangle().fill(.black.opacity(0.13)).frame(height: 0.5).allowsHitTesting(false) }
+            .overlay(alignment: .bottom) { Rectangle().fill(.primary.opacity(0.13)).frame(height: 0.5).allowsHitTesting(false) }
     }
 
     /// Beside the buttons of a window that doesn't fill the screen.
@@ -233,7 +233,7 @@ struct BarEditor: View {
             .overlay(alignment: .topLeading) {
                 if let held {
                     BarSign(item: held, size: 1.25)
-                        .background(.white, in: RoundedRectangle(cornerRadius: 14))
+                        .background(Color.card, in: RoundedRectangle(cornerRadius: 14))
                         .shadow(color: .black.opacity(0.2), radius: 10, y: 4)
                         .position(finger)
                         .allowsHitTesting(false)
@@ -307,7 +307,7 @@ struct BarEditor: View {
             .frame(maxWidth: .infinity, minHeight: 74, alignment: .topLeading)
         }
         .padding(20)
-        .background(.white, ignoresSafeAreaEdges: .bottom)
+        .background(Color.card, ignoresSafeAreaEdges: .bottom)
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { zones["tray"] = $0 }
     }
 

@@ -20,7 +20,7 @@ struct Overview: View {
                             .foregroundStyle(some ? AnyShapeStyle(.red) : AnyShapeStyle(.primary))
                             .frame(width: 46, height: 46)
                             .contentShape(Circle())
-                            .modifier(Glass(shape: Circle()))
+                            .modifier(Glass(shape: Circle(), lively: true))
                     }
                     .buttonStyle(.plain)
                     .padding(.bottom, 14)

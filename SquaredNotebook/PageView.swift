@@ -107,6 +107,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     init() {
         super.init(frame: .zero)
         clipsToBounds = true
+        // Paper stays white, and ink keeps its colours, also when the rest is dark.
+        overrideUserInterfaceStyle = .light
         paper.backgroundColor = .white
         paper.layer.addSublayer(squares)
         paper.layer.addSublayer(filled)
@@ -898,7 +900,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     /// Lets strokes that are being deleted fade away.
     private func fade(_ strokes: [PKStroke]) {
         let part = PKDrawing(strokes: strokes), box = part.bounds.insetBy(dx: -4, dy: -4), zoom = canvas.zoomScale
-        let image = UIImageView(image: part.image(from: box, scale: min(zoom * traitCollection.displayScale, 4000 / max(box.width, box.height))))
+        let image = UIImageView(image: Export.ink(part, box, min(zoom * traitCollection.displayScale, 4000 / max(box.width, box.height))))
         image.frame = CGRect(x: box.minX * zoom, y: box.minY * zoom, width: box.width * zoom, height: box.height * zoom)
         canvas.addSubview(image)
         UIView.animate(withDuration: 0.28, delay: 0.05, options: .curveEaseOut) {
@@ -926,7 +928,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             let part = PKDrawing(strokes: picked.strokes.map { all[$0] })
             let box = part.bounds.insetBy(dx: -4, dy: -4), zoom = canvas.zoomScale
             let sharp = min(zoom * traitCollection.displayScale, 4000 / max(box.width, box.height))
-            let image = UIImageView(image: part.image(from: box, scale: sharp))
+            let image = UIImageView(image: Export.ink(part, box, sharp))
             image.frame = CGRect(x: box.minX * zoom, y: box.minY * zoom, width: box.width * zoom, height: box.height * zoom)
             image.layer.shadowOpacity = 0.25
             image.layer.shadowRadius = 5

@@ -173,6 +173,7 @@ private final class Leaf: UIView {
         (self.book, self.page, size) = (book, page, book.area(page).size)
         super.init(frame: place)
         backgroundColor = .white
+        overrideUserInterfaceStyle = .light
         clipsToBounds = true
         isUserInteractionEnabled = false
         if book.print(page) == nil, !book.isBoard {

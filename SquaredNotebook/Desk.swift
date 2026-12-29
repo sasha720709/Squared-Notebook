@@ -531,7 +531,7 @@ final class Desk {
             return Self.render(size) { _ in picture.draw(in: CGRect(origin: .zero, size: size)) }
         }
         let page = strip.page, whole = page?.area(ring?.bounds) ?? CGRect(origin: .zero, size: Paper.size), scale = min(1.6, 2300 / max(whole.width, whole.height))
-        let ink = (page?.drawing ?? PKDrawing()).image(from: whole, scale: scale)
+        let ink = Export.ink(page?.drawing ?? PKDrawing(), whole, scale)
         return Self.render(CGSize(width: whole.width * scale, height: whole.height * scale)) { context in
             context.scaleBy(x: scale, y: scale)
             context.translateBy(x: -whole.minX, y: -whole.minY)
@@ -548,7 +548,7 @@ final class Desk {
 
     private func closeUp(_ part: CGRect) -> Data {
         let scale = min(3, 1500 / max(part.width, part.height))
-        let page = strip.page, ink = (page?.drawing ?? PKDrawing()).image(from: part, scale: scale)
+        let page = strip.page, ink = Export.ink(page?.drawing ?? PKDrawing(), part, scale)
         return Self.render(CGSize(width: part.width * scale, height: part.height * scale)) { context in
             context.scaleBy(x: scale, y: scale)
             context.translateBy(x: -part.minX, y: -part.minY)
@@ -564,7 +564,7 @@ final class Desk {
         let page = strip.page, format = UIGraphicsImageRendererFormat()
         format.scale = min(4, 3000 / max(part.width, part.height))
         format.opaque = true
-        let ink = (page?.drawing ?? PKDrawing()).image(from: part, scale: format.scale)
+        let ink = Export.ink(page?.drawing ?? PKDrawing(), part, format.scale)
         return UIGraphicsImageRenderer(size: part.size, format: format).image { context in
             UIColor.white.setFill()
             context.fill(CGRect(origin: .zero, size: part.size))

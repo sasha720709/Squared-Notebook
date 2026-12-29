@@ -127,7 +127,7 @@ private struct SheetTile: View {
             .aspectRatio(Paper.size.width / Paper.size.height, contentMode: .fit)
             .background(.white)
             .clipShape(shape)
-            .overlay { shape.strokeBorder(on ? Color.accentColor : Color.black.opacity(0.12), lineWidth: on ? 3 : 1) }
+            .overlay { shape.strokeBorder(on ? Color.accentColor : Color.primary.opacity(0.12), lineWidth: on ? 3 : 1) }
             Text(sheet.name).font(.footnote.weight(on ? .semibold : .regular))
         }
         .contentShape(Rectangle())

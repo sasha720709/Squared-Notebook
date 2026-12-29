@@ -10,6 +10,7 @@ struct SettingsView: View {
     @AppStorage("gemini.model") private var gemini = ""
     @AppStorage("provider") private var provider = ""
     @AppStorage("reading") private var reads = true
+    @AppStorage(Look.key) private var look = Look.device.rawValue
     @State private var key = ""
     @State private var saved = Provider.allCases.filter { Key.saved($0) != nil }
     @State private var checking = false
@@ -21,6 +22,10 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section {
+                    Picker("Look", selection: $look) { ForEach(Look.allCases) { Text($0.name).tag($0.rawValue) } }.pickerStyle(.segmented)
+                } header: { Text("Look") } footer: { Text("The pages stay white, so that your colours look the same everywhere.") }
+                .onChange(of: look) { Look.use() }
                 if !Cloud.reads {
                     PenSettings()
                     Section {
@@ -57,7 +62,8 @@ struct SettingsView: View {
             .toolbar { Button("Done") { dismiss() } }
             .alert("That didn't work", isPresented: Binding(get: { trouble != nil }, set: { if !$0 { trouble = nil } })) { Button("OK") {} } message: { Text(trouble ?? "") }
             .task { if let key = Key.saved(.gemini) { try? await Gemini.list(key) } }
-            .onAppear(perform: look)
+            .onAppear(perform: refresh)
+            .onChange(of: provider) { AppSign.follow() }
             .fullScreenCover(isPresented: $arranging) { BarEditor() }
             .fullScreenCover(isPresented: $trash) { TrashView() }
             .modifier(Exporting(everything: everything))
@@ -92,7 +98,7 @@ struct SettingsView: View {
                 LabeledContent("\(one.name) API key") {
                     Button("Remove", role: .destructive) {
                         Key.save(nil, for: one)
-                        look()
+                        refresh()
                     }
                 }
             }
@@ -122,7 +128,7 @@ struct SettingsView: View {
 
     private var typed: String { key.trimmingCharacters(in: .whitespacesAndNewlines) }
 
-    private func look() {
+    private func refresh() {
         saved = Provider.allCases.filter { Key.saved($0) != nil }
         provider = Provider.current.rawValue
     }
@@ -136,7 +142,7 @@ struct SettingsView: View {
                 if whose == .gemini { try await Gemini.list(new) }
                 guard Key.save(new, for: whose) else { throw Trouble(text: "The key wasn't saved. Try again.") }
                 key = ""
-                look()
+                refresh()
                 Task { await reading.read() }
             } catch { trouble = error.localizedDescription }
             checking = false

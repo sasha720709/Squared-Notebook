@@ -64,9 +64,11 @@ enum Eraser {
 /// Glass where there is glass.
 struct Glass<Outline: InsettableShape>: ViewModifier {
     let shape: Outline
+    /// It moves with the finger.
+    var lively = false
     func body(content: Content) -> some View {
         if #available(iOS 26, *) {
-            content.glassEffect(.regular, in: shape)
+            content.glassEffect(lively ? .regular.interactive() : .regular, in: shape)
         } else {
             content.background(.regularMaterial, in: shape).shadow(color: .black.opacity(0.18), radius: 8, y: 3)
         }
@@ -131,10 +133,11 @@ struct ToolButton: View {
                 .foregroundStyle(on && !dark ? AnyShapeStyle(.white) : AnyShapeStyle(.primary.opacity(0.85)))
                 .frame(width: 36 * size, height: 36 * size)
                 .background(on ? AnyShapeStyle(color) : AnyShapeStyle(.clear), in: Circle())
+                .overlay { Circle().strokeBorder(.primary.opacity(on ? 0.2 : 0), lineWidth: 1) }
                 .frame(width: 40 * size, height: 44 * size)
                 .contentShape(Rectangle())
-                .scaleEffect(configuration.isPressed ? 0.88 : 1)
-                .animation(.snappy(duration: 0.18), value: configuration.isPressed)
+                .scaleEffect(configuration.isPressed ? 0.82 : 1)
+                .animation(.spring(duration: 0.35, bounce: 0.5), value: configuration.isPressed)
                 .animation(.snappy(duration: 0.18), value: on)
         }
     }
@@ -192,7 +195,7 @@ struct Hanging: View {
                 case .note, .text: EmptyView()
                 }
             }
-            .buttonStyle(.plain)
+            .buttonStyle(Springy(depth: 0.85))
             .padding(.vertical, 4)
             .background { Color.clear.modifier(Glass(shape: Capsule())) }
             .padding(.leading, max(0, middle - area.minX - 22)).padding(.top, below)
@@ -237,8 +240,8 @@ private struct Dot: View {
     let on: Bool
 
     var body: some View {
-        Circle().fill(color).frame(width: 26, height: 26)
-            .overlay { Circle().strokeBorder(color.opacity(on ? 1 : 0), lineWidth: 2.5).frame(width: 36, height: 36) }
+        Circle().fill(color).strokeBorder(.primary.opacity(0.2), lineWidth: 1).frame(width: 26, height: 26)
+            .overlay { Circle().strokeBorder(.primary.opacity(on ? 0.7 : 0), lineWidth: 2.5).frame(width: 36, height: 36) }
             .contentShape(Rectangle())
     }
 }
@@ -334,7 +337,7 @@ struct SqueezeMenu: View {
             }
             .buttonStyle(Press())
             .padding(5)
-            .modifier(Glass(shape: Capsule()))
+            .modifier(Glass(shape: Capsule(), lively: true))
             .onAppear { widths = desk.tool == .eraser }
         }
     }
@@ -342,8 +345,8 @@ struct SqueezeMenu: View {
     private struct Press: ButtonStyle {
         func makeBody(configuration: Configuration) -> some View {
             configuration.label
-                .scaleEffect(configuration.isPressed ? 0.85 : 1)
-                .animation(.snappy(duration: 0.18), value: configuration.isPressed)
+                .scaleEffect(configuration.isPressed ? 0.82 : 1)
+                .animation(.spring(duration: 0.35, bounce: 0.5), value: configuration.isPressed)
         }
     }
 

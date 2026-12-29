@@ -68,7 +68,7 @@ struct AskPanel: View {
         .background(Color(.systemBackground).opacity(open ? 0.8 : 0.35))
         .clipShape(shape)
         .modifier(Glass(shape: shape))
-        .overlay { shape.strokeBorder(.black.opacity(0.07)) }
+        .overlay { shape.strokeBorder(.primary.opacity(0.08)) }
         .shadow(color: .black.opacity(0.13), radius: 18, y: 5)
         // Up brings more, down puts it away.
         .gesture(DragGesture(minimumDistance: 8).onChanged { if open { pull = min(max($0.translation.height, tall ? 0 : -90), 160) } }.onEnded { drag in
@@ -106,7 +106,7 @@ struct AskPanel: View {
             .background { if #unavailable(iOS 26) { Color(.systemBackground).opacity(0.7) } }
             .clipShape(shape)
             .modifier(Glass(shape: shape))
-            .overlay { shape.strokeBorder(.black.opacity(0.07)) }
+            .overlay { shape.strokeBorder(.primary.opacity(0.08)) }
             .shadow(color: .black.opacity(0.13), radius: 22, y: 8)
             .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
             .overlay(alignment: left(area) ? .bottomLeading : .bottomTrailing) { corner(area) }
@@ -321,7 +321,7 @@ struct AskPanel: View {
             }
         }
         .buttonStyle(.plain).foregroundStyle(.primary)
-        .background(.black.opacity(0.05), in: RoundedRectangle(cornerRadius: 21, style: .continuous))
+        .background(.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 21, style: .continuous))
     }
 
     private var typed: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }

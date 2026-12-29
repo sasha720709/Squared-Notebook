@@ -1,0 +1,66 @@
+import SwiftUI
+
+/// Light, dark, or as the device is.
+enum Look: String, CaseIterable, Identifiable {
+    case device, light, dark
+    static let key = "look"
+    var id: String { rawValue }
+
+    var name: String {
+        switch self {
+        case .device: "Automatic"
+        case .light: "Light"
+        case .dark: "Dark"
+        }
+    }
+
+    /// On the windows, so that everything that opens over them follows.
+    @MainActor static func use() {
+        let look = UserDefaults.standard.string(forKey: key).flatMap(Look.init) ?? .device
+        for scene in UIApplication.shared.connectedScenes {
+            for window in (scene as? UIWindowScene)?.windows ?? [] {
+                window.overrideUserInterfaceStyle = look == .dark ? .dark : look == .light ? .light : .unspecified
+            }
+        }
+    }
+}
+
+/// The icon on the home screen shows who answers, like the button in a notebook.
+enum AppSign {
+    @MainActor static func follow() {
+        let name = Provider.current == .gemini ? "AppIconGemini" : nil
+        guard UIApplication.shared.supportsAlternateIcons, UIApplication.shared.alternateIconName != name else { return }
+        UIApplication.shared.setAlternateIconName(name)
+    }
+}
+
+extension Color {
+    private static func pair(_ light: UIColor, _ dark: UIColor) -> Color {
+        Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? dark : light })
+    }
+
+    /// The table the paper lies on.
+    static let desk = pair(UIColor(white: 0.965, alpha: 1), .black)
+    /// The menu beside it.
+    static let menu = pair(UIColor(white: 0.925, alpha: 1), UIColor(white: 0.09, alpha: 1))
+    /// What lies on the table and isn't paper.
+    static let card = pair(.white, UIColor(white: 0.13, alpha: 1))
+    /// What makes the bars lighter than the material they are of.
+    static let veil = pair(UIColor(white: 1, alpha: 0.55), UIColor(white: 0.1, alpha: 0.5))
+}
+
+/// Gives way under the finger, and springs back.
+struct Springy: ButtonStyle {
+    var depth = 0.94
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? depth : 1)
+            .animation(configuration.isPressed ? .spring(duration: 0.16) : .spring(duration: 0.45, bounce: 0.5), value: configuration.isPressed)
+    }
+}
+
+extension Animation {
+    /// How the menu and what is beside it move.
+    static let glide = Animation.spring(duration: 0.42, bounce: 0.1)
+}

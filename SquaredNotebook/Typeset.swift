@@ -12,6 +12,8 @@ final class Typeset: NSObject, WKNavigationDelegate {
     private func open() async throws {
         guard web.url == nil, let page = Bundle.main.url(forResource: "answers", withExtension: "html") else { return }
         web.navigationDelegate = self
+        // What is printed is dark on white.
+        web.overrideUserInterfaceStyle = .light
         // WebKit lays out only what is on a screen.
         if let window = UIApplication.shared.connectedScenes.compactMap({ ($0 as? UIWindowScene)?.keyWindow }).first {
             web.alpha = 0.01

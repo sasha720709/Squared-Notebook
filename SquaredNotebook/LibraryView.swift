@@ -32,6 +32,7 @@ struct LibraryView: View {
     var body: some View {
         Group { if Self.pad { desktop } else { phone } }
             // Files that another app hands over go into the folder that is open.
+            .onAppear { Look.use() }
             .onOpenURL { if $0.isFileURL, !Cloud.reads { arrived = [$0] } }
             .modifier(Importing(files: $arrived, folder: Self.pad ? store.folder(folder)?.id : path.compactMap { if case .folder(let id) = $0 { id } else { nil } }.last, path: Self.pad ? way : $path))
     }
@@ -146,7 +147,7 @@ struct FolderView: View {
     @Environment(Cloud.self) private var cloud
     @Environment(Reading.self) private var reading
 
-    private enum Prompt { case notebook, board, folder, inside(UUID), rename(Item) }
+    private enum Prompt { case notebook, board, folder, top, inside(UUID), rename(Item) }
     @State private var prompt: Prompt?
     @State private var name = ""
     @State private var moving: Item?
@@ -170,7 +171,7 @@ struct FolderView: View {
 
     @State private var fetching: String?
     @State private var shown: URL?
-    @State private var opened: Opened?
+    @State private var paper: Shown?
     @State private var copying: Item?
     /// What was deleted a moment ago.
     @State private var gone: Store.Gone?
@@ -178,11 +179,16 @@ struct FolderView: View {
     /// The menu on the left. In a narrow window it lies over the notebooks, and starts closed.
     @AppStorage("menu") private var menuOpen = true
     @State private var menuOver = false
-    /// Folders whose own folders are folded away.
-    @AppStorage("menu.folded") private var folded = ""
+    @AppStorage("menu.width") private var menuWidth = 280.0
+    /// How wide the menu is while its edge is pulled.
+    @State private var pulled: Double?
+    /// Everything is folded away until it is opened, and stays as it was left.
+    @AppStorage("menu.pinned") private var pinsOpen = false
+    @AppStorage("menu.folders") private var foldersOpen = false
+    @AppStorage("menu.unfolded") private var unfolded = ""
     @Environment(\.horizontalSizeClass) private var width
 
-    private struct Opened: Identifiable {
+    private struct Shown: Identifiable {
         let url: URL
         var id: URL { url }
     }
@@ -190,6 +196,7 @@ struct FolderView: View {
     private var writes: Bool { !Cloud.reads }
     /// So many of the last opened are at the top.
     private static let row = 8
+    private static let last = 3
 
     var body: some View {
         page
@@ -198,7 +205,7 @@ struct FolderView: View {
             .sheet(isPresented: $course) { if let id { CourseView(folder: id) } }
             .sheet(item: $moving) { MoveView(item: $0) }
             .quickLookPreview($shown)
-            .fullScreenCover(item: $opened) { DocumentView(url: $0.url) }
+            .fullScreenCover(item: $paper) { DocumentView(url: $0.url) }
             .modifier(Importing(files: $picked, folder: id, path: $path))
             .sheet(item: $copying) { if case .notebook(let id) = $0 { CopyView(id: id).presentationSizing(.page) } }
             .onChange(of: id) { request = "" }
@@ -241,7 +248,7 @@ struct FolderView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
                 if id != nil { crumbs }
-                finder.background(.white.opacity(0.8), in: RoundedRectangle(cornerRadius: 14))
+                finder.background(Color.card, in: RoundedRectangle(cornerRadius: 14))
                 if request.isEmpty { content } else { results }
             }
             .padding(.horizontal, 28).padding(.top, 8).padding(.bottom, 60)
@@ -258,123 +265,157 @@ struct FolderView: View {
 
     private var narrow: Bool { width == .compact }
     private var isOpen: Bool { narrow ? menuOver : menuOpen }
-    private static let side = 256.0
+    private var wide: Double { pulled ?? menuWidth }
 
+    /// The menu glides over the edge of the screen, and what is beside it makes room.
     private var desktop: some View {
         ZStack(alignment: .leading) {
-            HStack(spacing: 0) {
-                if isOpen, !narrow { side.transition(.move(edge: .leading)) }
-                shelves
+            shelves.padding(.leading, isOpen && !narrow ? wide : 0)
+            if narrow {
+                Color.black.opacity(isOpen ? 0.35 : 0).ignoresSafeArea().onTapGesture { toggle() }.allowsHitTesting(isOpen)
             }
-            if isOpen, narrow {
-                Color.black.opacity(0.2).ignoresSafeArea().onTapGesture { toggle() }.transition(.opacity)
-                side.background(Color.desk.ignoresSafeArea()).transition(.move(edge: .leading))
-            }
+            side
+                .frame(width: wide)
+                .background(Color.menu, ignoresSafeAreaEdges: [.vertical, .leading])
+                .overlay(alignment: .trailing) { edge }
+                .offset(x: isOpen ? 0 : -wide - 40)
+                .accessibilityHidden(!isOpen)
         }
     }
 
     private func toggle() {
-        withAnimation(.smooth(duration: 0.3)) { if narrow { menuOver.toggle() } else { menuOpen.toggle() } }
+        withAnimation(.glide) { if narrow { menuOver.toggle() } else { menuOpen.toggle() } }
+    }
+
+    /// Pulled, it makes the menu wider or narrower. Far to the left, it closes it.
+    private var edge: some View {
+        Rectangle().fill(.primary.opacity(0.12)).frame(width: 0.5).ignoresSafeArea()
+            .overlay { Capsule().fill(.primary.opacity(pulled == nil ? 0.22 : 0.6)).frame(width: 5, height: pulled == nil ? 38 : 54) }
+            .frame(width: 26).contentShape(Rectangle())
+            .offset(x: 13)
+            .hoverEffect(.highlight)
+            .gesture(DragGesture(minimumDistance: 1, coordinateSpace: .global)
+                .onChanged { drag in
+                    withAnimation(.interactiveSpring(response: 0.2, dampingFraction: 0.9)) { pulled = Double(min(max(menuWidth + drag.translation.width, 190), 460)) }
+                }
+                .onEnded { drag in
+                    let closes = menuWidth + drag.translation.width < 130
+                    withAnimation(.glide) {
+                        if closes { if narrow { menuOver = false } else { menuOpen = false } } else if let pulled { menuWidth = pulled }
+                        pulled = nil
+                    }
+                })
+            .accessibilityLabel("Width of the menu")
     }
 
     private var lever: some View {
         Button(isOpen ? "Close the menu" : "Open the menu", systemImage: "sidebar.left", action: toggle)
-            .labelStyle(.iconOnly).font(.system(size: 18, weight: .medium)).buttonStyle(.plain)
-            .frame(width: 44, height: 44).contentShape(Circle())
+            .labelStyle(.iconOnly).font(.system(size: 18, weight: .medium)).buttonStyle(Large())
+    }
+
+    /// The whole circle is the button.
+    private struct Large: ButtonStyle {
+        func makeBody(configuration: Configuration) -> some View {
+            configuration.label.frame(width: 44, height: 44).contentShape(Circle())
+                .scaleEffect(configuration.isPressed ? 0.86 : 1)
+                .animation(.spring(duration: 0.35, bounce: 0.5), value: configuration.isPressed)
+        }
     }
 
     /// What is chosen in the menu, below the search and the plus.
     private var shelves: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 26) {
-                if request.isEmpty {
-                    if let id { heading(id) }
-                    if id == nil { first } else { content }
-                } else { results }
+        ZStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 26) {
+                    if request.isEmpty {
+                        heading
+                        if id == nil { first }
+                        storage
+                    } else { results }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 26).padding(.top, 10).padding(.bottom, 80)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 24).padding(.top, 10).padding(.bottom, 80)
+            .scrollDismissesKeyboard(.interactively)
+            .refreshable { await cloud.sync()?.value }
+            // Another folder comes in softly, from its top.
+            .id(id)
+            .transition(.opacity)
         }
-        .scrollDismissesKeyboard(.interactively)
-        .refreshable { await cloud.sync()?.value }
         .safeAreaInset(edge: .top, spacing: 0) {
             HStack(spacing: 12) {
-                if !isOpen || narrow { lever.modifier(Glass(shape: Circle())).besideWindowButtons() }
-                Spacer(minLength: 0)
-                finder.frame(maxWidth: 320).modifier(Glass(shape: Capsule()))
+                if !isOpen || narrow { lever.modifier(Glass(shape: Circle(), lively: true)).besideWindowButtons().transition(.scale(scale: 0.6).combined(with: .opacity)) }
+                // It takes all the room there is.
+                finder.frame(maxWidth: .infinity).modifier(Glass(shape: Capsule(), lively: true))
                 if writes {
                     Menu { adding } label: {
                         Image(systemName: "plus").font(.system(size: 19, weight: .medium)).frame(width: 44, height: 44).contentShape(Circle())
                     }
-                    .buttonStyle(.plain).modifier(Glass(shape: Circle())).accessibilityLabel("Add")
+                    .buttonStyle(.plain).modifier(Glass(shape: Circle(), lively: true)).accessibilityLabel("Add")
                 }
             }
             .padding(.horizontal, 20).padding(.vertical, 8)
         }
     }
 
-    private func heading(_ id: UUID) -> some View {
+    private var heading: some View {
         HStack(spacing: 12) {
-            Text(store.folder(id)?.name ?? "").font(.title2.bold()).lineLimit(1)
-            Button("Instructions for \(Provider.current.name)", systemImage: "list.clipboard") { course = true }
-                .labelStyle(.iconOnly).font(.system(size: 17)).foregroundStyle(.secondary).buttonStyle(.plain)
-                .frame(width: 40, height: 40).contentShape(Rectangle())
+            Image(systemName: id == nil ? "house" : "folder").font(.system(size: 24, weight: .medium))
+            Text(id.map { store.folder($0)?.name ?? "" } ?? "Main").font(.largeTitle.bold()).lineLimit(1).minimumScaleFactor(0.6)
+            Spacer(minLength: 0)
+            if id != nil {
+                Button("Instructions for \(Provider.current.name)", systemImage: "list.clipboard") { course = true }
+                    .labelStyle(.iconOnly).font(.system(size: 18)).foregroundStyle(.secondary).buttonStyle(Large())
+            }
         }
     }
 
-    /// The first page: what is pinned, and then every notebook, the last opened first.
+    /// On the main page, the three notebooks that were open last come before everything else.
     @ViewBuilder private var first: some View {
-        pinned
-        let all = store.documents(in: nil), rest = store.recent.filter { $0.pinned != true }
-        if !rest.isEmpty {
+        if !store.notebooks.isEmpty {
             VStack(alignment: .leading, spacing: 14) {
                 label("Last opened")
-                LazyVGrid(columns: Self.columns, spacing: 26) { ForEach(rest) { cover($0) } }
+                Tiles { ForEach(store.recent.prefix(Self.last)) { cover($0, path: store.pathName($0.folder)) } }
             }
-        }
-        // Files at the top have no folder in the menu that would show them.
-        if !all.isEmpty {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 220), spacing: 14)], spacing: 14) { ForEach(all) { card($0) } }
-        }
-        if store.notebooks.isEmpty, all.isEmpty {
+            label("Folders and notebooks").padding(.bottom, -12)
+        } else if store.folders.isEmpty, store.documents.isEmpty {
             ContentUnavailableView("Nothing here yet", systemImage: "book.closed", description: Text("The plus makes your first notebook.")).padding(.top, 60)
         }
     }
 
-    private static let columns = [GridItem(.adaptive(minimum: 150, maximum: 250), spacing: 22, alignment: .top)]
-
-    private func label(_ text: String) -> some View { Text(text).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary) }
-
-    /// Pinned folders and notebooks. Without any, nothing is there.
-    @ViewBuilder private var pinned: some View {
-        let folders = store.folders.filter { $0.pinned == true }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-        let notebooks = store.notebooks.filter { $0.pinned == true }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-        if !folders.isEmpty || !notebooks.isEmpty {
-            VStack(alignment: .leading, spacing: 14) {
-                label("Pinned")
-                if !folders.isEmpty {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 200), spacing: 14)], spacing: 14) {
-                        ForEach(folders) { folder in
-                            FolderCard(folder: folder) { path = Route.to(folder.id, in: store) }.contextMenu { menu(.folder(folder.id)) }
-                        }
-                    }
-                }
-                if !notebooks.isEmpty { LazyVGrid(columns: Self.columns, spacing: 26) { ForEach(notebooks) { cover($0) } } }
+    /// Everything that lies in this place, side by side: folders, notebooks and other files.
+    private var storage: some View {
+        Tiles {
+            ForEach(store.folders(in: id)) { folder in
+                Button { go(Route.to(folder.id, in: store)) } label: { FolderTile(folder: folder) }
+                    .buttonStyle(Springy())
+                    .draggable(Item.folder(folder.id).id)
+                    .contextMenu { menu(.folder(folder.id)) }
             }
+            ForEach(store.notebooks(in: id)) { cover($0) }
+            ForEach(store.documents(in: id)) { card($0) }
         }
     }
 
-    /// A notebook on the first page, with the folder it is in.
-    private func cover(_ notebook: Notebook) -> some View {
-        Button { path.append(.notebook(notebook.id)) } label: { Cover(notebook: notebook, path: store.pathName(notebook.folder)) }
-            .buttonStyle(.plain)
+    private func label(_ text: String) -> some View { Text(text).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary) }
+
+    private func named<Each>(_ things: [Each], _ name: KeyPath<Each, String>) -> [Each] {
+        things.sorted { $0[keyPath: name].localizedStandardCompare($1[keyPath: name]) == .orderedAscending }
+    }
+
+    private var pinnedFolders: [Folder] { named(store.folders.filter { $0.pinned == true }, \.name) }
+    private var pinnedNotebooks: [Notebook] { named(store.notebooks.filter { $0.pinned == true }, \.name) }
+
+    private func cover(_ notebook: Notebook, path place: String? = nil) -> some View {
+        Button { path.append(.notebook(notebook.id)) } label: { Cover(notebook: notebook, path: place) }
+            .buttonStyle(Springy())
             .draggable(Item.notebook(notebook.id).id)
             .contextMenu { menu(.notebook(notebook.id)) }
     }
 
     private func card(_ document: Document) -> some View {
-        Button { show(document) } label: { DocumentCard(document: document, busy: fetching == document.id) }
-            .buttonStyle(.plain)
+        Button { show(document) } label: { DocumentTile(document: document, busy: fetching == document.id) }
+            .buttonStyle(Springy())
             .draggable(Item.document(document.id).id)
             .contextMenu { menu(.document(document.id)) }
     }
@@ -388,63 +429,88 @@ struct FolderView: View {
         var id: UUID { folder.id }
     }
 
-    private var closed: Set<String> { Set(folded.split(separator: " ").map(String.init)) }
+    private var opened: Set<String> { Set(unfolded.split(separator: " ").map(String.init)) }
 
-    /// The folders with their folders below them, except where they are folded away.
+    /// The folders, and below those that were opened their own folders.
     private var tree: [Branch] {
         var rows: [Branch] = []
-        let closed = closed
+        let opened = opened
         func add(_ parent: UUID?, _ depth: Int) {
             for folder in store.folders(in: parent) {
                 let holds = !store.folders(in: folder.id).isEmpty
                 rows.append(Branch(folder: folder, depth: depth, holds: holds))
-                if holds, !closed.contains(folder.id.uuidString) { add(folder.id, depth + 1) }
+                if holds, opened.contains(folder.id.uuidString) { add(folder.id, depth + 1) }
             }
         }
-        add(nil, 0)
+        add(nil, 1)
         return rows
     }
 
     private func fold(_ id: UUID) {
-        var all = closed
+        var all = opened
         if all.remove(id.uuidString) == nil { all.insert(id.uuidString) }
-        withAnimation(.smooth(duration: 0.22)) { folded = all.sorted().joined(separator: " ") }
+        withAnimation(.glide) { unfolded = all.sorted().joined(separator: " ") }
     }
 
     private func go(_ new: [Route]) {
-        path = new
-        request = ""
+        // On an iPhone, a folder is a page of its own.
+        guard LibraryView.pad else { return path = new }
+        withAnimation(.smooth(duration: 0.28)) {
+            path = new
+            request = ""
+        }
         if narrow, menuOver { toggle() }
     }
 
+    /// The main page, what is pinned, all folders, and the settings below.
     private var side: some View {
         VStack(alignment: .leading, spacing: 0) {
-            lever.padding(.horizontal, 10).padding(.vertical, 8).besideWindowButtons()
+            lever.padding(.horizontal, 12).padding(.vertical, 8).besideWindowButtons()
             ScrollView {
-                LazyVStack(spacing: 2) {
-                    SideRow(name: "Last opened", symbol: "clock", on: id == nil, folder: nil) { go([]) }
-                        .padding(.bottom, 10)
-                    ForEach(tree) { branch in
-                        let id = branch.folder.id, inside = store.notebooks(in: id).count
-                        SideRow(name: branch.folder.name, symbol: "folder.fill", on: self.id == id, folder: id, count: inside, depth: branch.depth,
-                                fold: branch.holds ? { fold(id) } : nil, folded: closed.contains(id.uuidString)) { go(Route.to(id, in: store)) }
-                            .draggable(Item.folder(id).id)
-                            .contextMenu { menu(.folder(id)) }
-                    }
+                VStack(spacing: 2) {
+                    SideRow(name: "Main", symbol: "house", on: id == nil, folder: nil, drops: true) { go([]) }
+                    pins
+                    folderRows
                 }
-                .padding(.horizontal, 10)
+                .padding(.horizontal, 10).padding(.bottom, 20)
             }
-            Divider().padding(.horizontal, 16)
-            HStack(spacing: 0) {
-                Button { settings = true } label: {
-                    Label("Settings", systemImage: "gearshape").font(.subheadline.weight(.medium)).frame(maxWidth: .infinity, minHeight: 48, alignment: .leading).contentShape(Rectangle())
-                }
-            }
-            .buttonStyle(.plain).padding(.leading, 20).padding(.trailing, 8)
+            Divider().padding(.leading, 20)
+            SideRow(name: "Settings", symbol: "gearshape") { settings = true }
+                .padding(.horizontal, 10).padding(.vertical, 6)
         }
-        .frame(width: Self.side)
-        .background(.white.opacity(0.5), ignoresSafeAreaEdges: [.vertical, .leading])
-        .overlay(alignment: .trailing) { Rectangle().fill(.black.opacity(0.1)).frame(width: 0.5).ignoresSafeArea() }
+    }
+
+    @ViewBuilder private var pins: some View {
+        let folders = pinnedFolders, notebooks = pinnedNotebooks, count = folders.count + notebooks.count
+        let flip = { withAnimation(.glide) { pinsOpen.toggle() } }
+        SideRow(name: "Pinned", symbol: "pin", count: count, fold: count > 0 ? flip : nil, folded: !pinsOpen, go: flip)
+        if pinsOpen {
+            ForEach(folders) { folder in
+                SideRow(name: folder.name, symbol: "folder", folder: folder.id, depth: 1, drops: true) { go(Route.to(folder.id, in: store)) }
+                    .contextMenu { menu(.folder(folder.id)) }
+                    .transition(.opacity)
+            }
+            ForEach(notebooks) { notebook in
+                SideRow(name: notebook.name, symbol: notebook.isBoard ? "scribble.variable" : "book.closed", depth: 1) { open(notebook.id) }
+                    .contextMenu { menu(.notebook(notebook.id)) }
+                    .transition(.opacity)
+            }
+        }
+    }
+
+    @ViewBuilder private var folderRows: some View {
+        let count = store.folders(in: nil).count, flip = { withAnimation(.glide) { foldersOpen.toggle() } }
+        SideRow(name: "Folders", symbol: "folder", on: id != nil && !foldersOpen, count: count, fold: count > 0 ? flip : nil, folded: !foldersOpen, add: writes ? { start(.top) } : nil, go: flip)
+        if foldersOpen {
+            ForEach(tree) { branch in
+                let id = branch.folder.id
+                SideRow(name: branch.folder.name, symbol: "folder", on: self.id == id, folder: id, count: store.notebooks(in: id).count, depth: branch.depth, drops: true,
+                        fold: branch.holds ? { fold(id) } : nil, folded: !opened.contains(id.uuidString)) { go(Route.to(id, in: store)) }
+                    .draggable(Item.folder(id).id)
+                    .contextMenu { menu(.folder(id)) }
+                    .transition(.opacity)
+            }
+        }
     }
 
     // MARK: Taking it back
@@ -468,7 +534,7 @@ struct FolderView: View {
             }
             .font(.subheadline)
             .padding(.horizontal, 20).frame(height: 46)
-            .modifier(Glass(shape: Capsule()))
+            .modifier(Glass(shape: Capsule(), lively: true))
             .padding(.horizontal, 24).padding(.bottom, 20)
             .transition(.move(edge: .bottom).combined(with: .opacity))
             .task(id: last) {
@@ -484,7 +550,7 @@ struct FolderView: View {
     private var crumbs: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 6) {
-                Crumb(name: "Notebooks", folder: nil) { path = [] }
+                Crumb(name: "Main", folder: nil) { path = [] }
                 ForEach(store.path(id).dropLast()) { folder in
                     Image(systemName: "chevron.right").font(.caption2).foregroundStyle(.secondary)
                     Crumb(name: folder.name, folder: folder.id) { path = Route.to(folder.id, in: store) }
@@ -516,68 +582,41 @@ struct FolderView: View {
         }
     }
 
+    /// On an iPhone: what is pinned, the last opened in a row, and everything in this place.
     @ViewBuilder private var content: some View {
-        let all = store.documents(in: id), folders = store.folders(in: id)
-        // PDFs look like notebooks, and become one when they are opened.
-        let sheets = all.filter { $0.type == "application/pdf" }, documents = all.filter { $0.type != "application/pdf" }
-        // At the top, the last opened ones are there already.
-        let shown = id == nil ? Set(store.recent.prefix(Self.row).map(\.id)) : [], notebooks = store.notebooks(in: id).filter { !shown.contains($0.id) }
         if Cloud.reads, !cloud.signedIn {
             VStack(spacing: 14) {
                 Text("Everything you write on your iPad is on your Google Drive. Sign in to see it here.").multilineTextAlignment(.center)
                 GoogleButton().buttonStyle(.borderedProminent)
             }
             .padding(24).frame(maxWidth: .infinity)
-            .background(.white, in: RoundedRectangle(cornerRadius: 16))
+            .background(Color.card, in: RoundedRectangle(cornerRadius: 16))
         }
-        if id == nil { pinned }
+        if id == nil, !pinnedFolders.isEmpty || !pinnedNotebooks.isEmpty {
+            VStack(alignment: .leading, spacing: 14) {
+                label("Pinned")
+                Tiles {
+                    ForEach(pinnedFolders) { folder in
+                        Button { go(Route.to(folder.id, in: store)) } label: { FolderTile(folder: folder) }.buttonStyle(Springy()).contextMenu { menu(.folder(folder.id)) }
+                    }
+                    ForEach(pinnedNotebooks) { cover($0, path: store.pathName($0.folder)) }
+                }
+            }
+        }
         if id == nil, !store.notebooks.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
-                Text("Last opened").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+                label("Last opened")
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(alignment: .top, spacing: 18) {
-                        ForEach(store.recent.prefix(Self.row)) { notebook in
-                            Button { open(notebook.id) } label: { Cover(notebook: notebook, path: store.pathName(notebook.folder)).frame(width: 118) }
-                                .buttonStyle(.plain)
-                                .draggable(Item.notebook(notebook.id).id)
-                                .contextMenu { menu(.notebook(notebook.id)) }
-                        }
+                        ForEach(store.recent.prefix(Self.row)) { cover($0, path: store.pathName($0.folder)).frame(width: 118) }
                     }
                     .padding(.vertical, 4)
                 }
                 .scrollClipDisabled()
             }
         }
-        if !folders.isEmpty {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 200), spacing: 14)], spacing: 14) {
-                ForEach(folders) { folder in
-                    FolderCard(folder: folder) { path.append(.folder(folder.id)) }
-                        .contextMenu { menu(.folder(folder.id)) }
-                }
-            }
-        }
-        if !notebooks.isEmpty || !sheets.isEmpty {
-            LazyVGrid(columns: Self.columns, spacing: 26) {
-                ForEach(notebooks) { notebook in
-                    Button { path.append(.notebook(notebook.id)) } label: { Cover(notebook: notebook) }
-                        .buttonStyle(.plain)
-                        .draggable(Item.notebook(notebook.id).id)
-                        .contextMenu { menu(.notebook(notebook.id)) }
-                }
-                ForEach(sheets) { document in
-                    Button { show(document) } label: { SheetCover(document: document, busy: fetching == document.id) }
-                        .buttonStyle(.plain)
-                        .draggable(Item.document(document.id).id)
-                        .contextMenu { menu(.document(document.id)) }
-                }
-            }
-        }
-        if !documents.isEmpty {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 240), spacing: 14)], spacing: 14) {
-                ForEach(documents) { card($0) }
-            }
-        }
-        if !writes, cloud.signedIn, folders.isEmpty, notebooks.isEmpty, all.isEmpty, id != nil || store.notebooks.isEmpty {
+        storage
+        if !writes, cloud.signedIn, store.folders(in: id).isEmpty, store.notebooks(in: id).isEmpty, store.documents(in: id).isEmpty, id != nil || store.notebooks.isEmpty {
             Text(cloud.busy ? "Looking at your Drive…" : cloud.trouble ?? "Nothing here yet.")
                 .foregroundStyle(.secondary).frame(maxWidth: .infinity).padding(.top, 40)
         }
@@ -594,7 +633,7 @@ struct FolderView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(16)
-            .background(.white, in: RoundedRectangle(cornerRadius: 16))
+            .background(Color.card, in: RoundedRectangle(cornerRadius: 16))
         }
     }
 
@@ -611,7 +650,12 @@ struct FolderView: View {
     @ViewBuilder private var adding: some View {
         Button("Notebook", systemImage: "book.closed") { start(.notebook) }
         Button("Whiteboard", systemImage: "scribble.variable") { start(.board) }
-        Button("Folder", systemImage: "folder.badge.plus") { start(.folder) }
+        if id == nil {
+            Button("Folder", systemImage: "folder.badge.plus") { start(.folder) }
+        } else {
+            Button("Folder in here", systemImage: "folder.badge.plus") { start(.folder) }
+            Button("Folder on Main", systemImage: "house") { start(.top) }
+        }
         Divider()
         Button("Import", systemImage: "square.and.arrow.down") { importing = true }
         if Scanner.works { Button("Scan", systemImage: "doc.viewfinder") { scanning = true } }
@@ -646,7 +690,7 @@ struct FolderView: View {
         switch prompt {
         case .notebook: "New notebook"
         case .board: "New whiteboard"
-        case .folder, .inside: "New folder"
+        case .folder, .top, .inside: "New folder"
         case .rename: "Rename"
         case nil: ""
         }
@@ -662,9 +706,19 @@ struct FolderView: View {
         switch prompt {
         case .notebook: path.append(.notebook(store.add(name.isEmpty ? "Notebook" : name, in: id).id))
         case .board: path.append(.notebook(store.add(name.isEmpty ? "Whiteboard" : name, in: id, board: true).id))
-        case .folder: withAnimation { _ = store.addFolder(name.isEmpty ? "Folder" : name, in: id) }
-        case .inside(let parent): withAnimation { _ = store.addFolder(name.isEmpty ? "Folder" : name, in: parent) }
+        case .folder: make(name, in: id)
+        case .top: make(name, in: nil)
+        case .inside(let parent): make(name, in: parent)
         case .rename(let item): if !name.isEmpty { store.rename(item, to: name) }
+        }
+    }
+
+    /// The menu shows the new folder at once.
+    private func make(_ folder: String, in parent: UUID?) {
+        withAnimation(.glide) {
+            _ = store.addFolder(folder.isEmpty ? "Folder" : folder, in: parent)
+            foldersOpen = true
+            if let parent { unfolded = opened.union(store.path(parent).map(\.id.uuidString)).sorted().joined(separator: " ") }
         }
     }
 
@@ -742,10 +796,10 @@ struct FolderView: View {
                     } else {
                         let pdf = file.deletingPathExtension().appendingPathExtension("pdf")
                         if !FileManager.default.fileExists(atPath: pdf.path) { try Disk.write(await Papers.read(file).pdf, to: pdf) }
-                        opened = Opened(url: pdf)
+                        paper = Shown(url: pdf)
                     }
                 } else if file.pathExtension.lowercased() == "pdf" {
-                    opened = Opened(url: file)
+                    paper = Shown(url: file)
                 } else {
                     shown = file
                 }
@@ -758,7 +812,7 @@ struct FolderView: View {
 // MARK: Cards
 
 /// Takes what is dropped on it into a folder.
-private struct Dropping: ViewModifier {
+struct Dropping: ViewModifier {
     let folder: UUID?
     @Binding var over: Bool
     @Environment(Store.self) private var store
@@ -782,164 +836,59 @@ private struct Crumb: View {
         Button(name, action: go)
             .font(.subheadline.weight(.medium))
             .padding(.horizontal, 12).padding(.vertical, 7)
-            .background(over ? Color.accentColor.opacity(0.25) : .white.opacity(0.6), in: Capsule())
+            .background(over ? Color.accentColor.opacity(0.25) : .card, in: Capsule())
             .modifier(Dropping(folder: folder, over: $over))
     }
 }
 
-/// A line of the menu on the left. Things can be dropped on it.
+/// A line of the menu on the left: a sign in lines, the name, how many, and an arrow where something is folded away.
 private struct SideRow: View {
     let name: String
     let symbol: String
-    let on: Bool
-    let folder: UUID?
+    var on = false
+    var folder: UUID?
     var count = 0
     var depth = 0
-    /// Folds the folders inside away, where there are any.
+    /// Things can be dropped on it.
+    var drops = false
     var fold: (() -> Void)?
     var folded = false
+    /// Makes a new one.
+    var add: (() -> Void)?
     let go: () -> Void
     @State private var over = false
 
     var body: some View {
+        if drops { row.modifier(Dropping(folder: folder, over: $over)) } else { row }
+    }
+
+    private var row: some View {
         HStack(spacing: 0) {
+            Button(action: go) {
+                HStack(spacing: 12) {
+                    Image(systemName: symbol).font(.system(size: 18)).frame(width: 26)
+                    Text(name).font(.body.weight(depth == 0 ? .medium : .regular)).lineLimit(1)
+                    Spacer(minLength: 4)
+                    if count > 0 { Text("\(count)").font(.subheadline).monospacedDigit().foregroundStyle(.secondary).padding(.trailing, 6) }
+                }
+                .frame(height: 46).contentShape(Rectangle())
+            }
+            if let add {
+                Button("New folder", systemImage: "plus", action: add).labelStyle(.iconOnly).font(.system(size: 16, weight: .medium))
+                    .foregroundStyle(.tint).frame(width: 36, height: 46).contentShape(Rectangle())
+            }
             // The arrow is a button of its own beside the name.
             if let fold {
                 Button(folded ? "Unfold" : "Fold", systemImage: "chevron.right", action: fold)
-                    .labelStyle(.iconOnly).font(.system(size: 11, weight: .bold)).foregroundStyle(.secondary)
+                    .labelStyle(.iconOnly).font(.system(size: 14, weight: .semibold)).foregroundStyle(.tint)
                     .rotationEffect(.degrees(folded ? 0 : 90))
-                    .frame(width: 26, height: 42).contentShape(Rectangle())
-            } else { Color.clear.frame(width: 26, height: 42) }
-            Button(action: go) {
-                HStack(spacing: 10) {
-                    Image(systemName: symbol).font(.system(size: 16)).foregroundStyle(.tint).frame(width: 22)
-                    Text(name).font(.subheadline.weight(on ? .semibold : .regular)).lineLimit(1)
-                    Spacer(minLength: 4)
-                    if count > 0 { Text("\(count)").font(.footnote).monospacedDigit().foregroundStyle(.secondary) }
-                }
-                .frame(height: 42).contentShape(Rectangle())
-            }
+                    .frame(width: 34, height: 46).contentShape(Rectangle())
+            } else { Color.clear.frame(width: 34, height: 46) }
         }
-        .buttonStyle(.plain)
-        .padding(.leading, Double(min(depth, 6)) * 16).padding(.trailing, 12)
-        .background(over ? Color.accentColor.opacity(0.22) : on ? Color.black.opacity(0.08) : .clear, in: RoundedRectangle(cornerRadius: 11))
-        .contentShape(RoundedRectangle(cornerRadius: 11))
-        .modifier(Dropping(folder: folder, over: $over))
-    }
-}
-
-private struct FolderCard: View {
-    let folder: Folder
-    let go: () -> Void
-    @Environment(Store.self) private var store
-    @State private var over = false
-
-    var body: some View {
-        let count = store.folders(in: folder.id).count + store.notebooks(in: folder.id).count + store.documents(in: folder.id).count
-        Button(action: go) {
-            HStack(spacing: 13) {
-                Image(systemName: "folder.fill").font(.title).foregroundStyle(.tint)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(folder.name).font(.headline).lineLimit(2).multilineTextAlignment(.leading)
-                    Text(count == 0 ? "Empty" : count == 1 ? "1 item" : "\(count) items").font(.caption).foregroundStyle(.secondary)
-                }
-                Spacer(minLength: 0)
-            }
-            .padding(14)
-            .frame(maxWidth: .infinity, minHeight: 66)
-            .background(over ? Color.accentColor.opacity(0.18) : .white, in: RoundedRectangle(cornerRadius: 14))
-            .contentShape(RoundedRectangle(cornerRadius: 14))
-        }
-        .buttonStyle(.plain)
-        .scaleEffect(over ? 1.03 : 1)
-        .animation(.snappy(duration: 0.2), value: over)
-        .draggable(Item.folder(folder.id).id)
-        .modifier(Dropping(folder: folder.id, over: $over))
-    }
-}
-
-private struct DocumentCard: View {
-    let document: Document
-    let busy: Bool
-
-    private var look: (symbol: String, color: Color) {
-        switch document.type {
-        case "application/pdf": ("doc.richtext.fill", .red)
-        case let type where type.hasPrefix("image/"): ("photo.fill", .teal)
-        case "application/vnd.google-apps.spreadsheet": ("tablecells.fill", .green)
-        case "application/vnd.google-apps.presentation", "application/vnd.openxmlformats-officedocument.presentationml.presentation": ("play.rectangle.fill", .orange)
-        default: document.isText ? ("doc.text.fill", .blue) : ("doc.fill", .gray)
-        }
-    }
-
-    var body: some View {
-        HStack(spacing: 13) {
-            Image(systemName: look.symbol).font(.title2).foregroundStyle(look.color).frame(width: 30)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(document.name).font(.subheadline.weight(.medium)).lineLimit(2).multilineTextAlignment(.leading)
-                if document.waiting { Text("Waiting for Drive").font(.caption).foregroundStyle(.secondary) }
-            }
-            Spacer(minLength: 0)
-            if busy { ProgressView() }
-        }
-        .padding(13)
-        .frame(maxWidth: .infinity, minHeight: 60)
-        .background(.white, in: RoundedRectangle(cornerRadius: 14))
-        .contentShape(RoundedRectangle(cornerRadius: 14))
-    }
-}
-
-/// A PDF that lies on Drive and wasn't opened yet.
-private struct SheetCover: View {
-    let document: Document
-    let busy: Bool
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 7) {
-            Color.white
-                .aspectRatio(840 / 1188, contentMode: .fit)
-                .overlay {
-                    if busy { ProgressView() } else { Image(systemName: "doc.richtext").font(.system(size: 34, weight: .light)).foregroundStyle(.secondary) }
-                }
-                .clipShape(RoundedRectangle(cornerRadius: 8))
-                .shadow(color: .black.opacity(0.18), radius: 5, y: 2)
-            Text((document.name as NSString).deletingPathExtension).font(.headline).lineLimit(2).multilineTextAlignment(.leading)
-        }
-        .contentShape(Rectangle())
-    }
-}
-
-struct Cover: View {
-    let notebook: Notebook
-    var path: String?
-    @State private var picture: UIImage?
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 7) {
-            Color.white
-                .aspectRatio(840 / 1188, contentMode: .fit)
-                .overlay(alignment: .top) { if let picture { Image(uiImage: picture).resizable().scaledToFit() } }
-                .overlay(alignment: .bottomTrailing) {
-                    // An empty whiteboard would look like an empty notebook.
-                    if notebook.isBoard {
-                        Image(systemName: "scribble.variable").font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
-                            .frame(width: 32, height: 32).background(.tint, in: Circle()).padding(8)
-                            .accessibilityLabel("Whiteboard")
-                    }
-                }
-                .clipShape(RoundedRectangle(cornerRadius: 8))
-                .shadow(color: .black.opacity(0.18), radius: 5, y: 2)
-            Text(notebook.name).font(path == nil ? .headline : .subheadline.weight(.semibold)).lineLimit(2)
-            if let path {
-                if !path.isEmpty { Text(path).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.head) }
-            } else {
-                Text(notebook.changed, format: .dateTime.day().month().hour().minute()).font(.caption).foregroundStyle(.secondary)
-            }
-        }
-        .contentShape(Rectangle())
-        .task(id: notebook.changed) {
-            if let new = await Studio.picture(notebook, notebook.pages[min(notebook.open, notebook.pages.count - 1)], scale: 0.6) { picture = new }
-        }
+        .buttonStyle(Springy(depth: 0.96))
+        .padding(.leading, 12 + Double(min(depth, 6)) * 16)
+        .background(over ? Color.accentColor.opacity(0.3) : .primary.opacity(on ? 0.13 : 0), in: Capsule())
+        .contentShape(Capsule())
     }
 }
 
@@ -948,16 +897,16 @@ private struct HitRow: View {
 
     private var symbol: String {
         switch hit.kind {
-        case .folder: "folder.fill"
-        case .notebook: "book.closed.fill"
+        case .folder: "folder"
+        case .notebook: "book.closed"
         case .page: "square.grid.3x3"
-        case .document: "doc.fill"
+        case .document: "doc"
         }
     }
 
     var body: some View {
         HStack(spacing: 14) {
-            Image(systemName: symbol).foregroundStyle(.tint).frame(width: 30)
+            Image(systemName: symbol).frame(width: 30)
             VStack(alignment: .leading, spacing: 2) {
                 Text(hit.title).font(.body.weight(.medium))
                 // Behind the bar are words for finding it.
@@ -1004,8 +953,8 @@ struct MoveView: View {
                     dismiss()
                 } label: {
                     HStack(spacing: 10) {
-                        Image(systemName: row.folder == nil ? "square.stack" : "folder.fill").foregroundStyle(.tint)
-                        Text(row.folder?.name ?? "Notebooks").foregroundStyle(.primary)
+                        Image(systemName: row.folder == nil ? "house" : "folder").foregroundStyle(.primary)
+                        Text(row.folder?.name ?? "Main").foregroundStyle(.primary)
                         Spacer()
                         if store.parent(item) == row.id { Text("It is here").font(.caption).foregroundStyle(.secondary) }
                     }
