@@ -1,0 +1,359 @@
+ranges pen 0.8781664588318914...25.659259612471967 2.679940805277356 mono 0.5...4.0 0.5 fountain 1.5...14.0 4.0
+UIWindow
+  g _UIFocusEngineJoystickGestureRecognizer true
+  g _UIFocusMovementShoulderButtonPressGestureRecognizer true
+  g _UIFocusMovementTabulatorPressGestureRecognizer true
+  g _UIFocusMovementDirectionalPressGestureRecognizer true
+  g _UIPassthroughScrollGestureRecognizer true
+  g _UIPassthroughGateGestureRecognizer true
+  g _UIDoubleTapInteractionGestureRecognizer true
+  g _UISystemGestureGateGestureRecognizer true
+  g _UISystemGestureGateGestureRecognizer true
+  g UITapGestureRecognizer true
+  i _UIPassthroughScrollInteraction
+  i _UIDoubleTapInteraction
+  i _UIScrollPocketCollectorInteraction
+  i _UIScrollPocketInteraction
+  WKWebView
+    WKScrollView
+      g UIScrollViewDelayedTouchesBeganGestureRecognizer true
+      g UIPanGestureRecognizer true
+      g UIScrollViewPanGestureRecognizer true
+      g UIScrollViewKnobLongPressGestureRecognizer true
+      g UIScrollViewKnobLongPressGestureRecognizer true
+      g UIHoverGestureRecognizer true
+      g _UIDragAutoScrollGestureRecognizer true
+      g _UIPressGestureRecognizer true
+      i _UIZoomEdgeFeedbackGenerator
+      i _UIScrollEdgeEffectViewInteraction
+      i _UIScrollPocketRegistrationInteraction
+      WKContentView
+        g UITextMultiTapRecognizer true
+        g UITextRefinementPanGestureRecognizer true
+        g UITapAndAHalfRecognizer true
+        g UITextTapRecognizer true
+        g UITextTapRecognizer true
+        g UIVariableDelayLoupeGesture true
+        g UITextRangeAdjustmentGestureRecognizer true
+        g UISwipeGestureRecognizer true
+        g UISwipeGestureRecognizer true
+        g UISwipeGestureRecognizer true
+        g UISwipeGestureRecognizer true
+        g WKDeferringGestureRecognizer true
+        g WKDeferringGestureRecognizer true
+        g WKDeferringGestureRecognizer true
+        g WKDeferringGestureRecognizer true
+        g WKDeferringGestureRecognizer true
+        g WKDeferringGestureRecognizer true
+        g WKDeferringGestureRecognizer true
+        g WKDeferringGestureRecognizer true
+        g WKTouchEventsGestureRecognizer true
+        g WKMouseTouchGestureRecognizer true
+        g UIHoverGestureRecognizer true
+        g UIHoverGestureRecognizer true
+        g WKSyntheticTapGestureRecognizer true
+        g UITapGestureRecognizer false
+        g UITapGestureRecognizer true
+        g WKSyntheticTapGestureRecognizer true
+        g UITapGestureRecognizer true
+        g WKHighlightLongPressGestureRecognizer false
+        g UILongPressGestureRecognizer false
+        g _UIDragAddItemsGesture true
+        g _UIDragLiftGestureRecognizer true
+        g _UIRelationshipGestureRecognizer true
+        g _UIRelationshipGestureRecognizer true
+        g _UIDragLiftPointerGestureRecognizer true
+        g _UIRelationshipGestureRecognizer true
+        g _UIRelationshipGestureRecognizer true
+        g _UIPointerInteractionHoverGestureRecognizer true
+        g _UIPointerInteractionHoverGestureRecognizer true
+        g _UIPointerInteractionPressGestureRecognizer true
+        g UITapGestureRecognizer true
+        g WKTouchActionGestureRecognizer true
+        g _UITouchDurationObservingGestureRecognizer true
+        g _UITouchDurationObservingGestureRecognizer true
+        g _UISimplePressGestureRecognizer true
+        g _UISecondaryClickDriverGestureRecognizer true
+        g _UIRelationshipGestureRecognizer true
+        g _UIRelationshipGestureRecognizer true
+        g _UIRelationshipGestureRecognizer true
+        g _UIRelationshipGestureRecognizer true
+        g WKScrollViewTrackingTapGestureRecognizer false
+        g UITapGestureRecognizer true
+        g WKImageAnalysisGestureRecognizer true
+        i WKMouseInteraction
+        i BEDragInteraction
+        i UIDropInteraction
+        i UIPointerInteraction
+        i UIIndirectScribbleInteraction
+        i BETextInteraction
+        i UIAsyncTextInteraction
+        i UITextContextMenuInteraction
+        i UIContextMenuInteraction
+        i _UIClickPresentationInteraction
+        i _UIClickPresentationFeedbackGenerator
+        i UIEditMenuInteraction
+        i _UIEditMenuBridgedContextMenuInteraction
+        i _UIClickPresentationInteraction
+        i _UIClickPresentationFeedbackGenerator
+        i UITextSelectionDisplayInteraction
+        i UITextInteraction
+        i UITextRangeAdjustmentInteraction
+        i UITextRefinementInteraction
+        i UITextNonEditableInteraction
+        i UIWKTextSelectionInteraction
+        i UITextRefinementInteraction
+        i UIWKTextSelectionInteraction
+        i UITextIndirectNonEditableInteraction
+        UIView
+          UIView
+        WKVisibilityPropagationView
+      UIView
+      _UIScrollViewScrollIndicator
+        g _UIPointerInteractionHoverGestureRecognizer true
+        g _UIPointerInteractionHoverGestureRecognizer true
+        g _UIPointerInteractionPressGestureRecognizer true
+        i UIPointerInteraction
+        UIView
+      _UIScrollViewScrollIndicator
+        g _UIPointerInteractionHoverGestureRecognizer true
+        g _UIPointerInteractionHoverGestureRecognizer true
+        g _UIPointerInteractionPressGestureRecognizer true
+        i UIPointerInteraction
+        UIView
+  UITransitionView
+    UIDropShadowView
+      UIView
+        _TtGC7SwiftUI14_UIHostingViewGVS_15ModifiedContentVS_7AnyViewVS_12RootModifier__
+          g SwiftUI.UIKitHoverGestureRecognizer true
+          _TtGC7SwiftUI21UIKitPlatformViewHostGVS_42PlatformViewControllerRepresentableAdaptorVS_P10$1d374170828NavigationStackRepresentable__
+            UILayoutContainerView
+              g _UIParallaxTransitionPanGestureRecognizer true
+              g _UIParallaxTransitionPanGestureRecognizer true
+              i _UIScrollPocketCollectorInteraction
+              UINavigationTransitionView
+                UIViewControllerWrapperView
+                  _TtCGC7SwiftUI32NavigationStackHostingControllerVS_7AnyView_P10$1d374148c11HostingView
+                    g SwiftUI.UIKitHoverGestureRecognizer true
+                    _TtGC7SwiftUI21UIKitPlatformViewHostGVS_P10$1d374ce4432PlatformViewRepresentableAdaptorV15SquaredNotebook10DeskCanvas__
+                      SquaredNotebook.StripView
+                        g UIHoverGestureRecognizer true
+                        g _TtC15SquaredNotebookP33_A53802D2642BC031509A0DEA561C855B7Spotter true
+                        g UITapGestureRecognizer true
+                        i UIPencilInteraction
+                        UIScrollView
+                          g UIScrollViewDelayedTouchesBeganGestureRecognizer true
+                          g UIScrollViewPanGestureRecognizer false
+                          g UIScrollViewKnobLongPressGestureRecognizer true
+                          g UIScrollViewKnobLongPressGestureRecognizer true
+                          g UIHoverGestureRecognizer true
+                          g _UIDragAutoScrollGestureRecognizer true
+                          g _UIPressGestureRecognizer true
+                          g UIScrollViewPagingSwipeGestureRecognizer true
+                          i _UIZoomEdgeFeedbackGenerator
+                          i _UIScrollEdgeEffectViewInteraction
+                          i _UIScrollPocketRegistrationInteraction
+                          _TtC15SquaredNotebookP33_A53802D2642BC031509A0DEA561C855B11NewPageHint
+                            UIImageView
+                            UILabel
+                          SquaredNotebook.PageView
+                            g _UISecondaryClickDriverGestureRecognizer true
+                            g _UIRelationshipGestureRecognizer true
+                            g _UIRelationshipGestureRecognizer true
+                            i UIEditMenuInteraction
+                            i _UIEditMenuBridgedContextMenuInteraction
+                            i _UIClickPresentationInteraction
+                            i _UIClickPresentationFeedbackGenerator
+                            SquaredNotebook.Canvas
+                              g UIScrollViewPinchGestureRecognizer true
+                              g UIScrollViewDelayedTouchesBeganGestureRecognizer true
+                              g UIScrollViewPanGestureRecognizer true
+                              g UIScrollViewKnobLongPressGestureRecognizer true
+                              g UIScrollViewKnobLongPressGestureRecognizer true
+                              g UIHoverGestureRecognizer false
+                              g _UIDragAutoScrollGestureRecognizer true
+                              g _UIPressGestureRecognizer true
+                              g UITapGestureRecognizer true
+                              g SquaredNotebook.LoopGesture false
+                              i _UIZoomEdgeFeedbackGenerator
+                              i _UIScrollEdgeEffectViewInteraction
+                              i _UIScrollPocketRegistrationInteraction
+                              i UIDropInteraction
+                              UIView
+                                UIImageView
+                                _TtC15SquaredNotebookP33_7687D76B00123843E4A042BE86291F089PrintView
+                              UIView
+                                PKCanvasAttachmentView
+                                  UIView
+                                  UIView
+                              PKTiledCanvasView
+                                PKMetalView
+                              PKTiledView
+                                g _UISecondaryClickDriverGestureRecognizer true
+                                g _UIRelationshipGestureRecognizer true
+                                g _UIRelationshipGestureRecognizer true
+                                i UIDropInteraction
+                                i UIEditMenuInteraction
+                                i _UIEditMenuBridgedContextMenuInteraction
+                                i _UIClickPresentationInteraction
+                                i _UIClickPresentationFeedbackGenerator
+                                PKSelectionGestureView
+                                  g UIPanGestureRecognizer true
+                                  g UILongPressGestureRecognizer true
+                                  g UIPanGestureRecognizer true
+                                  g UITapGestureRecognizer true
+                                  g UITapGestureRecognizer true
+                                  g UILongPressGestureRecognizer true
+                                  g UITapAndAHalfRecognizer true
+                                  g UIPanGestureRecognizer true
+                                  i PKSelectionInteraction
+                                PKTiledGestureView
+                                  g PKDrawingGestureRecognizer true
+                                  g PKDrawingGestureRecognizer true
+                                  g PKLongPressGestureRecognizer true
+                              UIView
+                              _UIScrollViewScrollIndicator
+                                g _UIPointerInteractionHoverGestureRecognizer false
+                                g _UIPointerInteractionHoverGestureRecognizer false
+                                g _UIPointerInteractionPressGestureRecognizer true
+                                i UIPointerInteraction
+                                UIView
+                    _TtC7SwiftUIP33_E382F08CD8555BF304BAD3E19904B19D15UIKitButtonHost
+                      SwiftUI.HostingUIButton
+                        g UITapGestureRecognizer true
+                        g _UIFocusSelectObserverGestureRecognizer true
+                        g _UITouchDownGestureRecognizer true
+                        g _UISimplePressGestureRecognizer true
+                        g _UIRelationshipGestureRecognizer true
+                        g _UIRelationshipGestureRecognizer true
+                        i _UISelectionInteraction
+                        i _UIVariableGestureContextMenuInteraction
+                        i _UIClickPresentationInteraction
+                        i _UIClickPresentationFeedbackGenerator
+                    _TtC7SwiftUIP33_E382F08CD8555BF304BAD3E19904B19D15UIKitButtonHost
+                      SwiftUI.HostingUIButton
+                        g UITapGestureRecognizer true
+                        g _UIFocusSelectObserverGestureRecognizer true
+                        g _UITouchDownGestureRecognizer true
+                        g _UISimplePressGestureRecognizer true
+                        g _UIRelationshipGestureRecognizer true
+                        g _UIRelationshipGestureRecognizer true
+                        i _UISelectionInteraction
+                        i _UIVariableGestureContextMenuInteraction
+                        i _UIClickPresentationInteraction
+                        i _UIClickPresentationFeedbackGenerator
+                    _TtC7SwiftUIP33_E382F08CD8555BF304BAD3E19904B19D15UIKitButtonHost
+                      SwiftUI.HostingUIButton
+                        g UITapGestureRecognizer true
+                        g _UIFocusSelectObserverGestureRecognizer true
+                        g _UITouchDownGestureRecognizer true
+                        g _UISimplePressGestureRecognizer true
+                        g _UIRelationshipGestureRecognizer true
+                        g _UIRelationshipGestureRecognizer true
+                        i _UISelectionInteraction
+                        i _UIVariableGestureContextMenuInteraction
+                        i _UIClickPresentationInteraction
+                        i _UIClickPresentationFeedbackGenerator
+              _UIFloatingBarContainerView
+                i _UIScrollPocketContainerInteraction
+                i _UIScrollPocketInteraction
+                _TtGC5UIKitP10$186ecd81022FloatingBarHostingViewVS_20FloatingBarContainer_
+                  g _UIPointerInteractionHoverGestureRecognizer true
+                  g _UIPointerInteractionHoverGestureRecognizer true
+                  g _UIPointerInteractionPressGestureRecognizer true
+                  i _UIPointerInteractionAssistant
+                _UIPointerInteractionAssistantEffectContainerView
+class PKCanvasView
+PKCanvasView _hoverGestureRecognizer
+PKCanvasView _keepPencilShadowVisible
+PKCanvasView _updatePencilShadowViewWithInputPoint:
+PKCanvasView canvasView:hoverShouldBeActiveAt:
+class PKTiledView
+PKTiledView hoverGestureRecognizer
+PKTiledView hoverController
+PKTiledView _createHoverControllerIfNecessary
+PKTiledView _endHoverToolPreview
+PKTiledView _keepPencilShadowVisible
+PKTiledView _pauseHoverPreviewForTimeInterval:
+PKTiledView _setupPencilShadowViewIfNecessary
+PKTiledView _updatePencilShadowView:
+PKTiledView attachmentForHoverPreviewAt:
+PKTiledView hoverController:didBegin:
+PKTiledView hoverController:didUpdate:
+PKTiledView hoverController:holdGestureMeanTouch:latestTouch:
+PKTiledView hoverController:intentionalHoverWithDuration:
+PKTiledView hoverController:shouldBeActiveAt:
+PKTiledView hoverControllerDidEnd:
+PKTiledView hoverControllerHoldGestureEnded:
+PKTiledView paletteViewHoverDidSwitchToolsViaPencilInteraction:
+PKTiledView paletteViewHoverLocation:
+PKTiledView paletteViewHoverView:
+PKTiledView setHoverController:
+PKTiledView shouldStartToolPreviewWhenHovering
+PKTiledView toolShadowShouldBeActive
+PKTiledView viewToMakeFirstResponderWhenHoveringOverAttachment:
+class PKHoverController
+PKHoverController _endIntentionalHoverTracking
+PKHoverController _handleHoverInputPoint:
+PKHoverController _hoverGesture:
+PKHoverController _setupHoverGestureRecognizerInView:
+PKHoverController _trackIntentionalHover:
+class PKHoverSettings
+PKHoverSettings hoverAndHoldTriggerTimeInterval
+PKHoverSettings avoidSwitchingToolsOutsideHoverRange
+PKHoverSettings extraHoverPreviewDelay
+PKHoverSettings hoverAndHoldActionTimeInterval
+PKHoverSettings scribbleHoverStrongActive
+PKHoverSettings setAvoidSwitchingToolsOutsideHoverRange:
+PKHoverSettings setExtraHoverPreviewDelay:
+PKHoverSettings setHoverAndHoldActionTimeInterval:
+PKHoverSettings setHoverAndHoldTriggerTimeInterval:
+PKHoverSettings setScribbleHoverStrongActive:
+PKHoverSettings setToolPreviewShouldWaitForHoverAndHold:
+PKHoverSettings setToolShadowActive:
+PKHoverSettings setToolShadowActiveOnOldPencils:
+PKHoverSettings setToolShadowActiveOutsideNotes:
+PKHoverSettings setToolShadowFadeInDistance:
+PKHoverSettings setToolShadowLocationWorkaround:
+PKHoverSettings setToolShadowMaxBlurRadius:
+PKHoverSettings setToolShadowMaxOpacityForIncreasedContrast:
+PKHoverSettings setToolShadowMaxOpacityInDrawingCanvasForIncreasedContrast:
+PKHoverSettings setToolShadowMaxOpacityInDrawingCanvasNormal:
+PKHoverSettings setToolShadowMaxOpacityNormal:
+PKHoverSettings setToolShadowMovementSpeedHideThreshold:
+PKHoverSettings toolPreviewShouldWaitForHoverAndHold
+PKHoverSettings toolShadowActive
+PKHoverSettings toolShadowActiveOnOldPencils
+PKHoverSettings toolShadowActiveOutsideNotes
+PKHoverSettings toolShadowFadeInDistance
+PKHoverSettings toolShadowLocationWorkaround
+PKHoverSettings toolShadowMaxBlurRadius
+PKHoverSettings toolShadowMaxOpacity
+PKHoverSettings toolShadowMaxOpacityForIncreasedContrast
+PKHoverSettings toolShadowMaxOpacityInDrawingCanvas
+PKHoverSettings toolShadowMaxOpacityInDrawingCanvasForIncreasedContrast
+PKHoverSettings toolShadowMaxOpacityInDrawingCanvasNormal
+PKHoverSettings toolShadowMaxOpacityNormal
+PKHoverSettings toolShadowMovementSpeedHideThreshold
+class PKPencilShadowView
+PKPencilShadowView hideShadow
+PKPencilShadowView setShadowAlphaMultiplier:
+PKPencilShadowView shadowAlphaMultiplier
+class PKDrawingGestureRecognizer
+class PKTiledCanvasView
+class PKMetalView
+class PKController
+class PKPencilObserverInteraction
+PKPencilObserverInteraction hidePencilShadowViewIfNecessary
+PKPencilObserverInteraction hoverController:didBegin:
+PKPencilObserverInteraction hoverController:didUpdate:
+PKPencilObserverInteraction hoverController:intentionalHoverWithDuration:
+PKPencilObserverInteraction hoverControllerDidEnd:
+in image PKHoverInteraction
+in image PKHoverControllerDisplayLinkDelegate
+in image PKHoverController
+in image PKPaletteToolShadowPathView
+in image PKPencilShadowView
+in image PKTextInputHoverController
+in image PKHoverSettings
+in image PKMetalPencilShadowRenderer
