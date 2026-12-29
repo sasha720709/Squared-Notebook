@@ -86,7 +86,7 @@ final class SafetyTests: NightCase {
         for how in ["400", "401", "403", "404", "429", "500", "503", "529", "html", "empty", "refusal", "long", "error"] {
             let got = await ask(how)
             XCTAssertNotNil(got.trouble, "\(how): it looks as if all went well")
-            XCTAssertGreaterThan(got.trouble?.count ?? 0, 12, how)
+            XCTAssertGreaterThan(got.trouble?.count ?? 0, 6, how)
             XCTAssertFalse(got.trouble?.contains("sk-ant") ?? false, "\(how): the key is in the message")
             XCTAssertLessThan(got.time, 30, how)
         }

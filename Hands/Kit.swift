@@ -93,7 +93,16 @@ class HandsCase: XCTestCase {
         app.alerts.buttons["OK"].tap()
         Thread.sleep(forTimeInterval: 1)
     }
-    func make(_ what: String, _ name: String) { tap("Add"); tap(what); call(name) }
+    /// A notebook asks more than a name. `more` are the choices to tap there.
+    func make(_ what: String, _ name: String, _ more: [String] = []) {
+        tap("Add"); tap(what)
+        let field = app.textFields["new-name"].firstMatch
+        guard what == "Notebook", field.waitForExistence(timeout: 6) else { return call(name) }
+        for one in more { tap(one) }
+        if !name.isEmpty { field.tap(); field.typeText(name) }
+        tap("Create")
+        Thread.sleep(forTimeInterval: 1)
+    }
     func home() {
         Thread.sleep(forTimeInterval: 0.8)
         let way = any("home")

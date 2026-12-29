@@ -27,7 +27,7 @@ final class UseTests: HandsCase {
         open("Physics"); XCTAssertTrue(button(from: "Waves").waitForExistence(timeout: 5), "it isn't in the folder it was moved to")
         hold("Waves"); tap("Delete"); shot("deleted", wait: 0.4); tap("Undo"); Thread.sleep(forTimeInterval: 1); XCTAssertNotNil(book("Waves"), "Undo didn't bring it back")
         hold("Waves"); tap("Delete"); Thread.sleep(forTimeInterval: 8); XCTAssertNil(book("Waves"))
-        settings("Trash"); shot("trash"); open("Waves"); tap("Put back"); Thread.sleep(forTimeInterval: 1); shot("put-back"); XCTAssertNotNil(book("Waves"), "the trash didn't give it back")
+        tap("Settings"); app.swipeUp(); app.swipeUp(); tap("Trash"); shot("trash", wait: 1.5); open("Waves"); tap("Put back"); Thread.sleep(forTimeInterval: 1); shot("put-back"); XCTAssertNotNil(book("Waves"), "the trash didn't give it back")
     }
 
     func testStrangeNames() {
@@ -146,7 +146,8 @@ final class UseTests: HandsCase {
         begin("sk-ant-demo"); make("Notebook", "Questions"); word(0.2, 0.3); ask("Solve this"); shot("asked", wait: 1); shot("answered", wait: 9)
         XCTAssertTrue(app.webViews.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Factor'")).firstMatch.waitForExistence(timeout: 12), "no answer on the screen")
         ask("And why?"); word(0.2, 0.6); shot("written-meanwhile"); shot("second", wait: 9); here("asking")
-        home(); open("Questions"); app.buttons["Claude"].firstMatch.tap(); shot("again", wait: 2)
+        home(); open("Questions"); app.buttons["Claude"].firstMatch.tap(); shot("again", wait: 2); shot("again-later", wait: 8)
+        XCTAssertTrue(app.webViews.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Factor'")).firstMatch.exists, "what was asked is gone after the notebook was closed")
     }
     func testAnswersThatFail() {
         for (how, words) in [("401", "didn't accept"), ("429", "Too many"), ("529", "overloaded"), ("cut", ""), ("markup", "")] {
@@ -181,6 +182,44 @@ final class UseTests: HandsCase {
             tool.tap(); word(0.2, 0.25 + Double(n) * 0.1, 0.5); shot(one, wait: 0.2); here(one)
         }
         shot("all", wait: 2); again(); open("Pens"); shot("again", wait: 2)
+    }
+    /// The first line comes as soon as a notebook is open.
+    func testWriteRightAfterOpening() {
+        begin(); make("Notebook", "Quick"); word(0.3, 0.3)
+        var closed = 0
+        for n in 0..<30 {
+            again()
+            let book = button(from: "Quick"); guard book.waitForExistence(timeout: 8) else { continue }
+            book.tap(); Thread.sleep(forTimeInterval: 0.3 + Double(n % 6) * 0.25)
+            for k in 0..<3 { touch([[(0.2, 0.3 + Double(k) * 0.05), (0.5, 0.32 + Double(k) * 0.05)]], seconds: 0.12) }
+            Thread.sleep(forTimeInterval: 1.6); touch([[(0.2, 0.6), (0.6, 0.6)]], seconds: 0.3); Thread.sleep(forTimeInterval: 0.4)
+            if app.state != .runningForeground { closed += 1; note("closed at start \(n)") }
+        }
+        note("opened 30 times and written at once: closed \(closed) times"); shot("end")
+        XCTAssertEqual(closed, 0, "the app closed \(closed) of 30 times when something was written right after opening")
+    }
+    /// A notebook whose pages lie below each other.
+    func testDownwards() {
+        begin(); make("Notebook", "Down", ["Downwards"]); word(0.3, 0.3); shot("one")
+        for n in 0..<8 { tap("Page"); tap("Add after"); Thread.sleep(forTimeInterval: 0.8); word(0.2, 0.3, 0.1 + Double(n) * 0.05) }
+        shot("nine"); let count = book("Down")?.bytes ?? 0
+        for n in 0..<10 { let up = n % 5 != 4; touch([[(0.5, up ? 0.8 : 0.3), (0.5, up ? 0.3 : 0.9)], [(0.6, up ? 0.8 : 0.3), (0.6, up ? 0.3 : 0.9)]], seconds: 0.15); here("flick \(n)") }
+        shot("flicked", wait: 1.5); touch([[(0.5, 0.8), (0.5, 0.45)], [(0.6, 0.8), (0.6, 0.45)]], seconds: 0.8, rest: 0.4); shot("between", wait: 1)
+        // One finger on each of two pages, and both on one.
+        for (n, (from, to)) in [(0.3, 0.12), (0.08, 0.3), (0.35, 0.1)].enumerated() { pinch(0.5, 0.5, from: from, to: to); shot("across\(n)", wait: 1.2); here("zooming across pages") }
+        for (n, (from, to)) in [(0.05, 0.14), (0.14, 0.05)].enumerated() { pinch(0.5, 0.25, from: from, to: to); shot("within\(n)", wait: 1.2) }
+        for y in stride(from: 0.15, to: 0.95, by: 0.1) { word(0.15, y, 0.3) }; shot("edges", wait: 1.5); here("writing over the edge of a page")
+        XCTAssertGreaterThan(book("Down")?.bytes ?? 0, count, "what was written near the edges isn't kept")
+        tap("Page"); tap("This page"); shot("orientations"); tap("Landscape"); shot("landscape", wait: 1.5); tap("Undo"); shot("undone", wait: 1.5); here("turning a page")
+        tap("Page"); tap("Add before"); shot("added", wait: 1); tap("Page"); tap("Delete"); if app.alerts.buttons["Delete"].waitForExistence(timeout: 2) { app.alerts.buttons["Delete"].tap() }; shot("removed", wait: 1)
+        tap("Read"); Thread.sleep(forTimeInterval: 1); at(0.5, 0.5).doubleTap(); shot("read-near", wait: 1.5); at(0.5, 0.5).doubleTap(); shot("read-back", wait: 1.5); at(0.5, 0.5).tap(); Thread.sleep(forTimeInterval: 1.5)
+        for way in ["Sideways", "Downwards", "Sideways"] { tap("Page"); tap("Scrolling"); tap(way); shot(way, wait: 1.5); here(way) }
+        XCTAssertEqual(book("Down")?.pages.count, 9)
+    }
+    func testNewScreens() {
+        begin(); tap("Add"); tap("Notebook"); shot("sheet", wait: 1.5); tap("Landscape"); app.swipeUp(); shot("covers", wait: 1); tap("Create"); Thread.sleep(forTimeInterval: 1); word(0.3, 0.4); shot("landscape"); home(); shot("home")
+        tap("Add"); tap("Canvas"); word(0.3, 0.3, 0.5); shot("canvas", wait: 1); home(); shot("home-canvas", wait: 1)
+        tap("Settings"); app.swipeUp(); shot("settings"); let move = button(from: "Move from GoodNotes"); if move.waitForExistence(timeout: 3) { move.tap(); shot("goodnotes", wait: 1.5) } else { XCTFail("no way over from GoodNotes") }
     }
     /// One page and right after it the next, again and again.
     func testWriteOnPagesInTurn() {

@@ -62,7 +62,8 @@ final class SearchTests: NightCase {
             XCTAssertFalse(change.title.isEmpty || change.text.isEmpty)
             XCTAssertNotNil(UIImage(systemName: change.sign), "“\(change.title)” has no picture: \(change.sign)")
         }
-        for item in BarItem.allCases { XCTAssertNotNil(UIImage(systemName: item.symbol), item.symbol) }
+        let drawn: Set<BarItem> = [.fountain, .liner, .brush, .pencil, .laser]
+        for item in BarItem.allCases where !drawn.contains(item) { XCTAssertNotNil(UIImage(systemName: item.symbol), item.symbol) }
         XCTAssertNotNil(UIImage(named: "Mark"))
         XCTAssertNotNil(UIImage(named: "Gemini"))
     }

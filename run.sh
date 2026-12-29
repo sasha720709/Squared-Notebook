@@ -22,7 +22,12 @@ if [ -s ../kit/which.txt ]; then
   # Tests chosen in which.txt are dealt out to the four machines.
   case $PART in inside) n=0 ;; use) n=1 ;; random) n=2 ;; more) n=3 ;; esac
   mine=$(awk -v n=$n 'NF && (NR - 1) % 4 == n { print "-only-testing:" $1 }' ../kit/which.txt)
-  on=$pad; case "$mine" in *testPhone*) on=$phone ;; esac
+  on=$pad; case "$mine" in
+    *testPhone*) on=$phone ;;
+    # Pictures for the App Store: the largest iPad, at 9:41 with a full battery.
+    *Hands/Pictures*) on=$(find_one "iPad Pro 13"); xcrun simctl boot $on 2>/dev/null; xcrun simctl bootstatus $on > /dev/null
+      xcrun simctl status_bar $on override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 ;;
+  esac
   [ -z "$mine" ] || one $PART $on $mine
 else
   case $PART in

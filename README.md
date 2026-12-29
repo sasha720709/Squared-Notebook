@@ -24,3 +24,5 @@ The results are locked with `lock.pem` and pushed to `night-results-<part>`. `ba
 5. **Check the fixes.** Set `ref.txt` to `night-fixes-draft` and `which.txt` to the tests that failed, push to `night`. Only what passes is handed over: push to `night-fixes-draft` until then, and to `night-fixes` when it has passed, because `night-fixes` may be merged at any time.
 
 A run by day needs the words `by day` in the commit message: then only two Macs work at a time, because GitHub gives five at most and the builds of the app need one too.
+
+`ref.txt` can name a branch for each part, in the order inside, use, random, more. One name counts for all.

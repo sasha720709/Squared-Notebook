@@ -1,21 +1,16 @@
 Inside
-Hands/UseTests/testRenamePinMoveDelete
-Hands/UseTests/testAnswersThatFail
-Hands/MonkeyTests/testPhone
+Hands/UseTests/testWriteRightAfterOpening
+Hands/Pictures/testPictures
+Hands/UseTests/testDownwards
 Hands/UseTests/testZoomKeepsWhatWasWritten
-Hands/UseTests/testAskAQuestion
-Hands/UseTests/testEverySetting
-
-Hands/UseTests/testLargeLetters
-Hands/UseTests/testTheKeyIsTypedIn
-Hands/UseTests/testArrangeTheButtons
-
-Hands/UseTests/testWhiteboard
-Hands/UseTests/testEveryPen
+Hands/UseTests/testNewScreens
+Hands/Pictures/testPictureOfTheAnswer
 Hands/UseTests/testWriteOnPagesInTurn
+Hands/UseTests/testWriteRightAfterOpening
 
-Hands/UseTests/testZoomSideways
-Hands/UseTests/testHeldHighlighter
+
 Hands/UseTests/testSelectPrintedText
+Hands/UseTests/testHeldHighlighter
 
-Hands/UseTests/testWithoutABar
+
+Hands/UseTests/testAskAQuestion

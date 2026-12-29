@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { path: kit, persist-credentials: false }
-      - { id: which, run: 'echo "ref=$(cat kit/ref.txt)" >> "$GITHUB_OUTPUT"' }
+      - { id: which, run: 'set -- $(cat kit/ref.txt); case $PART in use) r=$2 ;; random) r=$3 ;; more) r=$4 ;; esac; echo "ref=${r:-$1}" >> "$GITHUB_OUTPUT"' }
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { path: app, ref: "${{ steps.which.outputs.ref }}", persist-credentials: false }
       # What the tests say goes into the locked results only: the logs of this repository can be read by anyone.
