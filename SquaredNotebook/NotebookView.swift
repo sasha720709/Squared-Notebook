@@ -18,7 +18,7 @@ struct NotebookView: View {
     @State private var shooting = false
     @State private var choosing = false
     @State private var arranging = false
-    /// Whether there is a bar across the top, and the buttons as they were set up in Settings.
+    /// Whether there is a bar across the top, and the buttons as they were set up in Customize.
     @AppStorage(TopBar.solidKey) private var solid = true
     @AppStorage(TopBar.key) private var layout = Data()
     @AppStorage(TopBar.boardKey) private var boardLayout = Data()
@@ -492,7 +492,7 @@ private struct Counter: View {
     }
 }
 
-/// The way out: the last notebooks, the folder and the home page. And where the buttons are set up.
+/// The way out: the home page, the folder, and the last notebooks. And where the buttons are set up.
 private struct Ways: View {
     let id: UUID
     let go: ([Route]) -> Void
@@ -501,18 +501,18 @@ private struct Ways: View {
 
     var body: some View {
         Section {
+            Button("Home", systemImage: "house") { go([]) }
+            if let folder = store.folder(store[id]?.folder) {
+                Button(folder.name, systemImage: "folder") { go(Route.to(folder.id, in: store)) }
+            }
+        }
+        Section {
             ForEach(store.recent.filter { $0.id != id }.prefix(5)) { other in
                 Button { go(Route.to(other.folder, in: store) + [.notebook(other.id)]) } label: {
                     Text(other.name)
                     if let folder = store.folder(other.folder) { Text(folder.name) }
                 }
             }
-        }
-        Section {
-            if let folder = store.folder(store[id]?.folder) {
-                Button(folder.name, systemImage: "folder") { go(Route.to(folder.id, in: store)) }
-            }
-            Button("Home", systemImage: "house") { go([]) }
         }
         Section { Button("Arrange the buttons", systemImage: "slider.horizontal.below.rectangle", action: arrange) }
     }
