@@ -15,4 +15,4 @@ jobs:
           persist-credentials: false
       - run: |
           sw_vers -productVersion
-          swiftc -O main.swift Line.swift Figure.swift -o try 2>&1 | grep -E "error|warning: var" || true; ./try
+          swiftc -O main.swift Words.swift Papers.swift -o try 2>&1 | grep -E "error|warning: var" || true; ./try
