@@ -335,7 +335,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             }
         }
         if fitted != .zero { measure() }
-        set(drawing)
+        if way != 2 && way != 5 { set(drawing) }
         canvas.undo.removeAllActions()
         loose = true
         if down { return }
@@ -344,6 +344,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         canvas.contentOffset = CGPoint(x: -canvas.contentInset.left, y: -canvas.contentInset.top)
         if board { look(at: area(nil)) }
     }
+
+    func fill(_ drawing: PKDrawing) { set(drawing) }
 
     private func cut(to size: CGSize) {
         self.size = size

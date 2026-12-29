@@ -145,6 +145,10 @@ final class Try: UIViewController {
     func run() async {
         await wait(0.5)
         if CommandLine.arguments.contains("ghosts") { return await ghosts() }
+        if CommandLine.arguments.contains("mixed") {
+            way = CommandLine.arguments.last.flatMap(Int.init) ?? 0
+            return await mixed()
+        }
         // Downwards
         open(make(8, down: true, wide: [3]))
         await wait(1.5)
@@ -257,6 +261,26 @@ final class Try: UIViewController {
         await wait(2.5)
         look("near, at the end", near: 2.2)
         say("\(wrong) things wrong")
+    }
+
+    /// Pages with ink and empty ones, portrait and landscape, near and as a whole, one after the other.
+    func mixed() async {
+        for down in [false, true] {
+            let book = make(12, down: down, wide: [2, 3, 6, 7, 10])
+            for (index, page) in (store[book]?.pages ?? []).enumerated() where index % 2 == 1 { try! Disk.write(PKDrawing().dataRepresentation(), to: Disk.ink(book, page)) }
+            open(book)
+            await wait(1.2)
+            for (turn, index) in [1, 3, 2, 7, 6, 9, 0, 3, 11, 10, 5, 4, 7, 1, 8].enumerated() {
+                desk.go(to: index)
+                await wait(0.9)
+                look("way \(way) \(down ? "down" : "side") \(turn), page \(index)", at: index, keep: turn % 5 == 1)
+                if turn % 4 == 2 {
+                    strip.page?.magnify(around: CGPoint(x: 300, y: 500))
+                    await wait(1.3)
+                }
+            }
+        }
+        say("way \(way): \(wrong) things wrong")
     }
 
     /// Canvases are used again for other pages. Does anything stay of what they showed?
