@@ -163,7 +163,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         guard !selecting, Date.now.timeIntervalSince(selected) > 0.2, Date.now.timeIntervalSince(caught) > 0.5 else { return }
         let point = tap.location(in: self)
         if hints(at: point) { return desk?.addPage(.last) ?? () }
-        if let page = page(at: point), page.tapsWords(at: page.spot(from: self, point)) { return }
+        if (down ? Array(views.values) : [page].compactMap { $0 }).contains(where: { $0.tapsWords(at: $0.spot(from: self, point)) }) { return }
         guard desk?.still == true else { return desk?.closePanel() ?? () }
         // The first of two brings the page nearer, or back.
         guard Date.now.timeIntervalSince(once) > 0.35 else { return once = .distantPast }
@@ -347,9 +347,8 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
             if down { for other in views.values where other !== view { other.slides(false) } }
         } else {
             let work = DispatchWorkItem { [weak self] in
-                guard let self else { return }
-                if !self.board { self.scroll.panGestureRecognizer.isEnabled = true }
-                if self.down, !self.gripped { for view in self.views.values { view.slides(true) } }
+                guard let self, !self.gripped else { return }
+                if self.down { for view in self.views.values { view.slides(true) } } else if !self.board { self.scroll.panGestureRecognizer.isEnabled = true }
             }
             release = work
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.25, execute: work)
@@ -479,6 +478,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         let print = desk?.print(id), ink = ready.removeValue(forKey: id) ?? Disk.queue.sync { Disk.drawing(book, id) }
         fetching.remove(id)
         view.load(id, ink, print, Papers.page(book, print), desk?.size(id) ?? Paper.size, desk?.sheet(id) ?? .squares, desk?.gray(id) == true, desk?.pictures(id) ?? [], desk?.things(id) ?? [], board: board)
+        view.slides(true)
         views[id] = view
         if down {
             arranging = true

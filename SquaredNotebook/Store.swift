@@ -68,6 +68,8 @@ struct Notebook: Codable, Identifiable, Hashable {
     var pinned: Bool?
     /// Its name was not chosen by the user: a quick note or a scan.
     var quick: Bool?
+    /// It came in with many others from another app. No AI reads it before it is opened: a whole library would cost a lot.
+    var moved: Bool?
     var things: [String: [Thing]]?
     var course: String?
     /// When Claude last read its pages for the search.
@@ -337,8 +339,8 @@ final class Store {
     }
 
     /// Makes a notebook out of a PDF, slides or a picture, to write on its pages.
-    func importPages(_ url: URL, in folder: UUID?) async throws -> Notebook {
-        var notebook = Notebook(name: url.deletingPathExtension().lastPathComponent, folder: folder)
+    func importPages(_ url: URL, in folder: UUID?, named: String? = nil) async throws -> Notebook {
+        var notebook = Notebook(name: named ?? url.deletingPathExtension().lastPathComponent, folder: folder)
         let new = try await Papers.take(url, into: notebook.id)
         notebook.pages = new.map(\.page)
         notebook.prints = Dictionary(uniqueKeysWithValues: new.map { ($0.page.uuidString, $0.print) })
