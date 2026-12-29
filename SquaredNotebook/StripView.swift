@@ -164,7 +164,10 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         let point = tap.location(in: self)
         if hints(at: point) { return desk?.addPage(.last) ?? () }
         if (down ? Array(views.values) : [page].compactMap { $0 }).contains(where: { $0.tapsWords(at: $0.spot(from: self, point)) }) { return }
-        guard desk?.still == true else { return desk?.closePanel() ?? () }
+        guard desk?.still == true else {
+            desk?.closePanel()
+            return
+        }
         // The first of two brings the page nearer, or back.
         guard Date.now.timeIntervalSince(once) > 0.35 else { return once = .distantPast }
         let now = Date.now
