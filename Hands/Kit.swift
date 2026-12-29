@@ -17,12 +17,6 @@ class HandsCase: XCTestCase {
 
     override func tearDown() { XCUIDevice.shared.orientation = .portrait }
 
-    /// A picture that the simulator doesn't hand over says nothing about the app.
-    override func record(_ issue: XCTIssue) {
-        if issue.compactDescription.contains("requesting screenshot") { return note("no picture: the simulator was too slow") }
-        super.record(issue)
-    }
-
     func note(_ text: String) {
         let url = Self.folder.appending(path: "notes.txt")
         if !FileManager.default.fileExists(atPath: url.path) { try? Data().write(to: url) }
