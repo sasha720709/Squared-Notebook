@@ -8,6 +8,8 @@ struct NotebookView: View {
     @Environment(Reading.self) private var reading
     @Environment(\.scenePhase) private var phase
     @Environment(\.horizontalSizeClass) private var width
+    @AppStorage("pen.width") private var penWidth = Pen.usual
+    @AppStorage("pen.pressure") private var pressure = ""
     @State private var desk = Desk()
     @State private var chat = Chat()
     @State private var removing = false
@@ -41,6 +43,8 @@ struct NotebookView: View {
         .sheet(isPresented: Binding(get: { !wide && desk.overview }, set: { if !$0, desk.overview { desk.toggleOverview() } })) {
             Overview(id: id, desk: desk).presentationDetents([.medium, .large])
         }
+        .sheet(isPresented: $desk.tuning) { Form { PenSettings() }.presentationDetents([.height(330)]).presentationDragIndicator(.visible) }
+        .onChange(of: [penWidth.description, pressure]) { desk.strip.useTool() }
         .sheet(isPresented: $copying) { CopyView(id: id).presentationSizing(.page) }
         .alert("Delete this page?", isPresented: $removing) {
             Button("Delete", role: .destructive) { desk.removePage() }

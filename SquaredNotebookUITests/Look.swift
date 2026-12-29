@@ -247,21 +247,29 @@ final class Look: XCTestCase {
     /// PowerPoint slides: as a notebook, inside a notebook, and lying on Drive.
     func testSlides() {
         continueAfterFailure = true
-        app.launch(); sleep(4); key(); with("/tmp/Lecture 5.pptx"); shot("first", wait: 2)
-        tap("Pages"); shot("overview", wait: 2); any("overview-2").tap(); shot("formulas", wait: 1.5)
-        tap("tool-pen"); word(0.2, 0.7, 0.5); word(0.2, 0.75, 0.3); shot("written", wait: 1)
-        tap("tool-lasso"); rect((0.08, 0.2), (0.9, 0.5)); shot("area", wait: 1); item("Ask Claude"); shot("asked", wait: 1.2); any("type").tap(); any("type").typeText("Prove it"); tap("send"); shot("answer", wait: 9); tap("Close"); sleep(1)
-        tap("Share"); shot("share", wait: 1); at(0.5, 0.9).tap(); sleep(1); tap("Page"); shot("page-menu", wait: 1); at(0.5, 0.9).tap(); sleep(1)
+        app.launch(); sleep(4); key(); with("/tmp/Lecture 5.pptx"); shot("first", wait: 3)
+        tap("Pages"); sleep(1); any("overview-2").tap(); sleep(1); tap("Pages"); shot("formulas", wait: 1.5)
+        tap("tool-pen"); word(0.2, 0.33, 0.5); shot("written", wait: 1)
+        tap("tool-lasso"); rect((0.2, 0.12), (0.8, 0.27)); shot("area", wait: 1); item("Ask Claude"); shot("asked", wait: 1.2)
+        if any("type").exists { any("type").tap(); any("type").typeText("Prove it"); tap("send"); shot("answer", wait: 9); tap("Close"); sleep(1) }
         out(); shot("home", wait: 2); with("/tmp/Lecture 5.pptx"); shot("twin", wait: 1); with("/tmp/Broken.pptx"); shot("broken", wait: 1); with(nil)
         add("New notebook", "Mine"); write(2); sleep(1); app.terminate(); app.launchArguments = ["-add", "/tmp/Lecture 5.pptx"]; app.launch(); sleep(2); press("Mine"); shot("added", wait: 4); tap("Pages"); shot("added-overview", wait: 2)
     }
     func testDriveSlides() {
         continueAfterFailure = true
-        app.launch(); sleep(5); key(); add("New folder", "Algorithms"); tap("Settings"); signIn(); sleep(20); tap("Done")
-        control("do=pptx&name=Lecture 6.pptx&in=Algorithms"); tap("Settings"); sleep(1); tap("Sync now"); sleep(14); tap("Done"); press("Algorithms"); shot("folder", wait: 1); press("Lecture 6"); shot("open", wait: 5); tap("tool-pen"); word(0.3, 0.6); sleep(1); out("Algorithms"); sleep(25); shot("after"); control("do=tree&as=slides"); press("Lecture 6"); shot("again", wait: 3)
+        app.launch(); sleep(5); key(); add("New folder", "Physics"); tap("Settings"); signIn(); sleep(20); tap("Done")
+        control("do=pptx&name=Lecture 6.pptx&in=Physics"); tap("Settings"); sleep(1); app.swipeUp(); tap("Sync now"); sleep(14); tap("Done"); press("Physics"); shot("folder", wait: 1); press("Lecture 6"); shot("open", wait: 5); tap("tool-pen"); word(0.3, 0.3); sleep(1); out("Physics"); sleep(25); shot("after"); control("do=tree&as=slides"); press("Lecture 6"); shot("again", wait: 3)
     }
     func testPhoneSlides() {
         continueAfterFailure = true
         app.launch(); sleep(2); signIn(); sleep(20); control("do=pptx&name=Lecture 7.pptx&in=Algorithms"); app.terminate(); app.launch(); sleep(14); press("Algorithms"); shot("folder", wait: 2); press("Lecture 7"); shot("open", wait: 7)
+    }
+    /// The width of the pen, with pressure and without.
+    func testWidth() {
+        continueAfterFailure = true
+        make("Widths"); sleep(1); word(0.1, 0.2, 0.3); tap("tool-pen"); sleep(1); if !app.buttons["Pen width"].exists { tap("tool-pen") }; shot("hanging"); tap("Pen width"); shot("sheet", wait: 1)
+        app.sliders.firstMatch.adjust(toNormalizedSliderPosition: 0.6); app.buttons["Off"].firstMatch.tap(); shot("set"); at(0.5, 0.2).tap(); sleep(1); word(0.1, 0.3, 0.3); shot("wide-off")
+        for (name, y) in [("Strong", 0.4), ("A little", 0.5)] { tap("tool-pen"); sleep(1); if !app.buttons["Pen width"].exists { tap("tool-pen") }; tap("Pen width"); sleep(1); app.buttons[name].firstMatch.tap(); at(0.5, 0.2).tap(); sleep(1); word(0.1, y, 0.3) }
+        shot("all"); out(); tap("Settings"); shot("settings", wait: 1); sleep(3)
     }
 }

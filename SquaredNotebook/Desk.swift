@@ -54,6 +54,8 @@ final class Desk {
     var panelSize = CGSize(width: UserDefaults.standard.object(forKey: "panel.width") as? Double ?? 364, height: UserDefaults.standard.double(forKey: "panel.height"))
     /// The colours or the widths are out, below their tool in the header.
     var hanging = false
+    /// The width of the pen is being set.
+    var tuning = false
     /// Where the tools are in the window.
     var places: [Tool: CGRect] = [:]
     var circled: Circled? { didSet { if circled == nil { strip.page?.deselect() } } }

@@ -1,3 +1,4 @@
+import PencilKit
 import SwiftUI
 
 /// The colours of the pen, as hex.
@@ -14,6 +15,37 @@ enum Ink {
         color.getRed(&red, green: &green, blue: &blue, alpha: &alpha)
         let parts = [red, green, blue].map { Int((min(max($0, 0), 1) * 255).rounded()) }
         return String(format: "%02X%02X%02X", parts[0], parts[1], parts[2])
+    }
+}
+
+/// How wide the pen writes, and how much it feels the hand.
+enum Pen {
+    enum Pressure: String, CaseIterable, Identifiable {
+        case off, some, strong
+        var id: String { rawValue }
+        var name: String {
+            switch self {
+            case .off: "Off"
+            case .some: "A little"
+            case .strong: "Strong"
+            }
+        }
+    }
+
+    /// In points of the page: four are a millimetre.
+    static let widths = 1.0...12.0
+    static let usual = 2.4
+    static var width: Double { UserDefaults.standard.object(forKey: "pen.width") as? Double ?? usual }
+    static var pressure: Pressure { UserDefaults.standard.string(forKey: "pen.pressure").flatMap(Pressure.init) ?? .some }
+
+    static func tool(_ color: UIColor) -> PKInkingTool {
+        let kind: PKInkingTool.InkType = switch pressure {
+        case .off: .monoline
+        case .some: .pen
+        case .strong: .fountainPen
+        }
+        let range = kind.validWidthRange
+        return PKInkingTool(kind, color: color, width: min(max(width, range.lowerBound), range.upperBound))
     }
 }
 
@@ -114,6 +146,11 @@ struct Hanging: View {
                         Colours.ask(from: desk.color, at: desk.places[.pen] ?? .zero) { desk.paint($0) }
                     } label: { Rainbow(color: Ink.all.contains(desk.color) ? nil : Color(Ink.color(desk.color))).frame(width: 44, height: Self.step).contentShape(Rectangle()) }
                         .accessibilityLabel("Other colour")
+                    Button {
+                        desk.hanging = false
+                        desk.tuning = true
+                    } label: { Image(systemName: "lineweight").font(.system(size: 17, weight: .medium)).foregroundStyle(.primary.opacity(0.85)).frame(width: 44, height: Self.step).contentShape(Rectangle()) }
+                        .accessibilityLabel("Pen width")
                 }
             }
             .buttonStyle(.plain)

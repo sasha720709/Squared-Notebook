@@ -15,6 +15,7 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
+                if !Cloud.reads { PenSettings() }
                 drive
                 claude
                 Section {
@@ -100,6 +101,36 @@ struct SettingsView: View {
             }
         } header: { Text("Claude") } footer: {
             Text("The key stays in this device's Keychain and is sent only to Claude. Questions are paid from your API credit.")
+        }
+    }
+}
+
+/// How wide the pen writes and whether it feels the hand.
+struct PenSettings: View {
+    @AppStorage("pen.width") private var width = Pen.usual
+    @AppStorage("pen.pressure") private var pressure = Pen.Pressure.some
+
+    var body: some View {
+        Section {
+            VStack(alignment: .leading, spacing: 10) {
+                LabeledContent("Width", value: Measurement(value: width / 4, unit: UnitLength.millimeters).formatted(.measurement(width: .abbreviated, usage: .asProvided, numberFormatStyle: .number.precision(.fractionLength(1)))))
+                Squiggle().stroke(.primary, style: StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round)).frame(height: 34).padding(.horizontal, 8)
+                Slider(value: $width, in: Pen.widths, step: 0.4) { Text("Width") }.accessibilityIdentifier("pen-width")
+            }
+            Picker("Pressure", selection: $pressure) { ForEach(Pen.Pressure.allCases) { Text($0.name).tag($0) } }.pickerStyle(.segmented)
+        } header: { Text("Pen") } footer: { Text("With pressure, the line gets wider the harder you press the Pencil.") }
+    }
+}
+
+/// A line as a pen would try itself out.
+private struct Squiggle: Shape {
+    func path(in rect: CGRect) -> Path {
+        Path { path in
+            path.move(to: CGPoint(x: rect.minX, y: rect.midY))
+            for step in 1...120 {
+                let part = Double(step) / 120
+                path.addLine(to: CGPoint(x: rect.minX + rect.width * part, y: rect.midY - sin(part * 5 * .pi) * rect.height * 0.32))
+            }
         }
     }
 }
