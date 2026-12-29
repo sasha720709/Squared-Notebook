@@ -20,7 +20,6 @@ struct News: View {
         [
             Change(sign: "text.magnifyingglass", title: "Search finds your handwriting", text: "Without an AI, and in Hebrew too. In Settings, choose what your handwriting is in."),
             Change(sign: "cpu", title: "A free AI on your iPad", text: "Download Qwen in Settings. It works offline and costs nothing."),
-            Change(sign: "pencil.tip", title: "More pressure", text: "Lines take on the full pressure of your hand as soon as the pen rests."),
             Change(sign: "arrow.uturn.backward", title: "Steadier undo", text: "Tapping quickly with two fingers no longer closes the app."),
         ],
         [
@@ -48,6 +47,12 @@ struct News: View {
             Change(sign: "arrow.uturn.backward", title: "Undo and redo below the bar", text: "On the left, in the middle, on the right, or in the bar itself. Below it, they go away while you write."),
             Change(sign: "eraser", title: "One circle for the eraser", text: "It goes with your Pencil, and none stays behind."),
             Change(sign: "app.badge", title: "A new icon", text: "A page with eyes, light or dark like your home screen. It no longer changes with the AI."),
+        ],
+        [
+            Change(sign: "pencil.tip", title: "Pressure while you write", text: "The line gets wider under your Pencil at once, and stays as you saw it."),
+            Change(sign: "square.on.circle", title: "Hold for exact shapes", text: "Draw a line, a circle, a rectangle or a triangle and keep the pen still at the end. Then move it to change the size, and lift it."),
+            Change(sign: "checkmark.circle", title: "Select several", text: "Hold a notebook, a folder or a file and tap Select. Then tap the others, and move or delete them all at once."),
+            Change(sign: "slider.horizontal.3", title: "Customize", text: "In the menu on the left: the buttons, the pen, the highlighter and the finger gestures, for all your notebooks."),
         ],
     ]
 

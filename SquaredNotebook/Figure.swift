@@ -3,7 +3,7 @@ import Foundation
 
 /// What a line by hand was meant to be: straight, round, or with three or four corners. The pen that was held still at
 /// its end goes on changing it.
-struct Form {
+struct Figure {
     static let key = "pen.forms"
     static var on: Bool { UserDefaults.standard.object(forKey: key) as? Bool ?? true }
 
@@ -219,7 +219,7 @@ struct Form {
 
     /// The same after the pen has gone on to another place: the end of a line and the nearest corner go along, and what
     /// is round grows with it.
-    func moved(to pen: CGPoint) -> Form {
+    func moved(to pen: CGPoint) -> Figure {
         var new = self
         let shift = CGVector(dx: pen.x - start.x, dy: pen.y - start.y)
         switch kind {

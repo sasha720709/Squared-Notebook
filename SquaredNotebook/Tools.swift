@@ -127,7 +127,7 @@ struct ToolSign: View {
         Group {
             switch symbol {
             case "pencil.tip": Nib(ink: ink, size: size)
-            case "highlighter": Image(systemName: symbol).symbolRenderingMode(.palette).foregroundStyle(.primary.opacity(0.85), ink)
+            case "highlighter": Felt(ink: ink, size: size)
             default: Image(systemName: symbol).foregroundStyle(.primary.opacity(0.85))
             }
         }
@@ -168,6 +168,29 @@ private struct Nib: View {
         path.addQuadCurve(to: CGPoint(x: 55.2, y: 14.6), control: CGPoint(x: 53.6, y: 10.6))
         path.addLine(to: CGPoint(x: 71.6, y: 64.2))
         path.closeSubpath()
+    }
+}
+
+/// A highlighter with a broad tip, in the same lines as the pen.
+private struct Felt: View {
+    let ink: Color
+    let size: Double
+
+    var body: some View {
+        let part = size / 108, way = CGAffineTransform(scaleX: part, y: part)
+        ZStack {
+            Self.tip.applying(way).fill(ink)
+            Self.lines.applying(way).stroke(.primary.opacity(0.85), style: StrokeStyle(lineWidth: 8.4 * part, lineCap: .round, lineJoin: .round))
+        }
+        .frame(width: 128 * part, height: 128 * part)
+    }
+
+    private static let tip = Path { $0.addLines([CGPoint(x: 21, y: 84), CGPoint(x: 1, y: 105), CGPoint(x: 31, y: 124), CGPoint(x: 47, y: 108.5)]) }
+
+    private static let lines = Path { path in
+        path.addLines([CGPoint(x: 72, y: 6), CGPoint(x: 34.5, y: 43.5), CGPoint(x: 21, y: 84), CGPoint(x: 47, y: 108.5), CGPoint(x: 87, y: 96.5), CGPoint(x: 124, y: 59)])
+        path.addLines([CGPoint(x: 34.5, y: 43.5), CGPoint(x: 87, y: 96.5)])
+        path.addLines([CGPoint(x: 21, y: 84), CGPoint(x: 1, y: 105), CGPoint(x: 31, y: 124), CGPoint(x: 47, y: 108.5)])
     }
 }
 

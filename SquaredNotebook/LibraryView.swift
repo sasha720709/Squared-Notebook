@@ -85,6 +85,8 @@ private struct Importing: ViewModifier {
     @State private var twin: (file: URL, notebook: Notebook)?
     @State private var trouble: String?
     @State private var preparing = false
+    /// Whether one that was imported opens by itself.
+    @AppStorage("import.opens") private var opening = true
 
     func body(content: Content) -> some View {
         content
@@ -130,7 +132,9 @@ private struct Importing: ViewModifier {
             let new = try await store.importPages(file, in: folder)
             // A scan has no name of its own yet.
             if file.lastPathComponent.hasPrefix(Scanner.name) { store.update(new.id, quietly: true) { $0.quick = true } }
-            if opens { open(new.id) } else { Task { await reading.read(new.id) } }
+            if opens, opening { return open(new.id) }
+            if opens { Home.shared.say("“\(new.name)” imported") }
+            Task { await reading.read(new.id) }
         } catch { trouble = error.localizedDescription }
     }
 
@@ -150,11 +154,13 @@ struct FolderView: View {
     @Environment(Cloud.self) private var cloud
     @Environment(Reading.self) private var reading
 
-    private enum Prompt { case notebook, board, folder, top, inside(UUID), rename(Item) }
+    private enum Prompt { case notebook, board, folder, top, rename(Item) }
     @State private var prompt: Prompt?
     @State private var name = ""
-    @State private var moving: Item?
-    @State private var deleting: Item?
+    @State private var moving: Moving?
+    @State private var deleting: [Item]?
+    /// What is selected, while several are being selected.
+    @State private var chosen: Set<Item>?
     @State private var importing = false
     @State private var scanning = false
     @State private var picked: [URL] = []
@@ -177,9 +183,15 @@ struct FolderView: View {
     @State private var paper: Shown?
     @State private var copying: Item?
     @State private var organizing = false
+    @State private var customizing = false
     @FocusState private var typing: Bool
     private let home = Home.shared
     @Environment(\.horizontalSizeClass) private var width
+
+    private struct Moving: Identifiable {
+        let id = UUID()
+        let items: [Item]
+    }
 
     private struct Shown: Identifiable {
         let url: URL
@@ -193,11 +205,12 @@ struct FolderView: View {
 
     var body: some View {
         page
-            .overlay(alignment: .bottom) { taken }
+            .overlay(alignment: .bottom) { if chosen != nil { selection } else { taken } }
             .sheet(isPresented: $settings) { SettingsView() }
             .sheet(isPresented: $organizing) { OrganizeView() }
+            .sheet(isPresented: $customizing) { Customize() }
             .sheet(isPresented: $course) { if let id { CourseView(folder: id) } }
-            .sheet(item: $moving) { MoveView(item: $0) }
+            .sheet(item: $moving) { MoveView(items: $0.items) { withAnimation(.glide) { chosen = nil } } }
             .quickLookPreview($shown)
             .fullScreenCover(item: $paper) { DocumentView(url: $0.url) }
             .modifier(Importing(files: $picked, folder: id, path: $path))
@@ -205,7 +218,9 @@ struct FolderView: View {
             .onChange(of: id) {
                 request = ""
                 home.low = false
+                chosen = nil
             }
+            .onChange(of: request) { if !request.isEmpty, chosen != nil { withAnimation(.glide) { chosen = nil } } }
             .fullScreenCover(isPresented: $scanning) {
                 Scanner { result in
                     do { picked = [try result.get()] } catch { trouble = error.localizedDescription }
@@ -224,8 +239,8 @@ struct FolderView: View {
                 Button("OK") { finish(prompt) }
                 Button("Cancel", role: .cancel) {}
             }
-            .alert("Delete “\(deleting.map(store.name) ?? "")”?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), presenting: deleting) { item in
-                Button("Delete", role: .destructive) { delete(item) }
+            .alert(deleting.map { $0.count == 1 ? "Delete “\(store.name($0[0]))”?" : "Delete \($0.count) items?" } ?? "", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), presenting: deleting) { items in
+                Button("Delete", role: .destructive) { delete(items) }
                 Button("Cancel", role: .cancel) {}
             } message: { Text(warning($0)) }
             .alert("That didn't work", isPresented: Binding(get: { trouble != nil }, set: { if !$0 { trouble = nil } })) {
@@ -271,7 +286,7 @@ struct FolderView: View {
             return 78 + Double(min(depth, 6)) * 16 + Double((name as NSString).size(withAttributes: [.font: font]).width.rounded(.up)) + more
         }
         // Behind a name: the arrow or its room, how many, and the plus.
-        var all = [line("Organize", 0, 40), line("Settings", 0, 40), line("Pinned", 0, 76), line("Folders", 0, 112)]
+        var all = [line("Organize", 0, 40), line("Customize", 0, 40), line("Settings", 0, 40), line("Pinned", 0, 76), line("Folders", 0, 112)]
         if home.pinsOpen { all += pinnedFolders.map { line($0.name, 1, 40) } + pinnedNotebooks.map { line($0.name, 1, 40) } }
         if home.foldersOpen { all += tree.map { line($0.folder.name, $0.depth, 76) } }
         return min(max(all.max() ?? 0, 230), 400)
@@ -339,10 +354,7 @@ struct FolderView: View {
     private var storage: some View {
         Tiles {
             ForEach(store.folders(in: id)) { folder in
-                Button { go(Route.to(folder.id, in: store)) } label: { FolderTile(folder: folder) }
-                    .buttonStyle(Springy())
-                    .draggable(Item.folder(folder.id).id)
-                    .contextMenu { menu(.folder(folder.id)) }
+                tile(folder)
             }
             ForEach(store.notebooks(in: id)) { cover($0) }
             ForEach(store.documents(in: id)) { card($0) }
@@ -359,17 +371,86 @@ struct FolderView: View {
     private var pinnedNotebooks: [Notebook] { named(store.notebooks.filter { $0.pinned == true }, \.name) }
 
     private func cover(_ notebook: Notebook, path place: String? = nil) -> some View {
-        Button { path.append(.notebook(notebook.id)) } label: { Cover(notebook: notebook, path: place) }
-            .buttonStyle(Springy())
-            .draggable(Item.notebook(notebook.id).id)
-            .contextMenu { menu(.notebook(notebook.id)) }
+        tile(.notebook(notebook.id)) { path.append(.notebook(notebook.id)) } label: { Cover(notebook: notebook, path: place) }
+    }
+
+    private func tile(_ folder: Folder) -> some View {
+        tile(.folder(folder.id)) { go(Route.to(folder.id, in: store)) } label: { FolderTile(folder: folder) }
+    }
+
+    /// What every tile does. While several are being selected, a tap selects.
+    private func tile<Face: View>(_ item: Item, _ open: @escaping () -> Void, @ViewBuilder label: () -> Face) -> some View {
+        let on = chosen?.contains(item)
+        return Button { if chosen != nil { choose(item) } else { open() } } label: {
+            label()
+                .opacity(on == false ? 0.75 : 1)
+                .overlay(alignment: .topLeading) {
+                    if let on {
+                        Image(systemName: on ? "checkmark.circle.fill" : "circle").font(.system(size: 25, weight: .medium))
+                            .foregroundStyle(on ? Color.white : .secondary, Color.accentColor)
+                            .background(Color.card, in: Circle())
+                            .padding(4)
+                            .transition(.scale.combined(with: .opacity))
+                    }
+                }
+        }
+        .buttonStyle(Springy())
+        // Dragged, one that is selected takes the others along.
+        .draggable(on == true ? selected.map(\.id).joined(separator: "\n") : item.id)
+        .contextMenu { if chosen == nil { menu(item, tile: true) } }
+        .accessibilityAddTraits(on == true ? .isSelected : [])
     }
 
     private func card(_ document: Document) -> some View {
-        Button { show(document) } label: { DocumentTile(document: document, busy: fetching == document.id) }
-            .buttonStyle(Springy())
-            .draggable(Item.document(document.id).id)
-            .contextMenu { menu(.document(document.id)) }
+        tile(.document(document.id)) { show(document) } label: { DocumentTile(document: document, busy: fetching == document.id) }
+    }
+
+    // MARK: Several at once
+
+    private func choose(_ item: Item) {
+        withAnimation(.snappy(duration: 0.2)) { if chosen?.remove(item) == nil { chosen?.insert(item) } }
+    }
+
+    /// Everything in this place.
+    private var here: [Item] {
+        store.folders(in: id).map { .folder($0.id) } + store.notebooks(in: id).map { .notebook($0.id) } + store.documents(in: id).map { .document($0.id) }
+    }
+
+    /// What is selected and still there. What lies in a selected folder goes with that folder.
+    private var selected: [Item] {
+        let all = chosen ?? []
+        let within = all.reduce(into: Set<UUID>()) { if case .folder(let id) = $1 { $0.formUnion(store.inside(id)) } }
+        return all.filter { item in
+            let there = switch item {
+            case .folder(let id): store.folder(id) != nil
+            case .notebook(let id): store[id] != nil
+            case .document(let id): store.document(id) != nil
+            }
+            return there && !(store.parent(item).map(within.contains) ?? false)
+        }
+        .sorted { $0.id < $1.id }
+    }
+
+    /// The bar below while several are being selected.
+    private var selection: some View {
+        let items = selected, every = !here.isEmpty && Set(here).isSubset(of: chosen ?? [])
+        return HStack(spacing: 20) {
+            Text(items.isEmpty ? "Tap to select" : "\(items.count) selected").monospacedDigit().foregroundStyle(.secondary).lineLimit(1)
+            Button(every ? "None" : "All") { withAnimation(.snappy(duration: 0.2)) { chosen = every ? [] : (chosen ?? []).union(here) } }
+            Button("Move to…", systemImage: "folder") { moving = Moving(items: items) }.labelStyle(.iconOnly).disabled(items.isEmpty)
+            Button("Delete", systemImage: "trash", role: .destructive) { remove(items) }.labelStyle(.iconOnly).disabled(items.isEmpty)
+            Button("Done") { withAnimation(.glide) { chosen = nil } }.fontWeight(.semibold)
+        }
+        .font(.body)
+        .padding(.horizontal, 24).frame(minHeight: 52)
+        .modifier(Glass(shape: Capsule(), lively: true))
+        .padding(.horizontal, 24).padding(.bottom, 20)
+        .transition(.move(edge: .bottom).combined(with: .opacity))
+    }
+
+    /// Notebooks can be taken back, so nothing is asked first when there is nothing else.
+    private func remove(_ items: [Item]) {
+        if items.allSatisfy({ if case .notebook = $0 { true } else { false } }) { delete(items) } else { deleting = items }
     }
 
     // MARK: The menu on the left
@@ -424,7 +505,10 @@ struct FolderView: View {
                 .padding(.horizontal, 10).padding(.bottom, 20)
             }
             VStack(spacing: 2) {
-                if writes { SideRow(name: "Organize", symbol: "", mark: .organizing) { organizing = true } }
+                if writes {
+                    SideRow(name: "Organize", symbol: "", mark: .organizing) { organizing = true }
+                    SideRow(name: "Customize", symbol: "slider.horizontal.3") { customizing = true }
+                }
                 SideRow(name: "Settings", symbol: "gearshape") { settings = true }
             }
             .padding(.horizontal, 10).padding(.vertical, 6)
@@ -475,10 +559,20 @@ struct FolderView: View {
 
     // MARK: Taking it back
 
-    private func delete(_ item: Item) {
-        let gone = withAnimation(.glide) { store.delete(item) }
-        guard let gone else { return }
-        home.say("“\(gone.name)” deleted") { store.takeBack(gone) }
+    private func delete(_ items: [Item]) {
+        let gone = withAnimation(.glide) {
+            chosen = nil
+            return items.map { store.delete($0) }
+        }
+        let back = gone.compactMap { $0 }
+        if items.count == 1 {
+            if let one = back.first { home.say("“\(one.name)” deleted") { store.takeBack(one) } }
+        } else if back.count == items.count {
+            home.say("\(items.count) items deleted") { for one in back { store.takeBack(one) } }
+        } else if !back.isEmpty {
+            // Files that were on Drive only don't come back.
+            home.say("\(items.count) items deleted. \(back.count) of them can come back.") { for one in back { store.takeBack(one) } }
+        } else { home.say("\(items.count) items deleted") }
     }
 
     /// For a few seconds, what was done can be taken back.
@@ -566,7 +660,7 @@ struct FolderView: View {
                 label("Pinned")
                 Tiles {
                     ForEach(pinnedFolders) { folder in
-                        Button { go(Route.to(folder.id, in: store)) } label: { FolderTile(folder: folder) }.buttonStyle(Springy()).contextMenu { menu(.folder(folder.id)) }
+                        tile(folder)
                     }
                     ForEach(pinnedNotebooks) { cover($0, path: store.pathName($0.folder)) }
                 }
@@ -631,11 +725,12 @@ struct FolderView: View {
         if Scanner.works { Button("Scan", systemImage: "doc.viewfinder") { scanning = true } }
     }
 
-    @ViewBuilder private func menu(_ item: Item) -> some View {
+    /// Several can be selected only among the tiles.
+    @ViewBuilder private func menu(_ item: Item, tile: Bool = false) -> some View {
         if writes {
+            if tile { Button("Select", systemImage: "checkmark.circle") { withAnimation(.glide) { chosen = [item] } } }
             if case .folder(let id) = item {
                 Button("Open", systemImage: "folder") { path = Route.to(id, in: store) }
-                Button("New folder inside", systemImage: "folder.badge.plus") { start(.inside(id)) }
             }
             if case .document = item {} else {
                 let on = store.pinned(item)
@@ -645,12 +740,9 @@ struct FolderView: View {
                 name = store.name(item)
                 prompt = .rename(item)
             }
-            Button("Move to…", systemImage: "folder") { moving = item }
+            Button("Move to…", systemImage: "folder") { moving = Moving(items: [item]) }
             if case .notebook = item { Button("Typed, in LaTeX", systemImage: "function") { copying = item } }
-            Button("Delete", systemImage: "trash", role: .destructive) {
-                // A notebook can be taken back, so nothing is asked first.
-                if case .notebook = item { delete(item) } else { deleting = item }
-            }
+            Button("Delete", systemImage: "trash", role: .destructive) { remove([item]) }
         }
     }
 
@@ -660,7 +752,7 @@ struct FolderView: View {
         switch prompt {
         case .notebook: "New notebook"
         case .board: "New whiteboard"
-        case .folder, .top, .inside: "New folder"
+        case .folder, .top: "New folder"
         case .rename: "Rename"
         case nil: ""
         }
@@ -678,7 +770,6 @@ struct FolderView: View {
         case .board: path.append(.notebook(store.add(name.isEmpty ? "Whiteboard" : name, in: id, board: true).id))
         case .folder: make(name, in: id)
         case .top: make(name, in: nil)
-        case .inside(let parent): make(name, in: parent)
         case .rename(let item): if !name.isEmpty { store.rename(item, to: name) }
         }
     }
@@ -692,8 +783,20 @@ struct FolderView: View {
         }
     }
 
-    private func warning(_ item: Item) -> String {
-        switch item {
+    private func warning(_ items: [Item]) -> String {
+        guard items.count == 1 else {
+            var folders: Set<UUID> = [], files: [String] = []
+            for item in items {
+                if case .folder(let id) = item { folders.formUnion(store.inside(id)) }
+                if case .document(let id) = item { files.append(id) }
+            }
+            files += store.documents.filter { $0.folder.map(folders.contains) ?? false }.map(\.id)
+            var words = [folders.isEmpty ? "" : "Folders go with everything in them.", "Notebooks stay in the trash, in Settings, for 30 days."]
+            if files.contains(where: { !$0.hasPrefix("new-") }) { words.append("Other files go to the bin of your Google Drive.") }
+            if files.contains(where: { $0.hasPrefix("new-") }) { words.append("Files that aren't on Drive yet will be gone for good.") }
+            return words.filter { !$0.isEmpty }.joined(separator: " ")
+        }
+        switch items[0] {
         case .notebook: return "It stays in the trash, in Settings, for 30 days."
         case .document(let id): return id.hasPrefix("new-") ? "It isn't on Drive yet, so it will be gone for good." : "It goes to the bin of your Google Drive."
         case .folder(let id):
@@ -793,7 +896,8 @@ struct Dropping: ViewModifier {
 
     func body(content: Content) -> some View {
         content.dropDestination(for: String.self) { tags, _ in
-            let items = tags.compactMap(Item.init)
+            // Several that were selected come as one.
+            let items = tags.flatMap { $0.split(separator: "\n").map(String.init) }.compactMap(Item.init)
             withAnimation { for item in items { store.move(item, to: folder) } }
             return !items.isEmpty
         } isTargeted: { over = $0 }
@@ -901,7 +1005,8 @@ private struct HitRow: View {
 
 /// All folders as a tree, to move something into one of them.
 struct MoveView: View {
-    let item: Item
+    let items: [Item]
+    var moved: () -> Void = {}
     @Environment(Store.self) private var store
     @Environment(\.dismiss) private var dismiss
 
@@ -914,7 +1019,7 @@ struct MoveView: View {
     private var rows: [Row] {
         var rows = [Row(folder: nil, depth: 0)]
         var closed: Set<UUID> = []
-        if case .folder(let id) = item { closed = store.inside(id) }
+        for case .folder(let id) in items { closed.formUnion(store.inside(id)) }
         func add(_ parent: UUID?, _ depth: Int) {
             for folder in store.folders(in: parent) where !closed.contains(folder.id) {
                 rows.append(Row(folder: folder, depth: depth))
@@ -928,21 +1033,23 @@ struct MoveView: View {
     var body: some View {
         NavigationStack {
             List(rows) { row in
+                let here = items.allSatisfy { store.parent($0) == row.id }
                 Button {
-                    store.move(item, to: row.id)
+                    withAnimation(.glide) { for item in items { store.move(item, to: row.id) } }
+                    moved()
                     dismiss()
                 } label: {
                     HStack(spacing: 10) {
                         Image(systemName: row.folder == nil ? "house" : "folder").foregroundStyle(.primary)
                         Text(row.folder?.name ?? "Main").foregroundStyle(.primary)
                         Spacer()
-                        if store.parent(item) == row.id { Text("It is here").font(.caption).foregroundStyle(.secondary) }
+                        if here { Text(items.count == 1 ? "It is here" : "They are here").font(.caption).foregroundStyle(.secondary) }
                     }
                     .padding(.leading, CGFloat(row.depth) * 22)
                 }
-                .disabled(store.parent(item) == row.id)
+                .disabled(here)
             }
-            .navigationTitle("Move “\(store.name(item))”")
+            .navigationTitle(items.count == 1 ? "Move “\(store.name(items[0]))”" : "Move \(items.count) items")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { Button("Cancel") { dismiss() } }
         }

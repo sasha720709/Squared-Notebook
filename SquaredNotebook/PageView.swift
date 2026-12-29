@@ -20,11 +20,21 @@ final class Canvas: PKCanvasView {
         event?.type == .hover ? nil : super.hitTest(point, with: event)
     }
 
-    /// The same for what PencilKit has inside.
+    /// The name of the gestures that are the app's own.
+    static let own = "own"
+
+    /// The same for what PencilKit has inside. No menu of its own comes up there either: "Select All" and "Insert Space"
+    /// got in the way of every hand.
     func calm() {
         func still(_ view: UIView) {
-            for gesture in view.gestureRecognizers ?? [] where gesture is UIHoverGestureRecognizer { gesture.isEnabled = false }
-            view.subviews.forEach(still)
+            for gesture in view.gestureRecognizers ?? [] where gesture.isEnabled && gesture !== drawingGestureRecognizer && gesture.name != Self.own {
+                // The canvas scrolls with some that are a little more than a tap.
+                let taps = view === self ? type(of: gesture) == UITapGestureRecognizer.self || type(of: gesture) == UILongPressGestureRecognizer.self : gesture is UITapGestureRecognizer || gesture is UILongPressGestureRecognizer
+                if taps || gesture is UIHoverGestureRecognizer { gesture.isEnabled = false }
+            }
+            for menu in view.interactions where menu is UIEditMenuInteraction { view.removeInteraction(menu) }
+            // Not what the app has put there, nor words that are being written.
+            for part in view.subviews where !(part is UITextView) && Bundle(for: type(of: part)) != .main { still(part) }
         }
         still(self)
     }
@@ -123,7 +133,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     private var merging: DispatchWorkItem?
     private var merges = 0
     /// What the line has become since the pen was held at its end, and since when and where the pen has been still.
-    private var form: Form?
+    private var figure: Figure?
     private var still = (at: CGPoint.zero, since: 0.0)
     private var letting: DispatchWorkItem?
     /// While the pen writes, the screen is drawn as often and as soon as it can be.
@@ -228,6 +238,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         let tap = UITapGestureRecognizer(target: self, action: #selector(tapped))
         tap.allowedTouchTypes = [NSNumber(value: UITouch.TouchType.direct.rawValue), NSNumber(value: UITouch.TouchType.indirectPointer.rawValue)]
         tap.cancelsTouchesInView = false
+        tap.name = Canvas.own
         canvas.addGestureRecognizer(tap)
         holder.moved = { [weak self] in self?.move($0, $1) }
         holder.thrown = { [weak self] in self?.throwAway() }
@@ -251,7 +262,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     func load(_ id: UUID, _ drawing: PKDrawing, _ print: Print?, _ printed: CGPDFPage?, _ sheet: Sheet, _ gray: Bool, _ pictures: [Picture], _ things: [Thing], board: Bool) {
         letGo()
         (steps, dry) = ([], touches)
-        (now, form, fresh, drying) = (nil, nil, [], [])
+        (now, figure, fresh, drying) = (nil, nil, [], [])
         for old in ground.sublayers ?? [] { old.removeFromSuperlayer() }
         self.board = board
         self.id = id
@@ -430,11 +441,11 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         let feel = Line.Feel(wide: Pen.width, much: Pen.much, usual: Pen.force)
         let wet = Wet(Line(feel, zoom: canvas.zoomScale, lean: Pen.lean), PKInk(.pen, color: color))
         ground.addSublayer(wet.layer)
-        (now, form) = (wet, nil)
+        (now, figure) = (wet, nil)
         let first = moment(touch)
         wet.add([first])
         still = (first.at, first.time)
-        if Form.on { watch(wet) }
+        if Figure.on { watch(wet) }
     }
 
     private func moment(_ touch: Touched) -> Line.Moment {
@@ -444,7 +455,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     private func penGoes(_ touches: [Touched], _ next: [CGPoint]) {
         guard let now, !touches.isEmpty else { return }
         let moments = touches.map(moment)
-        if let form { return now.become(form.moved(to: moments[moments.count - 1].at).line(now.line)) }
+        if let figure { return now.become(figure.moved(to: moments[moments.count - 1].at).line(now.line)) }
         now.add(moments, next: next.map { spot(canvas.convert($0, from: nil)) })
         for one in moments where hypot(one.at.x - still.at.x, one.at.y - still.at.y) * canvas.zoomScale > 3 { still = (one.at, one.time) }
     }
@@ -459,8 +470,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         now = nil
         strip?.hold(false)
         steady(false)
-        if form != nil {
-            form = nil
+        if figure != nil {
+            figure = nil
             wrote = .now
             return keep(wet)
         }
@@ -486,15 +497,15 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     /// Held still at its end, a line becomes what it was meant to be, and the pen goes on changing it.
     private func watch(_ wet: Wet) {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in
-            guard let self, self.now === wet, self.form == nil else { return }
+            guard let self, self.now === wet, self.figure == nil else { return }
             guard CACurrentMediaTime() - self.still.since > 0.5 else { return self.watch(wet) }
-            guard let form = Form(wet.line.nodes.map(\.at) + [wet.line.pen], zoom: self.canvas.zoomScale) else {
+            guard let figure = Figure(wet.line.nodes.map(\.at) + [wet.line.pen], zoom: self.canvas.zoomScale) else {
                 // Not before it has moved on.
                 self.still.since = .infinity
                 return self.watch(wet)
             }
-            self.form = form
-            wet.become(form.line(wet.line))
+            self.figure = figure
+            wet.become(figure.line(wet.line))
             UICanvasFeedbackGenerator(view: self).pathCompleted(at: self.place(of: CGRect(origin: wet.line.pen, size: .zero)).origin)
         }
     }
