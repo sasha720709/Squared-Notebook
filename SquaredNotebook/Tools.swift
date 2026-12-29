@@ -75,34 +75,44 @@ struct Glass<Outline: InsettableShape>: ViewModifier {
     }
 }
 
-/// The pen, the eraser and the lasso, in the middle of the header. The pen wears its colour.
-/// Tapped again, each lets its choices hang down: colours, widths, or a rectangle and a free line.
-struct Tools: View {
+/// A tool in the bar. The pen wears its colour. Tapped again, each lets its choices hang down:
+/// colours, widths, or a rectangle and a free line.
+struct ToolButton: View {
     let desk: Desk
+    let tool: Tool
+    let size: Double
 
     var body: some View {
-        HStack(spacing: 2) {
-            button(.pen, "pencil.tip", "Pen")
-            button(.marker, "highlighter", "Highlighter")
-            button(.eraser, "eraser", "Eraser")
-            button(.lasso, desk.free ? "lasso" : "rectangle.dashed", "Lasso")
-        }
-        .labelStyle(.iconOnly)
-        .frame(height: 44)
-    }
-
-    private func button(_ tool: Tool, _ symbol: String, _ name: String) -> some View {
         let on = desk.tool == tool
-        return Button {
+        Button {
             withAnimation(.snappy(duration: 0.25)) {
                 let again = on && !desk.hanging
                 desk.pick(tool)
                 desk.hanging = again
             }
-        } label: { Label(name, systemImage: symbol) }
-            .buttonStyle(Tap(on: on, color: tool == .pen ? Color(Ink.color(desk.color)) : tool == .marker ? Color(Ink.color(desk.light)) : .accentColor, dark: tool == .marker))
+        } label: { Image(systemName: symbol) }
+            .buttonStyle(Tap(on: on, color: tool == .pen ? Color(Ink.color(desk.color)) : tool == .marker ? Color(Ink.color(desk.light)) : .accentColor, dark: tool == .marker, size: size))
+            .accessibilityLabel(name)
             .accessibilityIdentifier("tool-\(tool.rawValue)")
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { desk.places[tool] = $0 }
+    }
+
+    private var symbol: String {
+        switch tool {
+        case .pen: "pencil.tip"
+        case .marker: "highlighter"
+        case .eraser: "eraser"
+        case .lasso: desk.free ? "lasso" : "rectangle.dashed"
+        }
+    }
+
+    private var name: String {
+        switch tool {
+        case .pen: "Pen"
+        case .marker: "Highlighter"
+        case .eraser: "Eraser"
+        case .lasso: "Lasso"
+        }
     }
 
     private struct Tap: ButtonStyle {
@@ -110,13 +120,14 @@ struct Tools: View {
         let color: Color
         /// The sign is dark, because the colour behind it is light.
         let dark: Bool
+        let size: Double
         func makeBody(configuration: Configuration) -> some View {
             configuration.label
-                .font(.system(size: 17, weight: .medium))
+                .font(.system(size: 17 * size, weight: .medium))
                 .foregroundStyle(on && !dark ? AnyShapeStyle(.white) : AnyShapeStyle(.primary.opacity(0.85)))
-                .frame(width: 36, height: 36)
+                .frame(width: 36 * size, height: 36 * size)
                 .background(on ? AnyShapeStyle(color) : AnyShapeStyle(.clear), in: Circle())
-                .frame(width: 40, height: 44)
+                .frame(width: 40 * size, height: 44 * size)
                 .contentShape(Rectangle())
                 .scaleEffect(configuration.isPressed ? 0.88 : 1)
                 .animation(.snappy(duration: 0.18), value: configuration.isPressed)
@@ -176,9 +187,9 @@ struct Hanging: View {
             .buttonStyle(.plain)
             .padding(.vertical, 4)
             .background { Color.clear.modifier(Glass(shape: Capsule())) }
-            .padding(.leading, max(0, middle - area.minX - 22)).padding(.top, 6)
+            .padding(.leading, max(0, middle - area.minX - 22)).padding(.top, below)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .transition(.scale(scale: 0.5, anchor: UnitPoint(x: (middle - area.minX) / max(area.width, 1), y: 0)).combined(with: .opacity))
+            .transition(.scale(scale: 0.5, anchor: UnitPoint(x: (middle - area.minX) / max(area.width, 1), y: below / max(area.height, 1))).combined(with: .opacity))
         }
     }
 
@@ -200,6 +211,8 @@ struct Hanging: View {
         .accessibilityLabel(name)
     }
 
+    /// Also below a tool that stands under the bar.
+    private var below: CGFloat { max(6, (desk.places[desk.tool]?.maxY ?? 0) - area.minY + 6) }
     private var middle: CGFloat { desk.places[desk.tool]?.midX ?? area.midX }
 }
 

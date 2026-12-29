@@ -20,7 +20,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
     private var release: DispatchWorkItem?
 
     /// How much of the top lies under the header. While it is only read, there is no header.
-    private var head: CGFloat { desk?.still == true ? 0 : safeAreaInsets.top }
+    private var head: CGFloat { desk?.still == true ? 0 : safeAreaInsets.top + (desk?.bar ?? 0) }
     /// Where the Pencil touched last.
     private var tip: CGPoint?
 

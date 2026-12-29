@@ -48,6 +48,8 @@ final class Desk {
     var panelAt = UserDefaults.standard.string(forKey: "panel.at").map { NSCoder.cgPoint(for: $0) }
     /// Only the page is there, to be read. A tap ends it.
     private(set) var still = false
+    /// How high the bar above the pages is.
+    @ObservationIgnored var bar = 0.0 { didSet { if bar != oldValue { strip.setNeedsLayout() } } }
     /// Something is being written, or was a moment ago.
     private(set) var writing = false
     /// Where the Pencil was squeezed, in the window; its menu is open there.

@@ -13,12 +13,18 @@ struct SettingsView: View {
     @State private var key = ""
     @State private var saved = Provider.allCases.filter { Key.saved($0) != nil }
     @State private var checking = false
+    @State private var arranging = false
     @State private var trouble: String?
 
     var body: some View {
         NavigationStack {
             Form {
-                if !Cloud.reads { PenSettings() }
+                if !Cloud.reads {
+                    PenSettings()
+                    Section {
+                        Button { arranging = true } label: { LabeledContent("Top bar") { Image(systemName: "slider.horizontal.below.rectangle") } }.foregroundStyle(.primary)
+                    } footer: { Text("Move the buttons above your notebooks, make them larger or put them away.") }
+                }
                 drive
                 keys
                 if !saved.isEmpty { models }
@@ -55,6 +61,7 @@ struct SettingsView: View {
             .alert("That didn't work", isPresented: Binding(get: { trouble != nil }, set: { if !$0 { trouble = nil } })) { Button("OK") {} } message: { Text(trouble ?? "") }
             .task { if let key = Key.saved(.gemini) { try? await Gemini.list(key) } }
             .onAppear(perform: look)
+            .fullScreenCover(isPresented: $arranging) { BarEditor() }
         }
     }
 
