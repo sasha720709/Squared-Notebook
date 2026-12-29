@@ -7,7 +7,13 @@ import UIKit.UIGestureRecognizerSubclass
 /// last one adds a page. Only the open page and its neighbours are alive.
 final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate, UIGestureRecognizerDelegate, UIDropInteractionDelegate {
     weak var desk: Desk?
-    private(set) var at = 0 { didSet { if at != oldValue, let page { hand(page) } } }
+    private(set) var at = 0 {
+        didSet {
+            guard at != oldValue, let page else { return }
+            hand(page)
+            zoomed(page)
+        }
+    }
 
     private static let gap = 24.0
     /// How long it takes to make room for the answers.
@@ -89,6 +95,12 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
             tap.delegate = self
             addGestureRecognizer(tap)
         }
+        let twice = UITapGestureRecognizer(target: self, action: #selector(tappedTwice))
+        twice.numberOfTapsRequired = 2
+        twice.allowedTouchTypes = [NSNumber(value: UITouch.TouchType.direct.rawValue)]
+        twice.cancelsTouchesInView = false
+        twice.delegate = self
+        addGestureRecognizer(twice)
         let press = UILongPressGestureRecognizer(target: self, action: #selector(pressed))
         press.allowedTouchTypes = [NSNumber(value: UITouch.TouchType.direct.rawValue)]
         press.cancelsTouchesInView = false
@@ -115,11 +127,30 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
     private var wrote = Date.distantPast
     private var resting: Bool { desk?.writing == true || Date.now.timeIntervalSince(wrote) < 0.7 }
     static var gestures: Bool { UserDefaults.standard.object(forKey: "gestures") as? Bool ?? true }
+    /// Once there is a Pencil, only it writes, and a hand can rest on the page. Turned off, fingers write too.
+    static var palm: Bool { UserDefaults.standard.object(forKey: "palm") as? Bool ?? true }
+    /// Pulling past the last page adds one.
+    static var pulls: Bool { UserDefaults.standard.object(forKey: "pull.adds") as? Bool ?? true }
 
     /// Two fingers take back, three bring again.
     @objc private func tappedWithMore(_ tap: UITapGestureRecognizer) {
         guard Self.gestures, !resting, let desk, !desk.reading, !desk.still else { return }
         if tap.numberOfTouchesRequired == 2 { desk.undo() } else { desk.redo() }
+    }
+
+    /// Twice with one finger makes the page as wide as the screen again.
+    @objc private func tappedTwice(_ tap: UITapGestureRecognizer) {
+        guard Self.gestures, !fingers, !resting, let desk, let page, !desk.still, !page.holds(from: self, tap.location(in: self)) else { return }
+        page.fitWidth(around: tap.location(in: page))
+    }
+
+    /// The page is larger or smaller now.
+    func zoomed(_ view: PageView) {
+        guard view === page else { return }
+        DispatchQueue.main.async { [weak self, weak view] in
+            guard let self, let view, view === self.page, let desk = self.desk, desk.zoom != view.percent else { return }
+            desk.zoom = view.percent
+        }
     }
 
     /// Where fingers don't write, one that is held opens the menu that a squeezed Pencil Pro opens.
@@ -170,10 +201,10 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
     // MARK: Tools
 
     func useTool() {
-        let penOnly = UIPencilInteraction.prefersPencilOnlyDrawing || UserDefaults.standard.bool(forKey: "pencil")
+        let penOnly = Self.palm && (UIPencilInteraction.prefersPencilOnlyDrawing || UserDefaults.standard.bool(forKey: "pencil"))
         let reading = desk.map { $0.reading || $0.still } ?? false
         fingers = !reading && !(penOnly && UIDevice.current.userInterfaceIdiom == .pad)
-        ghost.isHidden = reading || board
+        ghost.isHidden = reading || board || !Self.pulls
         if board { scroll.isScrollEnabled = false }
         // Two fingers on a page zoom it; they don't slide it away.
         scroll.panGestureRecognizer.minimumNumberOfTouches = fingers ? 2 : 1
@@ -189,7 +220,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
     /// Puts the tool into the hand of a page.
     private func hand(_ view: PageView) {
         guard let desk else { return }
-        view.use(desk.reading || desk.still ? nil : desk.tool, color: Ink.color(desk.tool == .marker ? desk.light : desk.color), eraser: desk.eraser)
+        view.use(desk.reading || desk.still ? nil : desk.tool, color: Ink.color(desk.tool == .marker ? desk.light : desk.color), eraser: desk.eraser, ruled: desk.ruled && !desk.still && view === page)
     }
 
     /// The pages have another template.
@@ -335,6 +366,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         view.load(id, Disk.queue.sync { Disk.drawing(book, id) }, print, Papers.page(book, print), desk?.sheet(id) ?? .squares, desk?.gray(id) == true, desk?.pictures(id) ?? [], desk?.things(id) ?? [], board: board)
         views[id] = view
         useTool()
+        zoomed(view)
     }
 
     private func retire(_ view: PageView) {

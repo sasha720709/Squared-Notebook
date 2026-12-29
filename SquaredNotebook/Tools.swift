@@ -94,17 +94,38 @@ struct Glass<Outline: InsettableShape>: ViewModifier {
     var steady = false
     /// It lies higher.
     var high = false
+    /// What it is under lies on a bar just now, and needs none.
+    var bare = false
+    /// How clear it is, if somebody chose that.
+    var clear: Double?
     func body(content: Content) -> some View {
         if steady {
-            // The shadow is that of the shape alone, not of all that is on it.
             content.background {
-                shape.fill(Color.card).shadow(color: .black.opacity(high ? 0.2 : 0.18), radius: high ? 20 : 8, y: high ? 7 : 3)
-                    .overlay { shape.strokeBorder(.primary.opacity(0.1), lineWidth: 0.5) }
+                if bare { Color.clear } else if let clear, clear > 0 { Pane(shape: shape, clear: clear) } else {
+                    // The shadow is that of the shape alone, not of all that is on it.
+                    shape.fill(Color.card).shadow(color: .black.opacity(high ? 0.2 : 0.18), radius: high ? 20 : 8, y: high ? 7 : 3)
+                        .overlay { shape.strokeBorder(.primary.opacity(0.1), lineWidth: 0.5) }
+                }
             }
         } else if #available(iOS 26, *) {
             content.glassEffect(lively ? .regular.interactive() : .regular, in: shape)
         } else {
             content.background(.regularMaterial, in: shape).shadow(color: .black.opacity(0.18), radius: 8, y: 3)
+        }
+    }
+}
+
+/// Glass between solid, at 0, and clear, at 1.
+struct Pane<Outline: InsettableShape>: View {
+    let shape: Outline
+    let clear: Double
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        // The paper is white also when everything else is dark: white signs would get lost on it.
+        let rest = Color.card.opacity(1 - clear * (scheme == .dark ? 0.5 : 1))
+        if #available(iOS 26, *) { Color.clear.glassEffect(.regular, in: shape).overlay { shape.fill(rest) } } else {
+            shape.fill(.ultraThinMaterial).overlay { shape.fill(rest) }.shadow(color: .black.opacity(0.18), radius: 8, y: 3)
         }
     }
 }
