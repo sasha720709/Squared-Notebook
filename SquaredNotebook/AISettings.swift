@@ -141,7 +141,7 @@ struct AISettings: View {
     private var device: some View {
         Section {
             NavigationLink { LocalSettings() } label: {
-                LabeledContent { Text(state).monospacedDigit() } label: { Label { Text("AI on this \(LocalAI.device)") } icon: { Image("Qwen").resizable().scaledToFit().frame(width: 22, height: 22) } }
+                LabeledContent { Text(state).monospacedDigit() } label: { Label { Text("AI on this \(LocalAI.device)") } icon: { Image(Google.ready ? "Qwen" : "Own").resizable().scaledToFit().frame(width: 22, height: 22) } }
             }
         } footer: { Text("Qwen is a small AI that is free and works offline. Download it, and choose above what it does.") }
     }
