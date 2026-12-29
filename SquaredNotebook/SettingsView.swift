@@ -14,6 +14,7 @@ struct SettingsView: View {
     @State private var saved = Provider.allCases.filter { Key.saved($0) != nil }
     @State private var checking = false
     @State private var arranging = false
+    @State private var trash = false
     @State private var trouble: String?
 
     var body: some View {
@@ -37,19 +38,13 @@ struct SettingsView: View {
                     }
                     .onChange(of: reads) { if reads { Task { await reading.read() } } }
                 }
-                if !store.bin.isEmpty {
-                    Section("Recently deleted") {
-                        ForEach(store.bin) { thrown in
-                            HStack {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(thrown.notebook.name)
-                                    Text((thrown.from.isEmpty ? "" : thrown.from + ", ") + thrown.date.formatted(.dateTime.day().month())).font(.caption).foregroundStyle(.secondary)
-                                }
-                                Spacer()
-                                Button("Put back") { store.putBack(thrown.id) }.buttonStyle(.bordered)
-                            }
+                if !Cloud.reads {
+                    Section {
+                        Button { trash = true } label: {
+                            LabeledContent { Text("\(store.bin.count)") } label: { Label("Trash", systemImage: store.bin.isEmpty ? "trash" : "trash.fill") }
                         }
-                    }
+                        .foregroundStyle(.primary)
+                    } footer: { Text("Deleted notebooks stay here for 30 days.") }
                 }
                 Section {
                     LabeledContent("Build", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "")
@@ -62,6 +57,7 @@ struct SettingsView: View {
             .task { if let key = Key.saved(.gemini) { try? await Gemini.list(key) } }
             .onAppear(perform: look)
             .fullScreenCover(isPresented: $arranging) { BarEditor() }
+            .fullScreenCover(isPresented: $trash) { TrashView() }
         }
     }
 

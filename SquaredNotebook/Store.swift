@@ -106,7 +106,11 @@ enum Disk {
     static let library = URL.documentsDirectory.appending(path: "library.json")
     static let queue = DispatchQueue(label: "disk")
 
-    static func folder(_ notebook: UUID) -> URL { root.appending(path: notebook.uuidString) }
+    /// Beside the others, or, once it was deleted, in the bin, where its pages can still be looked at.
+    static func folder(_ notebook: UUID) -> URL {
+        let place = root.appending(path: notebook.uuidString), gone = bin.appending(path: notebook.uuidString)
+        return !FileManager.default.fileExists(atPath: place.path) && FileManager.default.fileExists(atPath: gone.path) ? gone : place
+    }
     static func ink(_ notebook: UUID, _ page: UUID) -> URL {
         folder(notebook).appending(path: page.uuidString + ".ink")
     }
@@ -440,7 +444,7 @@ final class Store {
         (notebook.drive, notebook.original, notebook.saved) = (nil, nil, nil)
         Disk.queue.sync {
             try? FileManager.default.createDirectory(at: Disk.root, withIntermediateDirectories: true)
-            try? FileManager.default.moveItem(at: Disk.bin.appending(path: id.uuidString), to: Disk.folder(id))
+            try? FileManager.default.moveItem(at: Disk.bin.appending(path: id.uuidString), to: Disk.root.appending(path: id.uuidString))
         }
         adopt(notebook)
         keep()

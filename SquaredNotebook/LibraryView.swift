@@ -378,11 +378,11 @@ struct FolderView: View {
 
     private func warning(_ item: Item) -> String {
         switch item {
-        case .notebook: return "It stays in Settings, under Recently deleted, for 30 days."
+        case .notebook: return "It stays in the trash, in Settings, for 30 days."
         case .document(let id): return id.hasPrefix("new-") ? "It isn't on Drive yet, so it will be gone for good." : "It goes to the bin of your Google Drive."
         case .folder(let id):
             let all = store.inside(id), books = store.notebooks.filter { $0.folder.map(all.contains) ?? false }.count
-            return books == 0 ? "And everything in it." : "And everything in it. Its \(books) notebook\(books == 1 ? "" : "s") will stay in Settings, under Recently deleted, for 30 days."
+            return books == 0 ? "And everything in it." : "And everything in it. Its \(books) notebook\(books == 1 ? "" : "s") will stay in the trash, in Settings, for 30 days."
         }
     }
 
@@ -576,7 +576,7 @@ private struct SheetCover: View {
     }
 }
 
-private struct Cover: View {
+struct Cover: View {
     let notebook: Notebook
     var path: String?
     @State private var picture: UIImage?
