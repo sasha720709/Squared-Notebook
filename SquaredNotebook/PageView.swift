@@ -852,8 +852,6 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             strip?.hold(true)
             window?.endEditing(true)
             deselect()
-            (rubbed, rubbing) = (canvas.drawing, here)
-            left = canvas.drawing.strokes.map { ($0, $0.renderBounds) }
         case .changed: break
         default:
             strip?.hold(false)
@@ -863,6 +861,13 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             return
         }
         circle(here)
+        if rubbed == nil {
+            // Not before the ink that was written last is there.
+            guard !busy else { return }
+            feel()
+            (rubbed, rubbing) = (canvas.drawing, here)
+            left = canvas.drawing.strokes.map { ($0, $0.renderBounds) }
+        }
         let from = rubbing
         rubbing = here
         let area = CGRect(x: min(from.x, here.x), y: min(from.y, here.y), width: abs(from.x - here.x), height: abs(from.y - here.y)).insetBy(dx: -half, dy: -half)

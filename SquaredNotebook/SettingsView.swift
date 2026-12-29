@@ -56,6 +56,7 @@ struct SettingsView: View {
                     } footer: { Text("Deleted notebooks stay here for 30 days.") }
                 }
                 ExportSection(everything: everything)
+                ReportSection()
                 Section {
                     if !Cloud.reads { NavigationLink("What's new") { News() } }
                     LabeledContent("Build", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "")

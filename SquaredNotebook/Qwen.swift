@@ -17,6 +17,9 @@ actor Qwen {
         var open = false
         var asked = 0
         var charging = false
+        /// It calculates, and what ends that.
+        var working = false
+        var stop: (@Sendable () -> Void)?
     }
     static let around = OSAllocatedUnfairLock(initialState: Around())
     /// Work that nobody waits for.
@@ -83,15 +86,27 @@ actor Qwen {
             try wait(behind)
             let session = ChatSession(model, generateParameters: GenerateParameters(maxTokens: min(room, behind ? 1500 : 3000), temperature: 0.2, topP: 0.9, repetitionPenalty: 1.05, repetitionContextSize: 64),
                                       processing: .init(maxPixels: 1_500_000), additionalContext: ["enable_thinking": false])
+            let (pieces, feed) = AsyncThrowingStream<String, Error>.makeStream()
+            around.withLock { $0.working = true }
+            let work = Task.detached {
+                var trouble: Error?
+                do { for try await text in session.streamResponse(to: all) { feed.yield(text) } } catch { trouble = error }
+                await session.synchronize()
+                around.withLock { ($0.working, $0.stop) = (false, nil) }
+                feed.finish(throwing: trouble)
+            }
+            around.withLock { if $0.working { $0.stop = { work.cancel() } } }
             var trouble: Error?
             do {
-                for try await text in session.streamResponse(to: all) {
+                for try await text in pieces {
                     try Task.checkCancellation()
                     try wait(behind)
                     await piece(text)
                 }
+                if work.isCancelled { throw Self.away }
             } catch { trouble = error }
-            await session.synchronize()
+            work.cancel()
+            await work.value
             if let trouble { throw trouble }
             await shared.give()
         } catch {
@@ -101,10 +116,12 @@ actor Qwen {
         return AI.Reply()
     }
 
+    private static let away = Trouble(text: "Qwen works only while the app is open. Ask again.")
+
     /// Stops what has to stop now. Without the app in front, the system doesn't let it calculate.
     private static func wait(_ behind: Bool) throws {
         let now = around.withLock { $0 }
-        guard now.active else { throw Trouble(text: "Qwen works only while the app is open. Ask again.") }
+        guard now.active else { throw away }
         if behind, now.open || now.asked > 0 { throw Trouble(text: "Later.") }
     }
 
@@ -202,7 +219,15 @@ final class LocalAI {
 
     private init() {
         let center = NotificationCenter.default
-        center.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: nil) { _ in Qwen.around.withLock { $0.active = false } }
+        center.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: nil) { _ in
+            Qwen.around.withLock { $0.active = false }
+        }
+        center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: nil) { _ in
+            // The system closes an app that goes on calculating with the graphics chip behind others: it has to be over.
+            let stop = Qwen.around.withLock { $0.stop }, end = Date.now + 2.5
+            stop?()
+            while Qwen.around.withLock({ $0.working }), Date.now < end { Thread.sleep(forTimeInterval: 0.02) }
+        }
         center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: nil) { _ in Qwen.around.withLock { $0.active = true } }
         UIDevice.current.isBatteryMonitoringEnabled = true
         charge()

@@ -8,6 +8,7 @@ struct SquaredApp: App {
     @Environment(\.scenePhase) private var phase
 
     init() {
+        Steps.start()
         _ = LocalAI.shared
         let store = Store(), cloud = Cloud(store), reading = Reading(store)
         cloud.fetched = { reading.load() }

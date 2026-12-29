@@ -33,9 +33,9 @@ struct NotebookView: View {
     private var isBoard: Bool { store[id]?.isBoard == true }
     private var bar: TopBar { isBoard ? TopBar(boardLayout, board: true) : TopBar(layout) }
     /// How much smaller the buttons are than they were set up, and whether all of them are in one row.
-    private var share: (fit: Double, shy: Bool) { bar.share(room - max(start - 12, 0), tools: desk.dock == .top) }
+    private var row: (fit: Double, shy: Bool) { bar.share(room - max(start - 12, 0), tools: desk.dock == .top) }
     /// How much of the top they take.
-    private var head: Double { bar.tall(share.fit) + 8 }
+    private var head: Double { bar.tall(row.fit) + 8 }
     /// On an iPhone the pages are only read.
     private var writes: Bool { !Cloud.reads }
     /// On a wide screen the answers float over the page; on a phone they come from below.
@@ -136,7 +136,7 @@ struct NotebookView: View {
             GeometryReader { SqueezeMenu(desk: desk, area: $0.frame(in: .global)) }.ignoresSafeArea(edges: .bottom)
         }
         // Where the row has no room for it, it is below.
-        if writes, !share.shy, !bar[.shy].isEmpty {
+        if writes, !row.shy, !bar[.shy].isEmpty {
             shy.padding(12).padding(.leading, beside)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 .ignoresSafeArea(.keyboard)
@@ -209,22 +209,22 @@ struct NotebookView: View {
 
     /// The ways out on the left, and what else there is on the right. Between them is room for the tools.
     private var pills: some View {
-        let bar = bar, share = share
+        let bar = bar, row = row
         return ZStack(alignment: .top) {
             HStack(spacing: 8) {
-                pill(bar, .left, share.fit).onGeometryChange(for: Double.self) { $0.frame(in: .named(Self.space)).minX } action: { start = $0 }
-                if share.shy, !bar[.shy].isEmpty { shy }
+                pill(bar, .left, row.fit).onGeometryChange(for: Double.self) { $0.frame(in: .named(Self.space)).minX } action: { start = $0 }
+                if row.shy, !bar[.shy].isEmpty { shy }
                 Spacer(minLength: 0)
             }
             .padding(.leading, 12)
             .besideWindowButtons()
-            pill(bar, .right, share.fit).frame(maxWidth: .infinity, alignment: .trailing).padding(.trailing, 12)
+            pill(bar, .right, row.fit).frame(maxWidth: .infinity, alignment: .trailing).padding(.trailing, 12)
         }
         .padding(.top, 2)
     }
 
     /// Back and forth, or what else was put there. It makes room for the pen.
-    private var shy: some View { pill(bar, .shy, share.fit).opacity(desk.writing ? 0 : 1).allowsHitTesting(!desk.writing) }
+    private var shy: some View { pill(bar, .shy, row.fit).opacity(desk.writing ? 0 : 1).allowsHitTesting(!desk.writing) }
 
     @ViewBuilder private func pill(_ bar: TopBar, _ zone: TopBar.Zone, _ fit: Double) -> some View {
         if !bar[zone].isEmpty {
@@ -236,10 +236,10 @@ struct NotebookView: View {
     }
 
     @ViewBuilder private var toolbox: some View {
-        let bar = bar, share = share
+        let bar = bar, row = row
         if !bar[.middle].isEmpty {
-            let shy = share.shy && !bar[.shy].isEmpty ? 8 + bar.wide(.shy, share.fit) : 0
-            Toolbox(desk: desk, bar: bar, left: start + bar.wide(.left, share.fit) + shy, right: 12 + bar.wide(.right, share.fit), head: head, beside: beside) { fit in
+            let shy = row.shy && !bar[.shy].isEmpty ? 8 + bar.wide(.shy, row.fit) : 0
+            Toolbox(desk: desk, bar: bar, left: start + bar.wide(.left, row.fit) + shy, right: 12 + bar.wide(.right, row.fit), head: head, beside: beside) { fit in
                 ForEach(bar[.middle]) { item($0.item, $0.size * fit) }
             }
         }

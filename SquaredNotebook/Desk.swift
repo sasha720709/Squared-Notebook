@@ -120,9 +120,11 @@ final class Desk {
         at = min(max(notebook.open, 0), count - 1)
         if reading { scroll.open(notebook, at: at) } else { strip.open(id, pages: notebook.pages, at: at) }
         store.update(id, quietly: true) { $0.seen = .now }
+        Steps.log("\(board ? "whiteboard" : "notebook with \(count) pages") opened, \(tool.rawValue)")
     }
 
     func close() {
+        Steps.log("closed")
         flush()
         if let id { store?.inUse.remove(id) }
     }
@@ -131,6 +133,7 @@ final class Desk {
 
     /// The strip has come to another page.
     func turned(to index: Int) {
+        Steps.log("page \(index + 1)")
         turns = true
         at = index
         circled = nil
@@ -147,6 +150,7 @@ final class Desk {
     /// A new page beside the open one, or at the end.
     func addPage(_ spot: Spot) {
         guard let book, !reading else { return }
+        Steps.log("new page")
         let page = UUID(), sheet = sheet, gray = gray, index = switch spot {
         case .before: at
         case .after: at + 1
@@ -166,6 +170,7 @@ final class Desk {
     /// The pages of a PDF or of slides, behind the open one.
     func addPages(_ url: URL) async throws {
         guard let id, !reading else { return }
+        Steps.log("file added")
         preparing = Papers.slides(url)
         defer { preparing = false }
         let new = try await Papers.take(url, into: id)
@@ -198,6 +203,7 @@ final class Desk {
     /// Lays other paper under this page, or under all of them. New pages take it from there.
     func lay(_ sheet: Sheet, gray: Bool, everywhere: Bool = false) {
         guard let book, let current, !reading else { return }
+        Steps.log("paper \(sheet.rawValue)")
         (Sheet.usual, Sheet.grayUsual) = (sheet, gray)
         let pages = everywhere ? book.pages : [current]
         store?.update(book.id) {
@@ -240,6 +246,7 @@ final class Desk {
     /// Lays a photo on the open page, where one is looking, and leaves it in the hand.
     func insert(_ image: UIImage, at spot: CGPoint? = nil) {
         guard let id, let page = strip.page else { return }
+        Steps.log("picture")
         do { page.add(try Picture.keep(image, in: id, at: spot ?? page.middle, on: page.size)) } catch { trouble = error.localizedDescription }
     }
 
@@ -261,6 +268,7 @@ final class Desk {
 
     /// Pastes what was copied last: strokes or a picture on this page, a page or a PDF behind it.
     func paste(at spot: CGPoint? = nil) {
+        Steps.log("paste")
         let board = UIPasteboard.general
         if !Self.clip.isEmpty, Self.clipped == board.changeCount { strip.page?.paste(at: spot) }
         else if self.board, let data = board.data(forPasteboardType: UTType.pdf.identifier), let image = Self.first(data) { insert(image, at: spot) }
@@ -346,6 +354,7 @@ final class Desk {
     /// Puts the pages in another order. The open one stays open.
     func order(_ pages: [UUID]) {
         guard let book, !reading, pages != book.pages, Set(pages) == Set(book.pages) else { return }
+        Steps.log("pages in another order")
         flush()
         at = pages.firstIndex(of: book.pages[at]) ?? 0
         strip.arrange(pages, at: at)
@@ -367,6 +376,7 @@ final class Desk {
     }
 
     func removePage() {
+        Steps.log("page deleted")
         flush()
         guard let book, !reading else { return }
         var pages = book.pages
@@ -396,11 +406,13 @@ final class Desk {
     // MARK: Tools
 
     func put(at side: Dock) {
+        Steps.log("tools at the \(side.rawValue)")
         dock = side
         Dock.kept = side
     }
 
     func pick(_ new: Tool) {
+        Steps.log(new == .eraser ? "eraser, \(erases.rawValue)" : new.rawValue)
         if new != tool {
             before = tool
             hanging = false
@@ -497,6 +509,7 @@ final class Desk {
     /// The Pencil was squeezed: its menu opens at the tip, or closes.
     func squeeze(at point: CGPoint) {
         guard !still else { return }
+        Steps.log("squeezed")
         pasting = nil
         withAnimation(.spring(duration: 0.28, bounce: 0.25)) { squeezed = squeezed == nil ? point : nil }
     }
@@ -504,6 +517,7 @@ final class Desk {
     /// A finger was held on the page: the same menu, for every Pencil.
     func holdDown(at point: CGPoint, on page: CGPoint) {
         guard !still, !reading, !writing else { return }
+        Steps.log("finger held")
         pasting = Self.canPaste ? page : nil
         withAnimation(.spring(duration: 0.28, bounce: 0.25)) { squeezed = point }
     }
@@ -515,8 +529,15 @@ final class Desk {
     /// A double tap on the Pencil.
     func doubleTap(back: Bool) { pick(back ? before : tool == .eraser ? .pen : .eraser) }
 
-    func undo() { strip.page?.go(back: true) }
-    func redo() { strip.page?.go(back: false) }
+    func undo() {
+        Steps.log("undo")
+        strip.page?.go(back: true)
+    }
+
+    func redo() {
+        Steps.log("redo")
+        strip.page?.go(back: false)
+    }
 
     func undoChanged() {
         let undo = strip.page?.canvas.undo
@@ -527,6 +548,7 @@ final class Desk {
     // MARK: Saving
 
     func changed(_ page: PageView) {
+        Steps.log("page changed")
         unsaved[page.id] = page
         pending?.cancel()
         pending = Task { [weak self] in
@@ -564,6 +586,7 @@ final class Desk {
     // MARK: Asking
 
     func ask(_ ring: UIBezierPath, around part: CGRect) {
+        Steps.log("something circled")
         circled = Circled(page: picture(ring: ring), part: closeUp(part))
         let place = strip.page?.place(of: part) ?? .zero
         withAnimation(Self.slide) {
@@ -574,6 +597,7 @@ final class Desk {
 
     /// The button with Claude's sign.
     func togglePanel() {
+        Steps.log("answers")
         withAnimation(Self.slide) {
             if !panel { panelLeft = false }
             panel.toggle()
@@ -582,6 +606,7 @@ final class Desk {
 
     /// The button with the pages.
     func toggleOverview() {
+        Steps.log("pages view")
         withAnimation(Self.slide) {
             overview.toggle()
             if overview, panel, panelLeft { panel = false }
@@ -605,6 +630,7 @@ final class Desk {
 
     /// Everything but the pages goes away, or comes back. Meanwhile they are below each other.
     func toggleStill() {
+        Steps.log("reading mode \(still ? "off" : "on")")
         flush()
         if !reading, !board, let book {
             if still { strip.arrange(book.pages, at: at) } else { scroll.open(book, at: at) }

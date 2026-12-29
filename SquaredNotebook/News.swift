@@ -23,6 +23,14 @@ struct News: View {
             Change(sign: "pencil.tip", title: "More pressure", text: "Lines take on the full pressure of your hand as soon as the pen rests."),
             Change(sign: "arrow.uturn.backward", title: "Steadier undo", text: "Tapping quickly with two fingers no longer closes the app."),
         ],
+        [
+            Change(sign: "hand.draw", title: "Tools on any side", text: "Drag the tools to the left, the right or the bottom of the page. They turn and stay there."),
+            Change(sign: "paintpalette", title: "Your own colours", text: "Tap the pen or the highlighter again: set the width, add colours with the plus, take them away with the minus."),
+            Change(sign: "squareshape.split.3x3", title: "Choose the paper", text: "Blank, dots, squares or lines, in gray or blue, right from the top of the page."),
+            Change(sign: "eraser", title: "See the eraser", text: "Its circle now shows when it takes whole strokes too."),
+            Change(sign: "plus.rectangle.portrait", title: "Add pages in the pages view", text: "Tap the plus below the small pages."),
+            Change(sign: "book", title: "Read downwards", text: "In reading mode the pages are below each other, with the page number in the corner."),
+        ],
     ]
 
     /// How many of the updates are known already.
