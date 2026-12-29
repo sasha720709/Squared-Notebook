@@ -59,6 +59,9 @@ struct Hue: Equatable {
     /// Goes through what the file says to do with a colour.
     func changed(by node: Node) -> Hue {
         var hue = self
+        // Files that began as a .ppt do this with the colours as they are.
+        let plain = node["gamma"] != nil
+        func each(_ work: (Double) -> Double) -> Hue { Hue(red: work(hue.red), green: work(hue.green), blue: work(hue.blue), alpha: hue.alpha) }
         for change in node.kids {
             let v = (change.number("val") ?? 0) / 100_000
             func hsl(_ work: (inout (h: Double, s: Double, l: Double)) -> Void) {
@@ -78,8 +81,8 @@ struct Hue: Equatable {
             case "sat": hsl { $0.s = v }
             case "hueOff": hsl { $0.h += (change.number("val") ?? 0) / 21_600_000 }
             case "hueMod": hsl { $0.h *= v }
-            case "tint": hue = hue.light { $0 * v + 1 - v }
-            case "shade": hue = hue.light { $0 * v }
+            case "tint": hue = plain ? each { $0 * v + 1 - v } : hue.light { $0 * v + 1 - v }
+            case "shade": hue = plain ? each { $0 * v } : hue.light { $0 * v }
             case "inv": hue = hue.light { 1 - $0 }
             case "gray":
                 let grey = 0.299 * hue.red + 0.587 * hue.green + 0.114 * hue.blue

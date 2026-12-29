@@ -608,6 +608,10 @@ final class Slides {
         } else if let picture = data.deep("pic") {
             // Something from another program, such as an old formula: the file has a picture of it.
             single(picture, spot, scope)
+        } else if let id = data.deep("oleObj")?.string("spid"), let part = package.target(scope.part, kind: "vmlDrawing"), let link = package.xml(part)?.named(id)?.deep("imagedata")?.link("relid") {
+            // In older files that picture lies in a drawing of the old kind.
+            context.translateBy(x: rect.minX, y: rect.minY)
+            picture(Node("blipFill", [:], [Node("blip", ["r:embed": link])]), part, CGRect(origin: .zero, size: rect.size))
         }
     }
 

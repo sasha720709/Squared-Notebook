@@ -111,6 +111,9 @@ final class Node {
         return nil
     }
 
+    /// The shape of an old drawing with this id.
+    func named(_ id: String) -> Node? { marks["id"] == id || link("spid") == id ? self : kids.lazy.compactMap { $0.named(id) }.first }
+
     func string(_ key: String) -> String? { marks[key] }
     func number(_ key: String) -> Double? {
         guard let text = marks[key] else { return nil }

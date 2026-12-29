@@ -265,6 +265,12 @@ final class Metafile {
             case 0x041B: show(CGPath(rect: rect(n(3), n(2), n(1), n(0)), transform: nil), fill: true, stroke: true)
             case 0x0418: show(CGPath(ellipseIn: rect(n(3), n(2), n(1), n(0)), transform: nil), fill: true, stroke: true)
             case 0x061C: show(CGPath(rect: rect(n(5), n(4), n(3), n(2)), transform: nil), fill: true, stroke: true)
+            case 0x061D:
+                let way = u32(p), old = state.brush
+                guard [0xF0_0021, 0xFF_0062, 0x42].contains(way) else { break }
+                if way != 0xF0_0021 { state.brush = way == 0x42 ? .black : .white }
+                show(CGPath(rect: rect(n(5), n(4), n(5) + n(3), n(4) + n(2)), transform: nil), fill: true, stroke: false)
+                state.brush = old
             case 0x0817, 0x081A, 0x0830: arc(rect(n(7), n(6), n(5), n(4)), spot(n(3), n(2)), spot(n(1), n(0)), closed: kind == 0x0817 ? 0 : kind == 0x081A ? 2 : 1)
             case 0x0521:
                 let count = min(u16(p), size), room = (count + 1) / 2
