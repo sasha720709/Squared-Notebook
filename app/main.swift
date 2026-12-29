@@ -192,6 +192,7 @@ final class Try: UIViewController {
         if CommandLine.arguments.contains("boards") { return await boards() }
         if CommandLine.arguments.contains("bars") { return await bars() }
         if CommandLine.arguments.contains("kept") { return kept() }
+        if CommandLine.arguments.contains("hands") { return await hands() }
         if CommandLine.arguments.contains("mixed") {
             return await mixed()
         }
@@ -448,6 +449,49 @@ final class Try: UIViewController {
             }
         }
         say("\(wrong) things wrong")
+    }
+
+    /// How many fingers move the page with each tool, where fingers write and where only the Pencil does.
+    func hands() async {
+        for pencil in [false, true] {
+            UserDefaults.standard.set(pencil, forKey: "pencil")
+            UserDefaults.standard.set("stroke", forKey: "eraser.kind")
+            open(make(4, down: true))
+            await wait(0.4)
+            say(pencil ? "Only the Pencil writes, fingers: \(strip.fingers)" : "Fingers write: \(strip.fingers)")
+            for tool in [Tool.pen, .marker, .eraser, .lasso, .shape, .note, .text, .laser, .pencil, .fountain] {
+                desk.pick(tool)
+                await wait(0.7)
+                guard let canvas = strip.page?.canvas else { continue }
+                let pan = canvas.panGestureRecognizer
+                let mine = (canvas.gestureRecognizers ?? []).filter { $0.isEnabled && Bundle(for: type(of: $0)) == .main }.map { "\(type(of: $0))\($0.allowedTouchTypes)" }
+                say("  \(tool.rawValue): pan \(pan.minimumNumberOfTouches) to \(pan.maximumNumberOfTouches > 99 ? "all" : "\(pan.maximumNumberOfTouches)") of \(pan.allowedTouchTypes) \(pan.isEnabled), pinch \(canvas.pinchGestureRecognizer?.isEnabled == true), canvas writes \(canvas.drawingGestureRecognizer.isEnabled) \(canvas.drawingGestureRecognizer.allowedTouchTypes), \(mine)")
+            }
+            desk.toggleStill()
+            await wait(0.7)
+            if let pan = strip.page?.canvas.panGestureRecognizer { say("  reading: pan \(pan.minimumNumberOfTouches) of \(pan.allowedTouchTypes)") }
+            desk.toggleStill()
+        }
+        // Whether the canvas leaves this number alone.
+        UserDefaults.standard.set(false, forKey: "pencil")
+        open(make(4, down: true))
+        desk.pick(.lasso)
+        await wait(0.7)
+        guard let canvas = strip.page?.canvas else { return }
+        let pan = canvas.panGestureRecognizer
+        pan.minimumNumberOfTouches = 2
+        await wait(0.3)
+        say("set to 2, a moment later \(pan.minimumNumberOfTouches)")
+        desk.pick(.shape)
+        await wait(0.7)
+        say("another tool \(pan.minimumNumberOfTouches)")
+        desk.pick(.pen)
+        await wait(0.7)
+        say("the pen \(pan.minimumNumberOfTouches)")
+        desk.toggleStill()
+        await wait(0.7)
+        say("reading \(pan.minimumNumberOfTouches)")
+        for gesture in canvas.gestureRecognizers ?? [] { say("  \(type(of: gesture)) \(gesture.isEnabled)") }
     }
 
     /// Bars that were saved by older builds: who never changed one gets the new one, and all others keep theirs.
