@@ -18,7 +18,7 @@ struct NotebookView: View {
     @State private var shooting = false
     @State private var choosing = false
     @State private var arranging = false
-    /// Whether there is a bar across the top, and the buttons as they were set up in Settings.
+    /// Whether there is a bar across the top, and the buttons as they were set up in Customize.
     @AppStorage(TopBar.solidKey) private var solid = true
     @AppStorage(TopBar.key) private var layout = Data()
     @AppStorage(TopBar.boardKey) private var boardLayout = Data()
@@ -122,10 +122,7 @@ struct NotebookView: View {
                 }
                 // Below the bar, or as high as the window.
                 .padding(.top, solid ? head : 0)
-                if !solid {
-                    Edge()
-                    toolbox
-                }
+                if !solid { toolbox }
                 VStack(spacing: 0) {
                     if solid { across(bar) } else { pills.frame(height: head, alignment: .top) }
                     ZStack { floating }.frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -495,7 +492,7 @@ private struct Counter: View {
     }
 }
 
-/// The way out: the last notebooks, the folder and the home page. And where the buttons are set up.
+/// The way out: the home page, the folder, and the last notebooks. And where the buttons are set up.
 private struct Ways: View {
     let id: UUID
     let go: ([Route]) -> Void
@@ -504,18 +501,18 @@ private struct Ways: View {
 
     var body: some View {
         Section {
+            Button("Home", systemImage: "house") { go([]) }
+            if let folder = store.folder(store[id]?.folder) {
+                Button(folder.name, systemImage: "folder") { go(Route.to(folder.id, in: store)) }
+            }
+        }
+        Section {
             ForEach(store.recent.filter { $0.id != id }.prefix(5)) { other in
                 Button { go(Route.to(other.folder, in: store) + [.notebook(other.id)]) } label: {
                     Text(other.name)
                     if let folder = store.folder(other.folder) { Text(folder.name) }
                 }
             }
-        }
-        Section {
-            if let folder = store.folder(store[id]?.folder) {
-                Button(folder.name, systemImage: "folder") { go(Route.to(folder.id, in: store)) }
-            }
-            Button("Home", systemImage: "house") { go([]) }
         }
         Section { Button("Arrange the buttons", systemImage: "slider.horizontal.below.rectangle", action: arrange) }
     }
@@ -544,19 +541,6 @@ private struct Adding: ViewModifier {
                     if let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data) { desk.insert(image) } else { desk.trouble = "This photo can't be opened." }
                 }
             }
-    }
-}
-
-/// Behind the clock, so that it can be read over the paper too.
-private struct Edge: View {
-    var body: some View {
-        GeometryReader { proxy in
-            let top = proxy.safeAreaInsets.top
-            Rectangle().fill(.regularMaterial).frame(height: top + 8)
-                .mask { LinearGradient(stops: [.init(color: .black, location: 0.55), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom) }
-                .offset(y: -top)
-        }
-        .allowsHitTesting(false)
     }
 }
 

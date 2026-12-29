@@ -6,6 +6,8 @@ struct Touched {
     let at: CGPoint
     let time: TimeInterval
     let force: CGFloat
+    /// Under this number the force is told once more, when it is known for sure.
+    let number: Int?
     let azimuth: CGFloat
     let altitude: CGFloat
 
@@ -13,6 +15,7 @@ struct Touched {
         at = touch.preciseLocation(in: nil)
         time = touch.timestamp
         force = touch.force
+        number = touch.estimatedPropertiesExpectingUpdates.contains(.force) ? touch.estimationUpdateIndex?.intValue : nil
         azimuth = touch.azimuthAngle(in: nil)
         altitude = touch.altitudeAngle
     }

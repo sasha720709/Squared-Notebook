@@ -12,8 +12,9 @@ struct Customize: View {
             Form {
                 Section {
                     Button { arranging = true } label: { LabeledContent("Arrange the buttons") { Image(systemName: "slider.horizontal.below.rectangle") } }.foregroundStyle(.primary)
-                } header: { Text("Buttons") } footer: { Text("Move the buttons above your notebooks, make them larger or put them away.") }
+                } header: { Text("Buttons") } footer: { Text("Choose whether there is a bar at the top, and where each button is. Make them larger or put them away.") }
                 PenSettings()
+                HoldSettings()
                 Section {
                     Toggle("Finger gestures", isOn: $gestures)
                 } footer: { Text("Tap with two fingers to undo and with three to redo. If you write with a Pencil, hold one finger on the page for colours, the eraser and Paste.") }
@@ -53,6 +54,17 @@ private struct PenSettings: View {
             Squiggle().stroke(color, style: StrokeStyle(lineWidth: width.wrappedValue, lineCap: .round, lineJoin: .round)).frame(height: 44).padding(.horizontal, 12)
             Slider(value: width, in: range, step: step) { Text(name) }
         }
+    }
+}
+
+/// Whether what is held at its end becomes exact.
+private struct HoldSettings: View {
+    @AppStorage(Figure.key) private var exact = true
+
+    var body: some View {
+        Section {
+            Toggle("Hold for exact shapes", isOn: $exact)
+        } footer: { Text("Draw a line, a circle, a rectangle or a triangle and keep the pen still at the end. Then move it to change the size, and lift it.") }
     }
 }
 
