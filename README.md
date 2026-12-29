@@ -22,6 +22,10 @@ Every push to `main` builds the app on GitHub's Mac and sends it to TestFlight
 | `APPLE_TEAM_ID` | ten characters, on the Apple Developer membership page |
 | `GOOGLE_CLIENT_ID` | the client ID of your Google project's iOS client, for Google Drive |
 
+Apple's Xcode Cloud can build it too: `ci_scripts` prepares the code and looks at the finished app.
+Its workflow needs only the variable `GOOGLE_CLIENT_ID`. `Podfile.lock` and `Package.resolved` (in
+`SquaredNotebook.xcworkspace`) must be committed whenever a package changes, or that build stops.
+
 The App Store Connect key is a team key with the Admin role: Apple then signs the
 build with a certificate it keeps, so none is stored here. The bundle ID is
 `com.sasha.squarednotebook`.
