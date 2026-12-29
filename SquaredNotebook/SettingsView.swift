@@ -51,7 +51,7 @@ struct SettingsView: View {
         }
     }
 
-    static let privacy = URL(string: "https://sasha720709.github.io/Squared-Notebook/privacy/")!
+    static let privacy = URL(string: "https://sasha720709.github.io/open-write/privacy/")!
 
     @ViewBuilder private var drive: some View {
         Section {
