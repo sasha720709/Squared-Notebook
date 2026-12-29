@@ -223,13 +223,18 @@ struct Finder {
         return all
     }
 
-    /// What has the words in its name, and then the pages that say them: without an AI.
-    func named(_ request: String) -> [Hit] {
-        let words = request.split(whereSeparator: \.isWhitespace).map(String.init)
-        let all = everything, points = WordIndex.rank(all.map { $0.hit.title + "\n" + $0.hit.detail + "\n" + $0.text + "\n" + $0.more }, request)
+    /// What has the words in its name, and then the pages that say them: without an AI, and beside what moves on the screen.
+    func named(_ request: String) async -> [Hit] {
+        let words = request.split(whereSeparator: \.isWhitespace).map(String.init), all = everything
+        let points = await Self.points(all, request)
         let named = all.indices.filter { at in words.allSatisfy { (all[at].hit.title + " " + all[at].hit.detail).localizedStandardContains($0) } }
         let said = all.indices.filter { points[$0] > 0 && !named.contains($0) }.sorted { points[$0] > points[$1] }
         return (named + said).prefix(40).map { all[$0].hit }
+    }
+
+    private static func points(_ all: [(tag: String, hit: Hit, text: String, more: String)], _ request: String) async -> [Double] {
+        let texts = all.map { [$0.hit.title, $0.hit.detail, $0.text, $0.more] }
+        return await Task.detached(priority: .userInitiated) { WordIndex.rank(texts.map { $0.joined(separator: "\n") }, request) }.value
     }
 
     /// Asks Claude in plain words. Returns what it found, and what to open right away if one thing is clearly meant.
@@ -237,7 +242,7 @@ struct Finder {
         let all = everything
         // The index says which pages may be meant: those go along with what they say, of the others only what
         // they are about. If it finds none, all go along, until it is too much to read at once.
-        let points = WordIndex.rank(all.map { $0.hit.title + "\n" + $0.hit.detail + "\n" + $0.text + "\n" + $0.more }, request)
+        let points = await Self.points(all, request)
         let best = Set(all.indices.filter { points[$0] > 0 }.sorted { points[$0] > points[$1] }.prefix(25))
         var room = Job.finding.local ? 12_000 : 150_000
         let list = all.indices.map { at in

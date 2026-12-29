@@ -18,11 +18,31 @@ enum WordIndex {
             .filter { $0.count > 1 || $0.first?.isNumber == true }
     }
 
+    /// The words of a text, and how often each of them is there.
+    private final class Count: Sendable {
+        let words: [String: Double]
+        init(_ text: String) { words = Dictionary(WordIndex.words(text).map { ($0, 1.0) }, uniquingKeysWith: +) }
+    }
+
+    /// Counted once: a search goes through all pages with every letter that is typed.
+    nonisolated(unsafe) private static let kept: NSCache<NSString, Count> = {
+        let kept = NSCache<NSString, Count>()
+        kept.countLimit = 4000
+        return kept
+    }()
+
+    private static func count(_ text: String) -> [String: Double] {
+        if let count = kept.object(forKey: text as NSString) { return count.words }
+        let count = Count(text)
+        kept.setObject(count, forKey: text as NSString)
+        return count.words
+    }
+
     /// How well each text fits a request; 0 if it doesn't. Rare words count more, and long texts have no advantage.
     static func rank(_ texts: [String], _ request: String) -> [Double] {
         let wanted = Set(words(request))
         guard !wanted.isEmpty, !texts.isEmpty else { return texts.map { _ in 0 } }
-        let counts = texts.map { Dictionary(words($0).map { ($0, 1.0) }, uniquingKeysWith: +) }
+        let counts = texts.map(count)
         let lengths = counts.map { $0.values.reduce(0, +) }, usual = max(lengths.reduce(0, +) / Double(texts.count), 1)
         var points = texts.map { _ in 0.0 }
         for word in wanted {
