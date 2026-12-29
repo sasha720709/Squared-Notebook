@@ -1,5 +1,5 @@
 name: Symbols
-# Moves canvases of PencilKit that lie on top of each other, to see that their ink stays on the paper.
+# Opens notebooks with the app's own code and moves their pages, without a simulator.
 on:
   push:
     branches: [symbols]
@@ -8,15 +8,15 @@ permissions:
 jobs:
   draw:
     runs-on: macos-26
-    timeout-minutes: 6
+    timeout-minutes: 9
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - run: |
-          sw_vers -productVersion
           sdk=$(xcrun --sdk macosx --show-sdk-path) support=$sdk/System/iOSSupport
           mkdir -p Sheet.app/Contents/MacOS && cp sheet/Info.plist Sheet.app/Contents/
-          swiftc -O -swift-version 5 -target arm64-apple-ios18.0-macabi -sdk "$sdk" -Fsystem "$support/System/Library/Frameworks" -I "$support/usr/lib/swift" -L "$support/usr/lib/swift" sheet/main.swift -o Sheet.app/Contents/MacOS/Sheet 2>&1 | grep -E "error" || true
+          sed -i '' 's/<integer>6<\/integer>//' Sheet.app/Contents/Info.plist
+          swiftc -Onone -swift-version 5 -j 8 -enable-batch-mode -module-name Sheet -target arm64-apple-ios18.0-macabi -sdk "$sdk" -Fsystem "$support/System/Library/Frameworks" -I "$support/usr/lib/swift" -L "$support/usr/lib/swift" app/*.swift -o Sheet.app/Contents/MacOS/Sheet 2>&1 | grep -E "error:" | sort -u | head -60 || true
           codesign --force --sign - Sheet.app
-          (sleep 150; echo "Z W stopped after 150 s"; pkill -x Sheet) & ./Sheet.app/Contents/MacOS/Sheet
+          (sleep 240; echo "Z W stopped after 240 s"; pkill -x Sheet) & ./Sheet.app/Contents/MacOS/Sheet 2>&1 | grep -E "^Z |^P:|Fatal|fatal|error"

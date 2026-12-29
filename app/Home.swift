@@ -1,0 +1,283 @@
+import SwiftUI
+
+/// How the home screen is laid out right now. It is held here and only copied to the settings of the app:
+/// what is read from those directly changes without moving.
+@MainActor @Observable
+final class Home {
+    static let shared = Home()
+
+    /// The menu stands beside the notebooks. In a narrow window it lies over them, and starts closed.
+    var open: Bool { didSet { keep(open, "menu") } }
+    var over = false
+    var width: Double
+    /// Everything in the menu is folded away until it is opened, and stays as it was left.
+    var pinsOpen: Bool { didSet { keep(pinsOpen, "menu.pinned") } }
+    var foldersOpen: Bool { didSet { keep(foldersOpen, "menu.folders") } }
+    var unfolded: Set<UUID> { didSet { keep(unfolded.map(\.uuidString).sorted().joined(separator: " "), "menu.unfolded") } }
+
+    /// The page was moved up, so its header is small.
+    var low = false
+    /// The search was opened out of its button.
+    var seeking = false
+    /// What was done a moment ago and can be taken back.
+    var word: Word?
+
+    struct Word: Identifiable {
+        let id = UUID()
+        let text: String
+        var undo: (() -> Void)?
+        /// It is still being done, and this ends it.
+        var stop: (() -> Void)?
+    }
+
+    private init() {
+        let kept = UserDefaults.standard
+        open = kept.object(forKey: "menu") as? Bool ?? true
+        width = kept.object(forKey: "menu.width") as? Double ?? 280
+        pinsOpen = kept.bool(forKey: "menu.pinned")
+        foldersOpen = kept.bool(forKey: "menu.folders")
+        unfolded = Set((kept.string(forKey: "menu.unfolded") ?? "").split(separator: " ").compactMap { UUID(uuidString: String($0)) })
+    }
+
+    private func keep(_ value: Any, _ key: String) { UserDefaults.standard.set(value, forKey: key) }
+    func keepWidth() { keep(width, "menu.width") }
+
+    func isOpen(_ narrow: Bool) -> Bool { narrow ? over : open }
+
+    func toggle(_ narrow: Bool) {
+        withAnimation(.glide) { if narrow { over.toggle() } else { open.toggle() } }
+    }
+
+    func say(_ text: String, undo: (() -> Void)? = nil) { withAnimation(.glide) { word = Word(text: text, undo: undo) } }
+
+    /// Something goes on until it is done or stopped. Not one function with the other: Swift would take a closure
+    /// behind `say` for the last of two, and what was done would seem to go on for ever.
+    func working(_ text: String, stop: @escaping () -> Void) { withAnimation(.glide) { word = Word(text: text, stop: stop) } }
+}
+
+extension EnvironmentValues {
+    /// How much of the left the menu takes, and how much room there is beside it. Both are where a movement
+    /// ends, not where it is right now: so everything knows its new place at once, and goes there by itself.
+    @Entry var lead = 0.0
+    @Entry var room: Double?
+}
+
+/// Makes room for the menu.
+struct Beside: ViewModifier {
+    @Environment(\.lead) private var lead
+    func body(content: Content) -> some View { content.padding(.leading, lead) }
+}
+
+/// The menu and what is beside it. Only this is made anew when the menu opens or is pulled wider. What is
+/// beside it lies under it over the whole width: only what is in it moves, never the scrolling itself.
+struct Split<Side: View, Main: View>: View {
+    let home: Home
+    let narrow: Bool
+    /// So wide that every name in the menu can be read.
+    let least: Double
+    let side: Side
+    let main: Main
+    /// How wide the menu was when the pull began.
+    @State private var before: Double?
+    @State private var near = false
+
+    var body: some View {
+        GeometryReader { box in
+            let open = home.isOpen(narrow), whole = Double(box.size.width), wide = min(max(home.width, least), whole * 0.7), lead = open && !narrow ? wide : 0
+            ZStack(alignment: .topLeading) {
+                main
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .environment(\.lead, lead)
+                    .environment(\.room, whole - lead)
+                if narrow {
+                    Color.black.opacity(open ? 0.35 : 0).ignoresSafeArea().onTapGesture { home.toggle(true) }.allowsHitTesting(open)
+                }
+                side
+                    .frame(width: wide)
+                    .frame(maxHeight: .infinity)
+                    .background(Color.menu, ignoresSafeAreaEdges: [.vertical, .leading])
+                    .contentShape(Rectangle())
+                    .overlay(alignment: .trailing) { edge }
+                    // The keyboard lies over it and pushes nothing up.
+                    .ignoresSafeArea(.keyboard, edges: .bottom)
+                    .offset(x: open ? 0 : -wide - 40)
+                    .accessibilityHidden(!open)
+            }
+        }
+    }
+
+    /// Pulled, it makes the menu wider or narrower. Far to the left, it closes it.
+    private var edge: some View {
+        let held = before != nil
+        return Capsule().fill(.primary.opacity(held ? 0.6 : near ? 0.45 : 0.2)).frame(width: 5, height: held ? 56 : near ? 48 : 36)
+            .animation(.spring(duration: 0.3), value: held).animation(.spring(duration: 0.3), value: near)
+            .frame(width: 28, height: 120).contentShape(Rectangle())
+            .onContinuousHover { near = $0.isNear }
+            .gesture(DragGesture(minimumDistance: 1, coordinateSpace: .global)
+                .onChanged { drag in
+                    let start = before ?? max(home.width, least)
+                    if before == nil { before = start }
+                    withAnimation(.interactiveSpring(response: 0.18, dampingFraction: 0.95)) {
+                        home.width = min(max(start + Double(drag.translation.width), least), max(least, 460))
+                    }
+                }
+                .onEnded { drag in
+                    let start = before ?? home.width
+                    before = nil
+                    // Far beyond the smallest width: it is meant to go.
+                    if start + Double(drag.translation.width) < least - 110 {
+                        home.toggle(narrow)
+                        home.width = start
+                    }
+                    home.keepWidth()
+                })
+            .offset(x: 14)
+            .accessibilityLabel("Width of the menu")
+    }
+}
+
+/// A round button of the header.
+struct Round: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.frame(width: 44, height: 44).contentShape(Circle())
+            .scaleEffect(configuration.isPressed ? 0.86 : 1)
+            .animation(.spring(duration: 0.35, bounce: 0.5), value: configuration.isPressed)
+            .modifier(Near(lift: 1.12))
+    }
+}
+
+/// Opens and closes the menu.
+struct Lever: View {
+    let home: Home
+    let narrow: Bool
+
+    var body: some View {
+        Button(home.isOpen(narrow) ? "Close the menu" : "Open the menu", systemImage: "sidebar.left") { home.toggle(narrow) }
+            .labelStyle(.iconOnly).font(.system(size: 18, weight: .medium)).buttonStyle(Round())
+    }
+}
+
+/// The name of the page, the search and the plus. When the page is moved up, the name goes up between the
+/// buttons, and the search becomes a button too. It is a view of its own, so that nothing else is made anew then.
+struct HeaderBar<Field: View, More: View>: View {
+    let home: Home
+    let narrow: Bool
+    let title: String
+    let symbol: String
+    /// Something stands in the search.
+    let asked: Bool
+    let typing: FocusState<Bool>.Binding
+    let field: Field
+    let more: More
+
+    var body: some View {
+        let low = home.low, seeking = home.seeking || typing.wrappedValue || asked, short = low && !seeking, leading = !home.isOpen(narrow) || narrow
+        ZStack(alignment: .topLeading) {
+            HStack(spacing: 12) {
+                if leading {
+                    Lever(home: home, narrow: narrow).modifier(Glass(shape: Circle(), lively: true)).modifier(Near.round).besideWindowButtons()
+                        .transition(.scale(scale: 0.6).combined(with: .opacity))
+                }
+                search(short)
+                    .frame(maxWidth: short ? 44 : .infinity)
+                    .modifier(Glass(shape: Capsule(), lively: true))
+                    // All of it moves, as a file does. While it is typed in, it stays still.
+                    .modifier(short ? Near.round : Near(lift: typing.wrappedValue ? 1 : 1.025, most: 5))
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+                more
+            }
+            HStack(spacing: 12) {
+                Image(systemName: symbol).font(.system(size: 24, weight: .medium))
+                Text(title).font(.largeTitle.bold()).lineLimit(1)
+                Spacer(minLength: 0)
+            }
+            .frame(height: 44)
+            .scaleEffect(low ? 0.6 : 1, anchor: .leading)
+            .offset(x: low && leading ? 58 : 6, y: low ? 0 : 56)
+            .opacity(low && seeking ? 0 : 1)
+            .allowsHitTesting(false)
+            .accessibilityAddTraits(.isHeader)
+        }
+        .padding(.horizontal, 20).padding(.vertical, 8)
+        .modifier(Beside())
+        .background(alignment: .top) {
+            // What is moved up fades away under it.
+            LinearGradient(stops: [.init(color: .desk, location: 0), .init(color: .desk.opacity(0.92), location: 0.6), .init(color: .desk.opacity(0), location: 1)], startPoint: .top, endPoint: .bottom)
+                .frame(height: low ? 84 : 128)
+                .ignoresSafeArea(edges: .top)
+                .allowsHitTesting(false)
+        }
+    }
+
+    /// The search, or only its sign when there is no room for more.
+    @ViewBuilder private func search(_ short: Bool) -> some View {
+        if short {
+            Button("Search", systemImage: "magnifyingglass") {
+                withAnimation(.glide) { home.seeking = true }
+                // The field has to be there before it can be typed in.
+                Task { typing.wrappedValue = true }
+            }
+            .labelStyle(.iconOnly).font(.system(size: 18, weight: .medium)).buttonStyle(Round())
+            .transition(.opacity)
+        } else {
+            field
+                .focused(typing)
+                .onChange(of: typing.wrappedValue) { if !typing.wrappedValue { withAnimation(.glide) { home.seeking = false } } }
+                .transition(.opacity)
+        }
+    }
+}
+
+extension HoverPhase {
+    var isNear: Bool { if case .active = self { true } else { false } }
+}
+
+/// Comes closer while the Pencil or a pointer is above it, and leans to where that is, like the icons of the iPad.
+struct Near: ViewModifier {
+    var lift = 1.05
+    /// How far it leans at its edge. Without a number that goes by its size.
+    var most: Double?
+    /// For the round buttons of glass: the glass comes along, not only the sign on it.
+    static let round = Near(lift: 1.14, most: 5)
+    @State private var spot: UnitPoint?
+    @State private var size = CGSize.zero
+
+    func body(content: Content) -> some View {
+        let lean = lift > 1 ? most ?? min(5, max(size.width, size.height) * 0.05) : 0
+        content
+            .scaleEffect(spot == nil ? 1 : lift)
+            .offset(x: spot.map { ($0.x - 0.5) * 2 * lean } ?? 0, y: spot.map { ($0.y - 0.5) * 2 * lean } ?? 0)
+            .animation(.spring(duration: 0.35, bounce: 0.3), value: spot)
+            .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
+            .onContinuousHover(coordinateSpace: .local) { phase in
+                guard lift > 1 else { return }
+                if case .active(let point) = phase, size.width > 0, size.height > 0 {
+                    spot = UnitPoint(x: min(max(point.x / size.width, 0), 1), y: min(max(point.y / size.height, 0), 1))
+                } else { spot = nil }
+            }
+    }
+}
+
+/// The covers that were drawn already, so that they are there at once.
+@MainActor
+enum Covers {
+    private static let kept: NSCache<NSString, UIImage> = {
+        let cache = NSCache<NSString, UIImage>()
+        cache.countLimit = 300
+        return cache
+    }()
+
+    private static func key(_ notebook: Notebook) -> NSString { "\(notebook.id) \(notebook.open) \(notebook.changed.timeIntervalSince1970)" as NSString }
+
+    static func ready(_ notebook: Notebook) -> UIImage? { kept.object(forKey: key(notebook)) }
+
+    static func draw(_ notebook: Notebook) async -> UIImage? {
+        if let ready = ready(notebook) { return ready }
+        let page = notebook.pages[min(notebook.open, notebook.pages.count - 1)]
+        // Three dots for a point are enough for the size of a cover.
+        guard let new = await Studio.picture(notebook, page, scale: 0.42) else { return nil }
+        let shown = await new.byPreparingForDisplay() ?? new
+        kept.setObject(shown, forKey: key(notebook))
+        return shown
+    }
+}
