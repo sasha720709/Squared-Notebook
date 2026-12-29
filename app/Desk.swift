@@ -814,6 +814,12 @@ final class Desk {
         }
     }
 
+    /// What a finger had begun was never meant.
+    func wroteNothing() {
+        pause?.cancel()
+        if writing { withAnimation(.easeOut(duration: 0.15)) { writing = false } }
+    }
+
     private static let slide = Animation.spring(duration: 0.42, bounce: 0.14)
     /// The same as the page has when it makes room.
     static let glide = Animation.smooth(duration: StripView.glide)
