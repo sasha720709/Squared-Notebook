@@ -61,7 +61,6 @@ struct AskPanel: View {
             if open {
                 AnswersView(answers: chat.answers, turns: chat.turns, busy: chat.busy)
                     .frame(height: max(min(chat.answers.long, room) - pull, 40))
-                    .transition(.opacity)
             }
             if hasKey { question } else { keyNeeded }
         }
@@ -377,7 +376,11 @@ private struct AnswersView: UIViewRepresentable {
     let answers: Answers
     let turns: [Turn]
     let busy: Bool
-    func makeUIView(context: Context) -> WKWebView { answers.web }
+    func makeUIView(context: Context) -> WKWebView {
+        answers.web.alpha = 1
+        answers.web.isUserInteractionEnabled = true
+        return answers.web
+    }
     func updateUIView(_ web: WKWebView, context: Context) { answers.show(turns, busy: busy) }
 }
 
@@ -431,6 +434,15 @@ final class Answers: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
                 sent[turn.id] = state
             }
         }
+    }
+
+    /// The first time a web page is shown takes a while. It happens here, out of sight, before anything is asked.
+    func warm() {
+        guard web.superview == nil, let window = UIApplication.shared.connectedScenes.compactMap({ ($0 as? UIWindowScene)?.keyWindow }).first else { return }
+        web.frame = CGRect(x: 0, y: 0, width: 340, height: 200)
+        web.alpha = 0.01
+        web.isUserInteractionEnabled = false
+        window.insertSubview(web, at: 0)
     }
 
     /// Shows only the questions from this one on.

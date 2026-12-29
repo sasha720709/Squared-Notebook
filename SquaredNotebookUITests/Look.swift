@@ -230,13 +230,12 @@ final class Look: XCTestCase {
         app.launch(); sleep(2); signIn(); sleep(20); key(); shot("top"); press("Algorithms"); shot("folder", wait: 2); press("Lecture 4"); shot("page", wait: 6); shot("page-later", wait: 6)
         app.swipeDown(velocity: .slow); shot("up", wait: 2.5); at(0.5, 0.4).doubleTap(); shot("near", wait: 3); at(0.5, 0.4).doubleTap(); sleep(2); tap("Read"); shot("reading", wait: 2); at(0.5, 0.5).tap(); sleep(1)
         tap("Claude"); shot("bar", wait: 2); any("type").tap(); shot("typing", wait: 2); any("type").typeText("Prove it"); tap("send"); for i in 1...9 { shot("answer-\(i)", wait: 0.5) }; shot("answered", wait: 8)
-        at(0.5, 0.2).tap(); sleep(1); shot("closed"); tap("Claude"); shot("again", wait: 2); tap("Earlier answers"); shot("earlier", wait: 2); at(0.5, 0.12).tap(); sleep(1)
+        at(0.5, 0.2).tap(); sleep(1); shot("closed"); tap("Claude"); shot("again", wait: 2); tap("Earlier answers"); shot("earlier", wait: 2); any("type").tap(); any("type").typeText("And why?"); tap("send"); for i in 1...6 { shot("second-\(i)", wait: 0.5) }; shot("second", wait: 8); at(0.5, 0.2).tap(); sleep(1)
         app.navigationBars.buttons.firstMatch.tap(); sleep(1); press("Slides"); shot("slides", wait: 5); app.navigationBars.buttons.firstMatch.tap(); sleep(1); press("Notebooks"); sleep(1); press("Homework 3"); shot("paper", wait: 6); app.swipeUp(); shot("paper-2", wait: 3)
     }
     func testPhoneType() {
         continueAfterFailure = true
-        app.launch(); sleep(2); signIn(); sleep(20); key(); press("Homework 3"); sleep(3); tap("Share"); shot("menu", wait: 1); item("Typed, in LaTeX"); shot("form", wait: 2); tap("Type it"); shot("busy", wait: 6); print("LOOK typed", any("wish").waitForExistence(timeout: 150)); shot("result", wait: 3)
-        app.swipeUp(); shot("result-2", wait: 2); tap("Save"); sleep(14); shot("saved"); app.navigationBars.buttons.firstMatch.tap(); shot("home", wait: 8); control("do=tree&as=typed")
+        app.launch(); sleep(2); signIn(); sleep(20); key(); press("Homework 3"); sleep(3); tap("Share"); shot("menu", wait: 1); item("Typed, in LaTeX"); shot("form", wait: 2); tap("Type it"); shot("busy", wait: 8); shot("result", wait: 45); at(0.5, 0.7).press(forDuration: 0.05, thenDragTo: at(0.5, 0.2)); shot("result-2", wait: 3); app.navigationBars.buttons["Save"].firstMatch.tap(); shot("saving", wait: 2); sleep(14); shot("saved"); app.navigationBars.buttons.firstMatch.tap(); shot("home", wait: 8); control("do=tree&as=typed")
     }
     /// A PDF on Drive that is only looked at stays the way it is.
     func testUntouched() {

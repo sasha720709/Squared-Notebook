@@ -68,10 +68,13 @@ struct NotebookView: View {
         .task {
             // The page for the answers is ready before the first question.
             try? await Task.sleep(for: .seconds(1))
+            guard !Task.isCancelled else { return }
             chat.answers.show(chat.turns, busy: chat.busy)
+            chat.answers.warm()
         }
         .onDisappear {
             desk.close()
+            chat.answers.web.removeFromSuperview()
             Task {
                 await reading.read(id)
                 cloud.sync()
@@ -178,10 +181,10 @@ struct NotebookView: View {
             } else {
                 Menu { others } label: {
                     HStack(spacing: 4) {
-                        Text(store[id]?.name ?? "").font(.subheadline.weight(.semibold)).lineLimit(1)
+                        Text(store[id]?.name ?? "").font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
                         Image(systemName: "chevron.down").font(.caption2.weight(.bold)).foregroundStyle(.secondary)
                     }
-                    .frame(maxWidth: wide ? 360 : 116).frame(height: 44)
+                    .frame(maxWidth: wide ? 360 : 92).frame(height: 44)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
