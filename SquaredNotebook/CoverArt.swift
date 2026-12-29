@@ -245,7 +245,7 @@ struct NewNotebook: View {
     }
 
     /// A segment shows words or a sign, not both: the sign stands beside them, for what is chosen.
-    private func choice(_ title: LocalizedStringKey, _ on: Binding<Bool>, _ no: (name: LocalizedStringKey, sign: LocalizedStringKey), _ yes: (name: LocalizedStringKey, sign: LocalizedStringKey)) -> some View {
+    private func choice(_ title: LocalizedStringKey, _ on: Binding<Bool>, _ no: (name: LocalizedStringKey, sign: String), _ yes: (name: LocalizedStringKey, sign: String)) -> some View {
         HStack(spacing: 8) {
             Image(systemName: on.wrappedValue ? yes.sign : no.sign).foregroundStyle(.secondary).frame(width: 24)
             Text(title).font(.subheadline).lineLimit(1).minimumScaleFactor(0.8)
