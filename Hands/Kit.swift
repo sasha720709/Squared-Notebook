@@ -1,0 +1,209 @@
+import XCTest
+
+/// Uses the app the way a person does. Pictures of what is on the screen are looked through afterwards.
+class HandsCase: XCTestCase {
+    static let folder = URL(filePath: "/tmp/night")
+    static let seed = UInt64((try? String(contentsOf: folder.appending(path: "seed.txt"), encoding: .utf8))?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "") ?? 1
+    let app = XCUIApplication()
+    let board = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+    private var count = 0
+    private var short: String { name.split(separator: " ").last.map { String($0.dropLast()) } ?? name }
+
+    override func setUp() {
+        continueAfterFailure = true
+        executionTimeAllowance = 900
+        XCUIDevice.shared.orientation = .portrait
+    }
+
+    override func tearDown() { XCUIDevice.shared.orientation = .portrait }
+
+    func note(_ text: String) {
+        let url = Self.folder.appending(path: "notes.txt")
+        if !FileManager.default.fileExists(atPath: url.path) { try? Data().write(to: url) }
+        guard let file = try? FileHandle(forWritingTo: url) else { return }
+        _ = try? file.seekToEnd()
+        try? file.write(contentsOf: Data("\(short): \(text)\n".utf8))
+        try? file.close()
+    }
+
+    func shot(_ what: String, wait: Double = 0.7) {
+        Thread.sleep(forTimeInterval: wait)
+        count += 1
+        let folder = Self.folder.appending(path: "shots")
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try? XCUIScreen.main.screenshot().image.jpegData(compressionQuality: 0.5)?.write(to: folder.appending(path: String(format: "%@-%02d-%@.jpg", short, count, what)))
+    }
+
+    /// Starts with nothing in it. More words are settings of the app.
+    func begin(_ key: String? = nil, _ more: [String] = []) {
+        app.terminate()
+        app.launchArguments = (key.map { ["-withkey", $0] } ?? []) + more + ["-wipe"]
+        app.launch()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 60))
+        Thread.sleep(forTimeInterval: 1.5)
+    }
+    /// Closes the app and opens it with what is in it.
+    func again(_ more: [String] = []) {
+        app.terminate()
+        app.launchArguments = more
+        app.launch()
+        Thread.sleep(forTimeInterval: 1.5)
+    }
+
+    func here(_ what: String, _ file: StaticString = #filePath, _ line: UInt = #line) {
+        XCTAssertEqual(app.state, .runningForeground, "the app is not open any more: \(what)", file: file, line: line)
+    }
+
+    // MARK: Finding things
+
+    func any(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
+    func button(from start: String) -> XCUIElement { app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", start)).firstMatch }
+    func says(_ text: String, _ time: Double = 6) -> Bool { app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", text, text)).firstMatch.waitForExistence(timeout: time) }
+
+    @discardableResult func tap(_ name: String, _ time: Double = 6, _ file: StaticString = #filePath, _ line: UInt = #line) -> Bool {
+        for all in [app.buttons, app.menuItems, app.switches, app.cells, app.staticTexts] {
+            let one = all[name].firstMatch
+            if one.waitForExistence(timeout: all === app.buttons ? time : 0.5) {
+                if one.isHittable { one.tap() } else { one.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
+                return true
+            }
+        }
+        shot("missing-" + name.filter(\.isLetter))
+        XCTFail("“\(name)” is not on the screen", file: file, line: line)
+        return false
+    }
+    func open(_ start: String, _ file: StaticString = #filePath, _ line: UInt = #line) {
+        let one = button(from: start)
+        guard one.waitForExistence(timeout: 8) else { shot("missing-" + start.filter(\.isLetter)); return XCTFail("nothing here begins with “\(start)”", file: file, line: line) }
+        one.tap()
+        Thread.sleep(forTimeInterval: 1)
+    }
+    func hold(_ start: String) {
+        let one = button(from: start)
+        if one.waitForExistence(timeout: 8) { one.press(forDuration: 1.2) } else { XCTFail("nothing here begins with “\(start)”") }
+        Thread.sleep(forTimeInterval: 0.6)
+    }
+    func call(_ text: String, _ file: StaticString = #filePath, _ line: UInt = #line) {
+        let field = app.alerts.textFields.firstMatch
+        guard field.waitForExistence(timeout: 6) else { return XCTFail("nowhere to type a name", file: file, line: line) }
+        field.tap()
+        if let old = field.value as? String, old != "Name", !old.isEmpty { field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: old.count)) }
+        if !text.isEmpty { field.typeText(text) }
+        app.alerts.buttons["OK"].tap()
+        Thread.sleep(forTimeInterval: 1)
+    }
+    func make(_ what: String, _ name: String) { tap("Add"); tap(what); call(name) }
+    func home() {
+        Thread.sleep(forTimeInterval: 0.8)
+        let way = any("home")
+        if way.waitForExistence(timeout: 8) { way.tap() } else { shot("no-way-home"); XCTFail("no way home") }
+        tap("Home")
+        Thread.sleep(forTimeInterval: 1)
+    }
+    func settings(_ row: String? = nil) {
+        tap("Settings")
+        if let row {
+            let one = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@ AND elementType IN %@", row, [XCUIElement.ElementType.button, .cell, .staticText].map(\.rawValue)))
+            let found = app.collectionViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", row)).firstMatch
+            if found.waitForExistence(timeout: 4) { found.tap() } else if one.firstMatch.exists { one.firstMatch.tap() } else { shot("missing-" + row); XCTFail("no “\(row)” in the settings") }
+        }
+        Thread.sleep(forTimeInterval: 1)
+    }
+    /// Closes whatever lies over the page.
+    func clear() {
+        for name in ["Done", "Cancel", "Close", "OK"] {
+            let one = app.buttons[name].firstMatch
+            if one.exists, one.isHittable { one.tap(); Thread.sleep(forTimeInterval: 0.6) }
+        }
+    }
+
+    // MARK: Fingers
+
+    func at(_ x: Double, _ y: Double) -> XCUICoordinate { app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)) }
+    func line(_ a: (Double, Double), _ b: (Double, Double), _ speed: XCUIGestureVelocity = .default) { at(a.0, a.1).press(forDuration: 0.05, thenDragTo: at(b.0, b.1), withVelocity: speed, thenHoldForDuration: 0) }
+    func word(_ x: Double, _ y: Double, _ wide: Double = 0.15) { touch([(0...10).map { (x + wide * Double($0) / 10, y + ($0 % 2 == 0 ? 0.008 : -0.008)) }]) }
+    func pinch(_ x: Double, _ y: Double, from a: Double, to b: Double) { touch([[(x, y - a), (x, y - b)], [(x, y + a), (x, y + b)]], rest: 0.3) }
+
+    /// Any number of fingers along any path, which the public calls can't do.
+    func touch(_ fingers: [[(Double, Double)]], seconds: Double = 0.7, rest: Double = 0) {
+        typealias Start = @convention(c) (AnyObject, Selector, CGPoint, Double) -> AnyObject
+        typealias Move = @convention(c) (AnyObject, Selector, CGPoint, Double) -> Void
+        typealias Lift = @convention(c) (AnyObject, Selector, Double) -> Void
+        typealias Named = @convention(c) (AnyObject, Selector, NSString, Int) -> AnyObject
+        typealias Add = @convention(c) (AnyObject, Selector, AnyObject) -> Void
+        typealias Go = @convention(c) (AnyObject, Selector, UnsafeMutablePointer<NSError?>?) -> Bool
+        func call<T>(_ object: AnyObject, _ name: String, _ type: T.Type) -> (T, Selector) {
+            let selector = NSSelectorFromString(name)
+            return (unsafeBitCast(class_getMethodImplementation(object_getClass(object), selector)!, to: type), selector)
+        }
+        func alloc(_ name: String) -> AnyObject { (NSClassFromString(name)! as AnyObject).perform(NSSelectorFromString("alloc")).takeUnretainedValue() }
+        let size = app.windows.firstMatch.frame.size
+        var record = alloc("XCSynthesizedEventRecord")
+        let named = call(record, "initWithName:interfaceOrientation:", Named.self)
+        record = named.0(record, named.1, "touch", XCUIDevice.shared.orientation == .landscapeLeft ? 3 : 1)
+        let add = call(record, "addPointerEventPath:", Add.self)
+        for points in fingers {
+            var spots: [CGPoint] = []
+            for (a, b) in zip(points, points.dropFirst()) {
+                let p = CGPoint(x: a.0 * size.width, y: a.1 * size.height), q = CGPoint(x: b.0 * size.width, y: b.1 * size.height), steps = max(1, Int(hypot(q.x - p.x, q.y - p.y) / 6))
+                for step in 0..<steps { let part = Double(step) / Double(steps); spots.append(CGPoint(x: p.x + (q.x - p.x) * part, y: p.y + (q.y - p.y) * part)) }
+            }
+            if let last = points.last { spots.append(CGPoint(x: last.0 * size.width, y: last.1 * size.height)) }
+            guard let first = spots.first else { continue }
+            var path = alloc("XCPointerEventPath")
+            let start = call(path, "initForTouchAtPoint:offset:", Start.self)
+            path = start.0(path, start.1, first, 0)
+            let move = call(path, "moveToPoint:atOffset:", Move.self), lift = call(path, "liftUpAtOffset:", Lift.self)
+            for (index, spot) in spots.enumerated().dropFirst() { move.0(path, move.1, spot, seconds * Double(index) / Double(spots.count)) }
+            lift.0(path, lift.1, seconds + rest)
+            add.0(record, add.1, path)
+        }
+        let go = call(record, "synthesizeWithError:", Go.self)
+        var error: NSError?
+        if !go.0(record, go.1, &error) { note("a touch failed: \(error?.localizedDescription ?? "")") }
+        Thread.sleep(forTimeInterval: 0.2)
+    }
+
+    // MARK: What is on the disk
+
+    /// The app's own folder. In the simulator it lies beside the one of these tests.
+    var documents: URL? {
+        let all = URL(filePath: NSHomeDirectory()).deletingLastPathComponent()
+        let mine = ((try? FileManager.default.contentsOfDirectory(at: all, includingPropertiesForKeys: nil)) ?? []).filter { FileManager.default.fileExists(atPath: $0.appending(path: "Documents/Notebooks").path) }
+        return mine.first?.appending(path: "Documents")
+    }
+    struct Book { var name: String; var pages: [String]; var inks: Int; var bytes: Int }
+    var books: [Book] {
+        guard let root = documents?.appending(path: "Notebooks") else { return [] }
+        return ((try? FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)) ?? []).compactMap { folder in
+            guard let data = try? Data(contentsOf: folder.appending(path: "notebook.json")), let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
+            let inks = ((try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.fileSizeKey])) ?? []).filter { $0.pathExtension == "ink" }
+            return Book(name: json["name"] as? String ?? "", pages: json["pages"] as? [String] ?? [], inks: inks.count, bytes: inks.reduce(0) { $0 + ((try? $1.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0) })
+        }
+    }
+    func book(_ name: String) -> Book? { books.first { $0.name == name } }
+
+    /// Changes something on the stand-in for Drive, behind the app's back, and returns what is there.
+    @discardableResult func drive(_ query: String) -> String {
+        var parts = URLComponents(string: "http://127.0.0.1:8787/control")!
+        parts.query = query
+        let done = expectation(description: "drive")
+        var text = ""
+        // These tests may use no plain http, so the request is written by hand.
+        DispatchQueue.global().async {
+            var read: InputStream?, write: OutputStream?
+            Stream.getStreamsToHost(withName: "127.0.0.1", port: 8787, inputStream: &read, outputStream: &write)
+            read?.open(); write?.open()
+            let ask = Array("GET /control?\(parts.percentEncodedQuery ?? "") HTTP/1.0\r\n\r\n".utf8)
+            _ = write?.write(ask, maxLength: ask.count)
+            var all = Data(), buffer = [UInt8](repeating: 0, count: 4000)
+            while let got = read?.read(&buffer, maxLength: buffer.count), got > 0 { all.append(contentsOf: buffer.prefix(got)) }
+            text = String(decoding: all, as: UTF8.self)
+            read?.close(); write?.close()
+            done.fulfill()
+        }
+        wait(for: [done], timeout: 20)
+        if !text.contains("files") { note("the stand-in for Drive said: \(text.prefix(200))") }
+        return (try? String(contentsOf: Self.folder.appending(path: "stub/drive-now.txt"), encoding: .utf8)) ?? ""
+    }
+}
