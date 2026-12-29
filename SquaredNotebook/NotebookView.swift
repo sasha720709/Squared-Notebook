@@ -231,7 +231,7 @@ struct NotebookView: View {
         case .ai: button(item, size) { desk.togglePanel() }
         case .undo: button(item, size, on: desk.canUndo) { desk.undo() }
         case .redo: button(item, size, on: desk.canRedo) { desk.redo() }
-        case .photo: button(item, size) { if Camera.there { shooting = true } else { choosing = true } }
+        case .photo: menu(item, size) { insertMenu }.menuOrder(.fixed)
         case .paste: button(item, size) { desk.paste() }
         case .template: button(item, size) { laying = true }
         case .bookmark: button(item, size, symbol: marked ? "bookmark.fill" : "bookmark") { if let page = current { desk.mark(page) } }
@@ -252,6 +252,13 @@ struct NotebookView: View {
     private var current: UUID? { store[id].flatMap { $0.pages.indices.contains(desk.at) ? $0.pages[desk.at] : nil } }
     private var marked: Bool { current.map { store[id]?.marks?.contains($0) == true } ?? false }
 
+    /// What can be put on the page.
+    @ViewBuilder private var insertMenu: some View {
+        if Camera.there { Button("Take a photo", systemImage: "camera") { shooting = true } }
+        Button("Choose a photo", systemImage: "photo") { choosing = true }
+        Button("Paste", systemImage: "doc.on.clipboard") { desk.paste() }
+    }
+
     @ViewBuilder private var pageMenu: some View {
         Section {
             Button("Add before", systemImage: "arrow.left") { desk.addPage(.before) }
@@ -259,9 +266,8 @@ struct NotebookView: View {
             Button("Add a PDF or slides", systemImage: "doc.richtext") { importing = true }
         }
         Section {
-            if Camera.there { Button("Take a photo", systemImage: "camera") { shooting = true } }
-            Button("Choose a photo", systemImage: "photo") { choosing = true }
-            Button("Paste", systemImage: "doc.on.clipboard") { desk.paste() }
+            // Without the plus in the bar, what it has is here.
+            if bar.place(of: .photo) == nil { insertMenu }
             Button("Copy page", systemImage: "doc.on.doc") { desk.copyPage() }
         }
         Section {

@@ -19,7 +19,7 @@ enum BarItem: String, Codable, CaseIterable, Identifiable {
         case .ai: Provider.current.name
         case .undo: "Undo"
         case .redo: "Redo"
-        case .photo: "Photo"
+        case .photo: "Insert"
         case .paste: "Paste"
         case .template: "Template"
         case .bookmark: "Bookmark"
@@ -43,7 +43,7 @@ enum BarItem: String, Codable, CaseIterable, Identifiable {
         case .ai: "sparkle"
         case .undo: "arrow.uturn.backward"
         case .redo: "arrow.uturn.forward"
-        case .photo: "camera"
+        case .photo: "plus"
         case .paste: "doc.on.clipboard"
         case .template: "squareshape.split.3x3"
         case .bookmark: "bookmark"
@@ -70,14 +70,14 @@ struct TopBar: Codable, Equatable {
     static let board = TopBar(groups: [
         "left": [.init(item: .home)],
         "middle": [.init(item: .pen), .init(item: .marker), .init(item: .eraser), .init(item: .lasso), .init(item: .shape), .init(item: .note), .init(item: .text)],
-        "right": [.init(item: .photo), .init(item: .paste), .init(item: .share), .init(item: .ai)],
+        "right": [.init(item: .photo), .init(item: .share), .init(item: .ai)],
         "below": [.init(item: .undo), .init(item: .redo)],
     ])
     static let sizes = 0.7...1.6
     static let usual = TopBar(groups: [
         "left": [.init(item: .home), .init(item: .pages), .init(item: .read)],
         "middle": [.init(item: .pen), .init(item: .marker), .init(item: .eraser), .init(item: .lasso)],
-        "right": [.init(item: .page), .init(item: .share), .init(item: .ai)],
+        "right": [.init(item: .photo), .init(item: .page), .init(item: .share), .init(item: .ai)],
         "below": [.init(item: .undo), .init(item: .redo)],
     ])
 
