@@ -467,24 +467,30 @@ final class Try: UIViewController {
             await wait(0.9)
             let high = id == nil ? host.view.bounds.height : 190
             let format = UIGraphicsImageRendererFormat()
-            format.scale = 1
+            format.scale = CommandLine.arguments.contains("picture") ? 2 : 1
             shots.append((name + " (\(Int(width)))", UIGraphicsImageRenderer(size: CGSize(width: width, height: high), format: format).image { _ in host.view.drawHierarchy(in: host.view.bounds, afterScreenUpdates: false) }))
             say("\(name): window \(host.view.bounds.size)")
             host.willMove(toParent: nil)
             host.view.removeFromSuperview()
             host.removeFromParent()
         }
-        await show("11 inch on its side", book, 1180)
-        await show("11 inch upright", book, 820)
-        await show("mini upright", book, 744)
-        await show("half of the screen", book, 590)
-        await show("a third", book, 390)
-        await show("without a bar", book, 820, solid: false)
-        await show("without a bar, half", book, 590, solid: false)
-        await show("whiteboard", board, 820)
-        await show("canvas", canvas, 820)
-        await show("arranging", nil, 744)
-        await show("arranging", nil, 1180)
+        if CommandLine.arguments.contains("picture") {
+            await show("iPad on its side", book, 1180)
+            await show("iPad upright", book, 820)
+            await show("Half of the screen", book, 590)
+        } else {
+            await show("11 inch on its side", book, 1180)
+            await show("11 inch upright", book, 820)
+            await show("mini upright", book, 744)
+            await show("half of the screen", book, 590)
+            await show("a third", book, 390)
+            await show("without a bar", book, 820, solid: false)
+            await show("without a bar, half", book, 590, solid: false)
+            await show("whiteboard", board, 820)
+            await show("canvas", canvas, 820)
+            await show("arranging", nil, 744)
+            await show("arranging", nil, 1180)
+        }
         high = true
     }
 
@@ -498,7 +504,7 @@ final class Try: UIViewController {
     func finish() {
         if high {
             let format = UIGraphicsImageRendererFormat()
-            format.scale = 1
+            format.scale = CommandLine.arguments.contains("picture") ? 2 : 1
             let size = CGSize(width: shots.map(\.1.size.width).max() ?? 1, height: shots.reduce(0) { $0 + $1.1.size.height + 24 })
             let sheet = UIGraphicsImageRenderer(size: size, format: format).image { _ in
                 var y = 0.0

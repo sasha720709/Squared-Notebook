@@ -1,1 +1,1 @@
-bars 0
+bars picture

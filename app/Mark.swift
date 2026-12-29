@@ -15,7 +15,7 @@ struct Mark: View {
     var body: some View {
         Group {
             // Without an AI, one that belongs to nobody.
-            if job.ready { Image(job.sign).resizable().scaledToFit() } else { Image(systemName: "sparkles").resizable().scaledToFit().padding(size * 0.08) }
+            if true { Image(job.sign).resizable().scaledToFit() } else { Image(systemName: "sparkles").resizable().scaledToFit().padding(size * 0.08) }
         }
         .frame(width: size, height: size)
     }
