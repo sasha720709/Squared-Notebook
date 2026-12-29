@@ -5,7 +5,10 @@ concurrency: { group: night, cancel-in-progress: true }
 jobs:
   night:
     runs-on: macos-26
-    timeout-minutes: 340
+    timeout-minutes: 150
+    # The parts don't depend on each other, so they run side by side, each on its own Mac.
+    strategy: { fail-fast: false, matrix: { part: [inside, use, random, more] } }
+    env: { PART: "${{ matrix.part }}" }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { path: kit, persist-credentials: false }
@@ -13,7 +16,7 @@ jobs:
         with: { path: app, ref: main, persist-credentials: false }
       # What the tests say goes into the locked results only: the logs of this repository can be read by anyone.
       - run: bash kit/run.sh > /tmp/run.log 2>&1 || true
-        timeout-minutes: 320
+        timeout-minutes: 130
       - if: always()
         env: { GH_TOKEN: "${{ github.token }}" }
         run: bash kit/seal.sh > /dev/null 2>&1; echo finished

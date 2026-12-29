@@ -9,8 +9,8 @@ A push to `night` starts the workflow. It takes the newest `main`, makes a copy 
 - `Hands/MonkeyTests`: presses everything in random order. `seed.txt` decides the order, so a night can be repeated.
 - `static.py`: looks through the source.
 
-`which.txt` with lines such as `Hands/UseTests/testPages` runs only those. Empty or missing means all.
+The four parts (inside, use, random, more) run side by side on four Macs. `which.txt` with lines such as `Hands/UseTests/testPages` runs only those. Empty or missing means all.
 
 If the app changes so that `prepare.py` no longer fits, `out/prepare.txt` says what to follow.
 
-The results are locked with `lock.pem` and pushed to `night-results`. `bash open.sh <key> <folder>` opens them. The key is not in this repository. Findings are not written here, in the logs or in issues.
+The results are locked with `lock.pem` and pushed to `night-results-<part>`. `bash open.sh <key> <folder>` opens them. The key is not in this repository. Findings are not written here, in the logs or in issues.

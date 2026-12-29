@@ -1,5 +1,7 @@
 # Builds the copy of the app and runs all tests, or those in which.txt (one name for -only-testing on each line).
 cd "$(dirname "$0")/.."
+# Some tests chosen in which.txt run on the first machine only.
+[ -s kit/which.txt ] && [ $PART != inside ] && exit 0
 N=/tmp/night; mkdir -p $N/stub $N/out $N/shots; cp kit/seed.txt $N/; cp -R kit/files $N/files
 (cd app && git rev-parse HEAD) > $N/out/version.txt; cp kit/seed.txt $N/out/
 python3 kit/static.py app > $N/out/static.txt 2>&1
@@ -16,11 +18,14 @@ one() { # name, device, what to run
   xcrun xcresulttool get test-results summary --path /tmp/$name.xcresult > $N/out/$name.json 2>&1
   grep -E "^Test Case .*(passed|failed)|error: |Restarting after|TEST EXECUTE" /tmp/$name.log | sed -E "s#/Users/runner/work/[^ ]*/app/##" > $N/out/$name.txt
 }
+M=-only-testing:Hands/MonkeyTests
 if [ -s ../kit/which.txt ]; then
-  one some $pad $(sed 's/^/-only-testing:/' ../kit/which.txt)
+  one $PART $pad $(sed 's/^/-only-testing:/' ../kit/which.txt)
 else
-  one inside $pad -only-testing:Inside
-  one use $pad -only-testing:Hands/UseTests
-  one monkey $pad -only-testing:Hands/MonkeyTests -skip-testing:Hands/MonkeyTests/testPhone
-  one phone $phone -only-testing:Hands/MonkeyTests/testPhone
+  case $PART in
+    inside) one inside $pad -only-testing:Inside ;;
+    use) one use $pad -only-testing:Hands/UseTests ;;
+    random) one random $pad $M/testHome $M/testNotebook $M/testWhiteboard ;;
+    more) one more $pad $M/testWithSlides $M/testWithBadAnswers; one phone $phone $M/testPhone ;;
+  esac
 fi

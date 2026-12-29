@@ -1,3 +1,0 @@
-Inside
-Hands/UseTests
-Hands/MonkeyTests/testNotebook
