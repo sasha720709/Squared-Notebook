@@ -15,7 +15,7 @@ jobs:
           persist-credentials: false
       - run: |
           sw_vers -productVersion
-          swiftc -O main.swift Line.swift -o try 2>&1 | grep -E "error|warning: var" ; ./try
+          swiftc -O main.swift Line.swift -o try 2>&1 | grep -E "error|warning: var" || true; ./try
       - run: |
           cd "$(xcrun --sdk iphoneos --show-sdk-path)/System/Library/Frameworks"
           for name in UIUpdateLink UIUpdateInfo UIUpdateActionPhase; do sed "s/^/H $name: /" UIKit.framework/Headers/$name.h; done
@@ -29,4 +29,4 @@ jobs:
           persist-credentials: false
       - run: |
           sw_vers -productVersion
-          swiftc -O main.swift Line.swift -o try 2>&1 | grep -E "error" ; ./try | grep -v "^P:"
+          swiftc -O main.swift Line.swift -o try 2>&1 | grep -E "error" || true; ./try | grep -v "^P:"
