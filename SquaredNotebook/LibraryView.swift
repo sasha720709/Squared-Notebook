@@ -349,13 +349,14 @@ struct FolderView: View {
             Button("Instructions for \(Job.answers.name)", systemImage: "list.clipboard") { course = true }
                 .labelStyle(.iconOnly).font(.system(size: 17, weight: .medium)).buttonStyle(Round())
                 .modifier(Glass(shape: Circle(), lively: true))
+                .modifier(Near.round)
                 .transition(.scale(scale: 0.6).combined(with: .opacity))
         }
         if writes {
             Menu { adding } label: {
-                Image(systemName: "plus").font(.system(size: 19, weight: .medium)).frame(width: 44, height: 44).contentShape(Circle()).modifier(Near(lift: 1.12))
+                Image(systemName: "plus").font(.system(size: 19, weight: .medium)).frame(width: 44, height: 44).contentShape(Circle())
             }
-            .buttonStyle(.plain).modifier(Glass(shape: Circle(), lively: true)).accessibilityLabel("Add")
+            .buttonStyle(.plain).modifier(Glass(shape: Circle(), lively: true)).modifier(Near.round).accessibilityLabel("Add")
         }
     }
 
