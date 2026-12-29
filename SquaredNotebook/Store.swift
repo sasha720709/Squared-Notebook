@@ -129,10 +129,17 @@ enum Disk {
     static func drawing(_ notebook: UUID, _ page: UUID) -> PKDrawing {
         let url = ink(notebook, page)
         guard let data = try? Data(contentsOf: url) else { return PKDrawing() }
-        if let drawing = try? PKDrawing(data: data) { return drawing }
+        // PencilKit also takes what isn't ink at all, for an empty page.
+        if let drawing = try? PKDrawing(data: data), !drawing.strokes.isEmpty || data.prefix(3) == PKDrawing().dataRepresentation().prefix(3) { return drawing }
         // Never write over ink that this version can't read.
         try? FileManager.default.moveItem(at: url, to: url.appendingPathExtension("unreadable"))
         return PKDrawing()
+    }
+
+    /// A list of folders that can't be read is kept beside the new one, and not written over.
+    static func setAside() {
+        guard FileManager.default.fileExists(atPath: library.path) else { return }
+        try? FileManager.default.moveItem(at: library, to: library.deletingLastPathComponent().appending(path: "library-\(Int(Date.now.timeIntervalSince1970)).unreadable"))
     }
 
     static func write(_ data: Data, to url: URL) throws {
@@ -183,7 +190,7 @@ final class Store {
         }
         sort()
         sortBoards()
-        guard let data = try? Data(contentsOf: Disk.library), let saved = try? JSONDecoder().decode(Saved.self, from: data) else { return }
+        guard let data = try? Data(contentsOf: Disk.library), let saved = try? JSONDecoder().decode(Saved.self, from: data) else { return Disk.setAside() }
         (folders, documents, bin) = (saved.folders, saved.documents, saved.bin)
         (goneFiles, goneBooks) = (saved.goneFiles, saved.goneBooks)
         for old in bin where old.date < .now.addingTimeInterval(-30 * 86_400) {
