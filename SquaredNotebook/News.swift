@@ -43,7 +43,7 @@ struct News: View {
             Change(sign: "character.bubble", title: "Your handwriting languages", text: "In Settings, choose your language from a menu, and add more if you write in several."),
         ],
         [
-            Change(sign: "menubar.rectangle", title: "The bar is back", text: "Or not, as you like. Tap the house and then “Arrange the buttons” to choose, and to put each button where you want it."),
+            Change(sign: "menubar.rectangle", title: "The bar is back", text: "Or not, as you like. In the menu on the left, under Customize, you choose, and put each button where you want it."),
             Change(sign: "arrow.uturn.backward", title: "Undo and redo below the bar", text: "On the left, in the middle, on the right, or in the bar itself. Below it, they go away while you write."),
             Change(sign: "eraser", title: "One circle for the eraser", text: "It goes with your Pencil, and none stays behind."),
             Change(sign: "app.badge", title: "A new icon", text: "A page with eyes, light or dark like your home screen. It no longer changes with the AI."),
@@ -53,6 +53,12 @@ struct News: View {
             Change(sign: "square.on.circle", title: "Hold for exact shapes", text: "Draw a line, a circle, a rectangle or a triangle and keep the pen still at the end. Then move it to change the size, and lift it."),
             Change(sign: "checkmark.circle", title: "Select several", text: "Hold a notebook, a folder or a file and tap Select. Then tap the others, and move or delete them all at once."),
             Change(sign: "slider.horizontal.3", title: "Customize", text: "In the menu on the left: the buttons, the pen, the highlighter and the finger gestures, for all your notebooks."),
+        ],
+        [
+            Change(sign: "menubar.rectangle", title: "With a bar or without", text: "Switch it right in Customize. With a bar, you can drag the tools to any side too."),
+            Change(sign: "ruler", title: "More to put where you want", text: "The page number, the zoom level, zoom buttons and a ruler. You find them in Customize, under “Arrange the buttons”."),
+            Change(sign: "hand.tap", title: "Tap twice to fit the page", text: "With one finger. The page is as wide as the screen again."),
+            Change(sign: "circle.lefthalf.filled", title: "More in Customize", text: "How much shines through the bar, palm rejection, and pulling to add a page."),
         ],
         [
             Change(sign: "icloud", title: "Your notebooks stay", text: "They are saved to your own iCloud. If you delete the app and install it again, they come back. You can switch it off in Settings."),

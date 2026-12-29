@@ -17,7 +17,6 @@ struct NotebookView: View {
     @State private var laying = false
     @State private var shooting = false
     @State private var choosing = false
-    @State private var arranging = false
     /// Whether there is a bar across the top, and the buttons as they were set up in Customize.
     @AppStorage(TopBar.solidKey) private var solid = true
     @AppStorage(TopBar.key) private var layout = Data()
@@ -37,7 +36,7 @@ struct NotebookView: View {
     /// How much smaller the buttons are than they were set up, so that all fit into the window.
     private var fit: Double {
         let width = room - max(start - 12, 0)
-        return solid ? bar.fit(width, TopBar.Zone.row, solid: true) : bar.fit(width - side, desk.dock == .top ? TopBar.Zone.row : [.left, .right])
+        return bar.fit(solid ? width : width - side, desk.dock == .top ? TopBar.Zone.row : [.left, .right], solid: solid)
     }
     /// How much of the top they take.
     private var head: Double { bar.tall(fit) + (solid ? 6 : 8) }
@@ -53,7 +52,6 @@ struct NotebookView: View {
         .onChange(of: head, initial: true) { desk.bar = writes ? head : 0 }
         .onChange(of: stands, initial: true) { desk.stands = stands }
         .onChange(of: side) { desk.side = side }
-        .onChange(of: solid, initial: true) { desk.solid = solid }
         .onAppear {
             desk.open(id, in: store, reading: !writes)
             chat.open(id)
@@ -96,7 +94,6 @@ struct NotebookView: View {
             Overview(id: id, desk: desk).presentationDetents([.medium, .large])
         }
         .modifier(Hands(desk: desk))
-        .fullScreenCover(isPresented: $arranging) { BarEditor(board: isBoard) }
         .sheet(isPresented: $copying) { CopyView(id: id).presentationSizing(.page) }
         .alert("Delete this page?", isPresented: $removing) {
             Button("Delete", role: .destructive) { desk.removePage() }
@@ -122,18 +119,19 @@ struct NotebookView: View {
                 }
                 // Below the bar, or as high as the window.
                 .padding(.top, solid ? head : 0)
-                if !solid { toolbox }
                 VStack(spacing: 0) {
-                    if solid { across(bar) } else { pills.frame(height: head, alignment: .top) }
-                    ZStack { floating }.frame(maxWidth: .infinity, maxHeight: .infinity)
+                    if solid { across } else { pills.frame(height: head, alignment: .top) }
+                    Spacer(minLength: 0)
                 }
                 .onGeometryChange(for: Double.self) { $0.size.width } action: { room = $0 }
+                toolbox
+                ZStack { floating }.frame(maxWidth: .infinity, maxHeight: .infinity).padding(.top, head)
                 TraceCanvas(desk: desk).ignoresSafeArea().allowsHitTesting(false)
             } else {
                 Bar()
                 floating
             }
-            Counter(desk: desk, stays: desk.still || !writes, hides: isBoard || desk.panel && !stands).padding(.trailing, side)
+            if desk.still || !writes, !isBoard, !desk.panel || stands { Counter(desk: desk) }
         }
         .coordinateSpace(.named(Self.space))
     }
@@ -146,7 +144,10 @@ struct NotebookView: View {
         if writes {
             GeometryReader { SqueezeMenu(desk: desk, area: free($0)) }.ignoresSafeArea(edges: .bottom)
         }
-        if writes { low }
+        if writes {
+            low
+            feet
+        }
         if wide, desk.overview {
             let shape = RoundedRectangle(cornerRadius: 26, style: .continuous)
             Overview(id: id, desk: desk)
@@ -189,13 +190,13 @@ struct NotebookView: View {
 
     // MARK: The buttons
 
-    /// All of them in one bar, up to the edge of the screen.
-    private func across(_ bar: TopBar) -> some View {
-        let fit = fit
-        return BarLayout {
-            ForEach(TopBar.Zone.row, id: \.self) { zone in
-                row(bar, zone, fit).onGeometryChange(for: Double.self) { $0.frame(in: .named(Self.space)).minX } action: { if zone == .left { start = $0 } }
-            }
+    /// In one bar, up to the edge of the screen. The tools lie on it, until they are taken to another side.
+    private var across: some View {
+        let bar = bar, fit = fit
+        return HStack(spacing: 0) {
+            row(bar, .left, fit).onGeometryChange(for: Double.self) { $0.frame(in: .named(Self.space)).minX } action: { start = $0 }
+            Spacer(minLength: 0)
+            row(bar, .right, fit)
         }
         .padding(.horizontal, 12)
         .besideWindowButtons()
@@ -232,19 +233,30 @@ struct NotebookView: View {
             .modifier(Shy(desk: desk))
     }
 
+    /// At the bottom of the page: its number, or what else was put there.
+    private var feet: some View {
+        let bar = bar, fit = bar.fit(room - side - beside, TopBar.Zone.feet)
+        return BarLayout { ForEach(TopBar.Zone.feet, id: \.self) { zone in HStack(spacing: 0) { pill(bar, zone, fit) } } }
+            .padding(12).padding(.leading, beside).padding(.trailing, side)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+            .ignoresSafeArea(.keyboard)
+            .modifier(Shy(desk: desk))
+    }
+
     @ViewBuilder private func pill(_ bar: TopBar, _ zone: TopBar.Zone, _ fit: Double) -> some View {
         if !bar[zone].isEmpty {
             row(bar, zone, fit)
                 .padding(.horizontal, 4)
-                .frame(height: bar.tall(fit, TopBar.Zone.low.contains(zone) ? TopBar.Zone.low : TopBar.Zone.row))
-                .modifier(Glass(shape: Capsule(), steady: true))
+                .frame(height: bar.tall(fit, zone.line))
+                .modifier(Pill())
+                .modifier(Passing(desk: desk, items: bar[zone].map(\.item)))
         }
     }
 
     @ViewBuilder private var toolbox: some View {
         let bar = bar, fit = fit
         if !bar[.middle].isEmpty {
-            Toolbox(desk: desk, bar: bar, left: start + bar.wide(.left, fit), right: 12 + bar.wide(.right, fit), head: head, under: under, beside: beside, side: side) { fit in
+            Toolbox(desk: desk, bar: bar, left: start + bar.wide(.left, fit), right: 12 + bar.wide(.right, fit), head: head, under: under, beside: beside, side: side, solid: solid) { fit in
                 ForEach(bar[.middle]) { item($0.item, $0.size * fit) }
             }
         }
@@ -252,7 +264,7 @@ struct NotebookView: View {
 
     @ViewBuilder private func item(_ item: BarItem, _ size: Double) -> some View {
         switch item {
-        case .home: menu(item, size) { Ways(id: id, go: go) { arranging = true } }.menuOrder(.fixed).accessibilityIdentifier("home")
+        case .home: menu(item, size) { Ways(id: id, go: go) }.menuOrder(.fixed).accessibilityIdentifier("home")
         case .pages: button(item, size, lit: desk.overview) { desk.toggleOverview() }
         case .read: button(item, size) { desk.toggleStill() }
         case .pen: ToolButton(desk: desk, tool: .pen, size: size)
@@ -271,6 +283,10 @@ struct NotebookView: View {
         case .paste: button(item, size) { desk.paste() }
         case .template: button(item, size, lit: laying) { laying = true }.popover(isPresented: Binding { laying && papered } set: { laying = $0 }) { SheetPicker(desk: desk) }
         case .bookmark: Ribbon(id: id, desk: desk, size: size)
+        case .number, .zoom: Count(desk: desk, item: item, size: size)
+        case .closer: button(item, size) { desk.zoom(closer: true) }
+        case .away: button(item, size) { desk.zoom(closer: false) }
+        case .ruler: button(item, size, lit: desk.ruled) { desk.rule() }
         }
     }
 
@@ -403,12 +419,13 @@ private struct BarButton: View {
     let item: BarItem
     let size: Double
     var symbol: String?
+    var text: String?
     var on = true
     var lit = false
     let act: () -> Void
 
     var body: some View {
-        Button(action: act) { BarSign(item: item, size: size, symbol: symbol, on: on, lit: lit) }
+        Button(action: act) { BarSign(item: item, size: size, symbol: symbol, text: text, on: on, lit: lit) }
             .buttonStyle(Springy(depth: 0.82, lift: 1)).disabled(!on).accessibilityLabel(item.name)
     }
 }
@@ -422,6 +439,45 @@ private struct Step: View {
     var body: some View {
         let back = item == .undo
         BarButton(item: item, size: size, on: back ? desk.canUndo : desk.canRedo) { if back { desk.undo() } else { desk.redo() } }
+    }
+}
+
+/// The number of the open page, with all of them behind it, or how large it is. A tap makes it as wide as the screen.
+private struct Count: View {
+    let desk: Desk
+    let item: BarItem
+    let size: Double
+
+    var body: some View {
+        if item == .number {
+            BarButton(item: item, size: size, text: "\(desk.at + 1)/\(desk.count)") { desk.toggleOverview() }
+                .accessibilityValue("\(desk.at + 1) of \(desk.count)").accessibilityIdentifier("count")
+        } else {
+            BarButton(item: item, size: size, text: "\(desk.zoom)%") { desk.fitWidth() }
+                .accessibilityValue("\(desk.zoom) percent").accessibilityIdentifier("zoom")
+        }
+    }
+}
+
+/// A glass with nothing but numbers comes up for a moment when they change, if they aren't always to be there.
+private struct Passing: ViewModifier {
+    let desk: Desk
+    let items: [BarItem]
+    @AppStorage(TopBar.staysKey) private var stays = false
+    @State private var shown = false
+    /// Not when the notebook is opened.
+    @State private var began = Date.now
+
+    func body(content: Content) -> some View {
+        if stays || !items.allSatisfy(\.counts) { content } else {
+            content.opacity(shown ? 1 : 0).allowsHitTesting(shown)
+                .task(id: [items.contains(.number) ? [desk.at, desk.count] : [], items.contains(.zoom) ? [desk.zoom] : []]) {
+                    guard began.timeIntervalSinceNow < -1 else { return }
+                    withAnimation(.easeOut(duration: 0.15)) { shown = true }
+                    try? await Task.sleep(for: .seconds(1.6))
+                    if !Task.isCancelled { withAnimation(.easeOut(duration: 0.4)) { shown = false } }
+                }
+        }
     }
 }
 
@@ -460,43 +516,27 @@ private struct Hands: ViewModifier {
     }
 }
 
-/// Down on the right: the number of the page, for a moment when it changes. Where pages are only read it stays.
+/// Down on the right: the number of the page, where pages are only read.
 private struct Counter: View {
     let desk: Desk
-    let stays: Bool
-    let hides: Bool
-    @State private var counting = false
 
     var body: some View {
-        ZStack(alignment: .bottomTrailing) {
-            Color.clear
-            if counting || stays, !hides {
-                Text("\(desk.at + 1)/\(desk.count)").font(.footnote.weight(.semibold)).monospacedDigit().contentTransition(.numericText())
-                    .padding(.horizontal, 13).frame(height: 32)
-                    .modifier(Glass(shape: Capsule(), steady: true))
-                    .transition(.opacity)
-                    .accessibilityLabel("Page \(desk.at + 1) of \(desk.count)")
-                    .accessibilityIdentifier("count")
-                    .padding(16)
-            }
-        }
-        .allowsHitTesting(false)
-        .ignoresSafeArea(.keyboard)
-        .task(id: [desk.at, desk.count]) {
-            // Not when the notebook is opened.
-            guard desk.turns else { return }
-            withAnimation(.easeOut(duration: 0.15)) { counting = true }
-            try? await Task.sleep(for: .seconds(1.6))
-            if !Task.isCancelled { withAnimation(.easeOut(duration: 0.4)) { counting = false } }
-        }
+        Text("\(desk.at + 1)/\(desk.count)").font(.footnote.weight(.semibold)).monospacedDigit().contentTransition(.numericText())
+            .padding(.horizontal, 13).frame(height: 32)
+            .modifier(Glass(shape: Capsule(), steady: true))
+            .accessibilityLabel("Page \(desk.at + 1) of \(desk.count)")
+            .accessibilityIdentifier("count")
+            .padding(16)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+            .allowsHitTesting(false)
+            .transition(.opacity)
     }
 }
 
-/// The way out: the home page, the folder, and the last notebooks. And where the buttons are set up.
+/// The way out: the home page, the folder, and the last notebooks.
 private struct Ways: View {
     let id: UUID
     let go: ([Route]) -> Void
-    let arrange: () -> Void
     @Environment(Store.self) private var store
 
     var body: some View {
@@ -514,7 +554,6 @@ private struct Ways: View {
                 }
             }
         }
-        Section { Button("Arrange the buttons", systemImage: "slider.horizontal.below.rectangle", action: arrange) }
     }
 }
 
