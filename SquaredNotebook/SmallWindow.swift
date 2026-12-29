@@ -27,8 +27,8 @@ struct SmallWindow: ViewModifier {
 
 /// The head of every small window: closing on the left, the name in the middle, what it is for on the right.
 struct PaneHead: View {
-    let title: String
-    let action: String
+    let title: LocalizedStringKey
+    let action: LocalizedStringKey
     var ready = true
     let close: () -> Void
     let act: () -> Void
