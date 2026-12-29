@@ -31,7 +31,7 @@ struct NotebookView: View {
     @State private var counting = false
 
     private var isBoard: Bool { store[id]?.isBoard == true }
-    private var bar: TopBar { isBoard ? TopBar(boardLayout, board: true) : TopBar(layout) }
+    private var bar: TopBar { TopBar.kept(isBoard ? boardLayout : layout, board: isBoard) }
     /// The window has room for the answers beside the page, and they are there.
     private var roomy: Bool { wide && writes && room >= AskPanel.least + AskPanel.page }
     private var stands: Bool { roomy && desk.beside }

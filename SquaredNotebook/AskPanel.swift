@@ -377,11 +377,17 @@ private struct Question: View {
     let earlier: (() -> Void)?
     let terms: () -> [String]
     let send: (String) -> Void
-    @State private var text = ""
+    @State private var text: String
     @FocusState private var writing: Bool
     @State private var voice = Voice()
     /// What was circled, small.
     @State private var circled: UIImage?
+
+    init(desk: Desk, chat: Chat, low: Bool, earlier: (() -> Void)?, terms: @escaping () -> [String], send: @escaping (String) -> Void) {
+        (self.desk, self.chat, self.low, self.earlier, self.terms, self.send) = (desk, chat, low, earlier, terms, send)
+        // What was typed before the answers were closed or put somewhere else.
+        _text = State(initialValue: chat.draft)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -407,6 +413,7 @@ private struct Question: View {
             guard let data = await desk.circled?.part.value else { return }
             circled = await UIImage(data: data)?.byPreparingThumbnail(ofSize: Self.small(data))
         }
+        .onChange(of: text) { chat.draft = text }
         .onDisappear { voice.cancel() }
     }
 

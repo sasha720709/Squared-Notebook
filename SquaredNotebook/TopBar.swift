@@ -96,6 +96,16 @@ struct TopBar: Codable, Equatable {
 
     init(groups: [String: [Piece]]) { (self.groups, paper) = (groups, true) }
 
+    /// The last ones that were read. They are asked for again and again while something moves, and hardly ever change.
+    @MainActor private static var known: [Bool: (data: Data, bar: TopBar)] = [:]
+
+    @MainActor static func kept(_ data: Data, board: Bool) -> TopBar {
+        if let last = known[board], last.data == data { return last.bar }
+        let bar = TopBar(data, board: board)
+        known[board] = (data, bar)
+        return bar
+    }
+
     init(_ data: Data, board: Bool = false) {
         self = (try? JSONDecoder().decode(TopBar.self, from: data)) ?? (board ? .board : .usual)
         guard paper != true else { return }

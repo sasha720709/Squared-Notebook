@@ -456,7 +456,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     func whole(in view: UIView) -> CGRect { convert(place(of: CGRect(origin: .zero, size: size)), to: view) }
 
     /// How wide the ink in the hand is on the screen.
-    var wide: Double { ((canvas.tool as? PKInkingTool)?.width ?? Pen.usual) * canvas.zoomScale }
+    var wide: CGFloat { ((canvas.tool as? PKInkingTool)?.width ?? CGFloat(Pen.usual)) * canvas.zoomScale }
 
     /// Where a part of the page is on the screen.
     func place(of part: CGRect) -> CGRect {

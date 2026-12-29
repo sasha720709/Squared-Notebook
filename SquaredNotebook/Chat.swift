@@ -134,6 +134,8 @@ final class Chat {
     private(set) var doing: String?
     /// What goes along with a question besides the page, by name.
     var knows: [String] = []
+    /// What is typed and not asked yet.
+    @ObservationIgnored var draft = ""
     /// What has arrived of the answer and isn't shown yet.
     @ObservationIgnored private var rest = ""
     @ObservationIgnored private var showing: Task<Void, Never>?
