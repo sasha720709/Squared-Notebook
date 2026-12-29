@@ -855,6 +855,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     /// Goes along with the page that is moved or zoomed.
     func follow(_ near: Double, _ offset: CGPoint) {
         guard fitted != .zero else { return }
+        // It may have another shape now.
+        if loose { measure() }
         let zoom = near * fit, moves = abs(canvas.zoomScale - zoom) > 0.00001
         if moves || loose {
             loose = false
@@ -1025,11 +1027,14 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             self.show(pictures)
             self.show(things)
             self.set(ink)
-            self.measure()
             self.loose = true
-            if !self.down { self.canvas.zoomScale = self.fit }
-            self.settle()
-            if !self.down { self.canvas.contentOffset = CGPoint(x: -self.canvas.contentInset.left, y: -self.canvas.contentInset.top) }
+            if !self.down {
+                self.measure()
+                self.canvas.zoomScale = self.fit
+                self.settle()
+                self.canvas.contentOffset = CGPoint(x: -self.canvas.contentInset.left, y: -self.canvas.contentInset.top)
+            }
+            // Below each other, the strip lays all of them out anew, as near as they were.
             strip.reshaped()
         }
         if pictures != old.pictures { desk.setPictures(pictures, on: id) }

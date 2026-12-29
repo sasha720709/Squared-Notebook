@@ -22,7 +22,7 @@ jobs:
           [ -f Sheet.app/Contents/MacOS/Sheet ] || { grep -v "no such file" build.txt | grep -iE -A3 "error|signal|stack dump|undefined|crash" | cut -c1-300 | head -60 | sed 's/^/Z L /'; }
           codesign --force --sign - Sheet.app
           (sleep 240; echo "Z W stopped after 240 s"; pkill -x Sheet) &
-          ./Sheet.app/Contents/MacOS/Sheet > out.txt 2>&1 || echo "Z W ended with $?"
+          ./Sheet.app/Contents/MacOS/Sheet $(cat what.txt) > out.txt 2>&1 || echo "Z W ended with $?"
           grep -E "^Z |^P:" out.txt || true
           grep -vE "^Z |^P:" out.txt | tail -25 | cut -c1-280 | sed 's/^/Z L /'
           sleep 2; for file in ~/Library/Logs/DiagnosticReports/Sheet*; do [ -f "$file" ] && python3 crash.py "$file"; done; true

@@ -108,6 +108,13 @@ final class Try: UIViewController {
         var bytes = [UInt8](repeating: 0, count: wide * high * 4)
         CGContext(data: &bytes, width: wide, height: high, bitsPerComponent: 8, bytesPerRow: wide * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!.draw(picture, in: CGRect(x: 0, y: 0, width: wide, height: high))
         var seen = 0, inked = 0, sum = 0.0, most = 0.0
+        for one in all where one.view.drawing.strokes.isEmpty {
+            let part = one.place.intersection(CGRect(x: 0, y: 102, width: strip.room.width, height: Double(high) - 102))
+            guard !part.isNull, part.width > 4, part.height > 4 else { continue }
+            var many = 0
+            for row in Int(part.minY) + 1..<Int(part.maxY) - 1 { for column in Int(part.minX) + 1..<Int(part.maxX) - 1 where bytes[(row * wide + column) * 4] < 90 && bytes[(row * wide + column) * 4 + 2] < 90 { many += 1 } }
+            check(many == 0, "\(name): page \(one.index) is empty and shows \(many) dark points")
+        }
         for one in all {
             let near = one.place.width / one.view.size.width
             for spot in one.view.drawing.strokes.count >= spots.count ? spots : [] {
@@ -137,6 +144,7 @@ final class Try: UIViewController {
 
     func run() async {
         await wait(0.5)
+        if CommandLine.arguments.contains("ghosts") { return await ghosts() }
         // Downwards
         open(make(8, down: true, wide: [3]))
         await wait(1.5)
@@ -248,6 +256,34 @@ final class Try: UIViewController {
         strip.page?.magnify(around: CGPoint(x: 300, y: 500))
         await wait(2.5)
         look("near, at the end", near: 2.2)
+        say("\(wrong) things wrong")
+    }
+
+    /// Canvases are used again for other pages. Does anything stay of what they showed?
+    func ghosts() async {
+        for down in [false, true] {
+            open(make(6, down: down))
+            await wait(1.5)
+            for index in 1..<6 {
+                desk.go(to: index)
+                await wait(1)
+            }
+            for turn in 0..<3 {
+                desk.addPage(.last)
+                for time in [0.6, 1.2, 3, 5] {
+                    await wait(time)
+                    look("\(down ? "down" : "side"), new page \(turn), after \(time) more", keep: time == 5)
+                }
+            }
+            desk.go(to: 2)
+            await wait(1.5)
+            look("\(down ? "down" : "side"), back at 2")
+            desk.go(to: 7)
+            for time in [0.6, 1.2, 3] {
+                await wait(time)
+                look("\(down ? "down" : "side"), empty page 7, after \(time) more", keep: time == 3)
+            }
+        }
         say("\(wrong) things wrong")
     }
 
