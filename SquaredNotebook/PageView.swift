@@ -140,6 +140,13 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     private var figure: Figure?
     private var still = (at: CGPoint.zero, since: 0.0)
     private var letting: DispatchWorkItem?
+    /// The highlighter and an even pen are the canvas's own. They are followed from beside it, to become exact as well.
+    private let eye = PenGesture(quiet: true)
+    private var way: [CGPoint] = []
+    private var looks = 0
+    private var exact: Exact?
+    /// The canvas may still hand over what it had written of a line that has become exact.
+    private var stopped = false
     /// While the pen writes, the screen is drawn as often and as soon as it can be.
     private var link: UIUpdateLink?
     /// Steps back and forward that wait until the page rests.
@@ -173,6 +180,14 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         let image: UIImageView
         let box: CGRect
         var shift = CGPoint.zero
+    }
+
+    /// A line of the canvas that was held at its end: the ink before it, what it has become, and how it is drawn.
+    private struct Exact {
+        let before: PKDrawing
+        var figure: Figure
+        let ink: PKInk
+        let tip: Tip
     }
 
     private var picked: Picked?
@@ -265,6 +280,11 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         pen.learns = { [weak self] in self?.penSays($0, $1) }
         pen.ends = { [weak self] in self?.penUp($0) }
         canvas.addGestureRecognizer(pen)
+        eye.isEnabled = false
+        eye.begins = { [weak self] in self?.eyeDown($0) }
+        eye.goes = { [weak self] touches, _ in self?.eyeGoes(touches) }
+        eye.ends = { [weak self] _ in self?.eyeUp() }
+        canvas.addGestureRecognizer(eye)
         addInteraction(menu)
     }
 
@@ -274,6 +294,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         letGo()
         (steps, dry) = ([], touches)
         (now, figure, fresh, drying) = (nil, nil, [], [])
+        (exact, way, looks) = (nil, [], looks + 1)
         for old in ground.sublayers ?? [] { old.removeFromSuperlayer() }
         self.board = board
         self.id = id
@@ -390,6 +411,10 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             taken = nil
         }
         if theirs.isEnabled != draws { theirs.isEnabled = draws }
+        let looks = draws && (tool == .pen || tool == .marker)
+        if eye.isEnabled != looks { eye.isEnabled = looks }
+        let types: [UITouch.TouchType] = strip?.fingers == true ? both ? [.direct, .indirectPointer] : [.direct, .indirectPointer, .pencil] : [.pencil]
+        eye.allowedTouchTypes = types.map { NSNumber(value: $0.rawValue) }
     }
 
     /// Changes the ink without taking it for writing.
@@ -435,7 +460,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
 
     /// Something is being written or isn't handed over yet, or two fingers zoom: the ink can't be changed now.
     private var busy: Bool {
-        now != nil || dry < touches || canvas.isZooming || canvas.isZoomBouncing || [.began, .changed].contains(canvas.drawingGestureRecognizer.state)
+        now != nil || exact != nil || dry < touches || canvas.isZooming || canvas.isZoomBouncing || [.began, .changed].contains(canvas.drawingGestureRecognizer.state)
     }
 
     /// Undo or redo, as soon as the page rests.
@@ -538,6 +563,64 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         }
     }
 
+    // MARK: The same for what the canvas writes
+
+    private func eyeDown(_ touch: Touched) {
+        (stopped, way, looks) = (false, [], looks + 1)
+        guard Figure.on, !canvas.isRulerActive else { return }
+        let first = moment(touch)
+        (way, still) = ([first.at], (first.at, first.time))
+        look(looks, touch)
+    }
+
+    private func eyeGoes(_ touches: [Touched]) {
+        guard !way.isEmpty, !touches.isEmpty else { return }
+        let points = touches.map { spot(canvas.convert($0.at, from: nil)) }
+        if let exact { return show(exact, points[points.count - 1]) }
+        way += points
+        // A finger is never quite still.
+        let far = strip?.fingers == true ? 5.0 : 3
+        for (touch, point) in zip(touches, points) where hypot(point.x - still.at.x, point.y - still.at.y) * canvas.zoomScale > far { still = (point, touch.time) }
+    }
+
+    private func look(_ mine: Int, _ touch: Touched) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in
+            guard let self, self.looks == mine, self.exact == nil else { return }
+            // The canvas has to have handed over everything that was written before.
+            guard CACurrentMediaTime() - self.still.since > 0.5, self.dry >= self.touches - 1, self.lifted == nil else { return self.look(mine, touch) }
+            guard let tool = self.canvas.tool as? PKInkingTool, let last = self.way.last, let figure = Figure(self.way, zoom: self.canvas.zoomScale) else {
+                self.still.since = .infinity
+                return self.look(mine, touch)
+            }
+            let exact = Exact(before: self.ink, figure: figure, ink: PKInk(tool.inkType, color: tool.color), tip: Tip(tool, touch))
+            // The canvas lets go of its line, and the app goes on with it.
+            (self.exact, self.stopped) = (exact, true)
+            self.canvas.drawingGestureRecognizer.isEnabled = false
+            self.strip?.hold(true)
+            self.steady(true)
+            self.show(exact, last)
+            UICanvasFeedbackGenerator(view: self).pathCompleted(at: self.place(of: CGRect(origin: last, size: .zero)).origin)
+        }
+    }
+
+    private func show(_ exact: Exact, _ pen: CGPoint) {
+        set(exact.before.appending(PKDrawing(strokes: [exact.tip.stroke(exact.figure.moved(to: pen).points, exact.ink)])))
+    }
+
+    private func eyeUp() {
+        (way, looks) = ([], looks + 1)
+        guard let exact else { return }
+        self.exact = nil
+        if canvas.drawing.strokes.count != known { set(ink) }
+        back(to: exact.before)
+        (wrote, dry) = (.now, touches)
+        strip?.hold(false)
+        steady(false)
+        lend(lent)
+        deselect()
+        strip?.desk?.changed(self)
+    }
+
     /// The hand that rests on the page can't move it while the pen writes, nor right after.
     private func steady(_ on: Bool) {
         letting?.cancel()
@@ -630,6 +713,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             pen.isEnabled = false
             lend(lent || tool == .lasso)
         }
+        eyeUp()
         deselect()
         merge()
         bare()
@@ -1086,8 +1170,10 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
 
     func canvasViewDrawingDidChange(_ canvasView: PKCanvasView) {
         guard !quiet else { return }
+        if stopped, canvas.drawing.strokes.count > known { return DispatchQueue.main.async { self.set(self.ink) } }
         dry = min(dry + 1, touches)
         let old = ink, new = canvas.drawing, strokes = new.strokes, more = strokes.count - known
+        if more == 1, let last = strokes.last, let tool = canvas.tool as? PKInkingTool { Tip.learn(last, tool) }
         let pause = -wrote.timeIntervalSinceNow
         wrote = .now
         if tool == .pen, more == 1, let last = strokes.last, let act = meaning(of: last, among: Array(strokes.dropLast()), after: pause) {
@@ -1130,10 +1216,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             return keep(wet)
         }
         guard tool == .marker, let inking = canvas.tool as? PKInkingTool else { return }
-        let nodes = touches.map { touch in
-            PKStrokePoint(location: spot(canvas.convert(touch.at, from: nil)), timeOffset: touch.time - first.time, size: CGSize(width: inking.width, height: inking.width),
-                          opacity: 1, force: touch.force, azimuth: touch.azimuth, altitude: touch.altitude)
-        }
+        let tip = Tip(inking, first), nodes = touches.map { tip.point(at: spot(canvas.convert($0.at, from: nil)), $0.time - first.time) }
         // The line of these points begins and ends a little inside of them.
         let path = PKStrokePath(controlPoints: [nodes[0]] + nodes + [nodes[nodes.count - 1]], creationDate: .now)
         lay(PKStroke(ink: PKInk(inking.inkType, color: inking.color), path: path), 100)
@@ -1163,7 +1246,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
 
     func canvasViewDidEndUsingTool(_ canvasView: PKCanvasView) {
         using = false
-        strip?.hold(false)
+        if exact == nil { strip?.hold(false) }
         // A touch that came to nothing is never handed over.
         let last = touches
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in

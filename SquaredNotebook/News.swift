@@ -60,6 +60,10 @@ struct News: View {
             Change(sign: "hand.tap", title: "Tap twice to fit the page", text: "With one finger. The page is as wide as the screen again."),
             Change(sign: "circle.lefthalf.filled", title: "More in Customize", text: "How much shines through the bar, palm rejection, and pulling to add a page."),
         ],
+        [
+            Change(sign: "text.cursor", title: "Select printed text", text: "In a PDF or in slides, hold a finger on a word. Pull the knobs to take more, then copy it or ask the AI about it."),
+            Change(sign: "highlighter", title: "Straight highlights", text: "Keep the highlighter still at the end of a line, and it becomes straight."),
+        ],
     ]
 
     /// How many of the updates are known already.

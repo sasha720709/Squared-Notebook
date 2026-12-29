@@ -105,7 +105,7 @@ private struct HoldSettings: View {
     var body: some View {
         Section {
             Toggle("Hold for exact shapes", isOn: $exact)
-        } footer: { Text("Draw a line, a circle, a rectangle or a triangle and keep the pen still at the end. Then move it to change the size, and lift it.") }
+        } footer: { Text("Draw a line, a circle, a rectangle or a triangle with the pen or the highlighter and keep it still at the end. Then move it to change the size, and lift it.") }
     }
 }
 

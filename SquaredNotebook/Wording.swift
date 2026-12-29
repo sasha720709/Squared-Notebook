@@ -2,7 +2,7 @@ import PDFKit
 import UIKit
 
 /// The printed words of a page, for the finger that selects them. They are counted as in the text of the page.
-final class Words {
+final class Wording {
     private struct Row {
         let box: CGRect
         let range: NSRange
@@ -124,7 +124,7 @@ final class Words {
 final class Chosen {
     let layer = CALayer()
     private let shade = CAShapeLayer(), knobs = CAShapeLayer()
-    private var words: Words?
+    private var words: Wording?
     private var looked = false
     private(set) var range: NSRange?
     /// The word that was held first, or the letter at the end that stays while the other one is pulled.
@@ -155,7 +155,7 @@ final class Chosen {
 
     /// A finger is held there. False, if no printed word is under it.
     func begin(at point: CGPoint, _ file: URL, _ page: Int, filling size: CGSize) -> Bool {
-        if !looked { (words, looked) = (Words(file, page, filling: size), true) }
+        if !looked { (words, looked) = (Wording(file, page, filling: size), true) }
         guard let word = words?.word(at: point, within: 8 / zoom) else { return false }
         (first, range) = (word, word)
         show()
@@ -191,9 +191,9 @@ final class Chosen {
     }
 
     /// The knob of the beginning is above its line, the other one below.
-    private func knob(at point: CGPoint) -> (edge: Words.Edge, last: Bool)? {
+    private func knob(at point: CGPoint) -> (edge: Wording.Edge, last: Bool)? {
         guard let range, let ends = words?.ends(range) else { return nil }
-        let near = [(ends.0, false), (ends.1, true)].map { edge, last -> (Words.Edge, Bool, Double) in
+        let near = [(ends.0, false), (ends.1, true)].map { edge, last -> (Wording.Edge, Bool, Double) in
             let spots = [edge.top, edge.middle, edge.low, middle(edge, last)]
             return (edge, last, spots.map { hypot($0.x - point.x, $0.y - point.y) * zoom }.min() ?? .infinity)
         }.min { $0.2 < $1.2 }
@@ -201,7 +201,7 @@ final class Chosen {
     }
 
     /// The middle of the round part of a knob.
-    private func middle(_ edge: Words.Edge, _ last: Bool) -> CGPoint {
+    private func middle(_ edge: Wording.Edge, _ last: Bool) -> CGPoint {
         let end = last ? edge.low : edge.top, long = max(hypot(edge.low.x - edge.top.x, edge.low.y - edge.top.y), 0.1), out = (last ? 5 : -5) / zoom / long
         return CGPoint(x: end.x + (edge.low.x - edge.top.x) * out, y: end.y + (edge.low.y - edge.top.y) * out)
     }
