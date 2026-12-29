@@ -5,6 +5,8 @@ import Foundation
 /// Something with a size that stands on the line of the text.
 final class Box {
     let width: Double, up: Double, down: Double
+    /// How far above the baseline its lowest ink is, if all of it is above.
+    var foot = 0.0
     /// Draws it with the left end of its baseline at a point; y goes down.
     let draw: (CGContext, CGPoint) -> Void
 
@@ -69,7 +71,9 @@ struct Formula {
         ]))
         let width = CTLineGetTypographicBounds(line, nil, nil, nil), ink = CTLineGetBoundsWithOptions(line, .useGlyphPathBounds)
         let seen = !ink.isNull && ink.height.isFinite && ink.height > 0
-        return Box(width, seen ? ink.maxY : 0, seen ? max(-ink.minY, 0) : 0) { Box.line(line, $0, $1) }
+        let box = Box(width, seen ? ink.maxY : 0, seen ? max(-ink.minY, 0) : 0) { Box.line(line, $0, $1) }
+        box.foot = seen ? max(ink.minY, 0) : 0
+        return box
     }
 
     /// Letters are slanted unless the file says otherwise.
@@ -95,7 +99,7 @@ struct Formula {
     private static let relations = Set("=<>≤≥≠≈≡∈∉⊂⊆⊃⊇∼≅→←↔⇒⇐⇔↦∣∥≪≫∝⊢⊨≔≜")
     private static let signs = Set("+−±∓×÷∩∪∧∨⋅∘⊕⊗∖∗")
 
-    private func run(_ node: Node, _ size: Double) -> Box {
+    private func run(_ node: Node, _ size: Double, first: Bool) -> Box {
         let about = node["rPr"], style = about?["sty"]?.value, plain = about?["nor"] != nil
         let own = node.kids.last { $0.name == "rPr" }
         let bold = style == "b" || style == "bi" || (style == nil && own?.flag("b") == true), italic = !plain && style != "p" && style != "b"
@@ -108,7 +112,15 @@ struct Formula {
             word = ""
         }
         func gap(_ part: Double) -> Box { Box(size * part, 0, 0) { _, _ in } }
+        /// A sign with nothing before it belongs to what follows, as in −x.
+        var alone = first
         for letter in text {
+            if alone, Self.signs.contains(letter) {
+                word.append(letter)
+                alone = false
+                continue
+            }
+            if letter != " " { alone = Self.relations.contains(letter) || Self.signs.contains(letter) || "([{,".contains(letter) }
             let space = Self.relations.contains(letter) ? 0.26 : Self.signs.contains(letter) ? 0.2 : letter == "," || letter == ";" ? -0.16 : 0
             if space == 0 {
                 word.append(letter)
@@ -126,17 +138,22 @@ struct Formula {
     // MARK: Building
 
     private func row(_ node: Node?, _ size: Double, _ large: Bool) -> Box {
-        let boxes = (node?.kids ?? []).compactMap { build($0, size, large) }
+        var first = true
+        let boxes = (node?.kids ?? []).compactMap { kid -> Box? in
+            guard let box = build(kid, size, large, first: first) else { return nil }
+            first = false
+            return box
+        }
         return boxes.isEmpty ? Box(0, size * 0.45, 0) { _, _ in } : Box.row(boxes)
     }
 
-    private func build(_ node: Node, _ size: Double, _ large: Bool) -> Box? {
+    private func build(_ node: Node, _ size: Double, _ large: Bool, first: Bool = false) -> Box? {
         let about = node.kids.first { $0.name.hasSuffix("Pr") && $0.name != "rPr" }
         /// A setting that is on when it is there, unless it says off.
         func on(_ name: String) -> Bool { about?[name].map { !["0", "off", "false"].contains($0.value ?? "1") } ?? false }
         let axis = size * 0.26, small = max(size * 0.7, 4), thin = max(size * 0.045, 0.4)
         switch node.name {
-        case "r": return run(node, size)
+        case "r": return run(node, size, first: first)
         case "oMath", "e", "box", "fName", "num", "den", "lim", "phant":
             let inner = node.name == "box" || node.name == "phant" ? node["e"] : node
             let box = row(inner, size, large)
@@ -146,7 +163,7 @@ struct Formula {
             let kind = about?["type"]?.value
             if kind == "lin" || kind == "skw" { return .row([row(node["num"], size, false), write("/", size), row(node["den"], size, false)]) }
             let s = large ? size : max(size * 0.75, 4)
-            let top = row(node["num"], s, false), low = row(node["den"], s, false), width = max(top.width, low.width) + size * 0.2, gap = size * 0.14
+            let top = row(node["num"], s, false), low = row(node["den"], s, false), width = max(top.width, low.width) + size * 0.2, gap = s * 0.2
             let up = axis + gap + top.down, down = low.up + gap - axis
             return Box(width + size * 0.12, up + top.up, down + low.down) { context, at in
                 let x = at.x + size * 0.06
@@ -200,9 +217,9 @@ struct Formula {
             if ["\u{305}", "¯", "\u{304}", "‾"].contains(sign) { return barred(inner, true, size, thin) }
             let spare = ["\u{302}": "ˆ", "\u{303}": "˜", "\u{307}": "˙", "\u{308}": "¨", "\u{30C}": "ˇ", "\u{306}": "˘", "\u{301}": "´", "\u{300}": "`", "\u{20D7}": "→", "\u{20D6}": "←"][sign] ?? sign
             let arrow = spare == "→" || spare == "←", mark = write(spare, arrow ? size * 0.6 : size), top = inner.up + size * 0.06
-            return Box(max(inner.width, mark.width * 0.8), top + mark.high, inner.down) { context, at in
+            return Box(max(inner.width, mark.width * 0.8), top + mark.up - mark.foot, inner.down) { context, at in
                 inner.draw(context, at)
-                mark.draw(context, CGPoint(x: at.x + (inner.width - mark.width) / 2 + size * 0.04, y: at.y - top - mark.down + (mark.down == 0 ? min(mark.up, size * 0.5) : 0)))
+                mark.draw(context, CGPoint(x: at.x + (inner.width - mark.width) / 2 + size * 0.04, y: at.y - top + mark.foot - mark.down))
             }
         case "bar": return barred(row(node["e"], size, large), about?["pos"]?.value == "top", size, thin)
         case "groupChr":

@@ -176,7 +176,7 @@ final class Metafile {
     }
 
     /// A bitmap without its file around it.
-    private func bitmap(_ head: Int, _ headSize: Int, _ bits: Int, _ bitsSize: Int, _ to: CGRect, from: CGRect?) {
+    private func bitmap(_ head: Int, _ headSize: Int, _ bits: Int, _ bitsSize: Int, _ to: CGRect, from: CGRect?, way: Int = 0xCC_0020) {
         guard headSize >= 12, bitsSize > 0, head > 0, bits >= head, head + headSize <= data.count, bits + bitsSize <= data.count else { return }
         var file = Data([0x42, 0x4D])
         func add(_ value: Int) { for shift in [0, 8, 16, 24] { file.append(UInt8(value >> shift & 255)) } }
@@ -190,6 +190,12 @@ final class Metafile {
         clipped {
             context.translateBy(x: to.minX, y: to.maxY)
             context.scaleBy(x: 1, y: -1)
+            // Icons come as a black shape and then their colours on black.
+            switch way {
+            case 0x88_00C6: context.setBlendMode(.multiply)
+            case 0xEE_0086, 0x66_0046: context.setBlendMode(.screen)
+            default: break
+            }
             context.draw(image, in: CGRect(origin: .zero, size: to.size))
         }
     }
@@ -272,12 +278,12 @@ final class Metafile {
                 let skip = kind == 0x0F43 ? 3 : 2, bits = p + (skip + 8) * 2
                 guard at + size > bits + 40 else { break }
                 let long = head(bits)
-                bitmap(bits, long, bits + long, at + size - bits - long, rect(n(skip + 7), n(skip + 6), n(skip + 7) + n(skip + 5), n(skip + 6) + n(skip + 4)), from: nil)
+                bitmap(bits, long, bits + long, at + size - bits - long, rect(n(skip + 7), n(skip + 6), n(skip + 7) + n(skip + 5), n(skip + 6) + n(skip + 4)), from: nil, way: u32(p))
             case 0x0940:
                 let bits = p + 16
                 guard at + size > bits + 40 else { break }
                 let long = head(bits)
-                bitmap(bits, long, bits + long, at + size - bits - long, rect(n(7), n(6), n(7) + n(5), n(6) + n(4)), from: nil)
+                bitmap(bits, long, bits + long, at + size - bits - long, rect(n(7), n(6), n(7) + n(5), n(6) + n(4)), from: nil, way: u32(p))
             default: break
             }
             at += size
@@ -389,7 +395,7 @@ final class Metafile {
             case 76, 77, 114:
                 let to = rect(n(4), n(5), n(4) + n(6), n(5) + n(7))
                 if u32(p + 76) > 0 {
-                    bitmap(at + u32(p + 76), u32(p + 80), at + u32(p + 84), u32(p + 88), to, from: kind == 76 ? nil : CGRect(x: n(9), y: n(10), width: i32(p + 92), height: i32(p + 96)))
+                    bitmap(at + u32(p + 76), u32(p + 80), at + u32(p + 84), u32(p + 88), to, from: kind == 76 ? nil : CGRect(x: n(9), y: n(10), width: i32(p + 92), height: i32(p + 96)), way: kind == 114 ? 0xCC_0020 : u32(p + 32))
                 } else if kind == 76, [0xF0_0021, 0xFF_0062, 0x42].contains(u32(p + 32)) {
                     let old = state.brush
                     if u32(p + 32) != 0xF0_0021 { state.brush = u32(p + 32) == 0x42 ? .black : .white }
@@ -397,7 +403,7 @@ final class Metafile {
                     state.brush = old
                 }
             case 81:
-                bitmap(at + u32(p + 40), u32(p + 44), at + u32(p + 48), u32(p + 52), rect(n(4), n(5), n(4) + i32(p + 64), n(5) + i32(p + 68)), from: nil)
+                bitmap(at + u32(p + 40), u32(p + 44), at + u32(p + 48), u32(p + 52), rect(n(4), n(5), n(4) + i32(p + 64), n(5) + i32(p + 68)), from: nil, way: u32(p + 60))
             case 83, 84:
                 let count = min(u32(p + 36), size), start = at + u32(p + 40), steps = at + u32(p + 64)
                 guard count > 0, start + count * (kind == 84 ? 2 : 1) <= data.count else { break }

@@ -42,13 +42,14 @@ final class Words {
         var wide = 0.0
     }
 
-    private let body: Node, styles: [Node], scope: Scope, tint: Hue?, bold: Bool?
+    private let body: Node, styles: [Node], own: Node?, scope: Scope, tint: Hue?, bold: Bool?
 
     /// - Parameters:
     ///   - styles: from the most general to the closest.
+    ///   - own: what the shape itself says, which comes after everything else.
     ///   - tint: the colour that a shape's style gives to its text.
-    init(_ body: Node, styles: [Node], scope: Scope, tint: Hue? = nil, bold: Bool? = nil) {
-        (self.body, self.styles, self.scope, self.tint, self.bold) = (body, styles, scope, tint, bold)
+    init(_ body: Node, styles: [Node], own: Node?, scope: Scope, tint: Hue? = nil, bold: Bool? = nil) {
+        (self.body, self.styles, self.own, self.scope, self.tint, self.bold) = (body, styles, own, scope, tint, bold)
     }
 
     var isEmpty: Bool { !body.all("p").contains { $0.kids.contains { ["r", "fld", "m", "oMathPara", "oMath"].contains($0.name) } } }
@@ -120,13 +121,14 @@ final class Words {
     private func start(_ paragraph: Node) -> (Block, Letter) {
         var block = Block(), letter = Letter()
         let about = paragraph["pPr"], level = min(max(about?.whole("lvl") ?? 0, 0), 8)
-        for (index, style) in styles.enumerated() {
-            if index == 1, let tint { letter.hue = tint }
+        for style in styles {
             apply(style["defPPr"], to: &block, &letter)
             apply(style["lvl\(level + 1)pPr"], to: &block, &letter)
         }
-        if styles.count < 2, let tint { letter.hue = tint }
+        if let tint { letter.hue = tint }
         if let bold { letter.bold = bold }
+        apply(own?["defPPr"], to: &block, &letter)
+        apply(own?["lvl\(level + 1)pPr"], to: &block, &letter)
         apply(about, to: &block, &letter)
         return (block, letter)
     }
@@ -149,7 +151,7 @@ final class Words {
                 Self.key(kCTForegroundColorAttributeName): letter.hue.cg,
             ]
             if letter.apart != 0 { marks[Self.key(kCTKernAttributeName)] = letter.apart * scale }
-            if letter.lift != 0 { marks[Self.key(kCTBaselineOffsetAttributeName)] = letter.lift * letter.size * scale }
+            if letter.lift != 0 { marks[Self.key(kCTBaselineOffsetAttributeName)] = -letter.lift * letter.size * scale }
             if let under = letter.under { marks[Self.key(kCTUnderlineStyleAttributeName)] = under == "dbl" ? CTUnderlineStyle.double.rawValue : under == "heavy" ? CTUnderlineStyle.thick.rawValue : CTUnderlineStyle.single.rawValue }
             if let behind = letter.behind { marks[Self.behindKey] = behind.cg }
             if letter.struck { marks[Self.struckKey] = letter.hue.cg }
@@ -201,11 +203,19 @@ final class Words {
     ///   - width: nil if a line may be as long as it likes.
     ///   - cut: by how much the lines come closer.
     func lay(_ width: Double?, scale: Double = 1, cut: Double = 0) -> Laid {
+        let laid = lines(width, nil, scale, cut)
+        // Lines of any length lie to the left, in the middle or to the right of the longest.
+        return width == nil && laid.lines.count > 1 ? lines(nil, laid.wide, scale, cut) : laid
+    }
+
+    private func lines(_ width: Double?, _ span: Double?, _ scale: Double, _ cut: Double) -> Laid {
         var laid = Laid(), numbers: [Int: (kind: String, next: Int)] = [:]
         let paragraphs = body.all("p"), room = width ?? 0
         for (index, paragraph) in paragraphs.enumerated() {
             let (block, base) = start(paragraph), level = paragraph["pPr"]?.whole("lvl") ?? 0
             var parts = [NSMutableAttributedString()], alone: [Box] = [], first: Letter?
+            /// Where a formula on a line of its own stands.
+            var middle: String?
             var last = base
             if let end = paragraph["endParaRPr"] { apply(end, to: &last) }
             for kid in paragraph.kids {
@@ -226,7 +236,10 @@ final class Words {
                     if own?.first(["solidFill"]) == nil { letter.hue = base.hue }
                     if first == nil { first = letter }
                     let boxes = Formula(hue: letter.hue).lines(kid, size: letter.size * scale)
-                    if Formula.alone(kid), paragraph.kids.filter({ ["r", "m"].contains($0.name) }).count == 1 { alone += boxes } else { for box in boxes { write(box, into: parts[parts.count - 1]) } }
+                    if Formula.alone(kid), paragraph.kids.filter({ ["r", "m"].contains($0.name) }).count == 1 {
+                        alone += boxes
+                        middle = kid.deep("oMathParaPr")?["jc"]?.value ?? "center"
+                    } else { for box in boxes { write(box, into: parts[parts.count - 1]) } }
                 default: break
                 }
             }
@@ -274,24 +287,24 @@ final class Words {
                 case .points(let points): points * scale
                 }
                 let y = laid.high + high - down * min(high / max(natural, 0.1), 1)
-                let area = width == nil ? wide - spare + from + far : room, open = area - from - far
+                let area = width == nil ? span ?? wide - spare + from + far : room, open = area - from - far
                 let seen = wide - spare
-                // The space at the end of a line hangs out: on the left of a line from the right.
+                // The space at the end of a line hangs out and doesn't count.
                 var x = switch place {
                 case "ctr": (open - seen) / 2
                 case "r": open - seen
                 default: 0.0
                 }
-                x += back ? far - spare : from
-                if alone.count > 0, block.place == nil { x = (area - seen) / 2 }
-                let mark = dotted ? dot.map { sign in (sign, back ? x + wide + max(from - (lead + block.first) - dotWide, dotWide * 0.2) : x - max(from - (lead + block.first), dotWide * 1.2)) } : nil
+                x += back ? far : from
+                if let middle { x = middle == "left" ? from : middle == "right" ? area - far - seen : (area - seen) / 2 }
+                let mark = dotted ? dot.map { sign in (sign, back ? x + seen + max(from - (lead + block.first) - dotWide, dotWide * 0.2) : x - max(from - (lead + block.first), dotWide * 1.2)) } : nil
                 laid.lines.append(Line(ctLine: line, box: box, x: x, y: y, high: high, dot: mark))
                 laid.high += high
                 laid.wide = max(laid.wide, from + seen + far)
             }
 
             if !alone.isEmpty {
-                for box in alone { add(nil, box, wide: box.width, spare: 0, up: max(box.up + size * 0.1, size * 0.95), down: max(box.down + size * 0.1, size * 0.25), gap: 0, from: lead, dotted: false) }
+                for box in alone { add(nil, box, wide: box.width, spare: 0, up: max(box.up + size * 0.2, size * 0.95), down: max(box.down + size * 0.2, size * 0.25), gap: 0, from: lead, dotted: false) }
                 parts = []
             }
             for (number, part) in parts.enumerated() {

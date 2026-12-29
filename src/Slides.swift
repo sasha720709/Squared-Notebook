@@ -178,11 +178,12 @@ final class Slides {
     private func single(_ shape: Node, _ spot: Spot, _ scope: Scope) {
         let models = models(shape), all = [shape] + models, abouts = all.map { $0["spPr"] }
         guard let form = abouts.lazy.compactMap({ $0?["xfrm"] }).first, let rect = abouts[0]?["xfrm"] != nil ? spot.rect(form) : Spot.page.rect(form) else { return }
-        let style = shape["style"] ?? models.lazy.compactMap { $0["style"] }.first
+        // The shape itself comes before its style, and its style before the places it goes by.
+        let own = shape["style"], style = own ?? models.lazy.compactMap { $0["style"] }.first
         let outline = Outline(abouts.lazy.compactMap { $0?.first(["prstGeom", "custGeom"]) }.first, size: rect.size)
-        var paint = abouts.lazy.compactMap { scope.paint(in: $0) }.first ?? scope.paint(reference: style?["fillRef"]) ?? .none
+        var paint = scope.paint(in: abouts[0]) ?? scope.paint(reference: own?["fillRef"]) ?? abouts.lazy.compactMap { scope.paint(in: $0) }.first ?? scope.paint(reference: style?["fillRef"]) ?? .none
         if shape.name == "cxnSp" { paint = .none }
-        let line = Stroke(abouts.map { $0?["ln"] }, reference: style?["lnRef"], in: scope)
+        let line = Stroke(own?["lnRef"] == nil ? abouts.map { $0?["ln"] } : [abouts[0]?["ln"]], reference: style?["lnRef"], in: scope)
 
         // A formula that can't be set comes as the picture that the file brings for it.
         if let picture = shape.instead, let text = shape["txBody"], !Self.formulas(text).allSatisfy(Formula.fits) { return draw(picture, spot, scope) }
@@ -209,9 +210,9 @@ final class Slides {
 
         guard let body = shape["txBody"] else { return }
         // Text is never mirrored: upside down is a half turn, and sideways changes nothing.
-        let own = shape["txXfrm"], place = own.flatMap(spot.rect) ?? rect, room = own == nil ? outline.room : CGRect(origin: .zero, size: place.size)
+        let apart = shape["txXfrm"], place = apart.flatMap(spot.rect) ?? rect, room = apart == nil ? outline.room : CGRect(origin: .zero, size: place.size)
         context.saveGState()
-        let angle = (form.number("rot") ?? 0) / 60_000 + (own?.number("rot") ?? 0) / 60_000 + (form.flag("flipV") == true ? 180 : 0)
+        let angle = (form.number("rot") ?? 0) / 60_000 + (apart?.number("rot") ?? 0) / 60_000 + (form.flag("flipV") == true ? 180 : 0)
         context.translateBy(x: place.midX, y: place.midY)
         if spot.mirrored { context.scaleBy(x: -1, y: 1) }
         if angle != 0 { context.rotate(by: angle * .pi / 180 * (spot.mirrored ? -1 : 1)) }
@@ -246,8 +247,7 @@ final class Slides {
         var styles = [usualText].compactMap { $0 }
         if let texts = master?["txStyles"], let kind { styles.append(texts[kind == "title" ? "titleStyle" : kind == "body" ? "bodyStyle" : "otherStyle"] ?? Node("none")) }
         styles += models.reversed().compactMap { $0["txBody"]?["lstStyle"] }
-        if let own = body["lstStyle"] { styles.append(own) }
-        let words = Words(body, styles: styles, scope: scope, tint: tint)
+        let words = Words(body, styles: styles, own: body["lstStyle"], scope: scope, tint: tint)
         guard !words.isEmpty else { return }
 
         let abouts = [body["bodyPr"]] + models.map { $0["txBody"]?["bodyPr"] }
@@ -273,9 +273,10 @@ final class Slides {
         var laid = words.lay(wraps ? width : nil, scale: scale, cut: cut)
         // With another font it may need a little more room than PowerPoint found.
         if fit?.name == "normAutofit" {
-            while laid.high > area.height * Double(columns) * 1.01, scale > 0.25 {
-                scale *= 0.96
-                cut = min(cut + 0.02, 0.2)
+            let most = area.height * Double(columns) * (fit?.number("fontScale") == nil ? 1.02 : 1.06)
+            while laid.high > most, scale > 0.25 {
+                scale *= 0.98
+                cut = max(cut, min(cut + 0.02, 0.2))
                 laid = words.lay(wraps ? width : nil, scale: scale, cut: cut)
             }
         }
@@ -325,6 +326,31 @@ final class Slides {
     }
 
     private func blend(_ stops: [(Double, Hue)], _ angle: Double, _ round: CGPoint?, _ box: CGRect) {
+        // A PDF forgets how clear the colours of a blend are: the whole is made clear instead, or,
+        // where it changes from one end to the other, drawn as a picture.
+        let clear = stops.map(\.1.alpha)
+        if let least = clear.min(), least < 1 {
+            context.saveGState()
+            defer { context.restoreGState() }
+            guard clear.max() != least else {
+                context.setAlpha(least)
+                return blend(stops.map { ($0.0, Hue(red: $0.1.red, green: $0.1.green, blue: $0.1.blue)) }, angle, round, box)
+            }
+            let scale = min(1.5, 1200 / max(box.width, box.height, 1)), wide = Int((box.width * scale).rounded(.up)), high = Int((box.height * scale).rounded(.up))
+            guard wide > 0, high > 0, let small = CGContext(data: nil, width: wide, height: high, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return }
+            small.translateBy(x: 0, y: CGFloat(high))
+            small.scaleBy(x: scale, y: -scale)
+            small.translateBy(x: -box.minX, y: -box.minY)
+            Self.blend(stops, angle, round, box, small)
+            guard let image = small.makeImage() else { return }
+            context.translateBy(x: box.minX, y: box.maxY)
+            context.scaleBy(x: 1, y: -1)
+            return context.draw(image, in: CGRect(origin: .zero, size: box.size))
+        }
+        Self.blend(stops, angle, round, box, context)
+    }
+
+    private static func blend(_ stops: [(Double, Hue)], _ angle: Double, _ round: CGPoint?, _ box: CGRect, _ context: CGContext) {
         guard let blend = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB), colors: stops.map(\.1.cg) as CFArray, locations: stops.map { CGFloat($0.0) }) else { return }
         let both: CGGradientDrawingOptions = [.drawsBeforeStartLocation, .drawsAfterEndLocation]
         if let round {
@@ -575,13 +601,26 @@ final class Slides {
             // A drawing that PowerPoint made out of a list: the finished shapes lie in a part of their own.
             let links = package.links(scope.part), about = ids.link("dm").flatMap { links[$0]?.target }.flatMap(package.xml)
             let own = about?.deep("dataModelExt")?.string("relId").flatMap { links[$0]?.target }
-            guard let part = own ?? links.values.first(where: { $0.kind == "diagramDrawing" })?.target, let drawing = package.xml(part) else { return }
+            guard let part = own ?? links.values.first(where: { $0.kind == "diagramDrawing" })?.target, let drawing = package.xml(part) else { return boxes(about, rect, scope) }
             var there = scope
             there.part = part
             tree(drawing["spTree"], Spot(x: rect.minX, y: rect.minY, wide: 1 / 12_700, high: 1 / 12_700), there, keeping: true)
         } else if let picture = data.deep("pic") {
             // Something from another program, such as an old formula: the file has a picture of it.
             single(picture, spot, scope)
+        }
+    }
+
+    /// PowerPoint 2007 kept only the list of a drawing: at least what it says is there, in boxes.
+    private func boxes(_ list: Node?, _ rect: CGRect, _ scope: Scope) {
+        let texts = (list?["ptLst"]?.all("pt") ?? []).filter { ["node", "asst"].contains($0.string("type") ?? "node") }.compactMap { $0["t"] }.filter { $0.deep("t") != nil }
+        guard !texts.isEmpty else { return }
+        let columns = max(Int((Double(texts.count) * rect.width / max(rect.height, 1) / 1.8).squareRoot().rounded(.up)), 1), rows = (texts.count + columns - 1) / columns
+        let step = CGSize(width: rect.width / Double(columns), height: rect.height / Double(rows))
+        for (index, text) in texts.enumerated() {
+            let place = CGRect(x: rect.minX + step.width * Double(index % columns), y: rect.minY + step.height * Double(index / columns), width: step.width, height: step.height).insetBy(dx: step.width * 0.05, dy: step.height * 0.06)
+            fill(CGPath(rect: place, transform: nil), .solid(scope.scheme("accent1")), place)
+            write(Node("txBody", [:], [Node("bodyPr", ["anchor": "ctr"], [Node("normAutofit")]), Node("lstStyle", [:], [Node("lvl1pPr", ["algn": "ctr"], [Node("defRPr", ["sz": "2400"])])])] + text.all("p")), tint: scope.scheme("lt1"), in: place, scope)
         }
     }
 }

@@ -47,8 +47,7 @@ struct Table {
 
     private func words(_ cell: Cell, _ slides: Slides) -> Words? {
         guard let body = cell.node["txBody"] else { return nil }
-        let base = [slides.usualText, body["lstStyle"]].compactMap { $0 }
-        return Words(body, styles: base, scope: scope, tint: cell.tint, bold: cell.bold)
+        return Words(body, styles: [slides.usualText].compactMap { $0 }, own: body["lstStyle"], scope: scope, tint: cell.tint, bold: cell.bold)
     }
 
     private func margins(_ cell: Cell) -> (left: Double, right: Double, top: Double, low: Double) {
