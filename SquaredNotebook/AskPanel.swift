@@ -11,8 +11,9 @@ struct AskPanel: View {
     let desk: Desk
     let chat: Chat
     let form: Form
-    /// The room there is.
+    /// The room there is, and how much of it the buttons at the upper left and right take.
     let area: CGSize
+    var under: [Dock: Double] = [:]
     /// The keyboard is up.
     var typing = false
     /// The window is wide enough for a column beside the page.
@@ -125,7 +126,7 @@ struct AskPanel: View {
         .background(Color.card)
         .clipShape(shape)
         .overlay { shape.strokeBorder(.primary.opacity(0.12)) }
-        .shadow(color: .black.opacity(0.2), radius: 18, y: 5)
+        .background { shape.fill(Color.card).shadow(color: .black.opacity(0.2), radius: 18, y: 5) }
         // Up brings more, down puts it away.
         .gesture(DragGesture(minimumDistance: 8).onChanged { if open { pull = min(max($0.translation.height, tall ? 0 : -90), 160) } }.onEnded { drag in
             let way = drag.predictedEndTranslation.height
@@ -170,7 +171,8 @@ struct AskPanel: View {
         .background(Color.card)
         .clipShape(shape)
         .overlay { shape.strokeBorder(.primary.opacity(0.12)) }
-        .shadow(color: .black.opacity(0.22), radius: 22, y: 8)
+        // Of the shape alone: that of all that is in it would be worked out anew whenever something moves.
+        .background { shape.fill(Color.card).shadow(color: .black.opacity(0.22), radius: 22, y: 8) }
         .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
         .overlay(alignment: left ? .bottomLeading : .bottomTrailing) { corner }
         .covers(desk, "answers")
@@ -190,8 +192,8 @@ struct AskPanel: View {
         let wide = min(desk.panelSize.width, area.width - 24)
         guard let at = desk.panelAt else {
             // Beside the tools, where they are on the same side.
-            let edge = 12 + (desk.dock == (desk.panelLeft ? .left : .right) ? desk.bar + 4 : 0)
-            return CGPoint(x: desk.panelLeft ? edge : area.width - wide - edge, y: 12)
+            let side: Dock = desk.panelLeft ? .left : .right, edge = 12 + (!desk.solid && desk.dock == side ? desk.bar + 4 : 0)
+            return CGPoint(x: desk.panelLeft ? edge : area.width - wide - edge, y: 12 + (under[side] ?? 0))
         }
         let low = typing ? area.height - size.height - 8 : area.height - 64
         return CGPoint(x: min(max(at.x, 120 - wide), area.width - 120), y: max(min(at.y, low), 4))

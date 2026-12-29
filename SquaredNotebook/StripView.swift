@@ -7,7 +7,7 @@ import UIKit.UIGestureRecognizerSubclass
 /// last one adds a page. Only the open page and its neighbours are alive.
 final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate, UIGestureRecognizerDelegate, UIDropInteractionDelegate {
     weak var desk: Desk?
-    private(set) var at = 0
+    private(set) var at = 0 { didSet { if at != oldValue, let page { hand(page) } } }
 
     private static let gap = 24.0
     /// How long it takes to make room for the answers.
@@ -23,6 +23,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
     private var laid = CGSize.zero
     private var arranging = false
     private var release: DispatchWorkItem?
+    private var others: DispatchWorkItem?
     /// How much of the right side the answers take. The page makes room for them.
     var side = 0.0 { didSet { if side != oldValue, laid != .zero { makeRoom() } } }
     /// What is left for a page.
@@ -73,7 +74,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
             self.wrote = .now
             if !UserDefaults.standard.bool(forKey: "pencil") {
                 UserDefaults.standard.set(true, forKey: "pencil")
-                self.useTool()
+                self.pencilOnly()
             }
         }
         addGestureRecognizer(spotter)
@@ -100,6 +101,12 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
     }
 
     required init?(coder: NSCoder) { fatalError("not from a storyboard") }
+
+    /// From the first touch of a Pencil on, fingers no longer write: as soon as this first line is done.
+    private func pencilOnly() {
+        guard resting else { return useTool() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in self?.pencilOnly() }
+    }
 
     @objc private func tapped() { if desk?.still == true { desk?.toggleStill() } else { desk?.closePanel() } }
 
@@ -170,8 +177,18 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         // Two fingers on a page zoom it; they don't slide it away.
         scroll.panGestureRecognizer.minimumNumberOfTouches = fingers ? 2 : 1
         scroll.panGestureRecognizer.maximumNumberOfTouches = fingers ? .max : 1
+        if let page { hand(page) }
+        // The neighbours wait until what opens or closes with this has come to rest.
+        others?.cancel()
+        let work = DispatchWorkItem { [weak self] in if let self { self.views.values.forEach(self.hand) } }
+        others = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5, execute: work)
+    }
+
+    /// Puts the tool into the hand of a page.
+    private func hand(_ view: PageView) {
         guard let desk else { return }
-        for view in views.values { view.use(reading ? nil : desk.tool, color: Ink.color(desk.tool == .marker ? desk.light : desk.color), eraser: desk.eraser) }
+        view.use(desk.reading || desk.still ? nil : desk.tool, color: Ink.color(desk.tool == .marker ? desk.light : desk.color), eraser: desk.eraser)
     }
 
     /// The pages have another template.

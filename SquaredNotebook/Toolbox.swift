@@ -25,8 +25,9 @@ struct Toolbox<Tools: View>: View {
     /// How much of the top row the other glasses take, on the left and on the right.
     let left: Double
     let right: Double
-    /// How high that row is, and how wide the overview of the pages.
+    /// How high that row is, how much of a side the glasses below it take, and how wide the overview of the pages is.
     let head: Double
+    let under: [Dock: Double]
     let beside: Double
     /// How much of the right side the answers take.
     let side: Double
@@ -128,7 +129,7 @@ struct Toolbox<Tools: View>: View {
         let room = switch dock {
         case .top: area.width - left - right - 16
         case .bottom: area.width - beside - 24
-        case .left, .right: area.height - head - 24
+        case .left, .right: area.height - head - (under[dock] ?? 0) - 24
         }
         return min(1, max(0.4, (room - TopBar.grip) / max(bar.long(.middle), 1)))
     }
@@ -146,8 +147,7 @@ struct Toolbox<Tools: View>: View {
             let first = left + 8 + half.width, last = area.width - right - 8 - half.width
             return CGPoint(x: first < last ? min(max(area.width / 2, first), last) : (first + last) / 2, y: 2 + half.height)
         case .bottom: return CGPoint(x: (area.width + beside) / 2, y: area.height - half.height - 10)
-        case .left: return CGPoint(x: beside + 12 + half.width, y: max(area.height / 2, head + half.height + 8))
-        case .right: return CGPoint(x: area.width - 12 - half.width, y: max(area.height / 2, head + half.height + 8))
+        case .left, .right: return CGPoint(x: dock == .left ? beside + 12 + half.width : area.width - 12 - half.width, y: max(area.height / 2, head + (under[dock] ?? 0) + half.height + 8))
         }
     }
 

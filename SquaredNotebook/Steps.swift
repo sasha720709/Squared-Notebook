@@ -14,8 +14,9 @@ enum Steps {
     private static let (front, away) = ("in front", "away")
 
     static func log(_ what: String) {
-        let time = Date.now.formatted(date: .omitted, time: .standard), free = os_proc_available_memory() / 1_000_000
-        queue.async { try? file?.write(contentsOf: Data("\(time)  \(what)  (\(free) MB free)\n".utf8)) }
+        let time = Date.now
+        // Beside the main thread: this is called whenever the pen leaves the page.
+        queue.async { try? file?.write(contentsOf: Data("\(time.formatted(date: .omitted, time: .standard))  \(what)  (\(os_proc_available_memory() / 1_000_000) MB free)\n".utf8)) }
     }
 
     /// When the last thing happened that can be reported.

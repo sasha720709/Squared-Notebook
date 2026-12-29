@@ -87,8 +87,9 @@ final class Desk {
     private(set) var pasting: CGPoint?
     /// How large the answers are; without a height, as high as they need to be.
     var panelSize = CGSize(width: UserDefaults.standard.object(forKey: "panel.width") as? Double ?? 364, height: UserDefaults.standard.double(forKey: "panel.height"))
-    /// On which side of the page the tools are.
+    /// On which side of the page the tools are, if there is no bar for them.
     private(set) var dock = Dock.kept
+    var solid = true
     /// The choices of the tool in hand are out, and on which side of the page their bar is.
     var hanging = false
     var hangs = Dock.top
@@ -120,6 +121,7 @@ final class Desk {
     @ObservationIgnored private weak var store: Store?
     @ObservationIgnored private var unsaved: [UUID: PageView] = [:]
     @ObservationIgnored private var pending: Task<Void, Never>?
+    @ObservationIgnored private var quiet: Task<Void, Never>?
     @ObservationIgnored private var before = Tool.pen
     @ObservationIgnored private var painted: [String] = []
     @ObservationIgnored private var closed = Date.distantPast
@@ -583,7 +585,9 @@ final class Desk {
     func flush() {
         strip.page?.feel()
         pending?.cancel()
+        quiet?.cancel()
         save()
+        store?.settle()
         Disk.queue.sync {}
     }
 
@@ -602,7 +606,13 @@ final class Desk {
         }
         for id in unsaved.keys { versions[id, default: 0] += 1 }
         unsaved = [:]
-        store?.update(book.id) { $0.changed = .now }
+        store?.touch(book.id)
+        quiet?.cancel()
+        quiet = Task { [weak self] in
+            // The list of notebooks and Drive hear of it once nothing was written for a while.
+            try? await Task.sleep(for: .seconds(8))
+            if !Task.isCancelled { self?.store?.settle() }
+        }
     }
 
     // MARK: Asking

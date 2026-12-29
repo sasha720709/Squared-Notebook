@@ -86,7 +86,7 @@ private struct WritingSettings: View {
             } footer: { Text("Tap with two fingers to undo and with three to redo. If you write with a Pencil, hold one finger on the page for colours, the eraser and Paste.") }
             Section {
                 Button { arranging = true } label: { LabeledContent("Buttons") { Image(systemName: "slider.horizontal.below.rectangle") } }.foregroundStyle(.primary)
-            } footer: { Text("Move the buttons above your notebooks, make them larger or put them away.") }
+            } footer: { Text("Choose whether there is a bar at the top, and where each button is: in it, or below it, like undo and redo. Make them larger or put them away.") }
         }
         .navigationTitle("Writing").navigationBarTitleDisplayMode(.inline)
         .fullScreenCover(isPresented: $arranging) { BarEditor() }

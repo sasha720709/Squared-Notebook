@@ -56,17 +56,25 @@ enum BarItem: String, Codable, CaseIterable, Identifiable {
     }
 }
 
-/// The buttons above a notebook as they were set up: which one is in which glass, and how large it is. Every notebook
-/// has the same.
+/// The buttons above a notebook as they were set up: which one is where, and how large it is. Every notebook has the
+/// same.
 struct TopBar: Codable, Equatable {
-    /// The tools are in the middle. What is in the shy one goes away while something is written.
-    enum Zone: String, CaseIterable { case left, shy = "below", middle, right }
+    /// Three places are in the bar, with the tools in the middle, and three are below it. What is below goes away
+    /// while something is written.
+    enum Zone: String, CaseIterable {
+        case left, middle, right, below, belowMiddle = "below.middle", belowRight = "below.right"
+        static let row: [Zone] = [.left, .middle, .right]
+        static let low: [Zone] = [.below, .belowMiddle, .belowRight]
+    }
     struct Piece: Codable, Equatable, Identifiable {
         var item: BarItem
         var size = 1.0
         var id: BarItem { item }
     }
 
+    /// Whether there is a bar across the top. Without one the buttons float over the page, and the tools can be taken
+    /// to any side.
+    static let solidKey = "bar.solid"
     static let key = "bar"
     /// A whiteboard has a bar of its own, without what is only for pages.
     static let boardKey = "bar.board"
@@ -141,25 +149,37 @@ struct TopBar: Codable, Equatable {
 
     /// How much longer the glass with the tools is, for the grip it is carried by.
     static let grip = 24.0
+    /// How far what is below the bar reaches down, from there.
+    static let low = 56.0
 
-    /// How long the buttons of a glass are in a row, and how wide the whole glass is.
+    /// How long the buttons of a place are in a row, and how wide a glass around them is.
     func long(_ zone: Zone) -> Double { self[zone].reduce(0) { $0 + 40 * $1.size } }
     func wide(_ zone: Zone, _ fit: Double) -> Double { self[zone].isEmpty ? 0 : long(zone) * fit + 8 }
 
     /// How much smaller than they were set up the buttons have to be for all of these to fit beside each other.
-    func fit(_ width: Double, _ zones: [Zone]) -> Double {
-        let some = zones.filter { !self[$0].isEmpty }, edges = 16 + 16 * Double(some.count) + (some.contains(.middle) ? Self.grip - 8 : 0)
+    func fit(_ width: Double, _ zones: [Zone], solid: Bool = false) -> Double {
+        let some = zones.filter { !self[$0].isEmpty }, edges = solid ? 60 : 16 + 16 * Double(some.count) + (some.contains(.middle) ? Self.grip - 8 : 0)
         return min(1, max(0.4, (width - edges) / max(some.map(long).reduce(0, +), 1)))
     }
 
-    /// The same for a window, and whether the shy glass is in the row too. The tools may be somewhere else.
-    func share(_ width: Double, tools: Bool) -> (fit: Double, shy: Bool) {
-        let zones: [Zone] = tools ? [.left, .middle, .right] : [.left, .right], all = fit(width, zones + [.shy])
-        return all < 1 ? (fit(width, zones), false) : (1, true)
+    /// How high a row of these is.
+    func tall(_ fit: Double, _ zones: [Zone] = Zone.row) -> Double { max(40, 44 * fit * (zones.flatMap { self[$0].map(\.size) }.max() ?? 1)) }
+}
+
+/// Left, middle and right. The middle stays in the middle for as long as the others leave it there.
+struct BarLayout: Layout {
+    func sizeThatFits(proposal size: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        CGSize(width: size.width ?? 600, height: subviews.map { $0.sizeThatFits(.unspecified).height }.max() ?? 44)
     }
 
-    /// How high a glass is.
-    func tall(_ fit: Double) -> Double { max(40, 44 * fit * (Zone.allCases.flatMap { self[$0].map(\.size) }.max() ?? 1)) }
+    func placeSubviews(in box: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard subviews.count == 3 else { return }
+        let wide = subviews.map { $0.sizeThatFits(.unspecified).width }
+        let first = box.minX + wide[0] + 8, last = box.maxX - wide[2] - 8 - wide[1]
+        subviews[0].place(at: CGPoint(x: box.minX, y: box.midY), anchor: .leading, proposal: .unspecified)
+        subviews[1].place(at: CGPoint(x: max(first, min(last, box.midX - wide[1] / 2)), y: box.midY), anchor: .leading, proposal: .unspecified)
+        subviews[2].place(at: CGPoint(x: box.maxX, y: box.midY), anchor: .trailing, proposal: .unspecified)
+    }
 }
 
 /// The sign of a button in the bar.
@@ -194,6 +214,14 @@ struct BarSign: View {
 }
 
 extension View {
+    /// The ground of the bar, up to the edge of the screen.
+    func barGround() -> some View {
+        // Faint things would blend with what is behind the material.
+        environment(\.backgroundMaterial, nil).background(Color.veil, ignoresSafeAreaEdges: .top)
+            .background(.regularMaterial, ignoresSafeAreaEdges: .top)
+            .overlay(alignment: .bottom) { Rectangle().fill(.primary.opacity(0.13)).frame(height: 0.5).allowsHitTesting(false) }
+    }
+
     /// Beside the buttons of a window that doesn't fill the screen.
     @ViewBuilder func besideWindowButtons() -> some View {
         if #available(iOS 26, *) { containerCornerOffset(.leading, sizeToFit: true) } else { self }
@@ -202,12 +230,14 @@ extension View {
 
 // MARK: Setting it up
 
-/// The glasses above an empty page, just as they will be: their buttons are dragged to where they should be.
+/// The top of an empty page, just as it will be: its buttons are dragged to where they should be.
 struct BarEditor: View {
     @Environment(\.dismiss) private var dismiss
+    @AppStorage(TopBar.solidKey) private var solid = true
     @AppStorage(TopBar.key) private var pages = Data()
     @AppStorage(TopBar.boardKey) private var boards = Data()
-    @State private var board = false
+    /// The bar of the whiteboards, and not that of the notebooks.
+    @State private var board: Bool
     @State private var bar = TopBar.usual
     /// The button under the finger, and the one that was tapped.
     @State private var held: BarItem?
@@ -217,28 +247,30 @@ struct BarEditor: View {
     @State private var zones: [String: CGRect] = [:]
     private static let space = "editor"
 
+    init(board: Bool = false) { _board = State(initialValue: board) }
+
     var body: some View {
         GeometryReader { proxy in
-            let fit = bar.fit(proxy.size.width, TopBar.Zone.allCases)
             VStack(spacing: 0) {
-                HStack(spacing: 8) {
-                    zone(.left, fit)
-                    zone(.shy, fit)
-                    Spacer(minLength: 0)
-                    zone(.middle, fit)
-                    Spacer(minLength: 0)
-                    zone(.right, fit)
-                }
-                .padding(.horizontal, 12).padding(.top, 2)
-                .besideWindowButtons()
-                .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { zones["bar"] = $0 }
+                top(bar.fit(proxy.size.width, TopBar.Zone.row, solid: solid))
+                BarLayout { ForEach(TopBar.Zone.low, id: \.self) { zone($0, bar.fit(proxy.size.width, TopBar.Zone.low), glass: true) } }
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { zones["low"] = $0 }
+                    .padding(12)
                 Spacer(minLength: 0)
-                Picker("For", selection: $board) {
-                    Text("Notebooks").tag(false)
-                    Text("Whiteboards").tag(true)
+                Group {
+                    Picker("Bar", selection: $solid.animation(.snappy(duration: 0.3))) {
+                        Text("With a bar").tag(true)
+                        Text("Without a bar").tag(false)
+                    }
+                    .accessibilityIdentifier("bar-solid")
+                    Picker("For", selection: $board) {
+                        Text("Notebooks").tag(false)
+                        Text("Whiteboards").tag(true)
+                    }
                 }
                 .pickerStyle(.segmented).frame(maxWidth: 320).padding(.bottom, 14)
-                Text("Drag the buttons to where you want them. In a notebook, drag the tools to any side of the page.").font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center).padding(.horizontal, 24)
+                Text("Drag the buttons to where you want them, at the top or below it. What is below goes away while you write." + (solid ? "" : " In a notebook, drag the tools to any side of the page."))
+                    .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: 460).padding(.horizontal, 24)
                 Spacer(minLength: 0)
                 sizes.padding(.bottom, 16)
                 tray
@@ -257,8 +289,7 @@ struct BarEditor: View {
             }
         }
         .background(Color.desk.ignoresSafeArea())
-        .onAppear { bar = TopBar(pages) }
-        .onChange(of: board) {
+        .onChange(of: board, initial: true) {
             picked = nil
             bar = board ? TopBar(boards, board: true) : TopBar(pages)
         }
@@ -266,16 +297,27 @@ struct BarEditor: View {
         .sensoryFeedback(.selection, trigger: held)
     }
 
-    private func zone(_ zone: TopBar.Zone, _ fit: Double) -> some View {
-        HStack(spacing: 0) {
+    /// In a bar, or each place in a glass of its own.
+    @ViewBuilder private func top(_ fit: Double) -> some View {
+        let row = BarLayout { ForEach(TopBar.Zone.row, id: \.self) { zone($0, fit, glass: !solid) } }
+            .padding(.horizontal, 12)
+            .besideWindowButtons()
+            .frame(height: bar.tall(fit) + (solid ? 6 : 8))
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { zones["bar"] = $0 }
+        if solid { row.barGround() } else { row }
+    }
+
+    @ViewBuilder private func zone(_ zone: TopBar.Zone, _ fit: Double, glass: Bool) -> some View {
+        let empty = bar[zone].isEmpty, low = TopBar.Zone.low.contains(zone)
+        let row = HStack(spacing: 0) {
             ForEach(bar[zone]) { piece in sign(piece.item, piece.size * fit) }
             // An empty place can still be hit.
-            if bar[zone].isEmpty { Capsule().strokeBorder(.secondary, style: StrokeStyle(lineWidth: 1, dash: [4])).frame(width: 60, height: 32) }
+            if empty { Capsule().strokeBorder(.secondary, style: StrokeStyle(lineWidth: 1, dash: [4])).frame(width: 64, height: 36).padding(.horizontal, 2) }
         }
-        .padding(.horizontal, 4)
-        .frame(height: bar.tall(fit))
-        .modifier(Glass(shape: Capsule(), steady: true))
+        .padding(.horizontal, glass ? 4 : 0)
+        .frame(height: bar.tall(fit, low ? TopBar.Zone.low : TopBar.Zone.row))
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { zones[zone.rawValue] = $0 }
+        if glass, !empty { row.modifier(Glass(shape: Capsule(), steady: true)) } else { row }
     }
 
     private func sign(_ item: BarItem, _ size: Double) -> some View {
@@ -307,7 +349,7 @@ struct BarEditor: View {
     private var tray: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("Not in the bar").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+                Text("Not in use").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
                 Spacer()
                 Button("Reset") {
                     picked = nil
@@ -358,8 +400,10 @@ struct BarEditor: View {
         var new = bar
         if let tray = zones["tray"], point.y > tray.minY {
             new.move(item, to: nil)
-        } else if let line = zones["bar"], point.y < line.maxY + 60 {
-            let near = TopBar.Zone.allCases.min { away($0, point.x) < away($1, point.x) } ?? .left
+        } else if let row = zones["bar"], let low = zones["low"], point.y < low.maxY + 50 {
+            // At the top, or below it.
+            let some = point.y < (row.maxY + low.minY) / 2 + 4 ? TopBar.Zone.row : TopBar.Zone.low
+            let near = some.min { away($0, point.x) < away($1, point.x) } ?? .left
             new.move(item, to: near, at: index(of: item, in: near, point.x))
         }
         guard new != bar else { return }
