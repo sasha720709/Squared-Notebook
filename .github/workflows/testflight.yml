@@ -37,7 +37,11 @@ jobs:
           STORE: ${{ github.ref_name == 'store' }}
         run: |
           only=()
-          if [ "$STORE" = true ]; then only=(MARKETING_VERSION=1.0 TARGETED_DEVICE_FAMILY=2); fi
+          if [ "$STORE" = true ]; then
+            only=(MARKETING_VERSION=1.0 TARGETED_DEVICE_FAMILY=2)
+            # The signs of Claude, Gemini and Qwen stay out: that version shows the app's own.
+            rm -r SquaredNotebook/Assets.xcassets/{Mark,Gemini,Qwen}.imageset
+          fi
           [ "$STORE" = true ] || [ -n "$GOOGLE_CLIENT_ID" ] || echo "::warning::This build has no Google Drive: the secret GOOGLE_CLIENT_ID is missing."
           pod install --silent
           xcodebuild archive -quiet -workspace SquaredNotebook.xcworkspace -scheme SquaredNotebook \
