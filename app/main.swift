@@ -6,6 +6,7 @@ import UIKit
 
 func say(_ text: String) { print("Z W " + text); fflush(stdout) }
 var wrong = 0
+var laps: [String: [Double]] = [:]
 func check(_ right: Bool, _ what: @autoclosure () -> String) { if !right { wrong += 1; say("WRONG " + what()) } }
 func short(_ value: Double) -> String { String(format: "%.1f", value) }
 
