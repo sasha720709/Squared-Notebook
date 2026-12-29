@@ -28,6 +28,15 @@ one() { # name, device, what to run
   tail -c 3000000 /tmp/$name.log | gzip > $N/out/$name.log.gz
 }
 M=-only-testing:Hands/MonkeyTests
+# An older app (before.txt) makes a library first, and the one that is tested is put over it.
+case "$mine" in *testLibraryOfBefore*)
+  touch $N/over
+  git clone -q https://github.com/sasha720709/Squared-Notebook /tmp/old && git -C /tmp/old checkout -q $(cat ../kit/before.txt) && python3 ../kit/prepare.py /tmp/old ../kit > /dev/null 2>&1
+  (cd /tmp/old && xcodebuild build-for-testing -quiet -project SquaredNotebook.xcodeproj -scheme SquaredNotebook -destination "id=$pad" -derivedDataPath /tmp/dd-old ENABLE_USER_SCRIPT_SANDBOXING=NO > /tmp/old.log 2>&1 || grep -E "error:" /tmp/old.log | sort -u > $N/out/old-failed.txt
+   xcrun simctl boot $pad 2>/dev/null; xcrun simctl bootstatus $pad > /dev/null
+   xcodebuild test-without-building -project SquaredNotebook.xcodeproj -scheme SquaredNotebook -destination "id=$pad" -derivedDataPath /tmp/dd-old -parallel-testing-enabled NO -only-testing:Hands/UseTests/testMakeLibrary > /tmp/made.log 2>&1
+   grep -E "^Test Case .*(passed|failed)|error: |TEST EXECUTE" /tmp/made.log > $N/out/made.txt) ;;
+esac
 if [ -s ../kit/which.txt ]; then
   on=$pad; case "$mine" in
     *testPhone*) on=$phone ;;
@@ -41,6 +50,6 @@ else
     inside) one inside $pad -only-testing:Inside ;;
     use) one use $pad -only-testing:Hands/UseTests ;;
     random) one random $pad $M/testHome $M/testNotebook $M/testWhiteboard ;;
-    more) one more $pad $M/testWithSlides $M/testWithBadAnswers; one phone $phone $M/testPhone ;;
+    more) one more $pad $M/testWithSlides $M/testWithBadAnswers; one phone $phone $M/testPhone -only-testing:Hands/UseTests/testPhoneReads ;;
   esac
 fi

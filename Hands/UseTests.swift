@@ -245,6 +245,36 @@ final class UseTests: HandsCase {
         }
         tap("Settings"); tap("Automatic"); clear()
     }
+    /// Made by an older app (before.txt), for the one that is tested.
+    func testMakeLibrary() throws {
+        try XCTSkipUnless(FileManager.default.fileExists(atPath: Self.folder.appending(path: "over").path), "only when one app is put over another")
+        begin("sk-ant-demo"); make("Folder", "Physics"); open("Physics"); make("Notebook", "Within"); word(0.3, 0.3); home(); again(); make("Notebook", "Waves"); for y in [0.25, 0.4] { word(0.2, y, 0.5) }; Thread.sleep(forTimeInterval: 1.6); home()
+        for file in ["Homework 3.pdf", "Notes.txt"] { again(["-import", "/tmp/night/files/" + file]); shot(file.filter(\.isLetter), wait: 4) }
+        again(); shot("made", wait: 2); open("Physics"); shot("made-folder", wait: 1)
+        try? books.map { "\($0.name)|\($0.pages.count)|\($0.bytes)" }.sorted().joined(separator: "\n").write(to: Self.folder.appending(path: "library.txt"), atomically: true, encoding: .utf8); note("made: \(books)")
+    }
+    /// The same library, with the newer app over the old one.
+    func testLibraryOfBefore() throws {
+        try XCTSkipUnless(FileManager.default.fileExists(atPath: Self.folder.appending(path: "over").path), "only when one app is put over another")
+        let made = try XCTUnwrap(try? String(contentsOf: Self.folder.appending(path: "library.txt"), encoding: .utf8), "the older app made nothing")
+        func now() -> String { books.map { "\($0.name)|\($0.pages.count)|\($0.bytes)" }.sorted().joined(separator: "\n") }
+        for round in 1...3 { again(); shot("start\(round)", wait: 3); clear(); here("start \(round)"); XCTAssertEqual(now(), made, "the library changed at start \(round)") }
+        for name in ["Waves", "Homework 3"] { open(name); shot(name.filter(\.isLetter), wait: 2); again(); clear() }
+        if button(from: "Notes").waitForExistence(timeout: 4) { button(from: "Notes").tap(); shot("notes", wait: 2); again() } else { XCTFail("the text file is gone") }
+        open("Physics"); open("Within"); shot("within", wait: 2); word(0.3, 0.6); Thread.sleep(forTimeInterval: 1.6); again(); XCTAssertNotEqual(now(), made, "what was written with the new app isn't kept")
+        hold("Waves"); tap("Delete"); Thread.sleep(forTimeInterval: 0.6); tap("Undo"); Thread.sleep(forTimeInterval: 1); XCTAssertNotNil(book("Waves"), "a notebook didn't come back")
+        hold("Physics"); tap("Delete"); Thread.sleep(forTimeInterval: 0.6); shot("folder-deleted"); if app.alerts.buttons["Delete"].exists { app.alerts.buttons["Delete"].tap(); Thread.sleep(forTimeInterval: 0.6) }; tap("Undo"); Thread.sleep(forTimeInterval: 1); again(); XCTAssertNotNil(book("Within"), "what was in the folder didn't come back"); open("Physics"); XCTAssertTrue(button(from: "Within").waitForExistence(timeout: 4)); shot("back")
+        again(); let start = Date.now; tap("Settings"); shot("settings", wait: 1.5); app.swipeUp(); shot("settings-below", wait: 1); app.swipeUp(); shot("settings-end", wait: 1); tap("Done"); note("through the settings in \(Int(-start.timeIntervalSinceNow)) s"); here("settings"); word(0.5, 0.5); again(); here("the end"); shot("end", wait: 2)
+    }
+    /// An iPhone, where notebooks are only read.
+    func testPhoneReads() throws {
+        try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "only on an iPhone")
+        begin("sk-ant-demo"); shot("start", wait: 3); again(["-import", "/tmp/night/files/Homework 3.pdf"]); shot("imported", wait: 4); clear()
+        if button(from: "Homework 3").waitForExistence(timeout: 5) { button(from: "Homework 3").tap(); shot("open", wait: 2) }
+        line((0.5, 0.75), (0.5, 0.35)); shot("scrolled", wait: 1); line((0.8, 0.5), (0.2, 0.5)); shot("swiped", wait: 1); here("reading")
+        let ask = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Ask' OR label == 'Claude'")).firstMatch; if ask.waitForExistence(timeout: 5) { ask.tap(); shot("ask", wait: 2) } else { shot("no-ask"); note("buttons: " + app.buttons.allElementsBoundByIndex.map(\.label).joined(separator: " | ")); XCTFail("no way to ask") }
+        again(); shot("again", wait: 2); tap("Settings"); shot("settings", wait: 1); app.swipeUp(); shot("settings-below"); here("the phone")
+    }
     /// The app in other languages: from right to left, and with long words. Pages and tools stay where they are.
     func testRightToLeft() throws { try speak(["he_IL", "ar_SA"]) }
     func testLongWords() throws { try speak(["de_DE", "fr_FR"]) }
@@ -314,6 +344,7 @@ final class UseTests: HandsCase {
                 Thread.sleep(forTimeInterval: 0.6)
                 if !shown.contains("\(at) of") { failed.append("\(late) s late, \(back ? "back" : "on"): \(shown) and not \(at)"); at = Int(shown.components(separatedBy: " of").first?.split(separator: " ").last ?? "") ?? (back ? at + 1 : at - 1) }
             }
+            note("up to \(late) s late: \(failed)")
             shot("late\(Int(late * 1000))")
         }
         Thread.sleep(forTimeInterval: 1.5); note("turning with late fingers failed \(failed.count) of 16 times: \(failed)")

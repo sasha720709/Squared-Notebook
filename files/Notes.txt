@@ -1,0 +1,4 @@
+Notes for the exam
+
+1. Graphs
+2. Trees
