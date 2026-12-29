@@ -66,6 +66,8 @@ final class Cloud {
 
     /// Called when notebooks have come from Drive.
     @ObservationIgnored var fetched: () -> Void = {}
+    /// Called when the notebooks are to be compared, with or without Drive: iCloud does it then too.
+    @ObservationIgnored var also: () -> Void = {}
     @ObservationIgnored private let store: Store
     @ObservationIgnored private var run: Task<Void, Never>?
     @ObservationIgnored private var soon: Task<Void, Never>?
@@ -110,6 +112,7 @@ final class Cloud {
 
     @discardableResult func sync() -> Task<Void, Never>? {
         soon?.cancel()
+        also()
         guard signedIn else { return nil }
         if let run {
             again = true

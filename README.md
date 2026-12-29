@@ -6,6 +6,10 @@ the slides itself (`SquaredNotebook/Slides`), as they are when nothing is left t
 Folders, notebooks and documents live in the folder “Squared” on your Google Drive; the
 iPhone app reads them from there.
 
+They are also kept in the user's own iCloud (`SquaredNotebook/ICloud.swift`), with or without
+Drive, so that they come back after the app was deleted. In the Apple developer account this needs
+the container `iCloud.com.sasha.squarednotebook`, and iCloud switched on for the app ID with it.
+
 Every push to `main` builds the app on GitHub's Mac and sends it to TestFlight
 (`.github/workflows/testflight.yml`). It needs these repository secrets
 (Settings → Secrets and variables → Actions):

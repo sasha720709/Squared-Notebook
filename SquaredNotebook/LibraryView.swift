@@ -152,6 +152,7 @@ struct FolderView: View {
     @Binding var path: [Route]
     @Environment(Store.self) private var store
     @Environment(Cloud.self) private var cloud
+    @Environment(ICloud.self) private var icloud
     @Environment(Reading.self) private var reading
 
     private enum Prompt { case notebook, board, folder, top, rename(Item) }
@@ -346,7 +347,11 @@ struct FolderView: View {
             }
             label("Folders and notebooks").padding(.bottom, -12)
         } else if store.folders.isEmpty, store.documents.isEmpty {
-            ContentUnavailableView("Nothing here yet", systemImage: "book.closed", description: Text("The plus makes your first notebook.")).padding(.top, 60)
+            if icloud.coming > 0 {
+                ContentUnavailableView("Your notebooks are coming back", systemImage: "icloud.and.arrow.down", description: Text("\(icloud.coming) on the way from your iCloud.")).padding(.top, 60)
+            } else {
+                ContentUnavailableView("Nothing here yet", systemImage: "book.closed", description: Text("The plus makes your first notebook.")).padding(.top, 60)
+            }
         }
     }
 
