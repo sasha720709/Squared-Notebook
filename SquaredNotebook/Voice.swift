@@ -22,11 +22,11 @@ final class Voice {
         guard state == .off else { return }
         trouble = nil
         guard await AVAudioApplication.requestRecordPermission() else {
-            trouble = "Allow the microphone for Open Write in the Settings app, under Apps."
+            trouble = String(localized: "Allow the microphone for Open Write in the Settings app, under Apps.")
             return
         }
         guard await Self.allowed() else {
-            trouble = "Allow speech recognition for Open Write in the Settings app, under Apps."
+            trouble = String(localized: "Allow speech recognition for Open Write in the Settings app, under Apps.")
             return
         }
         do {
@@ -39,11 +39,11 @@ final class Voice {
                 AVLinearPCMBitDepthKey: 16, AVLinearPCMIsFloatKey: false, AVLinearPCMIsBigEndianKey: false,
             ])
             recorder.isMeteringEnabled = true
-            guard recorder.record(forDuration: Self.longest) else { throw Trouble(text: "") }
+            guard recorder.record(forDuration: Self.longest) else { throw Trouble(said: "") }
             self.recorder = recorder
         } catch {
             rest()
-            trouble = "The microphone didn't start. Try again."
+            trouble = String(localized: "The microphone didn't start. Try again.")
             return
         }
         levels = []
@@ -86,13 +86,13 @@ final class Voice {
         }
         guard state == .writing else { return nil }
         guard !heard.isEmpty else {
-            trouble = "I didn't catch that. Try again, or type it."
+            trouble = String(localized: "I didn't catch that. Try again, or type it.")
             return nil
         }
         var said = heard[0].text
         if heard.count > 1, let best = try? await Self.choose(heard, terms) { said = best }
         guard !said.isEmpty else {
-            trouble = "I didn't catch that. Try again, or type it."
+            trouble = String(localized: "I didn't catch that. Try again, or type it.")
             return nil
         }
         // The language of this one is tried first the next time.

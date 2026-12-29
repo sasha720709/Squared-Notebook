@@ -27,7 +27,7 @@ struct Overview: View {
             }
     }
 
-    private func round(_ symbol: String, _ name: String, _ color: Color = .primary, _ act: @escaping () -> Void) -> some View {
+    private func round(_ symbol: String, _ name: LocalizedStringKey, _ color: Color = .primary, _ act: @escaping () -> Void) -> some View {
         Button(action: act) {
             Image(systemName: symbol).font(.system(size: 18, weight: .medium)).foregroundStyle(color)
                 .frame(width: 46, height: 46)

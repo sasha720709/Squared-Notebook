@@ -301,8 +301,9 @@ final class Store {
     /// A canvas to sketch on right away. A name can wait.
     func sketch(in folder: UUID?) -> Notebook {
         let names = Set(notebooks.map(\.name))
-        var name = "Canvas", number = 1
-        while names.contains(name) { number += 1; name = "Canvas \(number)" }
+        let first = String(localized: "Canvas")
+        var name = first, number = 1
+        while names.contains(name) { number += 1; name = first + " \(number)" }
         var notebook = Notebook(name: name, folder: folder)
         notebook.canvas = true
         if Kit.lies { notebook.wides = [notebook.pages[0].uuidString] }
@@ -313,7 +314,7 @@ final class Store {
 
     /// A note to write on right away. Its name is the time until it gets a better one.
     func quick(in folder: UUID?, cover: String? = nil) -> Notebook {
-        let new = add("Note " + Date.now.formatted(.dateTime.day().month().hour().minute()), in: folder, cover: cover)
+        let new = add(String(localized: "Note \(Date.now.formatted(.dateTime.day().month().hour().minute()))"), in: folder, cover: cover)
         update(new.id, quietly: true) { $0.quick = true }
         return new
     }

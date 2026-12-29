@@ -122,7 +122,7 @@ enum Export {
         for paper in pack.notebook.papers where !FileManager.default.fileExists(atPath: Papers.file(id, paper).path) {
             try Disk.write(Data(contentsOf: Papers.file(old, paper), options: .mappedIfSafe), to: Disk.root.appending(path: id.uuidString).appending(path: paper))
         }
-        (pack.notebook.id, pack.notebook.name) = (id, pack.notebook.name + " (other version)")
+        (pack.notebook.id, pack.notebook.name) = (id, String(localized: "\(pack.notebook.name) (other version)"))
         (pack.notebook.drive, pack.notebook.original, pack.notebook.saved, pack.notebook.taken) = (nil, nil, nil, nil)
         return try unpack(PropertyListEncoder().encode(pack))
     }

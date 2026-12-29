@@ -387,10 +387,10 @@ final class Desk {
         } else if let images = board.images, !images.isEmpty { for image in images { insert(image, at: spot) } }
         else if board.hasImages || board.contains(pasteboardTypes: [UTType.fileURL.identifier]) {
             // A photo that is still in its file, or one that iPadOS doesn't hand over.
-            take(board.itemProviders, at: spot, else: "iPadOS didn't hand over the picture. Allow it in the Settings of the iPad: Apps, Open Write, Paste from Other Apps. Or drag the photo onto the page.")
+            take(board.itemProviders, at: spot, else: String(localized: "iPadOS didn't hand over the picture. Allow it in the Settings of the iPad: Apps, Open Write, Paste from Other Apps. Or drag the photo onto the page."))
         }
         else if !Self.clip.isEmpty { strip.page?.paste(at: spot) }
-        else { trouble = "There is nothing to paste. Copy a page, a picture or something you circled first." }
+        else { trouble = String(localized: "There is nothing to paste. Copy a page, a picture or something you circled first.") }
     }
 
     /// Lays down the pictures that were dropped or copied somewhere else.

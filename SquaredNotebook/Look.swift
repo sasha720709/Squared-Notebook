@@ -6,7 +6,8 @@ enum Look: String, CaseIterable, Identifiable {
     static let key = "look"
     var id: String { rawValue }
 
-    var name: String {
+    var name: String { String(localized: label) }
+    private var label: LocalizedStringResource {
         switch self {
         case .device: "Automatic"
         case .light: "Light"

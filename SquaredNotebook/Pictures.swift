@@ -119,12 +119,12 @@ final class Holder: UIView {
         corner.layer.borderColor = UIColor.white.cgColor
         corner.layer.borderWidth = 2.5
         corner.isAccessibilityElement = true
-        corner.accessibilityLabel = "Size of the picture"
+        corner.accessibilityLabel = String(localized: "Size of the picture")
         bin.setImage(UIImage(systemName: "trash", withConfiguration: UIImage.SymbolConfiguration(pointSize: 14, weight: .semibold)), for: .normal)
         bin.tintColor = .white
         bin.backgroundColor = .systemRed
         bin.layer.cornerRadius = 17
-        bin.accessibilityLabel = "Delete the picture"
+        bin.accessibilityLabel = String(localized: "Delete the picture")
         bin.addAction(UIAction { [weak self] _ in self?.thrown() }, for: .touchUpInside)
         // A view of its own: a border lies over everything inside, also over the bin.
         edge.layer.borderColor = UIColor(red: 0.137, green: 0.22, blue: 0.722, alpha: 1).cgColor
@@ -136,7 +136,7 @@ final class Holder: UIView {
         more.layer.cornerRadius = 17
         more.showsMenuAsPrimaryAction = true
         more.isHidden = true
-        more.accessibilityLabel = "More"
+        more.accessibilityLabel = String(localized: "More")
         for view in [edge, corner, bin, more] { addSubview(view) }
         addGestureRecognizer(UIPanGestureRecognizer(target: self, action: #selector(pan)))
         addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tap)))

@@ -17,7 +17,7 @@ actor Google {
     private static let scope = "https://www.googleapis.com/auth/drive"
 
     struct SignedOut: LocalizedError {
-        var errorDescription: String? { "Sign in to Google again in Settings." }
+        var errorDescription: String? { String(localized: "Sign in to Google again in Settings.") }
     }
 
     struct Start {
