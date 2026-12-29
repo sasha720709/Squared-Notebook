@@ -95,31 +95,13 @@ struct SheetPicker: View {
             ScrollView {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 104), spacing: 18)], spacing: 18) {
                     ForEach(Sheet.allCases) { sheet in
-                        let on = desk.sheet == sheet
                         Button {
                             desk.lay(sheet, everywhere: all)
                             dismiss()
-                        } label: {
-                            VStack(spacing: 8) {
-                                Canvas { context, size in
-                                    context.withCGContext { context in
-                                        // The upper left part, or lines this thin would all run together.
-                                        let part = sheet == .cornell || sheet == .halves ? 1.0 : 0.5, scale = size.width / (Paper.size.width * part)
-                                        context.scaleBy(x: scale, y: scale)
-                                        sheet.draw(Paper.size, in: context, line: 0.8 / scale)
-                                    }
-                                }
-                                .aspectRatio(Paper.size.width / Paper.size.height, contentMode: .fit)
-                                .background(.white)
-                                .clipShape(RoundedRectangle(cornerRadius: 8))
-                                .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(on ? AnyShapeStyle(.tint) : AnyShapeStyle(.black.opacity(0.12)), lineWidth: on ? 3 : 1) }
-                                Text(sheet.name).font(.footnote.weight(on ? .semibold : .regular))
-                            }
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(sheet.name)
-                        .accessibilityIdentifier("sheet-" + sheet.rawValue)
+                        } label: { SheetTile(sheet: sheet, on: desk.sheet == sheet) }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(sheet.name)
+                            .accessibilityIdentifier("sheet-" + sheet.rawValue)
                     }
                 }
                 .padding(20)
@@ -129,5 +111,33 @@ struct SheetPicker: View {
             .toolbar { Button("Done") { dismiss() } }
         }
         .presentationDetents([.medium, .large])
+    }
+}
+
+private struct SheetTile: View {
+    let sheet: Sheet
+    let on: Bool
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 8)
+        VStack(spacing: 8) {
+            SwiftUI.Canvas { context, size in
+                context.withCGContext { draw(size, in: $0) }
+            }
+            .aspectRatio(Paper.size.width / Paper.size.height, contentMode: .fit)
+            .background(.white)
+            .clipShape(shape)
+            .overlay { shape.strokeBorder(on ? Color.accentColor : Color.black.opacity(0.12), lineWidth: on ? 3 : 1) }
+            Text(sheet.name).font(.footnote.weight(on ? .semibold : .regular))
+        }
+        .contentShape(Rectangle())
+    }
+
+    /// Of most only the upper left part, or lines this thin would all run together.
+    private func draw(_ size: CGSize, in context: CGContext) {
+        let whole = sheet == .cornell || sheet == .halves
+        let scale = size.width / (Paper.size.width * (whole ? 1 : 0.5))
+        context.scaleBy(x: scale, y: scale)
+        sheet.draw(Paper.size, in: context, line: 0.8 / scale)
     }
 }
