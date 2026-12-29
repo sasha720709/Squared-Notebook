@@ -229,6 +229,10 @@ struct AskPanel: View {
     private var along: (names: [String], texts: [String]) {
         var (names, course) = cloud.knowledge(id)
         var texts = course.isEmpty ? [] : [course]
+        if let list = Shelf(store: store, cloud: cloud, reading: reading, id: id).list {
+            names.append("your other notebooks")
+            texts.append(list)
+        }
         if let rest = reading.rest(of: id, without: desk.at) {
             names.append("the rest of this notebook")
             texts.append(rest)
@@ -238,7 +242,7 @@ struct AskPanel: View {
 
     private var keyNeeded: some View {
         VStack(spacing: 12) {
-            Text("Add your Claude API key once, and you can ask.").multilineTextAlignment(.center)
+            Text("Add your API key from Claude or Gemini once, and you can ask.").multilineTextAlignment(.center)
             Button("Add the key") { settings = true }.buttonStyle(.borderedProminent)
         }
         .padding(24)
@@ -278,6 +282,7 @@ struct AskPanel: View {
                         .accessibilityIdentifier("send")
                 }
             }
+            if let doing = chat.doing { Text(doing).font(.footnote).foregroundStyle(.secondary).lineLimit(1) }
             if let trouble = voice.trouble { Text(trouble).font(.footnote).foregroundStyle(.red) }
         }
         .padding(low ? 10 : 12).padding(.top, low ? -6 : 0)
@@ -341,7 +346,7 @@ struct AskPanel: View {
                 chat.answers.only(from: chat.turns.count)
                 withAnimation(.smooth(duration: 0.3)) { open = true }
             }
-            chat.ask(Turn(text: typed, part: desk.circled?.part), page: desk.circled?.page ?? desk.picture(), along: along.texts)
+            chat.ask(Turn(text: typed, part: desk.circled?.part), page: desk.circled?.page ?? desk.picture(), along: along.texts, shelf: Shelf(store: store, cloud: cloud, reading: reading, id: id))
             text = ""
             desk.circled = nil
             UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)

@@ -1,6 +1,8 @@
 # Squared
 
-A small iPad notebook: squared pages, Apple Pencil, and Claude for whatever you circle.
+A small iPad notebook: Apple Pencil, pages with templates, and Claude or Gemini for
+whatever you circle. PDFs and PowerPoint slides become pages to write on. The app draws
+the slides itself (`SquaredNotebook/Slides`), as they are when nothing is left to click.
 Folders, notebooks and documents live in the folder “Squared” on your Google Drive; the
 iPhone app reads them from there.
 
@@ -25,5 +27,5 @@ create an OAuth client of the type iOS with the app's bundle ID. Without the cli
 app builds and works on the iPad alone. A client ID isn't a password, but it isn't in the
 code either.
 
-The Claude API key and the sign-in to Google are not secrets of this repository. You enter them
+The API key of Claude or Gemini and the sign-in to Google are not secrets of this repository. You enter them
 in the app, and they stay in the Keychain of that device.

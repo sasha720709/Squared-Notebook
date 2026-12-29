@@ -1,0 +1,185 @@
+import Foundation
+import Observation
+import Security
+
+/// Something secret, kept in this device's Keychain and nowhere else.
+struct Secret {
+    let name: String
+    /// Readable while the device is locked, for work that goes on in the background.
+    var whenLocked = false
+
+    private var query: [CFString: Any] { [kSecClass: kSecClassGenericPassword, kSecAttrService: name] }
+
+    var saved: String? {
+        var ask = query, found: CFTypeRef?
+        ask[kSecReturnData] = true
+        guard SecItemCopyMatching(ask as CFDictionary, &found) == errSecSuccess, let data = found as? Data else { return nil }
+        return String(data: data, encoding: .utf8)
+    }
+
+    /// Returns false if the Keychain didn't take it.
+    @discardableResult func save(_ secret: String?) -> Bool {
+        SecItemDelete(query as CFDictionary)
+        guard let secret else { return true }
+        var add = query
+        add[kSecValueData] = Data(secret.utf8)
+        add[kSecAttrAccessible] = whenLocked ? kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly : kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+        return SecItemAdd(add as CFDictionary, nil) == errSecSuccess
+    }
+}
+
+/// Who answers. It goes by the key that was pasted.
+enum Provider: String, CaseIterable, Identifiable {
+    case claude, gemini
+    var id: String { rawValue }
+    var name: String { self == .claude ? "Claude" : "Gemini" }
+
+    static var current: Provider {
+        if let chosen = UserDefaults.standard.string(forKey: "provider").flatMap(Provider.init), Key.saved(chosen) != nil { return chosen }
+        return allCases.first { Key.saved($0) != nil } ?? .claude
+    }
+
+    /// Claude's keys say what they are. Google's come in more than one form.
+    static func of(_ key: String) -> Provider { key.hasPrefix("sk-ant") ? .claude : .gemini }
+}
+
+/// The API keys. They are typed into the app.
+enum Key {
+    private static func secret(_ provider: Provider) -> Secret { Secret(name: provider.rawValue + "-api-key") }
+    static func saved(_ provider: Provider) -> String? { secret(provider).saved }
+    static var saved: String? { saved(.current) }
+
+    /// A new key is the one in use from then on.
+    @discardableResult static func save(_ key: String?, for provider: Provider) -> Bool {
+        let done = secret(provider).save(key)
+        UserDefaults.standard.set(key == nil ? nil : provider.rawValue, forKey: "provider")
+        return done
+    }
+}
+
+struct Model: Codable, Identifiable, Hashable {
+    var id: String
+    var name: String
+
+    static let claude = [
+        Model(id: "claude-opus-5-6", name: "Opus 5.6, the most careful"),
+        Model(id: "claude-sonnet-5-6", name: "Sonnet 5.6, half the price"),
+        Model(id: "claude-haiku-5-5", name: "Haiku 5.5, the cheapest"),
+    ]
+
+    /// What can be chosen. Google's list comes from Google, so it is never out of date.
+    static func all(_ provider: Provider) -> [Model] {
+        guard provider == .gemini else { return claude }
+        let known = UserDefaults.standard.data(forKey: "gemini.models").flatMap { try? JSONDecoder().decode([Model].self, from: $0) } ?? []
+        return known.isEmpty ? [Model(id: "gemini-3.8-flash", name: "Gemini 3.8 Flash")] : known
+    }
+
+    /// The one that answers.
+    static var chosen: Model {
+        let provider = Provider.current, all = all(provider), id = UserDefaults.standard.string(forKey: provider == .claude ? "model" : "gemini.model")
+        return all.first { $0.id == id } ?? all[0]
+    }
+
+    /// For typing pages: the best of Claude, or what was chosen of Gemini.
+    static var best: Model { Provider.current == .claude ? claude[0] : chosen }
+
+    /// For small things, such as reading pages: the cheapest.
+    static var small: Model {
+        guard Provider.current == .gemini else { return claude[2] }
+        let all = all(.gemini)
+        return all.first { $0.id.contains("flash-lite") } ?? all.first { $0.id.contains("flash") } ?? chosen
+    }
+}
+
+/// One question with its answer.
+struct Turn: Codable, Identifiable {
+    var id = UUID()
+    var text: String
+    var part: Data?
+    var hand: Data?
+    var answer = ""
+    var trouble: String?
+
+    /// The answers of two devices together: theirs, then the ones that only this one has.
+    static func joined(_ theirs: Data?, _ mine: Data?) -> Data? {
+        guard let mine else { return theirs }
+        guard let theirs, var all = try? JSONDecoder().decode([Turn].self, from: theirs) else { return mine }
+        let known = Set(all.map(\.id))
+        all += ((try? JSONDecoder().decode([Turn].self, from: mine)) ?? []).filter { !known.contains($0.id) }
+        return try? JSONEncoder().encode(all)
+    }
+}
+
+@MainActor @Observable
+final class Chat {
+    private(set) var turns: [Turn] = []
+    private(set) var busy = false
+    /// Where they are shown.
+    @ObservationIgnored lazy var answers = Answers()
+    /// What is being looked up for the answer.
+    private(set) var doing: String?
+    @ObservationIgnored private var task: Task<Void, Never>?
+    @ObservationIgnored private var file: URL?
+
+    func open(_ notebook: UUID) {
+        guard file == nil else { return }
+        let file = Disk.folder(notebook).appending(path: "chat.json")
+        self.file = file
+        if let data = Disk.queue.sync(execute: { try? Data(contentsOf: file) }) { turns = (try? JSONDecoder().decode([Turn].self, from: data)) ?? [] }
+    }
+
+    func stop() { task?.cancel() }
+
+    func ask(_ turn: Turn, page: Data, along: [String], shelf: Shelf? = nil) {
+        guard !busy else { return }
+        var messages: [[String: Any]] = []
+        for old in turns.suffix(6) where !old.answer.isEmpty {
+            messages.append(["role": "user", "content": Self.content(old, page: nil)])
+            messages.append(["role": "assistant", "content": old.answer])
+        }
+        messages.append(["role": "user", "content": Self.content(turn, page: page)])
+        turns.append(turn)
+        busy = true
+        let index = turns.count - 1
+        task = Task {
+            do {
+                try await AI.answer(messages, along: along, shelf: shelf, doing: { self.doing = $0 }) { self.turns[index].answer += $0 }
+            } catch {
+                if !Task.isCancelled { turns[index].trouble = error.localizedDescription }
+            }
+            if Task.isCancelled, turns[index].answer.isEmpty { turns[index].trouble = "Stopped." }
+            (busy, doing) = (false, nil)
+            save()
+        }
+    }
+
+    private func save() {
+        guard let file, let data = try? JSONEncoder().encode(Array(turns.suffix(40))) else { return }
+        Disk.queue.async { try? Disk.write(data, to: file) }
+    }
+
+    private static func content(_ turn: Turn, page: Data?) -> [[String: Any]] {
+        var parts: [[String: Any]] = []
+        func add(_ title: String, _ picture: Data?) {
+            guard let picture else { return }
+            parts.append(["type": "text", "text": title])
+            parts.append(AI.picture(picture))
+        }
+        add(turn.part == nil ? "The page I'm on:" : "The page I'm on, with what I circled in red:", page)
+        add("What I circled, from close by:", turn.part)
+        add("My question, handwritten:", turn.hand)
+        if !turn.text.isEmpty {
+            parts.append(["type": "text", "text": "My question: " + turn.text])
+        } else if turn.hand == nil {
+            parts.append(["type": "text", "text": "Look at this. If it holds a request or a question, do what it asks. If not, tell me what matters in it."])
+        }
+        return parts
+    }
+}
+
+struct Trouble: LocalizedError {
+    let text: String
+    /// What the server said, as a number.
+    var status = 0
+    var errorDescription: String? { text }
+}

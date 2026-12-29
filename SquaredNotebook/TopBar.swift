@@ -1,0 +1,332 @@
+import SwiftUI
+
+/// Everything that can stand in the bar above a notebook.
+enum BarItem: String, Codable, CaseIterable, Identifiable {
+    case home, pages, read, pen, marker, eraser, lasso, page, share, ai, undo, redo, photo, paste, template, bookmark
+    var id: String { rawValue }
+
+    var name: String {
+        switch self {
+        case .home: "Home"
+        case .pages: "Pages"
+        case .read: "Read"
+        case .pen: "Pen"
+        case .marker: "Highlighter"
+        case .eraser: "Eraser"
+        case .lasso: "Lasso"
+        case .page: "Page"
+        case .share: "Share"
+        case .ai: Provider.current.name
+        case .undo: "Undo"
+        case .redo: "Redo"
+        case .photo: "Photo"
+        case .paste: "Paste"
+        case .template: "Template"
+        case .bookmark: "Bookmark"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .home: "house"
+        case .pages: "sidebar.left"
+        case .read: "book"
+        case .pen: "pencil.tip"
+        case .marker: "highlighter"
+        case .eraser: "eraser"
+        case .lasso: "rectangle.dashed"
+        case .page: "doc.badge.plus"
+        case .share: "square.and.arrow.up"
+        case .ai: "sparkle"
+        case .undo: "arrow.uturn.backward"
+        case .redo: "arrow.uturn.forward"
+        case .photo: "camera"
+        case .paste: "doc.on.clipboard"
+        case .template: "squareshape.split.3x3"
+        case .bookmark: "bookmark"
+        }
+    }
+}
+
+/// The bar as it was set up: which button stands where, and how large it is. Every notebook has the same.
+struct TopBar: Codable, Equatable {
+    enum Zone: String, CaseIterable { case left, middle, right, below }
+    struct Piece: Codable, Equatable, Identifiable {
+        var item: BarItem
+        var size = 1.0
+        var id: BarItem { item }
+    }
+
+    static let key = "bar"
+    static let sizes = 0.7...1.6
+    static let usual = TopBar(groups: [
+        "left": [.init(item: .home), .init(item: .pages), .init(item: .read)],
+        "middle": [.init(item: .pen), .init(item: .marker), .init(item: .eraser), .init(item: .lasso)],
+        "right": [.init(item: .page), .init(item: .share), .init(item: .ai)],
+        "below": [.init(item: .undo), .init(item: .redo)],
+    ])
+
+    private var groups: [String: [Piece]]
+
+    subscript(_ zone: Zone) -> [Piece] {
+        get { groups[zone.rawValue] ?? [] }
+        set { groups[zone.rawValue] = newValue }
+    }
+
+    init(groups: [String: [Piece]]) { self.groups = groups }
+
+    init(_ data: Data) { self = (try? JSONDecoder().decode(TopBar.self, from: data)) ?? .usual }
+    var data: Data { (try? JSONEncoder().encode(self)) ?? Data() }
+
+    /// What stands nowhere.
+    var unused: [BarItem] { BarItem.allCases.filter { place(of: $0) == nil } }
+
+    func place(of item: BarItem) -> (zone: Zone, index: Int)? {
+        for zone in Zone.allCases { if let index = self[zone].firstIndex(where: { $0.item == item }) { return (zone, index) } }
+        return nil
+    }
+
+    /// Puts a button somewhere else, or away. The way home can't be put away.
+    mutating func move(_ item: BarItem, to zone: Zone?, at index: Int = 0) {
+        guard zone != nil || item != .home else { return }
+        var piece = Piece(item: item)
+        if let old = place(of: item) { piece = self[old.zone].remove(at: old.index) }
+        if let zone { self[zone].insert(piece, at: min(max(index, 0), self[zone].count)) }
+    }
+
+    func size(of item: BarItem) -> Double? { place(of: item).map { self[$0.zone][$0.index].size } }
+
+    mutating func resize(_ item: BarItem?, to size: Double) {
+        for zone in Zone.allCases { for index in self[zone].indices where item == nil || self[zone][index].item == item { self[zone][index].size = size } }
+    }
+
+    // MARK: Room
+
+    private static let gap = 18.0
+
+    /// Smaller than it was set up where the window is too narrow for it.
+    func fit(_ width: Double) -> Double {
+        let all = [Zone.left, .middle, .right].map { self[$0].reduce(0) { $0 + 40 * $1.size } }.reduce(0, +)
+        return min(1, max(0.4, (width - 24 - 2 * Self.gap) / max(all, 1)))
+    }
+
+    func height(_ width: Double) -> Double {
+        let large = [Zone.left, .middle, .right].flatMap { self[$0].map(\.size) }.max() ?? 1
+        return max(40, 44 * large * fit(width)) + 6
+    }
+}
+
+/// The sign of a button in the bar.
+struct BarSign: View {
+    let item: BarItem
+    let size: Double
+    var symbol: String?
+    var on = true
+
+    var body: some View {
+        Group {
+            if item == .ai { Mark(size: 24 * size) } else { Image(systemName: symbol ?? item.symbol).font(.system(size: 17 * size, weight: .medium)) }
+        }
+        .foregroundStyle(.primary.opacity(on ? 0.85 : 0.25))
+        .frame(width: 40 * size, height: 44 * size)
+        .contentShape(Rectangle())
+    }
+}
+
+/// Left, middle and right. The middle stays in the middle for as long as the others leave it there.
+struct BarLayout: Layout {
+    func sizeThatFits(proposal size: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        CGSize(width: size.width ?? 600, height: size.height ?? subviews.map { $0.sizeThatFits(.unspecified).height }.max() ?? 44)
+    }
+
+    func placeSubviews(in box: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard subviews.count == 3 else { return }
+        let wide = subviews.map { $0.sizeThatFits(.unspecified).width }
+        let first = box.minX + wide[0] + 8, last = box.maxX - wide[2] - 8 - wide[1]
+        let middle = max(first, min(last, box.midX - wide[1] / 2))
+        subviews[0].place(at: CGPoint(x: box.minX, y: box.midY), anchor: .leading, proposal: .unspecified)
+        subviews[1].place(at: CGPoint(x: middle, y: box.midY), anchor: .leading, proposal: .unspecified)
+        subviews[2].place(at: CGPoint(x: box.maxX, y: box.midY), anchor: .trailing, proposal: .unspecified)
+    }
+}
+
+extension View {
+    /// The ground of the bar, up to the edge of the screen.
+    func barGround() -> some View {
+        background(.white.opacity(0.55), ignoresSafeAreaEdges: .top)
+            .background(.regularMaterial, ignoresSafeAreaEdges: .top)
+            .overlay(alignment: .bottom) { Rectangle().fill(.black.opacity(0.13)).frame(height: 0.5).allowsHitTesting(false) }
+    }
+
+    /// Beside the buttons of a window that doesn't fill the screen.
+    @ViewBuilder func besideWindowButtons() -> some View {
+        if #available(iOS 26, *) { containerCornerOffset(.leading, sizeToFit: true) } else { self }
+    }
+}
+
+// MARK: Setting it up
+
+/// The bar on an empty page, just as it will be: its buttons are dragged to where they should be.
+struct BarEditor: View {
+    @Environment(\.dismiss) private var dismiss
+    @AppStorage(TopBar.key) private var data = Data()
+    @State private var bar = TopBar.usual
+    /// The button under the finger, and the one that was tapped.
+    @State private var held: BarItem?
+    @State private var picked: BarItem?
+    @State private var finger = CGPoint.zero
+    @State private var places: [BarItem: CGRect] = [:]
+    @State private var zones: [String: CGRect] = [:]
+    private static let space = "editor"
+
+    var body: some View {
+        GeometryReader { proxy in
+            let fit = bar.fit(proxy.size.width)
+            VStack(spacing: 0) {
+                BarLayout {
+                    zone(.left, fit)
+                    zone(.middle, fit)
+                    zone(.right, fit)
+                }
+                .padding(.horizontal, 12)
+                .besideWindowButtons()
+                .frame(height: bar.height(proxy.size.width))
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { zones["bar"] = $0 }
+                .barGround()
+                zone(.below, 1)
+                    .modifier(Glass(shape: Capsule()))
+                    .padding(12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Spacer(minLength: 0)
+                Text("Drag the buttons to where you want them.").font(.subheadline).foregroundStyle(.secondary)
+                Spacer(minLength: 0)
+                sizes.padding(.bottom, 16)
+                tray
+            }
+            .contentShape(Rectangle())
+            .coordinateSpace(.named(Self.space))
+            .gesture(drag)
+            .overlay(alignment: .topLeading) {
+                if let held {
+                    BarSign(item: held, size: 1.25)
+                        .background(.white, in: RoundedRectangle(cornerRadius: 14))
+                        .shadow(color: .black.opacity(0.2), radius: 10, y: 4)
+                        .position(finger)
+                        .allowsHitTesting(false)
+                }
+            }
+        }
+        .background(Color.desk.ignoresSafeArea())
+        .onAppear { bar = TopBar(data) }
+        .onChange(of: bar) { data = bar.data }
+        .sensoryFeedback(.selection, trigger: held)
+    }
+
+    private func zone(_ zone: TopBar.Zone, _ fit: Double) -> some View {
+        HStack(spacing: 0) {
+            ForEach(bar[zone]) { piece in sign(piece.item, piece.size * fit) }
+            // An empty place can still be hit.
+            if bar[zone].isEmpty { RoundedRectangle(cornerRadius: 10).strokeBorder(.secondary, style: StrokeStyle(lineWidth: 1, dash: [4])).frame(width: 60, height: 34).padding(4) }
+        }
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { zones[zone.rawValue] = $0 }
+    }
+
+    private func sign(_ item: BarItem, _ size: Double) -> some View {
+        BarSign(item: item, size: size)
+            .background { if picked == item { RoundedRectangle(cornerRadius: 10).strokeBorder(.tint, lineWidth: 2) } }
+            .opacity(held == item ? 0.2 : 1)
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { places[item] = $0 }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(item.name)
+            .accessibilityIdentifier("bar-" + item.rawValue)
+            .accessibilityAddTraits(.isButton)
+    }
+
+    /// For the button that was tapped, or for all of them.
+    private var sizes: some View {
+        let size = Binding { picked.flatMap { bar.size(of: $0) } ?? bar[.middle].first?.size ?? bar[.left].first?.size ?? 1 } set: { bar.resize(picked, to: $0) }
+        return VStack(spacing: 6) {
+            Text(picked.map { "Size of “\($0.name)”" } ?? "Size of all buttons").font(.footnote.weight(.semibold))
+            HStack(spacing: 14) {
+                Image(systemName: "textformat.size.smaller")
+                Slider(value: size, in: TopBar.sizes, step: 0.05) { Text("Size") }.frame(maxWidth: 320).accessibilityIdentifier("bar-size")
+                Image(systemName: "textformat.size.larger")
+            }
+            .foregroundStyle(.secondary)
+        }
+        .padding(.horizontal, 24)
+    }
+
+    private var tray: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text("Not in the bar").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+                Spacer()
+                Button("Reset") {
+                    picked = nil
+                    withAnimation(.snappy) { bar = .usual }
+                }
+                Button("Done") { dismiss() }.buttonStyle(.borderedProminent)
+            }
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 84))], spacing: 8) {
+                ForEach(bar.unused) { item in
+                    VStack(spacing: 0) {
+                        sign(item, 1.1)
+                        Text(item.name).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, minHeight: 74, alignment: .topLeading)
+        }
+        .padding(20)
+        .background(.white, ignoresSafeAreaEdges: .bottom)
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { zones["tray"] = $0 }
+    }
+
+    /// One for the whole screen: a button that changes its place would lose a gesture of its own.
+    private var drag: some Gesture {
+        DragGesture(minimumDistance: 0, coordinateSpace: .named(Self.space))
+            .onChanged { drag in
+                finger = drag.location
+                if held == nil {
+                    guard hypot(drag.translation.width, drag.translation.height) > 6 else { return }
+                    held = item(at: drag.startLocation)
+                }
+                if let held { bring(held, to: drag.location) }
+            }
+            .onEnded { drag in
+                if held == nil, hypot(drag.translation.width, drag.translation.height) <= 6 {
+                    let hit = item(at: drag.location)
+                    withAnimation(.snappy(duration: 0.2)) { picked = hit == picked || hit.map { bar.size(of: $0) == nil } == true ? nil : hit }
+                }
+                withAnimation(.snappy(duration: 0.2)) { held = nil }
+                if let one = picked, bar.size(of: one) == nil { picked = nil }
+            }
+    }
+
+    private func item(at point: CGPoint) -> BarItem? { places.first { $0.value.insetBy(dx: -2, dy: -2).contains(point) }?.key }
+
+    /// The button goes there at once, and the others make room.
+    private func bring(_ item: BarItem, to point: CGPoint) {
+        var new = bar
+        if let tray = zones["tray"], point.y > tray.minY {
+            new.move(item, to: nil)
+        } else if let line = zones["bar"], point.y < line.maxY + 4 {
+            let near = [TopBar.Zone.left, .middle, .right].min { away($0, point.x) < away($1, point.x) } ?? .left
+            new.move(item, to: near, at: index(of: item, in: near, point.x))
+        } else if let below = zones["below"], below.insetBy(dx: -70, dy: -30).contains(point) {
+            new.move(item, to: .below, at: index(of: item, in: .below, point.x))
+        }
+        guard new != bar else { return }
+        withAnimation(.snappy(duration: 0.25)) { bar = new }
+    }
+
+    private func away(_ zone: TopBar.Zone, _ x: Double) -> Double {
+        guard let box = zones[zone.rawValue] else { return .infinity }
+        return max(box.minX - x, x - box.maxX, 0)
+    }
+
+    private func index(of item: BarItem, in zone: TopBar.Zone, _ x: Double) -> Int {
+        bar[zone].filter { $0.item != item && (places[$0.item]?.midX ?? 0) < x }.count
+    }
+}
