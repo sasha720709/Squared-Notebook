@@ -169,18 +169,16 @@ final class UseTests: HandsCase {
         for row in ["AI", "Handwriting", "What's new"] { settings(row); shot(row.filter(\.isLetter)); app.swipeUp(); shot(row.filter(\.isLetter) + "-below"); again() }
         settings(); for look in ["Dark", "Light", "Automatic"] { tap(look); shot(look) }; app.swipeUp(); shot("below"); tap("Export everything"); shot("export", wait: 15); here("settings")
     }
-    /// All pens and the laser pointer lie outside the bar at first.
+    /// Every tool is in the bar from the start, in a notebook, on a whiteboard, and beside the AI where there is less room.
     func testEveryPen() {
-        begin(); tap("Customize"); open("Arrange the buttons"); let all = ["fountain", "liner", "brush", "pencil", "laser"]
-        for (n, one) in all.enumerated() {
-            let sign = any("bar-" + one); guard sign.waitForExistence(timeout: 4) else { XCTFail("no \(one) to put into the bar"); continue }
-            sign.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 0.3, thenDragTo: at(0.5 + Double(n) * 0.01, 0.075), withVelocity: .slow, thenHoldForDuration: 0.3); Thread.sleep(forTimeInterval: 0.6)
-        }
-        shot("in-the-bar", wait: 1); tap("Done"); Thread.sleep(forTimeInterval: 1); clear(); make("Notebook", "Pens")
-        for (n, one) in all.enumerated() {
+        begin(); make("Notebook", "Pens"); shot("bar")
+        for (n, one) in ["fountain", "liner", "brush", "pencil", "laser"].enumerated() {
             let tool = any("tool-" + one); guard tool.waitForExistence(timeout: 4) else { shot("no-" + one); XCTFail("the \(one) isn't in the notebook"); continue }
             tool.tap(); word(0.2, 0.25 + Double(n) * 0.1, 0.5); shot(one, wait: 0.2); here(one)
         }
+        app.buttons["Claude"].firstMatch.tap(); shot("narrow", wait: 1.5)
+        for one in ["pen", "liner", "eraser", "lasso", "pencil"] { if any("tool-" + one).exists { any("tool-" + one).tap() } else { XCTFail("the \(one) isn't there beside the AI") }; word(0.1, 0.8, 0.3); here(one) }
+        shot("narrow-written", wait: 1); app.buttons["Claude"].firstMatch.tap(); Thread.sleep(forTimeInterval: 1)
         shot("all", wait: 2); again(); open("Pens"); shot("again", wait: 2)
     }
     /// The first line comes as soon as a notebook is open.

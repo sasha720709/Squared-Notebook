@@ -164,6 +164,9 @@ class H(BaseHTTPRequestHandler):
             t='```json\n'+json.dumps({'open':hits[0] if hits else None,'found':hits},ensure_ascii=False)+'\n```'
         elif 'Speech recognisers for different languages' in sys_:
             lines=b['messages'][0]['content'][0]['text'].split('\n');t=next((l.split(': ',1)[1] for l in lines if l.startswith('Russian: ')),lines[0].split(': ',1)[-1])
+        elif "You keep the user's notebooks in order" in sys_:
+            wait=1;new={'Note 28 Dec at 16:15':('Integration by parts','Mathematics','Solves an integral step by step'),'Note 28 Dec at 10:02':('Pendulum','Physics','Period of a pendulum'),'Note 27 Dec at 21:40':('Weekend in the north','Personal','Packing list for a trip')}
+            t=json.dumps({'changes':[{'tag':g,'title':n,'name':new[n][0],'folder':[new[n][1]],'pin':None,'why':new[n][2]} for g,n in re.findall(r'\[(n\d+)\] notebook “([^”]*)”',sys_) if n in new]},ensure_ascii=False)
         elif 'pages in LaTeX' in sys_:
             wait=2;last=b['messages'][-1]['content'];last=last if isinstance(last,str) else last[-1]['text'];t=TEX.replace('Question 1','Question 1, changed') if 'wants a change' in last else TEX
         else:

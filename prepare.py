@@ -80,7 +80,7 @@ change('SquaredApp.swift', '    init() {\n', '''    init() {
 
 # 4. The settings of the copy.
 plist = app / 'Info.plist'
-text = plist.read_text().replace('$(GOOGLE_CLIENT_ID)', '1234-demo.apps.googleusercontent.com')
+text = plist.read_text().replace('$(GOOGLE_CLIENT_ID)', '' if 'store' in sys.argv else '1234-demo.apps.googleusercontent.com')
 plist.write_text(text.replace('</dict>\n</plist>', '\t<key>NSAppTransportSecurity</key>\n\t<dict><key>NSAllowsLocalNetworking</key><true/><key>NSAllowsArbitraryLoads</key><true/></dict>\n</dict>\n</plist>'))
 
 # 5. Two more targets.

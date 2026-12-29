@@ -47,7 +47,8 @@ final class Pictures: HandsCase {
     }
 
     /// Puts folders and notebooks where the app keeps them. The app must be closed.
-    private func fill() throws {
+    /// In a mess, some notes have no real name and lie on the main page, for the AI to put in order.
+    private func fill(mess: Bool = false) throws {
         guard let root = documents else { return XCTFail("the app has no folder yet") }
         let files = Self.folder.appending(path: "files")
         let data = try Data(contentsOf: files.appending(path: "pictures-ink.json"))
@@ -67,7 +68,16 @@ final class Pictures: HandsCase {
         try JSONSerialization.data(withJSONObject: library).write(to: root.appending(path: "library.json"))
 
         /// Name, folder, cover, pages.
-        let all: [(String, String?, String?, [String])] = [
+        let loose: [(String, String?, String?, [String])] = [
+            ("Note 28 Dec at 16:15", nil, nil, ["parts"]),
+            ("Note 28 Dec at 10:02", nil, nil, ["pendulum"]),
+            ("Note 27 Dec at 21:40", nil, nil, ["trip"]),
+            ("Eigenvectors", "Mathematics", nil, ["eigen"]),
+            ("Lecture 4", "Economics", nil, ["s1", "s2", "s3"]),
+            ("Sketchbook", nil, nil, ["plant"]),
+            ("Statistics", nil, "grid.sage", ["eigen"]),
+        ]
+        let tidy: [(String, String?, String?, [String])] = [
             ("Eigenvectors", nil, nil, ["eigen"]),
             ("Lecture 4", nil, nil, ["s1", "s2", "s3"]),
             ("Integrals", nil, nil, ["parts"]),
@@ -83,6 +93,7 @@ final class Pictures: HandsCase {
             ("Lecture 3", "Economics", nil, ["trip"]),
             ("Packing", "Personal", nil, ["trip"]),
         ]
+        let all = mess ? loose : tidy
         for (n, one) in all.enumerated() {
             let id = UUID().uuidString
             let place = books.appending(path: id)
@@ -106,15 +117,22 @@ final class Pictures: HandsCase {
                 try FileManager.default.copyItem(at: files.appending(path: "pictures-lecture.pdf"), to: place.appending(path: "lecture.pdf"))
             }
             try JSONSerialization.data(withJSONObject: book).write(to: place.appending(path: "notebook.json"))
+            // The typed copy of this page, word for word what is written on it.
             if one.0 == "Integrals" {
-                let answer = "Because $v$ itself is negative.\n\nYou chose $dv = e^{-x}\\,dx$, so $v = -e^{-x}$. The rule subtracts $\\int v\\,du$:\n\n$$-\\int \\left(-e^{-x}\\right)dx = +\\int e^{-x}\\,dx$$\n\nTwo minus signs make a plus. Your last line is right, and your check confirms it."
-                let turn: Json = ["id": UUID().uuidString, "text": "Why is there a plus in the second line?", "answer": answer]
+                let body = "\\section*{Integration by parts}\n\\[\\int u\\,dv = uv - \\int v\\,du\\]\nFind $\\int x e^{-x}\\,dx$\n\\begin{align*}\nu &= x & dv &= e^{-x}\\,dx\\\\\ndu &= dx & v &= -e^{-x}\n\\end{align*}\n\\begin{align*}\n\\int x e^{-x}\\,dx &= -x e^{-x} + \\int e^{-x}\\,dx\\\\\n&= -x e^{-x} - e^{-x} + C\\\\\n&= \\underline{-(x+1)\\,e^{-x} + C}\n\\end{align*}\n\\textbf{Check: differentiate}\n\\[-e^{-x} + (x+1)\\,e^{-x} = x e^{-x}\\]"
+                let copy: Json = ["name": "Integrals typed", "front": false, "title": "Integrals", "lines": "", "wishes": "", "body": body, "from": "", "ink": true]
+                try JSONSerialization.data(withJSONObject: copy).write(to: place.appending(path: "copy.json"))
+            }
+            // What an AI says about the two notes, which are both here: "Eigenvectors" and "Pendulum".
+            if one.0 == "Eigenvectors", !mess {
+                let answer = "Yes. In “Pendulum”, page 1, you have one pendulum with $T = 2\\pi\\sqrt{L/g}$.\n\nJoin two of them with a spring, and you get a matrix with the same eigenvectors as $A$ on this page:\n\n$$v_1 = \\begin{pmatrix}1\\\\1\\end{pmatrix} \\quad v_2 = \\begin{pmatrix}1\\\\-1\\end{pmatrix}$$\n\nWith $v_1$ both swing together, with $v_2$ against each other."
+                let turn: Json = ["id": UUID().uuidString, "text": "Do I need this for my physics notes?", "answer": answer]
                 try JSONSerialization.data(withJSONObject: [turn]).write(to: place.appending(path: "chat.json"))
             }
         }
     }
 
-    private func prepare(_ key: String?) throws {
+    private func prepare(_ key: String?, mess: Bool = false) throws {
         begin(key)
         tap("Add")
         tap("Quick note")
@@ -123,7 +141,7 @@ final class Pictures: HandsCase {
         home()
         app.terminate()
         Thread.sleep(forTimeInterval: 1)
-        try fill()
+        try fill(mess: mess)
         again(["-reading", "NO"])
     }
 
@@ -134,6 +152,15 @@ final class Pictures: HandsCase {
         save("home", wait: 4)
         for (name, file) in [("Eigenvectors", "handwriting"), ("Lecture 4", "slides"), ("Sketchbook", "canvas")] {
             open(name)
+            if file == "slides" {
+                // The highlighter of the app itself, over printed words.
+                save("slides-plain", wait: 3)
+                any("tool-marker").tap()
+                Thread.sleep(forTimeInterval: 0.5)
+                line((0.095, 0.2355), (0.545, 0.2355), .slow)
+                Thread.sleep(forTimeInterval: 1)
+                any("tool-pen").tap()
+            }
             save(file, wait: 3)
             again(["-reading", "NO"])
             Thread.sleep(forTimeInterval: 1)
@@ -146,9 +173,54 @@ final class Pictures: HandsCase {
 
     func testPictureOfTheAnswer() throws {
         try prepare("sk-ant-demo")
-        open("Integrals")
+        open("Eigenvectors")
         let ai = app.buttons["Claude"].firstMatch
         if ai.waitForExistence(timeout: 6) { ai.tap() } else { XCTFail("no button for the AI") }
         save("answer", wait: 4)
+    }
+
+    /// The page where people bring their own AI: first without a key, then with two.
+    func testPictureOfTheOwnAI() throws {
+        try prepare(nil)
+        settings("AI")
+        save("own-ai-empty", wait: 2)
+        try prepare("AIza-demo")
+        again(["-reading", "NO", "-withkey", "sk-ant-demo"])
+        settings("AI")
+        save("own-ai", wait: 3)
+        let device = app.collectionViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "AI on this")).firstMatch
+        if device.waitForExistence(timeout: 4) { device.tap(); save("private-ai", wait: 2) } else { XCTFail("no row for the AI on this iPad") }
+    }
+
+    /// Setting the app up: the page with all choices, and arranging the buttons.
+    func testPictureOfCustomize() throws {
+        try prepare(nil)
+        tap("Customize")
+        save("customize", wait: 2)
+        open("Arrange the buttons")
+        save("arrange", wait: 2)
+    }
+
+    /// The AI names three notes and puts them in folders. The stand-in answers with what stub-organize.py says.
+    func testPictureOfOrganizing() throws {
+        try prepare("sk-ant-demo", mess: true)
+        save("mess", wait: 3)
+        tap("Organize")
+        tap("Let Claude decide")
+        XCTAssertTrue(says("Organized: 3 changes", 20), "nothing was organized")
+        save("organized", wait: 1)
+        tap("Organize")
+        save("organize", wait: 2)
+    }
+
+    /// A handwritten page typed in LaTeX, with the handwriting on the page after it.
+    func testPictureOfTheTypedCopy() throws {
+        try prepare("sk-ant-demo")
+        hold("Integrals")
+        tap("Typed, in LaTeX")
+        tap("Type it")
+        tap("Keep the typed text", 10)
+        XCTAssertTrue(any("wish").waitForExistence(timeout: 40), "no typed copy")
+        save("typed", wait: 4)
     }
 }

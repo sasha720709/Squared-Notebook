@@ -36,6 +36,15 @@ final class SafetyTests: NightCase {
         }
     }
 
+    /// What earlier versions left there goes when the app starts.
+    func testWhatWasLoadedIsTidied() throws {
+        let folder = URL.cachesDirectory.appending(path: try XCTUnwrap(Bundle.main.bundleIdentifier))
+        try FileManager.default.createDirectory(at: folder.appending(path: "fsCachedData"), withIntermediateDirectories: true)
+        for name in ["Cache.db", "Cache.db-wal", "Cache.db-shm", "fsCachedData/one"] { try Data("old".utf8).write(to: folder.appending(path: name)) }
+        URLSession.tidy()
+        for name in ["Cache.db", "Cache.db-wal", "Cache.db-shm", "fsCachedData"] { XCTAssertFalse(FileManager.default.fileExists(atPath: folder.appending(path: name).path), name) }
+    }
+
     func testKeysStayOnThisDevice() throws {
         XCTAssertTrue(Key.save(key, for: .claude))
         for (name, wanted) in [("claude-api-key", kSecAttrAccessibleWhenUnlockedThisDeviceOnly)] {
