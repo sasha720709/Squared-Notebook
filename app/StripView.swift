@@ -6,7 +6,6 @@ import UIKit.UIGestureRecognizerSubclass
 /// The pages of a notebook, side by side or below each other. Side by side, a finger slides them one at a time. Below
 /// each other they are one long sheet. Pulling past the last one adds a page. Only the open page and its neighbours are
 /// alive.
-nonisolated(unsafe) var fillWay = 0
 final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate, UIGestureRecognizerDelegate, UIDropInteractionDelegate {
     weak var desk: Desk?
     private(set) var at = 0 {
@@ -470,7 +469,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
     }
 
     private func wake(_ id: UUID, _ index: Int) {
-        let view = (fillWay == 4 ? nil : spare.popLast()) ?? PageView()
+        let view = spare.popLast() ?? PageView()
         view.strip = self
         view.alpha = 1
         view.transform = .identity
@@ -481,30 +480,20 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         view.layoutIfNeeded()
         let print = desk?.print(id), ink = ready.removeValue(forKey: id) ?? Disk.queue.sync { Disk.drawing(book, id) }
         fetching.remove(id)
-        view.load(id, ink, print, Papers.page(book, print), desk?.size(id) ?? Paper.size, desk?.sheet(id) ?? .squares, desk?.gray(id) == true, desk?.pictures(id) ?? [], desk?.things(id) ?? [], board: board)
+        if down { arranging = true }
+        view.load(id, ink, print, Papers.page(book, print), desk?.size(id) ?? Paper.size, desk?.sheet(id) ?? .squares, desk?.gray(id) == true, desk?.pictures(id) ?? [], desk?.things(id) ?? [], board: board, at: down ? (near, offset(index)) : nil)
+        if down { arranging = false }
         view.slides(true)
         views[id] = view
-        if down {
-            arranging = true
-            view.follow(near, offset(index))
-            arranging = false
-            hand(view)
-        } else {
-            useTool()
-        }
+        if down { hand(view) } else { useTool() }
         zoomed(view)
-        if fillWay == 2 || fillWay == 5 { view.fill(ink) }
-        if fillWay == 3 { DispatchQueue.main.async { view.canvas.drawing = view.canvas.drawing } }
-        if fillWay == 6 { view.canvas.removeFromSuperview(); view.addSubview(view.canvas) }
     }
 
     private func retire(_ view: PageView) {
         view.finish()
         desk?.save()
-        let old = view.canvas.drawing
-        if fillWay == 1 || fillWay == 5 { view.canvas.drawing = PKDrawing() }
         view.removeFromSuperview()
-        if down { ready[view.id] = old }
+        if down { ready[view.id] = view.canvas.drawing }
         if spare.count < (down ? 4 : 2) { spare.append(view) }
     }
 

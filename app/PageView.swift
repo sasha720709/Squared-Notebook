@@ -70,6 +70,7 @@ private final class Aside: UndoManager {
 }
 
 /// One page under a PencilKit canvas, squared or printed, with a lasso.
+nonisolated(unsafe) var fillWay = 0
 final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegate, UITextViewDelegate {
     weak var strip: StripView?
     private(set) var id = UUID()
@@ -303,7 +304,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     /// that are its own.
     override func point(inside point: CGPoint, with event: UIEvent?) -> Bool { super.point(inside: point, with: event) && strip?.owns(self, point) != false }
 
-    func load(_ id: UUID, _ drawing: PKDrawing, _ print: Print?, _ printed: CGPDFPage?, _ size: CGSize, _ sheet: Sheet, _ gray: Bool, _ pictures: [Picture], _ things: [Thing], board: Bool) {
+    /// Shows another page, below each other at a place of the long sheet.
+    func load(_ id: UUID, _ drawing: PKDrawing, _ print: Print?, _ printed: CGPDFPage?, _ size: CGSize, _ sheet: Sheet, _ gray: Bool, _ pictures: [Picture], _ things: [Thing], board: Bool, at place: (near: Double, offset: CGPoint)?) {
         letGo()
         (steps, dry) = ([], touches)
         (now, figure, fresh, drying) = (nil, nil, [], [])
@@ -335,17 +337,20 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             }
         }
         if fitted != .zero { measure() }
-        if fillWay != 2 && fillWay != 5 { set(drawing) }
-        canvas.undo.removeAllActions()
         loose = true
-        if down { return }
+        if fillWay == 1 { set(drawing) }
+        // The ink comes last. If the zoom changed after it, an empty page would go on showing the ink of the page that
+        // was here before.
+        defer {
+            if fillWay != 1 { set(drawing) }
+            canvas.undo.removeAllActions()
+        }
+        if let place { return follow(place.near, place.offset) }
         canvas.zoomScale = fit
         settle()
         canvas.contentOffset = CGPoint(x: -canvas.contentInset.left, y: -canvas.contentInset.top)
-        if board { look(at: area(nil)) }
+        if board { look(at: Board.area(drawing.bounds, pictures, things)) }
     }
-
-    func fill(_ drawing: PKDrawing) { set(drawing) }
 
     private func cut(to size: CGSize) {
         self.size = size
@@ -1028,7 +1033,6 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             if let sheet = self.sheet { self.lay(sheet, gray: self.gray) }
             self.show(pictures)
             self.show(things)
-            self.set(ink)
             self.loose = true
             if !self.down {
                 self.measure()
@@ -1038,6 +1042,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             }
             // Below each other, the strip lays all of them out anew, as near as they were.
             strip.reshaped()
+            self.set(ink)
         }
         if pictures != old.pictures { desk.setPictures(pictures, on: id) }
         if things != old.things { desk.setThings(things, on: id) }

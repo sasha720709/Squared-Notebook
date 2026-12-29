@@ -1,47 +1,16 @@
-
-# Different ways to give a canvas that is used again its new ink.
-p='app/StripView.swift'; s=open(p).read()
-a='''        view.removeFromSuperview()
-        if down { ready[view.id] = view.canvas.drawing }
-'''
-assert s.count(a)==1
-s=s.replace(a,'''        let old = view.canvas.drawing
-        if fillWay == 1 || fillWay == 5 { view.canvas.drawing = PKDrawing() }
-        view.removeFromSuperview()
-        if down { ready[view.id] = old }
-''')
-a='''            hand(view)
-        } else {
-            useTool()
-        }
-        zoomed(view)
-    }
-'''
-assert s.count(a)==1
-s=s.replace(a,'''            hand(view)
-        } else {
-            useTool()
-        }
-        zoomed(view)
-        if fillWay == 2 || fillWay == 5 { view.fill(ink) }
-        if fillWay == 3 { DispatchQueue.main.async { view.canvas.drawing = view.canvas.drawing } }
-        if fillWay == 6 { view.canvas.removeFromSuperview(); view.addSubview(view.canvas) }
-    }
-''')
-if 'spare.popLast() ?? PageView()' in s: s=s.replace('spare.popLast() ?? PageView()','(fillWay == 4 ? nil : spare.popLast()) ?? PageView()')
-s=s.replace('final class StripView:','nonisolated(unsafe) var fillWay = 0\nfinal class StripView:',1)
-open(p,'w').write(s)
+# The old order for comparison: way 1 puts the ink in before the zoom.
 p='app/PageView.swift'; s=open(p).read()
 a='''        if fitted != .zero { measure() }
-        set(drawing)
-        canvas.undo.removeAllActions()
+        loose = true
 '''
 assert s.count(a)==1
-s=s.replace(a,'''        if fitted != .zero { measure() }
-        if fillWay != 2 && fillWay != 5 { set(drawing) }
-        canvas.undo.removeAllActions()
-''')
-a='    private func cut(to size: CGSize) {'
+s=s.replace(a,a+'        if fillWay == 1 { set(drawing) }\n')
+a='''        defer {
+            set(drawing)
+'''
 assert s.count(a)==1
-s=s.replace(a,'    func fill(_ drawing: PKDrawing) { set(drawing) }\n\n'+a)
+s=s.replace(a,'''        defer {
+            if fillWay != 1 { set(drawing) }
+''')
+s=s.replace('final class PageView:','nonisolated(unsafe) var fillWay = 0\nfinal class PageView:',1)
 open(p,'w').write(s)

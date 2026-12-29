@@ -109,7 +109,7 @@ final class Try: UIViewController {
         CGContext(data: &bytes, width: wide, height: high, bitsPerComponent: 8, bytesPerRow: wide * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!.draw(picture, in: CGRect(x: 0, y: 0, width: wide, height: high))
         var seen = 0, inked = 0, sum = 0.0, most = 0.0
         for one in all where one.view.drawing.strokes.isEmpty {
-            let part = one.place.intersection(CGRect(x: 0, y: 102, width: strip.room.width, height: Double(high) - 102))
+            let part = one.place.intersection(CGRect(x: 0, y: 102, width: strip.room.width, height: Double(high) - 102)).intersection(one.view.convert(one.view.bounds, to: strip))
             guard !part.isNull, part.width > 4, part.height > 4 else { continue }
             var many = 0
             for row in Int(part.minY) + 1..<Int(part.maxY) - 1 { for column in Int(part.minX) + 1..<Int(part.maxX) - 1 where bytes[(row * wide + column) * 4] < 90 && bytes[(row * wide + column) * 4 + 2] < 90 { many += 1 } }
@@ -266,21 +266,70 @@ final class Try: UIViewController {
     /// Pages with ink and empty ones, portrait and landscape, near and as a whole, one after the other.
     func mixed() async {
         for down in [false, true] {
-            let book = make(12, down: down, wide: [2, 3, 6, 7, 10])
+            let name = "way \(fillWay) \(down ? "down" : "side")", book = make(12, down: down, wide: [2, 3, 6, 7, 10])
             for (index, page) in (store[book]?.pages ?? []).enumerated() where index % 2 == 1 { try! Disk.write(PKDrawing().dataRepresentation(), to: Disk.ink(book, page)) }
             open(book)
             await wait(1.2)
             for (turn, index) in [1, 3, 2, 7, 6, 9, 0, 3, 11, 10, 5, 4, 7, 1, 8].enumerated() {
                 desk.go(to: index)
                 await wait(0.9)
-                look("way \(fillWay) \(down ? "down" : "side") \(turn), page \(index)", at: index, keep: turn % 5 == 1)
+                await see("\(name) \(turn), page \(index)", at: index)
                 if turn % 4 == 2 {
                     strip.page?.magnify(around: CGPoint(x: 300, y: 500))
                     await wait(1.3)
                 }
             }
+            // Leafed through too fast for the ink to be drawn.
+            for (turn, all) in [[0, 2, 5], [7, 4, 9], [2, 8, 11], [6, 0, 3], [10, 4, 1], [8, 2, 7], [0, 6, 9, 4, 11], [2, 10, 5]].enumerated() {
+                for index in all {
+                    desk.go(to: index)
+                    await wait(0.12)
+                }
+                await wait(1)
+                await see("\(name) fast \(turn), page \(all.last!)", at: all.last!)
+            }
+            // A page is turned, emptied and filled again.
+            for (turn, index) in [4, 9, 1, 6].enumerated() {
+                desk.go(to: index)
+                await wait(0.9)
+                desk.turn(wide: !desk.wide)
+                await wait(1)
+                await see("\(name) turned \(turn), page \(index)", at: index)
+                desk.undo()
+                await wait(1)
+                await see("\(name) turned back \(turn), page \(index)", at: index)
+                desk.addPage(.after)
+                await wait(1)
+                await see("\(name) new page \(turn), after \(index)", at: index + 1)
+                desk.removePage()
+                await wait(1)
+                await see("\(name) removed again \(turn), page \(index)")
+            }
+            if down {
+                desk.go(to: 0)
+                await wait(1)
+                for step in 0..<14 {
+                    await scroll(by: step % 5 == 4 ? 2600 : 900)
+                    await see("\(name) scrolled \(step)")
+                }
+            }
         }
         say("way \(fillWay): \(wrong) things wrong")
+    }
+
+    /// Looks once, and if something is wrong, how long it stays wrong.
+    func see(_ name: String, at: Int? = nil) async {
+        let before = wrong
+        look(name, at: at, keep: false)
+        guard wrong > before else { return }
+        look(name, at: at, keep: shots.count < 6)
+        for time in 1...8 {
+            await wait(0.5)
+            let now = wrong
+            look(name, at: at)
+            if wrong == now { return say("    right after \(Double(time) / 2) s more") }
+        }
+        say("    STILL WRONG after 4 s")
     }
 
     /// Canvases are used again for other pages. Does anything stay of what they showed?
