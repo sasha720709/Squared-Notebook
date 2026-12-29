@@ -168,6 +168,51 @@ final class UseTests: HandsCase {
         for row in ["AI", "Handwriting", "What's new"] { settings(row); shot(row.filter(\.isLetter)); app.swipeUp(); shot(row.filter(\.isLetter) + "-below"); again() }
         settings(); for look in ["Dark", "Light", "Automatic"] { tap(look); shot(look) }; app.swipeUp(); shot("below"); tap("Export everything"); shot("export", wait: 15); here("settings")
     }
+    /// All pens and the laser pointer lie outside the bar at first.
+    func testEveryPen() {
+        begin(); tap("Customize"); open("Arrange the buttons"); let all = ["fountain", "liner", "brush", "pencil", "laser"]
+        for (n, one) in all.enumerated() {
+            let sign = any("bar-" + one); guard sign.waitForExistence(timeout: 4) else { XCTFail("no \(one) to put into the bar"); continue }
+            sign.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 0.3, thenDragTo: at(0.5 + Double(n) * 0.01, 0.075), withVelocity: .slow, thenHoldForDuration: 0.3); Thread.sleep(forTimeInterval: 0.6)
+        }
+        shot("in-the-bar", wait: 1); tap("Done"); Thread.sleep(forTimeInterval: 1); clear(); make("Notebook", "Pens")
+        for (n, one) in all.enumerated() {
+            let tool = any("tool-" + one); guard tool.waitForExistence(timeout: 4) else { shot("no-" + one); XCTFail("the \(one) isn't in the notebook"); continue }
+            tool.tap(); word(0.2, 0.25 + Double(n) * 0.1, 0.5); shot(one, wait: 0.2); here(one)
+        }
+        shot("all", wait: 2); again(); open("Pens"); shot("again", wait: 2)
+    }
+    /// One page and right after it the next, again and again.
+    func testWriteOnPagesInTurn() {
+        begin(); make("Notebook", "Turns"); word(0.3, 0.3)
+        for _ in 0..<3 { tap("Page"); tap("Add after"); Thread.sleep(forTimeInterval: 0.8); word(0.3, 0.3) }
+        for n in 0..<24 {
+            let left = n % 6 < 3, from = left ? 0.3 : 0.75, to = left ? 0.85 : 0.2
+            touch([[(from, 0.6), (to, 0.6)], [(from, 0.7), (to, 0.7)]], seconds: 0.25)
+            word(0.25, 0.15 + Double(n % 6) * 0.06, 0.3); here("turn \(n)")
+        }
+        shot("after", wait: 1); tap("Pages"); shot("pages", wait: 1.5)
+    }
+    func testZoomSideways() {
+        begin(); make("Notebook", "Wide"); word(0.3, 0.4, 0.4); XCUIDevice.shared.orientation = .landscapeLeft; Thread.sleep(forTimeInterval: 2); shot("wide")
+        for (n, (from, to)) in [(0.1, 0.3), (0.35, 0.06), (0.35, 0.06), (0.1, 0.3)].enumerated() { pinch(0.5, 0.5, from: from, to: to); shot("zoom\(n)", wait: 1.2) }
+        here("zooming sideways")
+    }
+    func testHeldHighlighter() {
+        begin(); make("Notebook", "Held"); any("tool-marker").tap()
+        var path: [(Double, Double)] = []; for n in 0...10 { path.append((0.2 + 0.05 * Double(n), n % 2 == 0 ? 0.406 : 0.394)) }
+        touch([path], seconds: 1, rest: 1.5); shot("line", wait: 1); here("holding the highlighter")
+    }
+    /// A held finger selects printed text once there is a Pencil.
+    func testSelectPrintedText() {
+        begin(nil, ["-pencil", "YES", "-import", "/tmp/night/files/Homework 3.pdf"]); Thread.sleep(forTimeInterval: 3)
+        at(0.45, 0.185).press(forDuration: 1.2); shot("held", wait: 1); at(0.5, 0.8).tap(); shot("let-go", wait: 1); here("selecting printed text")
+    }
+    func testWithoutABar() {
+        begin(); tap("Customize"); let bar = app.switches["bar"].firstMatch
+        if bar.waitForExistence(timeout: 4) { bar.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap() } else { XCTFail("no switch for the bar") }
+        shot("switched", wait: 1); tap("Done"); make("Notebook", "Free"); word(0.3, 0.4); shot("free", wait: 1); any("tool-marker").tap(); line((0.2, 0.5), (0.7, 0.5)); shot("marked", wait: 1); home()
+    }
     func testArrangeTheButtons() {
         begin(); tap("Customize"); open("Arrange the buttons"); shot("editor", wait: 1); here("arranging")
         let pen = any("bar-pen"); if pen.waitForExistence(timeout: 3) { pen.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 0.8, thenDragTo: at(0.5, 0.8)); shot("carried", wait: 1) }

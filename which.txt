@@ -11,3 +11,11 @@ Hands/UseTests/testTheKeyIsTypedIn
 Hands/UseTests/testArrangeTheButtons
 
 Hands/UseTests/testWhiteboard
+Hands/UseTests/testEveryPen
+Hands/UseTests/testWriteOnPagesInTurn
+
+Hands/UseTests/testZoomSideways
+Hands/UseTests/testHeldHighlighter
+Hands/UseTests/testSelectPrintedText
+
+Hands/UseTests/testWithoutABar
