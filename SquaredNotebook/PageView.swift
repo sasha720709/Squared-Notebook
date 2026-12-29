@@ -147,8 +147,6 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     private var exact: Exact?
     /// The canvas may still hand over what it had written of a line that has become exact.
     private var stopped = false
-    /// While the pen writes, the screen is drawn as often and as soon as it can be.
-    private var link: UIUpdateLink?
     /// Steps back and forward that wait until the page rests.
     private var steps: [Bool] = []
     /// When something was last written: a dot right after it belongs to the writing.
@@ -644,19 +642,12 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         guard on else {
             let work = DispatchWorkItem { [weak self] in if self?.canvas.isScrollEnabled == true { slides.forEach { $0?.isEnabled = true } } }
             letting = work
+            Rush.off()
             return DispatchQueue.main.asyncAfter(deadline: .now() + 0.3, execute: work)
         }
         if canvas.isDecelerating { canvas.setContentOffset(within(canvas.contentOffset), animated: false) }
         for slide in slides where slide?.isEnabled == true { slide?.isEnabled = false }
-        if link == nil {
-            let new = UIUpdateLink(view: self)
-            new.requiresContinuousUpdates = true
-            new.wantsLowLatencyEventDispatch = true
-            new.wantsImmediatePresentation = true
-            new.preferredFrameRateRange = CAFrameRateRange(minimum: 80, maximum: 120, preferred: 120)
-            link = new
-        }
-        if link?.isEnabled == false { link?.isEnabled = true }
+        Rush.on(self)
     }
 
     /// The line is part of the page from now on, and undo takes it off again.
@@ -675,7 +666,6 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             guard let self else { return }
             if self.busy { return self.mergeSoon() }
             self.merge()
-            self.link?.isEnabled = false
         }
         merging = work
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.2, execute: work)
@@ -734,7 +724,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         merge()
         bare()
         merging?.cancel()
-        link?.isEnabled = false
+        Rush.off()
     }
 
     // MARK: Size and zoom

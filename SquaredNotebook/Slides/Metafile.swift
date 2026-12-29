@@ -239,7 +239,7 @@ final class Metafile {
             case 0x02FA: add(.pen(u16(p) & 15 == 5 ? nil : hue(p + 6), n(1), Self.dash(u16(p))))
             case 0x02FC: add(.brush(u16(p) == 1 ? nil : hue(p + 2)))
             case 0x02FB:
-                let name = data[min(p + 18, data.count)..<min(at + size, data.count)].prefix { $0 != 0 }
+                let from = min(p + 18, data.count), name = data[from..<max(from, min(at + size, data.count))].prefix { $0 != 0 }
                 add(.font(Font(high: n(0), turn: n(2), bold: u16(p + 8) >= 600, italic: u16(p + 10) & 255 != 0, under: u16(p + 10) >> 8 != 0, name: String(data: Data(name), encoding: .windowsCP1252) ?? "Arial", set: u16(p + 12) >> 8)))
             case 0x00F7, 0x06FF, 0x0142, 0x01F9, 0x02FD: add(.other)
             case 0x012D: pick(things[u16(p)])
