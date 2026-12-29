@@ -175,12 +175,14 @@ struct HeaderBar<Field: View, More: View>: View {
         ZStack(alignment: .topLeading) {
             HStack(spacing: 12) {
                 if leading {
-                    Lever(home: home, narrow: narrow).modifier(Glass(shape: Circle(), lively: true)).besideWindowButtons()
+                    Lever(home: home, narrow: narrow).modifier(Glass(shape: Circle(), lively: true)).modifier(Near.round).besideWindowButtons()
                         .transition(.scale(scale: 0.6).combined(with: .opacity))
                 }
                 search(short)
                     .frame(maxWidth: short ? 44 : .infinity)
                     .modifier(Glass(shape: Capsule(), lively: true))
+                    // All of it moves, as a file does. While it is typed in, it stays still.
+                    .modifier(short ? Near.round : Near(lift: typing.wrappedValue ? 1 : 1.025, most: 5))
                     .frame(maxWidth: .infinity, alignment: .trailing)
                 more
             }
@@ -233,11 +235,15 @@ extension HoverPhase {
 /// Comes closer while the Pencil or a pointer is above it, and leans to where that is, like the icons of the iPad.
 struct Near: ViewModifier {
     var lift = 1.05
+    /// How far it leans at its edge. Without a number that goes by its size.
+    var most: Double?
+    /// For the round buttons of glass: the glass comes along, not only the sign on it.
+    static let round = Near(lift: 1.14, most: 5)
     @State private var spot: UnitPoint?
     @State private var size = CGSize.zero
 
     func body(content: Content) -> some View {
-        let lean = lift > 1 ? min(5, max(size.width, size.height) * 0.05) : 0
+        let lean = lift > 1 ? most ?? min(5, max(size.width, size.height) * 0.05) : 0
         content
             .scaleEffect(spot == nil ? 1 : lift)
             .offset(x: spot.map { ($0.x - 0.5) * 2 * lean } ?? 0, y: spot.map { ($0.y - 0.5) * 2 * lean } ?? 0)

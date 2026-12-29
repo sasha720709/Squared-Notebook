@@ -21,12 +21,14 @@ struct NotebookView: View {
     @AppStorage(TopBar.solidKey) private var solid = true
     @AppStorage(TopBar.key) private var layout = Data()
     @AppStorage(TopBar.boardKey) private var boardLayout = Data()
+    @AppStorage(TopBar.canvasKey) private var canvasLayout = Data()
     /// How wide the window is, and where its first button begins: a small window has buttons of its own there.
     @State private var room = 800.0
     @State private var start = 12.0
 
     private var isBoard: Bool { store.boards.contains(id) }
-    private var bar: TopBar { TopBar.kept(isBoard ? boardLayout : layout, board: isBoard) }
+    private var isCanvas: Bool { store.canvases.contains(id) }
+    private var bar: TopBar { isBoard ? .kept(boardLayout, .board) : isCanvas ? .kept(canvasLayout, .canvas) : .kept(layout, .book) }
     /// The window has room for the answers beside the page, and they are there.
     private var roomy: Bool { wide && writes && room >= AskPanel.least + AskPanel.page }
     private var stands: Bool { roomy && desk.beside }
@@ -81,7 +83,7 @@ struct NotebookView: View {
     /// The page with its sheets and questions.
     private var whole: some View {
         layers
-        .background((desk.still ? Color.white : .desk).ignoresSafeArea())
+        .background((desk.still && isBoard ? Color.white : .desk).ignoresSafeArea())
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(writes)
@@ -110,7 +112,7 @@ struct NotebookView: View {
         ZStack {
             DeskCanvas(desk: desk).ignoresSafeArea()
             if desk.still {
-                if writes, !isBoard { DeskCanvas(desk: desk, reads: true).background(Color.desk).ignoresSafeArea().transition(.opacity) }
+                EmptyView()
             } else if writes {
                 HStack(spacing: 0) {
                     Spacer(minLength: 0)
@@ -304,18 +306,32 @@ struct NotebookView: View {
 
     @ViewBuilder private var pageMenu: some View {
         Section {
-            Button("Add before", systemImage: "arrow.left") { desk.addPage(.before) }
-            Button("Add after", systemImage: "arrow.right") { desk.addPage(.after) }
+            Button("Add before", systemImage: desk.down ? "arrow.up" : "arrow.left") { desk.addPage(.before) }
+            Button("Add after", systemImage: desk.down ? "arrow.down" : "arrow.right") { desk.addPage(.after) }
             Button("Add a PDF or slides", systemImage: "doc.richtext") { importing = true }
+        }
+        Section {
+            if desk.turns {
+                Picker(selection: Binding { desk.wide } set: { desk.turn(wide: $0) }) {
+                    Label("Portrait", systemImage: "rectangle.portrait").tag(false)
+                    Label("Landscape", systemImage: "rectangle").tag(true)
+                } label: { Label("This page", systemImage: desk.wide ? "rectangle" : "rectangle.portrait") }
+                .pickerStyle(.menu)
+            }
+            Picker(selection: Binding { desk.down } set: { desk.scroll(down: $0) }) {
+                Label("Sideways", systemImage: "arrow.left.and.right").tag(false)
+                Label("Downwards", systemImage: "arrow.up.and.down").tag(true)
+            } label: { Label("Scrolling", systemImage: desk.down ? "arrow.up.and.down" : "arrow.left.and.right") }
+            .pickerStyle(.menu)
         }
         Section {
             // Without the plus in the bar, what it has is here.
             if bar.place(of: .photo) == nil { insertMenu }
             Button("Copy page", systemImage: "doc.on.doc") { desk.copyPage() }
         }
-        Section {
+        if !isCanvas { Section {
             Button(BarItem.template.name, systemImage: BarItem.template.symbol) { laying = true }
-        }
+        } }
         Section {
             Button("Clear", systemImage: "eraser.line.dashed") { desk.clearPage() }
             Button("Delete", systemImage: "trash", role: .destructive) { if desk.blank { desk.removePage() } else { removing = true } }
@@ -328,7 +344,7 @@ struct NotebookView: View {
             Button("As a picture", systemImage: "photo") { shareBoard() }
         } else {
             Button("This page", systemImage: "doc") { share(false) }
-            Button("Whole notebook", systemImage: "book.closed") { share(true) }
+            Button(isCanvas ? "All pages" : "Whole notebook", systemImage: "book.closed") { share(true) }
             Button("Typed, in LaTeX", systemImage: "function") {
                 desk.flush()
                 copying = true

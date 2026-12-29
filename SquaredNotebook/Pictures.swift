@@ -65,6 +65,7 @@ struct Copied: Codable {
     var print: Print?
     var sheet: Sheet?
     var gray: Bool?
+    var wide: Bool?
     var pictures: [Picture]?
     var papers: [String: Data] = [:]
 
@@ -73,6 +74,7 @@ struct Copied: Codable {
         print = notebook.print(page)
         sheet = notebook.sheets?[page.uuidString]
         gray = notebook.gray(page)
+        wide = notebook.wide(page)
         pictures = notebook.pictures?[page.uuidString]
         for file in Set((pictures ?? []).map(\.file) + [print?.file].compactMap { $0 }) { papers[file] = try? Data(contentsOf: Papers.file(notebook.id, file)) }
     }

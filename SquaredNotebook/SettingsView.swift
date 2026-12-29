@@ -35,6 +35,9 @@ struct SettingsView: View {
                         .foregroundStyle(.primary)
                     } footer: { Text("Deleted notebooks stay here for 30 days.") }
                 }
+                if !Cloud.reads {
+                    Section { NavigationLink { GoodNotesPage { dismiss() } } label: { Label("Move from GoodNotes", systemImage: "square.and.arrow.down") } }
+                }
                 ExportSection(everything: everything)
                 ReportSection()
                 Section {

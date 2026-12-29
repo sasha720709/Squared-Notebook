@@ -33,6 +33,7 @@ struct LibraryView: View {
         Group { if Self.pad { desktop } else { phone } }
             // Files that another app hands over go into the folder that is open.
             .modifier(Announcing())
+            .modifier(Moved())
             .onAppear { Look.use() }
             .onOpenURL { if $0.isFileURL, !Cloud.reads { arrived = [$0] } }
             .modifier(Importing(files: $arrived, folder: Self.pad ? store.folder(folder)?.id : path.compactMap { if case .folder(let id) = $0 { id } else { nil } }.last, path: Self.pad ? way : $path))
@@ -109,14 +110,17 @@ private struct Importing: ViewModifier {
         let all = files
         files = []
         Task {
-            var twins = 0
+            var twins = 0, zips: [URL] = []
             for file in all {
-                if let old = store.twin(of: file) {
+                if await Mover.fits(file) {
+                    zips.append(file)
+                } else if let old = store.twin(of: file) {
                     if all.count == 1 { twin = (file, old) } else { twins += 1 }
                 } else {
                     await add(file, opens: all.count == 1)
                 }
             }
+            if !zips.isEmpty { Mover.shared.start(zips, in: folder, store) { [zips] in zips.forEach(done) } }
             if twins > 0, trouble == nil { trouble = twins == 1 ? "One of the files was here already, so it wasn't imported again." : "\(twins) of the files were here already, so they weren't imported again." }
         }
     }
@@ -155,7 +159,7 @@ struct FolderView: View {
     @Environment(ICloud.self) private var icloud
     @Environment(Reading.self) private var reading
 
-    private enum Prompt { case notebook, board, folder, top, rename(Item) }
+    private enum Prompt { case board, folder, top, rename(Item) }
     @State private var prompt: Prompt?
     @State private var name = ""
     @State private var moving: Moving?
@@ -185,6 +189,9 @@ struct FolderView: View {
     @State private var copying: Item?
     @State private var organizing = false
     @State private var customizing = false
+    @State private var creating = false
+    /// The notebook that gets another cover.
+    @State private var covering: Item?
     @AppStorage(Organizer.key) private var tidies = false
     /// Who names new notes.
     @Doer(.naming) private var namer
@@ -213,6 +220,15 @@ struct FolderView: View {
             .sheet(isPresented: $settings) { SettingsView() }
             .sheet(isPresented: $organizing) { OrganizeView() }
             .sheet(isPresented: $customizing) { Customize() }
+            .sheet(isPresented: $creating) {
+                NewNotebook(namer: tidies && namer.ready ? namer.name : nil) { name, cover in
+                    creating = false
+                    // One without a name gets it from the AI, if that names notes.
+                    let new = name.isEmpty && tidies && namer.ready ? store.quick(in: id, cover: cover) : store.add(name.isEmpty ? "Notebook" : name, in: id, cover: cover)
+                    path.append(.notebook(new.id))
+                }
+            }
+            .sheet(item: $covering) { if case .notebook(let id) = $0 { ChangeCover(id: id) } }
             .sheet(isPresented: $course) { if let id { CourseView(folder: id) } }
             .sheet(item: $moving) { MoveView(items: $0.items) { withAnimation(.glide) { chosen = nil } } }
             .quickLookPreview($shown)
@@ -333,13 +349,14 @@ struct FolderView: View {
             Button("Instructions for \(Job.answers.name)", systemImage: "list.clipboard") { course = true }
                 .labelStyle(.iconOnly).font(.system(size: 17, weight: .medium)).buttonStyle(Round())
                 .modifier(Glass(shape: Circle(), lively: true))
+                .modifier(Near.round)
                 .transition(.scale(scale: 0.6).combined(with: .opacity))
         }
         if writes {
             Menu { adding } label: {
-                Image(systemName: "plus").font(.system(size: 19, weight: .medium)).frame(width: 44, height: 44).contentShape(Circle()).modifier(Near(lift: 1.12))
+                Image(systemName: "plus").font(.system(size: 19, weight: .medium)).frame(width: 44, height: 44).contentShape(Circle())
             }
-            .buttonStyle(.plain).modifier(Glass(shape: Circle(), lively: true)).accessibilityLabel("Add")
+            .buttonStyle(.plain).modifier(Glass(shape: Circle(), lively: true)).modifier(Near.round).accessibilityLabel("Add")
         }
     }
 
@@ -391,20 +408,19 @@ struct FolderView: View {
     /// What every tile does. While several are being selected, a tap selects.
     private func tile<Face: View>(_ item: Item, _ open: @escaping () -> Void, @ViewBuilder label: () -> Face) -> some View {
         let on = chosen?.contains(item)
-        return Button { if chosen != nil { choose(item) } else { open() } } label: {
-            label()
-                .opacity(on == false ? 0.75 : 1)
-                .overlay(alignment: .topLeading) {
-                    if let on {
-                        Image(systemName: on ? "checkmark.circle.fill" : "circle").font(.system(size: 25, weight: .medium))
-                            .foregroundStyle(on ? Color.white : .secondary, Color.accentColor)
-                            .background(Color.card, in: Circle())
-                            .padding(4)
-                            .transition(.scale.combined(with: .opacity))
-                    }
-                }
+        return label()
+        .environment(\.touch, Touch(open: { if chosen != nil { choose(item) } else { open() } }, rename: writes && chosen == nil ? { store.rename(item, to: $0) } : nil))
+        .opacity(on == false ? 0.75 : 1)
+        .overlay(alignment: .topLeading) {
+            if let on {
+                Image(systemName: on ? "checkmark.circle.fill" : "circle").font(.system(size: 25, weight: .medium))
+                    .foregroundStyle(on ? Color.white : .secondary, Color.accentColor)
+                    .background(Color.card, in: Circle())
+                    .padding(4)
+                    .transition(.scale.combined(with: .opacity))
+                    .allowsHitTesting(false)
+            }
         }
-        .buttonStyle(Springy())
         // Dragged, one that is selected takes the others along.
         .draggable(on == true ? selected.map(\.id).joined(separator: "\n") : item.id)
         .contextMenu { if chosen == nil { menu(item, tile: true) } }
@@ -537,7 +553,7 @@ struct FolderView: View {
                     .transition(.opacity)
             }
             ForEach(notebooks) { notebook in
-                SideRow(name: notebook.name, symbol: notebook.isBoard ? "scribble.variable" : "book.closed", depth: 1) { open(notebook.id) }
+                SideRow(name: notebook.name, symbol: notebook.isBoard ? "scribble.variable" : notebook.isCanvas ? "paintpalette" : "book.closed", depth: 1) { open(notebook.id) }
                     .contextMenu { menu(.notebook(notebook.id)) }
                     .transition(.opacity)
             }
@@ -721,14 +737,10 @@ struct FolderView: View {
     }
 
     @ViewBuilder private var adding: some View {
-        // An AI that names new notes makes both the same: a notebook opens at once, and gets its name later.
-        if tidies, namer.ready {
-            Button("Notebook", systemImage: "book.closed") { path.append(.notebook(store.quick(in: id).id)) }
-        } else {
-            Button("Quick note", systemImage: "square.and.pencil") { path.append(.notebook(store.quick(in: id).id)) }
-            Button("Notebook", systemImage: "book.closed") { start(.notebook) }
-        }
+        Button("Quick note", systemImage: "square.and.pencil") { path.append(.notebook(store.quick(in: id).id)) }
+        Button("Notebook", systemImage: "book.closed") { creating = true }
         Button("Whiteboard", systemImage: "scribble.variable") { start(.board) }
+        Button("Canvas", systemImage: "paintpalette") { path.append(.notebook(store.sketch(in: id).id)) }
         if id == nil {
             Button("Folder", systemImage: "folder.badge.plus") { start(.folder) }
         } else {
@@ -756,6 +768,7 @@ struct FolderView: View {
                 prompt = .rename(item)
             }
             Button("Move to…", systemImage: "folder") { moving = Moving(items: [item]) }
+            if case .notebook(let id) = item, let book = store[id], !book.isBoard, !book.isCanvas { Button("Cover", systemImage: "book.closed") { covering = item } }
             if case .notebook = item { Button("Typed, in LaTeX", systemImage: "function") { copying = item } }
             Button("Delete", systemImage: "trash", role: .destructive) { remove([item]) }
         }
@@ -765,7 +778,6 @@ struct FolderView: View {
 
     private var title: String {
         switch prompt {
-        case .notebook: "New notebook"
         case .board: "New whiteboard"
         case .folder, .top: "New folder"
         case .rename: "Rename"
@@ -781,7 +793,6 @@ struct FolderView: View {
     private func finish(_ prompt: Prompt) {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
         switch prompt {
-        case .notebook: path.append(.notebook(store.add(name.isEmpty ? "Notebook" : name, in: id).id))
         case .board: path.append(.notebook(store.add(name.isEmpty ? "Whiteboard" : name, in: id, board: true).id))
         case .folder: make(name, in: id)
         case .top: make(name, in: nil)
