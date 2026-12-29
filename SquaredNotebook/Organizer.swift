@@ -328,7 +328,7 @@ struct OrganizeSwitch: View {
                 // It has to know what they say.
                 .onChange(of: on) { if on { reads = true } }
         } footer: {
-            Text("After you close a quick note or a scan, \(Job.naming.name) reads it, gives it a name and puts it in the folder it belongs in. What you have named or moved yourself stays as it is.\n\nWhile this is on, every new notebook is such a note: the plus opens it at once, without asking for a name. Made in a folder, it stays in that folder.")
+            Text("After you close a quick note or a scan, \(Job.naming.name) reads it, gives it a name and puts it in the folder it belongs in. What you have named or moved yourself stays as it is.\n\nA new notebook that you leave without a name gets one the same way. Made in a folder, it stays in that folder.")
         }
     }
 }
