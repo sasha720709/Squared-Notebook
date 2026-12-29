@@ -164,6 +164,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     private var centering = false
     /// The laser pointer is on.
     private var pointing = false
+    /// Where and when the pointer came down while the pages are only read. If it is lifted at once, it was a tap.
+    private var dab: (at: CGPoint, time: Double)?
     /// The pen lends the lasso its touches while something is circled with it.
     private var lent = false
     /// How much of the top lies under the header.
@@ -541,7 +543,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     }
 
     private func penGoes(_ touches: [Touched], _ next: [CGPoint]) {
-        if pointing { strip?.desk?.laser.go(touches) }
+        if pointing { waves(touches) }
         guard let now, !touches.isEmpty else { return }
         let moments = touches.map(moment)
         if let figure { return now.become(figure.moved(to: moments[moments.count - 1].at).line(now.line)) }
@@ -555,6 +557,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     }
 
     private func penUp(_ last: Touched?) {
+        if last == nil { dab = nil }
         if pointing { point(nil) }
         guard let wet = now else { return }
         now = nil
@@ -607,6 +610,14 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         pointing = touch != nil
         if let touch { desk.laser.begin(touch, desk.ink(of: .laser)) } else { desk.laser.end() }
         strip?.hold(pointing, by: self)
+        if let dab, touch == nil, CACurrentMediaTime() - dab.time < 0.2 { strip?.leaves() }
+        dab = desk.still ? touch.map { ($0.at, CACurrentMediaTime()) } : nil
+    }
+
+    /// The pointer moves.
+    private func waves(_ touches: [Touched]) {
+        strip?.desk?.laser.go(touches)
+        if let start = dab?.at, touches.contains(where: { hypot($0.at.x - start.x, $0.at.y - start.y) > 6 }) { dab = nil }
     }
 
     // MARK: The same for what the canvas writes
@@ -621,7 +632,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     }
 
     private func eyeGoes(_ touches: [Touched]) {
-        if pointing { strip?.desk?.laser.go(touches) }
+        if pointing { waves(touches) }
         guard !way.isEmpty, !touches.isEmpty else { return }
         let points = touches.map { spot(canvas.convert($0.at, from: nil)) }
         if let exact { return show(exact, points[points.count - 1]) }

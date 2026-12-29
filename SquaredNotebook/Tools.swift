@@ -352,23 +352,28 @@ struct ToolButton: View {
     }
 }
 
-/// What hangs from the tools. All of it is there from the beginning, out of sight, so that opening only has to move it.
+/// What hangs from the tools. All of it is there soon after the beginning, out of sight, so that opening only has to
+/// move it.
 struct Hanging: View {
     let desk: Desk
     /// Where the free part of the screen is in the window.
     let area: CGRect
     /// Those in the bar.
     let tools: [Tool]
-    @State private var ready = false
+    /// How many of them are there.
+    @State private var ready = 0
 
     var body: some View {
         ZStack {
-            if ready { ForEach(tools, id: \.self) { Hung(desk: desk, tool: $0, area: area) } }
+            ForEach(tools.prefix(ready), id: \.self) { Hung(desk: desk, tool: $0, area: area) }
         }
-        .task {
-            // Not while the notebook opens.
-            try? await Task.sleep(for: .seconds(0.4))
-            ready = true
+        .task(id: tools.count) {
+            // Not while the notebook opens, and one after the other, so that nothing stutters.
+            if ready == 0 { try? await Task.sleep(for: .seconds(0.4)) }
+            while ready < tools.count, !Task.isCancelled {
+                ready += 1
+                try? await Task.sleep(for: .seconds(0.03))
+            }
         }
     }
 }

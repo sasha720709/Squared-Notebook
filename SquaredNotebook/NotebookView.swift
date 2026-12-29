@@ -35,13 +35,18 @@ struct NotebookView: View {
     /// How wide they are, and how much of the right side they take now.
     private var column: Double { min(max(desk.column, AskPanel.least), max(room - AskPanel.page, AskPanel.least)) }
     private var side: Double { stands && desk.panel && !desk.still ? column : 0 }
+    /// How much room the buttons at the top have.
+    private var span: Double { room - max(start - 12, 0) - (solid ? 0 : side) }
+    /// In a narrow window the tools stand below the other buttons.
+    private var stacked: Bool { desk.dock == .top && bar.stacks(span, solid: solid) }
     /// How much smaller the buttons are than they were set up, so that all fit into the window.
-    private var fit: Double {
-        let width = room - max(start - 12, 0)
-        return bar.fit(solid ? width : width - side, desk.dock == .top ? TopBar.Zone.row : [.left, .right], solid: solid)
+    private var fit: Double { bar.fit(span, desk.dock == .top && !stacked ? TopBar.Zone.row : [.left, .right], solid: solid) }
+    /// How high the row above the tools is then, and how much of the top all of them take.
+    private var above: Double { stacked ? bar.tall(fit, [.left, .right]) + (solid ? 4 : 8) : 0 }
+    private var head: Double {
+        if stacked { return above + bar.tall(bar.alone(room - (solid ? 0 : side)), [.middle]) + (solid ? 4 : 8) }
+        return bar.tall(fit) + (solid ? 6 : 8)
     }
-    /// How much of the top they take.
-    private var head: Double { bar.tall(fit) + (solid ? 6 : 8) }
     /// How much what is below them takes of each side.
     private var under: [Dock: Double] { [.left: bar[.below].isEmpty ? 0 : TopBar.low, .right: bar[.belowRight].isEmpty ? 0 : TopBar.low] }
     /// On an iPhone the pages are only read.
@@ -202,7 +207,8 @@ struct NotebookView: View {
         }
         .padding(.horizontal, 12)
         .besideWindowButtons()
-        .frame(height: head)
+        .frame(height: stacked ? above : head)
+        .frame(height: head, alignment: .top)
         .barGround()
         .covers(desk, "bar")
     }
@@ -258,7 +264,7 @@ struct NotebookView: View {
     @ViewBuilder private var toolbox: some View {
         let bar = bar, fit = fit
         if !bar[.middle].isEmpty {
-            Toolbox(desk: desk, bar: bar, left: start + bar.wide(.left, fit), right: 12 + bar.wide(.right, fit), head: head, under: under, beside: beside, side: side, solid: solid) { fit in
+            Toolbox(desk: desk, bar: bar, left: stacked ? 0 : start + bar.wide(.left, fit), right: stacked ? 0 : 12 + bar.wide(.right, fit), above: above, head: head, under: under, beside: beside, side: side, solid: solid) { fit in
                 ForEach(bar[.middle]) { item($0.item, $0.size * fit) }
             }
         }
