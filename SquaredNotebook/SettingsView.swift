@@ -17,6 +17,7 @@ struct SettingsView: View {
                     Picker("Look", selection: $look) { ForEach(Look.allCases) { Text($0.name).tag($0.rawValue) } }.pickerStyle(.segmented)
                 } header: { Text("Look") } footer: { Text("The pages stay white, so that your colours look the same everywhere.") }
                 .onChange(of: look) { Look.use() }
+                LanguageSection()
                 Section {
                     NavigationLink { AISettings() } label: { AIRow() }
                     if !Cloud.reads {

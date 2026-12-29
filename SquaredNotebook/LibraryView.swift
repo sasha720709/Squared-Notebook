@@ -121,7 +121,7 @@ private struct Importing: ViewModifier {
                 }
             }
             if !zips.isEmpty { Mover.shared.start(zips, in: folder, store) { [zips] in zips.forEach(done) } }
-            if twins > 0, trouble == nil { trouble = twins == 1 ? "One of the files was here already, so it wasn't imported again." : "\(twins) of the files were here already, so they weren't imported again." }
+            if twins > 0, trouble == nil { trouble = twins == 1 ? String(localized: "One of the files was here already, so it wasn't imported again.") : String(localized: "\(twins) of the files were here already, so they weren't imported again.") }
         }
     }
 
@@ -224,7 +224,7 @@ struct FolderView: View {
                 NewNotebook(namer: tidies && namer.ready ? namer.name : nil, narrow: narrow) { name, cover in
                     creating = false
                     // One without a name gets it from the AI, if that names notes.
-                    let new = name.isEmpty && tidies && namer.ready ? store.quick(in: id, cover: cover) : store.add(name.isEmpty ? "Notebook" : name, in: id, cover: cover)
+                    let new = name.isEmpty && tidies && namer.ready ? store.quick(in: id, cover: cover) : store.add(name.isEmpty ? String(localized: "Notebook") : name, in: id, cover: cover)
                     path.append(.notebook(new.id))
                 }
             }
@@ -259,7 +259,7 @@ struct FolderView: View {
                 Button("OK") { finish(prompt) }
                 Button("Cancel", role: .cancel) {}
             }
-            .alert(deleting.map { $0.count == 1 ? "Delete “\(store.name($0[0]))”?" : "Delete \($0.count) items?" } ?? "", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), presenting: deleting) { items in
+            .alert(deleting.map { $0.count == 1 ? String(localized: "Delete “\(store.name($0[0]))”?") : String(localized: "Delete \($0.count) items?") } ?? "", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), presenting: deleting) { items in
                 Button("Delete", role: .destructive) { delete(items) }
                 Button("Cancel", role: .cancel) {}
             } message: { Text(warning($0)) }
@@ -306,7 +306,7 @@ struct FolderView: View {
             return 78 + Double(min(depth, 6)) * 16 + Double((name as NSString).size(withAttributes: [.font: font]).width.rounded(.up)) + more
         }
         // Behind a name: the arrow or its room, how many, and the plus.
-        var all = [line("Organize", 0, 40), line("Customize", 0, 40), line("Settings", 0, 40), line("Pinned", 0, 76), line("Folders", 0, 112)]
+        var all = [line(String(localized: "Organize"), 0, 40), line(String(localized: "Customize"), 0, 40), line(String(localized: "Settings"), 0, 40), line(String(localized: "Pinned"), 0, 76), line(String(localized: "Folders"), 0, 112)]
         if home.pinsOpen { all += pinnedFolders.map { line($0.name, 1, 40) } + pinnedNotebooks.map { line($0.name, 1, 40) } }
         if home.foldersOpen { all += tree.map { line($0.folder.name, $0.depth, 76) } }
         return min(max(all.max() ?? 0, 230), 400)
@@ -339,7 +339,7 @@ struct FolderView: View {
     }
 
     private var header: some View {
-        HeaderBar(home: home, narrow: narrow, title: id.map { store.folder($0)?.name ?? "" } ?? "Main", symbol: id == nil ? "house" : "folder", asked: !request.isEmpty, typing: $typing, field: finder, more: buttons)
+        HeaderBar(home: home, narrow: narrow, title: id.map { store.folder($0)?.name ?? "" } ?? String(localized: "Main"), symbol: id == nil ? "house" : "folder", asked: !request.isEmpty, typing: $typing, field: finder, more: buttons)
             // It has one height, so its words don't grow out of it.
             .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
@@ -388,7 +388,7 @@ struct FolderView: View {
         }
     }
 
-    private func label(_ text: String) -> some View { Text(text).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary) }
+    private func label(_ text: LocalizedStringKey) -> some View { Text(text).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary) }
 
     private func named<Each>(_ things: [Each], _ name: KeyPath<Each, String>) -> [Each] {
         things.sorted { $0[keyPath: name].localizedStandardCompare($1[keyPath: name]) == .orderedAscending }
@@ -462,7 +462,7 @@ struct FolderView: View {
         let items = selected, every = !here.isEmpty && Set(here).isSubset(of: chosen ?? [])
         return HStack(spacing: 2) {
             Text(items.isEmpty ? "Tap to select" : "\(items.count) selected").monospacedDigit().foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7).padding(.trailing, 6)
-            Button(every ? "None" : "All") { withAnimation(.snappy(duration: 0.2)) { chosen = every ? [] : (chosen ?? []).union(here) } }
+            Button(every ? "Select none" : "Select all") { withAnimation(.snappy(duration: 0.2)) { chosen = every ? [] : (chosen ?? []).union(here) } }
             Button("Move to…", systemImage: "folder") { moving = Moving(items: items) }.labelStyle(.iconOnly).disabled(items.isEmpty)
             Button("Delete", systemImage: "trash", role: .destructive) { remove(items) }.labelStyle(.iconOnly).disabled(items.isEmpty)
             Button("Done") { withAnimation(.glide) { chosen = nil } }.fontWeight(.semibold)
@@ -524,7 +524,7 @@ struct FolderView: View {
             Lever(home: home, narrow: narrow).padding(.horizontal, 12).padding(.vertical, 8).besideWindowButtons()
             ScrollView {
                 VStack(spacing: 2) {
-                    SideRow(name: "Main", symbol: "house", on: id == nil, folder: nil, drops: true) { go([]) }
+                    SideRow(name: String(localized: "Main"), symbol: "house", on: id == nil, folder: nil, drops: true) { go([]) }
                     pins
                     folderRows
                 }
@@ -532,10 +532,10 @@ struct FolderView: View {
             }
             VStack(spacing: 2) {
                 if writes {
-                    SideRow(name: "Organize", symbol: "", mark: .organizing) { organizing = true }
-                    SideRow(name: "Customize", symbol: "slider.horizontal.3") { customizing = true }
+                    SideRow(name: String(localized: "Organize"), symbol: "", mark: .organizing) { organizing = true }
+                    SideRow(name: String(localized: "Customize"), symbol: "slider.horizontal.3") { customizing = true }
                 }
-                SideRow(name: "Settings", symbol: "gearshape") { settings = true }
+                SideRow(name: String(localized: "Settings"), symbol: "gearshape") { settings = true }
             }
             .padding(.horizontal, 10).padding(.vertical, 6)
         }
@@ -544,7 +544,7 @@ struct FolderView: View {
     @ViewBuilder private var pins: some View {
         let folders = pinnedFolders, notebooks = pinnedNotebooks, count = folders.count + notebooks.count
         let flip = { withAnimation(.glide) { home.pinsOpen.toggle() } }
-        SideRow(name: "Pinned", symbol: "pin", count: count, fold: flip, folded: !home.pinsOpen, go: flip)
+        SideRow(name: String(localized: "Pinned"), symbol: "pin", count: count, fold: flip, folded: !home.pinsOpen, go: flip)
         if home.pinsOpen {
             if count == 0 { nothing("Hold a folder or a notebook to pin it.") }
             ForEach(folders) { folder in
@@ -562,7 +562,7 @@ struct FolderView: View {
 
     @ViewBuilder private var folderRows: some View {
         let count = store.folders(in: nil).count, flip = { withAnimation(.glide) { home.foldersOpen.toggle() } }
-        SideRow(name: "Folders", symbol: "folder", on: id != nil && !home.foldersOpen, count: count, fold: flip, folded: !home.foldersOpen, add: writes ? { start(.top) } : nil, go: flip)
+        SideRow(name: String(localized: "Folders"), symbol: "folder", on: id != nil && !home.foldersOpen, count: count, fold: flip, folded: !home.foldersOpen, add: writes ? { start(.top) } : nil, go: flip)
         if home.foldersOpen {
             if count == 0 { nothing("No folders yet. The plus makes one.") }
             ForEach(tree) { branch in
@@ -577,7 +577,7 @@ struct FolderView: View {
     }
 
     /// Opened, and there is nothing in it.
-    private func nothing(_ words: String) -> some View {
+    private func nothing(_ words: LocalizedStringKey) -> some View {
         Text(words).font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 50).padding(.trailing, 12).padding(.vertical, 8)
             .transition(.opacity)
@@ -637,9 +637,9 @@ struct FolderView: View {
     private var crumbs: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 6) {
-                Crumb(name: "Main", folder: nil) { path = [] }
+                Crumb(name: String(localized: "Main"), folder: nil) { path = [] }
                 ForEach(store.path(id).dropLast()) { folder in
-                    Image(systemName: "chevron.right").font(.caption2).foregroundStyle(.secondary)
+                    Image(systemName: "chevron.forward").font(.caption2).foregroundStyle(.secondary)
                     Crumb(name: folder.name, folder: folder.id) { path = Route.to(folder.id, in: store) }
                 }
             }
@@ -649,7 +649,7 @@ struct FolderView: View {
     private var finder: some View {
         HStack(spacing: 10) {
             Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-            TextField(!Job.finding.ready ? "Search" : "Ask \(Job.finding.name) to find anything", text: $request)
+            TextField(!Job.finding.ready ? String(localized: "Search") : String(localized: "Ask \(Job.finding.name) to find anything"), text: $request)
                 .submitLabel(.search)
                 .onSubmit { ask(opening: true) }
                 .autocorrectionDisabled()
@@ -706,7 +706,7 @@ struct FolderView: View {
         }
         storage
         if !writes, cloud.signedIn, store.folders(in: id).isEmpty, store.notebooks(in: id).isEmpty, store.documents(in: id).isEmpty, id != nil || store.notebooks.isEmpty {
-            Text(cloud.busy ? "Looking at your Drive…" : cloud.trouble ?? "Nothing here yet.")
+            Text(cloud.busy ? String(localized: "Looking at your Drive…") : cloud.trouble ?? String(localized: "Nothing here yet."))
                 .foregroundStyle(.secondary).frame(maxWidth: .infinity).padding(.top, 40)
         }
     }
@@ -778,9 +778,9 @@ struct FolderView: View {
 
     private var title: String {
         switch prompt {
-        case .board: "New whiteboard"
-        case .folder, .top: "New folder"
-        case .rename: "Rename"
+        case .board: String(localized: "New whiteboard")
+        case .folder, .top: String(localized: "New folder")
+        case .rename: String(localized: "Rename")
         case nil: ""
         }
     }
@@ -793,7 +793,7 @@ struct FolderView: View {
     private func finish(_ prompt: Prompt) {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
         switch prompt {
-        case .board: path.append(.notebook(store.add(name.isEmpty ? "Whiteboard" : name, in: id, board: true).id))
+        case .board: path.append(.notebook(store.add(name.isEmpty ? String(localized: "Whiteboard") : name, in: id, board: true).id))
         case .folder: make(name, in: id)
         case .top: make(name, in: nil)
         case .rename(let item): if !name.isEmpty { store.rename(item, to: name) }
@@ -803,7 +803,7 @@ struct FolderView: View {
     /// The menu shows the new folder at once.
     private func make(_ folder: String, in parent: UUID?) {
         withAnimation(.glide) {
-            _ = store.addFolder(folder.isEmpty ? "Folder" : folder, in: parent)
+            _ = store.addFolder(folder.isEmpty ? String(localized: "Folder") : folder, in: parent)
             home.foldersOpen = true
             if let parent { home.unfolded.formUnion(store.path(parent).map(\.id)) }
         }
@@ -817,22 +817,22 @@ struct FolderView: View {
                 if case .document(let id) = item { files.append(id) }
             }
             files += store.documents.filter { $0.folder.map(folders.contains) ?? false }.map(\.id)
-            var words = [folders.isEmpty ? "" : "Folders go with everything in them.", "Notebooks stay in the trash, in Settings, for 30 days."]
+            var words = [folders.isEmpty ? "" : String(localized: "Folders go with everything in them."), String(localized: "Notebooks stay in the trash, in Settings, for 30 days.")]
             if !Google.ready {
-                if !files.isEmpty { words.append("Other files will be gone for good.") }
+                if !files.isEmpty { words.append(String(localized: "Other files will be gone for good.")) }
                 return words.filter { !$0.isEmpty }.joined(separator: " ")
             }
-            if files.contains(where: { !$0.hasPrefix("new-") }) { words.append("Other files go to the bin of your Google Drive.") }
-            if files.contains(where: { $0.hasPrefix("new-") }) { words.append("Files that aren't on Drive yet will be gone for good.") }
+            if files.contains(where: { !$0.hasPrefix("new-") }) { words.append(String(localized: "Other files go to the bin of your Google Drive.")) }
+            if files.contains(where: { $0.hasPrefix("new-") }) { words.append(String(localized: "Files that aren't on Drive yet will be gone for good.")) }
             return words.filter { !$0.isEmpty }.joined(separator: " ")
         }
         switch items[0] {
-        case .notebook: return "It stays in the trash, in Settings, for 30 days."
-        case .document where !Google.ready: return "It will be gone for good."
-        case .document(let id): return id.hasPrefix("new-") ? "It isn't on Drive yet, so it will be gone for good." : "It goes to the bin of your Google Drive."
+        case .notebook: return String(localized: "It stays in the trash, in Settings, for 30 days.")
+        case .document where !Google.ready: return String(localized: "It will be gone for good.")
+        case .document(let id): return id.hasPrefix("new-") ? String(localized: "It isn't on Drive yet, so it will be gone for good.") : String(localized: "It goes to the bin of your Google Drive.")
         case .folder(let id):
             let all = store.inside(id), books = store.notebooks.filter { $0.folder.map(all.contains) ?? false }.count
-            return books == 0 ? "And everything in it." : "And everything in it. Its \(books) notebook\(books == 1 ? "" : "s") will stay in the trash, in Settings, for 30 days."
+            return books == 0 ? String(localized: "And everything in it.") : books == 1 ? String(localized: "And everything in it. Its notebook will stay in the trash, in Settings, for 30 days.") : String(localized: "And everything in it. Its \(books) notebooks will stay in the trash, in Settings, for 30 days.")
         }
     }
 
@@ -967,6 +967,7 @@ private struct SideRow: View {
     /// The sign is that of whoever does this.
     var mark: Job?
     let go: () -> Void
+    @Environment(\.layoutDirection) private var way
     @State private var over = false
     @State private var near = false
 
@@ -991,9 +992,9 @@ private struct SideRow: View {
             }
             // The arrow is a button of its own beside the name.
             if let fold {
-                Button(folded ? "Unfold" : "Fold", systemImage: "chevron.right", action: fold)
+                Button(folded ? "Unfold" : "Fold", systemImage: "chevron.forward", action: fold)
                     .labelStyle(.iconOnly).font(.system(size: 14, weight: .semibold)).foregroundStyle(.tint)
-                    .rotationEffect(.degrees(folded ? 0 : 90))
+                    .rotationEffect(.degrees(folded ? 0 : way == .rightToLeft ? -90 : 90))
                     .frame(width: 34, height: 46).contentShape(Rectangle())
             } else { Color.clear.frame(width: 34, height: 46) }
         }
@@ -1072,7 +1073,7 @@ struct MoveView: View {
                 } label: {
                     HStack(spacing: 10) {
                         Image(systemName: row.folder == nil ? "house" : "folder").foregroundStyle(.primary)
-                        Text(row.folder?.name ?? "Main").foregroundStyle(.primary)
+                        Text(row.folder?.name ?? String(localized: "Main")).foregroundStyle(.primary)
                         Spacer()
                         if here { Text(items.count == 1 ? "It is here" : "They are here").font(.caption).foregroundStyle(.secondary) }
                     }
@@ -1080,7 +1081,7 @@ struct MoveView: View {
                 }
                 .disabled(here)
             }
-            .navigationTitle(items.count == 1 ? "Move “\(store.name(items[0]))”" : "Move \(items.count) items")
+            .navigationTitle(items.count == 1 ? String(localized: "Move “\(store.name(items[0]))”") : String(localized: "Move \(items.count) items"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { Button("Cancel") { dismiss() } }
         }

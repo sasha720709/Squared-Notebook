@@ -22,7 +22,7 @@ final class Mover {
     /// Takes in zips and single PDFs. `then` is called when the files aren't needed any more.
     func start(_ files: [URL], in folder: UUID?, _ store: Store, then: @escaping () -> Void = {}) {
         guard work == nil else {
-            trouble = "Notebooks are still coming in. Try again when they are here."
+            trouble = String(localized: "Notebooks are still coming in. Try again when they are here.")
             return then()
         }
         work = Task {
@@ -91,20 +91,20 @@ final class Mover {
             } catch { left.append(name) }
         }
 
-        let count = books.count == 1 ? "1 notebook is" : "\(books.count) notebooks are"
+        let count = books.count == 1 ? String(localized: "1 notebook is here.") : String(localized: "\(books.count) notebooks are here.")
         if books.isEmpty { Home.shared.word = nil } else {
-            Home.shared.say(Task.isCancelled ? "Stopped. \(count) here." : "\(count) here.") {
+            Home.shared.say(plain: Task.isCancelled ? String(localized: "Stopped.") + " " + count : count) {
                 for book in books { store.delete(.notebook(book)) }
                 // The deepest first. A folder that something else was put into stays.
                 for one in made.reversed() where !store.hasNotebooks(in: one) && store.documents(in: one).isEmpty && store.folders(in: one).isEmpty { store.delete(.folder(one)) }
             }
         }
         var lines: [String] = []
-        if native { lines.append(loads.isEmpty ? "These are GoodNotes documents, which only GoodNotes can open. Export them again and choose PDF." : "Some are GoodNotes documents, which only GoodNotes can open. Export those again and choose PDF.") }
-        if loads.isEmpty, !native, left.isEmpty { lines.append("There is no PDF in it.") }
-        if !left.isEmpty { lines.append("Couldn't be opened: " + left.prefix(12).joined(separator: ", ") + (left.count > 12 ? " and \(left.count - 12) more." : ".")) }
-        if twins > 0 { lines.append(twins == 1 ? "One was here already." : "\(twins) were here already.") }
-        if other > 0, !loads.isEmpty { lines.append(other == 1 ? "One file that isn't a PDF, slides or a picture was left out." : "\(other) files that aren't PDFs, slides or pictures were left out.") }
+        if native { lines.append(loads.isEmpty ? String(localized: "These are GoodNotes documents, which only GoodNotes can open. Export them again and choose PDF.") : String(localized: "Some are GoodNotes documents, which only GoodNotes can open. Export those again and choose PDF.")) }
+        if loads.isEmpty, !native, left.isEmpty { lines.append(String(localized: "There is no PDF in it.")) }
+        if !left.isEmpty { lines.append(String(localized: "Couldn't be opened: \((left.prefix(12) + (left.count > 12 ? ["…"] : [])).joined(separator: ", "))")) }
+        if twins > 0 { lines.append(twins == 1 ? String(localized: "One was here already.") : String(localized: "\(twins) were here already.")) }
+        if other > 0, !loads.isEmpty { lines.append(other == 1 ? String(localized: "One file that isn't a PDF, slides or a picture was left out.") : String(localized: "\(other) files that aren't PDFs, slides or pictures were left out.")) }
         if !lines.isEmpty { trouble = lines.joined(separator: "\n\n") }
     }
 
@@ -167,7 +167,7 @@ struct GoodNotesPage: View {
         } message: { Text(trouble ?? "") }
     }
 
-    private func step(_ number: Int, _ text: String) -> some View {
+    private func step(_ number: Int, _ text: LocalizedStringKey) -> some View {
         Label { Text(text) } icon: { Image(systemName: "\(number).circle") }
     }
 }

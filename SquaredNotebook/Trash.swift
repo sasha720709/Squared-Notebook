@@ -27,7 +27,7 @@ struct TrashView: View {
 
     /// Where it was, and how long it is still kept.
     private func line(_ thrown: Thrown) -> String {
-        let days = max(0, 30 - Int(Date.now.timeIntervalSince(thrown.date) / 86_400)), left = days == 1 ? "1 day left" : "\(days) days left"
-        return thrown.from.isEmpty ? left : "\(left), from \(thrown.from)"
+        let days = max(0, 30 - Int(Date.now.timeIntervalSince(thrown.date) / 86_400)), left = days == 1 ? String(localized: "1 day left") : String(localized: "\(days) days left")
+        return thrown.from.isEmpty ? left : String(localized: "\(left), from \(thrown.from)", comment: "How long a deleted notebook is still kept, and the folder it was in")
     }
 }

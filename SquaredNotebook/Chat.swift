@@ -37,11 +37,11 @@ enum Provider: String, CaseIterable, Identifiable {
     var company: String { self == .claude ? "Anthropic" : "Google" }
     /// Said before anything goes there.
     var terms: String {
-        "To answer you and to do its other jobs, \(name) gets your questions, pictures and text of your pages and documents, and the names of your notebooks and folders. While “Let the AI read my pages” is on, changed pages go there by themselves. They go straight to \(company). To end this, remove the key in Settings, under AI."
-            + (self == .gemini ? "\n\nWith a free key, Google may use what is sent to improve its products, and people may read it. In the European Economic Area, Switzerland and the United Kingdom you need a paid key." : "")
+        String(localized: "To answer you and to do its other jobs, \(name) gets your questions, pictures and text of your pages and documents, and the names of your notebooks and folders. While “Let the AI read my pages” is on, changed pages go there by themselves. They go straight to \(company). To end this, remove the key in Settings, under AI.")
+            + (self == .gemini ? "\n\n" + String(localized: "With a free key, Google may use what is sent to improve its products, and people may read it. In the European Economic Area, Switzerland and the United Kingdom you need a paid key.") : "")
     }
     /// Google's terms are for adults only.
-    var yes: String { self == .gemini ? "I'm 18 or older, allow" : "Allow" }
+    var yes: String { self == .gemini ? String(localized: "I'm 18 or older, allow") : String(localized: "Allow") }
 
     static var current: Provider {
         if let chosen = UserDefaults.standard.string(forKey: "provider").flatMap(Provider.init), Key.saved(chosen) != nil { return chosen }
@@ -95,10 +95,11 @@ struct Model: Codable, Identifiable, Hashable {
     /// Without what it is good for.
     var short: String { String(name.prefix { $0 != "," }) }
 
+    /// The name ends at the comma, in every language: `short` goes by it.
     static let claude = [
-        Model(id: "claude-opus-5-6", name: "Opus 5.6, the most careful"),
-        Model(id: "claude-sonnet-5-6", name: "Sonnet 5.6, half the price"),
-        Model(id: "claude-haiku-5-5", name: "Haiku 5.5, the cheapest"),
+        Model(id: "claude-opus-5-6", name: "Opus 5.6, " + String(localized: "the most careful")),
+        Model(id: "claude-sonnet-5-6", name: "Sonnet 5.6, " + String(localized: "half the price")),
+        Model(id: "claude-haiku-5-5", name: "Haiku 5.5, " + String(localized: "the cheapest")),
     ]
 
     /// The one on this device.
@@ -203,7 +204,7 @@ final class Chat {
                 if !Task.isCancelled { change(id) { $0.trouble = error.localizedDescription } }
             }
             show(id)
-            if Task.isCancelled { change(id) { if $0.answer.isEmpty { $0.trouble = "Stopped." } } }
+            if Task.isCancelled { change(id) { if $0.answer.isEmpty { $0.trouble = String(localized: "Stopped.") } } }
             (busy, doing) = (false, nil)
             save()
         }
@@ -260,4 +261,9 @@ struct Trouble: LocalizedError {
     /// What the server said, as a number.
     var status = 0
     var errorDescription: String? { text }
+
+    /// In the language of the app.
+    init(text: LocalizedStringResource) { self.init(said: String(localized: text)) }
+    /// Words that come from elsewhere, or are in that language already.
+    init(said text: String, status: Int = 0) { (self.text, self.status) = (text, status) }
 }

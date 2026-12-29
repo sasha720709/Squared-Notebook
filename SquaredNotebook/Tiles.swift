@@ -147,7 +147,7 @@ struct FolderTile: View {
 
     var body: some View {
         let count = store.folders(in: folder.id).count + store.notebooks(in: folder.id).count + store.documents(in: folder.id).count
-        Stand(name: folder.name, detail: count == 0 ? "Empty" : count == 1 ? "1 item" : "\(count) items", ratio: 1.2, pinned: folder.pinned == true) {
+        Stand(name: folder.name, detail: count == 0 ? String(localized: "Empty") : count == 1 ? String(localized: "1 item") : String(localized: "\(count) items"), ratio: 1.2, pinned: folder.pinned == true) {
             ZStack {
                 FolderBack().fill(Color.folderBack)
                 // Something is in it.
@@ -223,7 +223,7 @@ struct DocumentTile: View {
 
     var body: some View {
         // What becomes a notebook when it is opened is called like one.
-        Stand(name: document.type == "application/pdf" ? (document.name as NSString).deletingPathExtension : document.name, detail: document.waiting && Google.ready ? "Waiting for Drive" : "") {
+        Stand(name: document.type == "application/pdf" ? (document.name as NSString).deletingPathExtension : document.name, detail: document.waiting && Google.ready ? String(localized: "Waiting for Drive") : "") {
             RoundedRectangle(cornerRadius: 8).fill(Color.card)
                 .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(.primary.opacity(0.1)) }
                 .overlay { if busy { ProgressView() } else { Image(systemName: symbol).font(.system(size: 34, weight: .light)).foregroundStyle(.secondary) } }

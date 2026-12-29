@@ -161,7 +161,7 @@ struct CoverPicker: View {
                             .overlay { if on { Circle().strokeBorder(Color.accentColor, lineWidth: 2.5).padding(-5) } }
                             .padding(5).contentShape(Circle())
                     }
-                    .accessibilityLabel(one.rawValue.capitalized)
+                    .accessibilityLabel(LocalizedStringKey(one.rawValue.capitalized))
                     .accessibilityAddTraits(on ? .isSelected : [])
                 }
             }
@@ -185,7 +185,7 @@ struct CoverPicker: View {
             .overlay { shape.strokeBorder(on ? Color.accentColor : Color.primary.opacity(0.15), lineWidth: on ? 3 : 1) }
             .contentShape(shape)
         }
-        .accessibilityLabel(pattern?.rawValue.capitalized ?? "None")
+        .accessibilityLabel(pattern.map { LocalizedStringKey($0.rawValue.capitalized) } ?? "None")
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 }
@@ -259,7 +259,7 @@ struct NewNotebook: View {
     }
 
     /// A segment shows words or a sign, not both: the sign stands beside them, for what is chosen.
-    private func choice(_ title: String, _ on: Binding<Bool>, _ no: (name: String, sign: String), _ yes: (name: String, sign: String)) -> some View {
+    private func choice(_ title: LocalizedStringKey, _ on: Binding<Bool>, _ no: (name: LocalizedStringKey, sign: String), _ yes: (name: LocalizedStringKey, sign: String)) -> some View {
         HStack(spacing: 8) {
             Image(systemName: on.wrappedValue ? yes.sign : no.sign).foregroundStyle(.secondary).frame(width: 24)
             Text(title).font(.subheadline).lineLimit(1).minimumScaleFactor(0.8)
@@ -289,6 +289,7 @@ struct NewNotebook: View {
                 .overlay { shape.strokeBorder(.black.opacity(0.1)) }
                 .shadow(color: .black.opacity(0.15), radius: 6, y: 2)
         }
+        .environment(\.layoutDirection, .leftToRight)
         .frame(width: across, height: long + peek, alignment: .topLeading)
         .accessibilityHidden(true)
     }

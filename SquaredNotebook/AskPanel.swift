@@ -110,6 +110,7 @@ struct AskPanel: View {
         .frame(maxWidth: 270)
         .padding(16)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .asRead()
     }
 
     // MARK: On a phone
@@ -270,7 +271,7 @@ struct AskPanel: View {
                             Text(doer.name).font(.headline)
                             Image(systemName: "chevron.down").font(.system(size: 10, weight: .bold)).foregroundStyle(.secondary)
                         }
-                        if !chat.knows.isEmpty { Text("Knows " + chat.knows.formatted(.list(type: .and))).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
+                        if !chat.knows.isEmpty { Text("Knows \(chat.knows.formatted(.list(type: .and)))").font(.caption).foregroundStyle(.secondary).lineLimit(1) }
                     }
                 }
                 .frame(minHeight: 48).contentShape(Rectangle())
@@ -287,9 +288,10 @@ struct AskPanel: View {
         .overlay(alignment: .top) { if form == .window { Capsule().fill(.primary.opacity(0.2)).frame(width: 38, height: 5).padding(.top, 5) } }
         .contentShape(Rectangle())
         .accessibilityIdentifier("top")
+        .asRead()
     }
 
-    private func sign(_ name: String, _ symbol: String, _ act: @escaping () -> Void) -> some View {
+    private func sign(_ name: LocalizedStringKey, _ symbol: String, _ act: @escaping () -> Void) -> some View {
         Button(name, systemImage: symbol, action: act)
             .labelStyle(.iconOnly).font(.system(size: 16, weight: .semibold)).foregroundStyle(.secondary)
             .frame(width: 42, height: 44).contentShape(Rectangle())
@@ -321,6 +323,7 @@ struct AskPanel: View {
                 if !chat.busy, desk.circled != nil || chat.turns.isEmpty { ideas }
                 Question(desk: desk, chat: chat, low: form == .low, earlier: form == .low && !open && !chat.turns.isEmpty ? { withAnimation(.smooth(duration: 0.3)) { earlier() } } : nil, terms: { terms }, send: send)
             }
+            .asRead()
         } else {
             VStack(spacing: 12) {
                 Text("Add an API key from Claude or Gemini once, or download a free AI, and you can ask.").multilineTextAlignment(.center)
@@ -335,7 +338,7 @@ struct AskPanel: View {
     private var ideas: some View {
         ScrollView(.horizontal) {
             HStack(spacing: 7) {
-                ForEach(desk.circled == nil ? ["Explain this page", "Find my mistakes", "Quiz me on it"] : ["Explain this", "Is this right?", "Solve this"], id: \.self) { idea in
+                ForEach(desk.circled == nil ? [String(localized: "Explain this page"), String(localized: "Find my mistakes"), String(localized: "Quiz me on it")] : [String(localized: "Explain this"), String(localized: "Is this right?"), String(localized: "Solve this")], id: \.self) { idea in
                     Button { send(idea) } label: {
                         Text(idea).font(.subheadline).lineLimit(1).padding(.horizontal, 13).frame(height: 34)
                             .background(.primary.opacity(0.06), in: Capsule()).contentShape(Capsule())
@@ -473,7 +476,7 @@ private struct Question: View {
         }
     }
 
-    private func button(_ name: String, _ symbol: String, _ size: Double, act: @escaping () -> Void) -> some View {
+    private func button(_ name: LocalizedStringKey, _ symbol: String, _ size: Double, act: @escaping () -> Void) -> some View {
         Button(name, systemImage: symbol, action: act)
             .labelStyle(.iconOnly).font(.system(size: size, weight: .semibold))
             .frame(width: 42, height: 44).contentShape(Rectangle())
@@ -681,6 +684,7 @@ final class Answers: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
 
     func webView(_ web: WKWebView, didFinish navigation: WKNavigation!) {
         ready = true
+        run("speak", [String(localized: "The whole page")])
         show(turns, busy: busy, doing: doing)
         only(from: first)
     }
