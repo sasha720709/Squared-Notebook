@@ -41,14 +41,20 @@ enum Pen {
     /// Pressure can be turned off. How much it does goes from 0 to 1.
     static var feels: Bool { UserDefaults.standard.object(forKey: "pen.feels") as? Bool ?? (UserDefaults.standard.string(forKey: "pen.pressure") != "off") }
     static let touch = 0.6
-    /// How much more than with PencilKit alone.
-    static var gain: Double { feels ? number("pen.touch") ?? touch : 0 }
+    @MainActor static var much: Double { feels && !plain ? number("pen.touch") ?? touch : 0 }
+    /// The Pencil in use doesn't feel how hard it is pressed. Found out anew whenever the app is opened.
+    @MainActor static var plain = false
+    /// To which side the Pencil leaned last: to the lower right in a right hand.
+    @MainActor static var lean = 0.7
 
-    /// How hard this hand usually presses, with one more stroke of it.
-    static func hand(_ force: Double) -> Double {
-        let usual = number("pen.hand") ?? force, new = max(usual + (force - usual) * 0.1, 0.05)
-        UserDefaults.standard.set(new, forKey: "pen.hand")
-        return new
+    /// How hard this hand usually presses.
+    static var force: Double { number("pen.force") ?? 0.6 }
+
+    /// One more line of it. The first ones count the most.
+    static func learn(_ hand: Double) {
+        let count = UserDefaults.standard.integer(forKey: "pen.forces"), usual = force
+        UserDefaults.standard.set(max(usual + (hand - usual) * max(0.03, 1 / Double(count + 1)), 0.03), forKey: "pen.force")
+        if count < 1000 { UserDefaults.standard.set(count + 1, forKey: "pen.forces") }
     }
 
     static func marker(_ color: UIColor) -> PKInkingTool {

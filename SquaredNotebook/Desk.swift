@@ -583,7 +583,6 @@ final class Desk {
 
     /// Saves now and waits until it is on the disk.
     func flush() {
-        strip.page?.feel()
         pending?.cancel()
         quiet?.cancel()
         save()

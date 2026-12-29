@@ -73,7 +73,7 @@ struct NotebookView: View {
             chat.answers.web.removeFromSuperview()
             Task {
                 await reading.read(id)
-                await Organizer.tidy(store, reading)
+                Task { await Organizer.tidy(store, reading) }
                 cloud.sync()
             }
         }
@@ -96,7 +96,7 @@ struct NotebookView: View {
             Overview(id: id, desk: desk).presentationDetents([.medium, .large])
         }
         .modifier(Hands(desk: desk))
-        .fullScreenCover(isPresented: $arranging) { BarEditor() }
+        .fullScreenCover(isPresented: $arranging) { BarEditor(board: isBoard) }
         .sheet(isPresented: $copying) { CopyView(id: id).presentationSizing(.page) }
         .alert("Delete this page?", isPresented: $removing) {
             Button("Delete", role: .destructive) { desk.removePage() }

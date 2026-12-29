@@ -8,8 +8,8 @@ struct Line {
     struct Moment {
         var at: CGPoint
         var time: TimeInterval
-        /// Not known yet, if it comes later under the number.
-        var force: Double?
+        /// Only a guess, if it is told under the number a little later.
+        var force: Double
         var number: Int?
         var azimuth = 0.0
         var altitude = 1.0
@@ -27,7 +27,15 @@ struct Line {
         func wide(_ force: Double) -> Double {
             guard much > 0 else { return wide }
             let part = pow(max(force, 0.01) / usual, much * (1 + 2.4 / wide))
-            return max(wide * min(max(part, max(1 - 1.3 * much, 0.2)), 1 + 4 * much), 0.5)
+            return wide * min(max(part, max(1 - 1.3 * much, 0.2)), 1 + 4 * much)
+        }
+
+        /// The nib is a little longer than wide, like that of a fountain pen: along itself it writes a thin line, and
+        /// across a thick one. On the whole the line stays as wide as it is. The way is 1 along the nib and -1 across.
+        func nib(_ way: Double) -> Double {
+            guard much > 0 else { return 1 }
+            let flat = max(1 - 0.8 * much, 0.28), long = 2 / (3 * (1 + flat) - ((3 + flat) * (1 + 3 * flat)).squareRoot())
+            return long * ((1 + flat * flat - (1 - flat * flat) * way) / 2).squareRoot()
         }
     }
 
@@ -36,8 +44,11 @@ struct Line {
         var at: CGPoint
         var time: TimeInterval
         var force: Double?
+        var guess: Double
         /// The hand, without its trembling.
         var level = 0.0
+        /// What the nib makes of it.
+        var nib = 1.0
         var wide = 0.0
         var azimuth: Double
         var altitude: Double
@@ -46,17 +57,34 @@ struct Line {
     private(set) var feel: Feel
     /// How large the page is on the screen: what trembles there is to be made smooth.
     let zoom: Double
+    /// To which side the pen leans.
+    private(set) var lean: Double
     let began = Date.now
     private(set) var nodes: [Node] = []
     /// What the pen will still say about the force, and at which point.
     private var waits: [Int: Int] = [:]
     /// Where the pen is and how fast, and the same made smooth.
-    private var pen = CGPoint.zero
+    private(set) var pen = CGPoint.zero
     private var time = 0.0
     private var speed = 0.0
     private var soft = CGPoint.zero
+    /// The way it goes, seen from the nib, without small turns.
+    private var way: Double?
 
-    init(_ feel: Feel, zoom: Double) { (self.feel, self.zoom) = (feel, zoom) }
+    /// It was made from points and not by a hand.
+    private(set) var exact = false
+
+    /// The lean is that of the last line. One from a pen that stands upright says nothing.
+    init(_ feel: Feel, zoom: Double, lean: Double) { (self.feel, self.zoom, self.lean) = (feel, zoom, lean) }
+
+    /// An even line through other points in place of an old one.
+    init(_ points: [CGPoint], _ old: Line) {
+        self.init(Feel(wide: old.feel.wide, much: 0, usual: old.feel.usual), zoom: old.zoom, lean: old.lean)
+        exact = true
+        nodes = points.enumerated().map { index, point in
+            Node(at: point, time: 0.01 * Double(index), force: feel.usual, guess: feel.usual, level: feel.usual, wide: feel.wide, azimuth: old.lean, altitude: 1)
+        }
+    }
 
     // MARK: Taking in what the pen says
 
@@ -64,6 +92,7 @@ struct Line {
         defer { (pen, time) = (moment.at, moment.time) }
         guard let last = nodes.last else {
             soft = moment.at
+            if moment.altitude < 1.3 { lean = moment.azimuth }
             return put(moment, at: soft)
         }
         let step = min(max(moment.time - time, 0.001), 0.05), way = hypot(moment.at.x - pen.x, moment.at.y - pen.y) * zoom / step
@@ -74,14 +103,22 @@ struct Line {
         soft.y += (moment.at.y - soft.y) * near
         if hypot(soft.x - last.at.x, soft.y - last.at.y) * zoom >= 0.8 { return put(moment, at: soft) }
         // It stays where it is: only what is pressed there can still become more.
-        if let number = moment.number { waits[number] = nodes.count - 1 }
-        if let force = moment.force { press(force, at: nodes.count - 1) }
+        if let number = moment.number { waits[number] = nodes.count - 1 } else { press(moment.force, at: nodes.count - 1) }
     }
 
     private mutating func put(_ moment: Moment, at place: CGPoint) {
-        nodes.append(Node(at: place, time: moment.time, force: moment.force, azimuth: moment.azimuth, altitude: moment.altitude))
+        var node = Node(at: place, time: moment.time, force: moment.number == nil ? moment.force : nil, guess: moment.force, azimuth: moment.azimuth, altitude: moment.altitude)
+        if let last = nodes.last {
+            let step = CGVector(dx: place.x - last.at.x, dy: place.y - last.at.y), long = hypot(step.dx, step.dy) * zoom
+            let new = cos(2 * (atan2(step.dy, step.dx) - lean))
+            way = way.map { $0 + (new - $0) * (1 - exp(-long / 3)) } ?? new
+            node.nib = feel.nib(way ?? 0)
+            // Where the first point is going is known only now.
+            if nodes.count == 1 { nodes[0].nib = node.nib }
+        }
+        nodes.append(node)
         if let number = moment.number { waits[number] = nodes.count - 1 }
-        press(from: nodes.count - 1)
+        press(from: nodes.count == 2 ? 0 : nodes.count - 1)
     }
 
     /// The force of an earlier moment is known now. Returns whether it was one of this line.
@@ -89,6 +126,14 @@ struct Line {
         guard let index = waits.removeValue(forKey: number) else { return false }
         press(force, at: index)
         return true
+    }
+
+    /// What the pen doesn't say in time stays as it was guessed.
+    mutating func hurry(_ now: TimeInterval) {
+        for (number, index) in waits where now - nodes[index].time > 0.1 {
+            waits[number] = nil
+            if nodes[index].force == nil { press(nodes[index].guess, at: index) }
+        }
     }
 
     private mutating func press(_ force: Double, at index: Int) {
@@ -101,16 +146,18 @@ struct Line {
         var level = start > 0 ? nodes[start - 1].level : nodes[0].force ?? 0.35 * feel.usual
         for index in start..<nodes.count {
             if index > 0, let force = nodes[index].force { level += (force - level) * (1 - exp((nodes[index - 1].time - nodes[index].time) / 0.012)) }
-            (nodes[index].level, nodes[index].wide) = (level, feel.wide(level))
+            (nodes[index].level, nodes[index].wide) = (level, max(feel.wide(level) * nodes[index].nib, 0.5))
         }
     }
 
     /// The pen has left: the line goes to where it was last. What didn't get anywhere is a dot, which can always be seen.
-    mutating func end() {
+    /// How hard the pen was pressed as it was lifted says nothing.
+    mutating func end(_ moment: Moment? = nil) {
+        if let moment { (pen, time) = (moment.at, moment.time) }
         guard let first = nodes.first, let last = nodes.last else { return }
         if (nodes.map(\.at) + [pen]).allSatisfy({ hypot($0.x - first.at.x, $0.y - first.at.y) < 1.2 }) {
             var dot = first
-            dot.wide = max(nodes.map(\.wide).max() ?? 0, 1.2 * feel.wide)
+            dot.wide = max(nodes.map { feel.wide($0.level) }.max() ?? 0, 1.2 * feel.wide)
             // PencilKit shows nothing of points in the very same place.
             nodes = (0..<3).map { step in
                 var node = dot
@@ -148,9 +195,6 @@ struct Line {
 
     /// How many parts of the curve will stay as they are: one part goes from each point to the next.
     var settled: Int { max(min(nodes.count - 3, (waits.values.min() ?? .max) - 1), 0) }
-
-    /// What the pen will say about the force is no longer waited for if it took too long.
-    mutating func hurry(_ now: TimeInterval) { waits = waits.filter { now - nodes[$0.value].time < 0.2 } }
 
     /// The outline of some parts of the curve, with round ends. Beyond the last point it can go on to where the pen is
     /// now and where it will be next.
@@ -211,11 +255,16 @@ struct Line {
 
     // MARK: Handing it over
 
-    /// PencilKit draws a point as wide as twice its size, less four. Measured on macOS 26.
-    static func size(_ wide: Double) -> CGSize { CGSize(width: wide / 2 + 2, height: wide / 2 + 2) }
+    /// PencilKit draws a point as wide as so many times its size, and so much more: twice and four less on macOS 26.
+    @MainActor static var made = (times: 2.0, more: -4.0)
+
+    @MainActor static func size(_ wide: Double) -> CGSize {
+        let size = (wide - made.more) / made.times
+        return CGSize(width: size, height: size)
+    }
 
     /// The same line for the canvas.
-    func stroke(_ ink: PKInk) -> PKStroke {
+    @MainActor func stroke(_ ink: PKInk) -> PKStroke {
         let first = nodes.first?.time ?? 0
         let points = nodes.map { PKStrokePoint(location: $0.at, timeOffset: $0.time - first, size: Self.size($0.wide), opacity: 1, force: $0.level, azimuth: $0.azimuth, altitude: $0.altitude) }
         return PKStroke(ink: ink, path: PKStrokePath(controlPoints: points, creationDate: began))

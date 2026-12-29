@@ -236,7 +236,8 @@ struct BarEditor: View {
     @AppStorage(TopBar.solidKey) private var solid = true
     @AppStorage(TopBar.key) private var pages = Data()
     @AppStorage(TopBar.boardKey) private var boards = Data()
-    @State private var board = false
+    /// The bar of the whiteboards, and not that of the notebooks.
+    @State private var board: Bool
     @State private var bar = TopBar.usual
     /// The button under the finger, and the one that was tapped.
     @State private var held: BarItem?
@@ -245,6 +246,8 @@ struct BarEditor: View {
     @State private var places: [BarItem: CGRect] = [:]
     @State private var zones: [String: CGRect] = [:]
     private static let space = "editor"
+
+    init(board: Bool = false) { _board = State(initialValue: board) }
 
     var body: some View {
         GeometryReader { proxy in
@@ -286,8 +289,7 @@ struct BarEditor: View {
             }
         }
         .background(Color.desk.ignoresSafeArea())
-        .onAppear { bar = TopBar(pages) }
-        .onChange(of: board) {
+        .onChange(of: board, initial: true) {
             picked = nil
             bar = board ? TopBar(boards, board: true) : TopBar(pages)
         }
