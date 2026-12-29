@@ -64,6 +64,7 @@ struct News: View {
             Change(sign: "icloud", title: "Your notebooks stay", text: "They are saved to your own iCloud. If you delete the app and install it again, they come back. You can switch it off in Settings."),
             Change(sign: "text.cursor", title: "Select printed text", text: "In a PDF or in slides, hold a finger on a word. Pull the knobs to take more, then copy it or ask the AI about it."),
             Change(sign: "highlighter", title: "Straight highlights", text: "Keep the highlighter still at the end of a line, and it becomes straight."),
+            Change(sign: "book.closed", title: "A new notebook without a name", text: "While “Organize quick notes by itself” is on, a new notebook opens at once, and the AI names it when you close it."),
         ],
     ]
 
