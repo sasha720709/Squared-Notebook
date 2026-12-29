@@ -51,6 +51,12 @@ struct Notebook: Codable, Identifiable, Hashable {
     var sheets: [String: Sheet]?
     /// Pages whose lines are gray and not blue.
     var grays: Set<String>?
+    /// Pages that lie on their long side. One that is printed has the shape of its print.
+    var wides: Set<String>?
+    /// Its pages follow each other downwards, for writing as for reading. Without it they are side by side.
+    var down: Bool?
+    /// What is on its cover. Without one, it shows the page that was open last.
+    var cover: String?
     var pictures: [String: [Picture]]?
     /// One large page, with shapes, notes and words on it.
     var board: Bool?
@@ -77,6 +83,7 @@ struct Notebook: Codable, Identifiable, Hashable {
     var papers: Set<String> { Set((prints ?? [:]).values.map(\.file) + (pictures ?? [:]).values.joined().map(\.file)) }
     func sheet(_ page: UUID) -> Sheet { sheets?[page.uuidString] ?? .squares }
     func gray(_ page: UUID) -> Bool { grays?.contains(page.uuidString) == true }
+    func wide(_ page: UUID) -> Bool { wides?.contains(page.uuidString) == true && print(page) == nil }
     func pictures(_ page: UUID) -> [Picture] { pictures?[page.uuidString] ?? [] }
 }
 

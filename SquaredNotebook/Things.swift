@@ -258,7 +258,7 @@ extension Notebook {
     var isBoard: Bool { board == true }
     func things(_ page: UUID) -> [Thing] { things?[page.uuidString] ?? [] }
 
-    func size(_ page: UUID) -> CGSize { isBoard ? Board.size : Paper.size(print(page)) }
+    func size(_ page: UUID) -> CGSize { isBoard ? Board.size : wide(page) ? Paper.wide : Paper.size(print(page)) }
 
     /// What of a page is shown outside the app and in small: all of it, or the used part of a whiteboard.
     func area(_ page: UUID) -> CGRect {
