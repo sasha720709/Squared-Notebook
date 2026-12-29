@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Everything that can stand in the bar above a notebook.
 enum BarItem: String, Codable, CaseIterable, Identifiable {
-    case home, pages, read, pen, marker, eraser, lasso, page, share, ai, undo, redo, photo, paste, template, bookmark
+    case home, pages, read, pen, marker, eraser, lasso, page, share, ai, undo, redo, photo, paste, template, bookmark, shape, note, text
     var id: String { rawValue }
 
     var name: String {
@@ -23,6 +23,9 @@ enum BarItem: String, Codable, CaseIterable, Identifiable {
         case .paste: "Paste"
         case .template: "Template"
         case .bookmark: "Bookmark"
+        case .shape: "Shape"
+        case .note: "Note"
+        case .text: "Text"
         }
     }
 
@@ -44,6 +47,9 @@ enum BarItem: String, Codable, CaseIterable, Identifiable {
         case .paste: "doc.on.clipboard"
         case .template: "squareshape.split.3x3"
         case .bookmark: "bookmark"
+        case .shape: "square.on.circle"
+        case .note: Thing.Kind.note.symbol
+        case .text: Thing.Kind.text.symbol
         }
     }
 }
@@ -58,6 +64,15 @@ struct TopBar: Codable, Equatable {
     }
 
     static let key = "bar"
+    /// A whiteboard has a bar of its own, without what is only for pages.
+    static let boardKey = "bar.board"
+    static let notOnBoards: Set<BarItem> = [.pages, .read, .page, .template, .bookmark]
+    static let board = TopBar(groups: [
+        "left": [.init(item: .home)],
+        "middle": [.init(item: .pen), .init(item: .marker), .init(item: .eraser), .init(item: .lasso), .init(item: .shape), .init(item: .note), .init(item: .text)],
+        "right": [.init(item: .photo), .init(item: .paste), .init(item: .share), .init(item: .ai)],
+        "below": [.init(item: .undo), .init(item: .redo)],
+    ])
     static let sizes = 0.7...1.6
     static let usual = TopBar(groups: [
         "left": [.init(item: .home), .init(item: .pages), .init(item: .read)],
@@ -75,7 +90,7 @@ struct TopBar: Codable, Equatable {
 
     init(groups: [String: [Piece]]) { self.groups = groups }
 
-    init(_ data: Data) { self = (try? JSONDecoder().decode(TopBar.self, from: data)) ?? .usual }
+    init(_ data: Data, board: Bool = false) { self = (try? JSONDecoder().decode(TopBar.self, from: data)) ?? (board ? .board : .usual) }
     var data: Data { (try? JSONEncoder().encode(self)) ?? Data() }
 
     /// What stands nowhere.
@@ -169,7 +184,9 @@ extension View {
 /// The bar on an empty page, just as it will be: its buttons are dragged to where they should be.
 struct BarEditor: View {
     @Environment(\.dismiss) private var dismiss
-    @AppStorage(TopBar.key) private var data = Data()
+    @AppStorage(TopBar.key) private var pages = Data()
+    @AppStorage(TopBar.boardKey) private var boards = Data()
+    @State private var board = false
     @State private var bar = TopBar.usual
     /// The button under the finger, and the one that was tapped.
     @State private var held: BarItem?
@@ -198,6 +215,11 @@ struct BarEditor: View {
                     .padding(12)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Spacer(minLength: 0)
+                Picker("For", selection: $board) {
+                    Text("Notebooks").tag(false)
+                    Text("Whiteboards").tag(true)
+                }
+                .pickerStyle(.segmented).frame(maxWidth: 320).padding(.bottom, 14)
                 Text("Drag the buttons to where you want them.").font(.subheadline).foregroundStyle(.secondary)
                 Spacer(minLength: 0)
                 sizes.padding(.bottom, 16)
@@ -217,8 +239,12 @@ struct BarEditor: View {
             }
         }
         .background(Color.desk.ignoresSafeArea())
-        .onAppear { bar = TopBar(data) }
-        .onChange(of: bar) { data = bar.data }
+        .onAppear { bar = TopBar(pages) }
+        .onChange(of: board) {
+            picked = nil
+            bar = board ? TopBar(boards, board: true) : TopBar(pages)
+        }
+        .onChange(of: bar) { if board { boards = bar.data } else { pages = bar.data } }
         .sensoryFeedback(.selection, trigger: held)
     }
 
@@ -264,12 +290,12 @@ struct BarEditor: View {
                 Spacer()
                 Button("Reset") {
                     picked = nil
-                    withAnimation(.snappy) { bar = .usual }
+                    withAnimation(.snappy) { bar = board ? .board : .usual }
                 }
                 Button("Done") { dismiss() }.buttonStyle(.borderedProminent)
             }
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 84))], spacing: 8) {
-                ForEach(bar.unused) { item in
+                ForEach(bar.unused.filter { !board || !TopBar.notOnBoards.contains($0) }) { item in
                     VStack(spacing: 0) {
                         sign(item, 1.1)
                         Text(item.name).font(.caption).foregroundStyle(.secondary).lineLimit(1)

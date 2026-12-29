@@ -178,7 +178,7 @@ private struct Thumb: View {
     @State private var picture: UIImage?
 
     var body: some View {
-        let size = Paper.size(notebook.print(page))
+        let size = notebook.area(page).size
         Color.white
             .aspectRatio(size.width / size.height, contentMode: .fit)
             .overlay { if let picture { Image(uiImage: picture).resizable() } }

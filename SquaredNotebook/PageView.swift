@@ -23,7 +23,7 @@ final class Canvas: PKCanvasView {
 }
 
 /// One page under a PencilKit canvas, squared or printed, with a lasso.
-final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegate {
+final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegate, UITextViewDelegate {
     weak var strip: StripView?
     private(set) var id = UUID()
     let canvas = Canvas()
@@ -40,6 +40,13 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     /// The pictures under the ink, and the one in the hand.
     private(set) var pictures: [Picture] = []
     private var shown: [UUID: UIImageView] = [:]
+    /// A page much larger than the screen. Shapes, notes and words can lie on any page.
+    private var board = false
+    private(set) var things: [Thing] = []
+    private var thingViews: [UUID: ThingView] = [:]
+    /// The one that is being drawn, and the one whose words are being written.
+    private let sketch = ThingView()
+    private var writing: (thing: Thing, field: UITextView)?
     private let holder = Holder()
     private var held: UUID?
     private let print = PrintView()
@@ -146,6 +153,9 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         canvas.addGestureRecognizer(tap)
         holder.moved = { [weak self] in self?.move($0, $1) }
         holder.thrown = { [weak self] in self?.throwAway() }
+        holder.tapped = { [weak self] in
+            if let self, let thing = self.things.first(where: { $0.id == self.held }) { self.write(thing) }
+        }
         loop.addTarget(self, action: #selector(looped))
         canvas.addGestureRecognizer(loop)
         addInteraction(menu)
@@ -153,18 +163,22 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
 
     required init?(coder: NSCoder) { fatalError("not from a storyboard") }
 
-    func load(_ id: UUID, _ drawing: PKDrawing, _ print: Print?, _ printed: CGPDFPage?, _ sheet: Sheet, _ pictures: [Picture]) {
+    func load(_ id: UUID, _ drawing: PKDrawing, _ print: Print?, _ printed: CGPDFPage?, _ sheet: Sheet, _ pictures: [Picture], _ things: [Thing], board: Bool) {
         letGo()
+        self.board = board
         self.id = id
         self.printed = printed
-        size = Paper.size(print)
+        size = board ? Board.size : Paper.size(print)
+        paper.backgroundColor = board ? Board.ground : .white
+        canvas.alwaysBounceHorizontal = board
         for view in [paper, marks] {
             view.transform = .identity
             view.bounds = CGRect(origin: .zero, size: size)
         }
-        (squares.isHidden, filled.isHidden, self.print.isHidden) = (print != nil, print != nil, print == nil)
+        (squares.isHidden, filled.isHidden, self.print.isHidden) = (print != nil || board, print != nil || board, print == nil)
         lay(sheet)
         show(pictures)
+        show(things)
         self.print.show(printed, size)
         under.frame = CGRect(origin: .zero, size: size)
         under.image = nil
@@ -181,6 +195,23 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         canvas.zoomScale = fit
         settle()
         canvas.contentOffset = CGPoint(x: -canvas.contentInset.left, y: -canvas.contentInset.top)
+        if board { look(at: area(nil)) }
+    }
+
+    /// Goes to a part of a whiteboard, so that all of it is seen if it isn't too large.
+    private func look(at part: CGRect) {
+        guard fitted != .zero else { return }
+        canvas.zoomScale = min(max(min(bounds.width / part.width, (bounds.height - head) / part.height), max(canvas.minimumZoomScale, 0.35)), 1.2)
+        settle()
+        let zoom = canvas.zoomScale
+        canvas.contentOffset = within(CGPoint(x: part.midX * zoom - bounds.width / 2, y: part.midY * zoom - (bounds.height + head) / 2))
+    }
+
+    /// The whole page, or of a whiteboard the part with something on it.
+    func area(_ more: CGRect?) -> CGRect {
+        guard board else { return CGRect(origin: .zero, size: size) }
+        let area = Board.area(drawing.bounds, pictures, things)
+        return more.map { area.union($0.insetBy(dx: -40, dy: -40)).intersection(CGRect(origin: .zero, size: size)) } ?? area
     }
 
     /// Without a tool the page is only read.
@@ -196,20 +227,23 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         case .eraser:
             let widths = PKEraserTool.EraserType.fixedWidthBitmap.validWidthRange
             canvas.tool = PKEraserTool(.fixedWidthBitmap, width: min(max(eraser, widths.lowerBound), widths.upperBound))
-        case .lasso, nil: break
+        case .lasso, .shape, .note, .text, nil: break
         }
         if tool != .lasso { deselect() }
-        lend(tool == .lasso || rubs)
+        if held == nil { lend(tool == .lasso || rubs) }
         canvas.calm()
     }
+
+    /// Shapes, notes and words are laid down, not written.
+    private var lays: Bool { tool == .shape || tool == .note || tool == .text }
 
     /// The eraser that takes only the highlighter away is made here: PencilKit's takes everything.
     private var rubs: Bool { tool == .eraser && Eraser.light }
 
     /// Whether touches circle and carry, or write.
     private func lend(_ on: Bool) {
-        lent = on && tool != .lasso && !rubs
-        loop.isEnabled = on || tool == .lasso || rubs
+        lent = on && tool != .lasso && !rubs && !lays
+        loop.isEnabled = on || tool == .lasso || rubs || lays
         canvas.drawingGestureRecognizer.isEnabled = !loop.isEnabled && tool != nil
     }
 
@@ -242,13 +276,19 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         measure()
         if wasFit { canvas.zoomScale = fit }
         settle()
-        if wasFit { canvas.contentOffset.x = -canvas.contentInset.left }
+        if wasFit, !board { canvas.contentOffset.x = -canvas.contentInset.left }
         canvas.contentOffset = within(canvas.contentOffset)
     }
 
     /// How large the page may be: at least as wide as the screen, or, where that is much larger
     /// than the whole page, the whole page.
     private func measure() {
+        if board {
+            fit = 1
+            canvas.minimumZoomScale = min(bounds.width / size.width, (bounds.height - head) / size.height)
+            canvas.maximumZoomScale = 4
+            return
+        }
         fit = min(bounds.width / size.width, 1.5)
         let whole = (bounds.height - head - 24) / size.height
         canvas.minimumZoomScale = whole < 0.85 * fit ? whole : fit
@@ -352,7 +392,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     func add(_ picture: Picture) {
         letGo()
         set(pictures + [picture])
-        hold(picture)
+        hold(picture.id)
     }
 
     /// The one on top.
@@ -360,14 +400,194 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
 
     /// A finger that doesn't write takes a picture into the hand.
     @objc private func tapped(_ tap: UITapGestureRecognizer) {
-        guard held == nil, strip?.fingers == false, tool != nil, let picture = picture(at: spot(tap.location(in: canvas))) else { return }
-        hold(picture)
+        guard held == nil, writing == nil, strip?.fingers == false, tool != nil else { return }
+        let point = spot(tap.location(in: canvas))
+        if !take(at: point) { drop(at: point) }
     }
 
-    /// Nothing is written while a picture is in the hand.
-    private func hold(_ picture: Picture) {
+    /// Takes the shape or the picture at a point into the hand.
+    private func take(at point: CGPoint) -> Bool {
+        guard let id = thing(at: point)?.id ?? picture(at: point)?.id else { return false }
+        hold(id)
+        return true
+    }
+
+    private func thing(at point: CGPoint) -> Thing? { things.last { $0.holds(point) } }
+
+    // MARK: Shapes, notes and words
+
+    private func show(_ new: [Thing]) {
+        for (id, view) in thingViews where !new.contains(where: { $0.id == id }) {
+            view.removeFromSuperview()
+            thingViews[id] = nil
+        }
+        for thing in new {
+            let view = thingViews[thing.id] ?? ThingView()
+            thingViews[thing.id] = view
+            // In their order, over the pictures.
+            paper.addSubview(view)
+            view.show(thing)
+        }
+        things = new
+    }
+
+    /// Changes them so that undo brings the old ones back.
+    private func set(_ new: [Thing]) {
+        let old = things
+        guard new != old else { return }
+        canvas.undo.registerUndo(withTarget: self) { page in
+            page.letGo()
+            page.set(old)
+        }
+        show(new)
+        strip?.desk?.setThings(new, on: id)
+    }
+
+    private func change(_ id: UUID?, _ change: (inout Thing) -> Void) {
+        guard let index = things.firstIndex(where: { $0.id == id }) else { return }
+        var new = things
+        change(&new[index])
+        set(new)
+        placeHolder()
+        choices()
+    }
+
+    /// The touch of a tool that lays something down: a shape grows with it, a tap lays a note or words.
+    private func layDown() {
+        guard let first = loop.points.first, let last = loop.points.last, let desk = strip?.desk else { return }
+        let start = spot(first), end = spot(last), still = loop.points.allSatisfy { hypot($0.x - first.x, $0.y - first.y) < 10 }
+        let kind: Thing.Kind = tool == .note ? .note : tool == .text ? .text : desk.shape
+        switch loop.state {
+        case .began:
+            strip?.hold(true)
+            window?.endEditing(true)
+        case .changed:
+            guard !still, kind != .text else { return }
+            if sketch.superview == nil { paper.addSubview(sketch) }
+            sketch.show(Thing(kind, from: start, to: end, color: kind == .note ? desk.light : desk.color))
+        case .ended:
+            strip?.hold(false)
+            sketch.removeFromSuperview()
+            if still || kind == .text {
+                if !take(at: end) { drop(at: end) }
+            } else {
+                let new = Thing(kind, from: start, to: end, color: kind == .note ? desk.light : desk.color)
+                set(things + [new])
+                hold(new.id)
+                if kind == .note { write(new) }
+            }
+        default:
+            strip?.hold(false)
+            sketch.removeFromSuperview()
+        }
+    }
+
+    /// A tap where nothing is: a note, or a place to write.
+    private func drop(at point: CGPoint) {
+        guard let desk = strip?.desk, tool == .note || tool == .text else { return }
+        var new = tool == .note ? Thing(.note, from: CGPoint(x: point.x - 100, y: point.y - 100), to: CGPoint(x: point.x + 100, y: point.y + 100), color: desk.light)
+            : Thing(.text, from: point, to: CGPoint(x: point.x + 40, y: point.y + 32), color: desk.color)
+        if new.kind == .text { new.box.origin.y -= 16 }
+        set(things + [new])
+        hold(new.id)
+        write(new)
+    }
+
+    /// Lets the words of a shape be written, right where they stand.
+    private func write(_ thing: Thing) {
+        guard writing == nil, !thing.kind.thin else { return }
+        let field = UITextView()
+        field.backgroundColor = .clear
+        field.textColor = thing.ink
+        field.tintColor = UIColor(red: 0.137, green: 0.22, blue: 0.722, alpha: 1)
+        field.textAlignment = thing.side
+        field.textContainerInset = .zero
+        field.textContainer.lineFragmentPadding = 0
+        field.text = thing.words
+        field.delegate = self
+        field.accessibilityIdentifier = "words"
+        writing = (thing, field)
+        thingViews[thing.id]?.writes = true
+        // The keyboard takes the lower half of the screen: the words go above it.
+        let zoom = canvas.zoomScale, low = place(of: thing.box).maxY, room = head + (bounds.height - head) * 0.42
+        if low > room { canvas.contentOffset.y += min(low - room, max(0, thing.box.minY * zoom - canvas.contentOffset.y - head - 60)) }
+        addSubview(field)
+        layField()
+        field.becomeFirstResponder()
+    }
+
+    private func layField() {
+        guard let (thing, field) = writing else { return }
+        let zoom = canvas.zoomScale
+        field.font = .systemFont(ofSize: thing.fitting * zoom, weight: thing.kind == .text ? .regular : .medium)
+        var place = place(of: thing.room)
+        // Words alone may still get longer.
+        if thing.kind == .text { place.size = CGSize(width: max(place.width, 640 * max(thing.letters / 24, 1) * zoom), height: place.height + 40 * zoom) }
+        field.frame = place
+        guard thing.kind != .text else { return }
+        let high = field.sizeThatFits(CGSize(width: place.width, height: .greatestFiniteMagnitude)).height
+        field.contentInset.top = max(0, (place.height - high) / 2)
+    }
+
+    func textViewDidChange(_ field: UITextView) {
+        writing?.thing.words = field.text
+        writing?.thing.grow()
+        if let thing = writing?.thing {
+            let zoom = canvas.zoomScale
+            holder.frame = CGRect(x: thing.box.minX * zoom, y: thing.box.minY * zoom, width: thing.box.width * zoom, height: thing.box.height * zoom)
+        }
+        layField()
+    }
+
+    func textViewDidEndEditing(_ field: UITextView) {
+        guard let (thing, _) = writing else { return }
+        writing = nil
+        field.removeFromSuperview()
+        thingViews[thing.id]?.writes = false
+        if thing.kind == .text, thing.words.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            if held == thing.id { letGo() }
+            return set(things.filter { $0.id != thing.id })
+        }
+        change(thing.id) { ($0.words, $0.box) = (thing.words, thing.box) }
+    }
+
+    /// What can be done with the shape in the hand.
+    private func choices() {
+        guard let thing = things.first(where: { $0.id == held }) else {
+            holder.choices = nil
+            return
+        }
+        let id = thing.id, hexes = thing.kind == .note ? Ink.lights : Ink.all
+        let colours = hexes.map { hex in
+            UIAction(title: "", image: UIImage(systemName: thing.color == hex ? "checkmark.circle.fill" : "circle.fill")?.withTintColor(Ink.color(hex), renderingMode: .alwaysOriginal)) { [weak self] _ in self?.change(id) { $0.color = hex } }
+        }
+        let palette = UIMenu(options: [.displayInline, .displayAsPalette], children: colours)
+        var rest: [UIMenuElement] = []
+        if !thing.kind.thin { rest.append(UIAction(title: "Write in it", image: UIImage(systemName: "character.cursor.ibeam")) { [weak self] _ in if let self, let thing = self.things.first(where: { $0.id == id }) { self.write(thing) } }) }
+        rest.append(UIAction(title: "Duplicate", image: UIImage(systemName: "plus.square.on.square")) { [weak self] _ in self?.double(id) })
+        rest.append(UIAction(title: "To the back", image: UIImage(systemName: "square.3.layers.3d.bottom.filled")) { [weak self] _ in
+            guard let self, let thing = self.things.first(where: { $0.id == id }) else { return }
+            self.set([thing] + self.things.filter { $0.id != id })
+        })
+        holder.choices = UIMenu(children: [palette] + rest)
+    }
+
+    private func double(_ id: UUID) {
+        guard var new = things.first(where: { $0.id == id }) else { return }
+        new.id = UUID()
+        new.box = new.box.offsetBy(dx: 30, dy: 30)
+        letGo()
+        set(things + [new])
+        hold(new.id)
+    }
+
+    /// Nothing is written while a picture or a shape is in the hand.
+    private func hold(_ id: UUID) {
         deselect()
-        held = picture.id
+        held = id
+        let thing = things.first { $0.id == id }
+        holder.free = thing.map { $0.kind != .text } ?? false
+        choices()
         canvas.addSubview(holder)
         placeHolder()
         canvas.drawingGestureRecognizer.isEnabled = false
@@ -378,7 +598,9 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
 
     func letGo() {
         guard held != nil else { return }
+        if let field = writing?.field { field.resignFirstResponder() }
         held = nil
+        holder.choices = nil
         holder.removeFromSuperview()
         canvas.isScrollEnabled = true
         strip?.holding(false)
@@ -387,37 +609,48 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
 
     /// Something was touched, in the window. Beside the picture it is put down.
     func touched(_ point: CGPoint) {
+        // The words that are being written are touched too, to set the cursor.
+        if let field = writing?.field, field.bounds.contains(field.convert(point, from: nil)) { return }
         guard held != nil, !holder.point(inside: holder.convert(point, from: nil), with: nil) else { return }
         // Not while this touch is still going on, or it would write.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { self.letGo() }
     }
 
     private func placeHolder() {
-        guard let picture = pictures.first(where: { $0.id == held }) else { return }
+        guard let box = pictures.first(where: { $0.id == held })?.box ?? things.first(where: { $0.id == held })?.box else { return }
         let zoom = canvas.zoomScale
-        holder.frame = CGRect(x: picture.box.minX * zoom, y: picture.box.minY * zoom, width: picture.box.width * zoom, height: picture.box.height * zoom)
+        holder.frame = CGRect(x: box.minX * zoom, y: box.minY * zoom, width: box.width * zoom, height: box.height * zoom)
     }
 
     private func move(_ frame: CGRect, _ last: Bool) {
-        guard let index = pictures.firstIndex(where: { $0.id == held }) else { return }
         let zoom = canvas.zoomScale
         var box = CGRect(x: frame.minX / zoom, y: frame.minY / zoom, width: frame.width / zoom, height: frame.height / zoom)
         // Not larger than the page, and never out of it with its middle.
         let part = min(1, size.width / box.width, size.height / box.height)
         box.size = CGSize(width: box.width * part, height: box.height * part)
         box.origin = CGPoint(x: min(max(box.minX, -box.width / 2), size.width - box.width / 2), y: min(max(box.minY, -box.height / 2), size.height - box.height / 2))
-        shown[pictures[index].id]?.frame = box
         holder.frame = CGRect(x: box.minX * zoom, y: box.minY * zoom, width: box.width * zoom, height: box.height * zoom)
-        guard last else { return }
-        var new = pictures
-        new[index].box = box
-        set(new)
+        if let index = pictures.firstIndex(where: { $0.id == held }) {
+            shown[pictures[index].id]?.frame = box
+            guard last else { return }
+            var new = pictures
+            new[index].box = box
+            set(new)
+        } else if var thing = things.first(where: { $0.id == held }) {
+            // Words alone grow as a whole.
+            if thing.kind == .text { thing.letters *= box.width / thing.box.width }
+            thing.box = box
+            thingViews[thing.id]?.show(thing)
+            if last { change(thing.id) { $0 = thing } }
+        }
     }
 
     private func throwAway() {
         let gone = held
+        window?.endEditing(true)
         letGo()
         set(pictures.filter { $0.id != gone })
+        set(things.filter { $0.id != gone })
     }
 
     // MARK: Writing
@@ -506,6 +739,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
 
     @objc private func looped() {
         if rubs { return rub() }
+        if lays { return layDown() }
         guard let first = loop.points.first, let last = loop.points.last else { return }
         let start = spot(first), end = spot(last)
         let still = loop.points.allSatisfy { hypot($0.x - first.x, $0.y - first.y) < 8 }
@@ -532,8 +766,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
                 if lifted == nil { present("picked", at: end) } else { drop() }
             } else if still {
                 line.path = nil
-                if !hadPicked, tool == .lasso, let picture = picture(at: end) {
-                    hold(picture)
+                if !hadPicked, tool == .lasso, take(at: end) {
                 } else if !hadPicked, Desk.canPaste {
                     pastePoint = end
                     present("paste", at: end)

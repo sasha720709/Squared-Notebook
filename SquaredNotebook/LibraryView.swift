@@ -117,7 +117,7 @@ struct FolderView: View {
     @Environment(Cloud.self) private var cloud
     @Environment(Reading.self) private var reading
 
-    private enum Prompt { case notebook, folder, rename(Item) }
+    private enum Prompt { case notebook, board, folder, rename(Item) }
     @State private var prompt: Prompt?
     @State private var name = ""
     @State private var moving: Item?
@@ -322,6 +322,7 @@ struct FolderView: View {
             if writes {
                 Menu {
                     Button("New notebook", systemImage: "book.closed") { start(.notebook) }
+                    Button("New whiteboard", systemImage: "scribble.variable") { start(.board) }
                     Button("New folder", systemImage: "folder.badge.plus") { start(.folder) }
                     Button("Import file", systemImage: "square.and.arrow.down") { importing = true }
                 } label: { Label("Add", systemImage: "plus") }
@@ -353,6 +354,7 @@ struct FolderView: View {
     private var title: String {
         switch prompt {
         case .notebook: "New notebook"
+        case .board: "New whiteboard"
         case .folder: "New folder"
         case .rename: "Rename"
         case nil: ""
@@ -368,6 +370,7 @@ struct FolderView: View {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
         switch prompt {
         case .notebook: path.append(.notebook(store.add(name.isEmpty ? "Notebook" : name, in: id).id))
+        case .board: path.append(.notebook(store.add(name.isEmpty ? "Whiteboard" : name, in: id, board: true).id))
         case .folder: withAnimation { _ = store.addFolder(name.isEmpty ? "Folder" : name, in: id) }
         case .rename(let item): if !name.isEmpty { store.rename(item, to: name) }
         }

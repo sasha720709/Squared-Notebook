@@ -6,11 +6,11 @@ enum Export {
     /// A4 in points of a PDF.
     static let sheet = CGRect(x: 0, y: 0, width: 595.28, height: 841.89)
 
-    /// A sheet for a page: A4, or as high as what is printed on it.
-    static func sheet(_ print: Print?) -> CGRect {
-        guard print != nil else { return sheet }
-        let size = Paper.size(print)
-        return CGRect(x: 0, y: 0, width: sheet.width, height: sheet.width * size.height / size.width)
+    /// A sheet for a page: A4, or as high as what is printed on it or what a whiteboard needs.
+    static func sheet(_ notebook: Notebook, _ area: CGRect, _ page: UUID) -> CGRect {
+        guard notebook.isBoard || notebook.print(page) != nil else { return sheet }
+        let width = notebook.isBoard ? sheet.height : sheet.width
+        return CGRect(x: 0, y: 0, width: width, height: width * area.height / area.width)
     }
 
     /// The pages the way they look on the screen.
@@ -20,46 +20,51 @@ enum Export {
         return UIGraphicsPDFRenderer(bounds: sheet, format: format).pdfData { context in
             for page in notebook.pages {
                 autoreleasepool {
-                    context.beginPage(withBounds: sheet(notebook.print(page)), pageInfo: [:])
-                    draw(notebook, page, in: context.cgContext)
+                    let area = notebook.area(page), sheet = sheet(notebook, area, page)
+                    context.beginPage(withBounds: sheet, pageInfo: [:])
+                    draw(notebook, page, area, on: sheet, in: context.cgContext)
                 }
             }
         }
     }
 
     /// One page on its sheet: the squares or the print, and the ink.
-    static func draw(_ notebook: Notebook, _ page: UUID, in context: CGContext) {
-        let print = notebook.print(page), size = Paper.size(print), sheet = sheet(print)
+    static func draw(_ notebook: Notebook, _ page: UUID, _ area: CGRect, on sheet: CGRect, in context: CGContext) {
+        let print = notebook.print(page), size = notebook.size(page)
         context.saveGState()
-        context.scaleBy(x: sheet.width / size.width, y: sheet.height / size.height)
+        context.scaleBy(x: sheet.width / area.width, y: sheet.height / area.height)
+        context.translateBy(x: -area.minX, y: -area.minY)
         if let printed = Papers.page(notebook.id, print) {
             Papers.draw(printed, filling: size, in: context)
-        } else {
+        } else if !notebook.isBoard {
             notebook.sheet(page).draw(size, in: context)
         }
         Picture.draw(notebook.pictures(page), notebook.id, in: context)
+        Thing.draw(notebook.things(page), in: context)
         let drawing = Disk.queue.sync { Disk.drawing(notebook.id, page) }
         let box = drawing.bounds.intersection(CGRect(origin: .zero, size: size))
-        if !box.isNull, !box.isEmpty { ink(drawing, box, 2.5).draw(in: box) }
+        if !box.isNull, !box.isEmpty { ink(drawing, box, min(2.5, 6000 / max(box.width, box.height))).draw(in: box) }
         context.restoreGState()
     }
 
     /// A page as a picture: the print, the pictures and the ink, without the squares.
     static func picture(_ notebook: Notebook, _ page: UUID, scale: CGFloat) -> UIImage {
-        let print = notebook.print(page), whole = CGRect(origin: .zero, size: Paper.size(print))
+        let print = notebook.print(page), whole = notebook.area(page)
         let drawing = Disk.queue.sync { Disk.drawing(notebook.id, page) }, printed = Papers.page(notebook.id, print)
-        let pictures = notebook.pictures(page)
-        guard printed != nil || !pictures.isEmpty else { return ink(drawing, whole, scale) }
+        let pictures = notebook.pictures(page), things = notebook.things(page)
+        guard printed != nil || !pictures.isEmpty || !things.isEmpty else { return ink(drawing, whole, scale) }
         let format = UIGraphicsImageRendererFormat()
         format.scale = scale
         format.opaque = printed != nil
         return UIGraphicsImageRenderer(size: whole.size, format: format).image { context in
             if let printed {
                 UIColor.white.setFill()
-                context.fill(whole)
+                context.fill(CGRect(origin: .zero, size: whole.size))
                 Papers.draw(printed, filling: whole.size, in: context.cgContext)
             }
+            context.cgContext.translateBy(x: -whole.minX, y: -whole.minY)
             Picture.draw(pictures, notebook.id, in: context.cgContext)
+            Thing.draw(things, in: context.cgContext)
             if !drawing.strokes.isEmpty { ink(drawing, whole, scale).draw(in: whole) }
         }
     }

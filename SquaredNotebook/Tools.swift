@@ -101,6 +101,9 @@ struct ToolButton: View {
         case .marker: "highlighter"
         case .eraser: "eraser"
         case .lasso: desk.free ? "lasso" : "rectangle.dashed"
+        case .shape: desk.shape.symbol
+        case .note: Thing.Kind.note.symbol
+        case .text: Thing.Kind.text.symbol
         }
     }
 
@@ -110,6 +113,9 @@ struct ToolButton: View {
         case .marker: "Highlighter"
         case .eraser: "Eraser"
         case .lasso: "Lasso"
+        case .shape: "Shape"
+        case .note: "Note"
+        case .text: "Text"
         }
     }
 
@@ -142,7 +148,8 @@ struct Hanging: View {
     private static let step = 42.0
 
     var body: some View {
-        if desk.hanging {
+        // Notes and words have nothing to choose: their colour is in their own menu.
+        if desk.hanging, desk.tool != .note, desk.tool != .text {
             VStack(spacing: 0) {
                 switch desk.tool {
                 case .eraser:
@@ -153,6 +160,8 @@ struct Hanging: View {
                 case .lasso:
                     kind("rectangle.dashed", "Rectangle", on: !desk.free) { desk.lasso(free: false) }
                     kind("lasso", "Freehand", on: desk.free) { desk.lasso(free: true) }
+                case .shape:
+                    ForEach(Thing.Kind.shapes) { shape in kind(shape.symbol, shape.name, on: desk.shape == shape) { desk.draw(shape) } }
                 case .marker:
                     ForEach(Ink.lights, id: \.self) { hex in
                         Button {
@@ -180,6 +189,7 @@ struct Hanging: View {
                     } label: { Rainbow(color: Ink.all.contains(desk.color) ? nil : Color(Ink.color(desk.color))).frame(width: 44, height: Self.step).contentShape(Rectangle()) }
                         .accessibilityLabel("Other colour")
                     tune("Pen width")
+                case .note, .text: EmptyView()
                 }
             }
             .buttonStyle(.plain)

@@ -59,7 +59,7 @@ final class Scroll: UIView, UIScrollViewDelegate, UIGestureRecognizerDelegate {
         scroll.zoomScale = 1
         var y = 0.0
         places = book.pages.map { page in
-            let size = Paper.size(book.print(page)), place = CGRect(x: 0, y: y, width: bounds.width, height: (bounds.width * size.height / size.width).rounded())
+            let size = book.area(page).size, place = CGRect(x: 0, y: y, width: bounds.width, height: (bounds.width * size.height / size.width).rounded())
             y = place.maxY + Self.gap
             return place
         }
@@ -170,12 +170,12 @@ private final class Leaf: UIView {
     private var drawing: Task<Void, Never>?
 
     init(_ book: Notebook, _ page: UUID, _ place: CGRect) {
-        (self.book, self.page, size) = (book, page, Paper.size(book.print(page)))
+        (self.book, self.page, size) = (book, page, book.area(page).size)
         super.init(frame: place)
         backgroundColor = .white
         clipsToBounds = true
         isUserInteractionEnabled = false
-        if book.print(page) == nil {
+        if book.print(page) == nil, !book.isBoard {
             let (thin, strong) = book.sheet(page).paths(size), filled = CAShapeLayer()
             (squares.path, filled.path) = (thin, strong)
             squares.strokeColor = Sheet.thin.cgColor

@@ -1,0 +1,241 @@
+import UIKit
+
+/// A shape, an arrow, a note or words on a whiteboard, under the ink.
+struct Thing: Codable, Identifiable, Hashable {
+    enum Kind: String, Codable, CaseIterable, Identifiable {
+        case box, oval, diamond, arrow, line, note, text
+        var id: String { rawValue }
+        static let shapes: [Kind] = [.box, .oval, .diamond, .arrow, .line]
+
+        var name: String {
+            switch self {
+            case .box: "Rectangle"
+            case .oval: "Circle"
+            case .diamond: "Diamond"
+            case .arrow: "Arrow"
+            case .line: "Line"
+            case .note: "Note"
+            case .text: "Text"
+            }
+        }
+
+        var symbol: String {
+            switch self {
+            case .box: "rectangle"
+            case .oval: "circle"
+            case .diamond: "diamond"
+            case .arrow: "arrow.up.right"
+            case .line: "line.diagonal"
+            case .note: "note.text"
+            case .text: "textformat"
+            }
+        }
+
+        /// It has two ends and nothing inside.
+        var thin: Bool { self == .arrow || self == .line }
+    }
+
+    var id = UUID()
+    var kind: Kind
+    var box: CGRect
+    /// As hex, like the ink.
+    var color: String
+    var words = ""
+    var letters = 24.0
+    /// Where a line begins and ends, as parts of the box.
+    var from = CGPoint.zero
+    var to = CGPoint(x: 1, y: 1)
+
+    private static let edge = 14.0
+    private static let wide = 3.0
+
+    init(_ kind: Kind, from start: CGPoint, to end: CGPoint, color: String) {
+        (self.kind, self.color) = (kind, color)
+        box = CGRect(x: min(start.x, end.x), y: min(start.y, end.y), width: max(abs(end.x - start.x), 1), height: max(abs(end.y - start.y), 1))
+        guard kind.thin else { return }
+        from = CGPoint(x: (start.x - box.minX) / box.width, y: (start.y - box.minY) / box.height)
+        to = CGPoint(x: (end.x - box.minX) / box.width, y: (end.y - box.minY) / box.height)
+    }
+
+    private func place(_ part: CGPoint) -> CGPoint { CGPoint(x: box.minX + part.x * box.width, y: box.minY + part.y * box.height) }
+
+    /// With the room that thick lines, points of arrows and shadows take.
+    var bounds: CGRect { box.insetBy(dx: -14, dy: -14) }
+
+    func holds(_ point: CGPoint) -> Bool {
+        guard kind.thin else { return box.insetBy(dx: -4, dy: -4).contains(point) }
+        let a = place(from), b = place(to), way = CGPoint(x: b.x - a.x, y: b.y - a.y), long = max(way.x * way.x + way.y * way.y, 1)
+        let part = min(max(((point.x - a.x) * way.x + (point.y - a.y) * way.y) / long, 0), 1)
+        return hypot(point.x - a.x - part * way.x, point.y - a.y - part * way.y) < 18
+    }
+
+    // MARK: Words
+
+    var ink: UIColor { kind == .note ? UIColor(white: 0.12, alpha: 1) : Ink.color(color) }
+    var side: NSTextAlignment { kind == .text ? .natural : .center }
+
+    /// Where the words may stand.
+    var room: CGRect { kind == .text ? box : box.insetBy(dx: min(Self.edge, box.width / 5), dy: min(Self.edge, box.height / 5)) }
+
+    /// Smaller where they would not fit.
+    var fitting: Double {
+        guard kind != .text, !words.isEmpty else { return letters }
+        var size = letters
+        while size > 7, high(size) > room.height { size *= 0.92 }
+        return size
+    }
+
+    private func text(_ size: Double) -> NSAttributedString {
+        let style = NSMutableParagraphStyle()
+        style.alignment = side
+        return NSAttributedString(string: words, attributes: [.font: UIFont.systemFont(ofSize: size, weight: kind == .text ? .regular : .medium), .foregroundColor: ink, .paragraphStyle: style])
+    }
+
+    private func high(_ size: Double) -> Double {
+        text(size).boundingRect(with: CGSize(width: room.width, height: .greatestFiniteMagnitude), options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil).height
+    }
+
+    /// Words alone take the room they need, and a new line where they would get too long.
+    mutating func grow() {
+        guard kind == .text else { return }
+        let size = text(letters).boundingRect(with: CGSize(width: 640 * max(letters / 24, 1), height: .greatestFiniteMagnitude), options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil).size
+        box.size = CGSize(width: max(ceil(size.width) + 4, 40), height: max(ceil(size.height) + 2, letters * 1.3))
+    }
+
+    // MARK: Drawing
+
+    static func draw(_ things: [Thing], in context: CGContext) { for thing in things { thing.draw(in: context) } }
+
+    func draw(in context: CGContext, words: Bool = true) {
+        context.saveGState()
+        defer { context.restoreGState() }
+        let color = Ink.color(color)
+        context.setStrokeColor(color.cgColor)
+        context.setLineWidth(Self.wide)
+        context.setLineCap(.round)
+        context.setLineJoin(.round)
+        switch kind {
+        case .box, .oval, .diamond:
+            context.addPath(outline)
+            context.setFillColor(UIColor.white.cgColor)
+            context.fillPath()
+            context.addPath(outline)
+            context.setFillColor(color.withAlphaComponent(0.09).cgColor)
+            context.drawPath(using: .fillStroke)
+        case .arrow, .line:
+            let a = place(from), b = place(to)
+            context.move(to: a)
+            context.addLine(to: b)
+            if kind == .arrow {
+                let angle = atan2(b.y - a.y, b.x - a.x), long = min(18, hypot(b.x - a.x, b.y - a.y) / 2)
+                for turn in [2.6, -2.6] {
+                    context.move(to: b)
+                    context.addLine(to: CGPoint(x: b.x + long * cos(angle + turn), y: b.y + long * sin(angle + turn)))
+                }
+            }
+            context.strokePath()
+        case .note:
+            context.setShadow(offset: CGSize(width: 0, height: 2), blur: 6, color: UIColor.black.withAlphaComponent(0.2).cgColor)
+            context.addPath(CGPath(roundedRect: box, cornerWidth: min(8, box.width / 2), cornerHeight: min(8, box.height / 2), transform: nil))
+            context.setFillColor(Self.pale(color).cgColor)
+            context.fillPath()
+            context.setShadow(offset: .zero, blur: 0, color: nil)
+        case .text: break
+        }
+        guard words, !self.words.isEmpty, !kind.thin else { return }
+        let size = fitting, room = room, high = high(size)
+        UIGraphicsPushContext(context)
+        text(size).draw(with: CGRect(x: room.minX, y: kind == .text ? room.minY : room.midY - high / 2, width: room.width, height: max(high, room.height)), options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil)
+        UIGraphicsPopContext()
+    }
+
+    private var outline: CGPath {
+        switch kind {
+        case .oval: return CGPath(ellipseIn: box, transform: nil)
+        case .diamond:
+            let path = CGMutablePath()
+            path.addLines(between: [CGPoint(x: box.midX, y: box.minY), CGPoint(x: box.maxX, y: box.midY), CGPoint(x: box.midX, y: box.maxY), CGPoint(x: box.minX, y: box.midY)])
+            path.closeSubpath()
+            return path
+        default: return CGPath(roundedRect: box, cornerWidth: min(10, box.width / 2), cornerHeight: min(10, box.height / 2), transform: nil)
+        }
+    }
+
+    /// The colour of the highlighter as paper.
+    private static func pale(_ color: UIColor) -> UIColor {
+        var red = 0.0 as CGFloat, green = 0.0 as CGFloat, blue = 0.0 as CGFloat
+        color.getRed(&red, green: &green, blue: &blue, alpha: nil)
+        return UIColor(red: 0.45 + 0.55 * red, green: 0.45 + 0.55 * green, blue: 0.45 + 0.55 * blue, alpha: 1)
+    }
+}
+
+/// One of them on the screen.
+final class ThingView: UIView {
+    private var thing: Thing?
+    /// While its words are being written, only the writing shows them.
+    var writes = false { didSet { if writes != oldValue { setNeedsDisplay() } } }
+
+    init() {
+        super.init(frame: .zero)
+        isOpaque = false
+        isUserInteractionEnabled = false
+        contentMode = .redraw
+    }
+
+    required init?(coder: NSCoder) { fatalError("not from a storyboard") }
+
+    func show(_ new: Thing) {
+        guard new != thing else { return }
+        thing = new
+        frame = new.bounds
+        // Sharp enough to be looked at from close by.
+        contentScaleFactor = min(6, 3600 / max(frame.width, frame.height))
+        setNeedsDisplay()
+    }
+
+    override func draw(_ rect: CGRect) {
+        guard let thing, let context = UIGraphicsGetCurrentContext() else { return }
+        context.translateBy(x: -thing.bounds.minX, y: -thing.bounds.minY)
+        thing.draw(in: context, words: !writes)
+    }
+}
+
+/// A page much larger than the screen, to think on.
+enum Board {
+    static let size = CGSize(width: 5040, height: 3780)
+
+    /// The ground: dots, drawn once and repeated.
+    static let ground: UIColor = {
+        let step = CGSize(width: 40, height: 40), format = UIGraphicsImageRendererFormat()
+        (format.scale, format.opaque) = (4, true)
+        return UIColor(patternImage: UIGraphicsImageRenderer(size: step, format: format).image { context in
+            UIColor.white.setFill()
+            context.fill(CGRect(origin: .zero, size: step))
+            UIColor(white: 0.8, alpha: 1).setFill()
+            context.cgContext.fillEllipse(in: CGRect(x: 18.6, y: 18.6, width: 2.8, height: 2.8))
+        })
+    }()
+
+    /// The part that has something on it, with an edge around.
+    static func area(_ ink: CGRect, _ pictures: [Picture], _ things: [Thing]) -> CGRect {
+        let whole = CGRect(origin: .zero, size: size)
+        var used = (pictures.map(\.box) + things.map(\.bounds)).reduce(CGRect.null) { $0.union($1) }
+        if !ink.isEmpty { used = used.union(ink) }
+        if used.isNull { used = CGRect(x: whole.midX, y: whole.midY, width: 0, height: 0) }
+        used = used.insetBy(dx: -max(50, (900 - used.width) / 2), dy: -max(50, (640 - used.height) / 2))
+        return used.intersection(whole).integral
+    }
+}
+
+extension Notebook {
+    var isBoard: Bool { board == true }
+    func things(_ page: UUID) -> [Thing] { things?[page.uuidString] ?? [] }
+
+    func size(_ page: UUID) -> CGSize { isBoard ? Board.size : Paper.size(print(page)) }
+
+    /// What of a page is shown outside the app and in small: all of it, or the used part of a whiteboard.
+    func area(_ page: UUID) -> CGRect {
+        guard isBoard else { return CGRect(origin: .zero, size: size(page)) }
+        return Board.area(Disk.queue.sync { Disk.drawing(id, page) }.bounds, pictures(page), things(page))
+    }
+}

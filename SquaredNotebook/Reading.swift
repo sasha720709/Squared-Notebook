@@ -104,13 +104,13 @@ final class Reading {
     /// trusted: under handwriting from another app there is often a bad guess.
     nonisolated private static func look(at page: UUID, in notebook: Notebook, _ old: String?) async -> (page: UUID, text: PageText?, fine: Bool) {
         let new = await Studio.make { () -> (mark: String, picture: Data?)? in
-            let data = Disk.queue.sync { try? Data(contentsOf: Disk.ink(notebook.id, page)) }, print = notebook.print(page), pictures = notebook.pictures(page)
+            let data = Disk.queue.sync { try? Data(contentsOf: Disk.ink(notebook.id, page)) }, print = notebook.print(page), pictures = notebook.pictures(page), things = notebook.things(page)
             let bare = data.flatMap { try? PKDrawing(data: $0) }?.strokes.isEmpty ?? true
-            guard data != nil || print != nil || !pictures.isEmpty else { return nil }
+            guard data != nil || print != nil || !pictures.isEmpty || !things.isEmpty else { return nil }
             let ink = bare && print != nil ? "print 3" : Insecure.MD5.hash(data: data ?? Data()).map { String(format: "%02x", $0) }.joined()
-            let mark = ([ink] + pictures.map { "\($0.file.dropFirst(6).prefix(8)) \($0.box.integral)" }).joined(separator: " ")
+            let mark = ([ink] + pictures.map { "\($0.file.dropFirst(6).prefix(8)) \($0.box.integral)" } + (things.isEmpty ? [] : ["\(things.map(\.words).joined(separator: "|").hashed) \(things.count)"])).joined(separator: " ")
             guard old != mark else { return nil }
-            return (mark, bare && print == nil && pictures.isEmpty ? nil : picture(notebook, page))
+            return (mark, bare && print == nil && pictures.isEmpty && things.isEmpty ? nil : picture(notebook, page))
         }
         guard let new else { return (page, nil, true) }
         guard let picture = new.picture else { return (page, PageText(ink: new.mark, about: "", text: ""), true) }
@@ -119,7 +119,7 @@ final class Reading {
     }
 
     nonisolated private static func picture(_ notebook: Notebook, _ page: UUID) -> Data {
-        let whole = Paper.size(notebook.print(page)), scale = min(1.5, 2200 / whole.height)
+        let whole = notebook.area(page), scale = min(1.5, 2200 / max(whole.width, whole.height))
         let picture = Export.picture(notebook, page, scale: scale), size = CGSize(width: whole.width * scale, height: whole.height * scale)
         return Desk.render(size) { _ in picture.draw(in: CGRect(origin: .zero, size: size)) }
     }
@@ -241,4 +241,9 @@ struct Finder {
         if let open, !found.contains(open) { found.insert(open, at: 0) }
         return (open, found)
     }
+}
+
+private extension String {
+    /// The same for the same text, also after the next start.
+    var hashed: String { Insecure.MD5.hash(data: Data(utf8)).map { String(format: "%02x", $0) }.joined() }
 }

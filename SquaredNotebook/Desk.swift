@@ -1,4 +1,5 @@
 import Observation
+import PDFKit
 import PencilKit
 import SwiftUI
 import UniformTypeIdentifiers
@@ -10,7 +11,7 @@ enum Paper {
     static func size(_ print: Print?) -> CGSize { print.map { CGSize(width: size.width, height: (size.width * $0.tall).rounded()) } ?? size }
 }
 
-enum Tool: String { case pen, marker, eraser, lasso }
+enum Tool: String { case pen, marker, eraser, lasso, shape, note, text }
 
 /// What a question is about.
 struct Circled {
@@ -39,6 +40,8 @@ final class Desk {
     /// Three colours for the menu of a squeezed Pencil: the last ones used, each in its place.
     private(set) var quick = UserDefaults.standard.stringArray(forKey: "quick") ?? Array(Ink.all.prefix(3))
     private(set) var eraser = UserDefaults.standard.object(forKey: "eraser") as? Double ?? Eraser.widths[1]
+    /// The shape that is drawn next.
+    private(set) var shape = UserDefaults.standard.string(forKey: "shape").flatMap(Thing.Kind.init) ?? .box
     private(set) var erasesLight = Eraser.light
     private(set) var canUndo = false
     private(set) var canRedo = false
@@ -101,6 +104,8 @@ final class Desk {
         store.inUse.insert(id)
         guard self.id == nil else { return }
         (self.id, self.store, self.reading) = (id, store, reading)
+        // What is laid down belongs to the last whiteboard; one starts with the pen.
+        if [.shape, .note, .text].contains(tool) { tool = .pen }
         count = notebook.pages.count
         at = min(max(notebook.open, 0), count - 1)
         if reading { scroll.open(notebook, at: at) } else { strip.open(id, pages: notebook.pages, at: at) }
@@ -169,7 +174,9 @@ final class Desk {
     func print(_ page: UUID) -> Print? { book?.print(page) }
     func sheet(_ page: UUID) -> Sheet { book?.sheet(page) ?? .squares }
     func pictures(_ page: UUID) -> [Picture] { book?.pictures(page) ?? [] }
+    func things(_ page: UUID) -> [Thing] { book?.things(page) ?? [] }
     var notebook: UUID? { id }
+    var board: Bool { book?.isBoard == true }
 
     /// The template of the open page.
     var sheet: Sheet { book.flatMap { $0.pages.indices.contains(at) ? $0.sheet($0.pages[at]) : nil } ?? .squares }
@@ -201,6 +208,17 @@ final class Desk {
         versions[page, default: 0] += 1
     }
 
+    func setThings(_ things: [Thing], on page: UUID) {
+        guard let book, !reading else { return }
+        store?.update(book.id) {
+            var all = $0.things ?? [:]
+            all[page.uuidString] = things.isEmpty ? nil : things
+            $0.things = all.isEmpty ? nil : all
+            $0.changed = .now
+        }
+        versions[page, default: 0] += 1
+    }
+
     /// Lays a photo on the open page, where one is looking, and leaves it in the hand.
     func insert(_ image: UIImage, at spot: CGPoint? = nil) {
         guard let id, let page = strip.page else { return }
@@ -227,6 +245,7 @@ final class Desk {
     func paste(at spot: CGPoint? = nil) {
         let board = UIPasteboard.general
         if !Self.clip.isEmpty, Self.clipped == board.changeCount { strip.page?.paste(at: spot) }
+        else if self.board, let data = board.data(forPasteboardType: UTType.pdf.identifier), let image = Self.first(data) { insert(image, at: spot) }
         else if let data = board.data(forPasteboardType: Copied.type), let copied = try? PropertyListDecoder().decode(Copied.self, from: data) { pastePage(copied) }
         else if let data = board.data(forPasteboardType: UTType.pdf.identifier) {
             let file = URL.temporaryDirectory.appending(path: "Pasted.pdf")
@@ -234,6 +253,13 @@ final class Desk {
         } else if let image = board.image { insert(image, at: spot) }
         else if !Self.clip.isEmpty { strip.page?.paste(at: spot) }
         else { trouble = "There is nothing to paste. Copy a page, a picture or something you circled first." }
+    }
+
+    /// A whiteboard has one page only: a copied one lies on it as a picture.
+    private static func first(_ pdf: Data) -> UIImage? {
+        guard let page = PDFDocument(data: pdf)?.page(at: 0) else { return nil }
+        let size = page.bounds(for: .cropBox).size, scale = 2000 / max(size.width, size.height, 1)
+        return page.thumbnail(of: CGSize(width: size.width * scale, height: size.height * scale), for: .cropBox)
     }
 
     private func pastePage(_ copied: Copied) {
@@ -255,7 +281,7 @@ final class Desk {
 
     func clearPage() { strip.page?.wipe() }
     /// Nothing would be lost with the open page.
-    var blank: Bool { strip.page.map { $0.drawing.strokes.isEmpty && $0.printed == nil && $0.pictures.isEmpty } ?? false }
+    var blank: Bool { strip.page.map { $0.drawing.strokes.isEmpty && $0.printed == nil && $0.pictures.isEmpty && $0.things.isEmpty } ?? false }
 
     func go(to index: Int) {
         if reading { return scroll.go(to: index) }
@@ -362,6 +388,12 @@ final class Desk {
         erasesLight = light
         Eraser.light = light
         pick(.eraser)
+    }
+
+    func draw(_ new: Thing.Kind) {
+        shape = new
+        UserDefaults.standard.set(new.rawValue, forKey: "shape")
+        pick(.shape)
     }
 
     /// The Pencil was squeezed: its menu opens at the tip, or closes.
@@ -492,16 +524,18 @@ final class Desk {
     /// The page as Claude sees it.
     func picture(ring: UIBezierPath? = nil) -> Data {
         if reading, let book, book.pages.indices.contains(at) {
-            let whole = Paper.size(book.print(book.pages[at])), scale = min(1.6, 2300 / whole.height), size = CGSize(width: whole.width * scale, height: whole.height * scale)
+            let whole = book.area(book.pages[at]), scale = min(1.6, 2300 / max(whole.width, whole.height)), size = CGSize(width: whole.width * scale, height: whole.height * scale)
             let picture = Export.picture(book, book.pages[at], scale: scale)
             return Self.render(size) { _ in picture.draw(in: CGRect(origin: .zero, size: size)) }
         }
-        let page = strip.page, whole = CGRect(origin: .zero, size: page?.size ?? Paper.size), scale = min(1.6, 2300 / whole.height)
+        let page = strip.page, whole = page?.area(ring?.bounds) ?? CGRect(origin: .zero, size: Paper.size), scale = min(1.6, 2300 / max(whole.width, whole.height))
         let ink = (page?.drawing ?? PKDrawing()).image(from: whole, scale: scale)
         return Self.render(CGSize(width: whole.width * scale, height: whole.height * scale)) { context in
             context.scaleBy(x: scale, y: scale)
+            context.translateBy(x: -whole.minX, y: -whole.minY)
             if let print = page?.printed { Papers.draw(print, filling: whole.size, in: context) }
             if let id { Picture.draw(page?.pictures ?? [], id, in: context) }
+            Thing.draw(page?.things ?? [], in: context)
             ink.draw(in: whole)
             guard let ring else { return }
             UIColor.systemRed.setStroke()
@@ -518,6 +552,7 @@ final class Desk {
             context.translateBy(x: -part.minX, y: -part.minY)
             if let page, let print = page.printed { Papers.draw(print, filling: page.size, in: context) }
             if let id { Picture.draw(page?.pictures ?? [], id, in: context) }
+            Thing.draw(page?.things ?? [], in: context)
             ink.draw(in: part)
         }
     }
@@ -532,8 +567,9 @@ final class Desk {
             UIColor.white.setFill()
             context.fill(CGRect(origin: .zero, size: part.size))
             context.cgContext.translateBy(x: -part.minX, y: -part.minY)
-            if let page, let print = page.printed { Papers.draw(print, filling: page.size, in: context.cgContext) } else { sheet.draw(page?.size ?? Paper.size, in: context.cgContext) }
+            if let page, let print = page.printed { Papers.draw(print, filling: page.size, in: context.cgContext) } else if !board { sheet.draw(page?.size ?? Paper.size, in: context.cgContext) }
             if let id { Picture.draw(page?.pictures ?? [], id, in: context.cgContext) }
+            Thing.draw(page?.things ?? [], in: context.cgContext)
             ink.draw(in: part)
         }
     }

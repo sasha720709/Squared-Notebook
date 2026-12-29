@@ -91,6 +91,18 @@ final class Holder: UIView {
     /// The new place, in points of the screen inside the canvas, and whether that is the last word.
     var moved: (CGRect, Bool) -> Void = { _, _ in }
     var thrown: () -> Void = {}
+    /// A tap on what is held, and the menu of a shape.
+    var tapped: () -> Void = {}
+    /// Its shape may change too.
+    var free = false
+    /// The menu beside the bin, for what has one.
+    var choices: UIMenu? {
+        didSet {
+            more.menu = choices
+            more.isHidden = choices == nil
+        }
+    }
+    private let more = UIButton(type: .system)
     private var start = CGRect.zero
     private let edge = UIView(), corner = UIView(), bin = UIButton(type: .system)
 
@@ -114,8 +126,16 @@ final class Holder: UIView {
         edge.layer.borderColor = UIColor(red: 0.137, green: 0.22, blue: 0.722, alpha: 1).cgColor
         edge.layer.borderWidth = 2
         edge.isUserInteractionEnabled = false
-        for view in [edge, corner, bin] { addSubview(view) }
+        more.setImage(UIImage(systemName: "ellipsis", withConfiguration: UIImage.SymbolConfiguration(pointSize: 14, weight: .bold)), for: .normal)
+        more.tintColor = .white
+        more.backgroundColor = UIColor(red: 0.137, green: 0.22, blue: 0.722, alpha: 1)
+        more.layer.cornerRadius = 17
+        more.showsMenuAsPrimaryAction = true
+        more.isHidden = true
+        more.accessibilityLabel = "More"
+        for view in [edge, corner, bin, more] { addSubview(view) }
         addGestureRecognizer(UIPanGestureRecognizer(target: self, action: #selector(pan)))
+        addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tap)))
         addGestureRecognizer(UIPinchGestureRecognizer(target: self, action: #selector(pinch)))
     }
 
@@ -127,12 +147,15 @@ final class Holder: UIView {
         edge.frame = bounds
         // Beside the picture, above it or, at the top of the page, below.
         bin.frame = CGRect(x: bounds.maxX - 34, y: frame.minY < 46 ? bounds.maxY + 16 : -44, width: 34, height: 34)
+        more.frame = bin.frame.offsetBy(dx: -42, dy: 0)
     }
+
+    @objc private func tap() { tapped() }
 
     override var frame: CGRect { didSet { setNeedsLayout() } }
 
     /// The corner and the bin stick out.
-    override func point(inside point: CGPoint, with event: UIEvent?) -> Bool { bounds.insetBy(dx: -24, dy: -24).contains(point) || bin.frame.insetBy(dx: -6, dy: -6).contains(point) }
+    override func point(inside point: CGPoint, with event: UIEvent?) -> Bool { bounds.insetBy(dx: -24, dy: -24).contains(point) || bin.frame.insetBy(dx: -6, dy: -6).contains(point) || !more.isHidden && more.frame.insetBy(dx: -2, dy: -6).contains(point) }
 
     private var pulls = false
 
@@ -143,7 +166,9 @@ final class Holder: UIView {
             pulls = hypot(from.x - bounds.maxX, from.y - bounds.maxY) < 36
         }
         let way = pan.translation(in: superview)
-        if pulls {
+        if pulls, free {
+            moved(CGRect(origin: start.origin, size: CGSize(width: max(start.width + way.x, 12), height: max(start.height + way.y, 12))), pan.state == .ended || pan.state == .cancelled)
+        } else if pulls {
             // Along its diagonal, so that it keeps its shape.
             let long = start.width * start.width + start.height * start.height, part = max(44 / max(start.width, 1), 1 + (way.x * start.width + way.y * start.height) / max(long, 1))
             moved(CGRect(origin: start.origin, size: CGSize(width: start.width * part, height: start.height * part)), pan.state == .ended || pan.state == .cancelled)

@@ -23,11 +23,13 @@ struct NotebookView: View {
     @State private var choosing = false
     /// The bar as it was set up in Settings, and how wide the window is.
     @AppStorage(TopBar.key) private var layout = Data()
+    @AppStorage(TopBar.boardKey) private var boardLayout = Data()
     @State private var room = 800.0
     /// “2 of 7” is there for a moment when the page changes.
     @State private var counting = false
 
-    private var bar: TopBar { TopBar(layout) }
+    private var isBoard: Bool { store[id]?.isBoard == true }
+    private var bar: TopBar { isBoard ? TopBar(boardLayout, board: true) : TopBar(layout) }
     /// On an iPhone the pages are only read.
     private var writes: Bool { !Cloud.reads }
     /// On a wide screen the answers float over the page; on a phone they come from below.
@@ -221,6 +223,9 @@ struct NotebookView: View {
         case .marker: ToolButton(desk: desk, tool: .marker, size: size)
         case .eraser: ToolButton(desk: desk, tool: .eraser, size: size)
         case .lasso: ToolButton(desk: desk, tool: .lasso, size: size)
+        case .shape: ToolButton(desk: desk, tool: .shape, size: size)
+        case .note: ToolButton(desk: desk, tool: .note, size: size)
+        case .text: ToolButton(desk: desk, tool: .text, size: size)
         case .page: menu(item, size) { pageMenu }
         case .share: menu(item, size) { shareMenu }
         case .ai: button(item, size) { desk.togglePanel() }
@@ -269,11 +274,30 @@ struct NotebookView: View {
     }
 
     @ViewBuilder private var shareMenu: some View {
-        Button("This page", systemImage: "doc") { share(false) }
-        Button("Whole notebook", systemImage: "book.closed") { share(true) }
-        Button("Typed, in LaTeX", systemImage: "function") {
-            desk.flush()
-            copying = true
+        if isBoard {
+            Button("As a PDF", systemImage: "doc.richtext") { share(true) }
+            Button("As a picture", systemImage: "photo") { shareBoard() }
+        } else {
+            Button("This page", systemImage: "doc") { share(false) }
+            Button("Whole notebook", systemImage: "book.closed") { share(true) }
+            Button("Typed, in LaTeX", systemImage: "function") {
+                desk.flush()
+                copying = true
+            }
+        }
+    }
+
+    /// The used part of the whiteboard as a picture on white.
+    private func shareBoard() {
+        desk.flush()
+        guard let book = store[id] else { return }
+        Task {
+            let picture = await Studio.make { () -> UIImage? in
+                let page = book.pages[0], area = book.area(page), scale = min(3, 4000 / max(area.width, area.height))
+                let size = CGSize(width: area.width * scale, height: area.height * scale), inside = Export.picture(book, page, scale: scale)
+                return UIImage(data: Desk.render(size) { _ in inside.draw(in: CGRect(origin: .zero, size: size)) })
+            }
+            if let picture { Front.show(UIActivityViewController(activityItems: [picture], applicationActivities: nil)) { CGRect(x: $0.maxX - 107, y: 36, width: 36, height: 36) } }
         }
     }
 

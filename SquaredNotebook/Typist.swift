@@ -142,6 +142,7 @@ struct Typist {
                 context.translateBy(x: 0, y: -top)
                 if let printed = Papers.page(notebook.id, print) { Papers.draw(printed, filling: whole, in: context) }
                 Picture.draw(pictures, notebook.id, in: context)
+                Thing.draw(notebook.things(page), in: context)
                 let part = CGRect(x: 0, y: top, width: whole.width, height: high)
                 if !drawing.strokes.isEmpty { Export.ink(drawing, part, scale).draw(in: part) }
             }

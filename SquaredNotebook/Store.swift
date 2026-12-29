@@ -48,6 +48,9 @@ struct Notebook: Codable, Identifiable, Hashable {
     /// The templates of pages that aren't squared, and the pictures on pages, by page.
     var sheets: [String: Sheet]?
     var pictures: [String: [Picture]]?
+    /// One large page, with shapes, notes and words on it.
+    var board: Bool?
+    var things: [String: [Thing]]?
     var course: String?
     /// When Claude last read its pages for the search.
     var read: Date?
@@ -222,9 +225,9 @@ final class Store {
 
     // MARK: Notebooks
 
-    func add(_ name: String, in folder: UUID?) -> Notebook {
+    func add(_ name: String, in folder: UUID?, board: Bool = false) -> Notebook {
         var notebook = Notebook(name: name, folder: folder)
-        if Sheet.usual != .squares { notebook.sheets = [notebook.pages[0].uuidString: Sheet.usual] }
+        if board { notebook.board = true } else if Sheet.usual != .squares { notebook.sheets = [notebook.pages[0].uuidString: Sheet.usual] }
         adopt(notebook)
         changed()
         return notebook

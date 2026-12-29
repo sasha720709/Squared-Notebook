@@ -21,6 +21,8 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
 
     /// How much of the top lies under the header. While it is only read, there is no header.
     private var head: CGFloat { desk?.still == true ? 0 : safeAreaInsets.top + (desk?.bar ?? 0) }
+    /// A whiteboard is one page, and it moves in all directions by itself.
+    private var board: Bool { desk?.board == true }
     /// Where the Pencil touched last.
     private var tip: CGPoint?
 
@@ -98,7 +100,8 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         let penOnly = UIPencilInteraction.prefersPencilOnlyDrawing || UserDefaults.standard.bool(forKey: "pencil")
         let reading = desk.map { $0.reading || $0.still } ?? false
         fingers = !reading && !(penOnly && UIDevice.current.userInterfaceIdiom == .pad)
-        ghost.isHidden = reading
+        ghost.isHidden = reading || board
+        if board { scroll.isScrollEnabled = false }
         // Two fingers on a page zoom it; they don't slide it away.
         scroll.panGestureRecognizer.minimumNumberOfTouches = fingers ? 2 : 1
         scroll.panGestureRecognizer.maximumNumberOfTouches = fingers ? .max : 1
@@ -117,7 +120,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
     }
 
     /// A picture is in the hand: the pages stay where they are.
-    func holding(_ on: Bool) { scroll.isScrollEnabled = !on }
+    func holding(_ on: Bool) { scroll.isScrollEnabled = !on && !board }
 
     /// Nothing slides under a resting hand while the pen is down.
     func hold(_ on: Bool) {
@@ -126,7 +129,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         if on {
             scroll.panGestureRecognizer.isEnabled = false
         } else {
-            let work = DispatchWorkItem { [weak self] in self?.scroll.panGestureRecognizer.isEnabled = true }
+            let work = DispatchWorkItem { [weak self] in if self?.board == false { self?.scroll.panGestureRecognizer.isEnabled = true } }
             release = work
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.25, execute: work)
         }
@@ -201,7 +204,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         scroll.addSubview(view)
         view.layoutIfNeeded()
         let print = desk?.print(id)
-        view.load(id, Disk.queue.sync { Disk.drawing(book, id) }, print, Papers.page(book, print), desk?.sheet(id) ?? .squares, desk?.pictures(id) ?? [])
+        view.load(id, Disk.queue.sync { Disk.drawing(book, id) }, print, Papers.page(book, print), desk?.sheet(id) ?? .squares, desk?.pictures(id) ?? [], desk?.things(id) ?? [], board: board)
         views[id] = view
         useTool()
     }

@@ -135,7 +135,7 @@ struct Shelf {
     }
 
     nonisolated private static func picture(_ notebook: Notebook, _ page: UUID) -> Data {
-        let whole = Paper.size(notebook.print(page)), scale = min(1.6, 2300 / whole.height), size = CGSize(width: whole.width * scale, height: whole.height * scale)
+        let whole = notebook.area(page), scale = min(1.6, 2300 / max(whole.width, whole.height)), size = CGSize(width: whole.width * scale, height: whole.height * scale)
         let picture = Export.picture(notebook, page, scale: scale)
         return Desk.render(size) { _ in picture.draw(in: CGRect(origin: .zero, size: size)) }
     }
