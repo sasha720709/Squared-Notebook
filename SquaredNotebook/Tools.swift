@@ -41,14 +41,20 @@ enum Pen {
     /// Pressure can be turned off. How much it does goes from 0 to 1.
     static var feels: Bool { UserDefaults.standard.object(forKey: "pen.feels") as? Bool ?? (UserDefaults.standard.string(forKey: "pen.pressure") != "off") }
     static let touch = 0.6
-    /// How much more than with PencilKit alone.
-    static var gain: Double { feels ? number("pen.touch") ?? touch : 0 }
+    @MainActor static var much: Double { feels && !plain ? number("pen.touch") ?? touch : 0 }
+    /// The Pencil in use doesn't feel how hard it is pressed. Found out anew whenever the app is opened.
+    @MainActor static var plain = false
+    /// To which side the Pencil leaned last: to the lower right in a right hand.
+    @MainActor static var lean = 0.7
 
-    /// How hard this hand usually presses, with one more stroke of it.
-    static func hand(_ force: Double) -> Double {
-        let usual = number("pen.hand") ?? force, new = max(usual + (force - usual) * 0.1, 0.05)
-        UserDefaults.standard.set(new, forKey: "pen.hand")
-        return new
+    /// How hard this hand usually presses.
+    static var force: Double { number("pen.force") ?? 0.6 }
+
+    /// One more line of it. The first ones count the most.
+    static func learn(_ hand: Double) {
+        let count = UserDefaults.standard.integer(forKey: "pen.forces"), usual = force
+        UserDefaults.standard.set(max(usual + (hand - usual) * max(0.03, 1 / Double(count + 1)), 0.03), forKey: "pen.force")
+        if count < 1000 { UserDefaults.standard.set(count + 1, forKey: "pen.forces") }
     }
 
     static func marker(_ color: UIColor) -> PKInkingTool {
@@ -121,7 +127,7 @@ struct ToolSign: View {
         Group {
             switch symbol {
             case "pencil.tip": Nib(ink: ink, size: size)
-            case "highlighter": Image(systemName: symbol).symbolRenderingMode(.palette).foregroundStyle(.primary.opacity(0.85), ink)
+            case "highlighter": Felt(ink: ink, size: size)
             default: Image(systemName: symbol).foregroundStyle(.primary.opacity(0.85))
             }
         }
@@ -162,6 +168,29 @@ private struct Nib: View {
         path.addQuadCurve(to: CGPoint(x: 55.2, y: 14.6), control: CGPoint(x: 53.6, y: 10.6))
         path.addLine(to: CGPoint(x: 71.6, y: 64.2))
         path.closeSubpath()
+    }
+}
+
+/// A highlighter with a broad tip, in the same lines as the pen.
+private struct Felt: View {
+    let ink: Color
+    let size: Double
+
+    var body: some View {
+        let part = size / 108, way = CGAffineTransform(scaleX: part, y: part)
+        ZStack {
+            Self.tip.applying(way).fill(ink)
+            Self.lines.applying(way).stroke(.primary.opacity(0.85), style: StrokeStyle(lineWidth: 8.4 * part, lineCap: .round, lineJoin: .round))
+        }
+        .frame(width: 128 * part, height: 128 * part)
+    }
+
+    private static let tip = Path { $0.addLines([CGPoint(x: 21, y: 84), CGPoint(x: 1, y: 105), CGPoint(x: 31, y: 124), CGPoint(x: 47, y: 108.5)]) }
+
+    private static let lines = Path { path in
+        path.addLines([CGPoint(x: 72, y: 6), CGPoint(x: 34.5, y: 43.5), CGPoint(x: 21, y: 84), CGPoint(x: 47, y: 108.5), CGPoint(x: 87, y: 96.5), CGPoint(x: 124, y: 59)])
+        path.addLines([CGPoint(x: 34.5, y: 43.5), CGPoint(x: 87, y: 96.5)])
+        path.addLines([CGPoint(x: 21, y: 84), CGPoint(x: 1, y: 105), CGPoint(x: 31, y: 124), CGPoint(x: 47, y: 108.5)])
     }
 }
 

@@ -1,0 +1,152 @@
+import PencilKit
+import UIKit
+import UIKit.UIGestureRecognizerSubclass
+
+/// Follows the Pencil from touch to lift, with all it says about each moment, and with what it says a little later.
+final class PenGesture: UIGestureRecognizer {
+    var begins: (Touched) -> Void = { _ in }
+    /// Where it went, and where it will probably be once that is seen.
+    var goes: ([Touched], [CGPoint]) -> Void = { _, _ in }
+    /// How hard it was pressed at an earlier moment.
+    var learns: (Double, Int) -> Void = { _, _ in }
+    /// Where it was lifted; nil if the touch was taken away.
+    var ends: (Touched?) -> Void = { _ in }
+    private var touch: UITouch?
+
+    init() {
+        super.init(target: nil, action: nil)
+        allowedTouchTypes = [NSNumber(value: UITouch.TouchType.pencil.rawValue)]
+    }
+
+    /// A hand that already moves the page doesn't keep the pen from writing.
+    override func canBePrevented(by other: UIGestureRecognizer) -> Bool { false }
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+        for new in touches {
+            guard touch == nil else {
+                ignore(new, for: event)
+                continue
+            }
+            touch = new
+            state = .began
+            begins(Touched(new))
+        }
+    }
+
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
+        guard let touch, touches.contains(touch) else { return }
+        // About as far ahead as it takes until the line is on the screen. Further on, it is only guessing.
+        let ahead = 1.5 / Double(view?.window?.screen.maximumFramesPerSecond ?? 60)
+        let next = (event.predictedTouches(for: touch) ?? []).filter { $0.timestamp - touch.timestamp <= ahead }.map { $0.preciseLocation(in: nil) }
+        goes((event.coalescedTouches(for: touch) ?? [touch]).map(Touched.init), next)
+        state = .changed
+    }
+
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
+        guard let touch, touches.contains(touch) else { return }
+        let last = (event.coalescedTouches(for: touch) ?? [touch]).map(Touched.init)
+        self.touch = nil
+        goes(last.dropLast(), [])
+        ends(last.last)
+        state = .ended
+    }
+
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
+        guard let touch, touches.contains(touch) else { return }
+        self.touch = nil
+        ends(nil)
+        state = .cancelled
+    }
+
+    override func touchesEstimatedPropertiesUpdated(_ touches: Set<UITouch>) {
+        for touch in touches {
+            if let number = touch.estimationUpdateIndex?.intValue, !touch.estimatedPropertiesExpectingUpdates.contains(.force) { learns(touch.force, number) }
+        }
+    }
+
+    override func reset() {
+        super.reset()
+        guard touch != nil else { return }
+        touch = nil
+        ends(nil)
+    }
+}
+
+/// A line that the app draws itself, from its first moment on just as the canvas will show it.
+final class Wet {
+    let layer = CALayer()
+    let ink: PKInk
+    private(set) var line: Line
+    private let tip = CAShapeLayer()
+    /// Where the pen will probably be next. Once it has left, the line ends where it ends.
+    private var next: [CGPoint] = []
+    private var over = false
+    /// How many parts of the line are drawn for good. Only what comes after them is drawn again and again.
+    private var done = 0
+    private var whole = false
+    private static let piece = 32
+
+    init(_ line: Line, _ ink: PKInk) {
+        (self.line, self.ink) = (line, ink)
+        tip.fillColor = ink.color.cgColor
+        layer.addSublayer(tip)
+    }
+
+    /// The same for the canvas.
+    @MainActor var stroke: PKStroke { line.stroke(ink) }
+
+    func add(_ moments: [Line.Moment], next: [CGPoint] = []) {
+        for moment in moments { line.add(moment) }
+        if let last = moments.last { line.hurry(last.time) }
+        self.next = next
+        draw()
+    }
+
+    /// Returns whether it was a moment of this line.
+    func learn(_ force: Double, _ number: Int) -> Bool {
+        guard line.learn(force, for: number) else { return false }
+        draw()
+        return true
+    }
+
+    /// The pen has left.
+    func end(_ last: Line.Moment? = nil) {
+        line.end(last)
+        (over, next) = (true, [])
+        if line.nodes.count < done { again() } else { draw() }
+    }
+
+    /// Another line in its place, all in one piece, because it goes on changing.
+    func become(_ line: Line) {
+        self.line = line
+        (over, whole) = (true, true)
+        again()
+    }
+
+    /// Nothing more is waited for, and a pen that doesn't feel the hand leaves an even line.
+    func settle() {
+        line.hurry(.infinity)
+        if line.numb { line.flatten() }
+    }
+
+    private func again() {
+        (next, done) = ([], 0)
+        for old in layer.sublayers ?? [] where old !== tip { old.removeFromSuperlayer() }
+        draw()
+    }
+
+    private func draw() {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        while !whole, line.settled - done >= Self.piece {
+            let piece = CAShapeLayer()
+            piece.fillColor = tip.fillColor
+            piece.path = line.outline(done..<done + Self.piece)
+            layer.insertSublayer(piece, below: tip)
+            done += Self.piece
+        }
+        let on = over ? [] : [line.pen] + next
+        tip.path = line.outline(done..<line.nodes.count + on.count, beyond: on)
+        CATransaction.commit()
+    }
+}

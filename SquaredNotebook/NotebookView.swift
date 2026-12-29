@@ -122,10 +122,7 @@ struct NotebookView: View {
                 }
                 // Below the bar, or as high as the window.
                 .padding(.top, solid ? head : 0)
-                if !solid {
-                    Edge()
-                    toolbox
-                }
+                if !solid { toolbox }
                 VStack(spacing: 0) {
                     if solid { across(bar) } else { pills.frame(height: head, alignment: .top) }
                     ZStack { floating }.frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -544,19 +541,6 @@ private struct Adding: ViewModifier {
                     if let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data) { desk.insert(image) } else { desk.trouble = "This photo can't be opened." }
                 }
             }
-    }
-}
-
-/// Behind the clock, so that it can be read over the paper too.
-private struct Edge: View {
-    var body: some View {
-        GeometryReader { proxy in
-            let top = proxy.safeAreaInsets.top
-            Rectangle().fill(.regularMaterial).frame(height: top + 8)
-                .mask { LinearGradient(stops: [.init(color: .black, location: 0.55), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom) }
-                .offset(y: -top)
-        }
-        .allowsHitTesting(false)
     }
 }
 
