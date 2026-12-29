@@ -1,12 +1,14 @@
 # Builds the copy of the app and runs all tests, or those in which.txt (one name for -only-testing on each line).
 cd "$(dirname "$0")/.."
 N=/tmp/night; mkdir -p $N/stub $N/out $N/shots; cp kit/seed.txt $N/; cp -R kit/files $N/files
+cp app/SquaredNotebook/Localizable.xcstrings $N/files/ 2>/dev/null
 (cd app && git rev-parse HEAD) > $N/out/version.txt; cp kit/seed.txt $N/out/
 python3 kit/static.py app > $N/out/static.txt 2>&1
 # Tests chosen in which.txt are dealt out to the four machines.
 case $PART in inside) n=0 ;; use) n=1 ;; random) n=2 ;; more) n=3 ;; esac
 mine=$([ -s kit/which.txt ] && awk -v n=$n 'NF && (NR - 1) % 4 == n { print "-only-testing:" $1 }' kit/which.txt)
 # Pictures for the App Store show its version: no Drive, and the app's own sign for every AI (as in testflight.yml).
+[ -s kit/which.txt ] && [ -z "$mine" ] && exit 0
 store=; case "$mine" in *Hands/Pictures*) store=store; rm -r app/SquaredNotebook/Assets.xcassets/{Mark,Gemini,Qwen}.imageset ;; esac
 [ -n "$store" ] || rm kit/Hands/Pictures.swift
 python3 kit/prepare.py app kit $store > $N/out/prepare.txt 2>&1

@@ -135,7 +135,8 @@ class HandsCase: XCTestCase {
     func pinch(_ x: Double, _ y: Double, from a: Double, to b: Double) { touch([[(x, y - a), (x, y - b)], [(x, y + a), (x, y + b)]], rest: 0.3) }
 
     /// Any number of fingers along any path, which the public calls can't do.
-    func touch(_ fingers: [[(Double, Double)]], seconds: Double = 0.7, rest: Double = 0) {
+    /// `late` is how much later each finger lands than the one before.
+    func touch(_ fingers: [[(Double, Double)]], seconds: Double = 0.7, rest: Double = 0, late: Double = 0) {
         typealias Start = @convention(c) (AnyObject, Selector, CGPoint, Double) -> AnyObject
         typealias Move = @convention(c) (AnyObject, Selector, CGPoint, Double) -> Void
         typealias Lift = @convention(c) (AnyObject, Selector, Double) -> Void
@@ -152,7 +153,8 @@ class HandsCase: XCTestCase {
         let named = call(record, "initWithName:interfaceOrientation:", Named.self)
         record = named.0(record, named.1, "touch", XCUIDevice.shared.orientation == .landscapeLeft ? 3 : 1)
         let add = call(record, "addPointerEventPath:", Add.self)
-        for points in fingers {
+        for (n, points) in fingers.enumerated() {
+            let wait = Double(n) * late
             var spots: [CGPoint] = []
             for (a, b) in zip(points, points.dropFirst()) {
                 let p = CGPoint(x: a.0 * size.width, y: a.1 * size.height), q = CGPoint(x: b.0 * size.width, y: b.1 * size.height), steps = max(1, Int(hypot(q.x - p.x, q.y - p.y) / 6))
@@ -162,10 +164,10 @@ class HandsCase: XCTestCase {
             guard let first = spots.first else { continue }
             var path = alloc("XCPointerEventPath")
             let start = call(path, "initForTouchAtPoint:offset:", Start.self)
-            path = start.0(path, start.1, first, 0)
+            path = start.0(path, start.1, first, wait)
             let move = call(path, "moveToPoint:atOffset:", Move.self), lift = call(path, "liftUpAtOffset:", Lift.self)
-            for (index, spot) in spots.enumerated().dropFirst() { move.0(path, move.1, spot, seconds * Double(index) / Double(spots.count)) }
-            lift.0(path, lift.1, seconds + rest)
+            for (index, spot) in spots.enumerated().dropFirst() { move.0(path, move.1, spot, wait + seconds * Double(index) / Double(spots.count)) }
+            lift.0(path, lift.1, wait + seconds + rest)
             add.0(record, add.1, path)
         }
         let go = call(record, "synthesizeWithError:", Go.self)

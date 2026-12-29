@@ -1,7 +1,7 @@
 name: Night
-on: { push: { branches: [night] } }
+on: { push: { branches: [night, night-b] } }
 permissions: { contents: write }
-concurrency: { group: night, cancel-in-progress: true }
+concurrency: { group: "${{ github.ref_name }}", cancel-in-progress: true }
 jobs:
   night:
     runs-on: macos-26

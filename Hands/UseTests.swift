@@ -219,6 +219,104 @@ final class UseTests: HandsCase {
         tap("Add"); tap("Canvas"); word(0.3, 0.3, 0.5); shot("canvas", wait: 1); home(); shot("home-canvas", wait: 1)
         tap("Settings"); app.swipeUp(); shot("settings"); let move = button(from: "Move from GoodNotes"); if move.waitForExistence(timeout: 3) { move.tap(); shot("goodnotes", wait: 1.5) } else { XCTFail("no way over from GoodNotes") }
     }
+    /// Several notebooks at once, with the bar at the bottom, pressed near the edge of its buttons as a finger does.
+    func testSelectMany() {
+        begin(); make("Folder", "Physics"); for name in ["One", "Two", "Three"] { make("Notebook", name); home() }
+        func press(_ name: String, _ x: Double, _ y: Double) { let one = app.buttons[name].firstMatch; if one.waitForExistence(timeout: 5) { one.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)).tap() } else { XCTFail("no \(name) in the bar") }; Thread.sleep(forTimeInterval: 0.6) }
+        hold("One"); tap("Select"); button(from: "Two").tap(); shot("two", wait: 1); XCTAssertTrue(says("2 selected"))
+        press("Move to…", 0.15, 0.12); shot("move"); app.collectionViews.buttons.matching(NSPredicate(format: "label CONTAINS 'Physics'")).firstMatch.tap(); Thread.sleep(forTimeInterval: 1); shot("moved"); clear()
+        open("Physics"); XCTAssertTrue(button(from: "One").waitForExistence(timeout: 5)); XCTAssertTrue(button(from: "Two").exists, "the second one didn't come along")
+        hold("One"); tap("Select"); press("All", 0.8, 0.88); shot("all"); press("Delete", 0.85, 0.85); shot("deleting"); if app.alerts.buttons["Delete"].waitForExistence(timeout: 2) { app.alerts.buttons["Delete"].tap() }
+        Thread.sleep(forTimeInterval: 1); shot("deleted"); tap("Undo"); Thread.sleep(forTimeInterval: 1); shot("undone"); clear(); XCTAssertEqual(books.count, 3); here("selecting")
+    }
+    /// The AI names notebooks and puts them in folders, and all of it can be taken back.
+    func testOrganize() {
+        begin("sk-ant-demo"); for name in ["Note 28 Dec at 16:15", "Note 28 Dec at 10:02"] { make("Notebook", name); word(0.3, 0.3); home() }
+        tap("Organize"); shot("asks", wait: 1); tap("Let Claude decide"); XCTAssertTrue(says("Organized: 2 changes", 25), "nothing was organized"); shot("done", wait: 0.5)
+        XCTAssertNotNil(book("Integration by parts")); XCTAssertNotNil(book("Pendulum")); tap("Organize"); shot("what-was-done", wait: 1); tap("Undo all of it"); Thread.sleep(forTimeInterval: 1.5); shot("undone")
+        XCTAssertNotNil(book("Note 28 Dec at 16:15"), "the old name didn't come back"); XCTAssertNotNil(book("Note 28 Dec at 10:02")); here("organizing")
+    }
+    /// The app in other languages: from right to left, with long words, and with wide letters. Pages stay as they are.
+    func testLanguages() throws {
+        let catalog = try JSONSerialization.jsonObject(with: Data(contentsOf: try existing("Localizable.xcstrings"))) as? [String: Any], strings = catalog?["strings"] as? [String: Any] ?? [:]
+        func said(_ word: String, _ language: String) -> String {
+            let all = (strings[word] as? [String: Any])?["localizations"] as? [String: Any], unit = (all?[language] as? [String: Any])?["stringUnit"] as? [String: Any]
+            return unit?["value"] as? String ?? word
+        }
+        begin("sk-ant-demo"); make("Folder", "Physics"); make("Notebook", "Waves"); word(0.2, 0.3, 0.3); home(); let before = book("Waves")?.bytes
+        for (language, place) in [("he", "IL"), ("ar", "SA"), ("de", "DE"), ("ru", "RU"), ("ja", "JP")] where strings.values.contains(where: { (($0 as? [String: Any])?["localizations"] as? [String: Any])?[language] != nil }) {
+            again(["-AppleLanguages", "(\(language))", "-AppleLocale", "\(language)_\(place)"]); shot(language + "-home", wait: 1.5)
+            func press(_ word: String) { tap(said(word, language)); Thread.sleep(forTimeInterval: 1) }
+            press("Add"); shot(language + "-add"); press("Notebook"); shot(language + "-new"); press("Cancel")
+            press("Settings"); shot(language + "-settings"); app.swipeUp(); shot(language + "-settings-below"); press("Done")
+            press("Customize"); shot(language + "-customize"); press("Done")
+            open("Waves"); shot(language + "-notebook", wait: 1); press("Page"); shot(language + "-page"); at(0.5, 0.8).tap(); Thread.sleep(forTimeInterval: 0.6)
+            any("tool-pen").tap(); Thread.sleep(forTimeInterval: 0.4); any("tool-pen").tap(); shot(language + "-pen", wait: 0.6); at(0.5, 0.93).tap()
+            touch([[(0.75, 0.6), (0.2, 0.6)], [(0.75, 0.7), (0.2, 0.7)]], seconds: 0.25); shot(language + "-turned", wait: 1.2); app.buttons["Claude"].firstMatch.tap(); shot(language + "-ai", wait: 1.5); here(language)
+        }
+        again(); XCTAssertEqual(book("Waves")?.name, "Waves"); XCTAssertGreaterThanOrEqual(book("Waves")?.bytes ?? 0, before ?? 1)
+    }
+    private func existing(_ name: String) throws -> URL {
+        let file = Self.folder.appending(path: "files/" + name)
+        try XCTSkipUnless(FileManager.default.fileExists(atPath: file.path), "the app isn't translated yet")
+        return file
+    }
+    /// Two fingers always zoom, whatever tool is chosen and wherever they land, where fingers write too.
+    func testTwoFingersWithEveryTool() {
+        begin(); make("Notebook", "Two", ["Downwards"]); for y in [0.25, 0.35, 0.45] { word(0.2, y, 0.6) }
+        Thread.sleep(forTimeInterval: 1.5); let before = book("Two")?.bytes ?? 0, undo = app.buttons["Undo"].firstMatch
+        func same(_ what: String) { Thread.sleep(forTimeInterval: 1.6); here(what); XCTAssertEqual(book("Two")?.bytes, before, "two fingers changed what is on the page: \(what)") }
+        for tool in ["pen", "marker", "lasso", "eraser", "shape", "note", "text"] {
+            let one = any("tool-" + tool); guard one.waitForExistence(timeout: 4) else { XCTFail("no \(tool)"); continue }
+            one.tap(); Thread.sleep(forTimeInterval: 0.5)
+            pinch(0.5, 0.35, from: 0.05, to: 0.2); shot(tool + "-near", wait: 0.6); pinch(0.5, 0.35, from: 0.2, to: 0.05); shot(tool + "-far", wait: 0.6); same("zooming with the \(tool)")
+            for late in [0.04, 0.09] { touch([[(0.5, 0.3), (0.5, 0.22)], [(0.5, 0.4), (0.5, 0.55)]], seconds: 0.5, rest: 0.2, late: late); pinch(0.5, 0.35, from: 0.2, to: 0.04); same("the second finger \(late) s later with the \(tool)") }
+        }
+        any("tool-pen").tap()
+        // One after the other, two fingers that tap take back the last word.
+        for late in [0, 0.02, 0.04, 0.08] {
+            word(0.2, 0.6, 0.4); Thread.sleep(forTimeInterval: 1.6); let full = book("Two")?.bytes ?? 0
+            touch([[(0.4, 0.75), (0.4, 0.75)], [(0.55, 0.75), (0.55, 0.75)]], seconds: 0.06, late: late); Thread.sleep(forTimeInterval: 1.6)
+            let left = book("Two")?.bytes ?? 0; shot("tapped\(Int(late * 1000))"); XCTAssertLessThan(left, full, "a tap with two fingers, the second \(late) s later, took nothing back")
+            if left >= full, undo.isEnabled { undo.tap() }
+        }
+    }
+    /// Real fingers never land together. Two that swipe turn the page all the same, and write nothing.
+    func testTurnWithLateFingers() {
+        begin(); make("Notebook", "Turn"); word(0.3, 0.3); for _ in 0..<2 { tap("Page"); tap("Add after"); Thread.sleep(forTimeInterval: 1.5) }
+        Thread.sleep(forTimeInterval: 1.5); let before = book("Turn")?.bytes ?? 0; var at = 3, failed: [String] = []
+        for late in [0, 0.015, 0.03, 0.06] {
+            for back in [true, true, false, false] {
+                let from = back ? 0.3 : 0.75, to = back ? 0.8 : 0.25
+                touch([[(from, 0.6), (to, 0.6)], [(from, 0.7), (to, 0.7)]], seconds: 0.25, late: late); at += back ? -1 : 1
+                // The number shows for a moment after a turn.
+                var shown = "no number"
+                for _ in 0..<6 where !shown.contains("\(at) of") { Thread.sleep(forTimeInterval: 0.2); let one = any("count"); if one.exists { shown = "\(one.label) \(one.value ?? "")" } }
+                Thread.sleep(forTimeInterval: 0.6)
+                if !shown.contains("\(at) of") { failed.append("\(late) s late, \(back ? "back" : "on"): \(shown) and not \(at)"); at = Int(shown.components(separatedBy: " of").first?.split(separator: " ").last ?? "") ?? (back ? at + 1 : at - 1) }
+            }
+            shot("late\(Int(late * 1000))")
+        }
+        Thread.sleep(forTimeInterval: 1.5); note("turning with late fingers failed \(failed.count) of 16 times: \(failed)")
+        XCTAssertEqual(failed, []); XCTAssertEqual(book("Turn")?.bytes, before, "turning the page wrote something")
+    }
+    /// Undo takes back the last change, also when another page was touched since with the lasso.
+    func testUndoAcrossPages() {
+        begin(); make("Notebook", "Back", ["Downwards"]); tap("Page"); tap("Add after"); Thread.sleep(forTimeInterval: 2)
+        touch([[(0.5, 0.4), (0.5, 0.85)], [(0.6, 0.4), (0.6, 0.85)]], seconds: 0.8, rest: 0.4); Thread.sleep(forTimeInterval: 1.5)
+        word(0.2, 0.3, 0.4); Thread.sleep(forTimeInterval: 1.6); let one = book("Back")?.bytes ?? 0; word(0.2, 0.75, 0.4); Thread.sleep(forTimeInterval: 1.6); let both = book("Back")?.bytes ?? 0; shot("both"); XCTAssertGreaterThan(both, one)
+        any("tool-lasso").tap(); touch([[(0.15, 0.25), (0.7, 0.25), (0.7, 0.35), (0.15, 0.35), (0.15, 0.25)]], seconds: 1); shot("caught", wait: 1); at(0.5, 0.45).tap(); tap("Undo"); shot("undone", wait: 1.6)
+        XCTAssertLessThan(book("Back")?.bytes ?? 0, both, "undo took nothing back")
+    }
+    /// One finger on each of two pages: they zoom, and leave nothing behind.
+    func testTwoFingersOnTwoPages() {
+        begin(); make("Notebook", "Apart", ["Downwards"]); word(0.3, 0.3); tap("Page"); tap("Add after"); Thread.sleep(forTimeInterval: 2)
+        touch([[(0.5, 0.4), (0.5, 0.85)], [(0.6, 0.4), (0.6, 0.85)]], seconds: 0.8, rest: 0.4); shot("between", wait: 1.6); let before = book("Apart")?.bytes ?? 0
+        for (n, late) in [0, 0.02, 0.05, 0.1].enumerated() {
+            touch([[(0.5, 0.42), (0.5, 0.25)], [(0.5, 0.58), (0.5, 0.75)]], rest: 0.3, late: late); shot("near\(n)", wait: 1); touch([[(0.5, 0.2), (0.5, 0.42)], [(0.5, 0.8), (0.5, 0.58)]], rest: 0.3, late: late); shot("far\(n)", wait: 1.6)
+            XCTAssertEqual(book("Apart")?.bytes, before, "two fingers on two pages left something, the second \(late) s later")
+        }
+    }
     /// What is written on a page that was just added below stays on that page.
     func testNewPagesBelow() {
         begin(); make("Notebook", "Below", ["Downwards"]); word(0.3, 0.3)

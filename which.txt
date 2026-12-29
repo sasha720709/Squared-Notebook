@@ -1,12 +1,13 @@
-Inside
-Hands/UseTests/testAskAQuestion
-Hands/Pictures
-Hands/UseTests/testEveryPen
+Hands/UseTests/testTwoFingersOnTwoPages
+Hands/UseTests/testTurnWithLateFingers
 
-Hands/UseTests/testAnswersThatFail
 
-Hands/UseTests/testEveryTool
+Hands/UseTests/testTurnWithLateFingers
 
 
 
-Hands/UseTests/testNewPagesBelow
+Hands/UseTests/testUndoAcrossPages
+
+
+
+Hands/UseTests/testTwoFingersWithEveryTool
