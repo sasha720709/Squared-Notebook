@@ -37,7 +37,7 @@ enum Export {
         if let printed = Papers.page(notebook.id, print) {
             Papers.draw(printed, filling: size, in: context)
         } else if !notebook.isBoard {
-            notebook.sheet(page).draw(size, in: context)
+            notebook.sheet(page).draw(size, in: context, gray: notebook.gray(page))
         }
         Picture.draw(notebook.pictures(page), notebook.id, in: context)
         Thing.draw(notebook.things(page), in: context)

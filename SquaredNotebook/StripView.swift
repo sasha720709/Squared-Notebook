@@ -157,7 +157,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
     }
 
     /// The pages have another template.
-    func layPaper() { for (id, view) in views { view.lay(desk?.sheet(id) ?? .squares) } }
+    func layPaper() { for (id, view) in views { view.lay(desk?.sheet(id) ?? .squares, gray: desk?.gray(id) == true) } }
 
     /// The header has gone, to read on the whole screen, or is back.
     func stillChanged() {
@@ -251,7 +251,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         scroll.addSubview(view)
         view.layoutIfNeeded()
         let print = desk?.print(id)
-        view.load(id, Disk.queue.sync { Disk.drawing(book, id) }, print, Papers.page(book, print), desk?.sheet(id) ?? .squares, desk?.pictures(id) ?? [], desk?.things(id) ?? [], board: board)
+        view.load(id, Disk.queue.sync { Disk.drawing(book, id) }, print, Papers.page(book, print), desk?.sheet(id) ?? .squares, desk?.gray(id) == true, desk?.pictures(id) ?? [], desk?.things(id) ?? [], board: board)
         views[id] = view
         useTool()
     }
@@ -277,7 +277,8 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
             arranging = false
         }
         wake(id, index)
-        glide(to: index)
+        // Not past all the pages between, if the new one is far away.
+        if abs(index - at) > 1 { go(to: index) } else { glide(to: index) }
     }
 
     func remove(_ id: UUID) {

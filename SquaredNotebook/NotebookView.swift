@@ -21,15 +21,21 @@ struct NotebookView: View {
     @State private var laying = false
     @State private var shooting = false
     @State private var choosing = false
-    /// The bar as it was set up in Settings, and how wide the window is.
+    /// The buttons as they were set up in Settings.
     @AppStorage(TopBar.key) private var layout = Data()
     @AppStorage(TopBar.boardKey) private var boardLayout = Data()
+    /// How wide the window is, and where its first button begins: a small window has buttons of its own there.
     @State private var room = 800.0
-    /// “2 of 7” is there for a moment when the page changes.
+    @State private var start = 12.0
+    /// “2/7” is there for a moment when the page changes.
     @State private var counting = false
 
     private var isBoard: Bool { store[id]?.isBoard == true }
     private var bar: TopBar { isBoard ? TopBar(boardLayout, board: true) : TopBar(layout) }
+    /// How much smaller the buttons are than they were set up, and whether all of them are in one row.
+    private var share: (fit: Double, shy: Bool) { bar.share(room - max(start - 12, 0), tools: desk.dock == .top) }
+    /// How much of the top they take.
+    private var head: Double { bar.tall(share.fit) + 8 }
     /// On an iPhone the pages are only read.
     private var writes: Bool { !Cloud.reads }
     /// On a wide screen the answers float over the page; on a phone they come from below.
@@ -37,7 +43,7 @@ struct NotebookView: View {
 
     var body: some View {
         whole
-        .onChange(of: bar.height(room), initial: true) { desk.bar = writes ? bar.height(room) : 0 }
+        .onChange(of: head, initial: true) { desk.bar = writes ? head : 0 }
         .onAppear {
             desk.open(id, in: store, reading: !writes)
             chat.open(id)
@@ -78,7 +84,6 @@ struct NotebookView: View {
         .sheet(isPresented: Binding(get: { !wide && desk.overview }, set: { if !$0, desk.overview { desk.toggleOverview() } })) {
             Overview(id: id, desk: desk).presentationDetents([.medium, .large])
         }
-        .sheet(isPresented: $desk.tuning) { Form { PenSettings(tool: desk.tool) }.presentationDetents([.height(desk.tool == .marker ? 260 : 380)]).presentationDragIndicator(.visible) }
         .onChange(of: [penWidth, feels ? touch : -1, markerWidth]) { desk.strip.useTool() }
         .sheet(isPresented: $copying) { CopyView(id: id).presentationSizing(.page) }
         .alert("Delete this page?", isPresented: $removing) {
@@ -97,26 +102,32 @@ struct NotebookView: View {
             try? await Task.sleep(for: .seconds(1.6))
             if !Task.isCancelled { withAnimation(.easeOut(duration: 0.4)) { counting = false } }
         }
-        .modifier(Adding(desk: desk, importing: $importing, laying: $laying, shooting: $shooting, choosing: $choosing))
+        .modifier(Adding(desk: desk, importing: $importing, shooting: $shooting, choosing: $choosing))
     }
 
     private var layers: some View {
         ZStack {
             DeskCanvas(desk: desk).ignoresSafeArea()
-            if !desk.still {
-                if writes {
-                    VStack(spacing: 0) {
-                        GeometryReader { top($0.size.width) }.frame(height: bar.height(room))
-                        ZStack { floating }.frame(maxWidth: .infinity, maxHeight: .infinity)
-                    }
-                    .onGeometryChange(for: Double.self) { $0.size.width } action: { room = $0 }
-                } else {
-                    Bar()
-                    floating
+            if desk.still {
+                if writes, !isBoard { DeskCanvas(desk: desk, reads: true).background(Color.desk).ignoresSafeArea().transition(.opacity) }
+            } else if writes {
+                Edge()
+                toolbox
+                VStack(spacing: 0) {
+                    pills.frame(height: head, alignment: .top)
+                    ZStack { floating }.frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
+                .onGeometryChange(for: Double.self) { $0.size.width } action: { room = $0 }
+            } else {
+                Bar()
+                floating
             }
+            counter
         }
+        .coordinateSpace(.named(Self.space))
     }
+
+    private static let space = "notebook"
 
     // MARK: Over the page
 
@@ -124,8 +135,12 @@ struct NotebookView: View {
         if writes {
             GeometryReader { SqueezeMenu(desk: desk, area: $0.frame(in: .global)) }.ignoresSafeArea(edges: .bottom)
         }
-        corner
-        undoing
+        // Where the row has no room for it, it is below.
+        if writes, !share.shy, !bar[.shy].isEmpty {
+            shy.padding(12).padding(.leading, beside)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .ignoresSafeArea(.keyboard)
+        }
         if wide, desk.overview {
             let shape = RoundedRectangle(cornerRadius: 26, style: .continuous)
             Overview(id: id, desk: desk)
@@ -148,31 +163,19 @@ struct NotebookView: View {
         }
     }
 
-    /// Down on the left, for a moment: the number of the page.
-    @ViewBuilder private var corner: some View {
-        if counting {
-            Text("\(desk.at + 1) of \(desk.count)").font(.footnote.weight(.semibold)).monospacedDigit().contentTransition(.numericText())
+    /// Down on the right: the number of the page. Where pages are only read it stays.
+    @ViewBuilder private var counter: some View {
+        if !isBoard, !desk.panel, counting || desk.still || !writes {
+            Text("\(desk.at + 1)/\(desk.count)").font(.footnote.weight(.semibold)).monospacedDigit().contentTransition(.numericText())
                 .padding(.horizontal, 13).frame(height: 32)
                 .modifier(Glass(shape: Capsule(), steady: true))
                 .allowsHitTesting(false)
                 .transition(.opacity)
+                .accessibilityLabel("Page \(desk.at + 1) of \(desk.count)")
                 .accessibilityIdentifier("count")
-                .padding(16).padding(.leading, beside)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+                .padding(16)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
                 .ignoresSafeArea(.keyboard)
-        }
-    }
-
-    /// Below the bar: back and forth, or what else was put there. It makes room for the pen.
-    @ViewBuilder private var undoing: some View {
-        if writes, !desk.writing, !bar[.below].isEmpty {
-            HStack(spacing: 0) { ForEach(bar[.below]) { item($0.item, $0.size) } }
-                .padding(.horizontal, 4)
-                .modifier(Glass(shape: Capsule(), steady: true))
-                .padding(12).padding(.leading, beside)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .ignoresSafeArea(.keyboard)
-                .transition(.opacity)
         }
     }
 
@@ -202,25 +205,50 @@ struct NotebookView: View {
         withTransaction(plain) { path = way }
     }
 
-    // MARK: The bar
+    // MARK: The buttons
 
-    private func top(_ width: Double) -> some View {
-        let fit = bar.fit(width)
-        return BarLayout {
-            ForEach([TopBar.Zone.left, .middle, .right], id: \.self) { zone in
-                HStack(spacing: 0) { ForEach(bar[zone]) { item($0.item, $0.size * fit) } }
+    /// The ways out on the left, and what else there is on the right. Between them is room for the tools.
+    private var pills: some View {
+        let bar = bar, share = share
+        return ZStack(alignment: .top) {
+            HStack(spacing: 8) {
+                pill(bar, .left, share.fit).onGeometryChange(for: Double.self) { $0.frame(in: .named(Self.space)).minX } action: { start = $0 }
+                if share.shy, !bar[.shy].isEmpty { shy }
+                Spacer(minLength: 0)
+            }
+            .padding(.leading, 12)
+            .besideWindowButtons()
+            pill(bar, .right, share.fit).frame(maxWidth: .infinity, alignment: .trailing).padding(.trailing, 12)
+        }
+        .padding(.top, 2)
+    }
+
+    /// Back and forth, or what else was put there. It makes room for the pen.
+    private var shy: some View { pill(bar, .shy, share.fit).opacity(desk.writing ? 0 : 1).allowsHitTesting(!desk.writing) }
+
+    @ViewBuilder private func pill(_ bar: TopBar, _ zone: TopBar.Zone, _ fit: Double) -> some View {
+        if !bar[zone].isEmpty {
+            HStack(spacing: 0) { ForEach(bar[zone]) { item($0.item, $0.size * fit) } }
+                .padding(.horizontal, 4)
+                .frame(height: bar.tall(fit))
+                .modifier(Glass(shape: Capsule(), steady: true))
+        }
+    }
+
+    @ViewBuilder private var toolbox: some View {
+        let bar = bar, share = share
+        if !bar[.middle].isEmpty {
+            let shy = share.shy && !bar[.shy].isEmpty ? 8 + bar.wide(.shy, share.fit) : 0
+            Toolbox(desk: desk, bar: bar, left: start + bar.wide(.left, share.fit) + shy, right: 12 + bar.wide(.right, share.fit), head: head, beside: beside) { fit in
+                ForEach(bar[.middle]) { item($0.item, $0.size * fit) }
             }
         }
-        .padding(.horizontal, 12)
-        .besideWindowButtons()
-        .frame(maxHeight: .infinity)
-        .barGround()
     }
 
     @ViewBuilder private func item(_ item: BarItem, _ size: Double) -> some View {
         switch item {
         case .home: menu(item, size) { ways }.menuOrder(.fixed).accessibilityIdentifier("home")
-        case .pages: button(item, size) { desk.toggleOverview() }
+        case .pages: button(item, size, lit: desk.overview) { desk.toggleOverview() }
         case .read: button(item, size) { desk.toggleStill() }
         case .pen: ToolButton(desk: desk, tool: .pen, size: size)
         case .marker: ToolButton(desk: desk, tool: .marker, size: size)
@@ -230,20 +258,23 @@ struct NotebookView: View {
         case .note: ToolButton(desk: desk, tool: .note, size: size)
         case .text: ToolButton(desk: desk, tool: .text, size: size)
         case .all: button(item, size) { desk.showAll() }
-        case .page: menu(item, size) { pageMenu }
+        case .page: menu(item, size) { pageMenu }.popover(isPresented: Binding { laying && !papered } set: { laying = $0 }) { SheetPicker(desk: desk) }
         case .share: menu(item, size) { shareMenu }
-        case .ai: button(item, size) { desk.togglePanel() }
+        case .ai: button(item, size, lit: desk.panel) { desk.togglePanel() }
         case .undo: button(item, size, on: desk.canUndo) { desk.undo() }
         case .redo: button(item, size, on: desk.canRedo) { desk.redo() }
         case .photo: menu(item, size) { insertMenu }.menuOrder(.fixed)
         case .paste: button(item, size) { desk.paste() }
-        case .template: button(item, size) { laying = true }
+        case .template: button(item, size, lit: laying) { laying = true }.popover(isPresented: Binding { laying && papered } set: { laying = $0 }) { SheetPicker(desk: desk) }
         case .bookmark: button(item, size, symbol: marked ? "bookmark.fill" : "bookmark") { if let page = current { desk.mark(page) } }
         }
     }
 
-    private func button(_ item: BarItem, _ size: Double, symbol: String? = nil, on: Bool = true, _ act: @escaping () -> Void) -> some View {
-        Button(action: act) { BarSign(item: item, size: size, symbol: symbol, on: on) }
+    /// The paper has a button of its own, and is not only in the menu of the page.
+    private var papered: Bool { bar.place(of: .template) != nil }
+
+    private func button(_ item: BarItem, _ size: Double, symbol: String? = nil, on: Bool = true, lit: Bool = false, _ act: @escaping () -> Void) -> some View {
+        Button(action: act) { BarSign(item: item, size: size, symbol: symbol, on: on, lit: lit) }
             .buttonStyle(Springy(depth: 0.82, lift: 1)).disabled(!on).accessibilityLabel(item.name)
     }
 
@@ -275,7 +306,7 @@ struct NotebookView: View {
             Button("Copy page", systemImage: "doc.on.doc") { desk.copyPage() }
         }
         Section {
-            Button("Template", systemImage: "squareshape.split.3x3") { laying = true }
+            Button(BarItem.template.name, systemImage: BarItem.template.symbol) { laying = true }
         }
         Section {
             Button("Clear", systemImage: "eraser.line.dashed") { desk.clearPage() }
@@ -367,11 +398,10 @@ struct NotebookView: View {
     }
 }
 
-/// What can be put on a page or behind it: files, templates, photos.
+/// What can be put on a page or behind it: files and photos.
 private struct Adding: ViewModifier {
     let desk: Desk
     @Binding var importing: Bool
-    @Binding var laying: Bool
     @Binding var shooting: Bool
     @Binding var choosing: Bool
     @State private var chosen: PhotosPickerItem?
@@ -382,7 +412,6 @@ private struct Adding: ViewModifier {
                 Task { do { try await desk.addPages(picked.get()) } catch { desk.trouble = error.localizedDescription } }
             }
             .overlay { if desk.preparing { Preparing() } }
-            .sheet(isPresented: $laying) { SheetPicker(desk: desk) }
             .fullScreenCover(isPresented: $shooting) { Camera { desk.insert($0) }.ignoresSafeArea() }
             .photosPicker(isPresented: $choosing, selection: $chosen, matching: .images)
             .onChange(of: chosen) {
@@ -392,6 +421,19 @@ private struct Adding: ViewModifier {
                     if let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data) { desk.insert(image) } else { desk.trouble = "This photo can't be opened." }
                 }
             }
+    }
+}
+
+/// Behind the clock, so that it can be read over the paper too.
+private struct Edge: View {
+    var body: some View {
+        GeometryReader { proxy in
+            let top = proxy.safeAreaInsets.top
+            Rectangle().fill(.regularMaterial).frame(height: top + 8)
+                .mask { LinearGradient(stops: [.init(color: .black, location: 0.55), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom) }
+                .offset(y: -top)
+        }
+        .allowsHitTesting(false)
     }
 }
 

@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// All pages of the notebook at a glance: a tap goes to one, the ribbon marks it, and held
-/// and dragged it changes its place. Nothing else.
+/// and dragged it changes its place. The plus adds one.
 struct Overview: View {
     static let width = 316.0
     let id: UUID
@@ -14,19 +14,28 @@ struct Overview: View {
         let marks = Set(store[id]?.marks ?? []), some = marked && !marks.isEmpty
         Shelves(id: id, desk: desk, pages: (store[id]?.pages ?? []).filter { !some || marks.contains($0) }, whole: !some)
             .overlay(alignment: .bottom) {
-                if !marks.isEmpty {
-                    Button { marked.toggle() } label: {
-                        Image(systemName: some ? "bookmark.fill" : "bookmark").font(.system(size: 18, weight: .medium))
-                            .foregroundStyle(some ? AnyShapeStyle(.red) : AnyShapeStyle(.primary))
-                            .frame(width: 46, height: 46)
-                            .contentShape(Circle())
-                            .modifier(Glass(shape: Circle(), lively: true))
+                HStack(spacing: 12) {
+                    if !desk.reading {
+                        round("plus", "Add a page") {
+                            marked = false
+                            desk.addPage(.last)
+                        }
                     }
-                    .buttonStyle(.plain)
-                    .padding(.bottom, 14)
-                    .accessibilityLabel(some ? "All pages" : "Only bookmarks")
+                    if !marks.isEmpty { round(some ? "bookmark.fill" : "bookmark", some ? "All pages" : "Only bookmarks", some ? .red : .primary) { marked.toggle() } }
                 }
+                .padding(.bottom, 14)
             }
+    }
+
+    private func round(_ symbol: String, _ name: String, _ color: Color = .primary, _ act: @escaping () -> Void) -> some View {
+        Button(action: act) {
+            Image(systemName: symbol).font(.system(size: 18, weight: .medium)).foregroundStyle(color)
+                .frame(width: 46, height: 46)
+                .contentShape(Circle())
+                .modifier(Glass(shape: Circle(), lively: true))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(name)
     }
 }
 
@@ -79,12 +88,14 @@ private struct Shelves: UIViewRepresentable {
         }
 
         func show(_ pages: [UUID]) {
-            guard let source, source.snapshot().itemIdentifiers != pages else { return }
-            let first = source.snapshot().numberOfItems == 0
+            guard let source, case let old = source.snapshot().itemIdentifiers, old != pages else { return }
+            let first = old.isEmpty, added = pages.count == old.count + 1 && pages.last.map(old.contains) == false
             var new = NSDiffableDataSourceSnapshot<Int, UUID>()
             new.appendSections([0])
             new.appendItems(pages)
-            source.apply(new, animatingDifferences: !first)
+            source.apply(new, animatingDifferences: !first) { [view] in
+                if added, !first { view.scrollToItem(at: IndexPath(item: pages.count - 1, section: 0), at: .bottom, animated: true) }
+            }
             guard first else { return }
             DispatchQueue.main.async { [view, desk] in
                 if pages.count > desk.at, desk.at < view.numberOfItems(inSection: 0) { view.scrollToItem(at: IndexPath(item: desk.at, section: 0), at: .centeredVertically, animated: false) }

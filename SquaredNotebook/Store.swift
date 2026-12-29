@@ -49,6 +49,8 @@ struct Notebook: Codable, Identifiable, Hashable {
     var prints: [String: Print]?
     /// The templates of pages that aren't squared, and the pictures on pages, by page.
     var sheets: [String: Sheet]?
+    /// Pages whose lines are gray and not blue.
+    var grays: Set<String>?
     var pictures: [String: [Picture]]?
     /// One large page, with shapes, notes and words on it.
     var board: Bool?
@@ -74,6 +76,7 @@ struct Notebook: Codable, Identifiable, Hashable {
     /// The PDFs that its pages and pictures came from.
     var papers: Set<String> { Set((prints ?? [:]).values.map(\.file) + (pictures ?? [:]).values.joined().map(\.file)) }
     func sheet(_ page: UUID) -> Sheet { sheets?[page.uuidString] ?? .squares }
+    func gray(_ page: UUID) -> Bool { grays?.contains(page.uuidString) == true }
     func pictures(_ page: UUID) -> [Picture] { pictures?[page.uuidString] ?? [] }
 }
 
@@ -239,7 +242,11 @@ final class Store {
 
     func add(_ name: String, in folder: UUID?, board: Bool = false) -> Notebook {
         var notebook = Notebook(name: name, folder: folder)
-        if board { (notebook.board, notebook.endless) = (true, true) } else if Sheet.usual != .squares { notebook.sheets = [notebook.pages[0].uuidString: Sheet.usual] }
+        if board { (notebook.board, notebook.endless) = (true, true) } else {
+            let page = notebook.pages[0].uuidString
+            if Sheet.usual != .squares { notebook.sheets = [page: Sheet.usual] }
+            if Sheet.grayUsual { notebook.grays = [page] }
+        }
         adopt(notebook)
         changed()
         return notebook

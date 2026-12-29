@@ -21,7 +21,7 @@ enum BarItem: String, Codable, CaseIterable, Identifiable {
         case .redo: "Redo"
         case .photo: "Insert"
         case .paste: "Paste"
-        case .template: "Template"
+        case .template: "Paper"
         case .bookmark: "Bookmark"
         case .shape: "Shape"
         case .note: "Note"
@@ -56,9 +56,11 @@ enum BarItem: String, Codable, CaseIterable, Identifiable {
     }
 }
 
-/// The bar as it was set up: which button stands where, and how large it is. Every notebook has the same.
+/// The buttons above a notebook as they were set up: which one is in which glass, and how large it is. Every notebook
+/// has the same.
 struct TopBar: Codable, Equatable {
-    enum Zone: String, CaseIterable { case left, middle, right, below }
+    /// The tools are in the middle. What is in the shy one goes away while something is written.
+    enum Zone: String, CaseIterable { case left, shy = "below", middle, right }
     struct Piece: Codable, Equatable, Identifiable {
         var item: BarItem
         var size = 1.0
@@ -79,20 +81,28 @@ struct TopBar: Codable, Equatable {
     static let usual = TopBar(groups: [
         "left": [.init(item: .home), .init(item: .pages), .init(item: .read)],
         "middle": [.init(item: .pen), .init(item: .marker), .init(item: .eraser), .init(item: .lasso)],
-        "right": [.init(item: .photo), .init(item: .page), .init(item: .share), .init(item: .ai)],
+        "right": [.init(item: .photo), .init(item: .template), .init(item: .page), .init(item: .share), .init(item: .ai)],
         "below": [.init(item: .undo), .init(item: .redo)],
     ])
 
     private var groups: [String: [Piece]]
+    /// Whether the button for the paper was known when it was set up.
+    private var paper: Bool?
 
     subscript(_ zone: Zone) -> [Piece] {
         get { groups[zone.rawValue] ?? [] }
         set { groups[zone.rawValue] = newValue }
     }
 
-    init(groups: [String: [Piece]]) { self.groups = groups }
+    init(groups: [String: [Piece]]) { (self.groups, paper) = (groups, true) }
 
-    init(_ data: Data, board: Bool = false) { self = (try? JSONDecoder().decode(TopBar.self, from: data)) ?? (board ? .board : .usual) }
+    init(_ data: Data, board: Bool = false) {
+        self = (try? JSONDecoder().decode(TopBar.self, from: data)) ?? (board ? .board : .usual)
+        guard paper != true else { return }
+        paper = true
+        // A bar from before gets it once. Put away again, it stays away.
+        if !board, place(of: .template) == nil { move(.template, to: .right, at: place(of: .photo).map { $0.zone == .right ? $0.index + 1 : 0 } ?? 0) }
+    }
     var data: Data { (try? JSONEncoder().encode(self)) ?? Data() }
 
     /// What stands nowhere.
@@ -119,18 +129,27 @@ struct TopBar: Codable, Equatable {
 
     // MARK: Room
 
-    private static let gap = 18.0
+    /// How much longer the glass with the tools is, for the grip it is carried by.
+    static let grip = 24.0
 
-    /// Smaller than it was set up where the window is too narrow for it.
-    func fit(_ width: Double) -> Double {
-        let all = [Zone.left, .middle, .right].map { self[$0].reduce(0) { $0 + 40 * $1.size } }.reduce(0, +)
-        return min(1, max(0.4, (width - 24 - 2 * Self.gap) / max(all, 1)))
+    /// How long the buttons of a glass are in a row, and how wide the whole glass is.
+    func long(_ zone: Zone) -> Double { self[zone].reduce(0) { $0 + 40 * $1.size } }
+    func wide(_ zone: Zone, _ fit: Double) -> Double { self[zone].isEmpty ? 0 : long(zone) * fit + 8 }
+
+    /// How much smaller than they were set up the buttons have to be for all of these to fit beside each other.
+    func fit(_ width: Double, _ zones: [Zone]) -> Double {
+        let some = zones.filter { !self[$0].isEmpty }, edges = 16 + 16 * Double(some.count) + (some.contains(.middle) ? Self.grip - 8 : 0)
+        return min(1, max(0.4, (width - edges) / max(some.map(long).reduce(0, +), 1)))
     }
 
-    func height(_ width: Double) -> Double {
-        let large = [Zone.left, .middle, .right].flatMap { self[$0].map(\.size) }.max() ?? 1
-        return max(40, 44 * large * fit(width)) + 6
+    /// The same for a window, and whether the shy glass is in the row too. The tools may be somewhere else.
+    func share(_ width: Double, tools: Bool) -> (fit: Double, shy: Bool) {
+        let zones: [Zone] = tools ? [.left, .middle, .right] : [.left, .right], all = fit(width, zones + [.shy])
+        return all < 1 ? (fit(width, zones), false) : (1, true)
     }
+
+    /// How high a glass is.
+    func tall(_ fit: Double) -> Double { max(40, 44 * fit * (Zone.allCases.flatMap { self[$0].map(\.size) }.max() ?? 1)) }
 }
 
 /// The sign of a button in the bar.
@@ -139,43 +158,32 @@ struct BarSign: View {
     let size: Double
     var symbol: String?
     var on = true
+    /// What it opens is open.
+    var lit = false
+    @Environment(\.dock) private var dock
 
     var body: some View {
         Group {
-            if item == .ai { Mark(size: 24 * size) } else { Image(systemName: symbol ?? item.symbol).font(.system(size: 17 * size, weight: .medium)) }
+            if item == .ai { Mark(size: 24 * size) } else { ToolSign(symbol: symbol ?? item.symbol, color: color, size: 17 * size).opacity(on ? 1 : 0.3) }
         }
-        .foregroundStyle(.primary.opacity(on ? 0.85 : 0.25))
-        .frame(width: 40 * size, height: 44 * size)
+        .frame(width: 36 * size, height: 36 * size)
+        .modifier(Lit(on: lit))
+        .frame(width: (dock.upright ? 44 : 40) * size, height: (dock.upright ? 40 : 44) * size)
         .contentShape(Rectangle())
         .modifier(Near(lift: on ? 1.14 : 1))
     }
-}
 
-/// Left, middle and right. The middle stays in the middle for as long as the others leave it there.
-struct BarLayout: Layout {
-    func sizeThatFits(proposal size: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        CGSize(width: size.width ?? 600, height: size.height ?? subviews.map { $0.sizeThatFits(.unspecified).height }.max() ?? 44)
-    }
-
-    func placeSubviews(in box: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        guard subviews.count == 3 else { return }
-        let wide = subviews.map { $0.sizeThatFits(.unspecified).width }
-        let first = box.minX + wide[0] + 8, last = box.maxX - wide[2] - 8 - wide[1]
-        let middle = max(first, min(last, box.midX - wide[1] / 2))
-        subviews[0].place(at: CGPoint(x: box.minX, y: box.midY), anchor: .leading, proposal: .unspecified)
-        subviews[1].place(at: CGPoint(x: middle, y: box.midY), anchor: .leading, proposal: .unspecified)
-        subviews[2].place(at: CGPoint(x: box.maxX, y: box.midY), anchor: .trailing, proposal: .unspecified)
+    /// Only where the bar is set up: in a notebook the tools have buttons of their own.
+    private var color: String? {
+        switch item {
+        case .pen: UserDefaults.standard.string(forKey: "color") ?? Ink.all[0]
+        case .marker: UserDefaults.standard.string(forKey: "light") ?? Ink.lights[0]
+        default: nil
+        }
     }
 }
 
 extension View {
-    /// The ground of the bar, up to the edge of the screen.
-    func barGround() -> some View {
-        background(Color.veil, ignoresSafeAreaEdges: .top)
-            .background(.regularMaterial, ignoresSafeAreaEdges: .top)
-            .overlay(alignment: .bottom) { Rectangle().fill(.primary.opacity(0.13)).frame(height: 0.5).allowsHitTesting(false) }
-    }
-
     /// Beside the buttons of a window that doesn't fill the screen.
     @ViewBuilder func besideWindowButtons() -> some View {
         if #available(iOS 26, *) { containerCornerOffset(.leading, sizeToFit: true) } else { self }
@@ -184,7 +192,7 @@ extension View {
 
 // MARK: Setting it up
 
-/// The bar on an empty page, just as it will be: its buttons are dragged to where they should be.
+/// The glasses above an empty page, just as they will be: their buttons are dragged to where they should be.
 struct BarEditor: View {
     @Environment(\.dismiss) private var dismiss
     @AppStorage(TopBar.key) private var pages = Data()
@@ -201,29 +209,26 @@ struct BarEditor: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let fit = bar.fit(proxy.size.width)
+            let fit = bar.fit(proxy.size.width, TopBar.Zone.allCases)
             VStack(spacing: 0) {
-                BarLayout {
+                HStack(spacing: 8) {
                     zone(.left, fit)
+                    zone(.shy, fit)
+                    Spacer(minLength: 0)
                     zone(.middle, fit)
+                    Spacer(minLength: 0)
                     zone(.right, fit)
                 }
-                .padding(.horizontal, 12)
+                .padding(.horizontal, 12).padding(.top, 2)
                 .besideWindowButtons()
-                .frame(height: bar.height(proxy.size.width))
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { zones["bar"] = $0 }
-                .barGround()
-                zone(.below, 1)
-                    .modifier(Glass(shape: Capsule()))
-                    .padding(12)
-                    .frame(maxWidth: .infinity, alignment: .leading)
                 Spacer(minLength: 0)
                 Picker("For", selection: $board) {
                     Text("Notebooks").tag(false)
                     Text("Whiteboards").tag(true)
                 }
                 .pickerStyle(.segmented).frame(maxWidth: 320).padding(.bottom, 14)
-                Text("Drag the buttons to where you want them.").font(.subheadline).foregroundStyle(.secondary)
+                Text("Drag the buttons to where you want them. In a notebook, drag the tools to any side of the page.").font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center).padding(.horizontal, 24)
                 Spacer(minLength: 0)
                 sizes.padding(.bottom, 16)
                 tray
@@ -255,8 +260,11 @@ struct BarEditor: View {
         HStack(spacing: 0) {
             ForEach(bar[zone]) { piece in sign(piece.item, piece.size * fit) }
             // An empty place can still be hit.
-            if bar[zone].isEmpty { RoundedRectangle(cornerRadius: 10).strokeBorder(.secondary, style: StrokeStyle(lineWidth: 1, dash: [4])).frame(width: 60, height: 34).padding(4) }
+            if bar[zone].isEmpty { Capsule().strokeBorder(.secondary, style: StrokeStyle(lineWidth: 1, dash: [4])).frame(width: 60, height: 32) }
         }
+        .padding(.horizontal, 4)
+        .frame(height: bar.tall(fit))
+        .modifier(Glass(shape: Capsule(), steady: true))
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { zones[zone.rawValue] = $0 }
     }
 
@@ -340,11 +348,9 @@ struct BarEditor: View {
         var new = bar
         if let tray = zones["tray"], point.y > tray.minY {
             new.move(item, to: nil)
-        } else if let line = zones["bar"], point.y < line.maxY + 4 {
-            let near = [TopBar.Zone.left, .middle, .right].min { away($0, point.x) < away($1, point.x) } ?? .left
+        } else if let line = zones["bar"], point.y < line.maxY + 60 {
+            let near = TopBar.Zone.allCases.min { away($0, point.x) < away($1, point.x) } ?? .left
             new.move(item, to: near, at: index(of: item, in: near, point.x))
-        } else if let below = zones["below"], below.insetBy(dx: -70, dy: -30).contains(point) {
-            new.move(item, to: .below, at: index(of: item, in: .below, point.x))
         }
         guard new != bar else { return }
         withAnimation(.snappy(duration: 0.25)) { bar = new }

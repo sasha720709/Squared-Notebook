@@ -127,7 +127,11 @@ struct AskPanel: View {
     /// and while something is typed all of it is there.
     private func spot(_ area: CGSize) -> CGPoint {
         let wide = min(desk.panelSize.width, area.width - 24)
-        guard let at = desk.panelAt else { return CGPoint(x: desk.panelLeft ? 12 : area.width - wide - 12, y: 12) }
+        guard let at = desk.panelAt else {
+            // Beside the tools, where they are on the same side.
+            let edge = 12 + (desk.dock == (desk.panelLeft ? .left : .right) ? desk.bar + 4 : 0)
+            return CGPoint(x: desk.panelLeft ? edge : area.width - wide - edge, y: 12)
+        }
         let low = typing ? area.height - size.height - 8 : area.height - 64
         return CGPoint(x: min(max(at.x, 120 - wide), area.width - 120), y: max(min(at.y, low), 4))
     }
