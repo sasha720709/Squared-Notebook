@@ -102,7 +102,7 @@ enum AI {
 
     /// Each event of a streamed answer.
     static func events(_ request: URLRequest, _ words: (Int, String?) -> String, _ each: ([String: Any]) async throws -> Void) async throws {
-        let (bytes, response) = try await URLSession.shared.bytes(for: request)
+        let (bytes, response) = try await URLSession.own.bytes(for: request)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard status == 200 else {
             var body = Data()
@@ -254,7 +254,7 @@ enum Gemini {
     static func list(_ key: String) async throws {
         var request = URLRequest(url: URL(string: home + "models?pageSize=1000")!, timeoutInterval: 30)
         request.setValue(key, forHTTPHeaderField: "x-goog-api-key")
-        let (data, response) = try await URLSession.shared.data(for: request), status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        let (data, response) = try await URLSession.own.data(for: request), status = (response as? HTTPURLResponse)?.statusCode ?? 0
         struct List: Decodable {
             struct Entry: Decodable {
                 var name: String

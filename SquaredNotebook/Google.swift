@@ -60,7 +60,7 @@ actor Google {
             var request = URLRequest(url: URL(string: "https://oauth2.googleapis.com/revoke")!)
             request.httpMethod = "POST"
             request.httpBody = body
-            URLSession.shared.dataTask(with: request).resume()
+            URLSession.own.dataTask(with: request).resume()
         }
         Self.ticket.save(nil)
         access = nil
@@ -101,7 +101,7 @@ actor Google {
         request.httpMethod = "POST"
         request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
         request.httpBody = Self.form(fields.merging(["client_id": Self.client]) { $1 })
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await URLSession.own.data(for: request)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         if status == 200 { return try JSONDecoder().decode(Answer.self, from: data) }
         let error = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["error"] as? String

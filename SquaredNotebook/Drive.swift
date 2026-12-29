@@ -121,7 +121,7 @@ enum Drive {
         var request = URLRequest(url: place, timeoutInterval: 300)
         request.httpMethod = "PUT"
         request.setValue(type, forHTTPHeaderField: "Content-Type")
-        let (answer, done) = try await URLSession.shared.upload(for: request, from: data)
+        let (answer, done) = try await URLSession.own.upload(for: request, from: data)
         guard let done = done as? HTTPURLResponse, (200...201).contains(done.statusCode) else {
             throw refusal((done as? HTTPURLResponse)?.statusCode ?? 0, answer)
         }
@@ -148,7 +148,7 @@ enum Drive {
         }
         for fresh in [false, true] {
             request.setValue("Bearer " + (try await Google.shared.token(fresh: fresh)), forHTTPHeaderField: "Authorization")
-            let (data, response) = try await URLSession.shared.data(for: request)
+            let (data, response) = try await URLSession.own.data(for: request)
             let http = response as! HTTPURLResponse
             if (200...299).contains(http.statusCode) { return (data, http) }
             if http.statusCode == 401, !fresh { continue }
