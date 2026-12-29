@@ -263,7 +263,7 @@ struct Figure {
     func line(_ old: Line) -> Line { Line(points, old) }
 
     /// The points that hold the curve.
-    private var points: [CGPoint] {
+    var points: [CGPoint] {
         switch kind {
         case .straight(let from, let to): return Self.side(from, to) + [to]
         case .round(let middle, let half, let turn):

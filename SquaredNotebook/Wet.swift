@@ -11,24 +11,36 @@ final class PenGesture: UIGestureRecognizer {
     var learns: (Double, Int) -> Void = { _, _ in }
     /// Where it was lifted; nil if the touch was taken away.
     var ends: (Touched?) -> Void = { _ in }
+    var accepts: (UITouch) -> Bool = { _ in true }
     private var touch: UITouch?
+    /// It only looks on while another one writes: it never takes the touch for itself.
+    private let quiet: Bool
 
-    init() {
+    init(quiet: Bool = false) {
+        self.quiet = quiet
         super.init(target: nil, action: nil)
         allowedTouchTypes = [NSNumber(value: UITouch.TouchType.pencil.rawValue)]
+        if quiet { (cancelsTouchesInView, delaysTouchesEnded) = (false, false) }
     }
 
     /// A hand that already moves the page doesn't keep the pen from writing.
     override func canBePrevented(by other: UIGestureRecognizer) -> Bool { false }
+    override func canPrevent(_ other: UIGestureRecognizer) -> Bool { !quiet && super.canPrevent(other) }
+
+    private func say(_ new: UIGestureRecognizer.State) {
+        if !quiet { state = new } else if new == .ended || new == .cancelled { state = .failed }
+    }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
         for new in touches {
-            guard touch == nil else {
+            guard touch == nil, accepts(new) else {
                 ignore(new, for: event)
+                // Two fingers move the page.
+                if quiet, touch != nil { stop() }
                 continue
             }
             touch = new
-            state = .began
+            say(.began)
             begins(Touched(new))
         }
     }
@@ -39,7 +51,7 @@ final class PenGesture: UIGestureRecognizer {
         let ahead = 1.5 / Double(view?.window?.screen.maximumFramesPerSecond ?? 60)
         let next = (event.predictedTouches(for: touch) ?? []).filter { $0.timestamp - touch.timestamp <= ahead }.map { $0.preciseLocation(in: nil) }
         goes((event.coalescedTouches(for: touch) ?? [touch]).map(Touched.init), next)
-        state = .changed
+        say(.changed)
     }
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
@@ -48,14 +60,17 @@ final class PenGesture: UIGestureRecognizer {
         self.touch = nil
         goes(last.dropLast(), [])
         ends(last.last)
-        state = .ended
+        say(.ended)
     }
 
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
-        guard let touch, touches.contains(touch) else { return }
-        self.touch = nil
+        if let touch, touches.contains(touch) { stop() }
+    }
+
+    private func stop() {
+        touch = nil
         ends(nil)
-        state = .cancelled
+        say(.cancelled)
     }
 
     override func touchesEstimatedPropertiesUpdated(_ touches: Set<UITouch>) {
@@ -100,6 +115,39 @@ extension Line {
         context?.draw(picture, in: CGRect(x: 0, y: 0, width: wide, height: high))
         guard let bytes = context?.data?.assumingMemoryBound(to: UInt8.self) else { return 0 }
         return stride(from: 3, to: wide * high * 4, by: 4).reduce(0.0) { $0 + Double(bytes[$1]) } / 255 / Double(wide * wide) * 20
+    }
+}
+
+/// What the points of a line are like that the canvas has written: the lines that the app lays beside them are the same.
+struct Tip {
+    private let kept: [Double]
+    private static func key(_ type: PKInkingTool.InkType) -> String { "tip." + type.rawValue }
+    private static var known: [String: [Double]] = [:]
+
+    /// Looks at a line that was just written with this tool.
+    static func learn(_ stroke: PKStroke, _ tool: PKInkingTool) {
+        let path = stroke.path, key = key(tool.inkType)
+        guard stroke.ink.inkType == tool.inkType, path.count > 4, tool.width > 0 else { return }
+        let point = path[path.count / 2], new = [tool.width, point.size.width, point.size.height, point.opacity, point.force, point.azimuth, point.altitude].map { Double($0) }
+        if known[key] == nil { UserDefaults.standard.set(new, forKey: key) }
+        known[key] = new
+    }
+
+    init(_ tool: PKInkingTool, _ touch: Touched) {
+        let key = Self.key(tool.inkType), wide = Double(tool.width)
+        if let old = Self.known[key] ?? UserDefaults.standard.array(forKey: key) as? [Double], old.count == 7, old[0] > 0 {
+            kept = [wide, old[1] * wide / old[0], old[2] * wide / old[0]] + old[3...]
+        } else {
+            kept = [wide, wide, wide, 1, 1, touch.azimuth, touch.altitude]
+        }
+    }
+
+    func point(at place: CGPoint, _ time: TimeInterval) -> PKStrokePoint {
+        PKStrokePoint(location: place, timeOffset: time, size: CGSize(width: kept[1], height: kept[2]), opacity: kept[3], force: kept[4], azimuth: kept[5], altitude: kept[6])
+    }
+
+    func stroke(_ points: [CGPoint], _ ink: PKInk) -> PKStroke {
+        PKStroke(ink: ink, path: PKStrokePath(controlPoints: points.enumerated().map { point(at: $1, Double($0) / 100) }, creationDate: .now))
     }
 }
 
