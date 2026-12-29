@@ -67,6 +67,9 @@ final class PenGesture: UIGestureRecognizer {
         if let touch, touches.contains(touch) { stop() }
     }
 
+    /// What it follows was never meant.
+    func drop() { if touch != nil { stop() } }
+
     private func stop() {
         touch = nil
         ends(nil)
