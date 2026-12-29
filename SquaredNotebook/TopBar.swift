@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Everything that can stand in the bar above a notebook.
 enum BarItem: String, Codable, CaseIterable, Identifiable {
-    case home, pages, read, pen, marker, eraser, lasso, page, share, ai, undo, redo, photo, paste, template, bookmark, shape, note, text
+    case home, pages, read, pen, marker, eraser, lasso, page, share, ai, undo, redo, photo, paste, template, bookmark, shape, note, text, all
     var id: String { rawValue }
 
     var name: String {
@@ -26,6 +26,7 @@ enum BarItem: String, Codable, CaseIterable, Identifiable {
         case .shape: "Shape"
         case .note: "Note"
         case .text: "Text"
+        case .all: "Show all"
         }
     }
 
@@ -50,6 +51,7 @@ enum BarItem: String, Codable, CaseIterable, Identifiable {
         case .shape: "square.on.circle"
         case .note: Thing.Kind.note.symbol
         case .text: Thing.Kind.text.symbol
+        case .all: "arrow.up.left.and.arrow.down.right"
         }
     }
 }
@@ -68,7 +70,7 @@ struct TopBar: Codable, Equatable {
     static let boardKey = "bar.board"
     static let notOnBoards: Set<BarItem> = [.pages, .read, .page, .template, .bookmark]
     static let board = TopBar(groups: [
-        "left": [.init(item: .home)],
+        "left": [.init(item: .home), .init(item: .all)],
         "middle": [.init(item: .pen), .init(item: .marker), .init(item: .eraser), .init(item: .lasso), .init(item: .shape), .init(item: .note), .init(item: .text)],
         "right": [.init(item: .photo), .init(item: .share), .init(item: .ai)],
         "below": [.init(item: .undo), .init(item: .redo)],
@@ -295,7 +297,7 @@ struct BarEditor: View {
                 Button("Done") { dismiss() }.buttonStyle(.borderedProminent)
             }
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 84))], spacing: 8) {
-                ForEach(bar.unused.filter { !board || !TopBar.notOnBoards.contains($0) }) { item in
+                ForEach(bar.unused.filter { board ? !TopBar.notOnBoards.contains($0) : $0 != .all }) { item in
                     VStack(spacing: 0) {
                         sign(item, 1.1)
                         Text(item.name).font(.caption).foregroundStyle(.secondary).lineLimit(1)

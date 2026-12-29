@@ -50,6 +50,8 @@ enum Export {
     /// A page as a picture: the print, the pictures and the ink, without the squares.
     static func picture(_ notebook: Notebook, _ page: UUID, scale: CGFloat) -> UIImage {
         let print = notebook.print(page), whole = notebook.area(page)
+        // Things on a whiteboard may be very far from each other.
+        let scale = notebook.isBoard ? min(scale, 4000 / max(whole.width, whole.height)) : scale
         let drawing = Disk.queue.sync { Disk.drawing(notebook.id, page) }, printed = Papers.page(notebook.id, print)
         let pictures = notebook.pictures(page), things = notebook.things(page)
         guard printed != nil || !pictures.isEmpty || !things.isEmpty else { return ink(drawing, whole, scale) }

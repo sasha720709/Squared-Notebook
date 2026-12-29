@@ -200,21 +200,12 @@ final class ThingView: UIView {
     }
 }
 
-/// A page much larger than the screen, to think on.
+/// A page without an end, to think on. One starts in its middle, and its edge is sixty screens
+/// away in every direction, too far to be seen or reached by accident.
 enum Board {
-    static let size = CGSize(width: 5040, height: 3780)
-
-    /// The ground: dots, drawn once and repeated.
-    static let ground: UIColor = {
-        let step = CGSize(width: 40, height: 40), format = UIGraphicsImageRendererFormat()
-        (format.scale, format.opaque) = (4, true)
-        return UIColor(patternImage: UIGraphicsImageRenderer(size: step, format: format).image { context in
-            UIColor.white.setFill()
-            context.fill(CGRect(origin: .zero, size: step))
-            UIColor(white: 0.8, alpha: 1).setFill()
-            context.cgContext.fillEllipse(in: CGRect(x: 18.6, y: 18.6, width: 2.8, height: 2.8))
-        })
-    }()
+    static let size = CGSize(width: 100_000, height: 100_000)
+    /// The first whiteboards were small. What was on them moves to the middle.
+    static let shift = CGPoint(x: 50_000 - 2520, y: 50_000 - 1890)
 
     /// The part that has something on it, with an edge around.
     static func area(_ ink: CGRect, _ pictures: [Picture], _ things: [Thing]) -> CGRect {
@@ -224,6 +215,42 @@ enum Board {
         if used.isNull { used = CGRect(x: whole.midX, y: whole.midY, width: 0, height: 0) }
         used = used.insetBy(dx: -max(50, (900 - used.width) / 2), dy: -max(50, (640 - used.height) / 2))
         return used.intersection(whole).integral
+    }
+}
+
+/// The dots of a whiteboard: only as many as fit on the screen, moved along with the page.
+/// From far away every second one goes, so that they never get dense.
+final class Dots: UIView {
+    private let dot = CALayer(), row = CAReplicatorLayer(), rows = CAReplicatorLayer()
+
+    init() {
+        super.init(frame: .zero)
+        backgroundColor = .white
+        isUserInteractionEnabled = false
+        clipsToBounds = true
+        dot.backgroundColor = UIColor(white: 0.78, alpha: 1).cgColor
+        dot.bounds = CGRect(x: 0, y: 0, width: 2.4, height: 2.4)
+        dot.cornerRadius = 1.2
+        row.addSublayer(dot)
+        rows.addSublayer(row)
+        layer.addSublayer(rows)
+    }
+
+    required init?(coder: NSCoder) { fatalError("not from a storyboard") }
+
+    func follow(_ offset: CGPoint, _ zoom: Double) {
+        guard bounds.width > 0, zoom > 0 else { return }
+        var step = 40 * zoom
+        while step < 24 { step *= 2 }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        let start = CGPoint(x: -offset.x.truncatingRemainder(dividingBy: step), y: -offset.y.truncatingRemainder(dividingBy: step))
+        dot.position = CGPoint(x: start.x - step, y: start.y - step)
+        row.instanceCount = Int(bounds.width / step) + 4
+        row.instanceTransform = CATransform3DMakeTranslation(step, 0, 0)
+        rows.instanceCount = Int(bounds.height / step) + 4
+        rows.instanceTransform = CATransform3DMakeTranslation(0, step, 0)
+        CATransaction.commit()
     }
 }
 

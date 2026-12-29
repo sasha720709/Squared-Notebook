@@ -226,6 +226,7 @@ struct NotebookView: View {
         case .shape: ToolButton(desk: desk, tool: .shape, size: size)
         case .note: ToolButton(desk: desk, tool: .note, size: size)
         case .text: ToolButton(desk: desk, tool: .text, size: size)
+        case .all: button(item, size) { desk.showAll() }
         case .page: menu(item, size) { pageMenu }
         case .share: menu(item, size) { shareMenu }
         case .ai: button(item, size) { desk.togglePanel() }

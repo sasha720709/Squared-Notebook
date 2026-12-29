@@ -100,6 +100,7 @@ final class Desk {
     private var book: Notebook? { id.flatMap { store?[$0] } }
 
     func open(_ id: UUID, in store: Store, reading: Bool) {
+        if !reading, self.id == nil { store.widen(id) }
         guard let notebook = store[id] else { return }
         store.inUse.insert(id)
         guard self.id == nil else { return }
@@ -279,6 +280,7 @@ final class Desk {
         } catch { trouble = error.localizedDescription }
     }
 
+    func showAll() { strip.page?.showAll() }
     func clearPage() { strip.page?.wipe() }
     /// Nothing would be lost with the open page.
     var blank: Bool { strip.page.map { $0.drawing.strokes.isEmpty && $0.printed == nil && $0.pictures.isEmpty && $0.things.isEmpty } ?? false }

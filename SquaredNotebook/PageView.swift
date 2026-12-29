@@ -42,6 +42,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     private var shown: [UUID: UIImageView] = [:]
     /// A page much larger than the screen. Shapes, notes and words can lie on any page.
     private var board = false
+    private let dots = Dots()
     private(set) var things: [Thing] = []
     private var thingViews: [UUID: ThingView] = [:]
     /// The one that is being drawn, and the one whose words are being written.
@@ -138,6 +139,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         canvas.accessibilityIdentifier = "page"
         canvas.insertSubview(paper, at: 0)
         canvas.addSubview(marks)
+        dots.isHidden = true
+        addSubview(dots)
         addSubview(canvas)
         if #available(iOS 26, *) { canvas.topEdgeEffect.isHidden = true }
 
@@ -169,7 +172,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         self.id = id
         self.printed = printed
         size = board ? Board.size : Paper.size(print)
-        paper.backgroundColor = board ? Board.ground : .white
+        paper.backgroundColor = board ? .clear : .white
+        dots.isHidden = !board
         canvas.alwaysBounceHorizontal = board
         for view in [paper, marks] {
             view.transform = .identity
@@ -201,10 +205,11 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     /// Goes to a part of a whiteboard, so that all of it is seen if it isn't too large.
     private func look(at part: CGRect) {
         guard fitted != .zero else { return }
-        canvas.zoomScale = min(max(min(bounds.width / part.width, (bounds.height - head) / part.height), max(canvas.minimumZoomScale, 0.35)), 1.2)
+        canvas.zoomScale = min(max(min(bounds.width / part.width, (bounds.height - head) / part.height), canvas.minimumZoomScale), 1.2)
         settle()
         let zoom = canvas.zoomScale
         canvas.contentOffset = within(CGPoint(x: part.midX * zoom - bounds.width / 2, y: part.midY * zoom - (bounds.height + head) / 2))
+        dots.follow(canvas.contentOffset, zoom)
     }
 
     /// The whole page, or of a whiteboard the part with something on it.
@@ -270,6 +275,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     override func layoutSubviews() {
         super.layoutSubviews()
         canvas.frame = bounds
+        dots.frame = bounds
+        if board { dots.follow(canvas.contentOffset, canvas.zoomScale) }
         guard bounds.size != fitted, bounds.width > 0, bounds.height > 0 else { return }
         let wasFit = fitted == .zero || abs(canvas.zoomScale - fit) < 0.01
         fitted = bounds.size
@@ -285,7 +292,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     private func measure() {
         if board {
             fit = 1
-            canvas.minimumZoomScale = min(bounds.width / size.width, (bounds.height - head) / size.height)
+            canvas.minimumZoomScale = 0.1
             canvas.maximumZoomScale = 4
             return
         }
@@ -331,7 +338,19 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         return canvas.convert(CGRect(x: part.minX * zoom, y: part.minY * zoom, width: part.width * zoom, height: part.height * zoom), to: self)
     }
 
-    func scrollViewDidZoom(_ scrollView: UIScrollView) { settle() }
+    func scrollViewDidZoom(_ scrollView: UIScrollView) {
+        settle()
+        if board { dots.follow(canvas.contentOffset, canvas.zoomScale) }
+    }
+
+    func scrollViewDidScroll(_ scrollView: UIScrollView) { if board { dots.follow(canvas.contentOffset, canvas.zoomScale) } }
+
+    /// Everything on the whiteboard at once, for when one is lost.
+    func showAll() {
+        guard board else { return }
+        letGo()
+        UIView.transition(with: self, duration: 0.25, options: .transitionCrossDissolve) { self.look(at: self.area(nil)) }
+    }
 
     func scrollViewDidEndZooming(_ scrollView: UIScrollView, with view: UIView?, atScale scale: CGFloat) {
         let rest = within(canvas.contentOffset)

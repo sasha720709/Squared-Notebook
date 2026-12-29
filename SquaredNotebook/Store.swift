@@ -50,6 +50,8 @@ struct Notebook: Codable, Identifiable, Hashable {
     var pictures: [String: [Picture]]?
     /// One large page, with shapes, notes and words on it.
     var board: Bool?
+    /// Its whiteboard is one without an end.
+    var endless: Bool?
     var things: [String: [Thing]]?
     var course: String?
     /// When Claude last read its pages for the search.
@@ -231,10 +233,30 @@ final class Store {
 
     func add(_ name: String, in folder: UUID?, board: Bool = false) -> Notebook {
         var notebook = Notebook(name: name, folder: folder)
-        if board { notebook.board = true } else if Sheet.usual != .squares { notebook.sheets = [notebook.pages[0].uuidString: Sheet.usual] }
+        if board { (notebook.board, notebook.endless) = (true, true) } else if Sheet.usual != .squares { notebook.sheets = [notebook.pages[0].uuidString: Sheet.usual] }
         adopt(notebook)
         changed()
         return notebook
+    }
+
+    /// Moves what is on one of the first, small whiteboards to the middle of an endless one.
+    func widen(_ id: UUID) {
+        guard let book = self[id], book.isBoard, book.endless != true else { return }
+        let by = Board.shift, move = CGAffineTransform(translationX: by.x, y: by.y)
+        do {
+            try Disk.queue.sync {
+                for page in book.pages {
+                    let ink = Disk.drawing(id, page)
+                    if !ink.strokes.isEmpty { try Disk.write(ink.transformed(using: move).dataRepresentation(), to: Disk.ink(id, page)) }
+                }
+            }
+        } catch { return }
+        update(id) {
+            $0.pictures = $0.pictures?.mapValues { $0.map { var new = $0; new.box = new.box.applying(move); return new } }
+            $0.things = $0.things?.mapValues { $0.map { var new = $0; new.box = new.box.applying(move); return new } }
+            $0.endless = true
+            $0.changed = .now
+        }
     }
 
     /// Makes a notebook out of a PDF, slides or a picture, to write on its pages.
