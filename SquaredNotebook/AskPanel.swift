@@ -42,9 +42,9 @@ struct AskPanel: View {
             if low { bar } else { card(area) }
         }
         .sheet(isPresented: $settings, onDismiss: { hasKey = Job.answers.ready }) { SettingsView() }
-        .sheet(isPresented: $course, onDismiss: { known = along.names }) { CourseView(notebook: id) }
+        .sheet(isPresented: $course, onDismiss: { known = along().names }) { CourseView(notebook: id) }
         .onAppear {
-            known = along.names
+            known = along().names
             chat.answers.only(from: low ? chat.turns.count : 0)
         }
         .onDisappear { voice.cancel() }
@@ -226,14 +226,14 @@ struct AskPanel: View {
     }
 
     /// What goes along with a question: the course first, then the other pages.
-    private var along: (names: [String], texts: [String]) {
+    private func along(_ question: String = "") -> (names: [String], texts: [String]) {
         var (names, course) = cloud.knowledge(id)
         var texts = course.isEmpty ? [] : [course]
         if let list = Shelf(store: store, cloud: cloud, reading: reading, id: id).list {
             names.append("your other notebooks")
             texts.append(list)
         }
-        if let rest = reading.rest(of: id, without: desk.at) {
+        if let rest = reading.rest(of: id, without: desk.at, for: question) {
             names.append("the rest of this notebook")
             texts.append(rest)
         }
@@ -345,7 +345,7 @@ struct AskPanel: View {
                 chat.answers.only(from: chat.turns.count)
                 withAnimation(.smooth(duration: 0.3)) { open = true }
             }
-            chat.ask(Turn(text: typed, part: desk.circled?.part), page: desk.circled?.page ?? desk.picture(), along: along.texts, shelf: Shelf(store: store, cloud: cloud, reading: reading, id: id))
+            chat.ask(Turn(text: typed, part: desk.circled?.part), page: desk.circled?.page ?? desk.picture(), along: along(typed).texts, shelf: Shelf(store: store, cloud: cloud, reading: reading, id: id))
             text = ""
             desk.circled = nil
             UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)

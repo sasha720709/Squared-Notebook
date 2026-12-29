@@ -1,6 +1,7 @@
 import CryptoKit
 import Foundation
 import Observation
+import PDFKit
 import PencilKit
 
 /// What a handwritten page says, so that it can be found and taken along with questions.
@@ -10,10 +11,14 @@ struct PageText: Codable, Hashable {
     /// What it is about, in a few words, and the key terms in English.
     var about: String
     var text: String
+    /// All that the handwriting could say, as it is read on the device: only to be searched.
+    var found: String?
+
+    var searched: String { about + "\n" + text + "\n" + (found ?? "") }
 }
 
-/// Reads the pages: after a notebook is closed, Claude's cheapest model writes down what is
-/// on the pages that have changed.
+/// Reads the pages that have changed after a notebook is closed: the device itself what it can, and then
+/// the AI that was chosen for it, which also understands formulas and drawings.
 @MainActor @Observable
 final class Reading {
     /// By notebook and page.
@@ -48,7 +53,7 @@ final class Reading {
 
     /// Reads what has changed in a notebook, or in all of them. Returns when that is done.
     func read(_ id: UUID? = nil) async {
-        guard Self.on, !Cloud.reads, Job.reading.ready else { return }
+        guard !Cloud.reads else { return }
         for id in id.map({ [$0] }) ?? store.notebooks.map(\.id) where !queue.contains(id) { queue.append(id) }
         guard !busy else { return }
         busy = true
@@ -66,22 +71,24 @@ final class Reading {
     private func go(through id: UUID) async -> Bool {
         guard let notebook = store[id] else { return true }
         var fine = true, changed = 0
+        // Without an AI the words are still found.
+        let smart = Self.on && Job.reading.ready
         let known = (texts[id] ?? [:]).mapValues(\.ink)
         await withTaskGroup(of: (page: UUID, text: PageText?, fine: Bool).self) { group in
             var rest = notebook.pages[...]
             // A few at a time: a book has hundreds.
             func next() {
                 guard fine, let page = rest.popFirst() else { return }
-                if Job.reading.local, !LocalAI.quiet(changed) {
+                if smart, Job.reading.local, !LocalAI.quiet(changed) {
                     // Later: when the app is opened or a notebook is closed.
                     fine = false
                     return
                 }
                 let old = known[page.uuidString]
-                group.addTask { await Self.look(at: page, in: notebook, old) }
+                group.addTask { await Self.look(at: page, in: notebook, old, smart) }
             }
             // On this device one after the other.
-            for _ in 0..<(Job.reading.local ? 1 : 4) { next() }
+            for _ in 0..<(smart && Job.reading.local ? 1 : 4) { next() }
             for await result in group {
                 if let text = result.text {
                     texts[id, default: [:]][result.page.uuidString] = text
@@ -108,21 +115,34 @@ final class Reading {
 
     /// Reads one page, unless it is the way it was. What a PDF says about its own words isn't
     /// trusted: under handwriting from another app there is often a bad guess.
-    nonisolated private static func look(at page: UUID, in notebook: Notebook, _ old: String?) async -> (page: UUID, text: PageText?, fine: Bool) {
-        let new = await Studio.make { () -> (mark: String, picture: Data?)? in
+    nonisolated private static func look(at page: UUID, in notebook: Notebook, _ old: String?, _ smart: Bool) async -> (page: UUID, text: PageText?, fine: Bool) {
+        let new = await Studio.make { () -> (mark: String, picture: Data?, ink: PKDrawing?, print: String?)? in
             let data = Disk.queue.sync { try? Data(contentsOf: Disk.ink(notebook.id, page)) }, print = notebook.print(page), pictures = notebook.pictures(page), things = notebook.things(page)
             let bare = data.flatMap { try? PKDrawing(data: $0) }?.strokes.isEmpty ?? true
             guard data != nil || print != nil || !pictures.isEmpty || !things.isEmpty else { return nil }
             let ink = bare && print != nil ? "print 3" : Insecure.MD5.hash(data: data ?? Data()).map { String(format: "%02x", $0) }.joined()
             let mark = ([ink] + pictures.map { "\($0.file.dropFirst(6).prefix(8)) \($0.box.integral)" } + (things.isEmpty ? [] : ["\(things.map(\.words).joined(separator: "|").hashed) \(things.count)"])).joined(separator: " ")
-            guard old != mark else { return nil }
-            return (mark, bare && print == nil && pictures.isEmpty && things.isEmpty ? nil : picture(notebook, page))
+            // What an AI has read is better than what is read here.
+            guard old != mark, smart || old != own + mark else { return nil }
+            let empty = bare && print == nil && pictures.isEmpty && things.isEmpty
+            let words = things.map(\.words).filter { !$0.isEmpty }
+            let printed = print.flatMap { print in PDFDocument(url: Papers.file(notebook.id, print.file))?.page(at: print.page)?.string }
+            return (mark, empty || !smart ? nil : picture(notebook, page), empty ? nil : data.flatMap { try? PKDrawing(data: $0) }, empty ? nil : (words + [printed ?? ""]).joined(separator: "\n"))
         }
         guard let new else { return (page, nil, true) }
-        guard let picture = new.picture else { return (page, PageText(ink: new.mark, about: "", text: ""), true) }
-        let text = try? await Qwen.$behind.withValue(true) { try await AI.patiently { try await words(picture, new.mark) } }
-        return (page, text, text != nil)
+        if let picture = new.picture, let text = try? await Qwen.$behind.withValue(true, operation: { try await AI.patiently { try await words(picture, new.mark) } }) { return (page, text, true) }
+        // No AI, or it can't be reached.
+        let fine = new.picture == nil
+        guard fine || old != own + new.mark else { return (page, nil, false) }
+        var read: (text: String, all: String)?
+        if let ink = new.ink { read = await Handwriting.shared.read(ink) }
+        let text = [read?.text ?? "", new.print ?? ""].joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
+        let first = text.split(whereSeparator: \.isNewline).first.map { String($0.prefix(70)) } ?? ""
+        return (page, PageText(ink: (smart && fine ? "" : own) + new.mark, about: first, text: text, found: read?.all), fine)
     }
+
+    /// Before the mark of a page that no AI has read yet, with the languages it was read in.
+    nonisolated private static var own: String { "own " + Handwriting.languages.sorted().joined(separator: ",") + " " }
 
     nonisolated private static func picture(_ notebook: Notebook, _ page: UUID) -> Data {
         let whole = notebook.area(page), scale = min(1.5, 2200 / max(whole.width, whole.height))
@@ -141,17 +161,30 @@ final class Reading {
         return PageText(ink: mark, about: lines.first.map(String.init) ?? "", text: lines.count > 1 ? lines[1].trimmingCharacters(in: .whitespacesAndNewlines) : "")
     }
 
-    /// The other pages of a notebook, to go along with a question.
-    func rest(of id: UUID, without page: Int) -> String? {
+    /// The other pages of a notebook, to go along with a question: those beside the open one, and those that
+    /// the index finds for it. Of the rest only what they are about, so that a question stays cheap.
+    func rest(of id: UUID, without page: Int, for question: String) -> String? {
         guard let notebook = store[id], let texts = texts[id] else { return nil }
-        var parts: [String] = [], room = 24_000
-        // The nearest pages first, if not all fit.
-        for index in notebook.pages.indices.sorted(by: { abs($0 - page) < abs($1 - page) }) where index != page {
-            guard let text = texts[notebook.pages[index].uuidString]?.text, !text.isEmpty, text.count < room else { continue }
-            parts.append("## Page \(index + 1)\n" + text)
-            room -= text.count
+        let all = notebook.pages.enumerated().compactMap { index, key in texts[key.uuidString].flatMap { $0.text.isEmpty ? nil : (index: index, text: $0) } }
+        let others = all.filter { $0.index != page }, open = all.first { $0.index == page }?.text.text ?? ""
+        guard !others.isEmpty else { return nil }
+        let asked = WordIndex.rank(others.map(\.text.searched), question), near = WordIndex.rank(others.map(\.text.searched), String(open.prefix(1500)))
+        let order = others.indices.sorted { one, two in
+            func points(_ at: Int) -> Double { asked[at] * 3 + near[at] + (abs(others[at].index - page) == 1 ? 1000 : 0) }
+            return points(one) > points(two)
         }
-        return parts.isEmpty ? nil : "# Other pages of this notebook, “\(notebook.name)”, read from the handwriting automatically\n" + parts.sorted { $0.localizedStandardCompare($1) == .orderedAscending }.joined(separator: "\n\n")
+        var taken: Set<Int> = [], room = Job.answers.local ? 5000 : 9000
+        for at in order where others[at].text.text.count < room {
+            taken.insert(at)
+            room -= others[at].text.text.count
+        }
+        var parts = ["# Other pages of this notebook, “\(notebook.name)”, read from the handwriting automatically"]
+        parts += others.indices.filter(taken.contains).map { "## Page \(others[$0].index + 1)\n" + others[$0].text.text }
+        let left = others.indices.filter { !taken.contains($0) }.map { "\(others[$0].index + 1) \(others[$0].text.about.split(separator: "|").first.map { $0.trimmingCharacters(in: .whitespaces) } ?? "")" }
+        if !left.isEmpty {
+            parts.append((Job.answers.local ? "Its pages that are not here: " : "Its pages that are not here. If one of them matters, open it with the tools; the tag of this notebook is “this”: ") + String(left.joined(separator: "; ").prefix(5000)))
+        }
+        return parts.joined(separator: "\n\n")
     }
 }
 
@@ -172,36 +205,43 @@ struct Finder {
     let reading: Reading
 
     /// Everything there is, the last used first, and with a page what it says.
-    private var everything: [(tag: String, hit: Hit, text: String)] {
-        var all: [(tag: String, hit: Hit, text: String)] = []
+    private var everything: [(tag: String, hit: Hit, text: String, more: String)] {
+        var all: [(tag: String, hit: Hit, text: String, more: String)] = []
         for notebook in store.recent {
             let path = store.pathName(notebook.folder)
-            all.append(("n\(all.count + 1)", Hit(kind: .notebook(notebook.id), title: notebook.name, detail: path), ""))
+            all.append(("n\(all.count + 1)", Hit(kind: .notebook(notebook.id), title: notebook.name, detail: path), "", ""))
             for (index, page) in notebook.pages.enumerated() {
                 guard let text = reading.texts[notebook.id]?[page.uuidString], !text.about.isEmpty else { continue }
-                all.append(("p\(all.count + 1)", Hit(kind: .page(notebook.id, index), title: "\(notebook.name), page \(index + 1)", detail: text.about), text.text))
+                all.append(("p\(all.count + 1)", Hit(kind: .page(notebook.id, index), title: "\(notebook.name), page \(index + 1)", detail: text.about), text.text, text.found ?? ""))
             }
         }
-        for document in store.documents { all.append(("d\(all.count + 1)", Hit(kind: .document(document.id), title: document.name, detail: store.pathName(document.folder)), "")) }
+        for document in store.documents { all.append(("d\(all.count + 1)", Hit(kind: .document(document.id), title: document.name, detail: store.pathName(document.folder)), "", "")) }
         for folder in store.foldersTopDown {
             let count = store.folders(in: folder.id).count + store.notebooks(in: folder.id).count + store.documents(in: folder.id).count
-            all.append(("f\(all.count + 1)", Hit(kind: .folder(folder.id), title: folder.name, detail: store.pathName(folder.parent)), count == 0 ? "(empty)" : ""))
+            all.append(("f\(all.count + 1)", Hit(kind: .folder(folder.id), title: folder.name, detail: store.pathName(folder.parent)), count == 0 ? "(empty)" : "", ""))
         }
         return all
     }
 
-    /// What has all the words in its name: without Claude.
+    /// What has the words in its name, and then the pages that say them: without an AI.
     func named(_ request: String) -> [Hit] {
         let words = request.split(whereSeparator: \.isWhitespace).map(String.init)
-        return Array(everything.map(\.hit).filter { hit in words.allSatisfy { (hit.title + " " + hit.detail).localizedStandardContains($0) } }.prefix(40))
+        let all = everything, points = WordIndex.rank(all.map { $0.hit.title + "\n" + $0.hit.detail + "\n" + $0.text + "\n" + $0.more }, request)
+        let named = all.indices.filter { at in words.allSatisfy { (all[at].hit.title + " " + all[at].hit.detail).localizedStandardContains($0) } }
+        let said = all.indices.filter { points[$0] > 0 && !named.contains($0) }.sorted { points[$0] > points[$1] }
+        return (named + said).prefix(40).map { all[$0].hit }
     }
 
     /// Asks Claude in plain words. Returns what it found, and what to open right away if one thing is clearly meant.
     func ask(_ request: String) async throws -> (open: Hit?, found: [Hit]) {
         let all = everything
-        // The pages go along with all they say, until it is too much to read at once.
+        // The index says which pages may be meant: those go along with what they say, of the others only what
+        // they are about. If it finds none, all go along, until it is too much to read at once.
+        let points = WordIndex.rank(all.map { $0.hit.title + "\n" + $0.hit.detail + "\n" + $0.text + "\n" + $0.more }, request)
+        let best = Set(all.indices.filter { points[$0] > 0 }.sorted { points[$0] > points[$1] }.prefix(25))
         var room = Job.finding.local ? 12_000 : 150_000
-        let list = all.map { tag, hit, text in
+        let list = all.indices.map { at in
+            let (tag, hit, text, _) = all[at]
             let kind = switch hit.kind {
             case .folder: "folder"
             case .notebook: "notebook"
@@ -209,7 +249,7 @@ struct Finder {
             case .document: "document"
             }
             let line = "[\(tag)] \(kind) “\(hit.title)”" + (hit.detail.isEmpty ? "" : ": \(hit.detail)")
-            guard !text.isEmpty, room > 0 else { return line }
+            guard !text.isEmpty, room > 0, best.isEmpty || best.contains(at) || text == "(empty)" else { return line }
             let part = text.prefix(1800).replacingOccurrences(of: "\n", with: " / ")
             room -= part.count
             return line + "\n    " + part

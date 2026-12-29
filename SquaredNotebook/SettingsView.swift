@@ -39,12 +39,13 @@ struct SettingsView: View {
                 if !Cloud.reads { OrganizeSwitch() }
                 if !Cloud.reads {
                     Section {
-                        Toggle("Read my pages", isOn: $reads)
+                        Toggle("Let the AI read my pages", isOn: $reads)
                         if reading.busy { LabeledContent("Reading your pages") { ProgressView() } }
                     } header: { Text("Finding") } footer: {
-                        Text("After you close a notebook, the pages that have changed are read, so that you can find them in your own words. With Claude or Gemini that costs far less than a cent a page, with Qwen nothing.")
+                        Text("After you close a notebook, the AI reads the pages that have changed, formulas and drawings too, so that you can find them in your own words. With Claude or Gemini that costs far less than a cent a page, with Qwen nothing.")
                     }
                     .onChange(of: reads) { if reads { Task { await reading.read() } } }
+                    HandwritingSection()
                 }
                 if !Cloud.reads {
                     Section {

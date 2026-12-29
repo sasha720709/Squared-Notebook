@@ -66,6 +66,7 @@ struct Shelf {
 
     private func thing(_ input: [String: Any]) -> Thing? {
         let tag = (input["item"] as? String ?? "").trimmingCharacters(in: CharacterSet(charactersIn: "[] "))
+        if tag == "this" { return store[id].map { .notebook($0) } }
         return things.first { $0.tag == tag }?.thing
     }
 
