@@ -642,6 +642,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         guard on else {
             let work = DispatchWorkItem { [weak self] in if self?.canvas.isScrollEnabled == true { slides.forEach { $0?.isEnabled = true } } }
             letting = work
+            Rush.off()
             return DispatchQueue.main.asyncAfter(deadline: .now() + 0.3, execute: work)
         }
         if canvas.isDecelerating { canvas.setContentOffset(within(canvas.contentOffset), animated: false) }
@@ -665,7 +666,6 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             guard let self else { return }
             if self.busy { return self.mergeSoon() }
             self.merge()
-            Rush.off(self)
         }
         merging = work
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.2, execute: work)
@@ -724,7 +724,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         merge()
         bare()
         merging?.cancel()
-        Rush.off(self)
+        Rush.off()
     }
 
     // MARK: Size and zoom

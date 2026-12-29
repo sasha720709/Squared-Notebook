@@ -240,35 +240,35 @@ final class Wet {
     }
 
     private static var links: [Link] = []
-    /// The page that is written on.
-    private static weak var page: UIView?
+    /// How often the pen has touched a page.
+    private static var touches = 0
 
     static func on(_ view: UIView) {
+        touches += 1
         guard let scene = view.window?.windowScene else { return }
-        page = view
-        DispatchQueue.main.async { if page === view { set(true, scene) } }
+        DispatchQueue.main.async {
+            links.removeAll { $0.scene == nil }
+            let link = links.first { $0.scene === scene }?.link ?? make(scene)
+            if !link.isEnabled { link.isEnabled = true }
+        }
     }
 
-    static func off(_ view: UIView) {
-        guard page === view else { return }
-        page = nil
-        let scene = view.window?.windowScene
-        DispatchQueue.main.async { if page == nil { set(false, scene) } }
+    /// The pen was lifted. Unless it writes on, the screen soon rests again.
+    static func off() {
+        let last = touches
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+            guard touches == last else { return }
+            for one in links where one.link.isEnabled { one.link.isEnabled = false }
+        }
     }
 
-    private static func set(_ on: Bool, _ scene: UIWindowScene?) {
-        links.removeAll { $0.scene == nil }
-        // Without its window a page can't say which one it was in: then all of them rest.
-        guard on, let scene else { return links.forEach { if $0.link.isEnabled { $0.link.isEnabled = false } } }
-        let link = links.first { $0.scene === scene }?.link ?? {
-            let new = UIUpdateLink(windowScene: scene)
-            new.requiresContinuousUpdates = true
-            new.wantsLowLatencyEventDispatch = true
-            new.wantsImmediatePresentation = true
-            new.preferredFrameRateRange = CAFrameRateRange(minimum: 80, maximum: 120, preferred: 120)
-            links.append(Link(scene: scene, link: new))
-            return new
-        }()
-        if !link.isEnabled { link.isEnabled = true }
+    private static func make(_ scene: UIWindowScene) -> UIUpdateLink {
+        let link = UIUpdateLink(windowScene: scene)
+        link.requiresContinuousUpdates = true
+        link.wantsLowLatencyEventDispatch = true
+        link.wantsImmediatePresentation = true
+        link.preferredFrameRateRange = CAFrameRateRange(minimum: 80, maximum: 120, preferred: 120)
+        links.append(Link(scene: scene, link: link))
+        return link
     }
 }
