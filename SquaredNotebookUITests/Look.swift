@@ -316,7 +316,7 @@ final class Look: XCTestCase {
     func testBar() {
         continueAfterFailure = true
         app.launch(); sleep(2); add("New notebook", "One"); shot("before", wait: 1); word(0.2, 0.3, 0.3); sleep(1); out(); tap("Settings"); sleep(1); tap("Top bar"); shot("editor", wait: 1.5)
-        func take(_ name: String, to: XCUICoordinate) { let e = any("bar-" + name); if e.waitForExistence(timeout: 3) { e.press(forDuration: 0.2, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.4); sleep(1) } else { print("LOOK no bar-\(name)") } }
+        func take(_ name: String, to: XCUICoordinate) { let e = any("bar-" + name); if e.waitForExistence(timeout: 3) { e.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 0.2, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.4); sleep(1) } else { print("LOOK no bar-\(name)") } }
         take("eraser", to: at(0.3, 0.9)); shot("eraser-away"); take("photo", to: at(0.97, 0.05)); shot("photo-in"); take("undo", to: at(0.2, 0.05)); shot("undo-up"); take("home", to: at(0.3, 0.9)); shot("home-stays")
         any("bar-pen").tap(); sleep(1); app.sliders.firstMatch.adjust(toNormalizedSliderPosition: 1); shot("large"); take("ai", to: any("bar-redo").coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5))); shot("ai-below")
         tap("Done"); sleep(1); tap("Done"); sleep(1); press("One"); shot("one", wait: 1.5); tap("tool-pen"); sleep(1); tap("tool-pen"); shot("hanging", wait: 1); at(0.5, 0.6).tap(); sleep(1); out(); add("New notebook", "Two"); shot("two", wait: 1); out()
