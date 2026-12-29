@@ -6,7 +6,7 @@ import UIKit.UIGestureRecognizerSubclass
 /// The pages of a notebook, side by side or below each other. Side by side, a finger slides them one at a time. Below
 /// each other they are one long sheet. Pulling past the last one adds a page. Only the open page and its neighbours are
 /// alive.
-nonisolated(unsafe) var way = 0
+nonisolated(unsafe) var fillWay = 0
 final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate, UIGestureRecognizerDelegate, UIDropInteractionDelegate {
     weak var desk: Desk?
     private(set) var at = 0 {
@@ -470,7 +470,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
     }
 
     private func wake(_ id: UUID, _ index: Int) {
-        let view = (way == 4 ? nil : spare.popLast()) ?? PageView()
+        let view = (fillWay == 4 ? nil : spare.popLast()) ?? PageView()
         view.strip = self
         view.alpha = 1
         view.transform = .identity
@@ -493,16 +493,16 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
             useTool()
         }
         zoomed(view)
-        if way == 2 || way == 5 { view.fill(ink) }
-        if way == 3 { DispatchQueue.main.async { view.canvas.drawing = view.canvas.drawing } }
-        if way == 6 { view.canvas.removeFromSuperview(); view.addSubview(view.canvas) }
+        if fillWay == 2 || fillWay == 5 { view.fill(ink) }
+        if fillWay == 3 { DispatchQueue.main.async { view.canvas.drawing = view.canvas.drawing } }
+        if fillWay == 6 { view.canvas.removeFromSuperview(); view.addSubview(view.canvas) }
     }
 
     private func retire(_ view: PageView) {
         view.finish()
         desk?.save()
         let old = view.canvas.drawing
-        if way == 1 || way == 5 { view.canvas.drawing = PKDrawing() }
+        if fillWay == 1 || fillWay == 5 { view.canvas.drawing = PKDrawing() }
         view.removeFromSuperview()
         if down { ready[view.id] = old }
         if spare.count < (down ? 4 : 2) { spare.append(view) }

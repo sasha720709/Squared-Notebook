@@ -146,7 +146,7 @@ final class Try: UIViewController {
         await wait(0.5)
         if CommandLine.arguments.contains("ghosts") { return await ghosts() }
         if CommandLine.arguments.contains("mixed") {
-            way = CommandLine.arguments.last.flatMap(Int.init) ?? 0
+            fillWay = CommandLine.arguments.last.flatMap(Int.init) ?? 0
             return await mixed()
         }
         // Downwards
@@ -273,14 +273,14 @@ final class Try: UIViewController {
             for (turn, index) in [1, 3, 2, 7, 6, 9, 0, 3, 11, 10, 5, 4, 7, 1, 8].enumerated() {
                 desk.go(to: index)
                 await wait(0.9)
-                look("way \(way) \(down ? "down" : "side") \(turn), page \(index)", at: index, keep: turn % 5 == 1)
+                look("way \(fillWay) \(down ? "down" : "side") \(turn), page \(index)", at: index, keep: turn % 5 == 1)
                 if turn % 4 == 2 {
                     strip.page?.magnify(around: CGPoint(x: 300, y: 500))
                     await wait(1.3)
                 }
             }
         }
-        say("way \(way): \(wrong) things wrong")
+        say("way \(fillWay): \(wrong) things wrong")
     }
 
     /// Canvases are used again for other pages. Does anything stay of what they showed?

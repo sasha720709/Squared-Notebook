@@ -6,7 +6,7 @@ a='''        view.removeFromSuperview()
 '''
 assert s.count(a)==1
 s=s.replace(a,'''        let old = view.canvas.drawing
-        if way == 1 || way == 5 { view.canvas.drawing = PKDrawing() }
+        if fillWay == 1 || fillWay == 5 { view.canvas.drawing = PKDrawing() }
         view.removeFromSuperview()
         if down { ready[view.id] = old }
 ''')
@@ -23,13 +23,13 @@ s=s.replace(a,'''            hand(view)
             useTool()
         }
         zoomed(view)
-        if way == 2 || way == 5 { view.fill(ink) }
-        if way == 3 { DispatchQueue.main.async { view.canvas.drawing = view.canvas.drawing } }
-        if way == 6 { view.canvas.removeFromSuperview(); view.addSubview(view.canvas) }
+        if fillWay == 2 || fillWay == 5 { view.fill(ink) }
+        if fillWay == 3 { DispatchQueue.main.async { view.canvas.drawing = view.canvas.drawing } }
+        if fillWay == 6 { view.canvas.removeFromSuperview(); view.addSubview(view.canvas) }
     }
 ''')
-if 'spare.popLast() ?? PageView()' in s: s=s.replace('spare.popLast() ?? PageView()','(way == 4 ? nil : spare.popLast()) ?? PageView()')
-s=s.replace('final class StripView:','nonisolated(unsafe) var way = 0\nfinal class StripView:',1)
+if 'spare.popLast() ?? PageView()' in s: s=s.replace('spare.popLast() ?? PageView()','(fillWay == 4 ? nil : spare.popLast()) ?? PageView()')
+s=s.replace('final class StripView:','nonisolated(unsafe) var fillWay = 0\nfinal class StripView:',1)
 open(p,'w').write(s)
 p='app/PageView.swift'; s=open(p).read()
 a='''        if fitted != .zero { measure() }
@@ -38,7 +38,7 @@ a='''        if fitted != .zero { measure() }
 '''
 assert s.count(a)==1
 s=s.replace(a,'''        if fitted != .zero { measure() }
-        if way != 2 && way != 5 { set(drawing) }
+        if fillWay != 2 && fillWay != 5 { set(drawing) }
         canvas.undo.removeAllActions()
 ''')
 a='    private func cut(to size: CGSize) {'

@@ -335,7 +335,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             }
         }
         if fitted != .zero { measure() }
-        if way != 2 && way != 5 { set(drawing) }
+        if fillWay != 2 && fillWay != 5 { set(drawing) }
         canvas.undo.removeAllActions()
         loose = true
         if down { return }
