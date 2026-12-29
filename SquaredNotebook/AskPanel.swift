@@ -282,7 +282,6 @@ struct AskPanel: View {
                         .accessibilityIdentifier("send")
                 }
             }
-            if let doing = chat.doing { Text(doing).font(.footnote).foregroundStyle(.secondary).lineLimit(1) }
             if let trouble = voice.trouble { Text(trouble).font(.footnote).foregroundStyle(.red) }
         }
         .padding(low ? 10 : 12).padding(.top, low ? -6 : 0)
@@ -294,7 +293,7 @@ struct AskPanel: View {
         return HStack(alignment: .bottom, spacing: 0) {
             switch voice.state {
             case .off:
-                TextField("Type or say your question", text: $text, axis: .vertical)
+                TextField(chat.doing ?? "Type or say your question", text: $text, axis: .vertical)
                     .lineLimit(1...(filling ? 60 : 8))
                     .focused($writing)
                     .padding(.leading, 14).padding(.vertical, 10)

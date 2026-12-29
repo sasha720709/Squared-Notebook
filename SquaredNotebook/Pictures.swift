@@ -92,12 +92,10 @@ final class Holder: UIView {
     var moved: (CGRect, Bool) -> Void = { _, _ in }
     var thrown: () -> Void = {}
     private var start = CGRect.zero
-    private let corner = UIView(), bin = UIButton(type: .system)
+    private let edge = UIView(), corner = UIView(), bin = UIButton(type: .system)
 
     init() {
         super.init(frame: .zero)
-        layer.borderColor = UIColor(red: 0.137, green: 0.22, blue: 0.722, alpha: 1).cgColor
-        layer.borderWidth = 2
         layer.zPosition = 20
         accessibilityIdentifier = "holder"
         corner.backgroundColor = UIColor(red: 0.137, green: 0.22, blue: 0.722, alpha: 1)
@@ -112,8 +110,11 @@ final class Holder: UIView {
         bin.layer.cornerRadius = 17
         bin.accessibilityLabel = "Delete the picture"
         bin.addAction(UIAction { [weak self] _ in self?.thrown() }, for: .touchUpInside)
-        addSubview(corner)
-        addSubview(bin)
+        // A view of its own: a border lies over everything inside, also over the bin.
+        edge.layer.borderColor = UIColor(red: 0.137, green: 0.22, blue: 0.722, alpha: 1).cgColor
+        edge.layer.borderWidth = 2
+        edge.isUserInteractionEnabled = false
+        for view in [edge, corner, bin] { addSubview(view) }
         addGestureRecognizer(UIPanGestureRecognizer(target: self, action: #selector(pan)))
         addGestureRecognizer(UIPinchGestureRecognizer(target: self, action: #selector(pinch)))
     }
@@ -123,11 +124,15 @@ final class Holder: UIView {
     override func layoutSubviews() {
         super.layoutSubviews()
         corner.frame = CGRect(x: bounds.maxX - 11, y: bounds.maxY - 11, width: 22, height: 22)
-        bin.frame = CGRect(x: bounds.maxX - 17, y: -17, width: 34, height: 34)
+        edge.frame = bounds
+        // Beside the picture, above it or, at the top of the page, below.
+        bin.frame = CGRect(x: bounds.maxX - 34, y: frame.minY < 46 ? bounds.maxY + 16 : -44, width: 34, height: 34)
     }
 
+    override var frame: CGRect { didSet { setNeedsLayout() } }
+
     /// The corner and the bin stick out.
-    override func point(inside point: CGPoint, with event: UIEvent?) -> Bool { bounds.insetBy(dx: -24, dy: -24).contains(point) }
+    override func point(inside point: CGPoint, with event: UIEvent?) -> Bool { bounds.insetBy(dx: -24, dy: -24).contains(point) || bin.frame.insetBy(dx: -6, dy: -6).contains(point) }
 
     private var pulls = false
 

@@ -39,6 +39,7 @@ final class Desk {
     /// Three colours for the menu of a squeezed Pencil: the last ones used, each in its place.
     private(set) var quick = UserDefaults.standard.stringArray(forKey: "quick") ?? Array(Ink.all.prefix(3))
     private(set) var eraser = UserDefaults.standard.object(forKey: "eraser") as? Double ?? Eraser.widths[1]
+    private(set) var erasesLight = Eraser.light
     private(set) var canUndo = false
     private(set) var canRedo = false
     var panel = false
@@ -353,6 +354,13 @@ final class Desk {
     func erase(width: Double) {
         eraser = width
         UserDefaults.standard.set(width, forKey: "eraser")
+        pick(.eraser)
+    }
+
+    /// Everything, or only what the highlighter drew.
+    func erase(light: Bool) {
+        erasesLight = light
+        Eraser.light = light
         pick(.eraser)
     }
 

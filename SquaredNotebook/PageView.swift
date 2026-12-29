@@ -86,6 +86,10 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     private var picked: Picked?
     private var lifted: Lifted?
     private var carrying = false
+    /// The drawing before the highlighter was erased, where the eraser was last, and whether it took something.
+    private var rubbed: PKDrawing?
+    private var rubbing = CGPoint.zero
+    private var cut = false
     private var hadPicked = false
     private var pastePoint = CGPoint.zero
 
@@ -186,21 +190,26 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         if canvas.drawingPolicy != policy { canvas.drawingPolicy = policy }
         switch tool {
         case .pen: canvas.tool = Pen.tool(color)
-        case .marker: canvas.tool = Pen.marker(color)
+        case .marker:
+            Pencil.power = 1
+            canvas.tool = Pen.marker(color)
         case .eraser:
             let widths = PKEraserTool.EraserType.fixedWidthBitmap.validWidthRange
             canvas.tool = PKEraserTool(.fixedWidthBitmap, width: min(max(eraser, widths.lowerBound), widths.upperBound))
         case .lasso, nil: break
         }
         if tool != .lasso { deselect() }
-        lend(tool == .lasso)
+        lend(tool == .lasso || rubs)
         canvas.calm()
     }
 
+    /// The eraser that takes only the highlighter away is made here: PencilKit's takes everything.
+    private var rubs: Bool { tool == .eraser && Eraser.light }
+
     /// Whether touches circle and carry, or write.
     private func lend(_ on: Bool) {
-        lent = on && tool != .lasso
-        loop.isEnabled = on || tool == .lasso
+        lent = on && tool != .lasso && !rubs
+        loop.isEnabled = on || tool == .lasso || rubs
         canvas.drawingGestureRecognizer.isEnabled = !loop.isEnabled && tool != nil
     }
 
@@ -234,6 +243,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         if wasFit { canvas.zoomScale = fit }
         settle()
         if wasFit { canvas.contentOffset.x = -canvas.contentInset.left }
+        canvas.contentOffset = within(canvas.contentOffset)
     }
 
     /// How large the page may be: at least as wide as the screen, or, where that is much larger
@@ -264,9 +274,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         CATransaction.commit()
         canvas.contentSize = size
         // In the middle, if it is narrower than the screen. Its end can be pulled up a little.
-        // Without a header the page is alone on the screen: there it is in the middle of the height too.
-        canvas.contentInset = head == 0 ? UIEdgeInsets(top: half, left: side, bottom: half, right: side)
-            : UIEdgeInsets(top: head, left: side, bottom: below < 0 ? 84 : min(below, 84), right: side)
+        // What is lower than the room below the header, like a slide, is in the middle of the height too.
+        canvas.contentInset = UIEdgeInsets(top: head + half, left: side, bottom: below < 0 && head > 0 ? 84 : half, right: side)
     }
 
     /// The nearest place where the page may rest.
@@ -440,6 +449,40 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
 
     func canvasViewDidEndUsingTool(_ canvasView: PKCanvasView) { strip?.hold(false) }
 
+    // MARK: The eraser for the highlighter
+
+    private func rub() {
+        guard let last = loop.points.last else { return }
+        let here = spot(last), radius = strip?.desk?.eraser ?? 32, half = radius / 2
+        switch loop.state {
+        case .began:
+            strip?.hold(true)
+            window?.endEditing(true)
+            deselect()
+            (rubbed, rubbing) = (canvas.drawing, here)
+        case .changed: break
+        default:
+            strip?.hold(false)
+            line.path = nil
+            if let rubbed, cut { put(canvas.drawing, over: rubbed) }
+            (rubbed, cut) = (nil, false)
+            return
+        }
+        line.path = CGPath(ellipseIn: CGRect(x: here.x - half, y: here.y - half, width: radius, height: radius), transform: nil)
+        let from = rubbing
+        rubbing = here
+        let area = CGRect(x: min(from.x, here.x), y: min(from.y, here.y), width: abs(from.x - here.x), height: abs(from.y - here.y)).insetBy(dx: -half, dy: -half)
+        var hit = false
+        let strokes = canvas.drawing.strokes.flatMap { stroke -> [PKStroke] in
+            guard stroke.ink.inkType == .marker, stroke.renderBounds.intersects(area), let rest = Stroke.cut(stroke, from: from, to: here, half) else { return [stroke] }
+            hit = true
+            return rest
+        }
+        guard hit else { return }
+        cut = true
+        set(PKDrawing(strokes: strokes))
+    }
+
     // MARK: The lasso
 
     private func spot(_ point: CGPoint) -> CGPoint {
@@ -462,6 +505,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     }
 
     @objc private func looped() {
+        if rubs { return rub() }
         guard let first = loop.points.first, let last = loop.points.last else { return }
         let start = spot(first), end = spot(last)
         let still = loop.points.allSatisfy { hypot($0.x - first.x, $0.y - first.y) < 8 }
@@ -791,6 +835,34 @@ private final class PrintView: UIView {
 enum Stroke {
     private static func points(_ stroke: PKStroke, every distance: CGFloat) -> [CGPoint] {
         stroke.path.interpolatedPoints(by: .distance(distance)).map { $0.location.applying(stroke.transform) }
+    }
+
+    /// What is left of a stroke when an eraser went over it from one point to another; nil if it missed.
+    static func cut(_ stroke: PKStroke, from a: CGPoint, to b: CGPoint, _ half: CGFloat) -> [PKStroke]? {
+        let path = stroke.path
+        // Of a stroke that was partly erased before, only what is still seen counts.
+        let runs: [[PKStrokePoint]] = stroke.mask == nil ? [Array(path.interpolatedPoints(by: .distance(3)))]
+            : stroke.maskedPathRanges.map { Array(path.interpolatedPoints(in: $0, by: .distance(3))) }
+        let way = CGPoint(x: b.x - a.x, y: b.y - a.y), long = way.x * way.x + way.y * way.y
+        func hit(_ point: PKStrokePoint) -> Bool {
+            let spot = point.location.applying(stroke.transform)
+            let part = long == 0 ? 0 : min(max(((spot.x - a.x) * way.x + (spot.y - a.y) * way.y) / long, 0), 1)
+            return hypot(spot.x - a.x - part * way.x, spot.y - a.y - part * way.y) < half + min(point.size.width, point.size.height) / 3
+        }
+        var found = false, rest: [[PKStrokePoint]] = []
+        for run in runs {
+            var piece: [PKStrokePoint] = []
+            for point in run {
+                if hit(point) {
+                    found = true
+                    if piece.count > 1 { rest.append(piece) }
+                    piece = []
+                } else { piece.append(point) }
+            }
+            if piece.count > 1 { rest.append(piece) }
+        }
+        guard found else { return nil }
+        return rest.map { PKStroke(ink: stroke.ink, path: PKStrokePath(controlPoints: $0, creationDate: path.creationDate), transform: stroke.transform, mask: nil) }
     }
 
     static func isTap(_ stroke: PKStroke) -> Bool {

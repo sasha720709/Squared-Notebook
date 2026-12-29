@@ -20,44 +20,42 @@ enum Ink {
     }
 }
 
-/// How wide the pen writes, and how much it feels the hand.
+/// How wide the pen and the highlighter write, and how much the pen feels the hand.
 enum Pen {
-    enum Pressure: String, CaseIterable, Identifiable {
-        case off, some, strong
-        var id: String { rawValue }
-        var name: String {
-            switch self {
-            case .off: "Off"
-            case .some: "A little"
-            case .strong: "Strong"
-            }
-        }
-    }
-
     /// In points of the page: four are a millimetre.
     static let widths = 1.0...12.0
     static let usual = 2.4
-    static var width: Double { UserDefaults.standard.object(forKey: "pen.width") as? Double ?? usual }
-    static var pressure: Pressure { UserDefaults.standard.string(forKey: "pen.pressure").flatMap(Pressure.init) ?? .some }
+    static let markers = 6.0...40.0
+    static let marker = 18.0
+
+    private static func number(_ key: String) -> Double? { UserDefaults.standard.object(forKey: key) as? Double }
+    static var width: Double { number("pen.width") ?? usual }
+    /// Pressure can be turned off. How much it does goes from 0 to 1.
+    static var feels: Bool { UserDefaults.standard.object(forKey: "pen.feels") as? Bool ?? (UserDefaults.standard.string(forKey: "pen.pressure") != "off") }
+    static let touch = 0.6
 
     static func marker(_ color: UIColor) -> PKInkingTool {
         let range = PKInkingTool.InkType.marker.validWidthRange
-        return PKInkingTool(.marker, color: color, width: min(max(18, range.lowerBound), range.upperBound))
+        return PKInkingTool(.marker, color: color, width: min(max(number("marker.width") ?? marker, range.lowerBound), range.upperBound))
     }
 
+    /// The fountain pen is the one whose line changes most.
     static func tool(_ color: UIColor) -> PKInkingTool {
-        let kind: PKInkingTool.InkType = switch pressure {
-        case .off: .monoline
-        case .some: .pen
-        case .strong: .fountainPen
-        }
+        let much = number("pen.touch") ?? touch
+        Pencil.power = feels ? 1 + 2.5 * much : 1
+        let kind: PKInkingTool.InkType = !feels ? .monoline : much < 0.25 ? .pen : .fountainPen
         let range = kind.validWidthRange
         return PKInkingTool(kind, color: color, width: min(max(width, range.lowerBound), range.upperBound))
     }
 }
 
-/// How wide the eraser may be.
+/// How wide the eraser may be, and what it takes away.
 enum Eraser {
+    /// Only the highlighter, so that what is written stays.
+    static var light: Bool {
+        get { UserDefaults.standard.bool(forKey: "eraser.light") }
+        set { UserDefaults.standard.set(newValue, forKey: "eraser.light") }
+    }
     static let widths = [10.0, 32, 70]
     static let names = ["Small eraser", "Medium eraser", "Large eraser"]
     static let dots = [8.0, 14, 21]
@@ -149,9 +147,12 @@ struct Hanging: View {
                 switch desk.tool {
                 case .eraser:
                     Widths(desk: desk, size: CGSize(width: 44, height: Self.step)) { desk.hanging = false }
+                    Capsule().fill(.primary.opacity(0.15)).frame(width: 24, height: 1.5).padding(.vertical, 5)
+                    kind("scribble", "Erase everything", on: !desk.erasesLight) { desk.erase(light: false) }
+                    kind("highlighter", "Erase only the highlighter", on: desk.erasesLight) { desk.erase(light: true) }
                 case .lasso:
-                    kind("rectangle.dashed", "Rectangle", free: false)
-                    kind("lasso", "Freehand", free: true)
+                    kind("rectangle.dashed", "Rectangle", on: !desk.free) { desk.lasso(free: false) }
+                    kind("lasso", "Freehand", on: desk.free) { desk.lasso(free: true) }
                 case .marker:
                     ForEach(Ink.lights, id: \.self) { hex in
                         Button {
@@ -162,6 +163,7 @@ struct Hanging: View {
                         } label: { Dot(color: Color(Ink.color(hex)), on: desk.light == hex).frame(width: 44, height: Self.step).contentShape(Rectangle()) }
                             .accessibilityLabel("Highlighter \((Ink.lights.firstIndex(of: hex) ?? 0) + 1)")
                     }
+                    tune("Highlighter width")
                 case .pen:
                     ForEach(Ink.all, id: \.self) { hex in
                         Button {
@@ -177,11 +179,7 @@ struct Hanging: View {
                         Colours.ask(from: desk.color, at: desk.places[.pen] ?? .zero) { desk.paint($0) }
                     } label: { Rainbow(color: Ink.all.contains(desk.color) ? nil : Color(Ink.color(desk.color))).frame(width: 44, height: Self.step).contentShape(Rectangle()) }
                         .accessibilityLabel("Other colour")
-                    Button {
-                        desk.hanging = false
-                        desk.tuning = true
-                    } label: { Image(systemName: "lineweight").font(.system(size: 17, weight: .medium)).foregroundStyle(.primary.opacity(0.85)).frame(width: 44, height: Self.step).contentShape(Rectangle()) }
-                        .accessibilityLabel("Pen width")
+                    tune("Pen width")
                 }
             }
             .buttonStyle(.plain)
@@ -193,11 +191,18 @@ struct Hanging: View {
         }
     }
 
-    private func kind(_ symbol: String, _ name: String, free: Bool) -> some View {
-        let on = desk.free == free
-        return Button {
+    private func tune(_ name: String) -> some View {
+        Button {
+            desk.hanging = false
+            desk.tuning = true
+        } label: { Image(systemName: "lineweight").font(.system(size: 17, weight: .medium)).foregroundStyle(.primary.opacity(0.85)).frame(width: 44, height: Self.step).contentShape(Rectangle()) }
+            .accessibilityLabel(name)
+    }
+
+    private func kind(_ symbol: String, _ name: String, on: Bool, _ act: @escaping () -> Void) -> some View {
+        Button {
             withAnimation(.snappy(duration: 0.25)) {
-                desk.lasso(free: free)
+                act()
                 desk.hanging = false
             }
         } label: {

@@ -145,20 +145,37 @@ struct SettingsView: View {
     }
 }
 
-/// How wide the pen writes and whether it feels the hand.
+/// How wide the pen and the highlighter write, and how much the pen feels the hand.
 struct PenSettings: View {
+    /// Beside the page only the tool in hand is set.
+    var tool: Tool?
     @AppStorage("pen.width") private var width = Pen.usual
-    @AppStorage("pen.pressure") private var pressure = Pen.Pressure.some
+    @AppStorage("pen.feels") private var feels = Pen.feels
+    @AppStorage("pen.touch") private var touch = Pen.touch
+    @AppStorage("marker.width") private var marker = Pen.marker
 
     var body: some View {
-        Section {
-            VStack(alignment: .leading, spacing: 10) {
-                LabeledContent("Width", value: Measurement(value: width / 4, unit: UnitLength.millimeters).formatted(.measurement(width: .abbreviated, usage: .asProvided, numberFormatStyle: .number.precision(.fractionLength(1)))))
-                Squiggle().stroke(.primary, style: StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round)).frame(height: 34).padding(.horizontal, 8)
-                Slider(value: $width, in: Pen.widths, step: 0.4) { Text("Width") }.accessibilityIdentifier("pen-width")
-            }
-            Picker("Pressure", selection: $pressure) { ForEach(Pen.Pressure.allCases) { Text($0.name).tag($0) } }.pickerStyle(.segmented)
-        } header: { Text("Pen") } footer: { Text("With pressure, the line gets wider the harder you press the Pencil.") }
+        if tool != .marker {
+            Section {
+                sample("Width", $width, Pen.widths, 0.4, .primary)
+                Toggle("Pressure", isOn: $feels)
+                if feels {
+                    LabeledContent("Sensitivity") { Slider(value: $touch, in: 0...1) { Text("Sensitivity") }.frame(maxWidth: 260).accessibilityIdentifier("pen-touch") }
+                }
+            } header: { Text("Pen") } footer: { Text("With pressure, the line gets wider the harder you press the Pencil.") }
+        }
+        if tool != .pen {
+            Section("Highlighter") { sample("Width", $marker, Pen.markers, 1, Color(Ink.color(Ink.lights[0]))) }
+        }
+    }
+
+    private func sample(_ name: String, _ width: Binding<Double>, _ range: ClosedRange<Double>, _ step: Double, _ color: Color) -> some View {
+        let length = Measurement(value: width.wrappedValue / 4, unit: UnitLength.millimeters)
+        return VStack(alignment: .leading, spacing: 10) {
+            LabeledContent(name, value: length.formatted(.measurement(width: .abbreviated, usage: .asProvided, numberFormatStyle: .number.precision(.fractionLength(1)))))
+            Squiggle().stroke(color, style: StrokeStyle(lineWidth: width.wrappedValue, lineCap: .round, lineJoin: .round)).frame(height: 44).padding(.horizontal, 12)
+            Slider(value: width, in: range, step: step) { Text(name) }
+        }
     }
 }
 

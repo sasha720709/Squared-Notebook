@@ -10,7 +10,9 @@ struct NotebookView: View {
     @Environment(\.scenePhase) private var phase
     @Environment(\.horizontalSizeClass) private var width
     @AppStorage("pen.width") private var penWidth = Pen.usual
-    @AppStorage("pen.pressure") private var pressure = ""
+    @AppStorage("pen.feels") private var feels = Pen.feels
+    @AppStorage("pen.touch") private var touch = Pen.touch
+    @AppStorage("marker.width") private var markerWidth = Pen.marker
     @State private var desk = Desk()
     @State private var chat = Chat()
     @State private var removing = false
@@ -71,8 +73,8 @@ struct NotebookView: View {
         .sheet(isPresented: Binding(get: { !wide && desk.overview }, set: { if !$0, desk.overview { desk.toggleOverview() } })) {
             Overview(id: id, desk: desk).presentationDetents([.medium, .large])
         }
-        .sheet(isPresented: $desk.tuning) { Form { PenSettings() }.presentationDetents([.height(330)]).presentationDragIndicator(.visible) }
-        .onChange(of: [penWidth.description, pressure]) { desk.strip.useTool() }
+        .sheet(isPresented: $desk.tuning) { Form { PenSettings(tool: desk.tool) }.presentationDetents([.height(desk.tool == .marker ? 260 : 380)]).presentationDragIndicator(.visible) }
+        .onChange(of: [penWidth, feels ? touch : -1, markerWidth]) { desk.strip.useTool() }
         .sheet(isPresented: $copying) { CopyView(id: id).presentationSizing(.page) }
         .alert("Delete this page?", isPresented: $removing) {
             Button("Delete", role: .destructive) { desk.removePage() }

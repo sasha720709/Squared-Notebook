@@ -8,6 +8,7 @@ struct SquaredApp: App {
     @Environment(\.scenePhase) private var phase
 
     init() {
+        Pencil.setUp
         let store = Store(), cloud = Cloud(store), reading = Reading(store)
         cloud.fetched = { reading.load() }
         _store = State(initialValue: store)
