@@ -109,8 +109,8 @@ enum Paint {
     case solid(Hue)
     /// `round` has the point it goes out from, in parts of the area.
     case gradient([(at: Double, hue: Hue)], angle: Double, round: CGPoint?)
-    /// The part of the file that the picture is linked from comes along.
-    case picture(Node, part: String)
+    /// The part of the file that the picture is linked from comes along, and the two colours it is drawn in, if there are.
+    case picture(Node, part: String, tones: [Hue])
     case pattern(Hue, Hue, String)
 
     static let names: Set<String> = ["noFill", "solidFill", "gradFill", "blipFill", "pattFill", "grpFill"]
@@ -201,7 +201,9 @@ struct Scope {
                 round = CGPoint(x: (l + 1 - r) / 2, y: (t + 1 - b) / 2)
             }
             return .gradient(stops, angle: (node["lin"]?.number("ang") ?? 0) / 60_000, round: round)
-        case "blipFill": return .picture(node, part: part)
+        case "blipFill":
+            let blip = node["blip"], tones = blip?["duotone"]?.kids.compactMap { hue($0, own) } ?? []
+            return .picture(node, part: part, tones: tones.count == 2 ? tones : blip?["grayscl"] == nil ? [] : [.black, .white])
         case "pattFill": return .pattern(hue(node["fgClr"], own) ?? .black, hue(node["bgClr"], own) ?? .white, node.string("prst") ?? "")
         case "grpFill": return group ?? .none
         default: return .none

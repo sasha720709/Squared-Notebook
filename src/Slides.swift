@@ -199,7 +199,7 @@ final class Slides {
         for part in outline.parts where part.filled {
             if shape.name == "pic", let blip = shape["blipFill"] {
                 fill(part.path, paint, box, tone: part.tone)
-                fill(part.path, .picture(blip, part: scope.part), box, tone: part.tone)
+                fill(part.path, scope.paint(blip), box, tone: part.tone)
             } else {
                 fill(part.path, paint, box, tone: part.tone)
             }
@@ -273,7 +273,7 @@ final class Slides {
         var laid = words.lay(wraps ? width : nil, scale: scale, cut: cut)
         // With another font it may need a little more room than PowerPoint found.
         if fit?.name == "normAutofit" {
-            let most = area.height * Double(columns) * (fit?.number("fontScale") == nil ? 1.02 : 1.06)
+            let most = area.height * Double(columns) * (fit?.number("fontScale") == nil ? 1.02 : 1.25)
             while laid.high > most, scale > 0.25 {
                 scale *= 0.98
                 cut = max(cut, min(cut + 0.02, 0.2))
@@ -318,10 +318,10 @@ final class Slides {
             context.setFillColor(ground.toned(tone).cg)
             context.fill(box)
             lattice(front.toned(tone), name, box)
-        case .picture(let node, let part):
+        case .picture(let node, let part, let tones):
             context.addPath(path)
             context.clip(using: .evenOdd)
-            picture(node, part, box)
+            picture(node, part, box, tones)
         }
     }
 
@@ -504,7 +504,7 @@ final class Slides {
     // MARK: Pictures
 
     /// Draws a picture into an area, cut and stretched as the file says.
-    private func picture(_ node: Node, _ part: String, _ box: CGRect) {
+    private func picture(_ node: Node, _ part: String, _ box: CGRect, _ tones: [Hue] = []) {
         guard let blip = node["blip"], let id = blip.link("embed") ?? blip.link("link"), let link = package.links(part)[id], !link.outside else { return }
         func inset(_ rect: CGRect, _ sides: Node?, _ sign: Double) -> CGRect {
             func side(_ key: String) -> Double { (sides?.number(key) ?? 0) / 100_000 * sign }
@@ -520,7 +520,7 @@ final class Slides {
             place = CGRect(x: place.minX - place.width * l / w, y: place.minY - place.height * t / h, width: place.width / w, height: place.height / h)
         }
         if let alpha = blip["alphaModFix"]?.number("amt") { context.setAlpha(alpha / 100_000) }
-        guard let image = image(link.target, blip) else {
+        guard let image = image(link.target, blip, tones) else {
             if let data = package.data(link.target) { Metafile.draw(data, in: place, context) }
             return
         }
@@ -540,8 +540,8 @@ final class Slides {
         }
     }
 
-    private func image(_ target: String, _ blip: Node) -> CGImage? {
-        let clear = blip["clrChange"].flatMap { $0.at("clrTo")?.deep("alpha")?.number("val") == 0 ? $0["clrFrom"]?.kids.first?.value : nil }, key = target + (clear ?? "")
+    private func image(_ target: String, _ blip: Node, _ tones: [Hue]) -> CGImage? {
+        let clear = blip["clrChange"].flatMap { $0.at("clrTo")?.deep("alpha")?.number("val") == 0 ? $0["clrFrom"]?.kids.first?.value : nil }, light = blip["lum"], key = "\(target) \(clear ?? "") \(tones) \(light?.number("bright") ?? 0) \(light?.number("contrast") ?? 0)"
         if let known = pictures[key] { return known }
         guard let data = package.data(target), let source = CGImageSourceCreateWithData(data as CFData, nil), CGImageSourceGetCount(source) > 0 else { return nil }
         let about = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any] ?? [:]
@@ -561,6 +561,10 @@ final class Slides {
             let parts = [hue.red, hue.green, hue.blue].flatMap { [CGFloat(($0 * 255).rounded()), CGFloat(($0 * 255).rounded())] }
             image = flat.copy(maskingColorComponents: parts) ?? image
         }
+        if let old = image, tones.count == 2 || light != nil {
+            image = Self.toned(old, tones, bright: (light?.number("bright") ?? 0) / 100_000, contrast: (light?.number("contrast") ?? 0) / 100_000) ?? old
+            if photo, let big = image { image = Self.packed(big) ?? big }
+        }
         pictures[key] = image
         return image
     }
@@ -571,6 +575,27 @@ final class Slides {
         CGImageDestinationAddImage(to, image, [kCGImageDestinationLossyCompressionQuality: 0.85] as CFDictionary)
         guard CGImageDestinationFinalize(to), let provider = CGDataProvider(data: out) else { return nil }
         return CGImage(jpegDataProviderSource: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
+    }
+
+    /// From one colour in the dark to another in the light, or only lighter and sharper.
+    private static func toned(_ image: CGImage, _ tones: [Hue], bright: Double, contrast: Double) -> CGImage? {
+        guard let context = CGContext(data: nil, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: image.width * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        guard let bytes = context.data?.assumingMemoryBound(to: UInt8.self) else { return nil }
+        let slope = contrast < 0 ? 1 + contrast : 1 / max(0.01, 1 - contrast)
+        func table(_ from: Double, _ to: Double) -> [Double] {
+            (0...255).map { let v = min(1, max(0, (Double($0) / 255 - 0.5) * slope + 0.5 + bright)); return from + (to - from) * v }
+        }
+        let two = tones.count == 2, tables = two ? [table(tones[0].red, tones[1].red), table(tones[0].green, tones[1].green), table(tones[0].blue, tones[1].blue)] : [[Double]](repeating: table(0, 1), count: 3)
+        for at in stride(from: 0, to: image.width * image.height * 4, by: 4) {
+            let alpha = Int(bytes[at + 3])
+            guard alpha > 0 else { continue }
+            let r = min(255, Int(bytes[at]) * 255 / alpha), g = min(255, Int(bytes[at + 1]) * 255 / alpha), b = min(255, Int(bytes[at + 2]) * 255 / alpha), gray = (r * 299 + g * 587 + b * 114) / 1000
+            bytes[at] = UInt8(tables[0][two ? gray : r] * Double(alpha))
+            bytes[at + 1] = UInt8(tables[1][two ? gray : g] * Double(alpha))
+            bytes[at + 2] = UInt8(tables[2][two ? gray : b] * Double(alpha))
+        }
+        return context.makeImage()
     }
 
     /// Without a mask of its own, on white.
