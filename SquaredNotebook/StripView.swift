@@ -46,6 +46,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
     private(set) var down = false
     /// Where each page lies on the sheet, while pages are as wide as the window.
     private var places: [CGRect] = []
+    private var tallest = 1.0
     /// How near the sheet is, and which of its points is at the upper left of what is seen, below the header.
     private var near = 1.0
     private var top = CGPoint.zero
@@ -165,15 +166,16 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         if let page = page(at: point), page.tapsWords(at: page.spot(from: self, point)) { return }
         guard desk?.still == true else { return desk?.closePanel() ?? () }
         // The first of two brings the page nearer, or back.
-        guard Date.now.timeIntervalSince(tapped) > 0.35 else { return tapped = .distantPast }
+        guard Date.now.timeIntervalSince(once) > 0.35 else { return once = .distantPast }
         let now = Date.now
-        tapped = now
+        once = now
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
-            if let self, self.tapped == now, self.desk?.still == true { self.desk?.toggleStill() }
+            if let self, self.once == now, self.desk?.still == true { self.desk?.toggleStill() }
         }
     }
 
-    private var tapped = Date.distantPast
+    /// When the pages were last tapped while they are read.
+    private var once = Date.distantPast
 
     /// When the Pencil last touched the page: right after it, fingers are a resting hand.
     private var wrote = Date.distantPast
@@ -649,7 +651,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
 
     /// How far away the sheet can go: until the highest page is seen as a whole.
     var least: Double {
-        let whole = (bounds.height - head - 24) / max(places.map(\.height).max() ?? 1, 1)
+        let whole = (bounds.height - head - 24) / tallest
         return whole < 0.85 ? whole : 1
     }
 
@@ -676,6 +678,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
             y = place.maxY + Self.slit
             return place
         }
+        tallest = max(places.map(\.height).max() ?? 1, 1)
         near = min(max(near, least), Self.most)
         top.y = min((places[at].minY + part * wide) * near, sheet * near)
         fetched = []
@@ -1017,7 +1020,7 @@ private final class Spotter: UIGestureRecognizer {
 
     private func say() {
         let one = fingers[0].location(in: view), other = fingers[1].location(in: view)
-        spans((CGPoint(x: (one.x + other.x) / 2, y: (one.y + other.y) / 2), hypot(one.x - other.x, one.y - other.y)))
+        spans((at: CGPoint(x: (one.x + other.x) / 2, y: (one.y + other.y) / 2), long: Double(hypot(one.x - other.x, one.y - other.y))))
     }
 
     private func lift(_ touches: Set<UITouch>) {

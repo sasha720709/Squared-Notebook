@@ -995,7 +995,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     func turn(wide: Bool) {
         bareAll()
         let ink = canvas.drawing, size = wide ? Paper.wide : Paper.size
-        let used = (pictures.map(\.box) + things.map(\.box) + (ink.strokes.isEmpty ? [] : [ink.bounds])).reduce(CGRect.null) { $0.union($1) }
+        var used = ink.strokes.isEmpty ? CGRect.null : ink.bounds
+        for box in pictures.map(\.box) + things.map(\.box) { used = used.union(box) }
         let part = used.isNull ? 1 : min(1, size.width / max(used.maxX, 1), size.height / max(used.maxY, 1)), move = CGAffineTransform(scaleX: part, y: part)
         guard part < 1 else { return turn(wide, ink, pictures, things) }
         turn(wide, ink.transformed(using: move), pictures.map { picture in
