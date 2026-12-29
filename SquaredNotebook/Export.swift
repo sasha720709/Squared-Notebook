@@ -124,7 +124,8 @@ enum Export {
         let mine = try? Data(contentsOf: place.appending(path: "chat.json"))
         if let chat = Turn.joined(pack.chat, mine) { try Disk.write(chat, to: new.appending(path: "chat.json")) }
         if let texts = pack.texts { try Disk.write(texts, to: new.appending(path: "pages.json")) }
-        if let copy = pack.copy { try Disk.write(copy, to: new.appending(path: "copy.json")) }
+        // What was typed on this device cost something: it isn't thrown away for nothing.
+        if let copy = pack.copy ?? (try? Data(contentsOf: Copy.file(pack.notebook.id))) { try Disk.write(copy, to: new.appending(path: "copy.json")) }
         try Disk.write(JSONEncoder().encode(pack.notebook), to: new.appending(path: "notebook.json"))
         for paper in pack.notebook.papers { try FileManager.default.copyItem(at: Papers.file(pack.notebook.id, paper), to: new.appending(path: paper)) }
         try Disk.queue.sync {

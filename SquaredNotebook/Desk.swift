@@ -67,7 +67,12 @@ final class Desk {
         strip.desk = self
         return strip
     }()
-    /// On an iPhone the pages are only read.
+    /// The pages on an iPhone, where they are only read.
+    @ObservationIgnored lazy var scroll: Scroll = {
+        let scroll = Scroll()
+        scroll.desk = self
+        return scroll
+    }()
     @ObservationIgnored private(set) var reading = false
     @ObservationIgnored private var id: UUID?
     @ObservationIgnored private weak var store: Store?
@@ -87,7 +92,7 @@ final class Desk {
         (self.id, self.store, self.reading) = (id, store, reading)
         count = notebook.pages.count
         at = min(max(notebook.open, 0), count - 1)
-        strip.open(id, pages: notebook.pages, at: at)
+        if reading { scroll.open(notebook, at: at) } else { strip.open(id, pages: notebook.pages, at: at) }
         store.update(id, quietly: true) { $0.seen = .now }
     }
 
@@ -153,6 +158,7 @@ final class Desk {
     var blank: Bool { strip.page.map { $0.drawing.strokes.isEmpty && $0.printed == nil } ?? false }
 
     func go(to index: Int) {
+        if reading { return scroll.go(to: index) }
         guard index != at else { return }
         strip.go(to: index)
     }
@@ -349,7 +355,7 @@ final class Desk {
             still.toggle()
             (panel, overview, hanging, squeezed) = (false, false, false, nil)
         }
-        strip.stillChanged()
+        if reading { UIView.animate(withDuration: 0.3) { self.scroll.headChanged() } } else { strip.stillChanged() }
     }
 
     /// The pen has touched the page, or left it.
@@ -369,6 +375,11 @@ final class Desk {
 
     /// The page as Claude sees it.
     func picture(ring: UIBezierPath? = nil) -> Data {
+        if reading, let book, book.pages.indices.contains(at) {
+            let whole = Paper.size(book.print(book.pages[at])), scale = min(1.6, 2300 / whole.height), size = CGSize(width: whole.width * scale, height: whole.height * scale)
+            let picture = Export.picture(book, book.pages[at], scale: scale)
+            return Self.render(size) { _ in picture.draw(in: CGRect(origin: .zero, size: size)) }
+        }
         let page = strip.page, whole = CGRect(origin: .zero, size: page?.size ?? Paper.size), scale = min(1.6, 2300 / whole.height)
         let ink = (page?.drawing ?? PKDrawing()).image(from: whole, scale: scale)
         return Self.render(CGSize(width: whole.width * scale, height: whole.height * scale)) { context in
@@ -423,6 +434,6 @@ final class Desk {
 
 struct DeskCanvas: UIViewRepresentable {
     let desk: Desk
-    func makeUIView(context: Context) -> StripView { desk.strip }
-    func updateUIView(_ view: StripView, context: Context) {}
+    func makeUIView(context: Context) -> UIView { Cloud.reads ? desk.scroll : desk.strip }
+    func updateUIView(_ view: UIView, context: Context) {}
 }

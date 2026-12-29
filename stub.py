@@ -134,8 +134,8 @@ class H(BaseHTTPRequestHandler):
         s.send_response(200);s.send_header('content-type','text/event-stream');s.send_header('connection','close');s.end_headers();s.close_connection=True
         def ev(d): s.wfile.write(f"event: {d['type']}\ndata: {json.dumps(d)}\n\n".encode());s.wfile.flush()
         ev({'type':'message_start','message':{}});ev({'type':'content_block_start','index':0,'content_block':{'type':'thinking','thinking':''}});time.sleep(wait)
-        step=90 if len(t)>2000 else 9
-        for i in range(0,len(t),step): ev({'type':'content_block_delta','index':1,'delta':{'type':'text_delta','text':t[i:i+step]}});time.sleep(.03)
+        step,rest=(90,.03) if len(t)>2000 or 'inside a handwriting app' not in sys_ else (45,.45)
+        for i in range(0,len(t),step): ev({'type':'content_block_delta','index':1,'delta':{'type':'text_delta','text':t[i:i+step]}});time.sleep(rest)
         ev({'type':'message_delta','delta':{'stop_reason':'end_turn'},'usage':{}});ev({'type':'message_stop'})
 TEX=r'''\section*{Question 1}
 We show that BFS finds shortest paths. Let $d(s,v)$ be the distance.
