@@ -229,3 +229,46 @@ final class Wet {
         CATransaction.commit()
     }
 }
+
+/// While the pen writes, the screen is drawn as often and as soon as it can be. Each window has one link for that, made
+/// once. It is only changed between touches: with one on, touches can come in the middle of an update of the screen, and
+/// a second one that was made there, for the next page, stopped the app (seen on iPadOS 27.2).
+@MainActor enum Rush {
+    private struct Link {
+        weak var scene: UIWindowScene?
+        let link: UIUpdateLink
+    }
+
+    private static var links: [Link] = []
+    /// The page that is written on.
+    private static weak var page: UIView?
+
+    static func on(_ view: UIView) {
+        guard let scene = view.window?.windowScene else { return }
+        page = view
+        DispatchQueue.main.async { if page === view { set(true, scene) } }
+    }
+
+    static func off(_ view: UIView) {
+        guard page === view else { return }
+        page = nil
+        let scene = view.window?.windowScene
+        DispatchQueue.main.async { if page == nil { set(false, scene) } }
+    }
+
+    private static func set(_ on: Bool, _ scene: UIWindowScene?) {
+        links.removeAll { $0.scene == nil }
+        // Without its window a page can't say which one it was in: then all of them rest.
+        guard on, let scene else { return links.forEach { if $0.link.isEnabled { $0.link.isEnabled = false } } }
+        let link = links.first { $0.scene === scene }?.link ?? {
+            let new = UIUpdateLink(windowScene: scene)
+            new.requiresContinuousUpdates = true
+            new.wantsLowLatencyEventDispatch = true
+            new.wantsImmediatePresentation = true
+            new.preferredFrameRateRange = CAFrameRateRange(minimum: 80, maximum: 120, preferred: 120)
+            links.append(Link(scene: scene, link: new))
+            return new
+        }()
+        if !link.isEnabled { link.isEnabled = true }
+    }
+}
