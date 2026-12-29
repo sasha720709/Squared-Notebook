@@ -5,8 +5,16 @@ final class Words {
     private struct Row {
         let box: CGRect
         let range: NSRange
+        /// It is read downwards or upwards, on a page that lies on its side.
+        var sideways = false
         /// Hebrew and Arabic begin on the right.
-        let fromRight: Bool
+        var backwards = false
+    }
+
+    /// Where a text begins or ends, from the top of its line to the bottom.
+    struct Edge {
+        let top: CGPoint, low: CGPoint
+        var middle: CGPoint { CGPoint(x: (top.x + low.x) / 2, y: (top.y + low.y) / 2) }
     }
 
     /// A page doesn't keep its document.
@@ -29,29 +37,32 @@ final class Words {
             let range = line.range(at: 0, on: page), box = line.bounds(for: page).applying(turn)
             guard range.length > 0, box.width > 0, box.height > 0 else { return nil }
             let words = self.words(in: range)
-            guard let first = words.first, let last = words.last else { return Row(box: box, range: range, fromRight: false) }
-            return Row(box: box, range: range, fromRight: self.box(first).midX > self.box(last).midX)
+            guard let first = words.first, let last = words.last, first != last else { return Row(box: box, range: range, backwards: Self.fromRight(text, range)) }
+            let sideways = box.height > box.width, from = self.box(first), to = self.box(last)
+            return Row(box: box, range: range, sideways: sideways, backwards: sideways ? from.midY > to.midY : from.midX > to.midX)
         }
         if rows.isEmpty { return nil }
     }
 
     /// The word at a place. Nil, if none is that near.
     func word(at point: CGPoint, within reach: Double) -> NSRange? {
-        guard let row = row(at: point), row.box.insetBy(dx: -reach, dy: -reach).contains(point) else { return nil }
-        let near = words(in: row.range).map { ($0, away(box($0), point.x)) }.min { $0.1 < $1.1 }
-        return near.flatMap { $0.1 <= reach ? $0.0 : nil }
+        guard let word = word(near: point), away(box(word), point) <= reach else { return nil }
+        return word
     }
 
     /// The word that is nearest to a place, wherever that is.
     func word(near point: CGPoint) -> NSRange? {
         guard let row = row(at: point) else { return nil }
-        return words(in: row.range).min { away(box($0), point.x) < away(box($1), point.x) }
+        return words(in: row.range).map { ($0, away(box($0), point)) }.min { $0.1 < $1.1 }?.0
     }
 
     /// The letter that is nearest to a place.
     func letter(near point: CGPoint) -> Int? {
         guard let row = row(at: point) else { return nil }
-        return (row.range.location..<row.range.upperBound).min { far($0, point.x) < far($1, point.x) }
+        return (row.range.location..<row.range.upperBound).map { letter -> (Int, Double) in
+            let box = box(NSRange(location: letter, length: 1))
+            return (letter, box.width > 0 ? abs(row.sideways ? box.midY - point.y : box.midX - point.x) : .infinity)
+        }.min { $0.1 < $1.1 }?.0
     }
 
     /// Where the text is, line by line.
@@ -59,36 +70,45 @@ final class Words {
         rows.compactMap { row in
             guard let part = row.range.intersection(range), part.length > 0 else { return nil }
             let box = part == row.range ? row.box : box(part)
-            return box.width > 0 ? CGRect(x: box.minX, y: row.box.minY, width: box.width, height: row.box.height) : nil
+            guard box.width > 0 else { return nil }
+            return row.sideways ? CGRect(x: row.box.minX, y: box.minY, width: row.box.width, height: box.height) : CGRect(x: box.minX, y: row.box.minY, width: box.width, height: row.box.height)
         }
     }
 
-    /// The edges where a text begins and ends.
-    func ends(_ range: NSRange) -> (CGRect, CGRect)? {
-        let boxes = boxes(range)
-        guard let first = boxes.first, let last = boxes.last,
-              let top = rows.first(where: { $0.range.intersection(range) != nil }), let low = rows.last(where: { $0.range.intersection(range) != nil }) else { return nil }
-        return (CGRect(x: top.fromRight ? first.maxX : first.minX, y: first.minY, width: 0, height: first.height),
-                CGRect(x: low.fromRight ? last.minX : last.maxX, y: last.minY, width: 0, height: last.height))
+    /// Where a text begins and where it ends.
+    func ends(_ range: NSRange) -> (Edge, Edge)? {
+        let boxes = boxes(range), rows = rows.filter { ($0.range.intersection(range)?.length ?? 0) > 0 }
+        guard let first = boxes.first, let last = boxes.last, let top = rows.first, let low = rows.last else { return nil }
+        return (edge(first, top, atEnd: false), edge(last, low, atEnd: true))
+    }
+
+    private func edge(_ box: CGRect, _ row: Row, atEnd: Bool) -> Edge {
+        let far = row.backwards != atEnd
+        guard row.sideways else {
+            let x = far ? box.maxX : box.minX
+            return Edge(top: CGPoint(x: x, y: box.minY), low: CGPoint(x: x, y: box.maxY))
+        }
+        let y = far ? box.maxY : box.minY
+        return Edge(top: CGPoint(x: row.backwards ? box.minX : box.maxX, y: y), low: CGPoint(x: row.backwards ? box.maxX : box.minX, y: y))
     }
 
     func string(_ range: NSRange) -> String { page.selection(for: range)?.string ?? text.substring(with: range) }
 
-    /// On the same height, or else the nearest one.
+    /// The line at this height, or else the nearest one.
     private func row(at point: CGPoint) -> Row? {
-        rows.min { far($0.box, point) < far($1.box, point) }
+        rows.map { row -> (Row, Double) in
+            let x = max(row.box.minX - point.x, point.x - row.box.maxX, 0), y = max(row.box.minY - point.y, point.y - row.box.maxY, 0)
+            return (row, row.sideways ? 4 * x + y : 4 * y + x)
+        }.min { $0.1 < $1.1 }?.0
     }
 
-    private func far(_ box: CGRect, _ point: CGPoint) -> Double {
-        max(box.minY - point.y, point.y - box.maxY, 0) * 4 + away(box, point.x)
+    private func away(_ box: CGRect, _ point: CGPoint) -> Double {
+        hypot(max(box.minX - point.x, point.x - box.maxX, 0), max(box.minY - point.y, point.y - box.maxY, 0))
     }
 
-    private func far(_ letter: Int, _ x: Double) -> Double {
-        let box = box(NSRange(location: letter, length: 1))
-        return box.width > 0 ? abs(box.midX - x) : .infinity
+    private static func fromRight(_ text: String, _ range: NSRange) -> Bool {
+        (text as NSString).substring(with: range).unicodeScalars.contains { (0x0590...0x08FF).contains($0.value) }
     }
-
-    private func away(_ box: CGRect, _ x: Double) -> Double { max(box.minX - x, x - box.maxX, 0) }
 
     private func box(_ range: NSRange) -> CGRect { page.selection(for: range)?.bounds(for: page).applying(turn) ?? .zero }
 
@@ -98,3 +118,4 @@ final class Words {
         return words
     }
 }
+

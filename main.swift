@@ -90,7 +90,7 @@ for (name, crop, turned) in [("plain", nil, 0), ("cropped", CGRect(x: 40, y: 200
         context.setFillColor(CGColor(red: 0, green: 0.48, blue: 1, alpha: 0.25))
         for box in words.boxes(some) { context.fill(box) }
         context.setFillColor(CGColor(red: 1, green: 0, blue: 0, alpha: 1))
-        if let ends = words.ends(some) { for end in [ends.0, ends.1] { context.fill(end.insetBy(dx: -2, dy: 0)) } }
+        if let ends = words.ends(some) { for end in [ends.0, ends.1] { context.fill(CGRect(origin: end.top, size: .zero).union(CGRect(origin: end.low, size: .zero)).insetBy(dx: -2, dy: -2)); context.fillEllipse(in: CGRect(x: (end.top == ends.0.top ? end.top : end.low).x - 6, y: (end.top == ends.0.top ? end.top : end.low).y - 6, width: 12, height: 12)) } }
     }
     pictures.append(picture)
     let start = Date()
@@ -110,25 +110,3 @@ let sheet = drawn(CGSize(width: 1200, height: 900)) { context in
 let data = NSBitmapImageRep(cgImage: sheet).representation(using: .png, properties: [:])!.base64EncodedString()
 for start in stride(from: 0, to: data.count, by: 4000) { print("P:" + data.dropFirst(start).prefix(4000)) }
 
-// The highlighter: a straight line of points of one size.
-@MainActor func marker() {
-    for (w, h) in [(10, 10), (20, 20), (30, 30), (40, 40), (10, 30), (30, 10)] as [(Double, Double)] {
-        for upright in [false, true] {
-            let points = (0...20).map { step in PKStrokePoint(location: upright ? CGPoint(x: 100, y: 40 + 6 * Double(step)) : CGPoint(x: 40 + 6 * Double(step), y: 100), timeOffset: Double(step) / 100, size: CGSize(width: w, height: h), opacity: 1, force: 1, azimuth: 0, altitude: 1) }
-            let stroke = PKStroke(ink: PKInk(.marker, color: .black), path: PKStrokePath(controlPoints: points, creationDate: .now))
-            guard let image = PKDrawing(strokes: [stroke]).image(from: CGRect(x: 0, y: 0, width: 200, height: 200), scale: 2).cgImage(forProposedRect: nil, context: nil, hints: nil) else { continue }
-            var bytes = [UInt8](repeating: 0, count: 400 * 400 * 4)
-            bytes.withUnsafeMutableBytes { raw in
-                CGContext(data: raw.baseAddress, width: 400, height: 400, bitsPerComponent: 8, bytesPerRow: 1600, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!.draw(image, in: CGRect(x: 0, y: 0, width: 400, height: 400))
-            }
-            func alpha(_ x: Int, _ y: Int) -> Int { Int(bytes[(y * 400 + x) * 4 + 3]) }
-            let across = (0..<400).map { upright ? alpha($0, 200) : alpha(200, $0) }, along = (0..<400).map { upright ? alpha(200, $0) : alpha($0, 200) }, top = across.max() ?? 0
-            func span(_ row: [Int]) -> String { (row.firstIndex { $0 * 2 > top }).map { "\(Double($0) / 2)…\(Double(row.lastIndex { $0 * 2 > top }!) / 2 + 0.5)" } ?? "none" }
-            say("marker \(w)×\(h) \(upright ? "down" : "across"): thick from \(span(across)), long from \(span(along)), as strong as \(top), box \(stroke.renderBounds)")
-        }
-    }
-    // What the highlighter of the canvas would write by itself.
-    let tool = PKInkingTool(.marker, color: .yellow, width: 20)
-    say("the tool: width \(tool.width), usual \(PKInkingTool.InkType.marker.defaultWidth), from \(PKInkingTool.InkType.marker.validWidthRange)")
-}
-MainActor.assumeIsolated { marker() }
