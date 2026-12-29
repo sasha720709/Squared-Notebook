@@ -1,1 +1,1 @@
-testPage:fresh testHome:fresh
+testReader:phone
