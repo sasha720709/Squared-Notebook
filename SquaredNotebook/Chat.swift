@@ -38,7 +38,10 @@ enum Provider: String, CaseIterable, Identifiable {
     /// Said before anything goes there.
     var terms: String {
         "To answer you and to do its other jobs, \(name) gets your questions, pictures and text of your pages and documents, and the names of your notebooks and folders. While “Let the AI read my pages” is on, changed pages go there by themselves. They go straight to \(company). To end this, remove the key in Settings, under AI."
+            + (self == .gemini ? "\n\nWith a free key, Google may use what is sent to improve its products, and people may read it. In the European Economic Area, Switzerland and the United Kingdom you need a paid key." : "")
     }
+    /// Google's terms are for adults only.
+    var yes: String { self == .gemini ? "I'm 18 or older, allow" : "Allow" }
 
     static var current: Provider {
         if let chosen = UserDefaults.standard.string(forKey: "provider").flatMap(Provider.init), Key.saved(chosen) != nil { return chosen }
