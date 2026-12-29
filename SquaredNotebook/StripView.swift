@@ -478,6 +478,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         let print = desk?.print(id), ink = ready.removeValue(forKey: id) ?? Disk.queue.sync { Disk.drawing(book, id) }
         fetching.remove(id)
         view.load(id, ink, print, Papers.page(book, print), desk?.size(id) ?? Paper.size, desk?.sheet(id) ?? .squares, desk?.gray(id) == true, desk?.pictures(id) ?? [], desk?.things(id) ?? [], board: board)
+        view.slides(true)
         views[id] = view
         if down {
             arranging = true
