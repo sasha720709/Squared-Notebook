@@ -244,4 +244,24 @@ final class Look: XCTestCase {
         control("do=pdf&name=Handout.pdf&in=Algorithms"); tap("Settings"); sleep(1); tap("Sync now"); sleep(14); tap("Done"); press("Algorithms"); shot("folder", wait: 2); press("Handout"); shot("open", wait: 4); out("Algorithms"); sleep(30); control("do=tree&as=looked"); shot("looked")
         press("Handout"); sleep(2); tap("tool-pen"); word(0.3, 0.4); sleep(1); out("Algorithms"); sleep(30); control("do=tree&as=written"); shot("written")
     }
+    /// PowerPoint slides: as a notebook, inside a notebook, and lying on Drive.
+    func testSlides() {
+        continueAfterFailure = true
+        app.launch(); sleep(4); key(); with("/tmp/Lecture 5.pptx"); shot("first", wait: 2)
+        tap("Pages"); shot("overview", wait: 2); any("overview-2").tap(); shot("formulas", wait: 1.5)
+        tap("tool-pen"); word(0.2, 0.7, 0.5); word(0.2, 0.75, 0.3); shot("written", wait: 1)
+        tap("tool-lasso"); rect((0.08, 0.2), (0.9, 0.5)); shot("area", wait: 1); item("Ask Claude"); shot("asked", wait: 1.2); any("type").tap(); any("type").typeText("Prove it"); tap("send"); shot("answer", wait: 9); tap("Close"); sleep(1)
+        tap("Share"); shot("share", wait: 1); at(0.5, 0.9).tap(); sleep(1); tap("Page"); shot("page-menu", wait: 1); at(0.5, 0.9).tap(); sleep(1)
+        out(); shot("home", wait: 2); with("/tmp/Lecture 5.pptx"); shot("twin", wait: 1); with("/tmp/Broken.pptx"); shot("broken", wait: 1); with(nil)
+        add("New notebook", "Mine"); write(2); sleep(1); app.terminate(); app.launchArguments = ["-add", "/tmp/Lecture 5.pptx"]; app.launch(); sleep(2); press("Mine"); shot("added", wait: 4); tap("Pages"); shot("added-overview", wait: 2)
+    }
+    func testDriveSlides() {
+        continueAfterFailure = true
+        app.launch(); sleep(5); key(); add("New folder", "Algorithms"); tap("Settings"); signIn(); sleep(20); tap("Done")
+        control("do=pptx&name=Lecture 6.pptx&in=Algorithms"); tap("Settings"); sleep(1); tap("Sync now"); sleep(14); tap("Done"); press("Algorithms"); shot("folder", wait: 1); press("Lecture 6"); shot("open", wait: 5); tap("tool-pen"); word(0.3, 0.6); sleep(1); out("Algorithms"); sleep(25); shot("after"); control("do=tree&as=slides"); press("Lecture 6"); shot("again", wait: 3)
+    }
+    func testPhoneSlides() {
+        continueAfterFailure = true
+        app.launch(); sleep(2); signIn(); sleep(20); control("do=pptx&name=Lecture 7.pptx&in=Algorithms"); app.terminate(); app.launch(); sleep(14); press("Algorithms"); shot("folder", wait: 2); press("Lecture 7"); shot("open", wait: 7)
+    }
 }

@@ -224,10 +224,10 @@ final class Store {
         return notebook
     }
 
-    /// Makes a notebook out of a PDF or a picture, to write on its pages.
-    func importPages(_ url: URL, in folder: UUID?) throws -> Notebook {
+    /// Makes a notebook out of a PDF, slides or a picture, to write on its pages.
+    func importPages(_ url: URL, in folder: UUID?) async throws -> Notebook {
         var notebook = Notebook(name: url.deletingPathExtension().lastPathComponent, folder: folder)
-        let new = try Papers.take(url, into: notebook.id)
+        let new = try await Papers.take(url, into: notebook.id)
         notebook.pages = new.map(\.page)
         notebook.prints = Dictionary(uniqueKeysWithValues: new.map { ($0.page.uuidString, $0.print) })
         adopt(notebook)
@@ -237,7 +237,7 @@ final class Store {
 
     /// A notebook that was made out of the very same file.
     func twin(of url: URL) -> Notebook? {
-        guard Papers.fits(url), let (data, name) = try? Papers.read(url) else { return nil }
+        guard Papers.fits(url), let (data, name) = try? Papers.look(url) else { return nil }
         return notebooks.first { book in
             book.papers.contains { paper in
                 if paper == name { return true }
@@ -248,8 +248,8 @@ final class Store {
     }
 
     /// Makes a notebook out of a PDF that lies on Drive. What is written goes into that same file.
-    func write(on document: Document, at file: URL) throws -> Notebook {
-        var notebook = try importPages(file, in: document.folder)
+    func write(on document: Document, at file: URL) async throws -> Notebook {
+        var notebook = try await importPages(file, in: document.folder)
         notebook.name = (document.name as NSString).deletingPathExtension
         if !document.waiting { (notebook.drive, notebook.taken) = (Place(file: document.id, name: notebook.name, parent: document.folder), notebook.changed) }
         adopt(notebook)

@@ -58,6 +58,8 @@ final class Desk {
     var places: [Tool: CGRect] = [:]
     var circled: Circled? { didSet { if circled == nil { strip.page?.deselect() } } }
     var trouble: String?
+    /// Slides are being turned into pages.
+    private(set) var preparing = false
 
     /// What was cut or copied last.
     @ObservationIgnored static var clip: [PKStroke] = []
@@ -135,11 +137,14 @@ final class Desk {
         strip.insert(page, at: index)
     }
 
-    /// The pages of a PDF, behind the open one.
-    func addPDF(_ url: URL) throws {
+    /// The pages of a PDF or of slides, behind the open one.
+    func addPages(_ url: URL) async throws {
+        guard let id, !reading else { return }
+        preparing = Papers.slides(url)
+        defer { preparing = false }
+        let new = try await Papers.take(url, into: id)
         flush()
-        guard let book, !reading else { return }
-        let new = try Papers.take(url, into: book.id)
+        guard let book else { return }
         store?.update(book.id) { book in
             book.pages.insert(contentsOf: new.map(\.page), at: at + 1)
             book.prints = (book.prints ?? [:]).merging(new.map { ($0.page.uuidString, $0.print) }) { $1 }

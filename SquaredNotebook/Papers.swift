@@ -21,18 +21,34 @@ enum Papers {
         return document.page(at: print.page + 1)
     }
 
-    /// Whether a file can become pages: PDFs and pictures can.
+    /// What can become pages, for Apple's list of files.
+    static let types: [UTType] = [.pdf, .image] + ["presentation", "slideshow", "template", "presentation.macroenabled", "slideshow.macroenabled"].compactMap { UTType("org.openxmlformats.presentationml." + $0) }
+
+    /// Slides from PowerPoint. The old .ppt is something else entirely.
+    static func slides(_ url: URL) -> Bool { ["pptx", "ppsx", "potx", "pptm", "ppsm"].contains(url.pathExtension.lowercased()) }
+
+    /// Whether a file can become pages: PDFs, slides and pictures can.
     static func fits(_ url: URL) -> Bool {
-        UTType(filenameExtension: url.pathExtension).map { $0.conforms(to: .pdf) || $0.conforms(to: .image) } ?? false
+        slides(url) || UTType(filenameExtension: url.pathExtension).map { $0.conforms(to: .pdf) || $0.conforms(to: .image) } ?? false
     }
 
-    /// The file as a PDF, and the name it gets here, which is always the same for the same file.
-    /// A picture becomes a page of its own shape.
-    static func read(_ url: URL) throws -> (pdf: Data, name: String) {
+    /// A file as it is, and the name it gets here, which is always the same for the same file.
+    static func look(_ url: URL) throws -> (data: Data, name: String) {
         let held = url.startAccessingSecurityScopedResource()
         defer { if held { url.stopAccessingSecurityScopedResource() } }
         let data = try Data(contentsOf: url)
-        let name = "paper-" + Insecure.MD5.hash(data: data).map { String(format: "%02x", $0) }.joined() + ".pdf"
+        return (data, "paper-" + Insecure.MD5.hash(data: data).map { String(format: "%02x", $0) }.joined() + ".pdf")
+    }
+
+    /// The file as a PDF. A picture becomes a page of its own shape, and each slide a page.
+    /// Many slides take a moment, so this happens on a thread of its own.
+    static func read(_ url: URL) async throws -> (pdf: Data, name: String) { try await Studio.make { Result { try turned(url) } }.get() }
+
+    private static func turned(_ url: URL) throws -> (pdf: Data, name: String) {
+        let (data, name) = try look(url)
+        if slides(url) {
+            do { return (try Slides.pdf(data), name) } catch { throw Trouble(text: "“\(url.lastPathComponent)” can't be opened. \(error.localizedDescription)") }
+        }
         guard UTType(filenameExtension: url.pathExtension)?.conforms(to: .image) == true, let picture = UIImage(data: data), picture.size.width > 0 else { return (data, name) }
         let page = CGRect(x: 0, y: 0, width: Export.sheet.width, height: Export.sheet.width * picture.size.height / picture.size.width)
         return (UIGraphicsPDFRenderer(bounds: page).pdfData { context in
@@ -42,8 +58,8 @@ enum Papers {
     }
 
     /// Copies a PDF to a notebook and returns a new page for each of its pages.
-    static func take(_ url: URL, into notebook: UUID) throws -> [(page: UUID, print: Print)] {
-        let (data, name) = try read(url)
+    static func take(_ url: URL, into notebook: UUID) async throws -> [(page: UUID, print: Print)] {
+        let (data, name) = try await read(url)
         guard let source = CGDataProvider(data: data as CFData), let document = CGPDFDocument(source), document.isUnlocked || document.unlockWithPassword(""), document.numberOfPages > 0 else {
             throw Trouble(text: "“\(url.lastPathComponent)” can't be opened. It may have a password.")
         }

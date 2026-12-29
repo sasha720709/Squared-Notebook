@@ -51,9 +51,10 @@ struct NotebookView: View {
         } message: {
             Text(desk.trouble ?? "")
         }
-        .fileImporter(isPresented: $importing, allowedContentTypes: [.pdf]) { picked in
-            do { try desk.addPDF(picked.get()) } catch { desk.trouble = error.localizedDescription }
+        .fileImporter(isPresented: $importing, allowedContentTypes: Papers.types) { picked in
+            Task { do { try await desk.addPages(picked.get()) } catch { desk.trouble = error.localizedDescription } }
         }
+        .overlay { if desk.preparing { Preparing() } }
         .task(id: [desk.at, desk.count]) {
             // Not when the notebook is opened.
             guard desk.turns else { return }
@@ -198,7 +199,7 @@ struct NotebookView: View {
                     Section {
                         Button("Add before", systemImage: "arrow.left") { desk.addPage(.before) }
                         Button("Add after", systemImage: "arrow.right") { desk.addPage(.after) }
-                        Button("Add a PDF", systemImage: "doc.richtext") { importing = true }
+                        Button("Add a PDF or slides", systemImage: "doc.richtext") { importing = true }
                     }
                     Section {
                         Button("Clear", systemImage: "eraser.line.dashed") { desk.clearPage() }

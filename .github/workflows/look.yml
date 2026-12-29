@@ -16,6 +16,9 @@ jobs:
           sed -i '' -e 's#https://oauth2.googleapis.com/#http://127.0.0.1:8787/#' -e 's#https://accounts.google.com/o/oauth2/v2/auth#http://127.0.0.1:8787/auth#' SquaredNotebook/Google.swift
           sed -i '' 's#^        let file = recorder.url#        let file = URL(fileURLWithPath: "/tmp/voice.caf")#; s#^        defer { try? FileManager.default.removeItem(at: file) }##' SquaredNotebook/Voice.swift
           say -v '?' | grep -E "ru_RU|he_IL|en_US" | head -5; say -v Milena -o /tmp/voice.caf --data-format=LEI16@16000 "Объясни мне, как работает поиск в ширину на этой странице" || echo "LOOK no voice"
+          cp lecture.pptx "/tmp/Lecture 5.pptx"; head -c 9000 lecture.pptx > /tmp/Broken.pptx
+          sed -i '' 's#^        .overlay { if desk.preparing#        .task { if let p = UserDefaults.standard.string(forKey: "add") { do { try await desk.addPages(URL(fileURLWithPath: p)) } catch { desk.trouble = error.localizedDescription } } }\
+          &#' SquaredNotebook/NotebookView.swift
           cp sample.pdf "/tmp/Homework 3.pdf"; sed -i '' 's#^        // Files that another app hands over go into the folder that is open\.#        .onAppear { if path.isEmpty, let p = UserDefaults.standard.string(forKey: "import") { arrived = [URL(fileURLWithPath: p)] } }#' SquaredNotebook/LibraryView.swift
           pad=$(xcrun simctl list devices available | grep "iPad Air 11" | tail -1 | grep -oE '[0-9A-F-]{36}')
           phone=$(xcrun simctl list devices available | grep "iPhone" | tail -1 | grep -oE '[0-9A-F-]{36}')

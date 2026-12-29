@@ -102,6 +102,7 @@ class H(BaseHTTPRequestHandler):
         if do=='trash':f['trashed']=True
         if do=='doc':new(q['name'],DOC,[named(q['in'])['id']],body=q['text'].encode());
         if do=='pdf':new(q['name'],'application/pdf',[named(q['in'])['id']],body=PDF)
+        if do=='pptx':new(q['name'],'application/vnd.openxmlformats-officedocument.presentationml.presentation',[named(q['in'])['id']],body=open('/tmp/Lecture 5.pptx','rb').read())
         if do=='folder':new(q['name'],FOLDER,[named(q['in'])['id']])
         for id in born:born[id]=0 if do!='tree' else born[id]
         tree='\n'.join(sorted(path(i)+('  [bin]' if gone(i) else '')+'  '+' '.join(f'{k}={v[:36]}' for k,v in (f.get('appProperties') or {}).items())+f"  {f.get('size','')}" for i,f in files.items()))
