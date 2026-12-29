@@ -177,6 +177,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         if canvas.drawingPolicy != policy { canvas.drawingPolicy = policy }
         switch tool {
         case .pen: canvas.tool = Pen.tool(color)
+        case .marker: canvas.tool = Pen.marker(color)
         case .eraser:
             let widths = PKEraserTool.EraserType.fixedWidthBitmap.validWidthRange
             canvas.tool = PKEraserTool(.fixedWidthBitmap, width: min(max(eraser, widths.lowerBound), widths.upperBound))
@@ -542,7 +543,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         if configuration.identifier as? String == "paste" {
             return UIMenu(children: [UIAction(title: "Paste") { [weak self] _ in self?.paste() }])
         }
-        let ask = UIAction(title: "Ask Claude", image: Mark.image) { [weak self] _ in self?.ask() }
+        let ask = UIAction(title: "Ask \(Provider.current.name)", image: Mark.image) { [weak self] _ in self?.ask() }
         let shoot = UIAction(title: "Screenshot") { [weak self] _ in self?.shoot() }
         if picked?.strokes.isEmpty ?? true { return UIMenu(children: [ask, shoot]) }
         return UIMenu(children: [

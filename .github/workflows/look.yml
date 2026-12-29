@@ -10,7 +10,7 @@ jobs:
         with: { persist-credentials: false }
       - run: |
           mkdir -p /tmp/shots; python3 stub.py & 
-          sed -i '' 's#https://api.anthropic.com#http://127.0.0.1:8787#' SquaredNotebook/Claude.swift
+          sed -i '' 's#https://api.anthropic.com#http://127.0.0.1:8787#' SquaredNotebook/AI.swift; sed -i '' 's#https://generativelanguage.googleapis.com#http://127.0.0.1:8787#' SquaredNotebook/AI.swift
           sed -i '' 's#^        addGestureRecognizer(spotter)#        addGestureRecognizer(spotter); CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(), Unmanaged.passUnretained(self).toOpaque(), { _, me, _, _, _ in let strip = Unmanaged<StripView>.fromOpaque(me!).takeUnretainedValue(); DispatchQueue.main.async { strip.desk?.squeeze(at: CGPoint(x: 420, y: 560)) } }, "look.squeeze" as CFString, nil, .deliverImmediately)#' SquaredNotebook/StripView.swift
           sed -i '' 's#https://www.googleapis.com/#http://127.0.0.1:8787/#' SquaredNotebook/Drive.swift
           sed -i '' -e 's#https://oauth2.googleapis.com/#http://127.0.0.1:8787/#' -e 's#https://accounts.google.com/o/oauth2/v2/auth#http://127.0.0.1:8787/auth#' SquaredNotebook/Google.swift
@@ -36,6 +36,7 @@ jobs:
             if [ $t = testColour ]; then xcrun simctl spawn $on log show --style compact --last 5m --predicate 'process == "SquaredNotebook"' | grep -iE "present|picker|popover" | cut -c1-400 | sed 's/^/LOOK /' | tail -40; fi
             if [ "$how" = film ]; then pkill -INT -f recordVideo; sleep 4; pkill -9 -f recordVideo || true; fi
           done
+          for f in ~/Library/Logs/DiagnosticReports/SquaredNotebook*; do [ -f "$f" ] && cp "$f" /tmp/shots/ || true; done
           ls /tmp/shots
       - if: always()
         env: { GH_TOKEN: "${{ github.token }}" }

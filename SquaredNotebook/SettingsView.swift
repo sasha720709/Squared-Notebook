@@ -6,30 +6,28 @@ struct SettingsView: View {
     @Environment(Store.self) private var store
     @Environment(Cloud.self) private var cloud
     @Environment(Reading.self) private var reading
-    @AppStorage("model") private var model = Model.opus.rawValue
+    @AppStorage("model") private var model = ""
+    @AppStorage("gemini.model") private var gemini = ""
+    @AppStorage("provider") private var provider = ""
     @AppStorage("reading") private var reads = true
     @State private var key = ""
-    @State private var saved = Key.saved != nil
-    @State private var failed = false
+    @State private var saved = Provider.allCases.filter { Key.saved($0) != nil }
+    @State private var checking = false
+    @State private var trouble: String?
 
     var body: some View {
         NavigationStack {
             Form {
                 if !Cloud.reads { PenSettings() }
                 drive
-                claude
-                Section {
-                    Picker("Model", selection: $model) {
-                        ForEach(Model.allCases) { Text($0.name).tag($0.rawValue) }
-                    }
-                    .pickerStyle(.inline).labelsHidden()
-                } header: { Text("Answers come from") }
+                keys
+                if !saved.isEmpty { models }
                 if !Cloud.reads {
                     Section {
                         Toggle("Read my pages", isOn: $reads)
                         if reading.busy { LabeledContent("Reading your pages") { ProgressView() } }
                     } header: { Text("Finding") } footer: {
-                        Text("After you close a notebook, Claude's cheapest model reads the pages that have changed, so that you can find them in your own words. That costs far less than a cent a page.")
+                        Text("After you close a notebook, the cheapest model reads the pages that have changed, so that you can find them in your own words. That costs far less than a cent a page.")
                     }
                     .onChange(of: reads) { if reads { Task { await reading.read() } } }
                 }
@@ -54,7 +52,9 @@ struct SettingsView: View {
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { Button("Done") { dismiss() } }
-            .alert("The key wasn't saved. Try again.", isPresented: $failed) { Button("OK") {} }
+            .alert("That didn't work", isPresented: Binding(get: { trouble != nil }, set: { if !$0 { trouble = nil } })) { Button("OK") {} } message: { Text(trouble ?? "") }
+            .task { if let key = Key.saved(.gemini) { try? await Gemini.list(key) } }
+            .onAppear(perform: look)
         }
     }
 
@@ -80,27 +80,60 @@ struct SettingsView: View {
         }
     }
 
-    private var claude: some View {
+    private var keys: some View {
         Section {
-            if saved {
-                LabeledContent("Claude API key", value: "Saved")
-                Button("Remove the key", role: .destructive) {
-                    Key.save(nil)
-                    saved = false
+            ForEach(Provider.allCases.filter(saved.contains)) { one in
+                LabeledContent("\(one.name) API key") {
+                    Button("Remove", role: .destructive) {
+                        Key.save(nil, for: one)
+                        look()
+                    }
                 }
-            } else {
-                SecureField("Paste your key (sk-ant-…)", text: $key).accessibilityIdentifier("key")
-                Button("Save") {
-                    saved = Key.save(key.trimmingCharacters(in: .whitespacesAndNewlines))
-                    failed = !saved
-                    key = ""
-                    if saved { Task { await reading.read() } }
-                }
-                .disabled(key.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                Link("Get a key at platform.claude.com", destination: URL(string: "https://platform.claude.com/settings/keys")!)
             }
-        } header: { Text("Claude") } footer: {
-            Text("The key stays in this device's Keychain and is sent only to Claude. Questions are paid from your API credit.")
+            SecureField(saved.isEmpty ? "Paste your key from Claude or Gemini" : "Paste another key", text: $key).accessibilityIdentifier("key")
+            if !typed.isEmpty { Button("Save", action: save).disabled(checking) }
+            if saved.isEmpty {
+                Link("Get a key from Claude", destination: URL(string: "https://platform.claude.com/settings/keys")!)
+                Link("Get a key from Gemini", destination: URL(string: "https://aistudio.google.com/apikey")!)
+            }
+        } header: { Text("AI") } footer: {
+            Text("A key stays in this device's Keychain and is sent only to its own company. Questions are paid from your account there.")
+        }
+    }
+
+    private var models: some View {
+        Section {
+            if saved.count > 1 {
+                Picker("From", selection: $provider) { ForEach(Provider.allCases) { Text($0.name).tag($0.rawValue) } }.pickerStyle(.segmented)
+            }
+            Picker("Model", selection: Binding { Model.chosen.id } set: { if Provider.current == .claude { model = $0 } else { gemini = $0 } }) {
+                ForEach(Model.all(.current)) { Text($0.name).tag($0.id) }
+            }
+            .pickerStyle(.inline).labelsHidden()
+            .id(provider + model + gemini)
+        } header: { Text("Answers come from") }
+    }
+
+    private var typed: String { key.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    private func look() {
+        saved = Provider.allCases.filter { Key.saved($0) != nil }
+        provider = Provider.current.rawValue
+    }
+
+    /// Google is asked for its models, which also shows whether the key works.
+    private func save() {
+        let new = typed, whose = Provider.of(new)
+        checking = true
+        Task {
+            do {
+                if whose == .gemini { try await Gemini.list(new) }
+                guard Key.save(new, for: whose) else { throw Trouble(text: "The key wasn't saved. Try again.") }
+                key = ""
+                look()
+                Task { await reading.read() }
+            } catch { trouble = error.localizedDescription }
+            checking = false
         }
     }
 }

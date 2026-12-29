@@ -71,7 +71,7 @@ struct CopyView: View {
                     Button("Type them again") { make(again: true) }
                     Button("Keep the typed text") { make(again: false) }
                     Button("Cancel", role: .cancel) {}
-                } message: { Text("Or your instructions have, since Claude typed them. Typing again replaces the typed text and what was changed in it.") }
+                } message: { Text("Or your instructions have, since \(Provider.current.name) typed them. Typing again replaces the typed text and what was changed in it.") }
         }
         .alert("That didn't work", isPresented: Binding(get: { trouble != nil }, set: { if !$0 { trouble = nil } })) {
             Button("OK") {}

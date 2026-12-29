@@ -95,6 +95,7 @@ struct NotebookView: View {
             GeometryReader { SqueezeMenu(desk: desk, area: $0.frame(in: .global)) }.ignoresSafeArea(edges: .bottom)
         }
         corner
+        undoing
         if wide, desk.overview {
             let shape = RoundedRectangle(cornerRadius: 26, style: .continuous)
             Overview(id: id, desk: desk)
@@ -117,48 +118,65 @@ struct NotebookView: View {
         }
     }
 
-    /// Down on the left: the way out, which makes room for the pen, and for a moment the number of the page.
-    private var corner: some View {
-        HStack(spacing: 10) {
-            if writes, !desk.writing {
-                Menu {
-                    Section {
-                        ForEach(store.recent.filter { $0.id != id }.prefix(5)) { other in
-                            Button { go(Route.to(other.folder, in: store) + [.notebook(other.id)]) } label: {
-                                Text(other.name)
-                                if let folder = store.folder(other.folder) { Text(folder.name) }
-                            }
-                        }
-                    }
-                    if let folder = store.folder(store[id]?.folder) {
-                        Button(folder.name, systemImage: "folder") { go(Route.to(folder.id, in: store)) }
-                    }
-                    Button("Home", systemImage: "house") { go([]) }
-                } label: {
-                    Image(systemName: "house").font(.system(size: 20, weight: .medium)).foregroundStyle(.primary)
-                        .frame(width: 54, height: 54)
-                        .contentShape(Circle())
-                        .modifier(Glass(shape: Circle()))
-                }
-                .menuOrder(.fixed)
-                .buttonStyle(.plain)
-                .accessibilityLabel("Home and last notebooks")
-                .accessibilityIdentifier("home")
-                .transition(.opacity.combined(with: .scale(scale: 0.8)))
-            }
-            if counting {
-                Text("\(desk.at + 1) of \(desk.count)").font(.footnote.weight(.semibold)).monospacedDigit().contentTransition(.numericText())
-                    .padding(.horizontal, 13).frame(height: 32)
-                    .modifier(Glass(shape: Capsule()))
-                    .allowsHitTesting(false)
-                    .transition(.opacity)
-                    .accessibilityIdentifier("count")
-            }
+    /// Down on the left, for a moment: the number of the page.
+    @ViewBuilder private var corner: some View {
+        if counting {
+            Text("\(desk.at + 1) of \(desk.count)").font(.footnote.weight(.semibold)).monospacedDigit().contentTransition(.numericText())
+                .padding(.horizontal, 13).frame(height: 32)
+                .modifier(Glass(shape: Capsule()))
+                .allowsHitTesting(false)
+                .transition(.opacity)
+                .accessibilityIdentifier("count")
+                .padding(16).padding(.leading, beside)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+                .ignoresSafeArea(.keyboard)
         }
-        .frame(height: 54)
-        .padding(16).padding(.leading, wide && desk.overview ? Overview.width + 12 : 0)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
-        .ignoresSafeArea(.keyboard)
+    }
+
+    /// Below the way home: back and forth, which make room for the pen.
+    @ViewBuilder private var undoing: some View {
+        if writes, !desk.writing {
+            HStack(spacing: 0) {
+                step("Undo", "arrow.uturn.backward", desk.canUndo) { desk.undo() }
+                step("Redo", "arrow.uturn.forward", desk.canRedo) { desk.redo() }
+            }
+            .modifier(Glass(shape: Capsule()))
+            .padding(12).padding(.leading, beside)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .ignoresSafeArea(.keyboard)
+            .transition(.opacity)
+        }
+    }
+
+    private func step(_ name: String, _ symbol: String, _ on: Bool, _ act: @escaping () -> Void) -> some View {
+        Button(action: act) {
+            Image(systemName: symbol).font(.system(size: 17, weight: .medium)).foregroundStyle(.primary.opacity(on ? 0.85 : 0.25))
+                .frame(width: 46, height: 42).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).disabled(!on).accessibilityLabel(name)
+    }
+
+    /// How far the overview pushes what is on the left.
+    private var beside: Double { wide && desk.overview ? Overview.width + 12 : 0 }
+
+    /// The way out: the last notebooks, the folder and the home page.
+    private var home: some View {
+        Menu {
+            Section {
+                ForEach(store.recent.filter { $0.id != id }.prefix(5)) { other in
+                    Button { go(Route.to(other.folder, in: store) + [.notebook(other.id)]) } label: {
+                        Text(other.name)
+                        if let folder = store.folder(other.folder) { Text(folder.name) }
+                    }
+                }
+            }
+            if let folder = store.folder(store[id]?.folder) {
+                Button(folder.name, systemImage: "folder") { go(Route.to(folder.id, in: store)) }
+            }
+            Button("Home", systemImage: "house") { go([]) }
+        } label: { Label("Home and last notebooks", systemImage: "house") }
+            .menuOrder(.fixed)
+            .accessibilityIdentifier("home")
     }
 
     private func go(_ way: [Route]) {
@@ -171,8 +189,8 @@ struct NotebookView: View {
     // MARK: The header
 
     @ToolbarContentBuilder private var header: some ToolbarContent {
-        if wide, writes {
-            ToolbarItemGroup(placement: .topBarLeading) { undoing }.plain
+        if writes {
+            ToolbarItem(placement: .topBarLeading) { home }.plain
             if #available(iOS 26, *) { ToolbarSpacer(.fixed, placement: .topBarLeading) }
         }
         ToolbarItemGroup(placement: wide ? .topBarLeading : .topBarTrailing) {
@@ -199,7 +217,6 @@ struct NotebookView: View {
         ToolbarItemGroup(placement: .topBarTrailing) {
             if writes {
                 Menu {
-                    if !wide { undoing }
                     Section {
                         Button("Add before", systemImage: "arrow.left") { desk.addPage(.before) }
                         Button("Add after", systemImage: "arrow.right") { desk.addPage(.after) }
@@ -223,7 +240,7 @@ struct NotebookView: View {
         .plain
         if #available(iOS 26, *) { ToolbarSpacer(.fixed, placement: .topBarTrailing) }
         ToolbarItem(placement: .topBarTrailing) {
-            Button { desk.togglePanel() } label: { Label { Text("Claude") } icon: { Mark() } }
+            Button { desk.togglePanel() } label: { Label { Text(Provider.current.name) } icon: { Mark() } }
         }
         .plain
     }
@@ -237,11 +254,6 @@ struct NotebookView: View {
         Task { [book] in
             do { try await Share.pages(book, named: name) } catch { desk.trouble = error.localizedDescription }
         }
-    }
-
-    @ViewBuilder private var undoing: some View {
-        Button("Undo", systemImage: "arrow.uturn.backward") { desk.undo() }.disabled(!desk.canUndo)
-        Button("Redo", systemImage: "arrow.uturn.forward") { desk.redo() }.disabled(!desk.canRedo)
     }
 
     /// The other notebooks of this folder, one tap away behind the title.

@@ -148,7 +148,7 @@ final class Look: XCTestCase {
     func write(_ lines: Int) { for i in 0..<lines { word(0.15, 0.2 + 0.07 * Double(i)); word(0.4, 0.2 + 0.07 * Double(i), 0.3) } }
     func any(_ name: String) -> XCUIElement { app.descendants(matching: .any)[name].firstMatch }
     func key() {
-        tap("Settings"); let key = app.secureTextFields["key"]
+        tap("Settings"); sleep(1); app.swipeUp(); sleep(1); let key = app.secureTextFields["key"]
         if key.waitForExistence(timeout: 4) { key.tap(); key.typeText("sk-ant-demo"); tap("Save"); sleep(1) }
         tap("Done"); sleep(1)
     }
@@ -258,18 +258,30 @@ final class Look: XCTestCase {
     func testDriveSlides() {
         continueAfterFailure = true
         app.launch(); sleep(5); key(); add("New folder", "Physics"); tap("Settings"); signIn(); sleep(20); tap("Done")
-        control("do=pptx&name=Lecture 6.pptx&in=Physics"); tap("Settings"); sleep(1); app.swipeUp(); tap("Sync now"); sleep(14); tap("Done"); press("Physics"); shot("folder", wait: 1); press("Lecture 6"); shot("open", wait: 5); tap("tool-pen"); word(0.3, 0.3); sleep(1); out("Physics"); sleep(25); shot("after"); control("do=tree&as=slides"); press("Lecture 6"); shot("again", wait: 3)
+        control("do=pptx&name=Lecture 6.pptx&in=Physics"); tap("Settings"); sleep(1); app.swipeUp(); sleep(1); tap("Sync now"); sleep(14); tap("Done"); press("Physics"); shot("folder", wait: 1); press("Lecture 6"); shot("open", wait: 5); tap("tool-pen"); word(0.3, 0.3); sleep(1); out("Physics"); sleep(25); shot("after"); control("do=tree&as=slides"); press("Lecture 6"); shot("again", wait: 3)
     }
     func testPhoneSlides() {
         continueAfterFailure = true
         app.launch(); sleep(2); signIn(); sleep(20); control("do=pptx&name=Lecture 7.pptx&in=Algorithms"); app.terminate(); app.launch(); sleep(14); press("Algorithms"); shot("folder", wait: 2); press("Lecture 7"); shot("open", wait: 7)
     }
-    /// The width of the pen, with pressure and without.
+    /// The pen's width and pressure, the highlighter, the way home, and back and forth.
     func testWidth() {
         continueAfterFailure = true
-        make("Widths"); sleep(1); word(0.1, 0.2, 0.3); tap("tool-pen"); sleep(1); if !app.buttons["Pen width"].exists { tap("tool-pen") }; shot("hanging"); tap("Pen width"); shot("sheet", wait: 1)
-        app.sliders.firstMatch.adjust(toNormalizedSliderPosition: 0.6); app.buttons["Off"].firstMatch.tap(); shot("set"); at(0.5, 0.2).tap(); sleep(1); word(0.1, 0.3, 0.3); shot("wide-off")
-        for (name, y) in [("Strong", 0.4), ("A little", 0.5)] { tap("tool-pen"); sleep(1); if !app.buttons["Pen width"].exists { tap("tool-pen") }; tap("Pen width"); sleep(1); app.buttons[name].firstMatch.tap(); at(0.5, 0.2).tap(); sleep(1); word(0.1, y, 0.3) }
-        shot("all"); out(); tap("Settings"); shot("settings", wait: 1); sleep(3)
+        make("Widths"); sleep(1); word(0.1, 0.2, 0.3); shot("bar", wait: 1); tap("Undo"); shot("undone"); tap("Redo"); sleep(1)
+        func tune() { tap("tool-pen"); sleep(1); if !app.buttons["Pen width"].exists { tap("tool-pen") } }
+        tune(); shot("hanging"); tap("Pen width"); shot("sheet", wait: 1.5)
+        app.sliders.firstMatch.adjust(toNormalizedSliderPosition: 0.6); app.buttons["Off"].firstMatch.tap(); shot("set"); at(0.5, 0.15).tap(); sleep(1); word(0.1, 0.3, 0.3)
+        for (name, y) in [("Strong", 0.4), ("A little", 0.5)] { tune(); tap("Pen width"); sleep(1); app.buttons[name].firstMatch.tap(); at(0.5, 0.15).tap(); sleep(1); word(0.1, y, 0.3) }
+        tap("tool-marker"); line((0.1, 0.5), (0.4, 0.5)); shot("marked"); tap("tool-marker"); shot("lights", wait: 1); tap("Highlighter 3"); line((0.1, 0.4), (0.4, 0.4)); shot("all")
+        tap("home"); shot("home-menu", wait: 1); item("Home"); sleep(1); tap("Settings"); shot("settings", wait: 1)
+    }
+    /// Asks about a lecture from inside other notes, with Claude and then with Gemini.
+    func testShelf() {
+        continueAfterFailure = true
+        app.launch(); sleep(4); key(); with("/tmp/Lecture 5.pptx"); sleep(1); out(); sleep(6); with(nil)
+        add("New notebook", "Notes"); write(2); tap("Claude"); sleep(1); any("type").tap(); any("type").typeText("What does the lecture say?"); tap("send"); for i in 1...3 { shot("asked-\(i)", wait: 0.4) }; shot("answer", wait: 8); tap("Close"); out()
+        tap("Settings"); sleep(1); app.swipeUp(); let key = app.secureTextFields["key"]; key.tap(); key.typeText("AIza-wrong"); tap("Save"); shot("wrong", wait: 2); app.alerts.buttons["OK"].tap(); sleep(1)
+        key.tap(); key.typeText(XCUIKeyboardKey.delete.rawValue); key.typeText("AIza-demo"); tap("Save"); shot("gemini", wait: 2); app.swipeUp(); shot("models", wait: 1); tap("Done"); sleep(1)
+        press("Notes"); shot("sign", wait: 2); tap("Gemini"); sleep(1); any("type").tap(); any("type").typeText("What does the lecture say?"); tap("send"); shot("gemini-answer", wait: 5)
     }
 }

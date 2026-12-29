@@ -318,7 +318,7 @@ struct FolderView: View {
 
     @ToolbarContentBuilder private var tools: some ToolbarContent {
         ToolbarItemGroup(placement: .topBarTrailing) {
-            if id != nil { Button("Instructions for Claude", systemImage: "list.clipboard") { course = true } }
+            if id != nil { Button("Instructions for \(Provider.current.name)", systemImage: "list.clipboard") { course = true } }
             if writes {
                 Menu {
                     Button("New notebook", systemImage: "book.closed") { start(.notebook) }

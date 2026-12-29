@@ -170,7 +170,7 @@ final class Voice {
     private static func choose(_ heard: [(language: String, text: String)], _ terms: [String]) async throws -> String {
         let names = Locale(identifier: "en")
         let list = heard.map { "\(names.localizedString(forLanguageCode: $0.language) ?? $0.language): \($0.text)" }.joined(separator: "\n")
-        let answer = try await Claude.say(.haiku, """
+        let answer = try await AI.say(.small, """
         A student spoke a question about his handwritten notes. Speech recognisers for different languages each wrote down what they heard. He spoke one of these languages, perhaps with words of another mixed in, often English terms such as BFS. So one line is mostly right, and the others are nonsense that only sounds alike.
         Write down what he said, in the language he spoke, with the terms spelled properly. Use the other lines only where the right one has garbled a word of another language. Add nothing, answer nothing and explain nothing: reply with his words alone. If no line makes sense, reply with an empty pair of brackets: [].
         """ + (terms.isEmpty ? "" : "\nWords from his notes: " + terms.prefix(60).joined(separator: ", ")), [["type": "text", "text": list]], effort: "low", room: 2000)

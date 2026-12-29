@@ -51,7 +51,7 @@ struct Typist {
         // Two pages at a time, three times at once.
         let parts = stride(from: 0, to: pages.count, by: 2).map { Array(pages[$0..<min($0 + 2, pages.count)]) }
         let words = Words()
-        progress(pages.count == 1 ? "Claude is reading your page" : "Claude is reading your \(pages.count) pages")
+        progress(pages.count == 1 ? "\(Provider.current.name) is reading your page" : "\(Provider.current.name) is reading your \(pages.count) pages")
         let pieces = try await withThrowingTaskGroup(of: (Int, String).self) { group in
             var all = [String](repeating: "", count: parts.count), next = 0
             func start() {
@@ -72,15 +72,15 @@ struct Typist {
 
     private func tell(_ words: Words) {
         let typed = words.typed.values.reduce(0, +), checked = words.checked.values.reduce(0, +)
-        progress(checked == 0 ? "Claude is typing: \(typed) words" : "Claude is comparing it with your pages: \(checked) of \(max(typed, checked)) words")
+        progress(checked == 0 ? "\(Provider.current.name) is typing: \(typed) words" : "\(Provider.current.name) is comparing it with your pages: \(checked) of \(max(typed, checked)) words")
     }
 
     /// Changes what was typed, the way the user says.
     func change(_ body: String, _ wish: String) async throws -> String {
-        progress("Claude is changing it")
+        progress("\(Provider.current.name) is changing it")
         var content = pages.count <= 6 ? try await pictures(pages) : []
         content.append(["type": "text", "text": "This is what you typed\(content.isEmpty ? " from the student's pages" : " from these pages"):\n\n\(body)\n\nThe student wants a change: \(wish)\n\nMake this change and keep everything else exactly as it is. Reply with the whole LaTeX body."])
-        return try await Claude.patiently { Self.clean(try await Claude.talk(.opus, system, [["role": "user", "content": content]], effort: "high", room: 32_000)) }
+        return try await AI.patiently { Self.clean(try await AI.talk(.best, system, [["role": "user", "content": content]], effort: "high", room: 32_000)) }
     }
 
     private func piece(_ part: [UUID], _ index: Int, _ words: Words) async throws -> String {
@@ -91,8 +91,8 @@ struct Typist {
         content.append(["type": "text", "text": "Type these pages."])
         let first: [String: Any] = ["role": "user", "content": content]
         func count(_ text: String) -> Int { text.split(whereSeparator: \.isWhitespace).count }
-        let draft = try await Claude.patiently {
-            try await Claude.talk(.opus, system, [first], effort: "high", room: 32_000) { text in
+        let draft = try await AI.patiently {
+            try await AI.talk(.best, system, [first], effort: "high", room: 32_000) { text in
                 let so = count(text)
                 Task { @MainActor in
                     words.typed[index] = max(words.typed[index] ?? 0, so)
@@ -103,8 +103,8 @@ struct Typist {
         // Formulas and English are read well at once.
         guard draft.unicodeScalars.contains(where: { (0x0590...0x05FF).contains($0.value) || (0x0400...0x04FF).contains($0.value) }) else { return Self.clean(draft) }
         let again: [[String: Any]] = [first, ["role": "assistant", "content": draft.trimmingCharacters(in: .whitespacesAndNewlines)], ["role": "user", "content": Self.check]]
-        return try await Claude.patiently {
-            Self.clean(try await Claude.talk(.opus, system, again, effort: "high", room: 32_000) { text in
+        return try await AI.patiently {
+            Self.clean(try await AI.talk(.best, system, again, effort: "high", room: 32_000) { text in
                 let so = count(text)
                 Task { @MainActor in
                     words.checked[index] = max(words.checked[index] ?? 0, so)
@@ -123,7 +123,7 @@ struct Typist {
             guard !halves.isEmpty, let number = notebook.pages.firstIndex(of: page) else { continue }
             for (half, name) in zip(halves, ["upper", "lower"]) {
                 content.append(["type": "text", "text": "Page \(number + 1), \(name) half:"])
-                content.append(Claude.picture(half))
+                content.append(AI.picture(half))
             }
         }
         return content

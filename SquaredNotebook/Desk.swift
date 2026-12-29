@@ -9,7 +9,7 @@ enum Paper {
     static func size(_ print: Print?) -> CGSize { print.map { CGSize(width: size.width, height: (size.width * $0.tall).rounded()) } ?? size }
 }
 
-enum Tool: String { case pen, eraser, lasso }
+enum Tool: String { case pen, marker, eraser, lasso }
 
 /// What a question is about.
 struct Circled {
@@ -26,6 +26,7 @@ final class Desk {
     private(set) var count = 1
     private(set) var tool = UserDefaults.standard.string(forKey: "tool").flatMap(Tool.init) ?? .pen
     private(set) var color = UserDefaults.standard.string(forKey: "color") ?? Ink.all[0]
+    private(set) var light = UserDefaults.standard.string(forKey: "light") ?? Ink.lights[0]
     /// Whether the lasso is drawn freely, or as a rectangle.
     private(set) var free = UserDefaults.standard.bool(forKey: "lasso.free")
     /// The page has been changed since the notebook was opened.
@@ -249,6 +250,13 @@ final class Desk {
         pick(.pen)
     }
 
+    /// The colour of the highlighter.
+    func highlight(_ new: String) {
+        light = new
+        UserDefaults.standard.set(new, forKey: "light")
+        pick(.marker)
+    }
+
     func erase(width: Double) {
         eraser = width
         UserDefaults.standard.set(width, forKey: "eraser")
@@ -372,8 +380,8 @@ final class Desk {
             if !writing { withAnimation(.easeOut(duration: 0.15)) { writing = true } }
         } else {
             pause = Task {
-                try? await Task.sleep(for: .seconds(2))
-                if !Task.isCancelled { withAnimation(.easeOut(duration: 0.3)) { writing = false } }
+                try? await Task.sleep(for: .seconds(0.4))
+                if !Task.isCancelled { withAnimation(.easeOut(duration: 0.15)) { writing = false } }
             }
         }
     }

@@ -21,15 +21,14 @@ enum Probe {
                 for s in v.subviews { go(s, d + 1) }
             }
             go(canvas.window ?? canvas, 0)
-            var n: UInt32 = 0
-            if let list = objc_copyClassList(&n) {
-                for k in 0..<Int(n) {
-                    let c: AnyClass = list[k], name = NSStringFromClass(c)
-                    guard name.hasPrefix("PK") || name.contains("Pencil") else { continue }
-                    var m: UInt32 = 0
-                    if let methods = class_copyMethodList(c, &m) { for j in 0..<Int(m) { let s = NSStringFromSelector(method_getName(methods[j])); if s.lowercased().contains("hover") || s.lowercased().contains("shadow") { out += name + " " + s + "\\n" } } }
-                }
+            for name in ["PKCanvasView", "PKTiledView", "PKHoverController", "PKHoverSettings", "PKToolShadowView", "PKPencilShadowView", "PKDrawingGestureRecognizer", "PKTiledCanvasView", "PKMetalView", "PKController", "PKPencilObserverInteraction", "PKPencilHoverInteraction"] {
+                guard let c = NSClassFromString(name) else { continue }
+                out += "class " + name + "\\n"
+                var m: UInt32 = 0
+                if let methods = class_copyMethodList(c, &m) { for j in 0..<Int(m) { let s = NSStringFromSelector(method_getName(methods[j])); if s.lowercased().contains("hover") || s.lowercased().contains("shadow") { out += name + " " + s + "\\n" } } }
             }
+            var k: UInt32 = 0
+            if let image = class_getImageName(PKCanvasView.self), let names = objc_copyClassNamesForImage(image, &k) { for x in 0..<Int(k) { let s = String(cString: names[x]); if s.contains("Hover") || s.contains("Shadow") { out += "in image " + s + "\\n" } } }
             try? out.write(toFile: "/tmp/shots/probe.txt", atomically: true, encoding: .utf8)
         }
     }

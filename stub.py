@@ -46,6 +46,7 @@ class H(BaseHTTPRequestHandler):
         if p!='/v1/messages':log.write(f"{m} {unquote(s.path)[:260]} {b[:200] if m!='PUT' else len(b)}\n")
         try:
             if p=='/v1/messages':return s.claude(json.loads(b))
+            if p.startswith('/v1beta/'):return s.gemini(p,b)
             with lock:
                 if p=='/auth':
                     challenge['c']=q['code_challenge'];assert q['code_challenge_method']=='S256' and q['scope'].endswith('/auth/drive')
@@ -110,6 +111,17 @@ class H(BaseHTTPRequestHandler):
         for i,f in files.items():
             if i in data and not gone(i):open(f"{OUT}/drive/{f['name'].replace('/','-')}",'wb').write(data[i])
         s.send(200,(f"{do} {len(files)} files").encode(),'text/plain')
+    def gemini(s,p,b):
+        if s.headers.get('x-goog-api-key')!='AIza-demo':return s.send(400,{'error':{'code':400,'message':'API key not valid. Please pass a valid API key.','status':'INVALID_ARGUMENT'}})
+        if p=='/v1beta/models':return s.send(200,{'models':[{'name':'models/'+i,'displayName':n,'supportedGenerationMethods':['generateContent']} for i,n in [('gemini-3.5-flash-lite','Gemini 3.5 Flash-Lite'),('gemini-3.8-flash','Gemini 3.8 Flash'),('gemini-3.1-pro-preview','Gemini 3.1 Pro'),('gemini-3-pro-image','Nano Banana'),('gemini-4-argon','Gemini 4 Argon')]]})
+        b=json.loads(b);t=json.dumps(b,ensure_ascii=False);t=re.sub(r'"data": "[^"]{200,}"','"data": "…"',t)
+        with lock:open(OUT+'/gemini.jsonl','a').write(json.dumps({'path':p,'body':json.loads(t)},ensure_ascii=False)+'\n')
+        s.send_response(200);s.send_header('content-type','text/event-stream');s.send_header('connection','close');s.end_headers();s.close_connection=True
+        def ev(parts,**k): s.wfile.write(('data: '+json.dumps({'candidates':[{'content':{'role':'model','parts':parts},**k}]})+'\r\n\r\n').encode());s.wfile.flush()
+        last=b['contents'][-1]['parts'];tag=re.search(r'\[(n\d+)\] notebook “Lecture 5',t)
+        if b.get('tools') and tag and 'functionResponse' not in last[0]:return ev([{'functionCall':{'name':'read','args':{'item':tag[1],'from':1,'to':2},'id':'c1'},'thoughtSignature':'sig'}],finishReason='STOP')
+        if not b.get('tools'):return ev([{'text':'Breadth-first search | BFS\nText of the page'}],finishReason='STOP')
+        ev([{'text':'Gemini read the lecture: **BFS** '}]);time.sleep(.5);ev([{'text':'goes layer by layer, $O(V+E)$ (page 1).'}],finishReason='STOP')
     def claude(s,b):
         sys_=' '.join(x['text'] for x in b['system']);n=0
         for m in b['messages']:
@@ -131,6 +143,12 @@ class H(BaseHTTPRequestHandler):
             wait=2;last=b['messages'][-1]['content'];last=last if isinstance(last,str) else last[-1]['text'];t=TEX.replace('Question 1','Question 1, changed') if 'wants a change' in last else TEX
         else:
             wait=2;t="**Factor it.** The equation is $x^2-5x+6=0$, so\n\n$$x=\\frac{5\\pm\\sqrt{25-24}}{2}$$\n\n1. $x_1=2$\n2. $x_2=3$\n\nבדיקה: עבור $x=2$ מתקבל $4-10+6=0$, נכון."
+        tag=re.search(r'\[(n\d+)\] notebook “Lecture 5',sys_);last=b['messages'][-1]['content']
+        if b.get('tools') and tag and 'lecture' in json.dumps(last).lower() and 'tool_result' not in json.dumps(last):
+            s.send_response(200);s.send_header('content-type','text/event-stream');s.send_header('connection','close');s.end_headers();s.close_connection=True
+            for d in [{'type':'message_start','message':{}},{'type':'content_block_start','index':0,'content_block':{'type':'thinking','thinking':'','signature':''}},{'type':'content_block_delta','index':0,'delta':{'type':'signature_delta','signature':'abc'}},{'type':'content_block_stop','index':0},{'type':'content_block_start','index':1,'content_block':{'type':'tool_use','id':'toolu_1','name':'read','input':{}}},{'type':'content_block_delta','index':1,'delta':{'type':'input_json_delta','partial_json':'{"item": "'+tag[1]}},{'type':'content_block_delta','index':1,'delta':{'type':'input_json_delta','partial_json':'", "from": 1, "to": 2}'}},{'type':'content_block_stop','index':1},{'type':'message_delta','delta':{'stop_reason':'tool_use'}},{'type':'message_stop'}]:
+                s.wfile.write(f"event: {d['type']}\ndata: {json.dumps(d)}\n\n".encode());s.wfile.flush()
+            return
         s.connection.setsockopt(6,1,1)
         s.send_response(200);s.send_header('content-type','text/event-stream');s.send_header('connection','close');s.end_headers();s.close_connection=True
         def ev(d): s.wfile.write(f"event: {d['type']}\ndata: {json.dumps(d)}\n\n".encode());s.wfile.flush()

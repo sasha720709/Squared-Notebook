@@ -113,7 +113,7 @@ final class Reading {
         }
         guard let new else { return (page, nil, true) }
         guard let picture = new.picture else { return (page, PageText(ink: new.mark, about: "", text: ""), true) }
-        let text = try? await Claude.patiently { try await words(picture, new.mark) }
+        let text = try? await AI.patiently { try await words(picture, new.mark) }
         return (page, text, text != nil)
     }
 
@@ -124,12 +124,12 @@ final class Reading {
     }
 
     nonisolated private static func words(_ picture: Data, _ mark: String) async throws -> PageText {
-        let answer = try await Claude.say(.haiku, """
+        let answer = try await AI.say(.small, """
         You write down what is on a picture of one page of a notebook, handwritten or printed, so that the page can be found later. Answer in this form and with nothing else.
         First line: what the page is about, in 3 to 12 words, in the language of the page, then " | " and up to ten key terms in English, including the usual abbreviations (for example: BFS, breadth-first search, queue, shortest path).
         Then the text of the page, line by line from top to bottom, with formulas in $...$. Leave out drawings and any word that can't be read. Don't explain, translate or comment.
         It can be in English, Hebrew or Russian. Hebrew is written in cursive letters, from right to left.
-        """, [Claude.picture(picture)], effort: "low", room: 6000)
+        """, [AI.picture(picture)], effort: "low", room: 6000)
         let lines = answer.trimmingCharacters(in: .whitespacesAndNewlines).split(separator: "\n", maxSplits: 1, omittingEmptySubsequences: false)
         return PageText(ink: mark, about: lines.first.map(String.init) ?? "", text: lines.count > 1 ? lines[1].trimmingCharacters(in: .whitespacesAndNewlines) : "")
     }
@@ -207,7 +207,7 @@ struct Finder {
             room -= part.count
             return line + "\n    " + part
         }.joined(separator: "\n")
-        let answer = try await Claude.say(.haiku, """
+        let answer = try await AI.say(.small, """
         You find things in the user's notebooks. The list below is everything there is: notebooks, their pages with what each is about and the text on it, documents and folders. Each entry begins with its tag, such as [p12].
         The user says in their own words, in any language, what they are looking for. It may be dictated and misheard (“the context on BFS” can mean the content, the page about BFS), and it may name something in one language that the page has in another.
         Read the texts of the pages, not only their first lines. Answer with JSON alone:
