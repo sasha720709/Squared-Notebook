@@ -75,6 +75,9 @@ struct News: View {
             Change(sign: "books.vertical", title: "Covers", text: "Eight patterns in seven colours. For a notebook you have, hold it and tap Cover."),
             Change(sign: "character.cursor.ibeam", title: "Tap a name to change it", text: "Right below a notebook, a folder or a file."),
         ],
+        [
+            Change(sign: "square.and.arrow.down", title: "Move from GoodNotes", text: "Bring in all your notebooks at once, with their folders. How it works is in Settings. A zip of PDFs from any other app works too, under Import."),
+        ],
     ]
 
     /// How many of the updates are known already.
