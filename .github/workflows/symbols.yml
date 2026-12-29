@@ -1,5 +1,5 @@
 name: Symbols
-# Draws a few of Apple's symbols large, to see where their parts are.
+# Draws lines with PencilKit from known points, to see how wide they get.
 on:
   push:
     branches: [symbols]
