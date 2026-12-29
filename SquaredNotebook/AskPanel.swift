@@ -192,7 +192,7 @@ struct AskPanel: View {
         let wide = min(desk.panelSize.width, area.width - 24)
         guard let at = desk.panelAt else {
             // Beside the tools, where they are on the same side.
-            let side: Dock = desk.panelLeft ? .left : .right, edge = 12 + (!desk.solid && desk.dock == side ? desk.bar + 4 : 0)
+            let side: Dock = desk.panelLeft ? .left : .right, edge = 12 + (desk.dock == side ? desk.bar + 4 : 0)
             return CGPoint(x: desk.panelLeft ? edge : area.width - wide - edge, y: 12 + (under[side] ?? 0))
         }
         let low = typing ? area.height - size.height - 8 : area.height - 64

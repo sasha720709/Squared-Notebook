@@ -17,8 +17,8 @@ extension EnvironmentValues {
     @Entry var dock = Dock.top
 }
 
-/// The tools in a glass of their own. Taken anywhere, it is carried to another side of the page, where it turns and
-/// settles by itself.
+/// The tools in a glass of their own, or on the bar. Taken anywhere, they are carried to another side of the page, where
+/// their glass turns and settles by itself.
 struct Toolbox<Tools: View>: View {
     let desk: Desk
     let bar: TopBar
@@ -31,6 +31,8 @@ struct Toolbox<Tools: View>: View {
     let beside: Double
     /// How much of the right side the answers take.
     let side: Double
+    /// There is a bar at the top, where the tools need no glass.
+    let solid: Bool
     /// Told how much smaller they have to be.
     @ViewBuilder let tools: (Double) -> Tools
 
@@ -43,7 +45,8 @@ struct Toolbox<Tools: View>: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let area = CGSize(width: proxy.size.width - side, height: proxy.size.height), dock = finger == nil ? desk.dock : near
+            // The answers stand below a bar.
+            let area = CGSize(width: proxy.size.width - (solid && (finger == nil ? desk.dock : near) == .top ? 0 : side), height: proxy.size.height), dock = finger == nil ? desk.dock : near
             ZStack {
                 if finger != nil {
                     let size = size(near, area)
@@ -85,7 +88,7 @@ struct Toolbox<Tools: View>: View {
         .environment(\.dock, dock)
         .padding(dock.upright ? .bottom : .trailing, end)
         .frame(width: dock.upright ? thick : nil, height: dock.upright ? nil : thick)
-        .modifier(Glass(shape: Capsule(), steady: true))
+        .modifier(Pill(bare: solid && dock == .top && finger == nil))
         .contentShape(Capsule())
         .covers(desk, "tools")
     }
@@ -131,11 +134,11 @@ struct Toolbox<Tools: View>: View {
         case .bottom: area.width - beside - 24
         case .left, .right: area.height - head - (under[dock] ?? 0) - 24
         }
-        return min(1, max(0.4, (room - TopBar.grip) / max(bar.long(.middle), 1)))
+        return min(1, max(0.4, (room - TopBar.grip) / max(bar.long(.middle, upright: dock.upright), 1)))
     }
 
     private func size(_ dock: Dock, _ area: CGSize) -> CGSize {
-        let fit = fit(dock, area), long = bar.long(.middle) * fit + TopBar.grip, thick = bar.tall(fit)
+        let fit = fit(dock, area), long = bar.long(.middle, upright: dock.upright) * fit + TopBar.grip, thick = bar.tall(fit)
         return dock.upright ? CGSize(width: thick, height: long) : CGSize(width: long, height: thick)
     }
 
@@ -145,7 +148,7 @@ struct Toolbox<Tools: View>: View {
         case .top:
             // In the middle, for as long as the others leave it there.
             let first = left + 8 + half.width, last = area.width - right - 8 - half.width
-            return CGPoint(x: first < last ? min(max(area.width / 2, first), last) : (first + last) / 2, y: 2 + half.height)
+            return CGPoint(x: first < last ? min(max(area.width / 2, first), last) : (first + last) / 2, y: solid ? head / 2 : 2 + half.height)
         case .bottom: return CGPoint(x: (area.width + beside) / 2, y: area.height - half.height - 10)
         case .left, .right: return CGPoint(x: dock == .left ? beside + 12 + half.width : area.width - 12 - half.width, y: max(area.height / 2, head + (under[dock] ?? 0) + half.height + 8))
         }

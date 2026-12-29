@@ -142,6 +142,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     private var steps: [Bool] = []
     /// When something was last written: a dot right after it belongs to the writing.
     private var wrote = Date.distantPast
+    /// While it zooms by itself: which place of the page stays at which place of the screen.
+    private var aim: (on: CGPoint, at: CGPoint)?
     /// The pen lends the lasso its touches while something is circled with it.
     private var lent = false
     /// How much of the top lies under the header.
@@ -317,13 +319,14 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     }
 
     /// Without a tool the page is only read.
-    func use(_ tool: Tool?, color: UIColor, eraser: CGFloat) {
+    func use(_ tool: Tool?, color: UIColor, eraser: CGFloat, ruled: Bool = false) {
         if tool != self.tool { merge() }
         (self.tool, self.color) = (tool, color)
+        if canvas.isRulerActive != ruled { canvas.isRulerActive = ruled }
         let policy: PKCanvasViewDrawingPolicy = strip?.fingers == true ? .anyInput : .pencilOnly
         if canvas.drawingPolicy != policy { canvas.drawingPolicy = policy }
         switch tool {
-        case .pen where !owns: give(Pen.tool(color))
+        case .pen where !owns || strip?.fingers == true: give(Pen.tool(color))
         case .marker: give(Pen.marker(color))
         case .eraser where !rubs:
             let widths = PKEraserTool.EraserType.fixedWidthBitmap.validWidthRange, wide = min(max(eraser, widths.lowerBound), widths.upperBound)
@@ -353,16 +356,29 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     private var rubs: Bool { tool == .eraser && Eraser.kind != .part }
 
     /// With pressure the pen is the app's own, so that the hand is in the line while it is written. PencilKit writes for
-    /// fingers, and an even line.
-    private var owns: Bool { tool == .pen && strip?.fingers == false && Pen.much > 0 }
+    /// fingers, along its ruler, and an even line.
+    private var owns: Bool {
+        guard tool == .pen, Pen.much > 0, !canvas.isRulerActive else { return false }
+        return strip?.fingers == false || UserDefaults.standard.bool(forKey: "pencil") && UIDevice.current.userInterfaceIdiom == .pad
+    }
+    /// What the canvas took before it was left only the fingers.
+    private var taken: [NSNumber]?
 
     /// Whether touches circle and carry, or write.
     private func lend(_ on: Bool) {
         lent = on && tool != .lasso && !rubs && !lays
-        let loops = on || tool == .lasso || rubs || lays, writes = !loops && owns, draws = !loops && !writes && tool != nil
+        let loops = on || tool == .lasso || rubs || lays, writes = !loops && owns, both = writes && strip?.fingers == true, draws = !loops && (!writes || both) && tool != nil
         if loop.isEnabled != loops { loop.isEnabled = loops }
         if pen.isEnabled != writes { pen.isEnabled = writes }
-        if canvas.drawingGestureRecognizer.isEnabled != draws { canvas.drawingGestureRecognizer.isEnabled = draws }
+        let theirs = canvas.drawingGestureRecognizer
+        if both, taken == nil {
+            taken = theirs.allowedTouchTypes
+            theirs.allowedTouchTypes = [UITouch.TouchType.direct, .indirectPointer].map { NSNumber(value: $0.rawValue) }
+        } else if !both, let old = taken {
+            theirs.allowedTouchTypes = old
+            taken = nil
+        }
+        if theirs.isEnabled != draws { theirs.isEnabled = draws }
     }
 
     /// Changes the ink without taking it for writing.
@@ -538,7 +554,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         written(1)
         deselect()
         strip?.desk?.changed(self)
-        if fresh.count < 60 { mergeSoon() } else { merge() }
+        // Where fingers write too, theirs mustn't come between.
+        if fresh.count < 60, strip?.fingers == false { mergeSoon() } else { merge() }
     }
 
     private func mergeSoon() {
@@ -675,6 +692,22 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     /// Where the whole page is in another view, also what of it is out of sight.
     func whole(in view: UIView) -> CGRect { convert(place(of: CGRect(origin: .zero, size: size)), to: view) }
 
+    /// How large it is: at 100 it is as wide as the screen.
+    var percent: Int { Int((canvas.zoomScale / fit * 100).rounded()) }
+
+    /// As wide as the screen again. What is under the finger stays there.
+    func fitWidth(around point: CGPoint? = nil) { zoom(to: fit, around: point) }
+
+    func zoom(by part: Double) { zoom(to: canvas.zoomScale * part, around: nil) }
+
+    private func zoom(to scale: Double, around point: CGPoint?) {
+        let new = min(max(scale, canvas.minimumZoomScale), canvas.maximumZoomScale), here = point ?? CGPoint(x: bounds.midX, y: (bounds.height + head) / 2)
+        guard !busy, abs(new - canvas.zoomScale) > 0.001 else { return }
+        aim = (spot(canvas.convert(here, from: self)), here)
+        canvas.setZoomScale(new, animated: true)
+        aim = nil
+    }
+
     /// How wide the ink in the hand is on the screen.
     var wide: CGFloat { (tool == .pen ? CGFloat(Pen.width) : (canvas.tool as? PKInkingTool)?.width ?? CGFloat(Pen.marker)) * canvas.zoomScale }
 
@@ -686,6 +719,9 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
 
     func scrollViewDidZoom(_ scrollView: UIScrollView) {
         settle()
+        // On the way there, so that the page takes one way and not two.
+        if let aim { canvas.contentOffset = within(CGPoint(x: aim.on.x * canvas.zoomScale - aim.at.x, y: aim.on.y * canvas.zoomScale - aim.at.y)) }
+        strip?.zoomed(self)
         if board { dots.follow(canvas.contentOffset, canvas.zoomScale) }
     }
 
