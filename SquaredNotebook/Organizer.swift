@@ -273,18 +273,12 @@ struct OrganizeView: View {
     /// In a narrow window it comes from below. Otherwise it stands in the middle.
     var narrow = false
     @State private var wish = ""
-    @State private var tall = 260.0
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            HStack(spacing: 11) {
-                Mark(.organizing, size: 26)
-                Text("Organize").font(.title3.bold())
-                Spacer(minLength: 0)
-                Button("Close", systemImage: "xmark") { dismiss() }
-                    .labelStyle(.iconOnly).font(.system(size: 14, weight: .bold)).foregroundStyle(.secondary)
-                    .frame(width: 34, height: 34).background(.primary.opacity(0.08), in: Circle()).contentShape(Circle())
-                    .buttonStyle(Springy())
+            PaneHead(title: "Organize", action: "Start", ready: doer.ready && organizing.work == nil, close: { dismiss() }) {
+                organizing.start(wish.trimmingCharacters(in: .whitespacesAndNewlines), store, reading)
+                dismiss()
             }
             if organizing.work != nil {
                 HStack(spacing: 12) {
@@ -295,19 +289,15 @@ struct OrganizeView: View {
                 }
                 .frame(minHeight: 48)
             } else {
-                TextField("How do you want it? For example: one folder for each course", text: $wish, axis: .vertical).lineLimit(1...5)
-                    .padding(.horizontal, 14).padding(.vertical, 13)
-                    .background(.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 14))
-                Button {
-                    organizing.start(wish.trimmingCharacters(in: .whitespacesAndNewlines), store, reading)
-                    dismiss()
-                } label: {
-                    Text(wish.isEmpty && doer.ready ? "Let \(doer.name) decide" : "Organize").fontWeight(.semibold).frame(maxWidth: .infinity, minHeight: 34)
+                HStack(alignment: .top, spacing: 10) {
+                    // Left empty, the AI decides.
+                    TextField("Any wishes?", text: $wish, axis: .vertical).lineLimit(1...5)
+                    Mark(.organizing, size: 22).accessibilityHidden(true)
                 }
-                .buttonStyle(.borderedProminent).buttonBorderShape(.capsule)
-                .disabled(!doer.ready)
-                Text(!doer.ready ? "Add an API key or download an AI in Settings first, under AI." : "It starts at once, and you can undo it.")
-                    .font(.footnote).foregroundStyle(.secondary).frame(maxWidth: .infinity)
+                .modifier(PaneField())
+                if !doer.ready {
+                    Text("Add an API key or download an AI in Settings first, under AI.").font(.footnote).foregroundStyle(.secondary)
+                }
             }
             if let last = organizing.last, organizing.work == nil {
                 Divider()
@@ -320,12 +310,7 @@ struct OrganizeView: View {
                 if last.changes.count < 4 { list(last) } else { ScrollView { list(last) }.frame(height: 230) }
             }
         }
-        .padding(22)
-        .frame(width: narrow ? nil : 460)
-        .fixedSize(horizontal: false, vertical: true)
-        .onGeometryChange(for: Double.self) { $0.size.height } action: { tall = $0 }
-        .presentationBackground(Color.card)
-        .modifier(Snug(tall: narrow ? tall : nil))
+        .modifier(SmallWindow(width: narrow ? nil : 460))
     }
 
     private func list(_ last: Organizing.Done) -> some View {
@@ -341,14 +326,6 @@ struct OrganizeView: View {
             if !change.why.isEmpty { Text(change.why).font(.caption).foregroundStyle(.secondary) }
         }
         .font(.subheadline)
-    }
-}
-
-/// Only as large as what is in it: in the middle, or from below with a height.
-struct Snug: ViewModifier {
-    let tall: Double?
-    func body(content: Content) -> some View {
-        if let tall { content.presentationDetents([.height(tall)]) } else { content.presentationSizing(.fitted) }
     }
 }
 
