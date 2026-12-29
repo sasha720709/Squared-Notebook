@@ -50,35 +50,51 @@ final class Home {
 }
 
 extension EnvironmentValues {
-    /// The menu is so narrow that only the names have room.
-    @Entry var slim = false
+    /// How much of the left the menu takes, and how much room there is beside it. Both are where a movement
+    /// ends, not where it is right now: so everything knows its new place at once, and goes there by itself.
+    @Entry var lead = 0.0
+    @Entry var room: Double?
 }
 
-/// The menu and what is beside it. Only this is made anew while the menu is pulled wider.
+/// Makes room for the menu.
+struct Beside: ViewModifier {
+    @Environment(\.lead) private var lead
+    func body(content: Content) -> some View { content.padding(.leading, lead) }
+}
+
+/// The menu and what is beside it. Only this is made anew when the menu opens or is pulled wider. What is
+/// beside it lies under it over the whole width: only what is in it moves, never the scrolling itself.
 struct Split<Side: View, Main: View>: View {
     let home: Home
     let narrow: Bool
+    /// So wide that every name in the menu can be read.
+    let least: Double
     let side: Side
     let main: Main
     /// How wide the menu was when the pull began.
     @State private var before: Double?
     @State private var near = false
-    private static var widths: ClosedRange<Double> { 124...460 }
 
     var body: some View {
-        let open = home.isOpen(narrow), wide = home.width
-        ZStack(alignment: .leading) {
-            main.padding(.leading, open && !narrow ? wide : 0)
-            if narrow {
-                Color.black.opacity(open ? 0.35 : 0).ignoresSafeArea().onTapGesture { home.toggle(true) }.allowsHitTesting(open)
+        GeometryReader { box in
+            let open = home.isOpen(narrow), whole = Double(box.size.width), wide = min(max(home.width, least), whole * 0.7), lead = open && !narrow ? wide : 0
+            ZStack(alignment: .topLeading) {
+                main
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .environment(\.lead, lead)
+                    .environment(\.room, whole - lead)
+                if narrow {
+                    Color.black.opacity(open ? 0.35 : 0).ignoresSafeArea().onTapGesture { home.toggle(true) }.allowsHitTesting(open)
+                }
+                side
+                    .frame(width: wide)
+                    .frame(maxHeight: .infinity)
+                    .background(Color.menu, ignoresSafeAreaEdges: [.vertical, .leading])
+                    .contentShape(Rectangle())
+                    .overlay(alignment: .trailing) { edge }
+                    .offset(x: open ? 0 : -wide - 40)
+                    .accessibilityHidden(!open)
             }
-            side
-                .environment(\.slim, wide < 205)
-                .frame(width: wide)
-                .background(Color.menu, ignoresSafeAreaEdges: [.vertical, .leading])
-                .overlay(alignment: .trailing) { edge }
-                .offset(x: open ? 0 : -wide - 40)
-                .accessibilityHidden(!open)
         }
     }
 
@@ -91,16 +107,17 @@ struct Split<Side: View, Main: View>: View {
             .onContinuousHover { near = $0.isNear }
             .gesture(DragGesture(minimumDistance: 1, coordinateSpace: .global)
                 .onChanged { drag in
-                    let start = before ?? home.width
+                    let start = before ?? max(home.width, least)
                     if before == nil { before = start }
                     withAnimation(.interactiveSpring(response: 0.18, dampingFraction: 0.95)) {
-                        home.width = min(max(start + Double(drag.translation.width), Self.widths.lowerBound), Self.widths.upperBound)
+                        home.width = min(max(start + Double(drag.translation.width), least), max(least, 460))
                     }
                 }
                 .onEnded { drag in
                     let start = before ?? home.width
                     before = nil
-                    if start + Double(drag.translation.width) < 80 {
+                    // Far beyond the smallest width: it is meant to go.
+                    if start + Double(drag.translation.width) < least - 110 {
                         home.toggle(narrow)
                         home.width = start
                     }
@@ -108,6 +125,96 @@ struct Split<Side: View, Main: View>: View {
                 })
             .offset(x: 14)
             .accessibilityLabel("Width of the menu")
+    }
+}
+
+/// A round button of the header.
+struct Round: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.frame(width: 44, height: 44).contentShape(Circle())
+            .scaleEffect(configuration.isPressed ? 0.86 : 1)
+            .animation(.spring(duration: 0.35, bounce: 0.5), value: configuration.isPressed)
+            .modifier(Near(lift: 1.12))
+    }
+}
+
+/// Opens and closes the menu.
+struct Lever: View {
+    let home: Home
+    let narrow: Bool
+
+    var body: some View {
+        Button(home.isOpen(narrow) ? "Close the menu" : "Open the menu", systemImage: "sidebar.left") { home.toggle(narrow) }
+            .labelStyle(.iconOnly).font(.system(size: 18, weight: .medium)).buttonStyle(Round())
+    }
+}
+
+/// The name of the page, the search and the plus. When the page is moved up, the name goes up between the
+/// buttons, and the search becomes a button too. It is a view of its own, so that nothing else is made anew then.
+struct HeaderBar<Field: View, More: View>: View {
+    let home: Home
+    let narrow: Bool
+    let title: String
+    let symbol: String
+    /// Something stands in the search.
+    let asked: Bool
+    let typing: FocusState<Bool>.Binding
+    let field: Field
+    let more: More
+
+    var body: some View {
+        let low = home.low, seeking = home.seeking || typing.wrappedValue || asked, short = low && !seeking, leading = !home.isOpen(narrow) || narrow
+        ZStack(alignment: .topLeading) {
+            HStack(spacing: 12) {
+                if leading {
+                    Lever(home: home, narrow: narrow).modifier(Glass(shape: Circle(), lively: true)).besideWindowButtons()
+                        .transition(.scale(scale: 0.6).combined(with: .opacity))
+                }
+                search(short)
+                    .frame(maxWidth: short ? 44 : .infinity)
+                    .modifier(Glass(shape: Capsule(), lively: true))
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+                more
+            }
+            HStack(spacing: 12) {
+                Image(systemName: symbol).font(.system(size: 24, weight: .medium))
+                Text(title).font(.largeTitle.bold()).lineLimit(1)
+                Spacer(minLength: 0)
+            }
+            .frame(height: 44)
+            .scaleEffect(low ? 0.6 : 1, anchor: .leading)
+            .offset(x: low && leading ? 58 : 6, y: low ? 0 : 56)
+            .opacity(low && seeking ? 0 : 1)
+            .allowsHitTesting(false)
+            .accessibilityAddTraits(.isHeader)
+        }
+        .padding(.horizontal, 20).padding(.vertical, 8)
+        .modifier(Beside())
+        .background(alignment: .top) {
+            // What is moved up fades away under it.
+            LinearGradient(stops: [.init(color: .desk, location: 0), .init(color: .desk.opacity(0.92), location: 0.6), .init(color: .desk.opacity(0), location: 1)], startPoint: .top, endPoint: .bottom)
+                .frame(height: low ? 84 : 128)
+                .ignoresSafeArea(edges: .top)
+                .allowsHitTesting(false)
+        }
+    }
+
+    /// The search, or only its sign when there is no room for more.
+    @ViewBuilder private func search(_ short: Bool) -> some View {
+        if short {
+            Button("Search", systemImage: "magnifyingglass") {
+                withAnimation(.glide) { home.seeking = true }
+                // The field has to be there before it can be typed in.
+                Task { typing.wrappedValue = true }
+            }
+            .labelStyle(.iconOnly).font(.system(size: 18, weight: .medium)).buttonStyle(Round())
+            .transition(.opacity)
+        } else {
+            field
+                .focused(typing)
+                .onChange(of: typing.wrappedValue) { if !typing.wrappedValue { withAnimation(.glide) { home.seeking = false } } }
+                .transition(.opacity)
+        }
     }
 }
 

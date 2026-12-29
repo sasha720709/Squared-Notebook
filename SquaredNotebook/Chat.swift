@@ -1,3 +1,4 @@
+import os
 import Foundation
 import Observation
 import Security
@@ -46,12 +47,20 @@ enum Provider: String, CaseIterable, Identifiable {
 /// The API keys. They are typed into the app.
 enum Key {
     private static func secret(_ provider: Provider) -> Secret { Secret(name: provider.rawValue + "-api-key") }
-    static func saved(_ provider: Provider) -> String? { secret(provider).saved }
+    /// Asked for all the time, also while something moves, and the Keychain is slow.
+    private static let known = OSAllocatedUnfairLock(initialState: [Provider: String]())
+    static func saved(_ provider: Provider) -> String? {
+        if let key = known.withLock({ $0[provider] }) { return key }
+        let key = secret(provider).saved
+        if let key { known.withLock { $0[provider] = key } }
+        return key
+    }
     static var saved: String? { saved(.current) }
 
     /// A new key is the one in use from then on.
     @discardableResult static func save(_ key: String?, for provider: Provider) -> Bool {
         let done = secret(provider).save(key)
+        known.withLock { $0[provider] = nil }
         UserDefaults.standard.set(key == nil ? nil : provider.rawValue, forKey: "provider")
         return done
     }

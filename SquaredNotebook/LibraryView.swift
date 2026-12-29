@@ -260,23 +260,20 @@ struct FolderView: View {
     // MARK: On an iPad
 
     private var narrow: Bool { width == .compact }
-    private var isOpen: Bool { home.isOpen(narrow) }
 
-    private var desktop: some View { Split(home: home, narrow: narrow, side: side, main: shelves) }
+    private var desktop: some View { Split(home: home, narrow: narrow, least: least, side: side, main: shelves) }
 
-    private var lever: some View {
-        Button(isOpen ? "Close the menu" : "Open the menu", systemImage: "sidebar.left") { home.toggle(narrow) }
-            .labelStyle(.iconOnly).font(.system(size: 18, weight: .medium)).buttonStyle(Large())
-    }
-
-    /// The whole circle is the button.
-    private struct Large: ButtonStyle {
-        func makeBody(configuration: Configuration) -> some View {
-            configuration.label.frame(width: 44, height: 44).contentShape(Circle())
-                .scaleEffect(configuration.isPressed ? 0.86 : 1)
-                .animation(.spring(duration: 0.35, bounce: 0.5), value: configuration.isPressed)
-                .modifier(Near(lift: 1.12))
+    /// How wide the menu has to be so that no name in it is cut off. Only a very long one may be.
+    private var least: Double {
+        func line(_ name: String, _ depth: Int, _ more: Double) -> Double {
+            let font = UIFont.systemFont(ofSize: UIFont.preferredFont(forTextStyle: .body).pointSize, weight: depth == 0 ? .medium : .regular)
+            return 78 + Double(min(depth, 6)) * 16 + Double((name as NSString).size(withAttributes: [.font: font]).width.rounded(.up)) + more
         }
+        // Behind a name: the arrow or its room, how many, and the plus.
+        var all = [line("Organize", 0, 40), line("Settings", 0, 40), line("Pinned", 0, 76), line("Folders", 0, 112)]
+        if home.pinsOpen { all += pinnedFolders.map { line($0.name, 1, 40) } + pinnedNotebooks.map { line($0.name, 1, 40) } }
+        if home.foldersOpen { all += tree.map { line($0.folder.name, $0.depth, 76) } }
+        return min(max(all.max() ?? 0, 230), 400)
     }
 
     /// What is chosen in the menu, under a header that stays.
@@ -291,6 +288,7 @@ struct FolderView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 26).padding(.top, 122).padding(.bottom, 80)
+                .modifier(Beside())
             }
             .scrollDismissesKeyboard(.interactively)
             .refreshable { await cloud.sync()?.value }
@@ -304,67 +302,22 @@ struct FolderView: View {
         }
     }
 
-    /// The name of the page, the search and the plus. When the page is moved up, the name goes up between the
-    /// buttons, and the search becomes a button too.
     private var header: some View {
-        let low = home.low, seeking = home.seeking || typing || !request.isEmpty, short = low && !seeking, leading = !isOpen || narrow
-        return ZStack(alignment: .topLeading) {
-            HStack(spacing: 12) {
-                if leading { lever.modifier(Glass(shape: Circle(), lively: true)).besideWindowButtons().transition(.scale(scale: 0.6).combined(with: .opacity)) }
-                search(short)
-                    .frame(maxWidth: short ? 44 : .infinity)
-                    .modifier(Glass(shape: Capsule(), lively: true))
-                    .frame(maxWidth: .infinity, alignment: .trailing)
-                if id != nil {
-                    Button("Instructions for \(Provider.current.name)", systemImage: "list.clipboard") { course = true }
-                        .labelStyle(.iconOnly).font(.system(size: 17, weight: .medium)).buttonStyle(Large())
-                        .modifier(Glass(shape: Circle(), lively: true))
-                        .transition(.scale(scale: 0.6).combined(with: .opacity))
-                }
-                if writes {
-                    Menu { adding } label: {
-                        Image(systemName: "plus").font(.system(size: 19, weight: .medium)).frame(width: 44, height: 44).contentShape(Circle()).modifier(Near(lift: 1.12))
-                    }
-                    .buttonStyle(.plain).modifier(Glass(shape: Circle(), lively: true)).accessibilityLabel("Add")
-                }
-            }
-            HStack(spacing: 12) {
-                Image(systemName: id == nil ? "house" : "folder").font(.system(size: 24, weight: .medium))
-                Text(id.map { store.folder($0)?.name ?? "" } ?? "Main").font(.largeTitle.bold()).lineLimit(1)
-                Spacer(minLength: 0)
-            }
-            .frame(height: 44)
-            .scaleEffect(low ? 0.6 : 1, anchor: .leading)
-            .offset(x: low ? (leading ? 58 : 6) : 6, y: low ? 0 : 56)
-            .opacity(low && seeking ? 0 : 1)
-            .allowsHitTesting(false)
-            .accessibilityAddTraits(.isHeader)
-        }
-        .padding(.horizontal, 20).padding(.vertical, 8)
-        .background(alignment: .top) {
-            // What is moved up fades away under it.
-            LinearGradient(stops: [.init(color: .desk, location: 0), .init(color: .desk.opacity(0.92), location: 0.6), .init(color: .desk.opacity(0), location: 1)], startPoint: .top, endPoint: .bottom)
-                .frame(height: low ? 84 : 128)
-                .ignoresSafeArea(edges: .top)
-                .allowsHitTesting(false)
-        }
+        HeaderBar(home: home, narrow: narrow, title: id.map { store.folder($0)?.name ?? "" } ?? "Main", symbol: id == nil ? "house" : "folder", asked: !request.isEmpty, typing: $typing, field: finder, more: buttons)
     }
 
-    /// The search, or only its sign when there is no room for more.
-    @ViewBuilder private func search(_ short: Bool) -> some View {
-        if short {
-            Button("Search", systemImage: "magnifyingglass") {
-                withAnimation(.glide) { home.seeking = true }
-                // The field has to be there before it can be typed in.
-                Task { typing = true }
+    @ViewBuilder private var buttons: some View {
+        if id != nil {
+            Button("Instructions for \(Provider.current.name)", systemImage: "list.clipboard") { course = true }
+                .labelStyle(.iconOnly).font(.system(size: 17, weight: .medium)).buttonStyle(Round())
+                .modifier(Glass(shape: Circle(), lively: true))
+                .transition(.scale(scale: 0.6).combined(with: .opacity))
+        }
+        if writes {
+            Menu { adding } label: {
+                Image(systemName: "plus").font(.system(size: 19, weight: .medium)).frame(width: 44, height: 44).contentShape(Circle()).modifier(Near(lift: 1.12))
             }
-            .labelStyle(.iconOnly).font(.system(size: 18, weight: .medium)).buttonStyle(Large())
-            .transition(.opacity)
-        } else {
-            finder
-                .focused($typing)
-                .onChange(of: typing) { if !typing { withAnimation(.glide) { home.seeking = false } } }
-                .transition(.opacity)
+            .buttonStyle(.plain).modifier(Glass(shape: Circle(), lively: true)).accessibilityLabel("Add")
         }
     }
 
@@ -460,7 +413,7 @@ struct FolderView: View {
     /// The main page, what is pinned, all folders, and the settings below.
     private var side: some View {
         VStack(alignment: .leading, spacing: 0) {
-            lever.padding(.horizontal, 12).padding(.vertical, 8).besideWindowButtons()
+            Lever(home: home, narrow: narrow).padding(.horizontal, 12).padding(.vertical, 8).besideWindowButtons()
             ScrollView {
                 VStack(spacing: 2) {
                     SideRow(name: "Main", symbol: "house", on: id == nil, folder: nil, drops: true) { go([]) }
@@ -864,7 +817,6 @@ private struct SideRow: View {
     let go: () -> Void
     @State private var over = false
     @State private var near = false
-    @Environment(\.slim) private var slim
 
     var body: some View {
         if drops { row.modifier(Dropping(folder: folder, over: $over)) } else { row }
@@ -877,11 +829,11 @@ private struct SideRow: View {
                     Group { if mark { Mark(size: 22) } else { Image(systemName: symbol).font(.system(size: 18)) } }.frame(width: 26)
                     Text(name).font(.body.weight(depth == 0 ? .medium : .regular)).lineLimit(1).truncationMode(.tail)
                     Spacer(minLength: 0)
-                    if count > 0, !slim { Text("\(count)").font(.subheadline).monospacedDigit().foregroundStyle(.secondary).padding(.trailing, 6) }
+                    if count > 0 { Text("\(count)").font(.subheadline).monospacedDigit().foregroundStyle(.secondary).padding(.trailing, 6) }
                 }
                 .frame(height: 46).contentShape(Rectangle())
             }
-            if let add, !slim {
+            if let add {
                 Button("New folder", systemImage: "plus", action: add).labelStyle(.iconOnly).font(.system(size: 16, weight: .medium))
                     .foregroundStyle(.tint).frame(width: 36, height: 46).contentShape(Rectangle())
             }
@@ -890,11 +842,11 @@ private struct SideRow: View {
                 Button(folded ? "Unfold" : "Fold", systemImage: "chevron.right", action: fold)
                     .labelStyle(.iconOnly).font(.system(size: 14, weight: .semibold)).foregroundStyle(.tint)
                     .rotationEffect(.degrees(folded ? 0 : 90))
-                    .frame(width: slim ? 26 : 34, height: 46).contentShape(Rectangle())
-            } else { Color.clear.frame(width: slim ? 8 : 34, height: 46) }
+                    .frame(width: 34, height: 46).contentShape(Rectangle())
+            } else { Color.clear.frame(width: 34, height: 46) }
         }
         .buttonStyle(Springy(depth: 0.96, lift: 1))
-        .padding(.leading, 12 + Double(min(depth, 6)) * (slim ? 6 : 16))
+        .padding(.leading, 12 + Double(min(depth, 6)) * 16)
         .background(over ? Color.accentColor.opacity(0.3) : .primary.opacity(on ? 0.13 : near ? 0.07 : 0), in: Capsule())
         .contentShape(Capsule())
         .scaleEffect(near ? 1.02 : 1)

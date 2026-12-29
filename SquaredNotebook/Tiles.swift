@@ -1,54 +1,39 @@
 import SwiftUI
 
-/// As many beside each other as there is room for. When the room changes, each goes to its new place by itself.
-/// They keep their size, so that only their places move: that is light enough to stay smooth.
-struct Tiles: Layout {
-    var size = 156.0
-    var gap = 16.0
-    var line = 30.0
+/// As many beside each other as there is room for. Each has a place that is worked out from the room alone, and
+/// an animation of its own that takes it there: when there is room for fewer in a row, they move down one by one.
+struct Tiles<Content: View>: View {
+    @ViewBuilder let content: Content
+    @Environment(\.room) private var room
+    /// Where nobody says how much room there is.
+    @State private var measured = 0.0
+    /// The name in two lines, and what is below it.
+    @ScaledMetric(relativeTo: .subheadline) private var words = 62.0
+    private static var size: Double { 156 }
+    private static var gap: Double { 16 }
+    private static var line: Double { 18 }
 
-    /// How high each is at a width, so that they aren't measured again for every frame.
-    struct Heights {
-        var wide = -1.0
-        var all: [Double] = []
-    }
-
-    func makeCache(subviews: Subviews) -> Heights { Heights() }
-    func updateCache(_ cache: inout Heights, subviews: Subviews) { cache = Heights() }
-
-    private func measure(_ width: Double, _ subviews: Subviews, _ cache: inout Heights) -> (count: Int, wide: Double, rows: [Double]) {
+    var body: some View {
+        // Without the margins of the page.
+        let width = room.map { $0 - 52 } ?? measured
         // Two beside each other also on a small screen.
-        let wide = min(size, max(60, (width - gap) / 2)), count = max(1, Int((width + gap + 0.5) / (wide + gap)))
-        if cache.wide != wide || cache.all.count != subviews.count {
-            cache = Heights(wide: wide, all: subviews.map { Double($0.sizeThatFits(ProposedViewSize(width: wide, height: nil)).height) })
-        }
-        let high = cache.all
-        let rows = stride(from: 0, to: high.count, by: count).map { high[$0..<min($0 + count, high.count)].max() ?? 0 }
-        return (count, wide, rows)
-    }
-
-    private func width(_ proposal: ProposedViewSize) -> Double {
-        let width = Double(proposal.width ?? 600)
-        return width.isFinite ? width : 600
-    }
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout Heights) -> CGSize {
-        let width = width(proposal), rows = measure(width, subviews, &cache).rows
-        return CGSize(width: width, height: rows.reduce(0, +) + line * Double(max(0, rows.count - 1)))
-    }
-
-    func placeSubviews(in box: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout Heights) {
-        let (count, wide, rows) = measure(Double(box.width), subviews, &cache), step = (Double(box.width) + gap) / Double(count)
-        var top = Double(box.minY)
-        for (row, high) in rows.enumerated() {
-            for column in 0..<count {
-                let index = row * count + column
-                guard index < subviews.count else { return }
-                let left = Double(box.minX) + Double(column) * step + (step - gap - wide) / 2
-                subviews[index].place(at: CGPoint(x: left, y: top), anchor: .topLeading, proposal: ProposedViewSize(width: wide, height: high))
+        let wide = min(Self.size, max(60, (width - Self.gap) / 2)), count = max(1, Int((width + Self.gap + 0.5) / (wide + Self.gap)))
+        let high = wide / 0.88 + 12 + words, step = (width + Self.gap) / Double(count)
+        Group(subviews: content) { all in
+            let rows = (all.count + count - 1) / count
+            ZStack(alignment: .topLeading) {
+                ForEach(Array(all.enumerated()), id: \.element.id) { index, tile in
+                    let place = CGSize(width: Double(index % count) * step + (step - Self.gap - wide) / 2, height: Double(index / count) * (high + Self.line))
+                    tile
+                        .frame(width: wide, height: high, alignment: .top)
+                        .offset(place)
+                        .animation(.glide, value: place)
+                }
             }
-            top += high + line
+            .frame(maxWidth: .infinity, alignment: .topLeading)
+            .frame(height: max(0, Double(rows) * (high + Self.line) - Self.line), alignment: .topLeading)
         }
+        .onGeometryChange(for: Double.self) { $0.size.width } action: { if room == nil { measured = $0 } }
     }
 }
 
