@@ -37,8 +37,10 @@ enum Papers {
         let held = url.startAccessingSecurityScopedResource()
         defer { if held { url.stopAccessingSecurityScopedResource() } }
         let data = try Data(contentsOf: url)
-        return (data, "paper-" + Insecure.MD5.hash(data: data).map { String(format: "%02x", $0) }.joined() + ".pdf")
+        return (data, name(data))
     }
+
+    static func name(_ data: Data) -> String { "paper-" + Insecure.MD5.hash(data: data).map { String(format: "%02x", $0) }.joined() + ".pdf" }
 
     /// The file as a PDF. A picture becomes a page of its own shape, and each slide a page.
     /// Many slides take a moment, so this happens on a thread of its own.

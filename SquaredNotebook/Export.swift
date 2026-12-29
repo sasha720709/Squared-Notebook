@@ -35,40 +35,31 @@ enum Export {
         if let printed = Papers.page(notebook.id, print) {
             Papers.draw(printed, filling: size, in: context)
         } else {
-            squares(size, in: context)
+            notebook.sheet(page).draw(size, in: context)
         }
+        Picture.draw(notebook.pictures(page), notebook.id, in: context)
         let drawing = Disk.queue.sync { Disk.drawing(notebook.id, page) }
         let box = drawing.bounds.intersection(CGRect(origin: .zero, size: size))
         if !box.isNull, !box.isEmpty { ink(drawing, box, 2.5).draw(in: box) }
         context.restoreGState()
     }
 
-    static func squares(_ size: CGSize, in context: CGContext) {
-        for x in stride(from: 20.0, to: size.width, by: 20) {
-            context.move(to: CGPoint(x: x, y: 0))
-            context.addLine(to: CGPoint(x: x, y: size.height))
-        }
-        for y in stride(from: 20.0, to: size.height, by: 20) {
-            context.move(to: CGPoint(x: 0, y: y))
-            context.addLine(to: CGPoint(x: size.width, y: y))
-        }
-        context.setStrokeColor(UIColor(red: 0.79, green: 0.85, blue: 0.93, alpha: 1).cgColor)
-        context.setLineWidth(0.6)
-        context.strokePath()
-    }
-
-    /// A page as a picture: the print and the ink, without the squares.
+    /// A page as a picture: the print, the pictures and the ink, without the squares.
     static func picture(_ notebook: Notebook, _ page: UUID, scale: CGFloat) -> UIImage {
         let print = notebook.print(page), whole = CGRect(origin: .zero, size: Paper.size(print))
         let drawing = Disk.queue.sync { Disk.drawing(notebook.id, page) }, printed = Papers.page(notebook.id, print)
-        guard printed != nil else { return ink(drawing, whole, scale) }
+        let pictures = notebook.pictures(page)
+        guard printed != nil || !pictures.isEmpty else { return ink(drawing, whole, scale) }
         let format = UIGraphicsImageRendererFormat()
         format.scale = scale
-        format.opaque = true
+        format.opaque = printed != nil
         return UIGraphicsImageRenderer(size: whole.size, format: format).image { context in
-            UIColor.white.setFill()
-            context.fill(whole)
-            if let printed { Papers.draw(printed, filling: whole.size, in: context.cgContext) }
+            if let printed {
+                UIColor.white.setFill()
+                context.fill(whole)
+                Papers.draw(printed, filling: whole.size, in: context.cgContext)
+            }
+            Picture.draw(pictures, notebook.id, in: context.cgContext)
             if !drawing.strokes.isEmpty { ink(drawing, whole, scale).draw(in: whole) }
         }
     }

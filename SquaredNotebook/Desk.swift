@@ -1,6 +1,7 @@
 import Observation
 import PencilKit
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// A4 at 4 points to the millimetre, so a 5 mm square is 20 points.
 enum Paper {
@@ -66,6 +67,8 @@ final class Desk {
 
     /// What was cut or copied last.
     @ObservationIgnored static var clip: [PKStroke] = []
+    /// The state of the pasteboard then: if it has moved on, something else was copied since.
+    @ObservationIgnored static var clipped = -1
 
     @ObservationIgnored lazy var strip: StripView = {
         let strip = StripView()
@@ -126,7 +129,7 @@ final class Desk {
     /// A new page beside the open one, or at the end.
     func addPage(_ spot: Spot) {
         guard let book, !reading else { return }
-        let page = UUID(), index = switch spot {
+        let page = UUID(), sheet = sheet, index = switch spot {
         case .before: at
         case .after: at + 1
         case .last: book.pages.count
@@ -134,6 +137,7 @@ final class Desk {
         turns = true
         store?.update(book.id) {
             $0.pages.insert(page, at: index)
+            if sheet != .squares { $0.sheets = ($0.sheets ?? [:]).merging([page.uuidString: sheet]) { $1 } }
             $0.changed = .now
         }
         count = book.pages.count + 1
@@ -160,10 +164,95 @@ final class Desk {
     }
 
     func print(_ page: UUID) -> Print? { book?.print(page) }
+    func sheet(_ page: UUID) -> Sheet { book?.sheet(page) ?? .squares }
+    func pictures(_ page: UUID) -> [Picture] { book?.pictures(page) ?? [] }
+    var notebook: UUID? { id }
+
+    /// The template of the open page.
+    var sheet: Sheet { book.flatMap { $0.pages.indices.contains(at) ? $0.sheet($0.pages[at]) : nil } ?? .squares }
+
+    /// Lays another template under this page, or under all of them. New pages take it from there.
+    func lay(_ sheet: Sheet, everywhere: Bool) {
+        guard let book, !reading else { return }
+        Sheet.usual = sheet
+        store?.update(book.id) {
+            var sheets = $0.sheets ?? [:]
+            for page in everywhere ? $0.pages : [$0.pages[at]] { sheets[page.uuidString] = sheet == .squares ? nil : sheet }
+            $0.sheets = sheets.isEmpty ? nil : sheets
+            $0.changed = .now
+        }
+        strip.layPaper()
+        for page in everywhere ? book.pages : [book.pages[at]] { versions[page, default: 0] += 1 }
+    }
+
+    // MARK: Pictures and copied pages
+
+    func setPictures(_ pictures: [Picture], on page: UUID) {
+        guard let book, !reading else { return }
+        store?.update(book.id) {
+            var all = $0.pictures ?? [:]
+            all[page.uuidString] = pictures.isEmpty ? nil : pictures
+            $0.pictures = all.isEmpty ? nil : all
+            $0.changed = .now
+        }
+        versions[page, default: 0] += 1
+    }
+
+    /// Lays a photo on the open page, where one is looking, and leaves it in the hand.
+    func insert(_ image: UIImage, at spot: CGPoint? = nil) {
+        guard let id, let page = strip.page else { return }
+        do { page.add(try Picture.keep(image, in: id, at: spot ?? page.middle, on: page.size)) } catch { trouble = error.localizedDescription }
+    }
+
+    /// Copies the open page: for this app with all that is on it, for others as a PDF.
+    func copyPage() {
+        flush()
+        guard var book else { return }
+        let page = book.pages[at]
+        guard let data = try? PropertyListEncoder().encode(Copied(book, page)) else { return }
+        book.pages = [page]
+        UIPasteboard.general.setItems([[Copied.type: data, UTType.pdf.identifier: Export.pdf(book)]])
+    }
+
+    /// Something that can be pasted is there. Asking this shows no question of the system.
+    static var canPaste: Bool {
+        let board = UIPasteboard.general
+        return !clip.isEmpty || board.hasImages || board.contains(pasteboardTypes: [Copied.type, UTType.pdf.identifier])
+    }
+
+    /// Pastes what was copied last: strokes or a picture on this page, a page or a PDF behind it.
+    func paste(at spot: CGPoint? = nil) {
+        let board = UIPasteboard.general
+        if !Self.clip.isEmpty, Self.clipped == board.changeCount { strip.page?.paste(at: spot) }
+        else if let data = board.data(forPasteboardType: Copied.type), let copied = try? PropertyListDecoder().decode(Copied.self, from: data) { pastePage(copied) }
+        else if let data = board.data(forPasteboardType: UTType.pdf.identifier) {
+            let file = URL.temporaryDirectory.appending(path: "Pasted.pdf")
+            Task { do { try data.write(to: file); try await addPages(file) } catch { trouble = error.localizedDescription } }
+        } else if let image = board.image { insert(image, at: spot) }
+        else if !Self.clip.isEmpty { strip.page?.paste(at: spot) }
+        else { trouble = "There is nothing to paste. Copy a page, a picture or something you circled first." }
+    }
+
+    private func pastePage(_ copied: Copied) {
+        guard let book, !reading else { return }
+        do {
+            let page = try copied.place(in: book.id), key = page.uuidString
+            turns = true
+            store?.update(book.id) {
+                $0.pages.insert(page, at: at + 1)
+                if let print = copied.print { $0.prints = ($0.prints ?? [:]).merging([key: print]) { $1 } }
+                if let sheet = copied.sheet { $0.sheets = ($0.sheets ?? [:]).merging([key: sheet]) { $1 } }
+                if let pictures = copied.pictures { $0.pictures = ($0.pictures ?? [:]).merging([key: pictures]) { $1 } }
+                $0.changed = .now
+            }
+            count = book.pages.count + 1
+            strip.insert(page, at: at + 1)
+        } catch { trouble = error.localizedDescription }
+    }
 
     func clearPage() { strip.page?.wipe() }
     /// Nothing would be lost with the open page.
-    var blank: Bool { strip.page.map { $0.drawing.strokes.isEmpty && $0.printed == nil } ?? false }
+    var blank: Bool { strip.page.map { $0.drawing.strokes.isEmpty && $0.printed == nil && $0.pictures.isEmpty } ?? false }
 
     func go(to index: Int) {
         if reading { return scroll.go(to: index) }
@@ -213,6 +302,8 @@ final class Desk {
             $0.open = at
             $0.marks?.removeAll { $0 == gone }
             $0.prints?[gone.uuidString] = nil
+            $0.sheets?[gone.uuidString] = nil
+            $0.pictures?[gone.uuidString] = nil
             $0.changed = .now
         }
         Disk.queue.async { try? FileManager.default.removeItem(at: file) }
@@ -400,6 +491,7 @@ final class Desk {
         return Self.render(CGSize(width: whole.width * scale, height: whole.height * scale)) { context in
             context.scaleBy(x: scale, y: scale)
             if let print = page?.printed { Papers.draw(print, filling: whole.size, in: context) }
+            if let id { Picture.draw(page?.pictures ?? [], id, in: context) }
             ink.draw(in: whole)
             guard let ring else { return }
             UIColor.systemRed.setStroke()
@@ -415,6 +507,7 @@ final class Desk {
             context.scaleBy(x: scale, y: scale)
             context.translateBy(x: -part.minX, y: -part.minY)
             if let page, let print = page.printed { Papers.draw(print, filling: page.size, in: context) }
+            if let id { Picture.draw(page?.pictures ?? [], id, in: context) }
             ink.draw(in: part)
         }
     }
@@ -429,7 +522,8 @@ final class Desk {
             UIColor.white.setFill()
             context.fill(CGRect(origin: .zero, size: part.size))
             context.cgContext.translateBy(x: -part.minX, y: -part.minY)
-            if let page, let print = page.printed { Papers.draw(print, filling: page.size, in: context.cgContext) } else { Export.squares(page?.size ?? Paper.size, in: context.cgContext) }
+            if let page, let print = page.printed { Papers.draw(print, filling: page.size, in: context.cgContext) } else { sheet.draw(page?.size ?? Paper.size, in: context.cgContext) }
+            if let id { Picture.draw(page?.pictures ?? [], id, in: context.cgContext) }
             ink.draw(in: part)
         }
     }

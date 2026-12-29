@@ -143,7 +143,7 @@ final class Chat {
         let index = turns.count - 1
         task = Task {
             do {
-                try await AI.answer(messages, along: along, shelf: shelf, doing: { doing = $0 }) { turns[index].answer += $0 }
+                try await AI.answer(messages, along: along, shelf: shelf, doing: { self.doing = $0 }) { self.turns[index].answer += $0 }
             } catch {
                 if !Task.isCancelled { turns[index].trouble = error.localizedDescription }
             }

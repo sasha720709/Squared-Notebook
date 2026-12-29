@@ -131,7 +131,8 @@ struct Typist {
 
     nonisolated private static func halves(_ notebook: Notebook, _ page: UUID) -> [Data] {
         let print = notebook.print(page), drawing = Disk.queue.sync { Disk.drawing(notebook.id, page) }
-        guard print != nil || !drawing.strokes.isEmpty else { return [] }
+        let pictures = notebook.pictures(page)
+        guard print != nil || !pictures.isEmpty || !drawing.strokes.isEmpty else { return [] }
         let whole = Paper.size(print), high = whole.height * 0.54
         // As large as Claude looks at a picture.
         let scale = min(2500 / max(whole.width, high), (3_700_000 / (whole.width * high)).squareRoot())
@@ -140,6 +141,7 @@ struct Typist {
                 context.scaleBy(x: scale, y: scale)
                 context.translateBy(x: 0, y: -top)
                 if let printed = Papers.page(notebook.id, print) { Papers.draw(printed, filling: whole, in: context) }
+                Picture.draw(pictures, notebook.id, in: context)
                 let part = CGRect(x: 0, y: top, width: whole.width, height: high)
                 if !drawing.strokes.isEmpty { Export.ink(drawing, part, scale).draw(in: part) }
             }

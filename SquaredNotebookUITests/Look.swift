@@ -284,4 +284,32 @@ final class Look: XCTestCase {
         key.tap(); key.typeText(XCUIKeyboardKey.delete.rawValue); key.typeText("AIza-demo"); tap("Save"); shot("gemini", wait: 2); app.swipeUp(); shot("models", wait: 1); tap("Done"); sleep(1)
         press("Notes"); shot("sign", wait: 2); tap("Gemini"); sleep(1); any("type").tap(); any("type").typeText("What does the lecture say?"); tap("send"); shot("gemini-answer", wait: 5)
     }
+    /// Every template, then one on the whole notebook and on a new page.
+    func testSheets() {
+        continueAfterFailure = true
+        make("Templates"); sleep(1); word(0.2, 0.3, 0.4); sleep(1)
+        func lay(_ name: String, all: Bool = false) { tap("Page"); item("Template"); sleep(1); if name == "lines" { shot("picker") }; if all { app.swipeUp(); app.switches.firstMatch.switches.firstMatch.tap() }; let b = app.buttons["sheet-" + name].firstMatch; if b.waitForExistence(timeout: 3) { b.tap() } else { print("LOOK no sheet \(name)") }; sleep(1) }
+        for name in ["lines", "dots", "blank", "halves", "tasks", "music", "cornell"] { lay(name); shot(name) }
+        tap("Page"); item("Add after"); sleep(1); shot("next"); word(0.2, 0.3, 0.4); lay("dots", all: true); tap("Pages"); shot("overview", wait: 2)
+    }
+    /// A picture is pasted, moved, made larger, taken in the hand again, undone; a page is copied.
+    func testPictures() {
+        continueAfterFailure = true
+        func allow() { let b = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow Paste"].firstMatch; if b.waitForExistence(timeout: 3) { b.tap() } else { print("LOOK no paste question") } }
+        UIPasteboard.general.image = UIGraphicsImageRenderer(size: CGSize(width: 900, height: 600)).image { c in
+            UIColor.systemTeal.setFill(); c.fill(CGRect(x: 0, y: 0, width: 900, height: 600)); UIColor.white.setFill(); c.cgContext.fillEllipse(in: CGRect(x: 300, y: 150, width: 300, height: 300))
+            ("Whiteboard" as NSString).draw(at: CGPoint(x: 40, y: 40), withAttributes: [.font: UIFont.boldSystemFont(ofSize: 80), .foregroundColor: UIColor.white]) }
+        make("Photos"); sleep(1); word(0.2, 0.25, 0.5); sleep(1)
+        tap("Page"); shot("menu", wait: 1); item("Paste"); allow(); shot("pasted", wait: 2)
+        let holder = any("holder")
+        if holder.waitForExistence(timeout: 3) {
+            holder.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.5)).press(forDuration: 0.1, thenDragTo: at(0.35, 0.35)); shot("moved")
+            holder.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 1)).press(forDuration: 0.1, thenDragTo: at(0.9, 0.7)); shot("grown")
+        } else { print("LOOK no holder") }
+        at(0.5, 0.93).tap(); sleep(1); word(0.2, 0.4, 0.5); shot("written-over"); tap("tool-lasso"); at(0.4, 0.45).tap(); shot("in-hand", wait: 1)
+        tap("Undo"); sleep(1); tap("Undo"); shot("undone", wait: 1); tap("Redo"); sleep(1); tap("tool-pen")
+        tap("Page"); item("Copy page"); sleep(1); tap("Page"); item("Paste"); if XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow Paste"].exists { allow() }; shot("page-pasted", wait: 2); tap("Pages"); shot("overview", wait: 2); any("overview-1").tap(); sleep(1); tap("Pages"); sleep(1)
+        tap("Page"); item("Choose a photo"); sleep(4); shot("library"); app.images.matching(NSPredicate(format: "label BEGINSWITH 'Photo'")).firstMatch.tap(); shot("photo", wait: 4)
+        tap("Delete the picture"); shot("deleted", wait: 1); out(); press("Photos"); shot("reopened", wait: 2)
+    }
 }

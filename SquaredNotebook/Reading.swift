@@ -104,12 +104,13 @@ final class Reading {
     /// trusted: under handwriting from another app there is often a bad guess.
     nonisolated private static func look(at page: UUID, in notebook: Notebook, _ old: String?) async -> (page: UUID, text: PageText?, fine: Bool) {
         let new = await Studio.make { () -> (mark: String, picture: Data?)? in
-            let data = Disk.queue.sync { try? Data(contentsOf: Disk.ink(notebook.id, page)) }, print = notebook.print(page)
+            let data = Disk.queue.sync { try? Data(contentsOf: Disk.ink(notebook.id, page)) }, print = notebook.print(page), pictures = notebook.pictures(page)
             let bare = data.flatMap { try? PKDrawing(data: $0) }?.strokes.isEmpty ?? true
-            guard data != nil || print != nil else { return nil }
-            let mark = bare && print != nil ? "print 2" : Insecure.MD5.hash(data: data ?? Data()).map { String(format: "%02x", $0) }.joined()
+            guard data != nil || print != nil || !pictures.isEmpty else { return nil }
+            let ink = bare && print != nil ? "print 3" : Insecure.MD5.hash(data: data ?? Data()).map { String(format: "%02x", $0) }.joined()
+            let mark = ([ink] + pictures.map { "\($0.file.dropFirst(6).prefix(8)) \($0.box.integral)" }).joined(separator: " ")
             guard old != mark else { return nil }
-            return (mark, bare && print == nil ? nil : picture(notebook, page))
+            return (mark, bare && print == nil && pictures.isEmpty ? nil : picture(notebook, page))
         }
         guard let new else { return (page, nil, true) }
         guard let picture = new.picture else { return (page, PageText(ink: new.mark, about: "", text: ""), true) }
@@ -127,7 +128,7 @@ final class Reading {
         let answer = try await AI.say(.small, """
         You write down what is on a picture of one page of a notebook, handwritten or printed, so that the page can be found later. Answer in this form and with nothing else.
         First line: what the page is about, in 3 to 12 words, in the language of the page, then " | " and up to ten key terms in English, including the usual abbreviations (for example: BFS, breadth-first search, queue, shortest path).
-        Then the text of the page, line by line from top to bottom, with formulas in $...$. Leave out drawings and any word that can't be read. Don't explain, translate or comment.
+        Then the text of the page, line by line from top to bottom, with formulas in $...$. For a graph, a diagram or a chart write one line in [brackets] that says what it shows, with its labels and numbers. Leave out decoration and any word that can't be read. Don't explain, translate or comment.
         It can be in English, Hebrew or Russian. Hebrew is written in cursive letters, from right to left.
         """, [AI.picture(picture)], effort: "low", room: 6000)
         let lines = answer.trimmingCharacters(in: .whitespacesAndNewlines).split(separator: "\n", maxSplits: 1, omittingEmptySubsequences: false)

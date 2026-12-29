@@ -45,6 +45,9 @@ struct Notebook: Codable, Identifiable, Hashable {
     var marks: [UUID]?
     /// Pages that are printed, by page.
     var prints: [String: Print]?
+    /// The templates of pages that aren't squared, and the pictures on pages, by page.
+    var sheets: [String: Sheet]?
+    var pictures: [String: [Picture]]?
     var course: String?
     /// When Claude last read its pages for the search.
     var read: Date?
@@ -57,8 +60,10 @@ struct Notebook: Codable, Identifiable, Hashable {
 
     var stamp: Date { max(changed, read ?? .distantPast) }
     func print(_ page: UUID) -> Print? { prints?[page.uuidString] }
-    /// The PDFs that its pages came from.
-    var papers: Set<String> { Set((prints ?? [:]).values.map(\.file)) }
+    /// The PDFs that its pages and pictures came from.
+    var papers: Set<String> { Set((prints ?? [:]).values.map(\.file) + (pictures ?? [:]).values.joined().map(\.file)) }
+    func sheet(_ page: UUID) -> Sheet { sheets?[page.uuidString] ?? .squares }
+    func pictures(_ page: UUID) -> [Picture] { pictures?[page.uuidString] ?? [] }
 }
 
 /// Any other file: a PDF, a picture, a Google Doc.
@@ -218,7 +223,8 @@ final class Store {
     // MARK: Notebooks
 
     func add(_ name: String, in folder: UUID?) -> Notebook {
-        let notebook = Notebook(name: name, folder: folder)
+        var notebook = Notebook(name: name, folder: folder)
+        if Sheet.usual != .squares { notebook.sheets = [notebook.pages[0].uuidString: Sheet.usual] }
         adopt(notebook)
         changed()
         return notebook

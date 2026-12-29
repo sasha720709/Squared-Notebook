@@ -46,6 +46,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         spotter.touched = { [weak self] point, pencil in
             guard let self else { return }
             self.desk?.closeMenu()
+            self.page?.touched(self.convert(point, to: nil))
             guard pencil else { return }
             self.tip = point
             if !UserDefaults.standard.bool(forKey: "pencil") {
@@ -105,12 +106,18 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         for view in views.values { view.use(reading ? nil : desk.tool, color: Ink.color(desk.tool == .marker ? desk.light : desk.color), eraser: desk.eraser) }
     }
 
+    /// The pages have another template.
+    func layPaper() { for (id, view) in views { view.lay(desk?.sheet(id) ?? .squares) } }
+
     /// The header has gone, to read on the whole screen, or is back.
     func stillChanged() {
         page?.deselect()
         useTool()
         UIView.animate(withDuration: 0.3) { self.layOver() }
     }
+
+    /// A picture is in the hand: the pages stay where they are.
+    func holding(_ on: Bool) { scroll.isScrollEnabled = !on }
 
     /// Nothing slides under a resting hand while the pen is down.
     func hold(_ on: Bool) {
@@ -194,7 +201,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         scroll.addSubview(view)
         view.layoutIfNeeded()
         let print = desk?.print(id)
-        view.load(id, Disk.queue.sync { Disk.drawing(book, id) }, print, Papers.page(book, print))
+        view.load(id, Disk.queue.sync { Disk.drawing(book, id) }, print, Papers.page(book, print), desk?.sheet(id) ?? .squares, desk?.pictures(id) ?? [])
         views[id] = view
         useTool()
     }

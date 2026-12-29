@@ -1,1 +1,1 @@
-testWidth:fresh testSlides:fresh testShelf:fresh testDriveSlides:fresh
+testWidth:fresh testSlides:fresh testShelf:fresh testSheets:fresh testPictures:fresh

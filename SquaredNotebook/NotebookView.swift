@@ -1,3 +1,4 @@
+import PhotosUI
 import SwiftUI
 
 struct NotebookView: View {
@@ -15,6 +16,10 @@ struct NotebookView: View {
     @State private var removing = false
     @State private var copying = false
     @State private var importing = false
+    @State private var laying = false
+    @State private var shooting = false
+    @State private var choosing = false
+    @State private var chosen: PhotosPickerItem?
     /// “2 of 7” is there for a moment when the page changes.
     @State private var counting = false
 
@@ -59,6 +64,16 @@ struct NotebookView: View {
             Task { do { try await desk.addPages(picked.get()) } catch { desk.trouble = error.localizedDescription } }
         }
         .overlay { if desk.preparing { Preparing() } }
+        .sheet(isPresented: $laying) { SheetPicker(desk: desk) }
+        .fullScreenCover(isPresented: $shooting) { Camera { desk.insert($0) }.ignoresSafeArea() }
+        .photosPicker(isPresented: $choosing, selection: $chosen, matching: .images)
+        .onChange(of: chosen) {
+            guard let item = chosen else { return }
+            chosen = nil
+            Task {
+                if let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data) { desk.insert(image) } else { desk.trouble = "This photo can't be opened." }
+            }
+        }
         .task(id: [desk.at, desk.count]) {
             // Not when the notebook is opened.
             guard desk.turns else { return }
@@ -221,6 +236,15 @@ struct NotebookView: View {
                         Button("Add before", systemImage: "arrow.left") { desk.addPage(.before) }
                         Button("Add after", systemImage: "arrow.right") { desk.addPage(.after) }
                         Button("Add a PDF or slides", systemImage: "doc.richtext") { importing = true }
+                    }
+                    Section {
+                        if Camera.there { Button("Take a photo", systemImage: "camera") { shooting = true } }
+                        Button("Choose a photo", systemImage: "photo") { choosing = true }
+                        Button("Paste", systemImage: "doc.on.clipboard") { desk.paste() }
+                        Button("Copy page", systemImage: "doc.on.doc") { desk.copyPage() }
+                    }
+                    Section {
+                        Button("Template", systemImage: "squareshape.split.3x3") { laying = true }
                     }
                     Section {
                         Button("Clear", systemImage: "eraser.line.dashed") { desk.clearPage() }

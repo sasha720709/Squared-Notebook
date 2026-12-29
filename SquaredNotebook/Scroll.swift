@@ -176,18 +176,16 @@ private final class Leaf: UIView {
         clipsToBounds = true
         isUserInteractionEnabled = false
         if book.print(page) == nil {
-            let step = 20 * place.width / size.width, lines = CGMutablePath()
-            for x in stride(from: step, to: place.width, by: step) {
-                lines.move(to: CGPoint(x: x, y: 0))
-                lines.addLine(to: CGPoint(x: x, y: place.height))
+            let (thin, strong) = book.sheet(page).paths(size), filled = CAShapeLayer()
+            (squares.path, filled.path) = (thin, strong)
+            squares.strokeColor = Sheet.thin.cgColor
+            squares.lineWidth = 0.5 * size.width / place.width
+            filled.fillColor = Sheet.strong.cgColor
+            for one in [squares, filled] {
+                one.anchorPoint = .zero
+                one.setAffineTransform(CGAffineTransform(scaleX: place.width / size.width, y: place.width / size.width))
             }
-            for y in stride(from: step, to: place.height, by: step) {
-                lines.move(to: CGPoint(x: 0, y: y))
-                lines.addLine(to: CGPoint(x: place.width, y: y))
-            }
-            squares.path = lines
-            squares.strokeColor = UIColor(red: 0.79, green: 0.85, blue: 0.93, alpha: 1).cgColor
-            squares.lineWidth = 0.5
+            layer.addSublayer(filled)
             layer.addSublayer(squares)
         }
         picture.frame = bounds
