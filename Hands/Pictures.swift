@@ -206,7 +206,7 @@ final class Pictures: HandsCase {
         try prepare("sk-ant-demo", mess: true)
         save("mess", wait: 3)
         tap("Organize")
-        tap("Let Claude decide")
+        tap("Start")
         XCTAssertTrue(says("Organized: 3 changes", 20), "nothing was organized")
         save("organized", wait: 1)
         tap("Organize")
@@ -222,5 +222,18 @@ final class Pictures: HandsCase {
         tap("Keep the typed text", 10)
         XCTAssertTrue(any("wish").waitForExistence(timeout: 40), "no typed copy")
         save("typed", wait: 4)
+    }
+
+    /// A model for each job. The simulator can't run the AI on the iPad, so the app is told that it is downloaded,
+    /// as it is on an iPad where somebody has done that. Nothing in this test uses it.
+    func testPictureOfEachJob() throws {
+        try prepare("AIza-demo")
+        again(["-reading", "NO", "-withkey", "sk-ant-demo", "-qwen.ready", "YES",
+               "-job.reading", "gemini-3.8-flash", "-job.naming", "qwen", "-job.finding", "qwen",
+               "-job.organizing", "claude-sonnet-5-6", "-job.typing", "claude-opus-5-6"])
+        settings("AI")
+        save("own-ai-ready", wait: 3)
+        let each = app.collectionViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Choose for each job")).firstMatch
+        if each.waitForExistence(timeout: 4) { each.tap(); save("own-ai-jobs", wait: 2) } else { XCTFail("no row for each job") }
     }
 }
