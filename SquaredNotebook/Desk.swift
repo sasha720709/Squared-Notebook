@@ -35,8 +35,6 @@ final class Desk {
     private(set) var lights = Ink.kept(light: true)
     /// Whether the lasso is drawn freely, or as a rectangle.
     private(set) var free = UserDefaults.standard.bool(forKey: "lasso.free")
-    /// The page has been changed since the notebook was opened.
-    private(set) var turns = false
     /// The overview of the pages is open.
     private(set) var overview = false
     /// Counts how often a page was saved, for its small picture.
@@ -87,9 +85,12 @@ final class Desk {
     private(set) var pasting: CGPoint?
     /// How large the answers are; without a height, as high as they need to be.
     var panelSize = CGSize(width: UserDefaults.standard.object(forKey: "panel.width") as? Double ?? 364, height: UserDefaults.standard.double(forKey: "panel.height"))
-    /// On which side of the page the tools are, if there is no bar for them.
+    /// On which side of the page the tools are.
     private(set) var dock = Dock.kept
-    var solid = true
+    /// How large the page is: at 100 it is as wide as the screen.
+    var zoom = 100
+    /// A ruler lies on the page.
+    private(set) var ruled = false
     /// The choices of the tool in hand are out, and on which side of the page their bar is.
     var hanging = false
     var hangs = Dock.top
@@ -158,7 +159,6 @@ final class Desk {
     /// The strip has come to another page.
     func turned(to index: Int) {
         Steps.log("page \(index + 1)")
-        turns = true
         at = index
         circled = nil
         undoChanged()
@@ -180,7 +180,6 @@ final class Desk {
         case .after: at + 1
         case .last: book.pages.count
         }
-        turns = true
         store?.update(book.id) {
             $0.pages.insert(page, at: index)
             if sheet != .squares { $0.sheets = ($0.sheets ?? [:]).merging([page.uuidString: sheet]) { $1 } }
@@ -350,7 +349,6 @@ final class Desk {
         guard let book, !reading else { return }
         do {
             let page = try copied.place(in: book.id), key = page.uuidString
-            turns = true
             store?.update(book.id) {
                 $0.pages.insert(page, at: at + 1)
                 if let print = copied.print { $0.prints = ($0.prints ?? [:]).merging([key: print]) { $1 } }
@@ -504,6 +502,16 @@ final class Desk {
         let usual = light ? Ink.lights : Ink.all
         keep(usual + (light ? lights : inks).filter { !usual.contains($0) }, light: light)
     }
+
+    /// The ruler of the system. Fingers move and turn it, and the pen goes along its edge.
+    func rule() {
+        Steps.log("ruler \(ruled ? "away" : "out")")
+        ruled.toggle()
+        strip.useTool()
+    }
+
+    func fitWidth() { strip.page?.fitWidth() }
+    func zoom(closer: Bool) { strip.page?.zoom(by: closer ? 1.25 : 0.8) }
 
     /// The colour of the highlighter.
     func highlight(_ new: String) {

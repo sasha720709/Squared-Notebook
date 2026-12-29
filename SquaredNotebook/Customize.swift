@@ -4,20 +4,33 @@ import SwiftUI
 struct Customize: View {
     @Environment(\.dismiss) private var dismiss
     @State private var arranging = false
+    @AppStorage(TopBar.solidKey) private var solid = true
+    @AppStorage(TopBar.staysKey) private var stays = false
     @AppStorage("gestures") private var gestures = true
+    @AppStorage("palm") private var palm = true
+    @AppStorage("pull.adds") private var pulls = true
     @AppStorage("import.opens") private var opening = true
 
     var body: some View {
         NavigationStack {
             Form {
                 Section {
+                    Toggle("Bar at the top", isOn: $solid).accessibilityIdentifier("bar")
                     Button { arranging = true } label: { LabeledContent("Arrange the buttons") { Image(systemName: "slider.horizontal.below.rectangle") } }.foregroundStyle(.primary)
-                } header: { Text("Buttons") } footer: { Text("Choose whether there is a bar at the top, and where each button is. Make them larger or put them away.") }
+                    Toggle("Always show the page number", isOn: $stays)
+                } header: { Text("Buttons") } footer: { Text("Without a bar, the buttons lie in glass over the page. Put each one where you want it, and add more, like a ruler, zoom buttons or the zoom level.") }
+                GlassSettings()
                 PenSettings()
                 HoldSettings()
                 Section {
                     Toggle("Finger gestures", isOn: $gestures)
-                } footer: { Text("Tap with two fingers to undo and with three to redo. If you write with a Pencil, hold one finger on the page for colours, the eraser and Paste.") }
+                } footer: { Text("Tap with two fingers to undo, with three to redo, and twice with one to fit the page to the screen. If you write with a Pencil, hold one finger on the page for colours, the eraser and Paste.") }
+                Section {
+                    Toggle("Palm rejection", isOn: $palm)
+                } footer: { Text("Only the Pencil writes, and your hand can rest on the page. Without it, fingers write too, and two of them move the page.") }
+                Section {
+                    Toggle("Pull to add a page", isOn: $pulls)
+                } footer: { Text("Pull past the last page and let go.") }
                 Section {
                     Toggle("Open what I import", isOn: $opening)
                 } footer: { Text("A document, slides or a scan opens as soon as it is imported. Several at once stay closed.") }
@@ -26,6 +39,34 @@ struct Customize: View {
             .toolbar { Button("Done") { dismiss() } }
             .fullScreenCover(isPresented: $arranging) { BarEditor() }
         }
+    }
+}
+
+/// How much of the page shines through the bar.
+private struct GlassSettings: View {
+    @AppStorage(TopBar.glassKey) private var clear: Double?
+
+    var body: some View {
+        Section {
+            VStack(spacing: 14) {
+                ZStack(alignment: .top) {
+                    Color.white
+                    Squiggle().stroke(Color(Ink.color(Ink.all[0])), style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round)).padding(.horizontal, 24).padding(.vertical, 12)
+                    HStack(spacing: 0) { ForEach([BarItem.home, .pen, .marker, .eraser, .share]) { BarSign(item: $0, size: 1) } }
+                        .frame(maxWidth: .infinity).frame(height: 50).barGround()
+                }
+                .frame(height: 100).clipShape(.rect(cornerRadius: 14))
+                .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(.primary.opacity(0.13), lineWidth: 0.5) }
+                .accessibilityHidden(true)
+                HStack(spacing: 14) {
+                    Text("Solid")
+                    Slider(value: Binding { clear ?? 0.3 } set: { clear = $0 < 0.02 ? 0 : $0 }, in: 0...1) { Text("Glass") }.accessibilityIdentifier("bar-glass")
+                    Text("Clear")
+                }
+                .font(.subheadline).foregroundStyle(.secondary)
+            }
+            .padding(.vertical, 4)
+        } header: { Text("Glass") } footer: { Text("How much of the page shines through the bar and the buttons over it.") }
     }
 }
 
