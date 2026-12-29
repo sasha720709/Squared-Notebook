@@ -25,12 +25,6 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     private let print = PrintView()
     /// The print once more, less sharp, until it is drawn.
     private let under = UIImageView()
-    /// The paper goes on above the page, behind the header: with squares, or with the upper edge of the print.
-    private let crown = UIView()
-    private let crest = UIImageView()
-    private let more = CAShapeLayer()
-    /// Ink fades out towards the clock.
-    private let mist = Mist()
     private let line = CAShapeLayer()
     private let loop = LoopGesture()
     private lazy var menu = UIEditMenuInteraction(delegate: self)
@@ -52,7 +46,6 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             measure()
             settle()
             canvas.contentOffset = within(CGPoint(x: canvas.contentOffset.x, y: down - canvas.contentInset.top))
-            fog()
         }
     }
 
@@ -82,32 +75,21 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     init() {
         super.init(frame: .zero)
         clipsToBounds = true
-        let above = CGRect(x: 0, y: -1200, width: Paper.size.width, height: 1200)
         paper.backgroundColor = .white
         paper.layer.addSublayer(squares)
         paper.addSubview(under)
         paper.addSubview(print)
-        crown.backgroundColor = .white
-        crown.frame = above
-        crown.bounds = above
-        crown.layer.addSublayer(more)
-        crest.frame = above
-        crest.contentMode = .scaleToFill
-        paper.addSubview(crown)
-        paper.addSubview(crest)
-        for (layer, area) in [(squares, CGRect(origin: .zero, size: Paper.size)), (more, above)] {
-            let lines = CGMutablePath()
-            for x in stride(from: 20.0, to: area.maxX, by: 20) {
-                lines.move(to: CGPoint(x: x, y: area.minY))
-                lines.addLine(to: CGPoint(x: x, y: area.maxY))
-            }
-            for y in stride(from: area.minY + 20, through: area.maxY - (area.minY < 0 ? 0 : 1), by: 20) {
-                lines.move(to: CGPoint(x: 0, y: y))
-                lines.addLine(to: CGPoint(x: area.maxX, y: y))
-            }
-            layer.path = lines
-            layer.strokeColor = UIColor(red: 0.79, green: 0.85, blue: 0.93, alpha: 1).cgColor
+        let lines = CGMutablePath()
+        for x in stride(from: 20.0, to: Paper.size.width, by: 20) {
+            lines.move(to: CGPoint(x: x, y: 0))
+            lines.addLine(to: CGPoint(x: x, y: Paper.size.height))
         }
+        for y in stride(from: 20.0, to: Paper.size.height, by: 20) {
+            lines.move(to: CGPoint(x: 0, y: y))
+            lines.addLine(to: CGPoint(x: Paper.size.width, y: y))
+        }
+        squares.path = lines
+        squares.strokeColor = UIColor(red: 0.79, green: 0.85, blue: 0.93, alpha: 1).cgColor
         for view in [paper, marks] {
             view.isUserInteractionEnabled = false
             view.layer.anchorPoint = .zero
@@ -132,7 +114,6 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         canvas.insertSubview(paper, at: 0)
         canvas.addSubview(marks)
         addSubview(canvas)
-        addSubview(mist)
         if #available(iOS 26, *) { canvas.topEdgeEffect.isHidden = true }
 
         loop.isEnabled = false
@@ -156,15 +137,15 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             view.transform = .identity
             view.bounds = CGRect(origin: .zero, size: size)
         }
-        (squares.isHidden, crown.isHidden, self.print.isHidden, crest.isHidden) = (print != nil, print != nil, print == nil, print == nil)
+        (squares.isHidden, self.print.isHidden) = (print != nil, print == nil)
         self.print.show(printed, size)
         under.frame = CGRect(origin: .zero, size: size)
-        (under.image, crest.image) = (nil, nil)
+        under.image = nil
         if let printed {
             let size = size
             DispatchQueue.global(qos: .userInitiated).async {
-                let image = Papers.image(printed, size), edge = Papers.edge(image)
-                DispatchQueue.main.async { if self.id == id, self.printed === printed { (self.under.image, self.crest.image) = (image, edge) } }
+                let image = Papers.image(printed, size)
+                DispatchQueue.main.async { if self.id == id, self.printed === printed { self.under.image = image } }
             }
         }
         if fitted != .zero { measure() }
@@ -221,7 +202,6 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     override func layoutSubviews() {
         super.layoutSubviews()
         canvas.frame = bounds
-        fog()
         guard bounds.size != fitted, bounds.width > 0, bounds.height > 0 else { return }
         let wasFit = fitted == .zero || abs(canvas.zoomScale - fit) < 0.01
         fitted = bounds.size
@@ -229,11 +209,6 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         if wasFit { canvas.zoomScale = fit }
         settle()
         if wasFit { canvas.contentOffset.x = -canvas.contentInset.left }
-    }
-
-    private func fog() {
-        mist.frame = CGRect(x: 0, y: 0, width: bounds.width, height: head + 8)
-        mist.isHidden = head == 0
     }
 
     /// How large the page may be: at least as wide as the screen, or, where that is much larger
@@ -255,13 +230,9 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         if abs(size.width - bounds.width) < 1 { size.width = bounds.width }
         for view in [paper, marks] { view.transform = CGAffineTransform(scaleX: zoom, y: zoom) }
         let side = max(0, (bounds.width - size.width) / 2), below = bounds.height - head - size.height, half = max(below / 2, 0)
-        // Smaller than the screen, it is a sheet with an edge at the top too.
-        crown.alpha = head == 0 && below > 0 ? 0 : min(max(1 - (bounds.width - size.width) / 40, 0), 1)
-        (crest.alpha, mist.alpha) = (head == 0 ? 0 : crown.alpha, crown.alpha)
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         squares.lineWidth = 0.8 / zoom
-        more.lineWidth = 0.8 / zoom
         line.lineWidth = 1.8 / zoom
         line.lineDashPattern = [NSNumber(value: 7 / zoom), NSNumber(value: 6 / zoom)]
         CATransaction.commit()
@@ -659,20 +630,6 @@ private final class PrintView: UIView {
         context.fill(context.boundingBoxOfClipPath)
         Papers.draw(page, filling: size, in: context)
     }
-}
-
-/// White at the top, clear at the bottom.
-private final class Mist: UIView {
-    override class var layerClass: AnyClass { CAGradientLayer.self }
-
-    init() {
-        super.init(frame: .zero)
-        isUserInteractionEnabled = false
-        (layer as? CAGradientLayer)?.colors = [0.94, 0.8, 0].map { UIColor.white.withAlphaComponent($0).cgColor }
-        (layer as? CAGradientLayer)?.locations = [0, 0.35, 1]
-    }
-
-    required init?(coder: NSCoder) { fatalError("not from a storyboard") }
 }
 
 /// What a single stroke looks like, apart from its ink.

@@ -172,6 +172,16 @@ final class Cloud {
         }
     }
 
+    /// Puts a file on Drive from a phone, which otherwise only reads.
+    func send(_ url: URL, into folder: UUID?) async throws {
+        guard signedIn, let up = folder == nil ? UserDefaults.standard.string(forKey: "drive.root") : store.folder(folder)?.drive?.file else {
+            throw Trouble(text: "Sign in to Google Drive in Settings first.")
+        }
+        let old = store.documents(in: folder).first { $0.name == url.lastPathComponent }
+        _ = try await Drive.put(Data(contentsOf: url), name: url.lastPathComponent, type: "application/pdf", in: up, over: old?.id)
+        sync()
+    }
+
     // MARK: One round
 
     private func exchange() async throws {

@@ -96,19 +96,4 @@ enum Papers {
         turn.withLock { context.drawPDFPage(page) }
         context.restoreGState()
     }
-
-    /// The upper edge of a page, one point high, to go on with above it: from the lightest of its
-    /// first rows, so that a line across the page isn't taken for it.
-    static func edge(_ image: UIImage) -> UIImage? {
-        guard let whole = image.cgImage, whole.height > 12, let strip = whole.cropping(to: CGRect(x: 0, y: 1, width: whole.width, height: 9)) else { return nil }
-        var pixels = [UInt8](repeating: 0, count: strip.width * strip.height)
-        pixels.withUnsafeMutableBytes { room in
-            CGContext(data: room.baseAddress, width: strip.width, height: strip.height, bitsPerComponent: 8, bytesPerRow: strip.width,
-                      space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue)?
-                .draw(strip, in: CGRect(x: 0, y: 0, width: strip.width, height: strip.height))
-        }
-        let light = (0..<strip.height).map { row in pixels[(row * strip.width)..<((row + 1) * strip.width)].reduce(0) { $0 + Int($1) } }
-        let row = light.indices.max { light[$0] < light[$1] } ?? 0
-        return strip.cropping(to: CGRect(x: 0, y: row, width: strip.width, height: 1)).map { UIImage(cgImage: $0) }
-    }
 }

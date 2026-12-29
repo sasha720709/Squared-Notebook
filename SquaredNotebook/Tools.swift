@@ -48,9 +48,7 @@ struct Tools: View {
             button(.lasso, desk.free ? "lasso" : "rectangle.dashed", "Lasso")
         }
         .labelStyle(.iconOnly)
-        .padding(.horizontal, 4)
         .frame(height: 44)
-        .modifier(Glass(shape: Capsule()))
     }
 
     private func button(_ tool: Tool, _ symbol: String, _ name: String) -> some View {

@@ -24,10 +24,13 @@ struct NotebookView: View {
     var body: some View {
         ZStack {
             DeskCanvas(desk: desk).ignoresSafeArea()
-            if !desk.still { floating }
+            if !desk.still {
+                Bar()
+                floating
+            }
         }
         .background((desk.still ? Color.white : .desk).ignoresSafeArea())
-        .navigationTitle(writes ? "" : store[id]?.name ?? "")
+        .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(writes)
         .toolbarBackground(.hidden, for: .navigationBar)
@@ -35,9 +38,6 @@ struct NotebookView: View {
         .statusBarHidden(desk.still)
         .persistentSystemOverlays(desk.still ? .hidden : .automatic)
         .toolbar { header }
-        .sheet(isPresented: Binding(get: { !wide && desk.panel }, set: { desk.panel = $0 })) {
-            AskPanel(id: id, desk: desk, chat: chat, area: nil).presentationDetents([.medium, .large])
-        }
         .sheet(isPresented: Binding(get: { !wide && desk.overview }, set: { if !$0, desk.overview { desk.toggleOverview() } })) {
             Overview(id: id, desk: desk).presentationDetents([.medium, .large])
         }
@@ -68,10 +68,13 @@ struct NotebookView: View {
         .task {
             // The page for the answers is ready before the first question.
             try? await Task.sleep(for: .seconds(1))
+            guard !Task.isCancelled else { return }
             chat.answers.show(chat.turns, busy: chat.busy)
+            chat.answers.warm()
         }
         .onDisappear {
             desk.close()
+            chat.answers.web.removeFromSuperview()
             Task {
                 await reading.read(id)
                 cloud.sync()
@@ -98,11 +101,11 @@ struct NotebookView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 .transition(.move(edge: .leading).combined(with: .opacity))
         }
-        if wide, desk.panel {
+        if desk.panel {
             GeometryReader { proxy in
-                AskPanel(id: id, desk: desk, chat: chat, area: proxy.size, typing: proxy.safeAreaInsets.bottom > 120)
+                AskPanel(id: id, desk: desk, chat: chat, area: proxy.size, low: !wide, typing: proxy.safeAreaInsets.bottom > 120)
             }
-            .transition(.opacity.combined(with: .scale(scale: 0.95)))
+            .transition(wide ? .opacity.combined(with: .scale(scale: 0.95)) : .move(edge: .bottom).combined(with: .opacity))
         }
         if writes {
             GeometryReader { Hanging(desk: desk, area: $0.frame(in: .global)) }.ignoresSafeArea(edges: .bottom)
@@ -164,28 +167,30 @@ struct NotebookView: View {
 
     @ToolbarContentBuilder private var header: some ToolbarContent {
         if wide, writes {
-            ToolbarItemGroup(placement: .topBarLeading) { undoing }
+            ToolbarItemGroup(placement: .topBarLeading) { undoing }.plain
             if #available(iOS 26, *) { ToolbarSpacer(.fixed, placement: .topBarLeading) }
         }
         ToolbarItemGroup(placement: wide ? .topBarLeading : .topBarTrailing) {
             Button("Pages", systemImage: "sidebar.left") { desk.toggleOverview() }
             Button("Read", systemImage: "book") { desk.toggleStill() }
         }
+        .plain
         ToolbarItem(placement: .principal) {
             if writes {
                 Tools(desk: desk)
             } else {
                 Menu { others } label: {
-                    HStack(spacing: 6) {
-                        Text(store[id]?.name ?? "").font(.headline).lineLimit(1)
+                    HStack(spacing: 4) {
+                        Text(store[id]?.name ?? "").font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
                         Image(systemName: "chevron.down").font(.caption2.weight(.bold)).foregroundStyle(.secondary)
                     }
-                    .padding(.horizontal, 18).frame(height: 44)
-                    .modifier(Glass(shape: Capsule()))
+                    .frame(maxWidth: wide ? 360 : 92).frame(height: 44)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
             }
         }
+        .plain
         ToolbarItemGroup(placement: .topBarTrailing) {
             if writes {
                 Menu {
@@ -204,18 +209,18 @@ struct NotebookView: View {
             Menu {
                 Button("This page", systemImage: "doc") { share(false) }
                 Button("Whole notebook", systemImage: "book.closed") { share(true) }
-                if writes {
-                    Button("Typed, in LaTeX", systemImage: "function") {
-                        desk.flush()
-                        copying = true
-                    }
+                Button("Typed, in LaTeX", systemImage: "function") {
+                    desk.flush()
+                    copying = true
                 }
             } label: { Label("Share", systemImage: "square.and.arrow.up") }
         }
+        .plain
         if #available(iOS 26, *) { ToolbarSpacer(.fixed, placement: .topBarTrailing) }
         ToolbarItem(placement: .topBarTrailing) {
             Button { desk.togglePanel() } label: { Label { Text("Claude") } icon: { Mark() } }
         }
+        .plain
     }
 
     /// Hands out a PDF of this page, or of all.
@@ -243,5 +248,24 @@ struct NotebookView: View {
         if let folder {
             Button("Show “\(store.folder(folder)?.name ?? "")”", systemImage: "folder") { path = Route.to(folder, in: store) }
         }
+    }
+}
+
+/// The ground of the header: one bar across the whole screen, with the page beginning below it.
+private struct Bar: View {
+    var body: some View {
+        Color.clear.frame(height: 0)
+            .background(.white.opacity(0.55), ignoresSafeAreaEdges: .top)
+            .background(.regularMaterial, ignoresSafeAreaEdges: .top)
+            .overlay(alignment: .bottom) { Rectangle().fill(.black.opacity(0.13)).frame(height: 0.5) }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .allowsHitTesting(false)
+    }
+}
+
+private extension ToolbarContent {
+    /// Without glass of its own: it lies on the bar.
+    @ToolbarContentBuilder var plain: some ToolbarContent {
+        if #available(iOS 26, *) { sharedBackgroundVisibility(.hidden) } else { self }
     }
 }

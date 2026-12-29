@@ -3,13 +3,16 @@ import SwiftUI
 import WebKit
 
 /// Questions and answers: a card that floats over the page. It can be moved by its top, and it
-/// grows with the answer until its lower corner is dragged. On a phone it is a sheet.
+/// grows with the answer until its lower corner is dragged. On a phone it is the line to type in,
+/// at the bottom, and the answers grow above it.
 struct AskPanel: View {
     let id: UUID
     let desk: Desk
     let chat: Chat
-    /// The room it may be moved in; nil in a sheet.
-    let area: CGSize?
+    /// The room there is.
+    let area: CGSize
+    /// On a phone.
+    var low = false
     /// The keyboard is up.
     var typing = false
     @State private var text = ""
@@ -22,6 +25,11 @@ struct AskPanel: View {
     @State private var pulled = false
     @State private var settings = false
     @State private var course = false
+    /// On a phone: the answers are out, and as high as they may be.
+    @State private var open = false
+    @State private var tall = false
+    /// How far its top is being pulled.
+    @State private var pull = 0.0
     /// What goes along with a question, by name.
     @State private var known: [String] = []
     @Environment(Store.self) private var store
@@ -31,13 +39,62 @@ struct AskPanel: View {
 
     var body: some View {
         Group {
-            if let area { card(area) } else { content.background(Color(.systemBackground)) }
+            if low { bar } else { card(area) }
         }
         .sheet(isPresented: $settings, onDismiss: { hasKey = Key.saved != nil }) { SettingsView() }
         .sheet(isPresented: $course, onDismiss: { known = along.names }) { CourseView(notebook: id) }
-        .onAppear { known = along.names }
+        .onAppear {
+            known = along.names
+            chat.answers.only(from: low ? chat.turns.count : 0)
+        }
         .onDisappear { voice.cancel() }
     }
+
+    // MARK: On a phone
+
+    private var bar: some View {
+        VStack(spacing: 0) {
+            Capsule().fill(.primary.opacity(0.2)).frame(width: 36, height: 5)
+                .frame(maxWidth: .infinity).frame(height: open ? 20 : 14)
+                .contentShape(Rectangle().inset(by: -8))
+                .accessibilityElement().accessibilityLabel("Answers").accessibilityIdentifier("grip")
+            if open {
+                AnswersView(answers: chat.answers, turns: chat.turns, busy: chat.busy)
+                    .frame(height: max(min(chat.answers.long, room) - pull, 40))
+            }
+            if hasKey { question } else { keyNeeded }
+        }
+        .background { if #unavailable(iOS 26) { Color(.systemBackground).opacity(0.7) } }
+        .background(Color(.systemBackground).opacity(open ? 0.8 : 0.35))
+        .clipShape(shape)
+        .modifier(Glass(shape: shape))
+        .overlay { shape.strokeBorder(.black.opacity(0.07)) }
+        .shadow(color: .black.opacity(0.13), radius: 18, y: 5)
+        // Up brings more, down puts it away.
+        .gesture(DragGesture(minimumDistance: 8).onChanged { if open { pull = min(max($0.translation.height, tall ? 0 : -90), 160) } }.onEnded { drag in
+            let way = drag.predictedEndTranslation.height
+            withAnimation(.smooth(duration: 0.3)) {
+                pull = 0
+                if way < -50 { if open { tall = true } else if !chat.turns.isEmpty { earlier() } }
+                if way > 50 { if tall { tall = false } else if open { open = false } else { desk.togglePanel() } }
+            }
+        })
+        .frame(maxWidth: 560)
+        .padding(.horizontal, 8).padding(.bottom, typing ? 8 : 0)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+        .animation(.smooth(duration: 0.3), value: chat.answers.long)
+    }
+
+    /// How high the answers may become: half of the screen, or most of it.
+    private var room: CGFloat { max(area.height * (tall ? 0.8 : 0.5) - 70, 120) }
+
+    /// Brings back what was asked before.
+    private func earlier() {
+        chat.answers.only(from: 0)
+        (open, tall) = (true, true)
+    }
+
+    // MARK: Over the page
 
     /// The card, where it was left and as large as it was pulled.
     private func card(_ area: CGSize) -> some View {
@@ -64,7 +121,7 @@ struct AskPanel: View {
 
     /// The corner was dragged. Before the first question that counts only while the card stays open:
     /// an empty card needs little room.
-    private var fixed: Bool { area != nil && desk.panelSize.height > 0 && (pulled || !chat.turns.isEmpty) }
+    private var fixed: Bool { !low && desk.panelSize.height > 0 && (pulled || !chat.turns.isEmpty) }
 
     /// Where its upper left corner is. Wherever it was moved, a part of its top stays in reach,
     /// and while something is typed all of it is there.
@@ -137,10 +194,10 @@ struct AskPanel: View {
 
     private var content: some View {
         VStack(spacing: 0) {
-            if let area { top.highPriorityGesture(move(area)) } else { top }
-            if area == nil || !chat.turns.isEmpty {
+            top.highPriorityGesture(move(area))
+            if !chat.turns.isEmpty {
                 AnswersView(answers: chat.answers, turns: chat.turns, busy: chat.busy)
-                    .frame(minHeight: 90, maxHeight: area == nil || fixed ? .infinity : max(chat.answers.long, 90))
+                    .frame(minHeight: 60, maxHeight: fixed ? .infinity : max(chat.answers.long, 60))
                     .background(Color(.systemBackground).opacity(0.85))
             }
             if hasKey { question } else { keyNeeded }
@@ -163,7 +220,7 @@ struct AskPanel: View {
         }
         .buttonStyle(.plain)
         .padding(.leading, 16).padding(.trailing, 4)
-        .overlay(alignment: .top) { if area != nil { Capsule().fill(.primary.opacity(0.2)).frame(width: 38, height: 5).padding(.top, 5) } }
+        .overlay(alignment: .top) { Capsule().fill(.primary.opacity(0.2)).frame(width: 38, height: 5).padding(.top, 5) }
         .contentShape(Rectangle())
         .accessibilityIdentifier("top")
     }
@@ -205,6 +262,11 @@ struct AskPanel: View {
                 }
             }
             HStack(alignment: .bottom, spacing: 8) {
+                if low, !open, !chat.turns.isEmpty {
+                    Button("Earlier answers", systemImage: "clock.arrow.circlepath") { withAnimation(.smooth(duration: 0.3)) { earlier() } }
+                        .labelStyle(.iconOnly).font(.system(size: 18, weight: .medium)).foregroundStyle(.secondary)
+                        .frame(width: 34, height: 42).contentShape(Rectangle())
+                }
                 field
                 if chat.busy {
                     Button("Stop", systemImage: "stop.circle.fill") { chat.stop() }
@@ -218,7 +280,7 @@ struct AskPanel: View {
             }
             if let trouble = voice.trouble { Text(trouble).font(.footnote).foregroundStyle(.red) }
         }
-        .padding(12)
+        .padding(low ? 10 : 12).padding(.top, low ? -6 : 0)
     }
 
     /// Where the question is typed, or while it is spoken, how it sounds.
@@ -275,6 +337,10 @@ struct AskPanel: View {
         Task {
             if voice.state == .listening { await listen() }
             guard !typed.isEmpty || desk.circled != nil else { return }
+            if low, !open {
+                chat.answers.only(from: chat.turns.count)
+                withAnimation(.smooth(duration: 0.3)) { open = true }
+            }
             chat.ask(Turn(text: typed, part: desk.circled?.part), page: desk.circled?.page ?? desk.picture(), along: along.texts)
             text = ""
             desk.circled = nil
@@ -310,13 +376,17 @@ private struct AnswersView: UIViewRepresentable {
     let answers: Answers
     let turns: [Turn]
     let busy: Bool
-    func makeUIView(context: Context) -> WKWebView { answers.web }
+    func makeUIView(context: Context) -> WKWebView {
+        answers.web.alpha = 1
+        answers.web.isUserInteractionEnabled = true
+        return answers.web
+    }
     func updateUIView(_ web: WKWebView, context: Context) { answers.show(turns, busy: busy) }
 }
 
 /// Lives as long as the notebook is open, so the panel opens with everything in it.
 @MainActor @Observable
-final class Answers: NSObject, WKNavigationDelegate {
+final class Answers: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
     /// How long they have become.
     private(set) var long = 0.0
     @ObservationIgnored let web = WKWebView()
@@ -324,7 +394,8 @@ final class Answers: NSObject, WKNavigationDelegate {
     @ObservationIgnored private var busy = false
     @ObservationIgnored private var ready = false
     @ObservationIgnored private var sent: [UUID: String] = [:]
-    @ObservationIgnored private var length: NSKeyValueObservation?
+    /// So many of the first questions are put away.
+    @ObservationIgnored private var first = 0
 
     override init() {
         super.init()
@@ -332,10 +403,7 @@ final class Answers: NSObject, WKNavigationDelegate {
         web.isOpaque = false
         web.backgroundColor = .clear
         web.scrollView.backgroundColor = .clear
-        length = web.scrollView.observe(\.contentSize) { [weak self] view, _ in
-            let height = view.contentSize.height
-            DispatchQueue.main.async { if let self, self.ready, self.long != height { self.long = height } }
-        }
+        web.configuration.userContentController.add(Ear(self), name: "long")
         load()
     }
 
@@ -368,6 +436,32 @@ final class Answers: NSObject, WKNavigationDelegate {
         }
     }
 
+    /// The first time a web page is shown takes a while. It happens here, out of sight, before anything is asked.
+    func warm() {
+        guard web.superview == nil, let window = UIApplication.shared.connectedScenes.compactMap({ ($0 as? UIWindowScene)?.keyWindow }).first else { return }
+        web.frame = CGRect(x: 0, y: 0, width: 340, height: 200)
+        web.alpha = 0.01
+        web.isUserInteractionEnabled = false
+        window.insertSubview(web, at: 0)
+    }
+
+    /// Shows only the questions from this one on.
+    func only(from index: Int) {
+        first = index
+        if ready { web.evaluateJavaScript("only(\(index))") }
+    }
+
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        if let height = message.body as? Double, height != long { long = height }
+    }
+
+    /// The page holds on to whoever listens to it. This one lets go of the answers.
+    private final class Ear: NSObject, WKScriptMessageHandler {
+        weak var answers: Answers?
+        init(_ answers: Answers) { self.answers = answers }
+        func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) { answers?.userContentController(controller, didReceive: message) }
+    }
+
     private func run(_ name: String, _ values: [String]) {
         guard let data = try? JSONEncoder().encode(values), let list = String(data: data, encoding: .utf8) else { return }
         web.evaluateJavaScript("\(name)(...\(list))")
@@ -376,6 +470,7 @@ final class Answers: NSObject, WKNavigationDelegate {
     func webView(_ web: WKWebView, didFinish navigation: WKNavigation!) {
         ready = true
         show(turns, busy: busy)
+        only(from: first)
     }
 
     func webViewWebContentProcessDidTerminate(_ web: WKWebView) { load() }
