@@ -64,12 +64,10 @@ struct AskPanel: View {
             }
             if hasKey { question } else { keyNeeded }
         }
-        .background { if #unavailable(iOS 26) { Color(.systemBackground).opacity(0.7) } }
-        .background(Color(.systemBackground).opacity(open ? 0.8 : 0.35))
+        .background(Color.card)
         .clipShape(shape)
-        .modifier(Glass(shape: shape, steady: true))
-        .overlay { shape.strokeBorder(.primary.opacity(0.08)) }
-        .shadow(color: .black.opacity(0.13), radius: 18, y: 5)
+        .overlay { shape.strokeBorder(.primary.opacity(0.12)) }
+        .shadow(color: .black.opacity(0.2), radius: 18, y: 5)
         // Up brings more, down puts it away.
         .gesture(DragGesture(minimumDistance: 8).onChanged { if open { pull = min(max($0.translation.height, tall ? 0 : -90), 160) } }.onEnded { drag in
             let way = drag.predictedEndTranslation.height
@@ -103,11 +101,10 @@ struct AskPanel: View {
         let room: CGFloat = fixed ? area.height : max(min(area.height * 0.72, area.height - spot.y - 12), 260)
         return content
             .frame(width: wide, height: high)
-            .background { if #unavailable(iOS 26) { Color(.systemBackground).opacity(0.7) } }
+            .background(Color.card)
             .clipShape(shape)
-            .modifier(Glass(shape: shape, steady: true))
-            .overlay { shape.strokeBorder(.primary.opacity(0.08)) }
-            .shadow(color: .black.opacity(0.13), radius: 22, y: 8)
+            .overlay { shape.strokeBorder(.primary.opacity(0.12)) }
+            .shadow(color: .black.opacity(0.22), radius: 22, y: 8)
             .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
             .overlay(alignment: left(area) ? .bottomLeading : .bottomTrailing) { corner(area) }
             .frame(maxHeight: room, alignment: .top)
@@ -202,7 +199,6 @@ struct AskPanel: View {
             if !chat.turns.isEmpty {
                 AnswersView(answers: chat.answers, turns: chat.turns, busy: chat.busy)
                     .frame(minHeight: 60, maxHeight: fixed ? .infinity : max(chat.answers.long, 60))
-                    .background(Color(.systemBackground).opacity(0.85))
             }
             if hasKey { question } else { keyNeeded }
         }
