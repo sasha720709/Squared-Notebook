@@ -157,7 +157,7 @@ final class UseTests: HandsCase {
     }
     func testArrangeTheButtons() {
         begin(); settings("Writing"); app.swipeUp(); open("Buttons"); shot("editor", wait: 1); here("arranging")
-        let pen = any("bar-pen"); if pen.waitForExistence(timeout: 3) { pen.press(forDuration: 0.8, thenDragTo: at(0.5, 0.8)); shot("carried", wait: 1) }
+        let pen = any("bar-pen"); if pen.waitForExistence(timeout: 3) { pen.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 0.8, thenDragTo: at(0.5, 0.8)); shot("carried", wait: 1) }
         tap("Reset"); shot("reset"); tap("Done"); here("after arranging")
     }
 

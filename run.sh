@@ -10,7 +10,7 @@ python3 kit/prepare.py app kit > $N/out/prepare.txt 2>&1
 cd app
 find_one() { xcrun simctl list devices available | grep "$1" | tail -1 | grep -oE '[0-9A-F-]{36}'; }
 pad=$(find_one "iPad Air 11"); phone=$(find_one "iPhone")
-xcodebuild build-for-testing -quiet -project SquaredNotebook.xcodeproj -scheme SquaredNotebook -destination "id=$pad" -derivedDataPath /tmp/dd ENABLE_USER_SCRIPT_SANDBOXING=NO > /tmp/build.log 2>&1 || { grep -E "error:" /tmp/build.log | sort -u | head -80 > $N/out/build-failed.txt; tail -40 /tmp/build.log >> $N/out/build-failed.txt; exit 1; }
+xcodebuild build-for-testing -quiet -project SquaredNotebook.xcodeproj -scheme SquaredNotebook -destination "id=$pad" -derivedDataPath /tmp/dd ENABLE_USER_SCRIPT_SANDBOXING=NO -IDEBuildingContinueBuildingAfterErrors=YES > /tmp/build.log 2>&1 || { grep -E "error:" /tmp/build.log | sort -u | head -80 > $N/out/build-failed.txt; tail -5 /tmp/build.log >> $N/out/build-failed.txt; exit 1; }
 one() { # name, device, what to run
   name=$1; on=$2; shift 2
   xcrun simctl boot $on 2>/dev/null; xcrun simctl bootstatus $on > /dev/null

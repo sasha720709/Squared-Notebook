@@ -54,7 +54,11 @@ class NightCase: XCTestCase {
     }
 
     func stroke(_ points: Int = 20, at start: CGPoint = CGPoint(x: 100, y: 100), wide: Double = 200, _ ink: PKInk = PKInk(.pen, color: .black)) -> PKStroke {
-        let path = (0..<points).map { PKStrokePoint(location: CGPoint(x: start.x + wide * Double($0) / Double(max(points - 1, 1)), y: start.y + ($0 % 2 == 0 ? 6 : -6)), timeOffset: Double($0) * 0.01, size: CGSize(width: 4, height: 4), opacity: 1, force: 1, azimuth: 0, altitude: .pi / 2) }
+        let step: Double = wide / Double(max(points - 1, 1))
+        let path: [PKStrokePoint] = (0..<points).map { (n: Int) -> PKStrokePoint in
+            let spot = CGPoint(x: start.x + step * Double(n), y: start.y + (n % 2 == 0 ? 6 : -6))
+            return PKStrokePoint(location: spot, timeOffset: Double(n) * 0.01, size: CGSize(width: 4, height: 4), opacity: 1, force: 1, azimuth: 0, altitude: 1.5)
+        }
         return PKStroke(ink: ink, path: PKStrokePath(controlPoints: path, creationDate: .now))
     }
 
