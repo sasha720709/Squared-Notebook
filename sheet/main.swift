@@ -6,7 +6,7 @@ import UIKit
 
 func say(_ text: String) { print("Z W " + text); fflush(stdout) }
 
-let size = CGSize(width: 840, height: 1188), room = CGSize(width: 840, height: 900), head = 60.0, slit = 14.0
+let page = CGSize(width: 840, height: 1188), room = CGSize(width: 840, height: 900), head = 60.0, slit = 14.0
 let spots = stride(from: 60.0, to: 840, by: 120).flatMap { x in stride(from: 54.0, to: 1188, by: 120).map { CGPoint(x: x, y: $0) } }
 
 final class Leaf: UIView, UIScrollViewDelegate {
@@ -17,7 +17,7 @@ final class Leaf: UIView, UIScrollViewDelegate {
         super.init(frame: CGRect(origin: .zero, size: room))
         overrideUserInterfaceStyle = .light
         clipsToBounds = true
-        (above, beyond) = (Double(index) * (size.height + slit), Double(count - 1 - index) * (size.height + slit))
+        (above, beyond) = (Double(index) * (page.height + slit), Double(count - 1 - index) * (page.height + slit))
         canvas.frame = bounds
         canvas.backgroundColor = .clear
         canvas.isOpaque = false
@@ -25,7 +25,7 @@ final class Leaf: UIView, UIScrollViewDelegate {
         paper.backgroundColor = .white
         paper.layer.anchorPoint = .zero
         paper.center = .zero
-        paper.bounds = CGRect(origin: .zero, size: size)
+        paper.bounds = CGRect(origin: .zero, size: page)
         for spot in spots {
             let mark = CALayer()
             mark.frame = CGRect(x: spot.x - 16, y: spot.y - 16, width: 32, height: 32)
@@ -47,7 +47,7 @@ final class Leaf: UIView, UIScrollViewDelegate {
 
     func follow(_ near: Double, _ top: CGPoint) {
         if abs(canvas.zoomScale - near) > 0.00001 { canvas.zoomScale = near }
-        let wide = size.width * near, high = size.height * near, side = max(0, (room.width - wide) / 2)
+        let wide = page.width * near, high = page.height * near, side = max(0, (room.width - wide) / 2)
         paper.transform = CGAffineTransform(scaleX: near, y: near)
         canvas.contentSize = CGSize(width: wide, height: high)
         canvas.contentInset = UIEdgeInsets(top: head + above * near, left: side, bottom: 84 + beyond * near, right: side)
@@ -83,7 +83,7 @@ final class Try: UIViewController {
             for leaf in self.leaves { leaf.removeFromSuperview() }
             self.leaves = (first..<first + 4).map { Leaf($0, of: self.count) }
             for leaf in self.leaves { self.view.addSubview(leaf) }
-            (self.near, self.top) = (1, CGPoint(x: 0, y: Double(first) * (size.height + slit)))
+            (self.near, self.top) = (1, CGPoint(x: 0, y: Double(first) * (page.height + slit)))
             self.put()
         }
         rest(30)
@@ -110,7 +110,7 @@ final class Try: UIViewController {
                 let old = self.near, middle = CGPoint(x: 420, y: 480)
                 self.near = 2.4 - 1.8 * Double(step + 1) / 60
                 self.top.y = (self.top.y - head + middle.y) / old * self.near - middle.y + head
-                self.top.x = self.near < 1 ? -(room.width - size.width * self.near) / 2 : (self.top.x + middle.x) / old * self.near - middle.x
+                self.top.x = self.near < 1 ? -(room.width - page.width * self.near) / 2 : (self.top.x + middle.x) / old * self.near - middle.x
                 self.put()
             }
             if step % 6 == 5 { look("page \(first + 1), zooming out", keep: step == 59) }
