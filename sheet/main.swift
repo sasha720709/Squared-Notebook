@@ -65,7 +65,7 @@ final class Try: UIViewController {
         super.viewDidAppear(animated)
         say("window \(view.window?.bounds.size ?? .zero) scale \(view.window?.screen.scale ?? 0)")
         view.backgroundColor = UIColor(red: 0.8, green: 0.85, blue: 1, alpha: 1)
-        plan(0)
+        plan(0); plan(20)
         steps.append { self.finish() }
         link = CADisplayLink(target: self, selector: #selector(step))
         link?.add(to: .main, forMode: .common)
@@ -96,32 +96,41 @@ final class Try: UIViewController {
         }
     }
 
-    enum Way: String, CaseIterable { case nothing, drawing, animated, rect, away, layout, frame, scroll }
+    enum Way: String, CaseIterable { case nothing, away, scroll, animated, scrolls, hidden, drawing, size }
 
     func again(_ way: Way, _ name: String) {
-        look(name + ", just there")
+        var began = 0.0, ended = false, last = ""
         steps.append {
-            let start = CACurrentMediaTime()
+            began = CACurrentMediaTime()
             for leaf in self.leaves {
                 let canvas = leaf.canvas
                 switch way {
                 case .nothing: break
                 case .drawing: canvas.drawing = canvas.drawing
                 case .animated: canvas.setZoomScale(canvas.zoomScale * 1.002, animated: true)
-                case .rect: canvas.zoom(to: CGRect(origin: canvas.contentOffset, size: canvas.bounds.size), animated: false)
                 case .away: canvas.removeFromSuperview(); leaf.addSubview(canvas)
-                case .layout: canvas.setNeedsLayout(); canvas.setNeedsDisplay(); canvas.layoutIfNeeded()
-                case .frame: canvas.frame.size.height += 1; canvas.layoutIfNeeded(); canvas.frame.size.height -= 1; canvas.layoutIfNeeded()
                 case .scroll: canvas.contentOffset.y += 1; canvas.layoutIfNeeded(); canvas.contentOffset.y -= 1
+                case .scrolls: canvas.setContentOffset(CGPoint(x: canvas.contentOffset.x, y: canvas.contentOffset.y + 1), animated: true)
+                case .hidden: canvas.isHidden = true; DispatchQueue.main.async { canvas.isHidden = false }
+                case .size: canvas.bounds.size.width -= 1; DispatchQueue.main.async { canvas.bounds.size.width += 1 }
                 }
             }
-            say("\(name): took \(String(format: "%.2f", (CACurrentMediaTime() - start) * 1000)) ms")
+            say("\(name): took \(String(format: "%.2f", (CACurrentMediaTime() - began) * 1000)) ms")
         }
-        rest(3)
-        look(name + ", 3 frames later")
-        rest(24)
-        look(name + ", 27 frames later", keep: true)
-        if way == .nothing { rest(120); look(name + ", 150 frames later") }
+        for _ in 0..<40 {
+            steps.append {
+                guard !ended else { return }
+                let format = UIGraphicsImageRendererFormat()
+                format.scale = 1
+                let image = UIGraphicsImageRenderer(bounds: CGRect(origin: .zero, size: room), format: format).image { _ in self.view.drawHierarchy(in: self.view.bounds, afterScreenUpdates: false) }
+                let now = CACurrentMediaTime() - began, found = self.measure("", image)
+                last = "\(found.inked) of \(found.seen), soft \(String(format: "%.2f", found.soft))"
+                if found.inked == found.seen, found.soft < (self.near < 1 ? 0.9 : 0.4) { ended = true; say("\(name): sharp after \(Int(now * 1000)) ms, \(last)") }
+                else if now > 3 { ended = true; say("\(name): not sharp after 3 s, \(last)") }
+            }
+            rest(3)
+        }
+        steps.append { if !ended { say("\(name): not sharp at the end, \(last)") } }
     }
 
     func zoom(from: Double, to: Double) {
@@ -149,8 +158,8 @@ final class Try: UIViewController {
     }
 
     /// For every mark on the paper that is seen as a whole: is there ink in it, and is it in its middle?
-    func measure(_ name: String, _ image: UIImage) {
-        guard let picture = image.cgImage else { return say("\(name): no picture") }
+    @discardableResult func measure(_ name: String, _ image: UIImage) -> (seen: Int, inked: Int, soft: Double) {
+        let picture = image.cgImage!
         let wide = picture.width, high = picture.height
         var bytes = [UInt8](repeating: 0, count: wide * high * 4)
         CGContext(data: &bytes, width: wide, height: high, bitsPerComponent: 8, bytesPerRow: wide * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!.draw(picture, in: CGRect(x: 0, y: 0, width: wide, height: high))
@@ -178,7 +187,8 @@ final class Try: UIViewController {
                 most = max(most, off)
             }
         }
-        say("\(name): near \(String(format: "%.2f", near)), \(seen) marks, \(red) with paper, \(inked) with ink, off by \(String(format: "%.1f", sum / Double(max(inked, 1)))), at most \(String(format: "%.1f", most)), soft \(String(format: "%.2f", softs / Double(max(inked, 1))))")
+        if !name.isEmpty { say("\(name): near \(String(format: "%.2f", near)), \(seen) marks, \(red) with paper, \(inked) with ink, off by \(String(format: "%.1f", sum / Double(max(inked, 1)))), at most \(String(format: "%.1f", most)), soft \(String(format: "%.2f", softs / Double(max(inked, 1))))") }
+        return (seen, inked, softs / Double(max(inked, 1)))
     }
 
     @objc func step() {

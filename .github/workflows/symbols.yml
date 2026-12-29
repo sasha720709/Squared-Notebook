@@ -19,4 +19,4 @@ jobs:
           mkdir -p Sheet.app/Contents/MacOS && cp sheet/Info.plist Sheet.app/Contents/
           swiftc -O -swift-version 5 -target arm64-apple-ios18.0-macabi -sdk "$sdk" -Fsystem "$support/System/Library/Frameworks" -I "$support/usr/lib/swift" -L "$support/usr/lib/swift" sheet/main.swift -o Sheet.app/Contents/MacOS/Sheet 2>&1 | grep -E "error" || true
           codesign --force --sign - Sheet.app
-          (sleep 100; echo "Z W stopped after 100 s"; pkill -x Sheet) & ./Sheet.app/Contents/MacOS/Sheet
+          (sleep 150; echo "Z W stopped after 150 s"; pkill -x Sheet) & ./Sheet.app/Contents/MacOS/Sheet
