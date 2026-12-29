@@ -18,7 +18,8 @@ jobs:
           mkdir -p Sheet.app/Contents/MacOS && cp sheet/Info.plist Sheet.app/Contents/
           sed -i '' 's/<integer>6<\/integer>//' Sheet.app/Contents/Info.plist
           swiftc -Onone -enable-bare-slash-regex -swift-version 5 -j 8 -enable-batch-mode -module-name Sheet -target arm64-apple-ios18.0-macabi -sdk "$sdk" -Fsystem "$support/System/Library/Frameworks" -I "$support/usr/lib/swift" -L "$support/usr/lib/swift" -L "$support/usr/lib" app/*.swift -o Sheet.app/Contents/MacOS/Sheet > build.txt 2>&1 || true
-          grep -E "error:|ld: |ndefined|referenced from|\"_" build.txt | grep -v "no such file" | sort -u | cut -c1-300 | head -40 | sed 's/^/Z L /' || true
+          grep -E "^app.*error:" build.txt | sort -u | cut -c1-300 | head -40 | sed 's/^/Z L /' || true
+          grep -B14 "link command failed" build.txt | cut -c1-400 | sed 's/^/Z L /' || true
           codesign --force --sign - Sheet.app
           (sleep 240; echo "Z W stopped after 240 s"; pkill -x Sheet) &
           ./Sheet.app/Contents/MacOS/Sheet > out.txt 2>&1 || echo "Z W ended with $?"
