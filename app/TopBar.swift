@@ -97,6 +97,8 @@ struct TopBar: Codable, Equatable {
         var item: BarItem
         var size = 1.0
         var id: BarItem { item }
+
+        static func row(_ items: BarItem...) -> [Piece] { items.map { Piece(item: $0) } }
     }
 
     /// Whether there is a bar across the top. Without one the buttons float over the page.
@@ -134,6 +136,16 @@ struct TopBar: Codable, Equatable {
             case .canvas: .canvas
             }
         }
+        /// The same before build 44, when only a few tools were there from the start.
+        var past: TopBar {
+            var old = usual
+            old[.middle] = switch self {
+            case .book: Piece.row(.pen, .marker, .eraser, .lasso)
+            case .board: Piece.row(.pen, .marker, .eraser, .lasso, .shape, .note, .text)
+            case .canvas: Piece.row(.pencil, .brush, .fountain, .shape, .eraser)
+            }
+            return old
+        }
         /// What means nothing there. A canvas is always plain white.
         var without: Set<BarItem> {
             switch self {
@@ -145,26 +157,21 @@ struct TopBar: Codable, Equatable {
     }
     /// Whether the number of the page and the zoom are always there, and not only for a moment when they change.
     static let staysKey = "number.stays"
-    static let board = TopBar(groups: [
-        "left": [.init(item: .home), .init(item: .all)],
-        "middle": [.init(item: .pen), .init(item: .marker), .init(item: .eraser), .init(item: .lasso), .init(item: .shape), .init(item: .note), .init(item: .text)],
-        "right": [.init(item: .photo), .init(item: .share), .init(item: .ai)],
-        "below": [.init(item: .undo), .init(item: .redo)],
-    ])
-    /// A canvas has what one sketches with.
-    static let canvas = TopBar(groups: [
-        "left": [.init(item: .home), .init(item: .pages)],
-        "middle": [.init(item: .pencil), .init(item: .brush), .init(item: .fountain), .init(item: .shape), .init(item: .eraser)],
-        "right": [.init(item: .photo), .init(item: .page), .init(item: .share), .init(item: .ai)],
-        "below": [.init(item: .undo), .init(item: .redo)],
-    ])
     static let sizes = 0.7...1.6
+    /// Every tool is there from the start, so that nobody has to look for one: what writes, what marks, takes away and
+    /// moves, what is put on the page, and what only points.
+    static let tools = Piece.row(.pen, .fountain, .liner, .pencil, .brush, .marker, .eraser, .lasso, .shape, .ruler, .text, .note, .laser)
     static let usual = TopBar(groups: [
-        "left": [.init(item: .home), .init(item: .pages), .init(item: .read)],
-        "middle": [.init(item: .pen), .init(item: .marker), .init(item: .eraser), .init(item: .lasso)],
-        "right": [.init(item: .photo), .init(item: .template), .init(item: .page), .init(item: .share), .init(item: .ai)],
-        "below": [.init(item: .undo), .init(item: .redo)],
-        "foot.right": [.init(item: .number)],
+        "left": Piece.row(.home, .pages, .read), "middle": tools, "right": Piece.row(.photo, .template, .page, .share, .ai),
+        "below": Piece.row(.undo, .redo), "foot.right": Piece.row(.number),
+    ])
+    static let board = TopBar(groups: [
+        "left": Piece.row(.home, .all), "middle": tools, "right": Piece.row(.photo, .share, .ai), "below": Piece.row(.undo, .redo),
+    ])
+    /// A canvas has what one sketches with, and the pencil comes first.
+    static let canvas = TopBar(groups: [
+        "left": Piece.row(.home, .pages), "middle": Piece.row(.pencil, .liner, .fountain, .brush, .marker, .eraser, .lasso, .shape, .ruler),
+        "right": Piece.row(.photo, .page, .share, .ai), "below": Piece.row(.undo, .redo),
     ])
 
     private var groups: [String: [Piece]]
@@ -201,8 +208,12 @@ struct TopBar: Codable, Equatable {
         if paper != true, kind == .book, place(of: .template) == nil { move(.template, to: .right, at: place(of: .photo).map { $0.zone == .right ? $0.index + 1 : 0 } ?? 0) }
         if numbers != true, kind == .book, place(of: .number) == nil { move(.number, to: .footRight) }
         (paper, numbers) = (true, true)
+        // Who never changed it gets the new one.
+        if looks(like: kind.past) { self = kind.usual }
     }
     var data: Data { (try? JSONEncoder().encode(self)) ?? Data() }
+
+    func looks(like other: TopBar) -> Bool { Zone.allCases.allSatisfy { self[$0] == other[$0] } }
 
     /// What stands nowhere.
     var unused: [BarItem] { BarItem.allCases.filter { place(of: $0) == nil } }
@@ -242,6 +253,15 @@ struct TopBar: Codable, Equatable {
         let some = zones.filter { !self[$0].isEmpty }, edges = (solid ? 64 : 16 + 16 * Double(some.count)) + (some.contains(.middle) ? Self.grip - 8 : 0)
         return min(1, max(0.4, (width - edges) / max(some.reduce(0) { $0 + long($1) }, 1)))
     }
+
+    /// In a narrow window the tools have a row of their own: beside the others, all buttons would be much smaller than
+    /// they were set up.
+    func stacks(_ width: Double, solid: Bool) -> Bool {
+        !self[.middle].isEmpty && !(self[.left] + self[.right]).isEmpty && fit(width, Zone.row, solid: solid) < 0.85
+    }
+
+    /// How much smaller the tools have to be in a row of their own.
+    func alone(_ width: Double) -> Double { min(1, max(0.4, (width - 16 - Self.grip) / max(long(.middle), 1))) }
 
     /// How high a row of these is.
     func tall(_ fit: Double, _ zones: [Zone] = Zone.row) -> Double { max(40, 44 * fit * (zones.flatMap { self[$0].map(\.size) }.max() ?? 1)) }
@@ -370,7 +390,8 @@ struct BarEditor: View {
             picked = nil
             bar = TopBar(kept.wrappedValue, kind)
         }
-        .onChange(of: bar) { kept.wrappedValue = bar.data }
+        // As long as it is the usual one, it goes along when that changes.
+        .onChange(of: bar) { kept.wrappedValue = bar.looks(like: kind.usual) ? Data() : bar.data }
         .sensoryFeedback(.selection, trigger: held)
     }
 
@@ -386,7 +407,7 @@ struct BarEditor: View {
     private func all(_ width: Double) -> some View {
         VStack(spacing: 0) {
             Group {
-                top(bar.fit(width, TopBar.Zone.row, solid: solid))
+                top(width)
                 BarLayout { ForEach(TopBar.Zone.low, id: \.self) { zone($0, bar.fit(width, TopBar.Zone.low), glass: true) } }
                     .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { zones["low"] = $0 }
                     .padding(12)
@@ -416,13 +437,21 @@ struct BarEditor: View {
     }
 
     /// In a bar, or each place in a glass of its own.
-    @ViewBuilder private func top(_ fit: Double) -> some View {
-        let row = BarLayout { ForEach(TopBar.Zone.row, id: \.self) { zone($0, fit, glass: !solid) } }
+    @ViewBuilder private func top(_ width: Double) -> some View {
+        let stacked = bar.stacks(width, solid: solid), some = stacked ? [TopBar.Zone.left, .right] : TopBar.Zone.row, fit = bar.fit(width, some, solid: solid)
+        let rows = VStack(spacing: 0) {
+            BarLayout {
+                zone(.left, fit, glass: !solid)
+                if stacked { Color.clear.frame(width: 0, height: 0) } else { zone(.middle, fit, glass: !solid) }
+                zone(.right, fit, glass: !solid)
+            }
             .padding(.horizontal, 12)
             .besideWindowButtons()
-            .frame(height: bar.tall(fit) + (solid ? 6 : 8))
-            .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { zones["bar"] = $0 }
-        if solid { row.barGround() } else { row }
+            .frame(height: bar.tall(fit, some) + (stacked && solid ? 4 : solid ? 6 : 8))
+            if stacked { zone(.middle, bar.alone(width), glass: !solid).frame(height: bar.tall(bar.alone(width), [.middle]) + (solid ? 4 : 8)) }
+        }
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { zones["bar"] = $0 }
+        if solid { rows.barGround() } else { rows }
     }
 
     @ViewBuilder private func zone(_ zone: TopBar.Zone, _ fit: Double, glass: Bool) -> some View {
@@ -523,16 +552,16 @@ struct BarEditor: View {
         } else if let row = zones["bar"], let low = zones["low"], let feet = zones["feet"], point.y < low.maxY + 50 || point.y > feet.minY - 50 {
             // At the top, below it, or at the bottom of the page.
             let some = point.y > feet.minY - 50 ? TopBar.Zone.feet : point.y < (row.maxY + low.minY) / 2 + 4 ? TopBar.Zone.row : TopBar.Zone.low
-            let near = some.min { away($0, point.x) < away($1, point.x) } ?? .left
+            let near = some.min { away($0, point) < away($1, point) } ?? .left
             new.move(item, to: near, at: index(of: item, in: near, point.x))
         }
         guard new != bar else { return }
         withAnimation(.snappy(duration: 0.25)) { bar = new }
     }
 
-    private func away(_ zone: TopBar.Zone, _ x: Double) -> Double {
+    private func away(_ zone: TopBar.Zone, _ point: CGPoint) -> Double {
         guard let box = zones[zone.rawValue] else { return .infinity }
-        return max(box.minX - x, x - box.maxX, 0)
+        return hypot(max(box.minX - point.x, point.x - box.maxX, 0), max(box.minY - point.y, point.y - box.maxY, 0))
     }
 
     private func index(of item: BarItem, in zone: TopBar.Zone, _ x: Double) -> Int {

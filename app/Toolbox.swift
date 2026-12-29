@@ -25,7 +25,9 @@ struct Toolbox<Tools: View>: View {
     /// How much of the top row the other glasses take, on the left and on the right.
     let left: Double
     let right: Double
-    /// How high that row is, how much of a side the glasses below it take, and how wide the overview of the pages is.
+    /// How high the row above the tools is, if they have one of their own.
+    let above: Double
+    /// How much the buttons take of the top and those below them of a side, and how wide the overview of the pages is.
     let head: Double
     let under: [Dock: Double]
     let beside: Double
@@ -148,7 +150,7 @@ struct Toolbox<Tools: View>: View {
         case .top:
             // In the middle, for as long as the others leave it there.
             let first = left + 8 + half.width, last = area.width - right - 8 - half.width
-            return CGPoint(x: first < last ? min(max(area.width / 2, first), last) : (first + last) / 2, y: solid ? head / 2 : 2 + half.height)
+            return CGPoint(x: first < last ? min(max(area.width / 2, first), last) : (first + last) / 2, y: solid ? (above + head) / 2 : above + 2 + half.height)
         case .bottom: return CGPoint(x: (area.width + beside) / 2, y: area.height - half.height - 10)
         case .left, .right: return CGPoint(x: dock == .left ? beside + 12 + half.width : area.width - 12 - half.width, y: max(area.height / 2, head + (under[dock] ?? 0) + half.height + 8))
         }

@@ -146,6 +146,33 @@ struct Round: ButtonStyle {
     }
 }
 
+/// A button in a bar at the bottom. It takes the whole height of the bar, so that a finger meets it and not only
+/// the tip of a Pencil.
+struct Reach: ButtonStyle {
+    let high: Double
+    @Environment(\.isEnabled) private var enabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .foregroundStyle(configuration.role == .destructive ? Color.red : Color.accentColor)
+            .lineLimit(1).fixedSize()
+            .padding(.horizontal, 11).frame(minWidth: 48, minHeight: high)
+            .opacity(!enabled ? 0.35 : configuration.isPressed ? 0.5 : 1)
+            .contentShape(Rectangle())
+    }
+}
+
+/// The glass of a bar at the bottom. It keeps still under a finger, and what misses its buttons ends in it: it
+/// doesn't reach the files below.
+struct Below: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .background { Color.clear.contentShape(Capsule()).onTapGesture {} }
+            .modifier(Glass(shape: Capsule()))
+            .padding(.horizontal, 16).padding(.bottom, 20)
+    }
+}
+
 /// Opens and closes the menu.
 struct Lever: View {
     let home: Home

@@ -190,6 +190,7 @@ final class Try: UIViewController {
         if CommandLine.arguments.contains("ghosts") { return await ghosts() }
         if CommandLine.arguments.contains("smooth") { return await smooth() }
         if CommandLine.arguments.contains("boards") { return await boards() }
+        if CommandLine.arguments.contains("bars") { return await bars() }
         if CommandLine.arguments.contains("mixed") {
             return await mixed()
         }
@@ -448,7 +449,70 @@ final class Try: UIViewController {
         say("\(wrong) things wrong")
     }
 
+    /// The bar as it is from the start, in windows of several widths.
+    func bars() async {
+        let book = make(3, down: false), board = store.add("Board", in: nil, board: true).id
+        let canvas = store.add("Canvas", in: nil).id
+        store.update(canvas) { $0.canvas = true }
+        let cloud = Cloud(store), icloud = ICloud(store), reading = Reading(store)
+        for key in ["bar", "bar.board", "bar.canvas", "dock", "bar.solid", "bar.glass"] { UserDefaults.standard.removeObject(forKey: key) }
+        func show(_ name: String, _ id: UUID?, _ width: Double, solid: Bool = true, tools: Double = 1) async {
+            UserDefaults.standard.set(solid, forKey: "bar.solid")
+            let all = VStack { if let id { NotebookView(id: id, path: .constant([])) } else { BarEditor() } }
+            let host = UIHostingController(rootView: all.environment(store).environment(cloud).environment(icloud).environment(reading))
+            addChild(host)
+            host.view.frame = CGRect(x: 0, y: 0, width: width, height: min(820, view.bounds.height))
+            view.addSubview(host.view)
+            host.didMove(toParent: self)
+            await wait(0.9)
+            let high = id == nil ? host.view.bounds.height : 190
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = 1
+            shots.append((name + " (\(Int(width)))", UIGraphicsImageRenderer(size: CGSize(width: width, height: high), format: format).image { _ in host.view.drawHierarchy(in: host.view.bounds, afterScreenUpdates: false) }))
+            say("\(name): window \(host.view.bounds.size)")
+            host.willMove(toParent: nil)
+            host.view.removeFromSuperview()
+            host.removeFromParent()
+        }
+        await show("11 inch on its side", book, 1180)
+        await show("11 inch upright", book, 820)
+        await show("mini upright", book, 744)
+        await show("half of the screen", book, 590)
+        await show("a third", book, 390)
+        await show("without a bar", book, 820, solid: false)
+        await show("without a bar, half", book, 590, solid: false)
+        await show("whiteboard", board, 820)
+        await show("canvas", canvas, 820)
+        await show("arranging", nil, 744)
+        await show("arranging", nil, 1180)
+        high = true
+    }
+
+    /// The pictures below each other in their own size, and not as a table.
+    var high: Bool {
+        get { stacked }
+        set { stacked = newValue }
+    }
+    private var stacked = false
+
     func finish() {
+        if high {
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = 1
+            let size = CGSize(width: shots.map(\.1.size.width).max() ?? 1, height: shots.reduce(0) { $0 + $1.1.size.height + 24 })
+            let sheet = UIGraphicsImageRenderer(size: size, format: format).image { _ in
+                var y = 0.0
+                for (name, image) in shots {
+                    (name as NSString).draw(at: CGPoint(x: 4, y: y), withAttributes: [.font: UIFont.boldSystemFont(ofSize: 16), .foregroundColor: UIColor.white])
+                    image.draw(at: CGPoint(x: 0, y: y + 22))
+                    y += image.size.height + 24
+                }
+            }
+            let data = sheet.jpegData(compressionQuality: 0.75)!.base64EncodedString()
+            for start in stride(from: 0, to: data.count, by: 4000) { print("P:" + data.dropFirst(start).prefix(4000)) }
+            fflush(stdout)
+            exit(0)
+        }
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         let columns = 4, small = CGSize(width: 420, height: 450), rows = max((shots.count + columns - 1) / columns, 1)
@@ -469,7 +533,7 @@ final class Try: UIViewController {
 final class Delegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
     func application(_ application: UIApplication, didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 840, height: 900))
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: CommandLine.arguments.contains("bars") ? 1180 : 840, height: 900))
         window.rootViewController = Try()
         window.makeKeyAndVisible()
         self.window = window
