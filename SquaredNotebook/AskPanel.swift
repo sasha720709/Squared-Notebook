@@ -67,7 +67,7 @@ struct AskPanel: View {
         .background { if #unavailable(iOS 26) { Color(.systemBackground).opacity(0.7) } }
         .background(Color(.systemBackground).opacity(open ? 0.8 : 0.35))
         .clipShape(shape)
-        .modifier(Glass(shape: shape))
+        .modifier(Glass(shape: shape, steady: true))
         .overlay { shape.strokeBorder(.primary.opacity(0.08)) }
         .shadow(color: .black.opacity(0.13), radius: 18, y: 5)
         // Up brings more, down puts it away.
@@ -105,7 +105,7 @@ struct AskPanel: View {
             .frame(width: wide, height: high)
             .background { if #unavailable(iOS 26) { Color(.systemBackground).opacity(0.7) } }
             .clipShape(shape)
-            .modifier(Glass(shape: shape))
+            .modifier(Glass(shape: shape, steady: true))
             .overlay { shape.strokeBorder(.primary.opacity(0.08)) }
             .shadow(color: .black.opacity(0.13), radius: 22, y: 8)
             .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }

@@ -42,7 +42,7 @@ final class Desk {
     private(set) var eraser = UserDefaults.standard.object(forKey: "eraser") as? Double ?? Eraser.widths[1]
     /// The shape that is drawn next.
     private(set) var shape = UserDefaults.standard.string(forKey: "shape").flatMap(Thing.Kind.init) ?? .box
-    private(set) var erasesLight = Eraser.light
+    private(set) var erases = Eraser.kind
     private(set) var canUndo = false
     private(set) var canRedo = false
     var panel = false
@@ -58,6 +58,8 @@ final class Desk {
     private(set) var writing = false
     /// Where the Pencil was squeezed, in the window; its menu is open there.
     private(set) var squeezed: CGPoint?
+    /// Where on the page the menu was opened with a finger, if there is something to paste there.
+    private(set) var pasting: CGPoint?
     /// How large the answers are; without a height, as high as they need to be.
     var panelSize = CGSize(width: UserDefaults.standard.object(forKey: "panel.width") as? Double ?? 364, height: UserDefaults.standard.double(forKey: "panel.height"))
     /// The colours or the widths are out, below their tool in the header.
@@ -239,7 +241,7 @@ final class Desk {
     /// Something that can be pasted is there. Asking this shows no question of the system.
     static var canPaste: Bool {
         let board = UIPasteboard.general
-        return !clip.isEmpty || board.hasImages || board.contains(pasteboardTypes: [Copied.type, UTType.pdf.identifier])
+        return !clip.isEmpty || board.hasImages || board.contains(pasteboardTypes: [Copied.type, UTType.pdf.identifier, UTType.fileURL.identifier])
     }
 
     /// Pastes what was copied last: strokes or a picture on this page, a page or a PDF behind it.
@@ -251,9 +253,43 @@ final class Desk {
         else if let data = board.data(forPasteboardType: UTType.pdf.identifier) {
             let file = URL.temporaryDirectory.appending(path: "Pasted.pdf")
             Task { do { try data.write(to: file); try await addPages(file) } catch { trouble = error.localizedDescription } }
-        } else if let image = board.image { insert(image, at: spot) }
+        } else if let images = board.images, !images.isEmpty { for image in images { insert(image, at: spot) } }
+        else if board.hasImages || board.contains(pasteboardTypes: [UTType.fileURL.identifier]) {
+            // A photo that is still in its file, or one that iPadOS doesn't hand over.
+            take(board.itemProviders, at: spot, else: "iPadOS didn't hand over the picture. Allow it in the Settings of the iPad: Apps, Open Write, Paste from Other Apps. Or drag the photo onto the page.")
+        }
         else if !Self.clip.isEmpty { strip.page?.paste(at: spot) }
         else { trouble = "There is nothing to paste. Copy a page, a picture or something you circled first." }
+    }
+
+    /// Lays down the pictures that were dropped or copied somewhere else.
+    func take(_ all: [NSItemProvider], at spot: CGPoint?, else words: String) {
+        guard !reading else { return }
+        Task {
+            var some = false
+            for one in all {
+                guard let image = await Self.image(one) else { continue }
+                insert(image, at: spot)
+                some = true
+            }
+            if !some { trouble = words }
+        }
+    }
+
+    private static func image(_ from: NSItemProvider) async -> UIImage? {
+        let data: Data? = await withCheckedContinuation { done in
+            if let type = from.registeredTypeIdentifiers.first(where: { UTType($0)?.conforms(to: .image) == true }) {
+                _ = from.loadDataRepresentation(forTypeIdentifier: type) { data, _ in done.resume(returning: data) }
+            } else if from.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) {
+                _ = from.loadObject(ofClass: URL.self) { file, _ in
+                    guard let file else { return done.resume(returning: nil) }
+                    let mine = file.startAccessingSecurityScopedResource()
+                    defer { if mine { file.stopAccessingSecurityScopedResource() } }
+                    done.resume(returning: try? Data(contentsOf: file))
+                }
+            } else { done.resume(returning: nil) }
+        }
+        return data.flatMap(UIImage.init)
     }
 
     /// A whiteboard has one page only: a copied one lies on it as a picture.
@@ -382,13 +418,13 @@ final class Desk {
     func erase(width: Double) {
         eraser = width
         UserDefaults.standard.set(width, forKey: "eraser")
+        if erases == .stroke { (erases, Eraser.kind) = (.part, .part) }
         pick(.eraser)
     }
 
-    /// Everything, or only what the highlighter drew.
-    func erase(light: Bool) {
-        erasesLight = light
-        Eraser.light = light
+    func erase(_ kind: Eraser) {
+        erases = kind
+        Eraser.kind = kind
         pick(.eraser)
     }
 
@@ -401,7 +437,15 @@ final class Desk {
     /// The Pencil was squeezed: its menu opens at the tip, or closes.
     func squeeze(at point: CGPoint) {
         guard !still else { return }
+        pasting = nil
         withAnimation(.spring(duration: 0.28, bounce: 0.25)) { squeezed = squeezed == nil ? point : nil }
+    }
+
+    /// A finger was held on the page: the same menu, for every Pencil.
+    func holdDown(at point: CGPoint, on page: CGPoint) {
+        guard !still, !reading, !writing else { return }
+        pasting = Self.canPaste ? page : nil
+        withAnimation(.spring(duration: 0.28, bounce: 0.25)) { squeezed = point }
     }
 
     func closeMenu() {

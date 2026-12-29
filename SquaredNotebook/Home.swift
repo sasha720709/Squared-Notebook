@@ -92,6 +92,8 @@ struct Split<Side: View, Main: View>: View {
                     .background(Color.menu, ignoresSafeAreaEdges: [.vertical, .leading])
                     .contentShape(Rectangle())
                     .overlay(alignment: .trailing) { edge }
+                    // The keyboard lies over it and pushes nothing up.
+                    .ignoresSafeArea(.keyboard, edges: .bottom)
                     .offset(x: open ? 0 : -wide - 40)
                     .accessibilityHidden(!open)
             }

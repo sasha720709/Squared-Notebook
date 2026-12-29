@@ -433,8 +433,9 @@ struct FolderView: View {
     @ViewBuilder private var pins: some View {
         let folders = pinnedFolders, notebooks = pinnedNotebooks, count = folders.count + notebooks.count
         let flip = { withAnimation(.glide) { home.pinsOpen.toggle() } }
-        SideRow(name: "Pinned", symbol: "pin", count: count, fold: count > 0 ? flip : nil, folded: !home.pinsOpen, go: flip)
+        SideRow(name: "Pinned", symbol: "pin", count: count, fold: flip, folded: !home.pinsOpen, go: flip)
         if home.pinsOpen {
+            if count == 0 { nothing("Hold a folder or a notebook to pin it.") }
             ForEach(folders) { folder in
                 SideRow(name: folder.name, symbol: "folder", folder: folder.id, depth: 1, drops: true) { go(Route.to(folder.id, in: store)) }
                     .contextMenu { menu(.folder(folder.id)) }
@@ -450,8 +451,9 @@ struct FolderView: View {
 
     @ViewBuilder private var folderRows: some View {
         let count = store.folders(in: nil).count, flip = { withAnimation(.glide) { home.foldersOpen.toggle() } }
-        SideRow(name: "Folders", symbol: "folder", on: id != nil && !home.foldersOpen, count: count, fold: count > 0 ? flip : nil, folded: !home.foldersOpen, add: writes ? { start(.top) } : nil, go: flip)
+        SideRow(name: "Folders", symbol: "folder", on: id != nil && !home.foldersOpen, count: count, fold: flip, folded: !home.foldersOpen, add: writes ? { start(.top) } : nil, go: flip)
         if home.foldersOpen {
+            if count == 0 { nothing("No folders yet. The plus makes one.") }
             ForEach(tree) { branch in
                 let id = branch.folder.id
                 SideRow(name: branch.folder.name, symbol: "folder", on: self.id == id, folder: id, count: store.notebooks(in: id).count, depth: branch.depth, drops: true,
@@ -461,6 +463,13 @@ struct FolderView: View {
                     .transition(.opacity)
             }
         }
+    }
+
+    /// Opened, and there is nothing in it.
+    private func nothing(_ words: String) -> some View {
+        Text(words).font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 50).padding(.trailing, 12).padding(.vertical, 8)
+            .transition(.opacity)
     }
 
     // MARK: Taking it back

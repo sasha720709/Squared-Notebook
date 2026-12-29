@@ -151,10 +151,14 @@ struct SettingsView: View {
 /// Everything about writing, on a page of its own.
 private struct WritingSettings: View {
     @State private var arranging = false
+    @AppStorage("gestures") private var gestures = true
 
     var body: some View {
         Form {
             PenSettings()
+            Section {
+                Toggle("Finger gestures", isOn: $gestures)
+            } footer: { Text("Tap with two fingers to undo and with three to redo. If you write with a Pencil, hold one finger on the page for colours, the eraser and Paste.") }
             Section {
                 Button { arranging = true } label: { LabeledContent("Top bar") { Image(systemName: "slider.horizontal.below.rectangle") } }.foregroundStyle(.primary)
             } footer: { Text("Move the buttons above your notebooks, make them larger or put them away.") }

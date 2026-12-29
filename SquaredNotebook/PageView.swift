@@ -6,6 +6,8 @@ import UIKit.UIGestureRecognizerSubclass
 final class Canvas: PKCanvasView {
     let undo = UndoManager()
     override var undoManager: UndoManager? { undo }
+    /// Taps with three fingers are the app's own.
+    override var editingInteractionConfiguration: UIEditingInteractionConfiguration { .none }
 
     /// Without the shadow of the tool that PencilKit draws under a Pencil in the air.
     func calm() {
@@ -231,6 +233,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         case .marker:
             Pencil.power = 1
             canvas.tool = Pen.marker(color)
+        case .eraser where Eraser.kind == .stroke: canvas.tool = PKEraserTool(.vector)
         case .eraser:
             let widths = PKEraserTool.EraserType.fixedWidthBitmap.validWidthRange
             canvas.tool = PKEraserTool(.fixedWidthBitmap, width: min(max(eraser, widths.lowerBound), widths.upperBound))
@@ -245,7 +248,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     private var lays: Bool { tool == .shape || tool == .note || tool == .text }
 
     /// The eraser that takes only the highlighter away is made here: PencilKit's takes everything.
-    private var rubs: Bool { tool == .eraser && Eraser.light }
+    private var rubs: Bool { tool == .eraser && Eraser.kind == .light }
 
     /// Whether touches circle and carry, or write.
     private func lend(_ on: Bool) {
@@ -738,6 +741,14 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     }
 
     // MARK: The lasso
+
+    /// Where a point of the screen is on the page.
+    func spot(from view: UIView, _ point: CGPoint) -> CGPoint { spot(canvas.convert(point, from: view)) }
+    /// Something under the finger can be taken into the hand.
+    func holds(from view: UIView, _ point: CGPoint) -> Bool {
+        let here = spot(from: view, point)
+        return held != nil || writing != nil || holds(here) || thing(at: here) != nil || picture(at: here) != nil
+    }
 
     private func spot(_ point: CGPoint) -> CGPoint {
         CGPoint(x: point.x / canvas.zoomScale, y: point.y / canvas.zoomScale)

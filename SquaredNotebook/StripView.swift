@@ -1,10 +1,11 @@
+import UniformTypeIdentifiers
 import PencilKit
 import SwiftUI
 import UIKit.UIGestureRecognizerSubclass
 
 /// The pages side by side. A finger slides them one at a time; pulling past the
 /// last one adds a page. Only the open page and its neighbours are alive.
-final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate, UIGestureRecognizerDelegate {
+final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate, UIGestureRecognizerDelegate, UIDropInteractionDelegate {
     weak var desk: Desk?
     private(set) var at = 0
 
@@ -51,6 +52,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
             self.page?.touched(self.convert(point, to: nil))
             guard pencil else { return }
             self.tip = point
+            self.wrote = .now
             if !UserDefaults.standard.bool(forKey: "pencil") {
                 UserDefaults.standard.set(true, forKey: "pencil")
                 self.useTool()
@@ -61,6 +63,19 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         tap.cancelsTouchesInView = false
         tap.delegate = self
         addGestureRecognizer(tap)
+        for count in [2, 3] {
+            let tap = UITapGestureRecognizer(target: self, action: #selector(tappedWithMore))
+            tap.numberOfTouchesRequired = count
+            tap.allowedTouchTypes = [NSNumber(value: UITouch.TouchType.direct.rawValue)]
+            tap.delegate = self
+            addGestureRecognizer(tap)
+        }
+        let press = UILongPressGestureRecognizer(target: self, action: #selector(pressed))
+        press.allowedTouchTypes = [NSNumber(value: UITouch.TouchType.direct.rawValue)]
+        press.cancelsTouchesInView = false
+        press.delegate = self
+        addGestureRecognizer(press)
+        addInteraction(UIDropInteraction(delegate: self))
         for name in [Notification.Name.NSUndoManagerDidCloseUndoGroup, .NSUndoManagerDidUndoChange, .NSUndoManagerDidRedoChange] {
             NotificationCenter.default.addObserver(self, selector: #selector(undoChanged), name: name, object: nil)
         }
@@ -69,6 +84,38 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
     required init?(coder: NSCoder) { fatalError("not from a storyboard") }
 
     @objc private func tapped() { if desk?.still == true { desk?.toggleStill() } else { desk?.closePanel() } }
+
+    /// When the Pencil last touched the page: right after it, fingers are a resting hand.
+    private var wrote = Date.distantPast
+    private var resting: Bool { desk?.writing == true || Date.now.timeIntervalSince(wrote) < 0.7 }
+    static var gestures: Bool { UserDefaults.standard.object(forKey: "gestures") as? Bool ?? true }
+
+    /// Two fingers take back, three bring again.
+    @objc private func tappedWithMore(_ tap: UITapGestureRecognizer) {
+        guard Self.gestures, !resting, let desk, !desk.reading, !desk.still else { return }
+        if tap.numberOfTouchesRequired == 2 { desk.undo() } else { desk.redo() }
+    }
+
+    /// Where fingers don't write, one that is held opens the menu that a squeezed Pencil Pro opens.
+    @objc private func pressed(_ press: UILongPressGestureRecognizer) {
+        guard press.state == .began, Self.gestures, !fingers, !resting, let desk, let page else { return }
+        let point = press.location(in: self)
+        guard !page.holds(from: self, point) else { return }
+        desk.holdDown(at: convert(point, to: nil), on: page.spot(from: self, point))
+    }
+
+    // MARK: Pictures that are dragged here
+
+    func dropInteraction(_ interaction: UIDropInteraction, canHandle session: UIDropSession) -> Bool {
+        desk?.reading == false && session.hasItemsConforming(toTypeIdentifiers: [UTType.image.identifier])
+    }
+
+    func dropInteraction(_ interaction: UIDropInteraction, sessionDidUpdate session: UIDropSession) -> UIDropProposal { UIDropProposal(operation: .copy) }
+
+    func dropInteraction(_ interaction: UIDropInteraction, performDrop session: UIDropSession) {
+        guard let page else { return }
+        desk?.take(session.items.map(\.itemProvider), at: page.spot(from: self, session.location(in: self)), else: "This picture couldn't be read.")
+    }
 
     /// What a pen that writes means by a tap, the page finds out: it could be a dot.
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {

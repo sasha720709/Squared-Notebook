@@ -50,11 +50,12 @@ enum Pen {
 }
 
 /// How wide the eraser may be, and what it takes away.
-enum Eraser {
-    /// Only the highlighter, so that what is written stays.
-    static var light: Bool {
-        get { UserDefaults.standard.bool(forKey: "eraser.light") }
-        set { UserDefaults.standard.set(newValue, forKey: "eraser.light") }
+enum Eraser: String {
+    /// What it passes over, whole strokes, or only the highlighter, so that what is written stays.
+    case part, stroke, light
+    static var kind: Eraser {
+        get { UserDefaults.standard.string(forKey: "eraser.kind").flatMap(Eraser.init) ?? (UserDefaults.standard.bool(forKey: "eraser.light") ? .light : .part) }
+        set { UserDefaults.standard.set(newValue.rawValue, forKey: "eraser.kind") }
     }
     static let widths = [10.0, 32, 70]
     static let names = ["Small eraser", "Medium eraser", "Large eraser"]
@@ -66,8 +67,14 @@ struct Glass<Outline: InsettableShape>: ViewModifier {
     let shape: Outline
     /// It moves with the finger.
     var lively = false
+    /// Over the page: glass takes on the white of the paper there, also when everything else is dark.
+    var steady = false
     func body(content: Content) -> some View {
-        if #available(iOS 26, *) {
+        if steady {
+            content.background(Color.veil, in: shape).background(.regularMaterial, in: shape)
+                .overlay { shape.strokeBorder(.primary.opacity(0.1), lineWidth: 0.5).allowsHitTesting(false) }
+                .shadow(color: .black.opacity(0.18), radius: 8, y: 3)
+        } else if #available(iOS 26, *) {
             content.glassEffect(lively ? .regular.interactive() : .regular, in: shape)
         } else {
             content.background(.regularMaterial, in: shape).shadow(color: .black.opacity(0.18), radius: 8, y: 3)
@@ -159,8 +166,9 @@ struct Hanging: View {
                 case .eraser:
                     Widths(desk: desk, size: CGSize(width: 44, height: Self.step)) { desk.hanging = false }
                     Capsule().fill(.primary.opacity(0.15)).frame(width: 24, height: 1.5).padding(.vertical, 5)
-                    kind("scribble", "Erase everything", on: !desk.erasesLight) { desk.erase(light: false) }
-                    kind("highlighter", "Erase only the highlighter", on: desk.erasesLight) { desk.erase(light: true) }
+                    kind("circle.dotted", "Erase what it touches", on: desk.erases == .part) { desk.erase(.part) }
+                    kind("scribble", "Erase whole strokes", on: desk.erases == .stroke) { desk.erase(.stroke) }
+                    kind("highlighter", "Erase only the highlighter", on: desk.erases == .light) { desk.erase(.light) }
                 case .lasso:
                     kind("rectangle.dashed", "Rectangle", on: !desk.free) { desk.lasso(free: false) }
                     kind("lasso", "Freehand", on: desk.free) { desk.lasso(free: true) }
@@ -198,7 +206,7 @@ struct Hanging: View {
             }
             .buttonStyle(Springy(depth: 0.85))
             .padding(.vertical, 4)
-            .background { Color.clear.modifier(Glass(shape: Capsule())) }
+            .modifier(Glass(shape: Capsule(), steady: true))
             .padding(.leading, max(0, middle - area.minX - 22)).padding(.top, below)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .transition(.scale(scale: 0.5, anchor: UnitPoint(x: (middle - area.minX) / max(area.width, 1), y: below / max(area.height, 1))).combined(with: .opacity))
@@ -266,7 +274,8 @@ private struct Widths: View {
 
     var body: some View {
         ForEach(Eraser.widths.indices, id: \.self) { index in
-            let on = desk.tool == .eraser && desk.eraser == Eraser.widths[index]
+            // Whole strokes go at a touch, however wide it is.
+            let on = desk.tool == .eraser && desk.erases != .stroke && desk.eraser == Eraser.widths[index]
             Button {
                 withAnimation(.snappy(duration: 0.25)) {
                     desk.erase(width: Eraser.widths[index])
@@ -335,10 +344,21 @@ struct SqueezeMenu: View {
                     Widths(desk: desk, size: CGSize(width: 38, height: Self.button)) { desk.closeMenu() }
                         .transition(.scale(scale: 0.3).combined(with: .opacity))
                 }
+                if let spot = desk.pasting {
+                    Capsule().fill(.primary.opacity(0.15)).frame(width: 1.5, height: 24).padding(.horizontal, 5)
+                    Button {
+                        desk.closeMenu()
+                        desk.paste(at: spot)
+                    } label: {
+                        Image(systemName: "doc.on.clipboard").font(.system(size: 18, weight: .medium)).foregroundStyle(.primary.opacity(0.85))
+                            .frame(width: Self.button, height: Self.button).contentShape(Rectangle())
+                    }
+                    .accessibilityLabel("Paste")
+                }
             }
             .buttonStyle(Press())
             .padding(5)
-            .modifier(Glass(shape: Capsule(), lively: true))
+            .modifier(Glass(shape: Capsule(), steady: true))
             .onAppear { widths = desk.tool == .eraser }
         }
     }

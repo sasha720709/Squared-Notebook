@@ -129,7 +129,7 @@ struct NotebookView: View {
             Overview(id: id, desk: desk)
                 .frame(width: Overview.width)
                 .clipShape(shape)
-                .modifier(Glass(shape: shape))
+                .modifier(Glass(shape: shape, steady: true))
                 .shadow(color: .black.opacity(0.13), radius: 22, y: 8)
                 .padding(12)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -151,7 +151,7 @@ struct NotebookView: View {
         if counting {
             Text("\(desk.at + 1) of \(desk.count)").font(.footnote.weight(.semibold)).monospacedDigit().contentTransition(.numericText())
                 .padding(.horizontal, 13).frame(height: 32)
-                .modifier(Glass(shape: Capsule()))
+                .modifier(Glass(shape: Capsule(), steady: true))
                 .allowsHitTesting(false)
                 .transition(.opacity)
                 .accessibilityIdentifier("count")
@@ -166,7 +166,7 @@ struct NotebookView: View {
         if writes, !desk.writing, !bar[.below].isEmpty {
             HStack(spacing: 0) { ForEach(bar[.below]) { item($0.item, $0.size) } }
                 .padding(.horizontal, 4)
-                .modifier(Glass(shape: Capsule(), lively: true))
+                .modifier(Glass(shape: Capsule(), steady: true))
                 .padding(12).padding(.leading, beside)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 .ignoresSafeArea(.keyboard)
