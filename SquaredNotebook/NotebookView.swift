@@ -9,10 +9,6 @@ struct NotebookView: View {
     @Environment(Reading.self) private var reading
     @Environment(\.scenePhase) private var phase
     @Environment(\.horizontalSizeClass) private var width
-    @AppStorage("pen.width") private var penWidth = Pen.usual
-    @AppStorage("pen.feels") private var feels = Pen.feels
-    @AppStorage("pen.touch") private var touch = Pen.touch
-    @AppStorage("marker.width") private var markerWidth = Pen.marker
     @State private var desk = Desk()
     @State private var chat = Chat()
     @State private var removing = false
@@ -21,16 +17,16 @@ struct NotebookView: View {
     @State private var laying = false
     @State private var shooting = false
     @State private var choosing = false
-    /// The buttons as they were set up in Settings.
+    @State private var arranging = false
+    /// Whether there is a bar across the top, and the buttons as they were set up in Settings.
+    @AppStorage(TopBar.solidKey) private var solid = true
     @AppStorage(TopBar.key) private var layout = Data()
     @AppStorage(TopBar.boardKey) private var boardLayout = Data()
     /// How wide the window is, and where its first button begins: a small window has buttons of its own there.
     @State private var room = 800.0
     @State private var start = 12.0
-    /// “2/7” is there for a moment when the page changes.
-    @State private var counting = false
 
-    private var isBoard: Bool { store[id]?.isBoard == true }
+    private var isBoard: Bool { store.boards.contains(id) }
     private var bar: TopBar { TopBar.kept(isBoard ? boardLayout : layout, board: isBoard) }
     /// The window has room for the answers beside the page, and they are there.
     private var roomy: Bool { wide && writes && room >= AskPanel.least + AskPanel.page }
@@ -38,10 +34,15 @@ struct NotebookView: View {
     /// How wide they are, and how much of the right side they take now.
     private var column: Double { min(max(desk.column, AskPanel.least), max(room - AskPanel.page, AskPanel.least)) }
     private var side: Double { stands && desk.panel && !desk.still ? column : 0 }
-    /// How much smaller the buttons are than they were set up, and whether all of them are in one row.
-    private var row: (fit: Double, shy: Bool) { bar.share(room - side - max(start - 12, 0), tools: desk.dock == .top) }
+    /// How much smaller the buttons are than they were set up, so that all fit into the window.
+    private var fit: Double {
+        let width = room - max(start - 12, 0)
+        return solid ? bar.fit(width, TopBar.Zone.row, solid: true) : bar.fit(width - side, desk.dock == .top ? TopBar.Zone.row : [.left, .right])
+    }
     /// How much of the top they take.
-    private var head: Double { bar.tall(row.fit) + 8 }
+    private var head: Double { bar.tall(fit) + (solid ? 6 : 8) }
+    /// How much what is below them takes of each side.
+    private var under: [Dock: Double] { [.left: bar[.below].isEmpty ? 0 : TopBar.low, .right: bar[.belowRight].isEmpty ? 0 : TopBar.low] }
     /// On an iPhone the pages are only read.
     private var writes: Bool { !Cloud.reads }
     /// On a wide screen the answers float over the page; on a phone they come from below.
@@ -52,6 +53,7 @@ struct NotebookView: View {
         .onChange(of: head, initial: true) { desk.bar = writes ? head : 0 }
         .onChange(of: stands, initial: true) { desk.stands = stands }
         .onChange(of: side) { desk.side = side }
+        .onChange(of: solid, initial: true) { desk.solid = solid }
         .onAppear {
             desk.open(id, in: store, reading: !writes)
             chat.open(id)
@@ -93,7 +95,8 @@ struct NotebookView: View {
         .sheet(isPresented: Binding(get: { !wide && desk.overview }, set: { if !$0, desk.overview { desk.toggleOverview() } })) {
             Overview(id: id, desk: desk).presentationDetents([.medium, .large])
         }
-        .onChange(of: [penWidth, feels ? touch : -1, markerWidth]) { desk.strip.useTool() }
+        .modifier(Hands(desk: desk))
+        .fullScreenCover(isPresented: $arranging) { BarEditor() }
         .sheet(isPresented: $copying) { CopyView(id: id).presentationSizing(.page) }
         .alert("Delete this page?", isPresented: $removing) {
             Button("Delete", role: .destructive) { desk.removePage() }
@@ -104,13 +107,6 @@ struct NotebookView: View {
         } message: {
             Text(desk.trouble ?? "")
         }
-        .task(id: [desk.at, desk.count]) {
-            // Not when the notebook is opened.
-            guard desk.turns else { return }
-            withAnimation(.easeOut(duration: 0.15)) { counting = true }
-            try? await Task.sleep(for: .seconds(1.6))
-            if !Task.isCancelled { withAnimation(.easeOut(duration: 0.4)) { counting = false } }
-        }
         .modifier(Adding(desk: desk, importing: $importing, shooting: $shooting, choosing: $choosing))
     }
 
@@ -120,23 +116,27 @@ struct NotebookView: View {
             if desk.still {
                 if writes, !isBoard { DeskCanvas(desk: desk, reads: true).background(Color.desk).ignoresSafeArea().transition(.opacity) }
             } else if writes {
-                Edge()
-                toolbox
-                VStack(spacing: 0) {
-                    pills.frame(height: head, alignment: .top)
-                    ZStack { floating }.frame(maxWidth: .infinity, maxHeight: .infinity)
-                }
-                .onGeometryChange(for: Double.self) { $0.size.width } action: { room = $0 }
                 HStack(spacing: 0) {
                     Spacer(minLength: 0)
                     if stands, desk.panel { asking(.column, CGSize(width: room, height: 0)).frame(width: column).transition(.move(edge: .trailing)) }
                 }
+                // Below the bar, or as high as the window.
+                .padding(.top, solid ? head : 0)
+                if !solid {
+                    Edge()
+                    toolbox
+                }
+                VStack(spacing: 0) {
+                    if solid { across(bar) } else { pills.frame(height: head, alignment: .top) }
+                    ZStack { floating }.frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+                .onGeometryChange(for: Double.self) { $0.size.width } action: { room = $0 }
                 TraceCanvas(desk: desk).ignoresSafeArea().allowsHitTesting(false)
             } else {
                 Bar()
                 floating
             }
-            counter
+            Counter(desk: desk, stays: desk.still || !writes, hides: isBoard || desk.panel && !stands).padding(.trailing, side)
         }
         .coordinateSpace(.named(Self.space))
     }
@@ -149,19 +149,13 @@ struct NotebookView: View {
         if writes {
             GeometryReader { SqueezeMenu(desk: desk, area: free($0)) }.ignoresSafeArea(edges: .bottom)
         }
-        // Where the row has no room for it, it is below.
-        if writes, !row.shy, !bar[.shy].isEmpty {
-            shy.padding(12).padding(.leading, beside)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .ignoresSafeArea(.keyboard)
-        }
+        if writes { low }
         if wide, desk.overview {
             let shape = RoundedRectangle(cornerRadius: 26, style: .continuous)
             Overview(id: id, desk: desk)
                 .frame(width: Overview.width)
                 .clipShape(shape)
-                .modifier(Glass(shape: shape, steady: true))
-                .shadow(color: .black.opacity(0.13), radius: 22, y: 8)
+                .modifier(Glass(shape: shape, steady: true, high: true))
                 .covers(desk, "pages")
                 .padding(12)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -177,7 +171,7 @@ struct NotebookView: View {
     }
 
     private func asking(_ form: AskPanel.Form, _ area: CGSize, typing: Bool = false) -> some View {
-        AskPanel(id: id, desk: desk, chat: chat, form: form, area: area, typing: typing, roomy: roomy)
+        AskPanel(id: id, desk: desk, chat: chat, form: form, area: area, under: under, typing: typing, roomy: roomy)
     }
 
     /// The window without what the answers take of it.
@@ -186,40 +180,8 @@ struct NotebookView: View {
         return CGRect(x: all.minX, y: all.minY, width: all.width - side, height: all.height)
     }
 
-    /// Down on the right: the number of the page. Where pages are only read it stays.
-    @ViewBuilder private var counter: some View {
-        if !isBoard, !desk.panel || stands, counting || desk.still || !writes {
-            Text("\(desk.at + 1)/\(desk.count)").font(.footnote.weight(.semibold)).monospacedDigit().contentTransition(.numericText())
-                .padding(.horizontal, 13).frame(height: 32)
-                .modifier(Glass(shape: Capsule(), steady: true))
-                .allowsHitTesting(false)
-                .transition(.opacity)
-                .accessibilityLabel("Page \(desk.at + 1) of \(desk.count)")
-                .accessibilityIdentifier("count")
-                .padding(16).padding(.trailing, side)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-                .ignoresSafeArea(.keyboard)
-        }
-    }
-
     /// How far the overview pushes what is on the left.
     private var beside: Double { wide && desk.overview ? Overview.width + 12 : 0 }
-
-    /// The way out: the last notebooks, the folder and the home page.
-    @ViewBuilder private var ways: some View {
-        Section {
-            ForEach(store.recent.filter { $0.id != id }.prefix(5)) { other in
-                Button { go(Route.to(other.folder, in: store) + [.notebook(other.id)]) } label: {
-                    Text(other.name)
-                    if let folder = store.folder(other.folder) { Text(folder.name) }
-                }
-            }
-        }
-        if let folder = store.folder(store[id]?.folder) {
-            Button(folder.name, systemImage: "folder") { go(Route.to(folder.id, in: store)) }
-        }
-        Button("Home", systemImage: "house") { go([]) }
-    }
 
     private func go(_ way: [Route]) {
         var plain = Transaction()
@@ -230,40 +192,62 @@ struct NotebookView: View {
 
     // MARK: The buttons
 
-    /// The ways out on the left, and what else there is on the right. Between them is room for the tools.
-    private var pills: some View {
-        let bar = bar, row = row
-        return ZStack(alignment: .top) {
-            HStack(spacing: 8) {
-                pill(bar, .left, row.fit).onGeometryChange(for: Double.self) { $0.frame(in: .named(Self.space)).minX } action: { start = $0 }
-                if row.shy, !bar[.shy].isEmpty { shy }
-                Spacer(minLength: 0)
+    /// All of them in one bar, up to the edge of the screen.
+    private func across(_ bar: TopBar) -> some View {
+        let fit = fit
+        return BarLayout {
+            ForEach(TopBar.Zone.row, id: \.self) { zone in
+                row(bar, zone, fit).onGeometryChange(for: Double.self) { $0.frame(in: .named(Self.space)).minX } action: { if zone == .left { start = $0 } }
             }
-            .padding(.leading, 12)
-            .besideWindowButtons()
-            pill(bar, .right, row.fit).frame(maxWidth: .infinity, alignment: .trailing).padding(.trailing, 12 + side)
+        }
+        .padding(.horizontal, 12)
+        .besideWindowButtons()
+        .frame(height: head)
+        .barGround()
+        .covers(desk, "bar")
+    }
+
+    private func row(_ bar: TopBar, _ zone: TopBar.Zone, _ fit: Double) -> some View {
+        HStack(spacing: 0) { ForEach(bar[zone]) { item($0.item, $0.size * fit) } }
+    }
+
+    /// Without a bar: the ways out on the left, and what else there is on the right. Between them is room for the tools.
+    private var pills: some View {
+        let bar = bar, fit = fit
+        return ZStack(alignment: .top) {
+            pill(bar, .left, fit).onGeometryChange(for: Double.self) { $0.frame(in: .named(Self.space)).minX } action: { start = $0 }
+                .covers(desk, "left")
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.leading, 12)
+                .besideWindowButtons()
+            pill(bar, .right, fit).covers(desk, "right").frame(maxWidth: .infinity, alignment: .trailing).padding(.trailing, 12 + side)
         }
         .padding(.top, 2)
     }
 
-    /// Back and forth, or what else was put there. It makes room for the pen.
-    private var shy: some View { pill(bar, .shy, row.fit).opacity(desk.writing ? 0 : 1).allowsHitTesting(!desk.writing) }
+    /// Below the bar: back and forth, or what else was put there. It makes room for the pen.
+    private var low: some View {
+        let bar = bar, fit = bar.fit(room - side - beside, TopBar.Zone.low)
+        return BarLayout { ForEach(TopBar.Zone.low, id: \.self) { zone in HStack(spacing: 0) { pill(bar, zone, fit) } } }
+            .padding(12).padding(.leading, beside).padding(.trailing, side)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .ignoresSafeArea(.keyboard)
+            .modifier(Shy(desk: desk))
+    }
 
     @ViewBuilder private func pill(_ bar: TopBar, _ zone: TopBar.Zone, _ fit: Double) -> some View {
         if !bar[zone].isEmpty {
-            HStack(spacing: 0) { ForEach(bar[zone]) { item($0.item, $0.size * fit) } }
+            row(bar, zone, fit)
                 .padding(.horizontal, 4)
-                .frame(height: bar.tall(fit))
+                .frame(height: bar.tall(fit, TopBar.Zone.low.contains(zone) ? TopBar.Zone.low : TopBar.Zone.row))
                 .modifier(Glass(shape: Capsule(), steady: true))
-                .covers(desk, zone.rawValue)
         }
     }
 
     @ViewBuilder private var toolbox: some View {
-        let bar = bar, row = row
+        let bar = bar, fit = fit
         if !bar[.middle].isEmpty {
-            let shy = row.shy && !bar[.shy].isEmpty ? 8 + bar.wide(.shy, row.fit) : 0
-            Toolbox(desk: desk, bar: bar, left: start + bar.wide(.left, row.fit) + shy, right: 12 + bar.wide(.right, row.fit), head: head, beside: beside, side: side) { fit in
+            Toolbox(desk: desk, bar: bar, left: start + bar.wide(.left, fit), right: 12 + bar.wide(.right, fit), head: head, under: under, beside: beside, side: side) { fit in
                 ForEach(bar[.middle]) { item($0.item, $0.size * fit) }
             }
         }
@@ -271,7 +255,7 @@ struct NotebookView: View {
 
     @ViewBuilder private func item(_ item: BarItem, _ size: Double) -> some View {
         switch item {
-        case .home: menu(item, size) { ways }.menuOrder(.fixed).accessibilityIdentifier("home")
+        case .home: menu(item, size) { Ways(id: id, go: go) { arranging = true } }.menuOrder(.fixed).accessibilityIdentifier("home")
         case .pages: button(item, size, lit: desk.overview) { desk.toggleOverview() }
         case .read: button(item, size) { desk.toggleStill() }
         case .pen: ToolButton(desk: desk, tool: .pen, size: size)
@@ -285,31 +269,23 @@ struct NotebookView: View {
         case .page: menu(item, size) { pageMenu }.popover(isPresented: Binding { laying && !papered } set: { laying = $0 }) { SheetPicker(desk: desk) }
         case .share: menu(item, size) { shareMenu }
         case .ai: button(item, size, lit: desk.panel) { desk.togglePanel() }
-        case .undo: button(item, size, on: desk.canUndo) { desk.undo() }
-        case .redo: button(item, size, on: desk.canRedo) { desk.redo() }
+        case .undo, .redo: Step(desk: desk, item: item, size: size)
         case .photo: menu(item, size) { insertMenu }.menuOrder(.fixed)
         case .paste: button(item, size) { desk.paste() }
         case .template: button(item, size, lit: laying) { laying = true }.popover(isPresented: Binding { laying && papered } set: { laying = $0 }) { SheetPicker(desk: desk) }
-        case .bookmark: button(item, size, symbol: marked ? "bookmark.fill" : "bookmark") { if let page = current { desk.mark(page) } }
+        case .bookmark: Ribbon(id: id, desk: desk, size: size)
         }
     }
 
     /// The paper has a button of its own, and is not only in the menu of the page.
     private var papered: Bool { bar.place(of: .template) != nil }
 
-    private func button(_ item: BarItem, _ size: Double, symbol: String? = nil, on: Bool = true, lit: Bool = false, _ act: @escaping () -> Void) -> some View {
-        Button(action: act) { BarSign(item: item, size: size, symbol: symbol, on: on, lit: lit) }
-            .buttonStyle(Springy(depth: 0.82, lift: 1)).disabled(!on).accessibilityLabel(item.name)
-    }
+    private func button(_ item: BarItem, _ size: Double, lit: Bool = false, _ act: @escaping () -> Void) -> some View { BarButton(item: item, size: size, lit: lit, act: act) }
 
     private func menu(_ item: BarItem, _ size: Double, @ViewBuilder _ inside: () -> some View) -> some View {
         Menu(content: inside) { BarSign(item: item, size: size) }
             .buttonStyle(.plain).accessibilityLabel(item == .home ? "Home and last notebooks" : item.name)
     }
-
-    /// The page that is open.
-    private var current: UUID? { store[id].flatMap { $0.pages.indices.contains(desk.at) ? $0.pages[desk.at] : nil } }
-    private var marked: Bool { current.map { store[id]?.marks?.contains($0) == true } ?? false }
 
     /// What can be put on the page.
     @ViewBuilder private var insertMenu: some View {
@@ -419,6 +395,129 @@ struct NotebookView: View {
         if let folder {
             Button("Show “\(store.folder(folder)?.name ?? "")”", systemImage: "folder") { path = Route.to(folder, in: store) }
         }
+    }
+}
+
+// MARK: What changes while something is written
+// Each of these is drawn again on its own, and not the whole screen with it.
+
+/// A button that does one thing.
+private struct BarButton: View {
+    let item: BarItem
+    let size: Double
+    var symbol: String?
+    var on = true
+    var lit = false
+    let act: () -> Void
+
+    var body: some View {
+        Button(action: act) { BarSign(item: item, size: size, symbol: symbol, on: on, lit: lit) }
+            .buttonStyle(Springy(depth: 0.82, lift: 1)).disabled(!on).accessibilityLabel(item.name)
+    }
+}
+
+/// Back and forth.
+private struct Step: View {
+    let desk: Desk
+    let item: BarItem
+    let size: Double
+
+    var body: some View {
+        let back = item == .undo
+        BarButton(item: item, size: size, on: back ? desk.canUndo : desk.canRedo) { if back { desk.undo() } else { desk.redo() } }
+    }
+}
+
+/// The bookmark of the open page.
+private struct Ribbon: View {
+    let id: UUID
+    let desk: Desk
+    let size: Double
+    @Environment(Store.self) private var store
+
+    var body: some View {
+        let book = store[id], page = book.flatMap { $0.pages.indices.contains(desk.at) ? $0.pages[desk.at] : nil }
+        BarButton(item: .bookmark, size: size, symbol: page.map { book?.marks?.contains($0) == true } == true ? "bookmark.fill" : "bookmark") { if let page { desk.mark(page) } }
+    }
+}
+
+/// Goes away while something is written.
+private struct Shy: ViewModifier {
+    let desk: Desk
+    func body(content: Content) -> some View { content.opacity(desk.writing ? 0 : 1).allowsHitTesting(!desk.writing) }
+}
+
+/// The pen and the highlighter are as they were set, once the slider rests.
+private struct Hands: ViewModifier {
+    let desk: Desk
+    @AppStorage("pen.width") private var width = Pen.usual
+    @AppStorage("pen.feels") private var feels = Pen.feels
+    @AppStorage("pen.touch") private var touch = Pen.touch
+    @AppStorage("marker.width") private var marker = Pen.marker
+
+    func body(content: Content) -> some View {
+        content.task(id: [width, feels ? touch : -1, marker]) {
+            try? await Task.sleep(for: .seconds(0.15))
+            if !Task.isCancelled { desk.strip.useTool() }
+        }
+    }
+}
+
+/// Down on the right: the number of the page, for a moment when it changes. Where pages are only read it stays.
+private struct Counter: View {
+    let desk: Desk
+    let stays: Bool
+    let hides: Bool
+    @State private var counting = false
+
+    var body: some View {
+        ZStack(alignment: .bottomTrailing) {
+            Color.clear
+            if counting || stays, !hides {
+                Text("\(desk.at + 1)/\(desk.count)").font(.footnote.weight(.semibold)).monospacedDigit().contentTransition(.numericText())
+                    .padding(.horizontal, 13).frame(height: 32)
+                    .modifier(Glass(shape: Capsule(), steady: true))
+                    .transition(.opacity)
+                    .accessibilityLabel("Page \(desk.at + 1) of \(desk.count)")
+                    .accessibilityIdentifier("count")
+                    .padding(16)
+            }
+        }
+        .allowsHitTesting(false)
+        .ignoresSafeArea(.keyboard)
+        .task(id: [desk.at, desk.count]) {
+            // Not when the notebook is opened.
+            guard desk.turns else { return }
+            withAnimation(.easeOut(duration: 0.15)) { counting = true }
+            try? await Task.sleep(for: .seconds(1.6))
+            if !Task.isCancelled { withAnimation(.easeOut(duration: 0.4)) { counting = false } }
+        }
+    }
+}
+
+/// The way out: the last notebooks, the folder and the home page. And where the buttons are set up.
+private struct Ways: View {
+    let id: UUID
+    let go: ([Route]) -> Void
+    let arrange: () -> Void
+    @Environment(Store.self) private var store
+
+    var body: some View {
+        Section {
+            ForEach(store.recent.filter { $0.id != id }.prefix(5)) { other in
+                Button { go(Route.to(other.folder, in: store) + [.notebook(other.id)]) } label: {
+                    Text(other.name)
+                    if let folder = store.folder(other.folder) { Text(folder.name) }
+                }
+            }
+        }
+        Section {
+            if let folder = store.folder(store[id]?.folder) {
+                Button(folder.name, systemImage: "folder") { go(Route.to(folder.id, in: store)) }
+            }
+            Button("Home", systemImage: "house") { go([]) }
+        }
+        Section { Button("Arrange the buttons", systemImage: "slider.horizontal.below.rectangle", action: arrange) }
     }
 }
 

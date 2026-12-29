@@ -83,15 +83,18 @@ struct Glass<Outline: InsettableShape>: ViewModifier {
     let shape: Outline
     /// It moves with the finger.
     var lively = false
-    /// Over the page: glass takes on the white of the paper there, also when everything else is dark.
+    /// Over the page: solid there. Glass takes on the white of the paper, also when everything else is dark, and with
+    /// every picture of something that moves, what is behind it would be blurred again.
     var steady = false
+    /// It lies higher.
+    var high = false
     func body(content: Content) -> some View {
         if steady {
-            // Without this, whatever isn't quite black or white blends with what is behind it, and where it is cut out
-            // to a shape there is nothing behind it: in the dark it was gone.
-            content.environment(\.backgroundMaterial, nil).background(Color.veil, in: shape).background(.regularMaterial, in: shape)
-                .overlay { shape.strokeBorder(.primary.opacity(0.1), lineWidth: 0.5).allowsHitTesting(false) }
-                .shadow(color: .black.opacity(0.18), radius: 8, y: 3)
+            // The shadow is that of the shape alone, not of all that is on it.
+            content.background {
+                shape.fill(Color.card).shadow(color: .black.opacity(high ? 0.2 : 0.18), radius: high ? 20 : 8, y: high ? 7 : 3)
+                    .overlay { shape.strokeBorder(.primary.opacity(0.1), lineWidth: 0.5) }
+            }
         } else if #available(iOS 26, *) {
             content.glassEffect(lively ? .regular.interactive() : .regular, in: shape)
         } else {
@@ -172,11 +175,9 @@ struct ToolButton: View {
     var body: some View {
         let on = desk.tool == tool
         Button {
-            withAnimation(.snappy(duration: 0.25)) {
-                let again = on && !desk.hanging
-                desk.pick(tool)
-                (desk.hanging, desk.hangs) = (again, dock)
-            }
+            // It opens from there, and doesn't come flying from another side.
+            if desk.hangs != dock { desk.hangs = dock }
+            withAnimation(.snappy(duration: 0.25)) { if on { desk.hanging.toggle() } else { desk.pick(tool) } }
         } label: { ToolSign(symbol: symbol, color: tool == .pen ? desk.color : tool == .marker ? desk.light : nil, size: 17 * size) }
             .buttonStyle(Tap(on: on, size: size, upright: dock.upright))
             .accessibilityLabel(name)
@@ -227,48 +228,78 @@ struct ToolButton: View {
     }
 }
 
-/// What hangs from the tool in hand: its colours in rows and its width, or its kinds beside each other.
+/// What hangs from the tools. All of it is there from the beginning, out of sight, so that opening only has to move it.
 struct Hanging: View {
     let desk: Desk
     /// Where the free part of the screen is in the window.
     let area: CGRect
-    @AppStorage("pen.width") private var width = Pen.usual
-    @AppStorage("pen.feels") private var feels = Pen.feels
-    @AppStorage("pen.touch") private var touch = Pen.touch
-    @AppStorage("marker.width") private var marker = Pen.marker
-    @State private var size = CGSize(width: 290, height: 200)
+    @State private var ready = false
 
     var body: some View {
-        // Notes and words have nothing to choose: their colour is in their own menu.
-        if desk.hanging, desk.tool != .note, desk.tool != .text {
-            choices
-                .buttonStyle(Springy(depth: 0.85))
-                .modifier(Glass(shape: RoundedRectangle(cornerRadius: 24, style: .continuous), steady: true))
-                .fixedSize()
-                .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
-                .position(spot)
-                .transition(.scale(scale: 0.5, anchor: UnitPoint(x: place.midX / max(area.width, 1), y: place.midY / max(area.height, 1))).combined(with: .opacity))
+        ZStack {
+            // Notes and words have nothing to choose: their colour is in their own menu.
+            if ready { ForEach([Tool.pen, .marker, .eraser, .lasso, .shape], id: \.self) { Hung(desk: desk, tool: $0, area: area) } }
+        }
+        .task {
+            // Not while the notebook opens.
+            try? await Task.sleep(for: .seconds(0.4))
+            ready = true
         }
     }
+}
 
-    @ViewBuilder private var choices: some View {
-        switch desk.tool {
-        case .pen:
-            VStack(spacing: 6) {
-                Palette(desk: desk, light: false)
-                Dial(name: "Width", value: dial($width, Pen.widths)) { Capsule().fill(Color(Ink.color(desk.color))).frame(width: 24, height: width) }
-                Dial(name: "Pressure", value: Binding { feels ? touch : 0 } set: { new in
-                    feels = new > 0.03
-                    if feels { touch = new }
-                }) { Squeezed(much: feels ? touch : 0).fill(Color(Ink.color(desk.color))).frame(width: 24, height: 12) }
+/// What one tool has to choose, right beside it.
+private struct Hung: View {
+    let desk: Desk
+    let tool: Tool
+    let area: CGRect
+
+    var body: some View {
+        let open = desk.hanging && desk.tool == tool
+        let place = (desk.places[tool] ?? CGRect(x: area.midX, y: area.minY, width: 0, height: 0)).offsetBy(dx: -area.minX, dy: -area.minY)
+        Beside(place: place, side: desk.hangs) {
+            Choices(desk: desk, tool: tool)
+                .buttonStyle(Springy(depth: 0.85))
+                .modifier(Glass(shape: RoundedRectangle(cornerRadius: 24, style: .continuous), steady: true))
+        }
+        .scaleEffect(open ? 1 : 0.6, anchor: UnitPoint(x: place.midX / max(area.width, 1), y: place.midY / max(area.height, 1)))
+        .opacity(open ? 1 : 0)
+        .allowsHitTesting(open)
+        .accessibilityHidden(!open)
+    }
+
+    /// On the side of the tool where the page is, and never out of the screen.
+    private struct Beside: Layout {
+        let place: CGRect
+        let side: Dock
+
+        func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize { proposal.replacingUnspecifiedDimensions() }
+
+        func placeSubviews(in box: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+            for one in subviews {
+                let size = one.sizeThatFits(.unspecified), half = CGSize(width: size.width / 2, height: size.height / 2), gap = 12.0
+                let spot = switch side {
+                case .top: CGPoint(x: place.midX, y: place.maxY + gap + half.height)
+                case .bottom: CGPoint(x: place.midX, y: place.minY - gap - half.height)
+                case .left: CGPoint(x: place.maxX + gap + half.width, y: place.midY)
+                case .right: CGPoint(x: place.minX - gap - half.width, y: place.midY)
+                }
+                one.place(at: CGPoint(x: box.minX + min(max(spot.x, half.width + 8), max(box.width - half.width - 8, half.width)),
+                                      y: box.minY + min(max(spot.y, half.height + 4), max(box.height - half.height - 8, half.height))), anchor: .center, proposal: .unspecified)
             }
-            .padding(12)
-        case .marker:
-            VStack(spacing: 6) {
-                Palette(desk: desk, light: true)
-                Dial(name: "Width", value: dial($marker, Pen.markers)) { Rectangle().fill(Color(Ink.color(desk.light))).frame(width: 24, height: min(marker, 32)) }
-            }
-            .padding(12)
+        }
+    }
+}
+
+/// Colours in rows and a width, or kinds beside each other.
+private struct Choices: View {
+    let desk: Desk
+    let tool: Tool
+
+    var body: some View {
+        switch tool {
+        case .pen: PenChoices(desk: desk)
+        case .marker: MarkerChoices(desk: desk)
         case .eraser:
             HStack(spacing: 2) {
                 Widths(desk: desk, size: CGSize(width: 42, height: 52)) {}
@@ -293,12 +324,6 @@ struct Hanging: View {
         }
     }
 
-    /// Thin lines get more of the way than thick ones.
-    private func dial(_ width: Binding<Double>, _ range: ClosedRange<Double>) -> Binding<Double> {
-        let long = range.upperBound - range.lowerBound
-        return Binding { (min(max((width.wrappedValue - range.lowerBound) / long, 0), 1)).squareRoot() } set: { width.wrappedValue = ((range.lowerBound + $0 * $0 * long) * 10).rounded() / 10 }
-    }
-
     /// Where there is only one thing to choose, it is over with that.
     private func close(_ act: () -> Void) {
         act()
@@ -319,20 +344,37 @@ struct Hanging: View {
         .accessibilityLabel(name)
         .accessibilityAddTraits(on ? .isSelected : [])
     }
+}
 
-    /// The tool it hangs from, as seen from here.
-    private var place: CGRect { (desk.places[desk.tool] ?? CGRect(x: area.midX, y: area.minY, width: 0, height: 0)).offsetBy(dx: -area.minX, dy: -area.minY) }
+private struct PenChoices: View {
+    let desk: Desk
+    @AppStorage("pen.width") private var width = Pen.usual
+    @AppStorage("pen.feels") private var feels = Pen.feels
+    @AppStorage("pen.touch") private var touch = Pen.touch
 
-    /// On the side of the tool where the page is, and never out of the screen.
-    private var spot: CGPoint {
-        let half = CGSize(width: size.width / 2, height: size.height / 2), gap = 12.0
-        let spot = switch desk.hangs {
-        case .top: CGPoint(x: place.midX, y: place.maxY + gap + half.height)
-        case .bottom: CGPoint(x: place.midX, y: place.minY - gap - half.height)
-        case .left: CGPoint(x: place.maxX + gap + half.width, y: place.midY)
-        case .right: CGPoint(x: place.minX - gap - half.width, y: place.midY)
+    var body: some View {
+        VStack(spacing: 6) {
+            Palette(desk: desk, light: false)
+            Dial(name: "Width", value: thick($width, Pen.widths)) { Capsule().fill(Color(Ink.color(desk.color))).frame(width: 24, height: width) }
+            Dial(name: "Pressure", value: Binding { feels ? touch : 0 } set: { new in
+                if feels != (new > 0.03) { feels.toggle() }
+                if feels { touch = new }
+            }) { Squeezed(much: feels ? touch : 0).fill(Color(Ink.color(desk.color))).frame(width: 24, height: 12) }
         }
-        return CGPoint(x: min(max(spot.x, half.width + 8), max(area.width - half.width - 8, half.width)), y: min(max(spot.y, half.height + 4), max(area.height - half.height - 8, half.height)))
+        .padding(12)
+    }
+}
+
+private struct MarkerChoices: View {
+    let desk: Desk
+    @AppStorage("marker.width") private var width = Pen.marker
+
+    var body: some View {
+        VStack(spacing: 6) {
+            Palette(desk: desk, light: true)
+            Dial(name: "Width", value: thick($width, Pen.markers)) { Rectangle().fill(Color(Ink.color(desk.light))).frame(width: 24, height: min(width, 32)) }
+        }
+        .padding(12)
     }
 }
 
@@ -342,8 +384,11 @@ private struct Palette: View {
     /// For the highlighter.
     let light: Bool
     @State private var taking = false
-    @State private var plus = CGRect.zero
+    /// Where the plus is in the window. It moves while all of this opens, and nothing has to be drawn again for that.
+    @State private var plus = Spot()
     private static let step = 42.0
+
+    private final class Spot { var box = CGRect.zero }
 
     var body: some View {
         let all = light ? desk.lights : desk.inks, now = light ? desk.light : desk.color
@@ -369,13 +414,14 @@ private struct Palette: View {
             Button {
                 if taking { return withAnimation(.snappy(duration: 0.25)) { desk.restore(light: light) } }
                 var last: String?
-                Colours.ask(from: now, at: plus) { new in withAnimation(.snappy(duration: 0.25)) { last = desk.add(new, for: last, light: light) } }
+                Colours.ask(from: now, at: plus.box) { new in withAnimation(.snappy(duration: 0.25)) { last = desk.add(new, for: last, light: light) } }
             } label: { sign(taking ? "arrow.counterclockwise" : "plus") }
                 .accessibilityLabel(taking ? "Bring back the first colours" : "Add a colour")
-                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { plus = $0 }
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { plus.box = $0 }
             Button { withAnimation(.snappy(duration: 0.25)) { taking.toggle() } } label: { sign(taking ? "checkmark" : "minus") }
                 .accessibilityLabel(taking ? "Done" : "Remove colours")
         }
+        .onChange(of: desk.hanging) { if !desk.hanging { taking = false } }
     }
 
     private func sign(_ symbol: String) -> some View {
@@ -410,12 +456,66 @@ private struct Dial<Sample: View>: View {
     var body: some View {
         HStack(spacing: 10) {
             Text(name).font(.footnote.weight(.medium)).foregroundStyle(.secondary).frame(width: 56, alignment: .leading)
-            Slider(value: $value, in: 0...1) { Text(name) }.accessibilityIdentifier("dial-" + name.lowercased())
+            Slide(name: name, value: $value)
             sample.frame(width: 34, height: 34)
                 .background(.white, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
                 .overlay { RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(.primary.opacity(0.12), lineWidth: 1) }
         }
         .frame(width: 252, height: 40)
+    }
+}
+
+/// A width as a part of the way. Thin lines get more of it than thick ones.
+private func thick(_ width: Binding<Double>, _ range: ClosedRange<Double>) -> Binding<Double> {
+    let long = range.upperBound - range.lowerBound
+    return Binding { min(max((width.wrappedValue - range.lowerBound) / long, 0), 1).squareRoot() } set: { new in
+        let wide = ((range.lowerBound + new * new * long) * 10).rounded() / 10
+        if wide != width.wrappedValue { width.wrappedValue = wide }
+    }
+}
+
+/// A slider of the app's own. The thumb of the system's is made of glass: with two of them, what hangs from the pen
+/// opened in jerks.
+private struct Slide: View {
+    let name: String
+    @Binding var value: Double
+    /// What it was when it was taken.
+    @State private var first: Double?
+    @GestureState private var held = false
+    private static let thumb = 22.0
+
+    var body: some View {
+        GeometryReader { proxy in
+            let way = max(proxy.size.width - Self.thumb, 1), at = min(max(value, 0), 1) * way
+            ZStack(alignment: .leading) {
+                Capsule().fill(.primary.opacity(0.12)).frame(height: 5)
+                Capsule().fill(.primary.opacity(0.55)).frame(width: at + Self.thumb / 2, height: 5)
+                Circle().fill(.white).shadow(color: .black.opacity(0.3), radius: 2, y: 1)
+                    .frame(width: Self.thumb, height: Self.thumb)
+                    .scaleEffect(held ? 1.15 : 1)
+                    .animation(.snappy(duration: 0.15), value: held)
+                    .offset(x: at)
+            }
+            .frame(maxHeight: .infinity)
+            .contentShape(Rectangle())
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .updating($held) { _, held, _ in held = true }
+                    .onChanged { drag in
+                        // Touched beside its thumb, it comes to the finger.
+                        let start = drag.startLocation.x - Self.thumb / 2, from = first ?? (abs(start - at) < Self.thumb ? value : start / way)
+                        first = from
+                        let new = min(max(from + drag.translation.width / way, 0), 1)
+                        if new != value { value = new }
+                    }
+            )
+            .onChange(of: held) { if !held { first = nil } }
+        }
+        .accessibilityElement()
+        .accessibilityLabel(name)
+        .accessibilityValue("\(Int((value * 100).rounded())) %")
+        .accessibilityAdjustableAction { value = min(max(value + ($0 == .increment ? 0.1 : -0.1), 0), 1) }
+        .accessibilityIdentifier("dial-" + name.lowercased())
     }
 }
 

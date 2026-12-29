@@ -34,6 +34,14 @@ enum Provider: String, CaseIterable, Identifiable {
     case claude, gemini
     var id: String { rawValue }
     var name: String { self == .claude ? "Claude" : "Gemini" }
+    var company: String { self == .claude ? "Anthropic" : "Google" }
+    /// Said before anything goes there.
+    var terms: String {
+        "To answer you and to do its other jobs, \(name) gets your questions, pictures and text of your pages and documents, and the names of your notebooks and folders. While “Let the AI read my pages” is on, changed pages go there by themselves. They go straight to \(company). To end this, remove the key in Settings, under AI."
+            + (self == .gemini ? "\n\nWith a free key, Google may use what is sent to improve its products, and people may read it. In the European Economic Area, Switzerland and the United Kingdom you need a paid key." : "")
+    }
+    /// Google's terms are for adults only.
+    var yes: String { self == .gemini ? "I'm 18 or older, allow" : "Allow" }
 
     static var current: Provider {
         if let chosen = UserDefaults.standard.string(forKey: "provider").flatMap(Provider.init), Key.saved(chosen) != nil { return chosen }
@@ -49,7 +57,20 @@ enum Key {
     private static func secret(_ provider: Provider) -> Secret { Secret(name: provider.rawValue + "-api-key") }
     /// Asked for all the time, also while something moves, and the Keychain is slow.
     private static let known = OSAllocatedUnfairLock(initialState: [Provider: String]())
-    static func saved(_ provider: Provider) -> String? {
+    /// The key, once the user has allowed that notes go to its company. Without that it is as if there were none,
+    /// so nothing can be sent.
+    static func saved(_ provider: Provider) -> String? { allowed(provider) == true ? kept(provider) : nil }
+
+    /// What the user said about sending notes there. Nothing if they were never asked, as with keys of older builds.
+    static func allowed(_ provider: Provider) -> Bool? { UserDefaults.standard.object(forKey: "allowed." + provider.rawValue) as? Bool }
+    static func allow(_ provider: Provider, _ yes: Bool?) {
+        UserDefaults.standard.set(yes, forKey: "allowed." + provider.rawValue)
+        // The signs of the AI look at it.
+        UserDefaults.standard.set(UserDefaults.standard.integer(forKey: "keys") + 1, forKey: "keys")
+    }
+
+    /// The key that is here, allowed or not.
+    static func kept(_ provider: Provider) -> String? {
         if let key = known.withLock({ $0[provider] }) { return key }
         let key = secret(provider).saved
         if let key { known.withLock { $0[provider] = key } }
@@ -71,6 +92,8 @@ enum Key {
 struct Model: Codable, Identifiable, Hashable {
     var id: String
     var name: String
+    /// Without what it is good for.
+    var short: String { String(name.prefix { $0 != "," }) }
 
     static let claude = [
         Model(id: "claude-opus-5-6", name: "Opus 5.6, the most careful"),
@@ -86,6 +109,11 @@ struct Model: Codable, Identifiable, Hashable {
         guard provider == .gemini else { return claude }
         let known = UserDefaults.standard.data(forKey: "gemini.models").flatMap { try? JSONDecoder().decode([Model].self, from: $0) } ?? []
         return known.isEmpty ? [Model(id: "gemini-3.8-flash", name: "Gemini 3.8 Flash")] : known
+    }
+
+    /// All that can work right now, of whomever.
+    static var able: [Model] {
+        Helper.able.flatMap { one in Provider(rawValue: one.rawValue).map(all) ?? [.qwen] }
     }
 
     /// The one that answers.

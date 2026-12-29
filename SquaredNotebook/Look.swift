@@ -25,12 +25,12 @@ enum Look: String, CaseIterable, Identifiable {
     }
 }
 
-/// The icon on the home screen shows who answers, like the button in a notebook.
+/// The icon on the home screen is the app's own: Apple allows no other company's sign there. Who had one of the
+/// earlier ones gets it back.
 enum AppSign {
     @MainActor static func follow() {
-        let name = ["Qwen": "AppIconQwen", "Gemini": "AppIconGemini"][Job.answers.sign]
-        guard UIApplication.shared.supportsAlternateIcons, UIApplication.shared.alternateIconName != name else { return }
-        UIApplication.shared.setAlternateIconName(name)
+        guard UIApplication.shared.supportsAlternateIcons, UIApplication.shared.alternateIconName != nil else { return }
+        UIApplication.shared.setAlternateIconName(nil)
     }
 }
 

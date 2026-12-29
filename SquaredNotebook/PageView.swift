@@ -29,8 +29,13 @@ final class Canvas: PKCanvasView {
         still(self)
     }
 
+    private var calmed = Date.distantPast
+
     override func layoutSubviews() {
         super.layoutSubviews()
+        // Not at every step of the way while it scrolls.
+        guard calmed.timeIntervalSinceNow < -1 else { return }
+        calmed = .now
         calm()
     }
 }
@@ -95,6 +100,10 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     private var fit = 1.0
     private var quiet = false
     private var tool: Tool?
+    /// What the canvas has in its hand.
+    private var given: (kind: String, color: UIColor, width: CGFloat) = ("", .clear, 0)
+    /// The tool of the canvas touches the page.
+    private var using = false
     /// The ink before the last change, and how many strokes it had.
     private var ink = PKDrawing()
     private var known = 0
@@ -279,18 +288,27 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         let policy: PKCanvasViewDrawingPolicy = strip?.fingers == true ? .anyInput : .pencilOnly
         if canvas.drawingPolicy != policy { canvas.drawingPolicy = policy }
         switch tool {
-        case .pen: canvas.tool = Pen.tool(color)
-        case .marker: canvas.tool = Pen.marker(color)
+        case .pen: give(Pen.tool(color))
+        case .marker: give(Pen.marker(color))
         case .eraser where !rubs:
-            let widths = PKEraserTool.EraserType.fixedWidthBitmap.validWidthRange
-            canvas.tool = PKEraserTool(.fixedWidthBitmap, width: min(max(eraser, widths.lowerBound), widths.upperBound))
+            let widths = PKEraserTool.EraserType.fixedWidthBitmap.validWidthRange, wide = min(max(eraser, widths.lowerBound), widths.upperBound)
+            give("eraser", .clear, wide) { PKEraserTool(.fixedWidthBitmap, width: wide) }
         case .eraser, .lasso, .shape, .note, .text, nil: break
         }
         ring.path = nil
         if tool != .lasso { deselect() }
         if held == nil { lend(tool == .lasso || rubs) }
+    }
+
+    /// The canvas takes its time to take a tool, right when something opens or closes: it isn't given the same again.
+    private func give(_ kind: String, _ color: UIColor, _ width: CGFloat, _ tool: () -> PKTool) {
+        guard given != (kind, color, width) else { return }
+        given = (kind, color, width)
+        canvas.tool = tool()
         canvas.calm()
     }
+
+    private func give(_ tool: PKInkingTool) { give(tool.inkType.rawValue, tool.color, tool.width) { tool } }
 
     /// Shapes, notes and words are laid down, not written.
     private var lays: Bool { tool == .shape || tool == .note || tool == .text }
@@ -302,8 +320,9 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     /// Whether touches circle and carry, or write.
     private func lend(_ on: Bool) {
         lent = on && tool != .lasso && !rubs && !lays
-        loop.isEnabled = on || tool == .lasso || rubs || lays
-        canvas.drawingGestureRecognizer.isEnabled = !loop.isEnabled && tool != nil
+        let loops = on || tool == .lasso || rubs || lays, draws = !loops && tool != nil
+        if loop.isEnabled != loops { loop.isEnabled = loops }
+        if canvas.drawingGestureRecognizer.isEnabled != draws { canvas.drawingGestureRecognizer.isEnabled = draws }
     }
 
     /// Changes the ink without taking it for writing.
@@ -755,6 +774,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
 
     /// Something was touched, in the window. Beside the picture it is put down.
     func touched(_ point: CGPoint) {
+        if !rubs { ring.path = nil }
         // The words that are being written are touched too, to set the cursor.
         if let field = writing?.field, field.bounds.contains(field.convert(point, from: nil)) { return }
         guard held != nil, !holder.point(inside: holder.convert(point, from: nil), with: nil) else { return }
@@ -859,12 +879,15 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
 
     func canvasViewDidBeginUsingTool(_ canvasView: PKCanvasView) {
         touches += 1
+        // The canvas shows a circle of its own, which goes with the eraser. The one from before it touched would stay behind.
+        (using, ring.path) = (true, nil)
         feeling?.cancel()
         strip?.hold(true)
         window?.endEditing(true)
     }
 
     func canvasViewDidEndUsingTool(_ canvasView: PKCanvasView) {
+        using = false
         strip?.hold(false)
         // A touch that came to nothing is never handed over.
         let last = touches
@@ -922,7 +945,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
 
     /// The eraser shows how wide it is before it touches the page.
     @objc private func hovered(_ hover: UIHoverGestureRecognizer) {
-        guard ![.began, .changed].contains(loop.state) else { return }
+        guard !using, ![.began, .changed].contains(loop.state) else { return }
         if tool == .eraser, [.began, .changed].contains(hover.state) { circle(spot(hover.location(in: canvas))) } else { ring.path = nil }
     }
 

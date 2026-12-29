@@ -485,7 +485,9 @@ struct FolderView: View {
     @ViewBuilder private var taken: some View {
         if let word = home.word {
             HStack(spacing: 16) {
-                Text(word.text).lineLimit(2)
+                if word.stop != nil { ProgressView() }
+                Text(word.text).lineLimit(3)
+                if let stop = word.stop { Button("Stop", action: stop).fontWeight(.semibold) }
                 if let undo = word.undo {
                     Button("Undo") {
                         withAnimation(.glide) {
@@ -502,6 +504,7 @@ struct FolderView: View {
             .padding(.horizontal, 24).padding(.bottom, 20)
             .transition(.move(edge: .bottom).combined(with: .opacity))
             .task(id: word.id) {
+                guard word.stop == nil else { return }
                 try? await Task.sleep(for: .seconds(7))
                 if !Task.isCancelled, home.word?.id == word.id { withAnimation(.glide) { home.word = nil } }
             }

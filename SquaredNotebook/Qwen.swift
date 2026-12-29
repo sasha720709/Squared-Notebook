@@ -145,7 +145,7 @@ actor Qwen {
     }
 }
 
-/// What the AI does in the app. For each, the user chooses who does it.
+/// What the AI does in the app. For each, the user can choose the model that does it.
 enum Job: String, CaseIterable, Identifiable {
     case reading, naming, finding, answers, organizing, typing
     var id: String { rawValue }
@@ -177,16 +177,42 @@ enum Job: String, CaseIterable, Identifiable {
         case .naming: "Good."
         case .finding: "Good in a small library."
         case .answers: "Basic. It can be wrong in maths and sound sure."
-        case .organizing: "Weak. Look through the plan before you use it."
+        case .organizing: "Weak. Look at what it has changed; you can undo it."
         case .typing: "Weak. Expect mistakes in formulas."
         }
     }
 
+    /// Holds the model that was chosen for this job alone. Older builds, and the answers still, keep here whether
+    /// it is done on this device.
     var key: String { "job." + rawValue }
+    /// Holds the model for all jobs but the answers. Without one, each job takes what suits it.
+    static let rest = "job.rest"
+
+    /// The model that was chosen for this job alone, if it can work right now.
+    var own: String? {
+        guard self != .answers else { return nil }
+        let kept = UserDefaults.standard.object(forKey: key)
+        return Self.able(kept as? String ?? (kept as? Bool == true ? Model.qwen.id : nil))
+    }
+
+    static func able(_ id: String?) -> String? {
+        guard let id, !id.isEmpty else { return nil }
+        return Provider(rawValue: Helper.of(id).rawValue).map { Key.saved($0) != nil } ?? LocalAI.ready ? id : nil
+    }
+
+    /// What the user has chosen for it, alone or with the others.
+    private var picked: String? { self == .answers ? nil : own ?? Self.able(UserDefaults.standard.string(forKey: Self.rest)) }
+
     /// Done on this device.
     var local: Bool {
         guard LocalAI.ready else { return false }
+        if let picked { return picked == Model.qwen.id }
         return Key.saved == nil || (UserDefaults.standard.object(forKey: key) as? Bool ?? (self == .reading && LocalAI.large || self == .naming))
+    }
+
+    /// The model for this job alone. Nothing means the one for everything else.
+    func choose(_ model: String) {
+        if model.isEmpty { UserDefaults.standard.removeObject(forKey: key) } else { UserDefaults.standard.set(model, forKey: key) }
     }
 
     @MainActor func set(local: Bool) {
@@ -196,11 +222,15 @@ enum Job: String, CaseIterable, Identifiable {
 
     var ready: Bool { LocalAI.ready || Key.saved != nil }
     var name: String { ready ? helper.name : "AI" }
-    var helper: Helper { local ? .qwen : Provider.current == .gemini ? .gemini : .claude }
+    var helper: Helper { picked.map(Helper.of) ?? (local ? .qwen : Provider.current == .gemini ? .gemini : .claude) }
     /// The picture of its sign.
     var sign: String { helper.sign }
     var model: Model {
         if local { return .qwen }
+        if let picked {
+            let all = Model.all(Helper.of(picked) == .gemini ? .gemini : .claude)
+            return all.first { $0.id == picked } ?? all[0]
+        }
         return switch self {
         case .reading, .naming, .finding: .small
         case .answers, .organizing: .chosen
@@ -217,6 +247,9 @@ enum Helper: String, CaseIterable, Identifiable {
     /// The picture of its sign.
     var sign: String { ["claude": "Mark", "gemini": "Gemini"][rawValue] ?? "Qwen" }
 
+    /// Whose model it is.
+    static func of(_ model: String) -> Helper { model == Model.qwen.id ? .qwen : model.hasPrefix("claude") ? .claude : .gemini }
+
     static var able: [Helper] {
         allCases.filter { one in Provider(rawValue: one.rawValue).map { Key.saved($0) != nil } ?? LocalAI.ready }
     }
@@ -229,6 +262,12 @@ enum Helper: String, CaseIterable, Identifiable {
             Job.answers.set(local: newValue == .qwen)
         }
     }
+
+    @MainActor static func answer(with model: String) {
+        let one = of(model)
+        if one != .qwen { UserDefaults.standard.set(model, forKey: one == .claude ? "model" : "gemini.model") }
+        answers = one
+    }
 }
 
 /// Lets a view follow who does a job, which can change in the settings at any time.
@@ -237,16 +276,21 @@ enum Helper: String, CaseIterable, Identifiable {
     @AppStorage("provider") private var provider = ""
     @AppStorage("keys") private var keys = 0
     @AppStorage("qwen.ready") private var here = false
+    @AppStorage("model") private var claude = ""
+    @AppStorage("gemini.model") private var gemini = ""
+    @AppStorage(Job.rest) private var rest = ""
     @AppStorage private var local: Bool?
+    @AppStorage private var own: String?
 
     init(_ job: Job) {
         self.job = job
         _local = AppStorage(job.key)
+        _own = AppStorage(job.key)
     }
 
     var wrappedValue: Job {
         // Read, so that the view is drawn again when one of them changes.
-        _ = (provider, keys, here, local)
+        _ = (provider, keys, here, claude, gemini, rest, local, own)
         return job
     }
 }
@@ -433,7 +477,6 @@ struct LocalSettings: View {
     @Environment(Reading.self) private var reading
     @State private var local = LocalAI.shared
     @State private var removing = false
-    @State private var turned = 0
 
     private var device: String { LocalAI.device }
 
@@ -464,18 +507,12 @@ struct LocalSettings: View {
             Section {
                 ForEach(Job.allCases) { job in
                     VStack(alignment: .leading, spacing: 4) {
-                        if local.state == .here, Key.saved != nil {
-                            Picker(job.title, selection: Binding { job.local } set: { job.set(local: $0); turned += 1 }) {
-                                Text("This \(device)").tag(true)
-                                Text(Provider.current.name).tag(false)
-                            }
-                        } else { Text(job.title) }
+                        Text(job.title)
                         Text(job.fit).font(.footnote).foregroundStyle(.secondary)
                     }
                 }
-                .id(turned)
-            } header: { Text(local.state == .here && Key.saved != nil ? "Who does what" : "What it is good and bad at") } footer: {
-                Text((Key.saved == nil ? "Claude and Gemini do all of this better. You can add a key for one of them at any time, and then choose for each thing who does it. " : "\(Provider.current.name) does all of this better, and costs money. ")
+            } header: { Text("What it is good and bad at") } footer: {
+                Text((Key.saved == nil ? "Claude and Gemini do all of this better. You can add a key for one of them at any time, and then choose who does what. " : "\(Provider.current.name) does all of this better, and costs money. Who does what is chosen under AI. ")
                     + "To save the battery, Qwen reads pages only when no notebook is open, and more than 20 at once only while the \(device) is charging.\n\n\(LocalAI.name) by Alibaba Cloud, under the Apache 2.0 licence.")
             }
         }

@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Claude puts the notebooks in order: names, folders and pins. It only proposes, except for quick notes and
-/// scans, which it may name and put away by itself when that is switched on.
+/// The AI puts the notebooks in order: names, folders and pins. It does so at once when it is asked, and all of it
+/// can be taken back. Quick notes and scans it names and puts away by itself when that is switched on.
 @MainActor
 enum Organizer {
     static let key = "organize"
@@ -16,7 +16,6 @@ enum Organizer {
         var folder: [String]?
         var pin: Bool?
         var why = ""
-        var wanted = true
     }
 
     // MARK: Asking
@@ -84,15 +83,16 @@ enum Organizer {
         }
     }
 
-    /// What Claude would change. Nothing is changed by asking.
-    static func plan(_ wish: String, _ store: Store, _ reading: Reading) async throws -> [Change] {
+    /// What the AI changes. Nothing is changed yet.
+    static func changes(_ wish: String, _ store: Store, _ reading: Reading) async throws -> [Change] {
         let (list, items) = list(store, reading)
         let answer = try await AI.say(Job.organizing.model, """
         You keep the user's notebooks in order. Below is everything there is: folders, notebooks with what their pages are about, and documents.
-        Propose only changes that clearly help. Notebooks about one subject belong in one folder. Give a new name only to what has none that says anything, such as “Notebook”, “notebb” or a file name full of numbers. Pin only the few things that matter most right now, if any. Keep to the folders and the names the user has chosen, and never invent a deep tree. If all is well, propose nothing.
+        Your changes are made at once, without the user looking through them first. So change only what clearly helps, and leave alone what you are not sure of. Notebooks about one subject belong in one folder. Give a new name only to what has none that says anything, such as “Notebook”, “notebb” or a file name full of numbers. Pin only the few things that matter most right now, if any. Keep to the folders and the names the user has chosen, and never invent a deep tree. If all is well, change nothing.
+        If the user says how they want it, that comes before all of this: do it completely, for everything it applies to.
         \(rules)
 
-        """ + list, [["type": "text", "text": wish.isEmpty ? "Put my notebooks in order." : "Put my notebooks in order. " + wish]], effort: "low", room: 12_000)
+        """ + list, [["type": "text", "text": wish.isEmpty ? "Put my notebooks in order." : "Put my notebooks in order. This is how I want it: " + wish]], effort: "low", room: 12_000)
         return try read(answer, items, store)
     }
 
@@ -101,8 +101,8 @@ enum Organizer {
     /// Makes the changes, and returns what takes all of them back.
     @discardableResult static func apply(_ changes: [Change], _ store: Store) -> () -> Void {
         var made: [UUID] = []
-        let before = changes.filter(\.wanted).map { ($0, store.name($0.item), store.parent($0.item), store.pinned($0.item)) }
-        for change in changes where change.wanted {
+        let before = changes.map { ($0, store.name($0.item), store.parent($0.item), store.pinned($0.item)) }
+        for change in changes {
             if let folder = change.folder {
                 var place: UUID?
                 for name in folder {
@@ -116,11 +116,13 @@ enum Organizer {
             if let name = change.name { store.rename(change.item, to: name) }
             if let pin = change.pin { store.pin(change.item, pin) }
         }
+        let after = changes.map { (store.name($0.item), store.parent($0.item), store.pinned($0.item)) }
         return {
-            for (change, name, parent, pinned) in before.reversed() {
-                if change.folder != nil { store.move(change.item, to: parent) }
-                if change.name != nil { store.rename(change.item, to: name) }
-                if change.pin != nil { store.pin(change.item, pinned) }
+            // What the user has changed since then stays as it is.
+            for ((change, name, parent, pinned), new) in zip(before, after).reversed() {
+                if change.folder != nil, store.parent(change.item) == new.1 { store.move(change.item, to: parent) }
+                if change.name != nil, store.name(change.item) == new.0 { store.rename(change.item, to: name) }
+                if change.pin != nil, store.pinned(change.item) == new.2 { store.pin(change.item, pinned) }
             }
             // Only the folders that were made for this, and only if nothing else has come into them.
             for id in made.reversed() where store.folders(in: id).isEmpty && store.notebooks(in: id).isEmpty && store.documents(in: id).isEmpty { store.delete(.folder(id)) }
@@ -164,81 +166,101 @@ enum Organizer {
     }
 }
 
-/// Asks for a plan, shows it, and carries out what is left switched on.
+/// Organizes at once and goes on while the user does something else.
+@MainActor @Observable
+final class Organizing {
+    static let shared = Organizing()
+
+    struct Done {
+        let changes: [Organizer.Change]
+        let back: () -> Void
+    }
+
+    private(set) var work: Task<Void, Never>?
+    /// What was done last, for as long as the app is open.
+    private(set) var last: Done?
+
+    func start(_ wish: String, _ store: Store, _ reading: Reading) {
+        guard work == nil else { return }
+        let home = Home.shared
+        home.say("\(Job.organizing.name) is organizing your notebooks…", stop: { self.stop() })
+        work = Task {
+            do {
+                let changes = try await Organizer.changes(wish, store, reading)
+                try Task.checkCancellation()
+                if changes.isEmpty { home.say("Everything is in order already.") } else {
+                    let back = withAnimation(.glide) { Organizer.apply(changes, store) }
+                    last = Done(changes: changes, back: back)
+                    home.say(changes.count == 1 ? "Organized: 1 change" : "Organized: \(changes.count) changes") { self.undo() }
+                }
+            } catch { if !Task.isCancelled { home.say(error.localizedDescription) } }
+            work = nil
+        }
+    }
+
+    func stop() {
+        work?.cancel()
+        withAnimation(.glide) { Home.shared.word = nil }
+    }
+
+    func undo() {
+        guard let last else { return }
+        withAnimation(.glide) { last.back() }
+        self.last = nil
+    }
+}
+
+/// One field and one button: with a wish or without, it starts at once. Below is what was done last.
 struct OrganizeView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(Store.self) private var store
     @Environment(Reading.self) private var reading
+    @Doer(.organizing) private var doer
+    @State private var organizing = Organizing.shared
     @State private var wish = ""
-    @State private var changes: [Organizer.Change]?
-    @State private var work: Task<Void, Never>?
-    @State private var trouble: String?
 
     var body: some View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("Anything to keep in mind? For example: one folder for each course", text: $wish, axis: .vertical).lineLimit(2...5)
-                    if work != nil {
+                    TextField("How do you want it? For example: one folder for each course", text: $wish, axis: .vertical).lineLimit(2...5)
+                    if organizing.work != nil {
                         HStack(spacing: 12) {
                             ProgressView()
-                            Text("\(Job.organizing.name) is looking through your notebooks…").foregroundStyle(.secondary)
+                            Text("\(doer.name) is organizing your notebooks…").foregroundStyle(.secondary)
+                            Spacer(minLength: 0)
+                            Button("Stop", role: .destructive) { organizing.stop() }
                         }
                     } else {
-                        Button(action: ask) { Label { Text(changes == nil ? "Show me a plan" : "Make a new plan") } icon: { Mark(.organizing, size: 20) } }.disabled(!Job.organizing.ready)
+                        Button {
+                            organizing.start(wish.trimmingCharacters(in: .whitespacesAndNewlines), store, reading)
+                            dismiss()
+                        } label: { Label { Text("Organize").fontWeight(.semibold) } icon: { Mark(.organizing, size: 20) } }
+                        .disabled(!doer.ready)
                     }
-                } footer: { Text(!Job.organizing.ready ? "Add an API key or download an AI in Settings first, under AI." : "Nothing changes until you say so.") }
-                if let changes, work == nil {
-                    if changes.isEmpty { Section { Text("Everything is in order already.") } } else { plan }
+                } footer: { Text(!doer.ready ? "Add an API key or download an AI in Settings first, under AI." : "Leave it empty, and \(doer.name) decides. It starts at once, and you can undo it.") }
+                if let last = organizing.last, organizing.work == nil {
+                    Section("Last time") {
+                        Button("Undo all of it", systemImage: "arrow.uturn.backward") { organizing.undo() }
+                        ForEach(last.changes) { change in row(change) }
+                    }
                 }
-                OrganizeSwitch()
             }
             .navigationTitle("Organize").navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    let count = changes?.filter(\.wanted).count ?? 0
-                    if count > 0 { Button(count == 1 ? "Make 1 change" : "Make \(count) changes", action: carryOut).disabled(work != nil) }
-                }
-            }
-            .alert("That didn't work", isPresented: Binding(get: { trouble != nil }, set: { if !$0 { trouble = nil } })) { Button("OK") {} } message: { Text(trouble ?? "") }
-            .onDisappear { work?.cancel() }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
         }
+        .presentationDetents([.medium, .large])
     }
 
-    private var plan: some View {
-        Section("The plan") {
-            ForEach(Binding(get: { changes ?? [] }, set: { changes = $0 })) { $change in
-                Toggle(isOn: $change.wanted) {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(change.old).font(.body.weight(.medium))
-                        if let name = change.name { Label(name, systemImage: "pencil") }
-                        if let folder = change.folder { Label(folder.isEmpty ? "Main" : folder.joined(separator: " › "), systemImage: "folder") }
-                        if let pin = change.pin { Label(pin ? "Pin" : "Unpin", systemImage: pin ? "pin" : "pin.slash") }
-                        if !change.why.isEmpty { Text(change.why).font(.caption).foregroundStyle(.secondary) }
-                    }
-                    .font(.subheadline)
-                }
-            }
+    private func row(_ change: Organizer.Change) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(change.old).font(.body.weight(.medium))
+            if let name = change.name { Label(name, systemImage: "pencil") }
+            if let folder = change.folder { Label(folder.isEmpty ? "Main" : folder.joined(separator: " › "), systemImage: "folder") }
+            if let pin = change.pin { Label(pin ? "Pinned" : "Unpinned", systemImage: pin ? "pin" : "pin.slash") }
+            if !change.why.isEmpty { Text(change.why).font(.caption).foregroundStyle(.secondary) }
         }
-    }
-
-    private func ask() {
-        work = Task {
-            do {
-                let new = try await Organizer.plan(wish.trimmingCharacters(in: .whitespacesAndNewlines), store, reading)
-                try Task.checkCancellation()
-                withAnimation { changes = new }
-            } catch { if !Task.isCancelled { trouble = error.localizedDescription } }
-            work = nil
-        }
-    }
-
-    private func carryOut() {
-        let wanted = (changes ?? []).filter(\.wanted)
-        dismiss()
-        let back = withAnimation(.glide) { Organizer.apply(wanted, store) }
-        Home.shared.say(wanted.count == 1 ? "1 change made" : "\(wanted.count) changes made") { back() }
+        .font(.subheadline)
     }
 }
 
