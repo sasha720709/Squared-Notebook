@@ -1,0 +1,375 @@
+open 2411-Performance_Up.pptx
+2026-12-29 10:10:13.006 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.006 slides[5605:21730] CoreText performance note: Set a breakpoint on CTFontLogSuboptimalRequest to debug.
+2026-12-29 10:10:13.007 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.016 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.019 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Trebuchet MS" and got font with PostScript name "TrebuchetMS". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.020 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Trebuchet MS" and got font with PostScript name "TrebuchetMS". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.027 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.028 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Trebuchet MS" and got font with PostScript name "TrebuchetMS". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.046 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.088 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.107 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Courier New" and got font with PostScript name "CourierNewPSMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.107 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Courier New" and got font with PostScript name "CourierNewPSMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.109 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.111 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Courier New" and got font with PostScript name "CourierNewPSMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.124 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.134 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.154 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.154 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.155 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Courier New" and got font with PostScript name "CourierNewPSMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.158 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Courier New" and got font with PostScript name "CourierNewPSMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.168 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Courier New" and got font with PostScript name "CourierNewPSMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.177 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.177 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+  ok 735 KB 0.60 s
+open 45541_Header.pptx
+2026-12-29 10:10:13.207 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Times New Roman" and got font with PostScript name "TimesNewRomanPSMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.207 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Times New Roman" and got font with PostScript name "TimesNewRomanPSMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.207 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.209 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Times New Roman" and got font with PostScript name "TimesNewRomanPSMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.209 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Times New Roman" and got font with PostScript name "TimesNewRomanPSMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.212 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Times New Roman" and got font with PostScript name "TimesNewRomanPSMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.216 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Times New Roman" and got font with PostScript name "TimesNewRomanPSMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.228 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.234 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Times New Roman" and got font with PostScript name "TimesNewRomanPSMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.234 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Times New Roman" and got font with PostScript name "TimesNewRomanPSMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.258 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Times New Roman" and got font with PostScript name "TimesNewRomanPSMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.259 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.266 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.270 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.274 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Times New Roman" and got font with PostScript name "TimesNewRomanPSMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.275 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Times New Roman" and got font with PostScript name "TimesNewRomanPSMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.275 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.277 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.277 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.280 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Times New Roman" and got font with PostScript name "TimesNewRomanPSMT". For best performance, only use PostScript names when calling this API.
+  ok 252 KB 0.11 s
+open 54542_cropped_bitmap.pptx
+  ok 53 KB 0.01 s
+open KEY02.pptx
+2026-12-29 10:10:13.371 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Helvetica Neue" and got font with PostScript name "HelveticaNeue". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.372 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Helvetica Neue" and got font with PostScript name "HelveticaNeue". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.372 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Helvetica Neue" and got font with PostScript name "HelveticaNeue". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.373 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Helvetica Neue" and got font with PostScript name "HelveticaNeue". For best performance, only use PostScript names when calling this API.
+  ok 111 KB 0.07 s
+open SampleShow.pptx
+2026-12-29 10:10:13.380 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.381 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.383 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.383 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.386 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+  ok 23 KB 0.01 s
+open WithMaster.pptx
+2026-12-29 10:10:13.396 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.396 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.399 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.399 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+  ok 11 KB 0.01 s
+open aascu.org_hbcu_leadershipsummit_cooper_.pptx
+2026-12-29 10:10:13.413 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.416 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.416 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.417 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.417 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.433 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.433 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.434 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.434 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.434 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Times New Roman" and got font with PostScript name "TimesNewRomanPSMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.455 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.460 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.460 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.460 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.461 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.497 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.507 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.507 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.508 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.509 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.513 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.513 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.528 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.535 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.535 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.536 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.545 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.545 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.546 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.546 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Book" and got font with PostScript name "SqSlideBook-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.546 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Book" and got font with PostScript name "SqSlideBook-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.547 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.547 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Book" and got font with PostScript name "SqSlideBook-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.547 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.566 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Book" and got font with PostScript name "SqSlideBook-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.566 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Book" and got font with PostScript name "SqSlideBook-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.567 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Book" and got font with PostScript name "SqSlideBook-Regular". For best performance, only use PostScript names when calling this API.
+  ok 428 KB 0.18 s
+open backgrounds.pptx
+  ok 297 KB 0.04 s
+open bar-chart.pptx
+2026-12-29 10:10:13.619 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+  ok 8 KB 0.01 s
+open bug60715.pptx
+  ok 38 KB 0.01 s
+open bug62513.pptx
+2026-12-29 10:10:13.646 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.647 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.647 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.647 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.648 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.648 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.651 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.652 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.652 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.652 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.654 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.654 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.654 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.654 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.661 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.662 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.662 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.668 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Helvetica Neue" and got font with PostScript name "HelveticaNeue". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.670 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.674 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Helvetica Neue" and got font with PostScript name "HelveticaNeue". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.675 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Helvetica Neue" and got font with PostScript name "HelveticaNeue". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.676 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Helvetica Neue" and got font with PostScript name "HelveticaNeue". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.679 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.681 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Helvetica Neue" and got font with PostScript name "HelveticaNeue". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.683 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Helvetica Neue" and got font with PostScript name "HelveticaNeue". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.684 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.685 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.685 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.685 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.685 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.686 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.686 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.686 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.686 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.686 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.687 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.687 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.687 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.687 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.688 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.688 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+  ok 122 KB 0.06 s
+open bug64693.pptx
+2026-12-29 10:10:13.701 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.702 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.703 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.729 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.730 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.731 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+  ok 44 KB 0.11 s
+open bug65228.pptx
+2026-12-29 10:10:13.810 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.811 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+  ok 32 KB 0.01 s
+open bug65523.pptx
+  ok 11 KB 0.01 s
+open bug65551.pptx
+2026-12-29 10:10:13.824 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+  ok 12 KB 0.01 s
+open chart-picture-bg.pptx
+  ok 604 KB 0.03 s
+open copy-slide-demo.pptx
+2026-12-29 10:10:13.857 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+  ok 6 KB 0.00 s
+open customGeo.pptx
+2026-12-29 10:10:13.872 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.872 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.872 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.872 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.872 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.872 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.873 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.873 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.873 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.873 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.873 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.873 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.873 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.874 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.874 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.928 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Times New Roman" and got font with PostScript name "TimesNewRomanPSMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.928 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.929 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.929 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.930 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Times New Roman" and got font with PostScript name "TimesNewRomanPSMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.930 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.931 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.932 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.932 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Times New Roman" and got font with PostScript name "TimesNewRomanPSMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.933 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.948 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.952 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.952 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.952 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.952 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.952 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.952 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.953 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.953 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.953 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.960 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.962 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.975 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:13.976 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:14.000 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:14.003 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:14.081 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:14.147 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:14.177 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:14.194 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:14.294 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:14.296 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:14.304 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:14.312 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:14.315 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:14.315 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:14.316 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:14.316 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:14.338 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:14.348 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:14.348 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:14.358 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:14.376 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:14.376 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:14.377 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:14.377 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:14.401 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:14.401 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:14.401 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:14.402 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:14.426 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:14.426 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:14.427 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:14.427 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:14.428 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:14.428 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:14.428 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Times New Roman" and got font with PostScript name "TimesNewRomanPSMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:14.449 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:14.480 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:14.483 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:14.492 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:14.496 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:14.500 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:14.501 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:14.533 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:14.533 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+  ok 1360 KB 0.70 s
+open keyframes.pptx
+2026-12-29 10:10:14.573 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:14.574 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:14.582 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:14.583 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:14.594 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:14.603 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:14.604 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:14.612 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:14.613 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:14.658 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:14.664 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:14.664 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:14.714 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:14.867 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:14.881 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+  ok 736 KB 0.34 s
+open layouts.pptx
+2026-12-29 10:10:14.902 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:14.912 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+  ok 40 KB 0.03 s
+open lecture-he.pptx
+2026-12-29 10:10:15.001 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Menlo" and got font with PostScript name "Menlo-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:15.003 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Menlo" and got font with PostScript name "Menlo-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:15.006 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:15.006 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+  ok 274 KB 0.11 s
+open line-chart.pptx
+  ok 8 KB 0.01 s
+open lo-bnc870237.pptx
+  ok 10 KB 0.01 s
+open lo-bulletMarginAndIndent.pptx
+2026-12-29 10:10:15.046 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+  ok 7 KB 0.01 s
+open lo-n83889.pptx
+  ok 17 KB 0.01 s
+open lo-smartart1.pptx
+  ok 5 KB 0.01 s
+open lo-tdf103473.pptx
+  ok 6 KB 0.00 s
+open lo-tdf104015.pptx
+  ok 3 KB 0.00 s
+open lo-tdf114821.pptx
+2026-12-29 10:10:15.085 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+  ok 7 KB 0.01 s
+open lo-tdf120028.pptx
+2026-12-29 10:10:15.090 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:15.090 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+  ok 15 KB 0.00 s
+open lo-tdf120573.pptx
+  ok 21 KB 0.01 s
+open lo-tdf148965.pptx
+  ok 6 KB 0.01 s
+open lo-tdf149206.pptx
+  ok 44 KB 0.02 s
+open lo-tdf149961-autofitIndentation.pptx
+2026-12-29 10:10:15.126 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:15.126 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+  ok 11 KB 0.01 s
+open picture-transparency.pptx
+  ok 5 KB 0.00 s
+open pie-chart.pptx
+  ok 8 KB 0.01 s
+open placeholder-layout-color.pptx
+2026-12-29 10:10:15.142 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+  ok 11 KB 0.01 s
+open pptx2svg.pptx
+2026-12-29 10:10:15.149 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:15.154 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:15.154 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:15.155 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:15.155 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:16.755 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:16.755 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+  ok 73 KB 1.62 s
+open rain.pptx
+  ok 5 KB 0.01 s
+open sample.pptx
+  ok 96 KB 1.75 s
+open shapes.pptx
+  ok 34 KB 0.02 s
+open smartart-simple.pptx
+2026-12-29 10:10:18.545 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:18.547 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+  ok 39 KB 0.01 s
+open table-with-theme.pptx
+2026-12-29 10:10:18.555 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+  ok 25 KB 0.01 s
+open table_test.pptx
+  ok 4 KB 0.01 s
+open table_test2.pptx
+  ok 13 KB 0.01 s
+open testPPT.pptx
+  ok 11 KB 0.01 s
+open themes.pptx
+2026-12-29 10:10:18.598 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Avenir Next" and got font with PostScript name "AvenirNext-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:18.604 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Avenir Next" and got font with PostScript name "AvenirNext-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:18.607 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Avenir Next" and got font with PostScript name "AvenirNext-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:18.613 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Avenir Next" and got font with PostScript name "AvenirNext-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:18.623 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Avenir Next" and got font with PostScript name "AvenirNext-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:18.625 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:18.625 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Avenir Next" and got font with PostScript name "AvenirNext-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:18.625 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:18.625 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Avenir Next" and got font with PostScript name "AvenirNext-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:18.626 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:18.626 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Avenir Next" and got font with PostScript name "AvenirNext-Regular". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:18.626 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:18.683 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:18.684 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Helvetica Neue" and got font with PostScript name "HelveticaNeue". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:18.735 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Helvetica Neue" and got font with PostScript name "HelveticaNeue". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:18.739 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Arial" and got font with PostScript name "ArialMT". For best performance, only use PostScript names when calling this API.
+2026-12-29 10:10:18.739 slides[5605:21730] CoreText performance note: Client called CTFontCreateWithName() using name "Sq Slide Sans" and got font with PostScript name "SqSlideSans-Regular". For best performance, only use PostScript names when calling this API.
+  ok 432 KB 0.17 s
