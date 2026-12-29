@@ -725,7 +725,7 @@ final class Desk {
         store?.touch(book.id)
         quiet?.cancel()
         quiet = Task { [weak self] in
-            // The list of notebooks and Drive hear of it once nothing was written for a while.
+            // The list of notebooks and iCloud hear of it once nothing was written for a while.
             try? await Task.sleep(for: .seconds(8))
             if !Task.isCancelled { self?.store?.settle() }
         }
