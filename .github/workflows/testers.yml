@@ -1,7 +1,10 @@
 name: Testers
 on:
-  push:
-    branches: [testers]
+  workflow_dispatch:
+    inputs:
+      email: { required: true }
+      first: { required: true }
+      last: { required: true }
 permissions:
   contents: read
 jobs:

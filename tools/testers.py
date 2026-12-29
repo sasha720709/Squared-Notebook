@@ -1,4 +1,4 @@
-"""Looks at who can test the app. Reads only, and prints no names or addresses: this log is public."""
+"""Invites one person to test the app. The person comes with the run, and is never printed: this log is public."""
 import base64, collections, json, os, subprocess, tempfile, time, urllib.error, urllib.parse, urllib.request
 
 def b64(data): return base64.urlsafe_b64encode(data).rstrip(b"=").decode()
@@ -17,23 +17,26 @@ def token():
     return f"{head}.{body}.{b64(b''.join(parts))}"
 
 T = token()
-def get(path, **query):
+def get(path, body=None, **query):
     url = "https://api.appstoreconnect.apple.com/v1/" + path + ("?" + urllib.parse.urlencode(query) if query else "")
+    data = json.dumps(body).encode() if body else None
     try:
-        with urllib.request.urlopen(urllib.request.Request(url, headers={"Authorization": "Bearer " + T})) as r: return r.status, json.load(r)
+        with urllib.request.urlopen(urllib.request.Request(url, data=data, headers={"Authorization": "Bearer " + T, "Content-Type": "application/json"})) as r: return r.status, json.load(r)
     except urllib.error.HTTPError as e:
         return e.code, {"data": [], "codes": [x.get("code") for x in json.loads(e.read() or b"{}").get("errors", [])]}
 
-s, apps = get("apps", **{"filter[bundleId]": "com.sasha.squarednotebook"})
-print("SEEN app", s, [(a["id"], a["attributes"]["name"]) for a in apps["data"]])
-app = apps["data"][0]["id"]
-s, groups = get("betaGroups", **{"filter[app]": app})
-print("SEEN groups", s, apps.get("codes"))
-for g in groups["data"]:
-    a = g["attributes"]
-    n, t = get(f"betaGroups/{g['id']}/betaTesters", limit=200)
-    print("SEEN group", g["id"], repr(a["name"]), "internal", a.get("isInternalGroup"), "all builds", a.get("hasAccessToAllBuilds"), "testers", n, len(t["data"]))
-s, users = get("users", limit=200)
-print("SEEN users", s, users.get("codes"), len(users["data"]), dict(collections.Counter(r for u in users["data"] for r in u["attributes"]["roles"])))
-s, inv = get("userInvitations", limit=200)
-print("SEEN invitations", s, inv.get("codes"), len(inv["data"]))
+who = json.load(open(os.environ["GITHUB_EVENT_PATH"]))["inputs"]
+app = get("apps", **{"filter[bundleId]": "com.sasha.squarednotebook"})[1]["data"][0]["id"]
+if get("userInvitations", **{"filter[email]": who["email"]})[1]["data"]:
+    print("SEEN already invited")
+else:
+    s, made = get("userInvitations", body={"data": {"type": "userInvitations",
+        "attributes": {"email": who["email"], "firstName": who["first"], "lastName": who["last"],
+                       "roles": ["MARKETING"], "allAppsVisible": False, "provisioningAllowed": False},
+        "relationships": {"visibleApps": {"data": [{"type": "apps", "id": app}]}}}})
+    print("SEEN invited", s, made.get("codes"))
+s, found = get("userInvitations", **{"filter[email]": who["email"], "include": "visibleApps"})
+for x in found["data"]:
+    a = x["attributes"]
+    print("SEEN waiting", a["roles"], "all apps", a["allAppsVisible"], "certificates", a["provisioningAllowed"], "until", a["expirationDate"],
+          "right address", a["email"].lower() == who["email"].lower(), "apps", [y["attributes"]["name"] for y in found.get("included", [])])
