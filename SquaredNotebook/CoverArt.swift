@@ -216,16 +216,10 @@ struct NewNotebook: View {
                     TextField("Name", text: $name).submitLabel(.done).onSubmit(create).accessibilityIdentifier("new-name")
                 } footer: { if let namer { Text("Leave it empty, and \(namer) names it after you close it.") } }
                 Section {
-                    Picker("Page", selection: $wide.animation(.snappy(duration: 0.3))) {
-                        Text("Portrait").tag(false)
-                        Text("Landscape").tag(true)
-                    }
-                    Picker("Scrolling", selection: $down.animation(.snappy(duration: 0.3))) {
-                        Text("Sideways").tag(false)
-                        Text("Downwards").tag(true)
-                    }
+                    // The same words and signs as in the menu of the page button.
+                    choice("Orientation", $wide, ("Portrait", "rectangle.portrait"), ("Landscape", "rectangle"))
+                    choice("Scrolling", $down, ("Sideways", "arrow.left.and.right"), ("Downwards", "arrow.up.and.down"))
                 } header: { Text("Pages") } footer: { Text(down ? "The next page is below, for writing and for reading." : "The next page is on the right.") }
-                .pickerStyle(.segmented)
                 Section("Cover") { CoverPicker(art: $art).padding(.vertical, 6) }
             }
             .navigationTitle("New notebook").navigationBarTitleDisplayMode(.inline)
@@ -234,6 +228,17 @@ struct NewNotebook: View {
                 ToolbarItem(placement: .confirmationAction) { Button("Create", action: create) }
             }
         }
+    }
+
+    /// A segment shows words or a sign, not both: the sign stands beside them, for what is chosen.
+    private func choice(_ title: String, _ on: Binding<Bool>, _ no: (name: String, sign: String), _ yes: (name: String, sign: String)) -> some View {
+        LabeledContent {
+            Picker(title, selection: on.animation(.snappy(duration: 0.3))) {
+                Text(no.name).tag(false)
+                Text(yes.name).tag(true)
+            }
+            .pickerStyle(.segmented).frame(maxWidth: 260)
+        } label: { Label(title, systemImage: on.wrappedValue ? yes.sign : no.sign) }
     }
 
     /// The first page or the cover, and where the next page comes.
