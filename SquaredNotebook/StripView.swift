@@ -95,6 +95,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         press.delegate = self
         addGestureRecognizer(press)
         addInteraction(UIDropInteraction(delegate: self))
+        Line.measure()
         for name in [Notification.Name.NSUndoManagerDidCloseUndoGroup, .NSUndoManagerDidUndoChange, .NSUndoManagerDidRedoChange] {
             NotificationCenter.default.addObserver(self, selector: #selector(undoChanged), name: name, object: nil)
         }

@@ -236,7 +236,7 @@ final class Organizing {
     func start(_ wish: String, _ store: Store, _ reading: Reading) {
         guard work == nil else { return }
         let home = Home.shared
-        home.say("\(Job.organizing.name) is organizing your notebooks…", stop: { self.stop() })
+        home.working("\(Job.organizing.name) is organizing your notebooks…") { self.stop() }
         work = Task {
             do {
                 let changes = try await Organizer.changes(wish, store, reading)

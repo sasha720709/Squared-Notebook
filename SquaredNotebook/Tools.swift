@@ -115,7 +115,7 @@ struct Lit: ViewModifier {
     func body(content: Content) -> some View { content.background(.primary.opacity(on ? 0.13 : 0), in: Circle()) }
 }
 
-/// The sign of a tool. The tip of the pen and the line of the highlighter have the colour they write in.
+/// The sign of a tool. The tips of the pen and the highlighter have the colour they write in.
 struct ToolSign: View {
     let symbol: String
     /// As hex.
@@ -126,8 +126,8 @@ struct ToolSign: View {
         let ink = color.map { Color(Ink.color($0)) } ?? .primary
         Group {
             switch symbol {
-            case "pencil.tip": Nib(ink: ink, size: size)
-            case "highlighter": Felt(ink: ink, size: size)
+            case "pencil.tip": Tipped(tip: .penTip, rest: .penRest, ink: ink, size: size)
+            case "highlighter": Tipped(tip: .markerTip, rest: .markerRest, ink: ink, size: size)
             default: Image(systemName: symbol).foregroundStyle(.primary.opacity(0.85))
             }
         }
@@ -135,62 +135,54 @@ struct ToolSign: View {
     }
 }
 
-/// A pen like Apple's symbol for it, which can't have a tip of another colour.
-private struct Nib: View {
+/// The pen and the highlighter are drawn in the lines of Apple's eraser beside them, with the colour of the ink in the
+/// tip. Apple's symbols can't have a tip of another colour.
+private struct Tipped: View {
+    let tip: Path
+    let rest: Path
     let ink: Color
     let size: Double
 
     var body: some View {
-        // Measured on the symbol at a size of 120.
-        let part = size / 120, way = CGAffineTransform(scaleX: part, y: part), tip = Self.tip.applying(way)
+        let part = size / 116, way = CGAffineTransform(scaleX: part, y: part), line = StrokeStyle(lineWidth: 11.2 * part, lineCap: .round, lineJoin: .round)
         ZStack {
-            Self.legs.applying(way).stroke(.primary.opacity(0.85), style: StrokeStyle(lineWidth: 10.6 * part, lineCap: .round, lineJoin: .round))
-            tip.fill(ink)
-            // Black ink is seen on a dark bar too, and white ink on a light one.
-            tip.stroke(.primary.opacity(0.3), lineWidth: 0.5)
-        }
-        .frame(width: 100 * part, height: 132 * part)
-    }
-
-    private static let legs = Path { path in
-        path.move(to: CGPoint(x: 17.3, y: 115.6))
-        path.addLine(to: CGPoint(x: 27.6, y: 64))
-        path.addQuadCurve(to: CGPoint(x: 33.5, y: 58.8), control: CGPoint(x: 28.8, y: 58.8))
-        path.addLine(to: CGPoint(x: 65.5, y: 58.8))
-        path.addQuadCurve(to: CGPoint(x: 71.4, y: 64), control: CGPoint(x: 70.2, y: 58.8))
-        path.addLine(to: CGPoint(x: 81.7, y: 115.6))
-    }
-
-    private static let tip = Path { path in
-        path.move(to: CGPoint(x: 27.4, y: 64.2))
-        path.addLine(to: CGPoint(x: 43.8, y: 14.6))
-        path.addQuadCurve(to: CGPoint(x: 49.5, y: 10.6), control: CGPoint(x: 45.4, y: 10.6))
-        path.addQuadCurve(to: CGPoint(x: 55.2, y: 14.6), control: CGPoint(x: 53.6, y: 10.6))
-        path.addLine(to: CGPoint(x: 71.6, y: 64.2))
-        path.closeSubpath()
-    }
-}
-
-/// A highlighter with a broad tip, in the same lines as the pen.
-private struct Felt: View {
-    let ink: Color
-    let size: Double
-
-    var body: some View {
-        let part = size / 108, way = CGAffineTransform(scaleX: part, y: part)
-        ZStack {
-            Self.tip.applying(way).fill(ink)
-            Self.lines.applying(way).stroke(.primary.opacity(0.85), style: StrokeStyle(lineWidth: 8.4 * part, lineCap: .round, lineJoin: .round))
+            tip.applying(way).fill(ink)
+            Path { path in
+                path.addPath(tip, transform: way)
+                path.addPath(rest, transform: way)
+            }
+            .stroke(.primary.opacity(0.85), style: line)
         }
         .frame(width: 128 * part, height: 128 * part)
     }
+}
 
-    private static let tip = Path { $0.addLines([CGPoint(x: 21, y: 84), CGPoint(x: 1, y: 105), CGPoint(x: 31, y: 124), CGPoint(x: 47, y: 108.5)]) }
+private extension Path {
+    /// Along the pen from its tip, and across it.
+    private static func pen(_ along: Double, _ across: Double) -> CGPoint {
+        let half = 0.5.squareRoot()
+        return CGPoint(x: 11 + (along + across) * half, y: 117 - (along - across) * half)
+    }
 
-    private static let lines = Path { path in
-        path.addLines([CGPoint(x: 72, y: 6), CGPoint(x: 34.5, y: 43.5), CGPoint(x: 21, y: 84), CGPoint(x: 47, y: 108.5), CGPoint(x: 87, y: 96.5), CGPoint(x: 124, y: 59)])
-        path.addLines([CGPoint(x: 34.5, y: 43.5), CGPoint(x: 87, y: 96.5)])
+    static let penTip = Path { path in
+        path.addLines([pen(47, -22), pen(0, 0), pen(47, 22)])
+        path.closeSubpath()
+    }
+    static let penRest = Path { path in
+        path.move(to: pen(47, -22))
+        path.addArc(tangent1End: pen(140, -22), tangent2End: pen(140, 22), radius: 10)
+        path.addArc(tangent1End: pen(140, 22), tangent2End: pen(47, 22), radius: 10)
+        path.addLine(to: pen(47, 22))
+    }
+
+    static let markerTip = Path { path in
         path.addLines([CGPoint(x: 21, y: 84), CGPoint(x: 1, y: 105), CGPoint(x: 31, y: 124), CGPoint(x: 47, y: 108.5)])
+        path.closeSubpath()
+    }
+    static let markerRest = Path { path in
+        path.addLines([CGPoint(x: 72, y: 6), CGPoint(x: 34.5, y: 43.5), CGPoint(x: 21, y: 84)])
+        path.addLines([CGPoint(x: 47, y: 108.5), CGPoint(x: 87, y: 96.5), CGPoint(x: 124, y: 59)])
+        path.addLines([CGPoint(x: 34.5, y: 43.5), CGPoint(x: 87, y: 96.5)])
     }
 }
 

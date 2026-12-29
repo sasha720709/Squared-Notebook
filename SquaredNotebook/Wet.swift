@@ -72,6 +72,37 @@ final class PenGesture: UIGestureRecognizer {
     }
 }
 
+extension Line {
+    /// Looks at two lines that PencilKit draws, once for every version of the system, so that a line is as wide on the
+    /// canvas as it was under the pen.
+    @MainActor static func measure() {
+        let key = "pen.made", system = ProcessInfo.processInfo.operatingSystemVersionString
+        if let kept = UserDefaults.standard.dictionary(forKey: key), kept["system"] as? String == system, let times = kept["times"] as? Double, let more = kept["more"] as? Double {
+            return made = (times, more)
+        }
+        Task {
+            let wide = await Studio.make { (thick(4), thick(8)) }
+            let times = ((wide.1 - wide.0) / 4 * 50).rounded() / 50, more = ((wide.0 - 4 * times) * 20).rounded() / 20
+            // Further away than this, nothing was drawn at all.
+            guard (0.5...4).contains(times), abs(more) < 10 else { return }
+            made = (times, more)
+            UserDefaults.standard.set(["system": system, "times": times, "more": more], forKey: key)
+        }
+    }
+
+    /// How thick a line of points of this size is.
+    private static func thick(_ size: Double) -> Double {
+        let points = (0...20).map { PKStrokePoint(location: CGPoint(x: 20 + 2 * Double($0), y: 40), timeOffset: 0, size: CGSize(width: size, height: size), opacity: 1, force: 1, azimuth: 0, altitude: 1) }
+        let line = PKStroke(ink: PKInk(.pen, color: .black), path: PKStrokePath(controlPoints: points, creationDate: .now))
+        guard let picture = PKDrawing(strokes: [line]).image(from: CGRect(x: 30, y: 20, width: 20, height: 40), scale: 4).cgImage else { return 0 }
+        let wide = picture.width, high = picture.height
+        let context = CGContext(data: nil, width: wide, height: high, bitsPerComponent: 8, bytesPerRow: wide * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        context?.draw(picture, in: CGRect(x: 0, y: 0, width: wide, height: high))
+        guard let bytes = context?.data?.assumingMemoryBound(to: UInt8.self) else { return 0 }
+        return stride(from: 3, to: wide * high * 4, by: 4).reduce(0.0) { $0 + Double(bytes[$1]) } / 255 / Double(wide * wide) * 20
+    }
+}
+
 /// A line that the app draws itself, from its first moment on just as the canvas will show it.
 final class Wet {
     let layer = CALayer()
