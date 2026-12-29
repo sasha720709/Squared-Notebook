@@ -231,6 +231,8 @@ struct Line {
         var before: CGVector?
         for (a, b) in zip(spots, spots.dropFirst()) {
             let long = hypot(b.at.x - a.at.x, b.at.y - a.at.y)
+            // Where it gets much wider within a short way, the wide end reaches back over the narrow one.
+            if abs(b.half - a.half) > 0.15 * long { circle(a.half > b.half ? a : b) }
             guard long > 1e-4 else { continue }
             let way = CGVector(dx: (b.at.x - a.at.x) / long, dy: (b.at.y - a.at.y) / long)
             func side(_ spot: (at: CGPoint, half: Double), _ way: CGVector, _ sign: Double) -> CGPoint { CGPoint(x: spot.at.x - sign * way.dy * spot.half, y: spot.at.y + sign * way.dx * spot.half) }
