@@ -20,20 +20,20 @@ struct AISheet: View {
 struct AISettings: View {
     @Environment(Reading.self) private var reading
     @Doer(.answers) private var doer
-    @AppStorage("model") private var model = ""
-    @AppStorage("gemini.model") private var gemini = ""
+    @AppStorage(Job.rest) private var rest = ""
     @AppStorage("reading") private var reads = true
     @AppStorage(Desk.besideKey) private var beside = true
     @State private var local = LocalAI.shared
     @State private var key = ""
     @State private var saved = Provider.allCases.filter { Key.saved($0) != nil }
     @State private var checking = false
+    @State private var asking = false
     @State private var trouble: String?
 
     var body: some View {
         Form {
             keys
-            if doer.ready { answers }
+            if doer.ready { jobs }
             device
             if !Cloud.reads {
                 Section {
@@ -49,7 +49,7 @@ struct AISettings: View {
                     Toggle("Let the AI read my pages", isOn: $reads)
                     if reading.busy { LabeledContent("Reading your pages") { ProgressView() } }
                 } footer: {
-                    Text("After you close a notebook, \(Job.reading.ready ? Job.reading.name : "the AI") reads the pages that have changed, formulas and drawings too, so that you can find them in your own words. With Claude or Gemini that costs far less than a cent a page, with Qwen nothing.")
+                    Text("After you close a notebook, \(Job.reading.ready ? Job.reading.name : "the AI") reads the pages that have changed, formulas and drawings too, so that you can find them in your own words. With a small model such as Haiku that costs far less than a cent a page, with Qwen nothing.")
                 }
                 .onChange(of: reads) { if reads { Task { await reading.read() } } }
                 OrganizeSwitch()
@@ -57,6 +57,13 @@ struct AISettings: View {
         }
         .navigationTitle("AI").navigationBarTitleDisplayMode(.inline)
         .alert("That didn't work", isPresented: Binding(get: { trouble != nil }, set: { if !$0 { trouble = nil } })) { Button("OK") {} } message: { Text(trouble ?? "") }
+        // Nothing goes to a company before the user has allowed it. Without a key nothing can.
+        .alert("Send your notes to \(company)?", isPresented: $asking) {
+            Button("Allow", action: save)
+            Button("Not now", role: .cancel) {}
+        } message: {
+            Text("To answer you and to do its other jobs, \(Provider.of(typed).name) gets your questions, pictures and text of your pages and documents, and the names of your notebooks and folders. While “Let the AI read my pages” is on, changed pages go there by themselves. They go straight to \(company). To end this, remove the key.")
+        }
         .task { if let key = Key.saved(.gemini) { try? await Gemini.list(key) } }
         .onAppear(perform: refresh)
     }
@@ -74,7 +81,7 @@ struct AISettings: View {
                 } label: { Label { Text(one.name) } icon: { Image(one == .gemini ? "Gemini" : "Mark").resizable().scaledToFit().frame(width: 22, height: 22) } }
             }
             SecureField(saved.isEmpty ? "Paste your key from Claude or Gemini" : "Paste another key", text: $key).accessibilityIdentifier("key")
-            if !typed.isEmpty { Button("Save", action: save).disabled(checking) }
+            if !typed.isEmpty { Button("Save") { asking = true }.disabled(checking) }
             if saved.isEmpty {
                 Link("Get a key from Claude", destination: URL(string: "https://platform.claude.com/settings/keys")!)
                 Link("Get a key from Gemini", destination: URL(string: "https://aistudio.google.com/apikey")!)
@@ -85,6 +92,8 @@ struct AISettings: View {
     }
 
     private var typed: String { key.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    private var company: String { Provider.of(typed) == .claude ? "Anthropic" : "Google" }
 
     private func refresh() {
         saved = Provider.allCases.filter { Key.saved($0) != nil }
@@ -107,22 +116,16 @@ struct AISettings: View {
         }
     }
 
-    // MARK: Who answers
+    // MARK: Who does what
 
-    private var answers: some View {
-        let able = Helper.able, one = doer.helper
-        return Section {
-            if able.count > 1 {
-                Picker("Answers come from", selection: Binding { one } set: { Helper.answers = $0 }) { ForEach(able) { Text($0.name).tag($0) } }.pickerStyle(.segmented)
-            }
-            if one == .qwen { LabeledContent("Model", value: LocalAI.name) } else {
-                Picker(able.count > 1 ? "Model" : one.name, selection: Binding { Model.chosen.id } set: { if Provider.current == .claude { model = $0 } else { gemini = $0 } }) {
-                    ForEach(Model.all(.current)) { Text($0.name).tag($0.id) }
-                }
-                .pickerStyle(.navigationLink)
-                .id(one.rawValue + model + gemini)
-            }
-        } header: { Text("Answers come from") }
+    private var jobs: some View {
+        Section {
+            ModelPicker(title: "Answering my questions", shown: doer.model.short, usual: nil, choice: Binding { doer.model.id } set: { Helper.answer(with: $0) })
+            ModelPicker(title: "Everything else", shown: Model.able.first { $0.id == rest }?.short ?? "Automatic", usual: "Automatic", choice: $rest)
+            NavigationLink("Choose for each job") { JobSettings() }
+        } header: { Text("Who does what") } footer: {
+            Text("Automatic takes a cheap model for reading and finding, and a better one for organizing and typing.")
+        }
     }
 
     private var device: some View {
@@ -130,7 +133,7 @@ struct AISettings: View {
             NavigationLink { LocalSettings() } label: {
                 LabeledContent { Text(state).monospacedDigit() } label: { Label { Text("AI on this \(LocalAI.device)") } icon: { Image("Qwen").resizable().scaledToFit().frame(width: 22, height: 22) } }
             }
-        } footer: { Text("Qwen is a small AI that is free and works offline. Download it, and choose what it does and what the others do.") }
+        } footer: { Text("Qwen is a small AI that is free and works offline. Download it, and choose above what it does.") }
     }
 
     private var state: String {
@@ -139,6 +142,50 @@ struct AISettings: View {
         case .coming(let part): "\(Int(part * 100)) %"
         case .checking: "Checking"
         case .here: "Qwen"
+        }
+    }
+}
+
+/// One of the models of all that can work, in a menu.
+private struct ModelPicker: View {
+    let title: String
+    /// What stands in the row.
+    let shown: String
+    /// What it is called to choose none.
+    let usual: String?
+    @Binding var choice: String
+
+    var body: some View {
+        let able = Model.able
+        Picker(selection: Binding { usual == nil || able.contains { $0.id == choice } ? choice : "" } set: { choice = $0 }) {
+            if let usual { Text(usual).tag("") }
+            ForEach(able) { Text($0 == .qwen ? "Qwen, free on this \(LocalAI.device)" : $0.name).tag($0.id) }
+        } label: { Text(title) } currentValueLabel: { Text(shown) }
+        .pickerStyle(.menu)
+    }
+}
+
+/// A model for each job on its own.
+private struct JobSettings: View {
+    var body: some View {
+        Form {
+            Section { ForEach(Job.allCases.filter { $0 != .answers }) { JobRow($0) } } footer: {
+                Text("A job without a choice of its own is done by the model for everything else.")
+            }
+        }
+        .navigationTitle("Each job").navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+private struct JobRow: View {
+    @Doer private var job: Job
+
+    init(_ job: Job) { _job = Doer(job) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            ModelPicker(title: job.title, shown: job.model.short, usual: "Like everything else", choice: Binding { job.own ?? "" } set: { job.choose($0) })
+            if job.local { Text(job.fit).font(.footnote).foregroundStyle(.secondary) }
         }
     }
 }

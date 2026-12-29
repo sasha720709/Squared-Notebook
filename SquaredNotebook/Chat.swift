@@ -71,6 +71,8 @@ enum Key {
 struct Model: Codable, Identifiable, Hashable {
     var id: String
     var name: String
+    /// Without what it is good for.
+    var short: String { String(name.prefix { $0 != "," }) }
 
     static let claude = [
         Model(id: "claude-opus-5-6", name: "Opus 5.6, the most careful"),
@@ -86,6 +88,11 @@ struct Model: Codable, Identifiable, Hashable {
         guard provider == .gemini else { return claude }
         let known = UserDefaults.standard.data(forKey: "gemini.models").flatMap { try? JSONDecoder().decode([Model].self, from: $0) } ?? []
         return known.isEmpty ? [Model(id: "gemini-3.8-flash", name: "Gemini 3.8 Flash")] : known
+    }
+
+    /// All that can work right now, of whomever.
+    static var able: [Model] {
+        Helper.able.flatMap { one in Provider(rawValue: one.rawValue).map(all) ?? [.qwen] }
     }
 
     /// The one that answers.

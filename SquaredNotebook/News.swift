@@ -38,6 +38,11 @@ struct News: View {
             Change(sign: "gearshape", title: "Shorter settings", text: "Everything about the AI is behind one row: the keys, who answers, and the AI on this device."),
             Change(sign: "cpu", title: "Qwen on more iPads", text: "A smaller one runs on iPads with 4 GB of memory too, such as the iPad Air 4."),
         ],
+        [
+            Change(sign: "wand.and.stars", title: "Organize starts at once", text: "Say how you want it, or say nothing and the AI decides. No plan to go through, and one tap undoes it."),
+            Change(sign: "person.2", title: "A model for each job", text: "In Settings, under AI: one model answers your questions, another does everything else. Or choose for each job."),
+            Change(sign: "character.bubble", title: "Your handwriting languages", text: "In Settings, choose your language from a menu, and add more if you write in several."),
+        ],
     ]
 
     /// How many of the updates are known already.

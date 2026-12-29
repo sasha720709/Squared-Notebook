@@ -272,6 +272,10 @@ enum Gemini {
         }
         guard !models.isEmpty else { throw Trouble(text: "Google has no model for this key.") }
         UserDefaults.standard.set(try JSONEncoder().encode(models), forKey: "gemini.models")
+        // What was chosen for a job and is gone goes back to the usual.
+        for key in Job.allCases.map(\.key) + [Job.rest] {
+            if let id = UserDefaults.standard.object(forKey: key) as? String, Helper.of(id) == .gemini, !models.contains(where: { $0.id == id }) { UserDefaults.standard.removeObject(forKey: key) }
+        }
     }
 
     private static func words(_ status: Int, _ message: String?) -> String {
