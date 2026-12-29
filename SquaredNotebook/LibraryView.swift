@@ -546,7 +546,7 @@ struct FolderView: View {
                     .transition(.opacity)
             }
             ForEach(notebooks) { notebook in
-                SideRow(name: notebook.name, symbol: notebook.isBoard ? "scribble.variable" : "book.closed", depth: 1) { open(notebook.id) }
+                SideRow(name: notebook.name, symbol: notebook.isBoard ? "scribble.variable" : notebook.isCanvas ? "paintpalette" : "book.closed", depth: 1) { open(notebook.id) }
                     .contextMenu { menu(.notebook(notebook.id)) }
                     .transition(.opacity)
             }
@@ -733,6 +733,7 @@ struct FolderView: View {
         Button("Quick note", systemImage: "square.and.pencil") { path.append(.notebook(store.quick(in: id).id)) }
         Button("Notebook", systemImage: "book.closed") { creating = true }
         Button("Whiteboard", systemImage: "scribble.variable") { start(.board) }
+        Button("Canvas", systemImage: "paintpalette") { path.append(.notebook(store.sketch(in: id).id)) }
         if id == nil {
             Button("Folder", systemImage: "folder.badge.plus") { start(.folder) }
         } else {
@@ -760,7 +761,7 @@ struct FolderView: View {
                 prompt = .rename(item)
             }
             Button("Move to…", systemImage: "folder") { moving = Moving(items: [item]) }
-            if case .notebook(let id) = item, store[id]?.isBoard == false { Button("Cover", systemImage: "book.closed") { covering = item } }
+            if case .notebook(let id) = item, let book = store[id], !book.isBoard, !book.isCanvas { Button("Cover", systemImage: "book.closed") { covering = item } }
             if case .notebook = item { Button("Typed, in LaTeX", systemImage: "function") { copying = item } }
             Button("Delete", systemImage: "trash", role: .destructive) { remove([item]) }
         }

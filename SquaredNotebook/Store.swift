@@ -60,6 +60,8 @@ struct Notebook: Codable, Identifiable, Hashable {
     var pictures: [String: [Picture]]?
     /// One large page, with shapes, notes and words on it.
     var board: Bool?
+    /// A plain white page to sketch on, with tools of its own.
+    var canvas: Bool?
     /// Its whiteboard is one without an end.
     var endless: Bool?
     /// It is at the top of the first page.
@@ -81,7 +83,7 @@ struct Notebook: Codable, Identifiable, Hashable {
     func print(_ page: UUID) -> Print? { prints?[page.uuidString] }
     /// The PDFs that its pages and pictures came from.
     var papers: Set<String> { Set((prints ?? [:]).values.map(\.file) + (pictures ?? [:]).values.joined().map(\.file)) }
-    func sheet(_ page: UUID) -> Sheet { sheets?[page.uuidString] ?? .squares }
+    func sheet(_ page: UUID) -> Sheet { isCanvas ? .blank : sheets?[page.uuidString] ?? .squares }
     func gray(_ page: UUID) -> Bool { grays?.contains(page.uuidString) == true }
     func wide(_ page: UUID) -> Bool { wides?.contains(page.uuidString) == true && print(page) == nil }
     func pictures(_ page: UUID) -> [Picture] { pictures?[page.uuidString] ?? [] }
@@ -161,6 +163,7 @@ final class Store {
     private(set) var notebooks: [Notebook] = [] { didSet { sortBoards() } }
     /// Those that are whiteboards. This hardly ever changes, and the notebooks do all the time.
     private(set) var boards: Set<UUID> = []
+    private(set) var canvases: Set<UUID> = []
     private(set) var folders: [Folder] = [] {
         didSet { if folders.count < oldValue.count { tell("Folders/", Set(oldValue.map(\.id.uuidString)).subtracting(folders.map(\.id.uuidString))) } }
     }
@@ -211,6 +214,8 @@ final class Store {
     private func sortBoards() {
         let new = Set(notebooks.lazy.filter(\.isBoard).map(\.id))
         if new != boards { boards = new }
+        let plain = Set(notebooks.lazy.filter(\.isCanvas).map(\.id))
+        if plain != canvases { canvases = plain }
     }
 
     private func keep(quietly: Bool = false) {
@@ -276,6 +281,19 @@ final class Store {
             if Usual.down { notebook.down = true }
             notebook.cover = cover
         }
+        adopt(notebook)
+        changed()
+        return notebook
+    }
+
+    /// A canvas to sketch on right away. A name can wait.
+    func sketch(in folder: UUID?) -> Notebook {
+        let names = Set(notebooks.map(\.name))
+        var name = "Canvas", number = 1
+        while names.contains(name) { number += 1; name = "Canvas \(number)" }
+        var notebook = Notebook(name: name, folder: folder)
+        notebook.canvas = true
+        if Kit.lies { notebook.wides = [notebook.pages[0].uuidString] }
         adopt(notebook)
         changed()
         return notebook

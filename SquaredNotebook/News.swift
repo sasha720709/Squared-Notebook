@@ -67,13 +67,14 @@ struct News: View {
             Change(sign: "book.closed", title: "Names by themselves", text: "While “Organize quick notes by itself” is on, a note without a name gets one from the AI when you close it."),
         ],
         [
+            Change(sign: "pencil.and.outline", title: "More to write with", text: "A pencil, a fountain pen, a fineliner and a brush. In Customize, under “Arrange the buttons”, drag the ones you want into the bar. Each keeps its own colour and width."),
+            Change(sign: "rays", title: "A laser pointer", text: "For presenting: it is in the same place, and nothing of it stays on the page. Once it is in the bar, your Pencil also points while you read."),
+        ],
+        [
             Change(sign: "rectangle.portrait.rotate", title: "Portrait or landscape", text: "A new notebook asks for its pages, which way they scroll, and a cover. It remembers what you chose last."),
             Change(sign: "books.vertical", title: "Covers", text: "Eight patterns in seven colours. For a notebook you have, hold it and tap Cover."),
             Change(sign: "character.cursor.ibeam", title: "Tap a name to change it", text: "Right below a notebook, a folder or a file."),
-        ],
-        [
-            Change(sign: "pencil.and.outline", title: "More to write with", text: "A pencil, a fountain pen, a fineliner and a brush. In Customize, under “Arrange the buttons”, drag the ones you want into the bar. Each keeps its own colour and width."),
-            Change(sign: "rays", title: "A laser pointer", text: "For presenting: it is in the same place, and nothing of it stays on the page. Once it is in the bar, your Pencil also points while you read."),
+            Change(sign: "paintpalette", title: "Canvas", text: "A plain white page to sketch on, in the plus menu. It has a pencil, a brush, a fountain pen, shapes and an eraser, and remembers their colours and widths apart from your notebooks."),
         ],
     ]
 

@@ -38,7 +38,7 @@ enum Organizer {
         for (at, notebook) in store.recent.enumerated() {
             items["n\(at + 1)"] = .notebook(notebook.id)
             let opened = (notebook.seen ?? notebook.changed).formatted(.iso8601.year().month().day())
-            lines.append("[n\(at + 1)] \(notebook.isBoard ? "whiteboard" : "notebook") “\(notebook.name)” in \(way(notebook.folder)), \(notebook.pages.count) pages, last opened \(opened)" + (notebook.quick == true ? ", named automatically" : "") + (notebook.pinned == true ? ", pinned" : ""))
+            lines.append("[n\(at + 1)] \(notebook.isBoard ? "whiteboard" : notebook.isCanvas ? "canvas" : "notebook") “\(notebook.name)” in \(way(notebook.folder)), \(notebook.pages.count) pages, last opened \(opened)" + (notebook.quick == true ? ", named automatically" : "") + (notebook.pinned == true ? ", pinned" : ""))
             for text in says(notebook, reading, 5) where room > 0 {
                 room -= text.count
                 lines.append("    " + text)
