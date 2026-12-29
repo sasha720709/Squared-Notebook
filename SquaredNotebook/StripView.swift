@@ -164,11 +164,11 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         let point = tap.location(in: self)
         if hints(at: point) { return desk?.addPage(.last) ?? () }
         if (down ? Array(views.values) : [page].compactMap { $0 }).contains(where: { $0.tapsWords(at: $0.spot(from: self, point)) }) { return }
-        guard desk?.still == true else {
-            desk?.closePanel()
-            return
-        }
-        // The first of two brings the page nearer, or back.
+        if desk?.still == true { leaves() } else { desk?.closePanel() }
+    }
+
+    /// A tap while the pages are only read: everything comes back. The first of two brings the page nearer.
+    func leaves() {
         guard Date.now.timeIntervalSince(once) > 0.35 else { return once = .distantPast }
         let now = Date.now
         once = now
@@ -480,17 +480,12 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         view.layoutIfNeeded()
         let print = desk?.print(id), ink = ready.removeValue(forKey: id) ?? Disk.queue.sync { Disk.drawing(book, id) }
         fetching.remove(id)
-        view.load(id, ink, print, Papers.page(book, print), desk?.size(id) ?? Paper.size, desk?.sheet(id) ?? .squares, desk?.gray(id) == true, desk?.pictures(id) ?? [], desk?.things(id) ?? [], board: board)
+        if down { arranging = true }
+        view.load(id, ink, print, Papers.page(book, print), desk?.size(id) ?? Paper.size, desk?.sheet(id) ?? .squares, desk?.gray(id) == true, desk?.pictures(id) ?? [], desk?.things(id) ?? [], board: board, at: down ? (near, offset(index)) : nil)
+        if down { arranging = false }
         view.slides(true)
         views[id] = view
-        if down {
-            arranging = true
-            view.follow(near, offset(index))
-            arranging = false
-            hand(view)
-        } else {
-            useTool()
-        }
+        if down { hand(view) } else { useTool() }
         zoomed(view)
     }
 

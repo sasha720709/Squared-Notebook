@@ -230,45 +230,32 @@ final class Wet {
     }
 }
 
-/// While the pen writes, the screen is drawn as often and as soon as it can be. Each window has one link for that, made
-/// once. It is only changed between touches: with one on, touches can come in the middle of an update of the screen, and
-/// a second one that was made there, for the next page, stopped the app (seen on iPadOS 27.2).
+/// While the pen writes, the screen is drawn as often as it can be. `UIUpdateLink` could show the line a moment sooner
+/// still, but it has stopped the app: when one was made during a touch (seen on iPadOS 27.2), and right after one too.
 @MainActor enum Rush {
-    private struct Link {
-        weak var scene: UIWindowScene?
-        let link: UIUpdateLink
-    }
+    private final class Ticker: NSObject { @objc func tick() {} }
 
-    private static var links: [Link] = []
+    private static var link: CADisplayLink?
     /// How often the pen has touched a page.
     private static var touches = 0
 
-    static func on(_ view: UIView) {
+    static func on() {
         touches += 1
-        guard let scene = view.window?.windowScene else { return }
-        DispatchQueue.main.async {
-            links.removeAll { $0.scene == nil }
-            let link = links.first { $0.scene === scene }?.link ?? make(scene)
-            if !link.isEnabled { link.isEnabled = true }
-        }
+        let link = link ?? make()
+        if link.isPaused { link.isPaused = false }
     }
 
     /// The pen was lifted. Unless it writes on, the screen soon rests again.
     static func off() {
         let last = touches
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
-            guard touches == last else { return }
-            for one in links where one.link.isEnabled { one.link.isEnabled = false }
-        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { if touches == last { link?.isPaused = true } }
     }
 
-    private static func make(_ scene: UIWindowScene) -> UIUpdateLink {
-        let link = UIUpdateLink(windowScene: scene)
-        link.requiresContinuousUpdates = true
-        link.wantsLowLatencyEventDispatch = true
-        link.wantsImmediatePresentation = true
-        link.preferredFrameRateRange = CAFrameRateRange(minimum: 80, maximum: 120, preferred: 120)
-        links.append(Link(scene: scene, link: link))
-        return link
+    private static func make() -> CADisplayLink {
+        let new = CADisplayLink(target: Ticker(), selector: #selector(Ticker.tick))
+        new.preferredFrameRateRange = CAFrameRateRange(minimum: 80, maximum: 120, preferred: 120)
+        new.add(to: .main, forMode: .common)
+        link = new
+        return new
     }
 }

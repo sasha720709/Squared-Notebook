@@ -218,17 +218,17 @@ struct FolderView: View {
         page
             .overlay(alignment: .bottom) { if chosen != nil { selection } else { taken } }
             .sheet(isPresented: $settings) { SettingsView() }
-            .sheet(isPresented: $organizing) { OrganizeView() }
+            .sheet(isPresented: $organizing) { OrganizeView(narrow: narrow) }
             .sheet(isPresented: $customizing) { Customize() }
             .sheet(isPresented: $creating) {
-                NewNotebook(namer: tidies && namer.ready ? namer.name : nil) { name, cover in
+                NewNotebook(namer: tidies && namer.ready ? namer.name : nil, narrow: narrow) { name, cover in
                     creating = false
                     // One without a name gets it from the AI, if that names notes.
                     let new = name.isEmpty && tidies && namer.ready ? store.quick(in: id, cover: cover) : store.add(name.isEmpty ? "Notebook" : name, in: id, cover: cover)
                     path.append(.notebook(new.id))
                 }
             }
-            .sheet(item: $covering) { if case .notebook(let id) = $0 { ChangeCover(id: id) } }
+            .sheet(item: $covering) { if case .notebook(let id) = $0 { ChangeCover(id: id, narrow: narrow) } }
             .sheet(isPresented: $course) { if let id { CourseView(folder: id) } }
             .sheet(item: $moving) { MoveView(items: $0.items) { withAnimation(.glide) { chosen = nil } } }
             .quickLookPreview($shown)
@@ -460,17 +460,17 @@ struct FolderView: View {
     /// The bar below while several are being selected.
     private var selection: some View {
         let items = selected, every = !here.isEmpty && Set(here).isSubset(of: chosen ?? [])
-        return HStack(spacing: 20) {
-            Text(items.isEmpty ? "Tap to select" : "\(items.count) selected").monospacedDigit().foregroundStyle(.secondary).lineLimit(1)
+        return HStack(spacing: 2) {
+            Text(items.isEmpty ? "Tap to select" : "\(items.count) selected").monospacedDigit().foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7).padding(.trailing, 6)
             Button(every ? "None" : "All") { withAnimation(.snappy(duration: 0.2)) { chosen = every ? [] : (chosen ?? []).union(here) } }
             Button("Move to…", systemImage: "folder") { moving = Moving(items: items) }.labelStyle(.iconOnly).disabled(items.isEmpty)
             Button("Delete", systemImage: "trash", role: .destructive) { remove(items) }.labelStyle(.iconOnly).disabled(items.isEmpty)
             Button("Done") { withAnimation(.glide) { chosen = nil } }.fontWeight(.semibold)
         }
         .font(.body)
-        .padding(.horizontal, 24).frame(minHeight: 52)
-        .modifier(Glass(shape: Capsule(), lively: true))
-        .padding(.horizontal, 24).padding(.bottom, 20)
+        .buttonStyle(Reach(high: 54))
+        .padding(.leading, 22).padding(.trailing, 10)
+        .modifier(Below())
         .transition(.move(edge: .bottom).combined(with: .opacity))
     }
 
@@ -604,9 +604,9 @@ struct FolderView: View {
     /// For a few seconds, what was done can be taken back.
     @ViewBuilder private var taken: some View {
         if let word = home.word {
-            HStack(spacing: 16) {
-                if word.stop != nil { ProgressView() }
-                Text(word.text).lineLimit(3)
+            HStack(spacing: 6) {
+                if word.stop != nil { ProgressView().padding(.trailing, 6) }
+                Text(word.text).lineLimit(3).padding(.trailing, word.stop == nil && word.undo == nil ? 10 : 0)
                 if let stop = word.stop { Button("Stop", action: stop).fontWeight(.semibold) }
                 if let undo = word.undo {
                     Button("Undo") {
@@ -619,9 +619,9 @@ struct FolderView: View {
                 }
             }
             .font(.subheadline)
-            .padding(.horizontal, 20).frame(minHeight: 46)
-            .modifier(Glass(shape: Capsule(), lively: true))
-            .padding(.horizontal, 24).padding(.bottom, 20)
+            .buttonStyle(Reach(high: 48))
+            .padding(.leading, 20).padding(.trailing, 10).frame(minHeight: 48)
+            .modifier(Below())
             .transition(.move(edge: .bottom).combined(with: .opacity))
             .task(id: word.id) {
                 guard word.stop == nil else { return }

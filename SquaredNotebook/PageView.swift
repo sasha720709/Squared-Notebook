@@ -164,6 +164,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     private var centering = false
     /// The laser pointer is on.
     private var pointing = false
+    /// Where and when the pointer came down while the pages are only read. If it is lifted at once, it was a tap.
+    private var dab: (at: CGPoint, time: Double)?
     /// The pen lends the lasso its touches while something is circled with it.
     private var lent = false
     /// How much of the top lies under the header.
@@ -303,7 +305,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     /// that are its own.
     override func point(inside point: CGPoint, with event: UIEvent?) -> Bool { super.point(inside: point, with: event) && strip?.owns(self, point) != false }
 
-    func load(_ id: UUID, _ drawing: PKDrawing, _ print: Print?, _ printed: CGPDFPage?, _ size: CGSize, _ sheet: Sheet, _ gray: Bool, _ pictures: [Picture], _ things: [Thing], board: Bool) {
+    /// Shows another page, below each other at a place of the long sheet.
+    func load(_ id: UUID, _ drawing: PKDrawing, _ print: Print?, _ printed: CGPDFPage?, _ size: CGSize, _ sheet: Sheet, _ gray: Bool, _ pictures: [Picture], _ things: [Thing], board: Bool, at place: (near: Double, offset: CGPoint)?) {
         letGo()
         (steps, dry) = ([], touches)
         (now, figure, fresh, drying) = (nil, nil, [], [])
@@ -335,14 +338,18 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             }
         }
         if fitted != .zero { measure() }
-        set(drawing)
-        canvas.undo.removeAllActions()
         loose = true
-        if down { return }
+        // The ink comes last. If the zoom changed after it, an empty page would go on showing the ink of the page that
+        // was here before.
+        defer {
+            set(drawing)
+            canvas.undo.removeAllActions()
+        }
+        if let place { return follow(place.near, place.offset) }
         canvas.zoomScale = fit
         settle()
         canvas.contentOffset = CGPoint(x: -canvas.contentInset.left, y: -canvas.contentInset.top)
-        if board { look(at: area(nil)) }
+        if board { look(at: Board.area(drawing.bounds, pictures, things)) }
     }
 
     private func cut(to size: CGSize) {
@@ -536,7 +543,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     }
 
     private func penGoes(_ touches: [Touched], _ next: [CGPoint]) {
-        if pointing { strip?.desk?.laser.go(touches) }
+        if pointing { waves(touches) }
         guard let now, !touches.isEmpty else { return }
         let moments = touches.map(moment)
         if let figure { return now.become(figure.moved(to: moments[moments.count - 1].at).line(now.line)) }
@@ -550,6 +557,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     }
 
     private func penUp(_ last: Touched?) {
+        if last == nil { dab = nil }
         if pointing { point(nil) }
         guard let wet = now else { return }
         now = nil
@@ -602,6 +610,14 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         pointing = touch != nil
         if let touch { desk.laser.begin(touch, desk.ink(of: .laser)) } else { desk.laser.end() }
         strip?.hold(pointing, by: self)
+        if let dab, touch == nil, CACurrentMediaTime() - dab.time < 0.2 { strip?.leaves() }
+        dab = desk.still ? touch.map { ($0.at, CACurrentMediaTime()) } : nil
+    }
+
+    /// The pointer moves.
+    private func waves(_ touches: [Touched]) {
+        strip?.desk?.laser.go(touches)
+        if let start = dab?.at, touches.contains(where: { hypot($0.at.x - start.x, $0.at.y - start.y) > 6 }) { dab = nil }
     }
 
     // MARK: The same for what the canvas writes
@@ -616,7 +632,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     }
 
     private func eyeGoes(_ touches: [Touched]) {
-        if pointing { strip?.desk?.laser.go(touches) }
+        if pointing { waves(touches) }
         guard !way.isEmpty, !touches.isEmpty else { return }
         let points = touches.map { spot(canvas.convert($0.at, from: nil)) }
         if let exact { return show(exact, points[points.count - 1]) }
@@ -692,7 +708,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         }
         stop(within: true)
         slides(false)
-        Rush.on(self)
+        Rush.on()
     }
 
     /// The line is part of the page from now on, and undo takes it off again.
@@ -855,6 +871,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     /// Goes along with the page that is moved or zoomed.
     func follow(_ near: Double, _ offset: CGPoint) {
         guard fitted != .zero else { return }
+        // It may have another shape now.
+        if loose { measure() }
         let zoom = near * fit, moves = abs(canvas.zoomScale - zoom) > 0.00001
         if moves || loose {
             loose = false
@@ -1024,13 +1042,16 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             if let sheet = self.sheet { self.lay(sheet, gray: self.gray) }
             self.show(pictures)
             self.show(things)
-            self.set(ink)
-            self.measure()
             self.loose = true
-            if !self.down { self.canvas.zoomScale = self.fit }
-            self.settle()
-            if !self.down { self.canvas.contentOffset = CGPoint(x: -self.canvas.contentInset.left, y: -self.canvas.contentInset.top) }
+            if !self.down {
+                self.measure()
+                self.canvas.zoomScale = self.fit
+                self.settle()
+                self.canvas.contentOffset = CGPoint(x: -self.canvas.contentInset.left, y: -self.canvas.contentInset.top)
+            }
+            // Below each other, the strip lays all of them out anew, as near as they were.
             strip.reshaped()
+            self.set(ink)
         }
         if pictures != old.pictures { desk.setPictures(pictures, on: id) }
         if things != old.things { desk.setThings(things, on: id) }
