@@ -616,7 +616,7 @@ final class Answers: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
             let line = self.touched.contains { hypot($0.at.x - first.at.x, $0.at.y - first.at.y) > 4 }
             guard line || Date.now.timeIntervalSince(self.wrote) < 1.5 else { return }
             self.wrote = .now
-            desk?.strip.page?.write(self.touched)
+            desk?.strip.write(self.touched)
         }
     }
 

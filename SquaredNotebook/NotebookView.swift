@@ -83,7 +83,7 @@ struct NotebookView: View {
     /// The page with its sheets and questions.
     private var whole: some View {
         layers
-        .background((desk.still ? Color.white : .desk).ignoresSafeArea())
+        .background((desk.still && isBoard ? Color.white : .desk).ignoresSafeArea())
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(writes)
@@ -112,7 +112,7 @@ struct NotebookView: View {
         ZStack {
             DeskCanvas(desk: desk).ignoresSafeArea()
             if desk.still {
-                if writes, !isBoard { DeskCanvas(desk: desk, reads: true).background(Color.desk).ignoresSafeArea().transition(.opacity) }
+                EmptyView()
             } else if writes {
                 HStack(spacing: 0) {
                     Spacer(minLength: 0)
@@ -306,9 +306,23 @@ struct NotebookView: View {
 
     @ViewBuilder private var pageMenu: some View {
         Section {
-            Button("Add before", systemImage: "arrow.left") { desk.addPage(.before) }
-            Button("Add after", systemImage: "arrow.right") { desk.addPage(.after) }
+            Button("Add before", systemImage: desk.down ? "arrow.up" : "arrow.left") { desk.addPage(.before) }
+            Button("Add after", systemImage: desk.down ? "arrow.down" : "arrow.right") { desk.addPage(.after) }
             Button("Add a PDF or slides", systemImage: "doc.richtext") { importing = true }
+        }
+        Section {
+            if desk.turns {
+                Picker(selection: Binding { desk.wide } set: { desk.turn(wide: $0) }) {
+                    Label("Portrait", systemImage: "rectangle.portrait").tag(false)
+                    Label("Landscape", systemImage: "rectangle").tag(true)
+                } label: { Label("This page", systemImage: desk.wide ? "rectangle" : "rectangle.portrait") }
+                .pickerStyle(.menu)
+            }
+            Picker(selection: Binding { desk.down } set: { desk.scroll(down: $0) }) {
+                Label("Sideways", systemImage: "arrow.left.and.right").tag(false)
+                Label("Downwards", systemImage: "arrow.up.and.down").tag(true)
+            } label: { Label("Scrolling", systemImage: desk.down ? "arrow.up.and.down" : "arrow.left.and.right") }
+            .pickerStyle(.menu)
         }
         Section {
             // Without the plus in the bar, what it has is here.

@@ -133,7 +133,7 @@ struct Typist {
         let print = notebook.print(page), drawing = Disk.queue.sync { Disk.drawing(notebook.id, page) }
         let pictures = notebook.pictures(page)
         guard print != nil || !pictures.isEmpty || !drawing.strokes.isEmpty else { return [] }
-        let whole = Paper.size(print), high = whole.height * 0.54
+        let whole = notebook.size(page), high = whole.height * 0.54
         // As large as Claude looks at a picture.
         let scale = min(2500 / max(whole.width, high), (3_700_000 / (whole.width * high)).squareRoot())
         return [0, whole.height - high].map { top in

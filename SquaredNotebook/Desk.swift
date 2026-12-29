@@ -135,12 +135,7 @@ final class Desk {
         strip.desk = self
         return strip
     }()
-    /// The pages below each other, to be read. On an iPhone they are only read.
-    @ObservationIgnored lazy var scroll: Scroll = {
-        let scroll = Scroll()
-        scroll.desk = self
-        return scroll
-    }()
+    /// On an iPhone the pages are only read.
     @ObservationIgnored private(set) var reading = false
     @ObservationIgnored private var id: UUID?
     @ObservationIgnored private weak var store: Store?
@@ -174,7 +169,7 @@ final class Desk {
         if !lights.contains(light) { keep(lights + [light], light: true) }
         count = notebook.pages.count
         at = min(max(notebook.open, 0), count - 1)
-        if reading { scroll.open(notebook, at: at) } else { strip.open(id, pages: notebook.pages, at: at) }
+        strip.open(id, pages: notebook.pages, at: at)
         store.update(id, quietly: true) { $0.seen = .now }
         Steps.log("\(board ? "whiteboard" : canvas ? "canvas" : "notebook with \(count) pages") opened, \(tool.rawValue)")
     }
@@ -228,8 +223,11 @@ final class Desk {
         case .after: at + 1
         case .last: book.pages.count
         }
+        // It has the shape of the one it comes after, or before.
+        let near = book.pages[min(spot == .last ? book.pages.count - 1 : at, book.pages.count - 1)], wide = book.size(near).width > book.size(near).height
         store?.update(book.id) {
             $0.pages.insert(page, at: index)
+            if wide { $0.wides = ($0.wides ?? []).union([page.uuidString]) }
             if sheet != .squares { $0.sheets = ($0.sheets ?? [:]).merging([page.uuidString: sheet]) { $1 } }
             if gray { $0.grays = ($0.grays ?? []).union([page.uuidString]) }
             $0.changed = .now
@@ -261,6 +259,7 @@ final class Desk {
     func print(_ page: UUID) -> Print? { book?.print(page) }
     func sheet(_ page: UUID) -> Sheet { book?.sheet(page) ?? .squares }
     func gray(_ page: UUID) -> Bool { book?.gray(page) == true }
+    func size(_ page: UUID) -> CGSize { book?.size(page) ?? Paper.size }
     func pictures(_ page: UUID) -> [Picture] { book?.pictures(page) ?? [] }
     func things(_ page: UUID) -> [Thing] { book?.things(page) ?? [] }
     var notebook: UUID? { id }
@@ -272,6 +271,41 @@ final class Desk {
     /// What is printed on the open page, and whether its lines are gray and not blue.
     var sheet: Sheet { current.map { self.sheet($0) } ?? .squares }
     var gray: Bool { current.map { self.gray($0) } ?? false }
+    /// Whether the open page lies on its long side, and whether it can be turned: a printed one can't.
+    var wide: Bool { current.map { size($0) }.map { $0.width > $0.height } ?? false }
+    var turns: Bool { !board && current.map { self.print($0) == nil } ?? false }
+    /// The pages follow each other downwards, to write as to read.
+    var down: Bool { book?.down == true && !board }
+
+    /// Turns the open page onto its long side or its short one. New pages take it from there.
+    func turn(wide: Bool) {
+        guard turns, !reading, wide != self.wide else { return }
+        Steps.log(wide ? "landscape" : "portrait")
+        strip.page?.turn(wide: wide)
+    }
+
+    /// The page tells it, also when it is turned back by undo.
+    func shape(_ page: UUID, wide: Bool) {
+        guard let book else { return }
+        store?.update(book.id) {
+            var wides = $0.wides ?? []
+            if wide { wides.insert(page.uuidString) } else { wides.remove(page.uuidString) }
+            $0.wides = wides.isEmpty ? nil : wides
+            $0.changed = .now
+        }
+    }
+
+    /// Lets the pages follow each other downwards or sideways, in the whole notebook.
+    func scroll(down: Bool) {
+        guard let book, !reading, !board, down != self.down else { return }
+        Steps.log("scrolls \(down ? "downwards" : "sideways")")
+        flush()
+        store?.update(book.id) {
+            $0.down = down ? true : nil
+            $0.changed = .now
+        }
+        strip.turn()
+    }
 
     /// Lays other paper under this page, or under all of them. New pages take it from there.
     func lay(_ sheet: Sheet, gray: Bool, everywhere: Bool = false) {
@@ -404,6 +438,7 @@ final class Desk {
                 if let print = copied.print { $0.prints = ($0.prints ?? [:]).merging([key: print]) { $1 } }
                 if let sheet = copied.sheet { $0.sheets = ($0.sheets ?? [:]).merging([key: sheet]) { $1 } }
                 if copied.gray == true { $0.grays = ($0.grays ?? []).union([key]) }
+                if copied.wide == true { $0.wides = ($0.wides ?? []).union([key]) }
                 if let pictures = copied.pictures { $0.pictures = ($0.pictures ?? [:]).merging([key: pictures]) { $1 } }
                 $0.changed = .now
             }
@@ -418,7 +453,6 @@ final class Desk {
     var blank: Bool { strip.page.map { $0.drawing.strokes.isEmpty && $0.printed == nil && $0.pictures.isEmpty && $0.things.isEmpty } ?? false }
 
     func go(to index: Int) {
-        if reading { return scroll.go(to: index) }
         guard index != at else { return }
         strip.go(to: index)
     }
@@ -455,7 +489,14 @@ final class Desk {
         let gone = pages.remove(at: at), file = Disk.ink(book.id, gone)
         versions[gone] = nil
         if pages.isEmpty {
+            // The paper stays.
             pages = [UUID()]
+            let sheet = book.sheets?[gone.uuidString], key = pages[0].uuidString
+            store?.update(book.id) {
+                if let sheet { $0.sheets = [key: sheet] }
+                if book.gray(gone) { $0.grays = [key] }
+                if book.wide(gone) { $0.wides = [key] }
+            }
             strip.open(book.id, pages: pages, at: 0)
             turned(to: 0)
         } else {
@@ -469,7 +510,9 @@ final class Desk {
             $0.prints?[gone.uuidString] = nil
             $0.sheets?[gone.uuidString] = nil
             $0.grays?.remove(gone.uuidString)
+            $0.wides?.remove(gone.uuidString)
             $0.pictures?[gone.uuidString] = nil
+            $0.things?[gone.uuidString] = nil
             $0.changed = .now
         }
         Disk.queue.async { try? FileManager.default.removeItem(at: file) }
@@ -622,20 +665,20 @@ final class Desk {
     }
 
     /// A double tap on the Pencil.
-    func doubleTap(back: Bool) { pick(back ? before : tool == .eraser ? writer : .eraser) }
+    func doubleTap(back: Bool) { if !still { pick(back ? before : tool == .eraser ? writer : .eraser) } }
 
     func undo() {
         Steps.log("undo")
-        strip.page?.go(back: true)
+        strip.undoes?.go(back: true)
     }
 
     func redo() {
         Steps.log("redo")
-        strip.page?.go(back: false)
+        strip.undoes?.go(back: false)
     }
 
     func undoChanged() {
-        let undo = strip.page?.canvas.undo
+        let undo = strip.undoes?.canvas.undo
         if canUndo != (undo?.canUndo ?? false) { canUndo.toggle() }
         if canRedo != (undo?.canRedo ?? false) { canRedo.toggle() }
     }
@@ -733,7 +776,7 @@ final class Desk {
 
     /// The pen has touched down. Where something covers the page, its line is seen as a trace. Returns whether it is.
     func traces(_ touch: UITouch, through: Bool = false) -> Bool {
-        guard !reading, !still, tool.writes, touch.type == .pencil || strip.fingers, !covers.isEmpty, let page = strip.page else { return false }
+        guard !reading, !still, tool.writes, touch.type == .pencil || strip.fingers, !covers.isEmpty, let page = strip.page(at: touch.location(in: strip)) else { return false }
         let color = Ink.color(ink(of: tool))
         trace.begin(tool == .marker ? color.withAlphaComponent(0.45) : color, page.wide, over: Array(covers.values), everywhere: through)
         return true
@@ -746,25 +789,15 @@ final class Desk {
         UserDefaults.standard.set(panelAt.map { NSCoder.string(for: $0) }, forKey: "panel.at")
     }
 
-    /// Everything but the pages goes away, or comes back. Meanwhile they are below each other.
+    /// Everything but the pages goes away, or comes back.
     func toggleStill() {
         Steps.log("reading mode \(still ? "off" : "on")")
         flush()
-        if !reading, !board, let book {
-            if still { strip.arrange(book.pages, at: at) } else { scroll.open(book, at: at) }
-        }
         withAnimation(.easeInOut(duration: 0.3)) {
             still.toggle()
             (panel, overview, hanging, squeezed) = (false, false, false, nil)
         }
-        if reading { return UIView.animate(withDuration: 0.3) { self.scroll.headChanged() } }
         strip.stillChanged()
-        guard !still else { return }
-        Task {
-            // Not before it is out of sight.
-            try? await Task.sleep(for: .seconds(0.5))
-            if !still { scroll.close() }
-        }
     }
 
     /// The pen has touched the page, or left it.
@@ -857,7 +890,6 @@ final class Desk {
 
 struct DeskCanvas: UIViewRepresentable {
     let desk: Desk
-    var reads = Cloud.reads
-    func makeUIView(context: Context) -> UIView { reads ? desk.scroll : desk.strip }
+    func makeUIView(context: Context) -> UIView { desk.strip }
     func updateUIView(_ view: UIView, context: Context) {}
 }
