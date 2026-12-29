@@ -1,0 +1,21 @@
+name: Languages
+# Asks the system once which handwriting it can read. Takes seconds.
+on:
+  push:
+    branches: [ask]
+permissions:
+  contents: read
+jobs:
+  ask:
+    runs-on: xcode-27
+    timeout-minutes: 5
+    steps:
+      - run: |
+          cat > a.swift <<'S'
+          import Foundation
+          import PencilKit
+          if #available(macOS 27, *) {
+            print("LANGUAGES", PKStrokeRecognizer.recognitionVersion, PKStrokeRecognizer.supportedLanguages.map(\.maximalIdentifier).sorted().joined(separator: " "))
+          }
+          S
+          xcodebuild -version && swiftc a.swift -o a && ./a
