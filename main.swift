@@ -29,7 +29,7 @@ func mine(_ paths: [CGPath], _ box: CGRect, _ scale: Double) -> Pixels {
 func compare(_ name: String, _ a: Pixels, _ b: Pixels) {
     var off = 0.0, sum = 0.0, dark = 0.0, most = 0, many = 0
     for at in stride(from: 0, to: a.count, by: 4) { let d = Int(a[at]) - Int(b[at]); off += Double(abs(d)); sum += Double(d); most = max(most, abs(d)); if abs(d) > 100 { many += 1 }; dark += 255 - Double(a[at]) }
-    print("D", name, "different by", String(format: "%.2f%%", 100 * off / dark), "theirs darker by", String(format: "%.2f%%", 100 * sum / dark), "most", most, "pixels off by much", many)
+    print("Z D", name, "different by", String(format: "%.2f%%", 100 * off / dark), "theirs darker by", String(format: "%.2f%%", 100 * sum / dark), "most", most, "pixels off by much", many)
 }
 
 // How wide a line gets for a size, at several scales.
@@ -42,7 +42,7 @@ for kind in [PKInkingTool.InkType.pen, .fountainPen] {
             for at in stride(from: 0, to: bytes.count, by: 4) { dark += 1 - Double(bytes[at]) / 255 }
             return String(format: "%.1f→%.2f", size, dark / scale / scale / 20)
         }
-        print("W", kind.rawValue, "scale", scale, all.joined(separator: " "))
+        print("Z W", kind.rawValue, "scale", scale, all.joined(separator: " "))
     }
 }
 for (count, apart) in [(1, 0.0), (2, 0.01), (2, 0.1), (3, 0.1), (2, 0.5), (3, 0.3)] {
@@ -50,7 +50,7 @@ for (count, apart) in [(1, 0.0), (2, 0.01), (2, 0.1), (3, 0.1), (2, 0.5), (3, 0.
     let bytes = theirs([PKStroke(ink: PKInk(.pen, color: .black), path: PKStrokePath(controlPoints: nodes, creationDate: .now))], CGRect(x: 0, y: 0, width: 20, height: 20), 8)
     var dark = 0.0
     for at in stride(from: 0, to: bytes.count, by: 4) { dark += 1 - Double(bytes[at]) / 255 }
-    print("O", count, "points,", apart, "apart: area", String(format: "%.2f", dark / 64), "of 12.57")
+    print("Z O", count, "points,", apart, "apart: area", String(format: "%.2f", dark / 64), "of 12.57")
 }
 
 let sheets = try! JSONSerialization.jsonObject(with: Data(contentsOf: URL(filePath: "strokes.json"))) as! [[[[Double]]]]
@@ -59,14 +59,15 @@ let box = CGRect(x: 0, y: -24, width: 340, height: 34), look = 4.0
 for (name, sheet) in zip(["light", "usual", "hard"], sheets) {
     for much in name == "usual" ? [0.6, 0, 1] : [0.6] {
         let feel = Line.Feel(wide: 2.4, much: much, usual: 0.75)
+        var lean = 0.8
         var lines: [Line] = [], pieces: [CGPath] = [], slowest = 0.0, all = 0.0, turns = 0, thin = 99.0, thick = 0.0
         for touches in sheet {
-            var line = Line(feel, zoom: 1.2), known = 0, done = 0
+            var line = Line(feel, zoom: 1.2, lean: lean), known = 0, done = 0
             // Two at a time, as on a screen that is drawn 120 times a second. The force comes five moments later.
             for first in stride(from: 0, to: touches.count, by: 2) {
                 let start = Date.now
                 for index in first..<min(first + 2, touches.count) {
-                    line.add(Line.Moment(at: CGPoint(x: touches[index][0], y: touches[index][1]), time: touches[index][2], force: nil, number: index))
+                    line.add(Line.Moment(at: CGPoint(x: touches[index][0], y: touches[index][1]), time: touches[index][2], force: 0.3, number: index, azimuth: 0.8, altitude: 1))
                 }
                 while known < first - 5 { line.learn(touches[known][3], for: known); known += 1 }
                 let settled = line.settled
@@ -75,14 +76,14 @@ for (name, sheet) in zip(["light", "usual", "hard"], sheets) {
                 let took = Date.now.timeIntervalSince(start) * 1000
                 slowest = max(slowest, took); all += took; turns += 1
             }
-            line.end()
+            line.end(); lean = line.lean
             while known < touches.count { line.learn(touches[known][3], for: known); known += 1 }
             pieces.append(line.outline(done..<max(line.nodes.count - 1, 1)))
             lines.append(line)
             thin = min(thin, line.nodes.map(\.wide).min()!); thick = max(thick, line.nodes.map(\.wide).max()!)
         }
         let whole = lines.map { $0.outline(0..<max($0.nodes.count - 1, 1)) }, strokes = lines.map { $0.stroke(PKInk(.pen, color: .black)) }
-        print("L", name, "much", much, "touches", sheet.map(\.count).reduce(0, +), "points", lines.map(\.nodes.count).reduce(0, +), String(format: "%.3f ms each, slowest %.3f, wide %.2f to %.2f", all / Double(turns), slowest, thin, thick), "hand", String(format: "%.2f", lines.compactMap(\.hand).reduce(0, +) / Double(max(lines.compactMap(\.hand).count, 1))))
+        print("Z L", name, "much", much, "touches", sheet.map(\.count).reduce(0, +), "points", lines.map(\.nodes.count).reduce(0, +), String(format: "%.3f ms each, slowest %.3f, wide %.2f to %.2f", all / Double(turns), slowest, thin, thick), "hand", String(format: "%.2f", lines.compactMap(\.hand).reduce(0, +) / Double(max(lines.compactMap(\.hand).count, 1))))
         for scale in [2.0, look] {
             let a = mine(whole, box, scale), b = theirs(strokes, box, scale)
             compare("\(name) \(much) \(scale)x whole against PencilKit", a, b)
@@ -100,3 +101,40 @@ for (row, picture) in pictures.enumerated() { picture.0.withUnsafeBufferPointer 
 let data = map.representation(using: .png, properties: [:])!.base64EncodedString()
 var rest = Substring(data)
 while !rest.isEmpty { print("P:" + rest.prefix(4000)); rest = rest.dropFirst(4000) }
+
+// What is held at its end becomes exact.
+struct Drawn: Decodable { var name: String; var points: [[Double]] }
+let drawn = try! JSONDecoder().decode([Drawn].self, from: Data(contentsOf: URL(filePath: "shapes.json")))
+var counts: [String: [String: Int]] = [:], slow = 0.0, shown: [(Drawn, Form)] = []
+for one in drawn {
+    let points = one.points.map { CGPoint(x: $0[0], y: $0[1]) }, begin = Date.now, form = Form(points, zoom: 1)
+    slow = max(slow, Date.now.timeIntervalSince(begin) * 1000)
+    let kind = form.map { form in String(describing: Mirror(reflecting: form).children.first { $0.label == "kind" }!.value).prefix { $0 != "(" }.description } ?? "none"
+    counts[one.name, default: [:]][kind, default: 0] += 1
+    if let form, points.map(\.x).max()! - points.map(\.x).min()! > 60 { shown.append((one, form)) }
+}
+for (name, all) in counts.sorted(by: { $0.key < $1.key }) { print("Z F", name, all.sorted { $0.value > $1.value }.map { "\($0.key) \($0.value)" }.joined(separator: ", ")) }
+print("Z F slowest", String(format: "%.2f ms", slow))
+do {
+    let wide = 1500, high = 1000
+    var bytes = Pixels(repeating: 255, count: wide * high * 4)
+    let context = CGContext(data: &bytes, width: wide, height: high, bitsPerComponent: 8, bytesPerRow: wide * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+    context.translateBy(x: 0, y: CGFloat(high)); context.scaleBy(x: 1, y: -1)
+    let like = Line(Line.Feel(wide: 3, much: 0.6, usual: 0.7), zoom: 1, lean: 0)
+    var picks: [(Drawn, Form)] = []
+    for name in ["straight", "round", "box", "triangle"] { picks += shown.filter { $0.0.name == name && $0.0.points.map { $0[0] }.max()! < 60 }.prefix(12) }
+    for (index, (one, form)) in picks.enumerated() {
+        context.saveGState()
+        context.translateBy(x: Double(index % 12) * 124 + 62, y: Double(index / 12) * 240 + 110)
+        let points = one.points.map { CGPoint(x: $0[0], y: $0[1]) }
+        context.addLines(between: points); context.setStrokeColor(CGColor(gray: 0.6, alpha: 1)); context.setLineWidth(1); context.strokePath()
+        let exact = form.line(like)
+        context.addPath(exact.outline(0..<exact.nodes.count)); context.setFillColor(CGColor(gray: 0, alpha: 1)); context.fillPath(using: .winding)
+        let last = points[points.count - 1], moved = form.moved(to: CGPoint(x: last.x + 14, y: last.y + 22)).line(like)
+        context.addPath(moved.outline(0..<moved.nodes.count)); context.setFillColor(CGColor(red: 0.1, green: 0.3, blue: 0.9, alpha: 0.6)); context.fillPath(using: .winding)
+        context.restoreGState()
+    }
+    let map = NSBitmapImageRep(cgImage: context.makeImage()!)
+    var rest = Substring(map.representation(using: .png, properties: [:])!.base64EncodedString())
+    while !rest.isEmpty { print("Q:" + rest.prefix(4000)); rest = rest.dropFirst(4000) }
+}

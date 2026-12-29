@@ -15,18 +15,4 @@ jobs:
           persist-credentials: false
       - run: |
           sw_vers -productVersion
-          swiftc -O main.swift Line.swift -o try 2>&1 | grep -E "error|warning: var" || true; ./try
-      - run: |
-          cd "$(xcrun --sdk iphoneos --show-sdk-path)/System/Library/Frameworks"
-          for name in UIUpdateLink UIUpdateInfo UIUpdateActionPhase; do sed "s/^/H $name: /" UIKit.framework/Headers/$name.h; done
-          grep -n -B8 -A3 "estimationUpdateIndex\|touchesEstimatedPropertiesUpdated" UIKit.framework/Headers/UITouch.h UIKit.framework/Headers/UIGestureRecognizerSubclass.h | sed "s/^/H /"
-  next:
-    runs-on: xcode-27
-    timeout-minutes: 6
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - run: |
-          sw_vers -productVersion
-          swiftc -O main.swift Line.swift -o try 2>&1 | grep -E "error" || true; ./try | grep -v "^P:"
+          swiftc -O main.swift Line.swift Form.swift -o try 2>&1 | grep -E "error|warning: var" || true; ./try
