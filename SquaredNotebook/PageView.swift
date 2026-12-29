@@ -438,6 +438,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         let loops = on || tool == .lasso || rubs || lays, points = tool == .laser, writes = !loops && (owns || points), both = writes && strip?.fingers == true
         let draws = !loops && !points && (!writes || both) && tool != nil
         if loop.isEnabled != loops { loop.isEnabled = loops }
+        loop.pairs = strip?.fingers == true
         if pen.isEnabled != writes { pen.isEnabled = writes }
         let theirs = canvas.drawingGestureRecognizer
         if both, taken == nil {
@@ -681,12 +682,18 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         strip?.desk?.changed(self)
     }
 
-    /// Two fingers landed on two pages at once: they zoom, and what each has begun to write was never meant.
+    /// Two fingers landed on two pages at once: they zoom, and what each has begun was never meant.
     func giveUp() {
-        guard canvas.drawingGestureRecognizer.isEnabled else { return }
+        let writes = canvas.drawingGestureRecognizer.isEnabled
+        eye.drop()
+        loop.parted = true
+        for one in [canvas.drawingGestureRecognizer, loop, eye] where one.isEnabled {
+            one.isEnabled = false
+            one.isEnabled = true
+        }
+        guard writes else { return }
         (stopped, way, looks) = (eye.isEnabled, [], looks + 1)
-        canvas.drawingGestureRecognizer.isEnabled = false
-        canvas.drawingGestureRecognizer.isEnabled = true
+        dries()
     }
 
     /// Whether the page can be moved and zoomed.
@@ -1454,7 +1461,11 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     func canvasViewDidEndUsingTool(_ canvasView: PKCanvasView) {
         using = false
         if exact == nil { strip?.hold(false) }
-        // A touch that came to nothing is never handed over.
+        dries()
+    }
+
+    /// A touch that came to nothing is never handed over.
+    private func dries() {
         let last = touches
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
             guard let self, self.touches == last, self.dry < last else { return }
@@ -1476,7 +1487,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         default:
             strip?.hold(false)
             ring.path = nil
-            if let rubbed, cut { put(canvas.drawing, over: rubbed) }
+            if let rubbed, cut { if loop.parted { set(rubbed) } else { put(canvas.drawing, over: rubbed) } }
             (rubbed, cut, left) = (nil, false, [])
             return
         }
@@ -2041,19 +2052,36 @@ enum Stroke {
 /// Follows one pen (or finger) from touch to lift.
 final class LoopGesture: UIGestureRecognizer {
     var accepts: (UITouch) -> Bool = { _ in true }
+    /// Where fingers use the tools, two of them move and zoom the page.
+    var pairs = false
+    /// It ended because there were two of them: nothing of it was meant.
+    var parted = false
     private(set) var points: [CGPoint] = []
     private var touch: UITouch?
 
+    override func canPrevent(_ other: UIGestureRecognizer) -> Bool {
+        if pairs, touch?.type != .pencil, other is UIPinchGestureRecognizer || (other as? UIPanGestureRecognizer)?.minimumNumberOfTouches == 2 { return false }
+        return super.canPrevent(other)
+    }
+
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
         for new in touches {
-            if touch == nil, accepts(new) {
-                touch = new
+            let second = pairs && new.type != .pencil && others(than: new, event)
+            if touch == nil, !second, accepts(new) {
+                (touch, parted) = (new, false)
                 points = [new.location(in: view)]
                 state = .began
             } else {
                 ignore(new, for: event)
+                if second, let touch, touch.type != .pencil { (parted, state) = (true, .cancelled) }
             }
         }
+    }
+
+    /// Whether other fingers are on the page.
+    private func others(than new: UITouch, _ event: UIEvent) -> Bool {
+        guard let view else { return false }
+        return event.allTouches?.contains { $0 !== new && $0.type != .pencil && $0.phase != .ended && $0.phase != .cancelled && $0.view?.isDescendant(of: view) == true } == true
     }
 
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
