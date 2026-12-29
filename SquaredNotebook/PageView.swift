@@ -85,6 +85,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     private let squares = CAShapeLayer(), filled = CAShapeLayer()
     private var sheet: Sheet?
     private var gray = false
+    /// The size of the paper that its lines were drawn for.
+    private var lined = CGSize.zero
     /// The pictures under the ink, and the one in the hand.
     private(set) var pictures: [Picture] = []
     private var shown: [UUID: UIImageView] = [:]
@@ -112,6 +114,12 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     private lazy var menu = UIEditMenuInteraction(delegate: self)
     private var fitted = CGSize.zero
     private var fit = 1.0
+    /// Where pages are below each other: how much of the sheet is above this one and below it, while they are as wide as
+    /// the window. The strip has them all go along with the one that is moved.
+    private var above = 0.0
+    private var beyond = 0.0
+    private var loose = false
+    private var down: Bool { strip?.down == true }
     private var quiet = false
     private var tool: Tool?
     /// What the canvas has in its hand.
@@ -162,10 +170,10 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     var head = 0.0 {
         didSet {
             guard head != oldValue, fitted != .zero else { return }
-            let down = canvas.contentOffset.y + canvas.contentInset.top
+            let far = canvas.contentOffset.y + canvas.contentInset.top
             measure()
             settle()
-            canvas.contentOffset = within(CGPoint(x: canvas.contentOffset.x, y: down - canvas.contentInset.top))
+            if !down { canvas.contentOffset = within(CGPoint(x: canvas.contentOffset.x, y: far - canvas.contentInset.top)) }
         }
     }
 
@@ -291,7 +299,11 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
 
     required init?(coder: NSCoder) { fatalError("not from a storyboard") }
 
-    func load(_ id: UUID, _ drawing: PKDrawing, _ print: Print?, _ printed: CGPDFPage?, _ sheet: Sheet, _ gray: Bool, _ pictures: [Picture], _ things: [Thing], board: Bool) {
+    /// Below each other, all pages are as large as the window and lie on top of each other. Each takes only the touches
+    /// that are its own.
+    override func point(inside point: CGPoint, with event: UIEvent?) -> Bool { super.point(inside: point, with: event) && strip?.owns(self, point) != false }
+
+    func load(_ id: UUID, _ drawing: PKDrawing, _ print: Print?, _ printed: CGPDFPage?, _ size: CGSize, _ sheet: Sheet, _ gray: Bool, _ pictures: [Picture], _ things: [Thing], board: Bool) {
         letGo()
         (steps, dry) = ([], touches)
         (now, figure, fresh, drying) = (nil, nil, [], [])
@@ -302,15 +314,12 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         self.printed = printed
         source = print
         chosen.forget()
-        size = board ? Board.size : Paper.size(print)
+        cut(to: size)
         paper.backgroundColor = board ? .clear : .white
         dots.isHidden = !board
         canvas.alwaysBounceHorizontal = board
-        for view in [paper, marks] {
-            view.transform = .identity
-            view.bounds = CGRect(origin: .zero, size: size)
-        }
-        ground.frame = CGRect(origin: .zero, size: size)
+        // Its own bar would tell nothing about the whole sheet.
+        canvas.showsVerticalScrollIndicator = !down
         (squares.isHidden, filled.isHidden, self.print.isHidden) = (print != nil || board, print != nil || board, print == nil)
         lay(sheet, gray: gray)
         show(pictures)
@@ -328,10 +337,21 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         if fitted != .zero { measure() }
         set(drawing)
         canvas.undo.removeAllActions()
+        loose = true
+        if down { return }
         canvas.zoomScale = fit
         settle()
         canvas.contentOffset = CGPoint(x: -canvas.contentInset.left, y: -canvas.contentInset.top)
         if board { look(at: area(nil)) }
+    }
+
+    private func cut(to size: CGSize) {
+        self.size = size
+        for view in [paper, marks] {
+            view.transform = .identity
+            view.bounds = CGRect(origin: .zero, size: size)
+        }
+        ground.frame = CGRect(origin: .zero, size: size)
     }
 
     /// Goes to a part of a whiteboard, so that all of it is seen if it isn't too large.
@@ -358,6 +378,15 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         if canvas.isRulerActive != ruled { canvas.isRulerActive = ruled }
         let policy: PKCanvasViewDrawingPolicy = strip?.fingers == true ? .anyInput : .pencilOnly
         if canvas.drawingPolicy != policy { canvas.drawingPolicy = policy }
+        // Where nothing is written, a Pencil moves the page like a finger.
+        let pan = canvas.panGestureRecognizer
+        if tool == nil, movers == nil {
+            movers = pan.allowedTouchTypes
+            pan.allowedTouchTypes = [UITouch.TouchType.direct, .indirectPointer, .pencil].map { NSNumber(value: $0.rawValue) }
+        } else if tool != nil, let old = movers {
+            pan.allowedTouchTypes = old
+            movers = nil
+        }
         if let tool, tool.writes, !owns || strip?.fingers == true { give(Pen.tool(tool, color)) }
         if tool == .eraser, !rubs {
             let widths = PKEraserTool.EraserType.fixedWidthBitmap.validWidthRange, wide = min(max(eraser, widths.lowerBound), widths.upperBound)
@@ -391,8 +420,9 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         guard let tool, Pen.owns(tool), !canvas.isRulerActive else { return false }
         return strip?.fingers == false || UserDefaults.standard.bool(forKey: "pencil") && UIDevice.current.userInterfaceIdiom == .pad
     }
-    /// What the canvas took before it was left only the fingers.
+    /// What the canvas took before it was left only the fingers, and what moved it.
     private var taken: [NSNumber]?
+    private var movers: [NSNumber]?
 
     /// Whether touches circle and carry, or write. Those of the laser pointer only show something: a finger can do that
     /// too, and two of them still move the page.
@@ -489,7 +519,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         if tool == .laser { return point(touch) }
         chosen.drop()
         merging?.cancel()
-        strip?.hold(true)
+        strip?.hold(true, by: self)
         window?.endEditing(true)
         steady(true)
         let wet = Wet(Line(Pen.feel(tool ?? .pen), zoom: canvas.zoomScale, lean: Pen.lean), PKInk(.pen, color: color))
@@ -571,7 +601,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         guard let desk = strip?.desk else { return }
         pointing = touch != nil
         if let touch { desk.laser.begin(touch, desk.ink(of: .laser)) } else { desk.laser.end() }
-        strip?.hold(pointing)
+        strip?.hold(pointing, by: self)
     }
 
     // MARK: The same for what the canvas writes
@@ -609,7 +639,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             // The canvas lets go of its line, and the app goes on with it.
             (self.exact, self.stopped) = (exact, true)
             self.canvas.drawingGestureRecognizer.isEnabled = false
-            self.strip?.hold(true)
+            self.strip?.hold(true, by: self)
             self.steady(true)
             self.show(exact, last)
             UICanvasFeedbackGenerator(view: self).pathCompleted(at: self.place(of: CGRect(origin: last, size: .zero)).origin)
@@ -635,18 +665,33 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         strip?.desk?.changed(self)
     }
 
+    /// Two fingers landed on two pages at once: they zoom, and what each has begun to write was never meant.
+    func giveUp() {
+        guard canvas.drawingGestureRecognizer.isEnabled else { return }
+        (stopped, way, looks) = (eye.isEnabled, [], looks + 1)
+        canvas.drawingGestureRecognizer.isEnabled = false
+        canvas.drawingGestureRecognizer.isEnabled = true
+    }
+
+    /// Whether the page can be moved and zoomed.
+    func slides(_ on: Bool) {
+        letting?.cancel()
+        // Not while a picture is in the hand.
+        guard !on || canvas.isScrollEnabled else { return }
+        for slide in [canvas.panGestureRecognizer, canvas.pinchGestureRecognizer] where slide?.isEnabled == !on { slide?.isEnabled = on }
+    }
+
     /// The hand that rests on the page can't move it while the pen writes, nor right after.
     private func steady(_ on: Bool) {
         letting?.cancel()
-        let slides: [UIGestureRecognizer?] = [canvas.panGestureRecognizer, canvas.pinchGestureRecognizer]
         guard on else {
-            let work = DispatchWorkItem { [weak self] in if self?.canvas.isScrollEnabled == true { slides.forEach { $0?.isEnabled = true } } }
+            let work = DispatchWorkItem { [weak self] in self?.slides(true) }
             letting = work
             Rush.off()
             return DispatchQueue.main.asyncAfter(deadline: .now() + 0.3, execute: work)
         }
-        if canvas.isDecelerating { canvas.setContentOffset(within(canvas.contentOffset), animated: false) }
-        for slide in slides where slide?.isEnabled == true { slide?.isEnabled = false }
+        stop(within: true)
+        slides(false)
         Rush.on(self)
     }
 
@@ -735,13 +780,15 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         dots.frame = bounds
         if board { dots.follow(canvas.contentOffset, canvas.zoomScale) }
         guard bounds.size != fitted, bounds.width > 0, bounds.height > 0 else { return }
-        let wasFit = fitted == .zero || abs(canvas.zoomScale - fit) < 0.01, down = (canvas.contentOffset.y + canvas.contentInset.top) / canvas.zoomScale
+        let wasFit = fitted == .zero || abs(canvas.zoomScale - fit) < 0.01, far = (canvas.contentOffset.y + canvas.contentInset.top) / canvas.zoomScale
         fitted = bounds.size
         measure()
+        loose = true
+        if down { return }
         if wasFit { canvas.zoomScale = fit }
         settle()
         // What was at the top stays there.
-        if wasFit, !board { canvas.contentOffset = CGPoint(x: -canvas.contentInset.left, y: down * canvas.zoomScale - canvas.contentInset.top) }
+        if wasFit, !board { canvas.contentOffset = CGPoint(x: -canvas.contentInset.left, y: far * canvas.zoomScale - canvas.contentInset.top) }
         canvas.contentOffset = within(canvas.contentOffset)
     }
 
@@ -754,10 +801,11 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             canvas.maximumZoomScale = 4
             return
         }
-        fit = min(bounds.width / size.width, 1.5)
+        // Below each other, all of them are equally wide.
+        fit = min(bounds.width, 1.5 * (down ? Paper.size.width : size.width)) / size.width
         let whole = (bounds.height - head - 24) / size.height
-        canvas.minimumZoomScale = whole < 0.85 * fit ? whole : fit
-        canvas.maximumZoomScale = 6
+        canvas.minimumZoomScale = down ? fit * (strip?.least ?? 1) : whole < 0.85 * fit ? whole : fit
+        canvas.maximumZoomScale = down ? fit * StripView.most : 6
     }
 
     /// Everything that depends on the zoom. While the page springs back from being too small,
@@ -769,7 +817,9 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         // Exactly as wide as the screen, or the page would catch the sideways swipe.
         if abs(size.width - bounds.width) < 1 { size.width = bounds.width }
         for view in [paper, marks] { view.transform = CGAffineTransform(scaleX: zoom, y: zoom) }
-        let side = max(0, (bounds.width - size.width) / 2), below = bounds.height - head - size.height, half = max(below / 2, 0)
+        // Below each other, it scrolls over the whole sheet.
+        let over = above * near, under = beyond * near
+        let side = max(0, (bounds.width - size.width) / 2), below = bounds.height - head - over - size.height - under, half = max(below / 2, 0)
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         squares.lineWidth = 0.8 / zoom
@@ -782,7 +832,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         canvas.contentSize = size
         // In the middle, if it is narrower than the screen. Its end can be pulled up a little.
         // What is lower than the room below the header, like a slide, is in the middle of the height too.
-        canvas.contentInset = UIEdgeInsets(top: head + half, left: side, bottom: below < 0 && head > 0 ? 84 : half, right: side)
+        canvas.contentInset = UIEdgeInsets(top: head + half + over, left: side, bottom: (below < 0 && head > 0 ? StripView.foot : half) + under, right: side)
     }
 
     /// The nearest place where the page may rest.
@@ -790,6 +840,49 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         let inset = canvas.contentInset, size = canvas.contentSize
         return CGPoint(x: min(max(offset.x, -inset.left), max(-inset.left, size.width + inset.right - bounds.width)),
                        y: min(max(offset.y, -inset.top), max(-inset.top, size.height + inset.bottom - bounds.height)))
+    }
+
+    // MARK: One page of a long sheet
+
+    /// How large it is: at 1 it is as wide as the window, or nearly.
+    var near: Double { canvas.zoomScale / fit }
+
+    func lie(above: Double, beyond: Double) {
+        guard (above, beyond) != (self.above, self.beyond) else { return }
+        (self.above, self.beyond, loose) = (above, beyond, true)
+    }
+
+    /// Goes along with the page that is moved or zoomed.
+    func follow(_ near: Double, _ offset: CGPoint) {
+        guard fitted != .zero else { return }
+        let zoom = near * fit, moves = abs(canvas.zoomScale - zoom) > 0.00001
+        if moves || loose {
+            loose = false
+            measure()
+            // The one that is zoomed can go further than it may stay.
+            if zoom < canvas.minimumZoomScale { canvas.minimumZoomScale = zoom }
+            if zoom > canvas.maximumZoomScale { canvas.maximumZoomScale = zoom }
+            if moves { canvas.zoomScale = zoom }
+            settle()
+        }
+        if canvas.contentOffset != offset { canvas.contentOffset = offset }
+    }
+
+    /// It stops moving by itself.
+    func stop(within: Bool) {
+        if canvas.isDecelerating { canvas.setContentOffset(within ? self.within(canvas.contentOffset) : canvas.contentOffset, animated: false) }
+    }
+
+    /// Something of it is touched or in the hand: it can't be put away.
+    var clings: Bool { busy || pointing || held != nil || writing != nil || lifted != nil || canvas.isTracking || canvas.isDragging }
+
+    /// Something of it is circled, selected or in the hand.
+    var keeps: Bool { picked != nil || chosen.range != nil || held != nil || writing != nil }
+
+    /// Whether what is in the hand is under a point. It can reach over the edge of the page.
+    func grips(_ point: CGPoint) -> Bool {
+        if let field = writing?.field, field.frame.contains(point) { return true }
+        return held != nil && holder.point(inside: holder.convert(point, from: self), with: nil)
     }
 
     /// Where the whole page is in another view, also what of it is out of sight.
@@ -800,6 +893,9 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
 
     /// As wide as the screen again. What is under the finger stays there.
     func fitWidth(around point: CGPoint? = nil) { zoom(to: fit, around: point) }
+
+    /// Twice as near, or back.
+    func magnify(around point: CGPoint) { zoom(to: near < 1.05 ? fit * 2.2 : fit, around: point) }
 
     func zoom(by part: Double) { zoom(to: canvas.zoomScale * part, around: nil) }
 
@@ -825,14 +921,24 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         // On the way there, so that the page takes one way and not two.
         if let aim { canvas.contentOffset = within(CGPoint(x: aim.on.x * canvas.zoomScale - aim.at.x, y: aim.on.y * canvas.zoomScale - aim.at.y)) }
         stayCentered()
+        strip?.moved(self)
         strip?.zoomed(self)
         if board { dots.follow(canvas.contentOffset, canvas.zoomScale) }
     }
 
     func scrollViewDidScroll(_ scrollView: UIScrollView) {
         stayCentered()
+        strip?.moved(self)
         if board { dots.follow(canvas.contentOffset, canvas.zoomScale) }
     }
+
+    func scrollViewWillBeginDragging(_ scrollView: UIScrollView) { strip?.begins(self) }
+    func scrollViewWillEndDragging(_ scrollView: UIScrollView, withVelocity velocity: CGPoint, targetContentOffset: UnsafeMutablePointer<CGPoint>) {
+        if strip?.pulled(self) == true { targetContentOffset.pointee = canvas.contentOffset }
+    }
+    func scrollViewDidEndDragging(_ scrollView: UIScrollView, willDecelerate: Bool) { if !willDecelerate { strip?.came(self) } }
+    func scrollViewDidEndDecelerating(_ scrollView: UIScrollView) { strip?.came(self) }
+    func scrollViewDidEndScrollingAnimation(_ scrollView: UIScrollView) { strip?.came(self) }
 
     /// A page that is narrower than the screen stays in the middle of it, also between two fingers. One that is wider
     /// leaves no gap at its sides while they zoom.
@@ -858,16 +964,18 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
             guard let self, !self.canvas.isZooming, !self.canvas.isZoomBouncing, !self.canvas.isTracking, !self.canvas.isDecelerating else { return }
             let now = self.canvas.contentOffset, rest = self.within(now)
-            if hypot(rest.x - now.x, rest.y - now.y) > 0.5 { self.canvas.setContentOffset(rest, animated: true) }
+            if hypot(rest.x - now.x, rest.y - now.y) > 0.5 { self.canvas.setContentOffset(rest, animated: true) } else { self.strip?.came(self) }
         }
     }
 
     // MARK: Paper and pictures
 
     func lay(_ sheet: Sheet, gray: Bool) {
-        guard sheet != self.sheet || gray != self.gray else { return }
-        (self.sheet, self.gray) = (sheet, gray)
-        let (thin, strong) = sheet.paths(Paper.size)
+        // Nothing of it is seen on a whiteboard or under a print.
+        let size = squares.isHidden ? Paper.size : size
+        guard sheet != self.sheet || gray != self.gray || size != lined else { return }
+        (self.sheet, self.gray, lined) = (sheet, gray, size)
+        let (thin, strong) = sheet.paths(size)
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         (squares.path, filled.path) = (thin, strong)
@@ -878,8 +986,62 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
 
     /// The middle of what is seen of the page.
     var middle: CGPoint {
-        let seen = canvas.convert(bounds.inset(by: UIEdgeInsets(top: head, left: 0, bottom: 0, right: 0)), from: self), zoom = canvas.zoomScale
-        return CGPoint(x: min(max(seen.midX / zoom, 0), size.width), y: min(max(seen.midY / zoom, 0), size.height))
+        let zoom = canvas.zoomScale, whole = CGRect(origin: .zero, size: size)
+        let seen = canvas.convert(bounds.inset(by: UIEdgeInsets(top: head, left: 0, bottom: 0, right: 0)), from: self).applying(CGAffineTransform(scaleX: 1 / zoom, y: 1 / zoom)).intersection(whole)
+        return seen.isNull ? CGPoint(x: whole.midX, y: whole.midY) : CGPoint(x: seen.midX, y: seen.midY)
+    }
+
+    /// Lies on its long side or on its short one from now on. What would be cut off gets smaller, all of it together.
+    func turn(wide: Bool) {
+        bareAll()
+        let ink = canvas.drawing, size = wide ? Paper.wide : Paper.size
+        let used = (pictures.map(\.box) + things.map(\.box) + (ink.strokes.isEmpty ? [] : [ink.bounds])).reduce(CGRect.null) { $0.union($1) }
+        let part = used.isNull ? 1 : min(1, size.width / max(used.maxX, 1), size.height / max(used.maxY, 1)), move = CGAffineTransform(scaleX: part, y: part)
+        guard part < 1 else { return turn(wide, ink, pictures, things) }
+        turn(wide, ink.transformed(using: move), pictures.map { picture in
+            var picture = picture
+            picture.box = picture.box.applying(move)
+            return picture
+        }, things.map { thing in
+            var thing = thing
+            (thing.box, thing.letters) = (thing.box.applying(move), thing.letters * part)
+            return thing
+        })
+    }
+
+    /// Undo brings all of it back at once.
+    private func turn(_ wide: Bool, _ ink: PKDrawing, _ pictures: [Picture], _ things: [Thing]) {
+        guard let strip, let desk = strip.desk else { return }
+        let old = (wide: size == Paper.wide, ink: canvas.drawing, pictures: self.pictures, things: self.things)
+        canvas.undo.registerUndo(withTarget: self) { page in
+            page.bareAll()
+            page.turn(old.wide, old.ink, old.pictures, old.things)
+        }
+        UIView.transition(with: strip, duration: 0.3, options: .transitionCrossDissolve) {
+            desk.shape(self.id, wide: wide)
+            self.cut(to: wide ? Paper.wide : Paper.size)
+            if let sheet = self.sheet { self.lay(sheet, gray: self.gray) }
+            self.show(pictures)
+            self.show(things)
+            self.set(ink)
+            self.measure()
+            self.loose = true
+            if !self.down { self.canvas.zoomScale = self.fit }
+            self.settle()
+            if !self.down { self.canvas.contentOffset = CGPoint(x: -self.canvas.contentInset.left, y: -self.canvas.contentInset.top) }
+            strip.reshaped()
+        }
+        if pictures != old.pictures { desk.setPictures(pictures, on: id) }
+        if things != old.things { desk.setThings(things, on: id) }
+        desk.changed(self)
+    }
+
+    /// Nothing is selected, in the hand or on its way to the canvas any more.
+    private func bareAll() {
+        letGo()
+        deselect()
+        merge()
+        bare()
     }
 
     private func show(_ new: [Picture]) {
@@ -984,19 +1146,19 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         let kind: Thing.Kind = tool == .note ? .note : tool == .text ? .text : desk.shape
         switch loop.state {
         case .began:
-            strip?.hold(true)
+            strip?.hold(true, by: self)
             window?.endEditing(true)
         case .changed:
             guard !still, kind != .text else { return }
             if sketch.superview == nil { paper.addSubview(sketch) }
-            sketch.show(Thing(kind, from: start, to: end, color: kind == .note ? desk.light : desk.color))
+            sketch.show(Thing(kind, from: start, to: end, color: kind == .note ? desk.light : desk.shade, bare: desk.canvas))
         case .ended:
             strip?.hold(false)
             sketch.removeFromSuperview()
             if still || kind == .text {
                 if !take(at: end) { drop(at: end) }
             } else {
-                let new = Thing(kind, from: start, to: end, color: kind == .note ? desk.light : desk.color)
+                let new = Thing(kind, from: start, to: end, color: kind == .note ? desk.light : desk.shade, bare: desk.canvas)
                 set(things + [new])
                 hold(new.id)
                 if kind == .note { write(new) }
@@ -1011,7 +1173,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     private func drop(at point: CGPoint) {
         guard let desk = strip?.desk, tool == .note || tool == .text else { return }
         var new = tool == .note ? Thing(.note, from: CGPoint(x: point.x - 100, y: point.y - 100), to: CGPoint(x: point.x + 100, y: point.y + 100), color: desk.light)
-            : Thing(.text, from: point, to: CGPoint(x: point.x + 40, y: point.y + 32), color: desk.color)
+            : Thing(.text, from: point, to: CGPoint(x: point.x + 40, y: point.y + 32), color: desk.shade)
         if new.kind == .text { new.box.origin.y -= 16 }
         set(things + [new])
         hold(new.id)
@@ -1082,7 +1244,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             holder.choices = nil
             return
         }
-        let id = thing.id, hexes = (thing.kind == .note ? strip?.desk?.lights : strip?.desk?.inks) ?? Ink.all
+        let id = thing.id, hexes = (thing.kind == .note ? strip?.desk?.lights : strip?.desk?.inks) ?? Ink.first
         let colours = hexes.map { hex in
             UIAction(title: "", image: UIImage(systemName: thing.color == hex ? "checkmark.circle.fill" : "circle.fill")?.withTintColor(Ink.color(hex), renderingMode: .alwaysOriginal)) { [weak self] _ in self?.change(id) { $0.color = hex } }
         }
@@ -1119,7 +1281,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         pen.isEnabled = false
         loop.isEnabled = false
         canvas.isScrollEnabled = false
-        strip?.holding(true)
+        strip?.holding(true, self)
     }
 
     func letGo() {
@@ -1130,7 +1292,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         holder.removeFromSuperview()
         canvas.isScrollEnabled = true
         canvas.pinchGestureRecognizer?.isEnabled = true
-        strip?.holding(false)
+        strip?.holding(false, self)
         lend(tool == .lasso)
     }
 
@@ -1263,7 +1425,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         (using, ring.path) = (true, nil)
         chosen.drop()
         if tool == .eraser { bare() }
-        strip?.hold(true)
+        strip?.hold(true, by: self)
         window?.endEditing(true)
     }
 
@@ -1285,7 +1447,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         let here = spot(last), half = (strip?.desk?.eraser ?? 32) / 2, whole = Eraser.kind == .stroke
         switch loop.state {
         case .began:
-            strip?.hold(true)
+            strip?.hold(true, by: self)
             window?.endEditing(true)
             deselect()
         case .changed: break
@@ -1370,7 +1532,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         let still = loop.points.allSatisfy { hypot($0.x - first.x, $0.y - first.y) < 8 }
         switch loop.state {
         case .began:
-            strip?.hold(true)
+            strip?.hold(true, by: self)
             window?.endEditing(true)
             hadPicked = picked != nil
             carrying = holds(start)
@@ -1449,11 +1611,13 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     /// A tap on a circle that was just drawn turns it into a lasso, and scratching over something deletes it. A tap
     /// anywhere puts the answers away. Nil for ordinary writing. The new stroke isn't among the others.
     private func meaning(of new: PKStroke, among old: @autoclosure () -> [PKStroke], after pause: TimeInterval) -> ((PageView) -> Void)? {
+        let sketches = strip?.desk?.canvas == true
         if Stroke.isTap(new) {
-            if let act = circles(new, old()) { return act }
+            if !sketches, let act = circles(new, old()) { return act }
             return pause > 1.5 && strip?.desk?.closePanel() == true ? { _ in } : nil
         }
-        guard let patch = Stroke.scratch(new) else { return nil }
+        // Hatching in a sketch is no scratching out, and a dot in a circle may be an eye.
+        guard !sketches, let patch = Stroke.scratch(new) else { return nil }
         let strokes = old(), shape = patch.cgPath, area = patch.bounds
         let gone = Set(strokes.indices.filter { strokes[$0].renderBounds.intersects(area) && Self.share(strokes[$0], in: shape) >= 0.5 })
         guard !gone.isEmpty else { return nil }
@@ -1594,7 +1758,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         switch pull.state {
         case .began:
             menu.dismissMenu()
-            strip?.hold(true)
+            strip?.hold(true, by: self)
             chosen.grab(spot(last))
         case .changed: chosen.pull(to: spot(last))
         default:

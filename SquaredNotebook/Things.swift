@@ -45,12 +45,14 @@ struct Thing: Codable, Identifiable, Hashable {
     /// Where a line begins and ends, as parts of the box.
     var from = CGPoint.zero
     var to = CGPoint(x: 1, y: 1)
+    /// Only its outline, as in a sketch: what is behind it can be seen.
+    var bare: Bool?
 
     private static let edge = 14.0
     private static let wide = 3.0
 
-    init(_ kind: Kind, from start: CGPoint, to end: CGPoint, color: String) {
-        (self.kind, self.color) = (kind, color)
+    init(_ kind: Kind, from start: CGPoint, to end: CGPoint, color: String, bare: Bool = false) {
+        (self.kind, self.color, self.bare) = (kind, color, bare ? true : nil)
         box = CGRect(x: min(start.x, end.x), y: min(start.y, end.y), width: max(abs(end.x - start.x), 1), height: max(abs(end.y - start.y), 1))
         guard kind.thin else { return }
         from = CGPoint(x: (start.x - box.minX) / box.width, y: (start.y - box.minY) / box.height)
@@ -115,6 +117,9 @@ struct Thing: Codable, Identifiable, Hashable {
         context.setLineCap(.round)
         context.setLineJoin(.round)
         switch kind {
+        case .box where bare == true, .oval where bare == true, .diamond where bare == true:
+            context.addPath(outline)
+            context.strokePath()
         case .box, .oval, .diamond:
             context.addPath(outline)
             context.setFillColor(UIColor.white.cgColor)
@@ -256,9 +261,10 @@ final class Dots: UIView {
 
 extension Notebook {
     var isBoard: Bool { board == true }
+    var isCanvas: Bool { canvas == true }
     func things(_ page: UUID) -> [Thing] { things?[page.uuidString] ?? [] }
 
-    func size(_ page: UUID) -> CGSize { isBoard ? Board.size : Paper.size(print(page)) }
+    func size(_ page: UUID) -> CGSize { isBoard ? Board.size : wide(page) ? Paper.wide : Paper.size(print(page)) }
 
     /// What of a page is shown outside the app and in small: all of it, or the used part of a whiteboard.
     func area(_ page: UUID) -> CGRect {
