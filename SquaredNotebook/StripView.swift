@@ -349,9 +349,11 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         scroll.bringSubviewToFront(view)
     }
 
-    /// Nothing slides under a resting hand while the pen is down on a page.
-    func hold(_ on: Bool, by view: PageView? = nil) {
+    /// Nothing slides under a resting hand while the pen is down on a page. What a second finger has ended was never meant
+    /// to be written.
+    func hold(_ on: Bool, by view: PageView? = nil, meant: Bool = true) {
         desk?.touching(on)
+        if !meant { desk?.wroteNothing() }
         release?.cancel()
         if on {
             take(view)
@@ -851,8 +853,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
             span = now
             if fingers {
                 for view in views.values { view.giveUp() }
-                hold(false)
-                desk?.wroteNothing()
+                hold(false, meant: false)
             }
             return
         }

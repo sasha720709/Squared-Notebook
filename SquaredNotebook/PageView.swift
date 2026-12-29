@@ -1193,7 +1193,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
                 if kind == .note { write(new) }
             }
         default:
-            strip?.hold(false)
+            strip?.hold(false, meant: !loop.parted)
             sketch.removeFromSuperview()
         }
     }
@@ -1469,7 +1469,9 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     private func dries() {
         let last = touches
         DispatchQueue.main.async { [weak self] in
-            if let self, self.touches == last, self.strip?.pair == true { self.dry = last }
+            guard let self, self.touches == last, self.strip?.pair == true else { return }
+            self.dry = last
+            self.strip?.desk?.wroteNothing()
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
             guard let self, self.touches == last, self.dry < last else { return }
@@ -1489,7 +1491,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             deselect()
         case .changed: break
         default:
-            strip?.hold(false)
+            strip?.hold(false, meant: !loop.parted)
             ring.path = nil
             if let rubbed, cut { if loop.parted { set(rubbed) } else { put(canvas.drawing, over: rubbed) } }
             (rubbed, cut, left) = (nil, false, [])
@@ -1601,7 +1603,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
                 select(path)
             }
         default:
-            strip?.hold(false)
+            strip?.hold(false, meant: !loop.parted)
             deselect()
         }
     }
