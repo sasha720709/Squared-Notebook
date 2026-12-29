@@ -18,8 +18,9 @@ struct News: View {
             Change(sign: "photo.on.rectangle", title: "More ways to add photos", text: "Paste several at once, or drag them onto the page."),
         ],
         [
-            Change(sign: "text.magnifyingglass", title: "Search finds your handwriting", text: "Without an AI, and in Hebrew too. Choose your languages in Settings, under Finding."),
+            Change(sign: "text.magnifyingglass", title: "Search finds your handwriting", text: "Without an AI, and in Hebrew too. In Settings, choose what your handwriting is in."),
             Change(sign: "cpu", title: "A free AI on your iPad", text: "Download Qwen in Settings. It works offline and costs nothing."),
+            Change(sign: "pencil.tip", title: "More pressure", text: "Lines take on the full pressure of your hand as soon as the pen rests."),
             Change(sign: "arrow.uturn.backward", title: "Steadier undo", text: "Tapping quickly with two fingers no longer closes the app."),
         ],
     ]
