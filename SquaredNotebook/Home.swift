@@ -48,7 +48,11 @@ final class Home {
         withAnimation(.glide) { if narrow { over.toggle() } else { open.toggle() } }
     }
 
-    func say(_ text: String, undo: (() -> Void)? = nil, stop: (() -> Void)? = nil) { withAnimation(.glide) { word = Word(text: text, undo: undo, stop: stop) } }
+    func say(_ text: String, undo: (() -> Void)? = nil) { withAnimation(.glide) { word = Word(text: text, undo: undo) } }
+
+    /// Something goes on until it is done or stopped. Not one function with the other: Swift would take a closure
+    /// behind `say` for the last of two, and what was done would seem to go on for ever.
+    func working(_ text: String, stop: @escaping () -> Void) { withAnimation(.glide) { word = Word(text: text, stop: stop) } }
 }
 
 extension EnvironmentValues {
