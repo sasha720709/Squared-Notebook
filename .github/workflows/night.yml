@@ -6,8 +6,8 @@ jobs:
   night:
     runs-on: macos-26
     timeout-minutes: 150
-    # The parts don't depend on each other, so they run side by side, each on its own Mac.
-    strategy: { fail-fast: false, matrix: { part: [inside, use, random, more] } }
+    # By day two at a time, so that the builds of the app don't wait. The parts don't depend on each other, so they run side by side, each on its own Mac.
+    strategy: { fail-fast: false, max-parallel: "${{ contains(github.event.head_commit.message, 'by day') && 2 || 4 }}", matrix: { part: [inside, use, random, more] } }
     env: { PART: "${{ matrix.part }}" }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
