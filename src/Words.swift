@@ -347,10 +347,10 @@ final class Words {
     // MARK: Drawing
 
     /// - Parameter columns: how many, and the space between them.
-    static func draw(_ laid: Laid, at origin: CGPoint, columns: (Int, Double, Double, Double)? = nil, in context: CGContext) {
+    static func draw(_ laid: Laid, at origin: CGPoint, columns: (count: Int, step: Double, high: Double)? = nil, in context: CGContext) {
         var shift = CGPoint.zero, column = 0
         for line in laid.lines {
-            if let (count, step, high, _) = columns, column < count - 1, line.y + shift.y > high {
+            if let (count, step, high) = columns, column < count - 1, line.y + shift.y > high {
                 column += 1
                 shift = CGPoint(x: step * Double(column), y: line.high - line.y - line.high * 0.22)
             }

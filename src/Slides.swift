@@ -291,7 +291,7 @@ final class Slides {
             let place = abouts.lazy.compactMap { $0?.flag("anchorCtr") }.first == true ? "ctr" : words.place
             if !wraps { origin.x += place == "ctr" ? (area.width - laid.wide) / 2 : place == "r" ? area.width - laid.wide : 0 }
         }
-        Words.draw(laid, at: origin, columns: columns > 1 && laid.high > area.height ? (columns, width + between, area.height, 0) : nil, in: context)
+        Words.draw(laid, at: origin, columns: columns > 1 && laid.high > area.height ? (columns, Double(width + between), Double(area.height)) : nil, in: context)
     }
 
     // MARK: Areas and lines
