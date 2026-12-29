@@ -1,0 +1,28 @@
+name: Compiles
+on:
+  push:
+    branches: [goodnotes-compiles]
+permissions:
+  contents: read
+concurrency:
+  group: goodnotes-compiles
+  cancel-in-progress: true
+jobs:
+  compile:
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: |
+          T="$RUNNER_TEMP/t"; mkdir -p "$T/in/Folder"
+          python3 checks/make.py "$T"
+          cp "$T/pdf" "$T/in/Folder/Inner.pdf"; ditto -c -k --sequesterRsrc "$T/in" "$T/ditto.zip"
+          swiftc -O -o "$T/check" SquaredNotebook/Zip.swift SquaredNotebook/Burn.swift checks/main.swift
+          "$T/check" "$T"
+      - if: always()
+        run: |
+          pod install
+          xcodebuild build -quiet -workspace SquaredNotebook.xcworkspace -scheme SquaredNotebook -configuration Debug \
+            -destination generic/platform=iOS CODE_SIGNING_ALLOWED=NO ENABLE_USER_SCRIPT_SANDBOXING=NO ONLY_ACTIVE_ARCH=YES
