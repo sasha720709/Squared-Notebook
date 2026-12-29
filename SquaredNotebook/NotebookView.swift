@@ -54,6 +54,7 @@ struct NotebookView: View {
             chat.answers.web.removeFromSuperview()
             Task {
                 await reading.read(id)
+                await Organizer.tidy(store, reading)
                 cloud.sync()
             }
         }
@@ -241,7 +242,7 @@ struct NotebookView: View {
 
     private func button(_ item: BarItem, _ size: Double, symbol: String? = nil, on: Bool = true, _ act: @escaping () -> Void) -> some View {
         Button(action: act) { BarSign(item: item, size: size, symbol: symbol, on: on) }
-            .buttonStyle(Springy(depth: 0.82)).disabled(!on).accessibilityLabel(item.name)
+            .buttonStyle(Springy(depth: 0.82, lift: 1)).disabled(!on).accessibilityLabel(item.name)
     }
 
     private func menu(_ item: BarItem, _ size: Double, @ViewBuilder _ inside: () -> some View) -> some View {
@@ -326,7 +327,7 @@ struct NotebookView: View {
                     .frame(maxWidth: wide ? 360 : 92).frame(height: 44)
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(Springy(depth: 0.82))
+                .buttonStyle(Springy(depth: 0.82, lift: 1))
             }
             .plain
             ToolbarItem(placement: .topBarTrailing) {

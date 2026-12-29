@@ -139,6 +139,7 @@ struct ToolButton: View {
                 .scaleEffect(configuration.isPressed ? 0.82 : 1)
                 .animation(.spring(duration: 0.35, bounce: 0.5), value: configuration.isPressed)
                 .animation(.snappy(duration: 0.18), value: on)
+                .modifier(Near(lift: 1.14))
         }
     }
 }

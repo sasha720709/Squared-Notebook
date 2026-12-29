@@ -1,14 +1,28 @@
 import SwiftUI
 
 /// As many beside each other as there is room for. When the room changes, each goes to its new place by itself.
+/// They keep their size, so that only their places move: that is light enough to stay smooth.
 struct Tiles: Layout {
-    var least = 148.0
-    var gap = 22.0
+    var size = 156.0
+    var gap = 16.0
     var line = 30.0
 
-    private func measure(_ width: Double, _ subviews: Subviews) -> (count: Int, wide: Double, rows: [Double]) {
-        let count = max(1, Int((width + gap) / (least + gap))), wide = max(0, (width - gap * Double(count - 1)) / Double(count))
-        let high = subviews.map { Double($0.sizeThatFits(ProposedViewSize(width: wide, height: nil)).height) }
+    /// How high each is at a width, so that they aren't measured again for every frame.
+    struct Heights {
+        var wide = -1.0
+        var all: [Double] = []
+    }
+
+    func makeCache(subviews: Subviews) -> Heights { Heights() }
+    func updateCache(_ cache: inout Heights, subviews: Subviews) { cache = Heights() }
+
+    private func measure(_ width: Double, _ subviews: Subviews, _ cache: inout Heights) -> (count: Int, wide: Double, rows: [Double]) {
+        // Two beside each other also on a small screen.
+        let wide = min(size, max(60, (width - gap) / 2)), count = max(1, Int((width + gap + 0.5) / (wide + gap)))
+        if cache.wide != wide || cache.all.count != subviews.count {
+            cache = Heights(wide: wide, all: subviews.map { Double($0.sizeThatFits(ProposedViewSize(width: wide, height: nil)).height) })
+        }
+        let high = cache.all
         let rows = stride(from: 0, to: high.count, by: count).map { high[$0..<min($0 + count, high.count)].max() ?? 0 }
         return (count, wide, rows)
     }
@@ -18,19 +32,20 @@ struct Tiles: Layout {
         return width.isFinite ? width : 600
     }
 
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let width = width(proposal), rows = measure(width, subviews).rows
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout Heights) -> CGSize {
+        let width = width(proposal), rows = measure(width, subviews, &cache).rows
         return CGSize(width: width, height: rows.reduce(0, +) + line * Double(max(0, rows.count - 1)))
     }
 
-    func placeSubviews(in box: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        let (count, wide, rows) = measure(box.width, subviews)
-        var top = box.minY
+    func placeSubviews(in box: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout Heights) {
+        let (count, wide, rows) = measure(Double(box.width), subviews, &cache), step = (Double(box.width) + gap) / Double(count)
+        var top = Double(box.minY)
         for (row, high) in rows.enumerated() {
             for column in 0..<count {
                 let index = row * count + column
                 guard index < subviews.count else { return }
-                subviews[index].place(at: CGPoint(x: box.minX + Double(column) * (wide + gap), y: top), anchor: .topLeading, proposal: ProposedViewSize(width: wide, height: high))
+                let left = Double(box.minX) + Double(column) * step + (step - gap - wide) / 2
+                subviews[index].place(at: CGPoint(x: left, y: top), anchor: .topLeading, proposal: ProposedViewSize(width: wide, height: high))
             }
             top += high + line
         }
@@ -67,7 +82,7 @@ struct Stand<Content: View>: View {
     }
 }
 
-/// A folder in lines, without a colour of its own.
+/// A folder, solid and without a loud colour.
 struct FolderTile: View {
     let folder: Folder
     @Environment(Store.self) private var store
@@ -77,9 +92,16 @@ struct FolderTile: View {
         let count = store.folders(in: folder.id).count + store.notebooks(in: folder.id).count + store.documents(in: folder.id).count
         Stand(name: folder.name, detail: count == 0 ? "Empty" : count == 1 ? "1 item" : "\(count) items", ratio: 1.2, pinned: folder.pinned == true) {
             ZStack {
-                FolderBack().fill(.primary.opacity(over ? 0.16 : 0.05))
-                FolderBack().stroke(.primary.opacity(0.6), style: StrokeStyle(lineWidth: 1.5, lineJoin: .round))
-                FolderFront().stroke(.primary.opacity(0.6), lineWidth: 1.5)
+                FolderBack().fill(Color.folderBack)
+                // Something is in it.
+                if count > 0 {
+                    GeometryReader { box in
+                        Rectangle().fill(.white).frame(width: box.size.width * 0.84, height: box.size.height * 0.3)
+                            .position(x: box.size.width / 2, y: box.size.height * 0.31)
+                    }
+                }
+                FolderFront().fill(over ? AnyShapeStyle(Color.accentColor.opacity(0.8)) : AnyShapeStyle(LinearGradient(colors: [Color.folder, Color.folder, Color.folderBack], startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 1.25))))
+                FolderFront().stroke(.white.opacity(0.35), lineWidth: 1)
             }
             .padding(1)
         }
@@ -109,7 +131,7 @@ private struct FolderBack: Shape {
     }
 }
 
-/// The upper edge of its front.
+/// Its front, which covers most of the back.
 private struct FolderFront: Shape {
     func path(in box: CGRect) -> Path {
         let round = box.width * 0.09, top = box.minY + box.height * 0.24
@@ -118,6 +140,11 @@ private struct FolderFront: Shape {
             path.addQuadCurve(to: CGPoint(x: box.minX + round, y: top), control: CGPoint(x: box.minX, y: top))
             path.addLine(to: CGPoint(x: box.maxX - round, y: top))
             path.addQuadCurve(to: CGPoint(x: box.maxX, y: top + round), control: CGPoint(x: box.maxX, y: top))
+            path.addLine(to: CGPoint(x: box.maxX, y: box.maxY - round))
+            path.addQuadCurve(to: CGPoint(x: box.maxX - round, y: box.maxY), control: CGPoint(x: box.maxX, y: box.maxY))
+            path.addLine(to: CGPoint(x: box.minX + round, y: box.maxY))
+            path.addQuadCurve(to: CGPoint(x: box.minX, y: box.maxY - round), control: CGPoint(x: box.minX, y: box.maxY))
+            path.closeSubpath()
         }
     }
 }
@@ -154,10 +181,10 @@ struct Cover: View {
     @State private var picture: UIImage?
 
     var body: some View {
-        let page = notebook.pages[min(notebook.open, notebook.pages.count - 1)], size = notebook.isBoard ? CGSize(width: 5, height: 4) : notebook.area(page).size
+        let page = notebook.pages[min(notebook.open, notebook.pages.count - 1)], drawn = picture ?? Covers.ready(notebook), size = notebook.isBoard ? CGSize(width: 5, height: 4) : notebook.area(page).size
         Stand(name: notebook.name, detail: path ?? notebook.changed.formatted(.dateTime.day().month().hour().minute()), ratio: min(max(size.width / max(size.height, 1), 0.6), 1.9), pinned: notebook.pinned == true) {
             Color.white
-                .overlay { if let picture { Image(uiImage: picture).resizable().aspectRatio(contentMode: notebook.isBoard ? .fit : .fill) } }
+                .overlay { if let drawn { Image(uiImage: drawn).resizable().aspectRatio(contentMode: notebook.isBoard ? .fit : .fill) } }
                 .overlay(alignment: .bottomTrailing) {
                     // An empty whiteboard would look like an empty notebook.
                     if notebook.isBoard {
@@ -168,10 +195,11 @@ struct Cover: View {
                 }
                 .clipShape(RoundedRectangle(cornerRadius: 8))
                 .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(.black.opacity(0.08), lineWidth: 0.5) }
-                .shadow(color: .black.opacity(0.14), radius: 5, y: 2)
+                // The shadow of a plain shape costs next to nothing.
+                .background { RoundedRectangle(cornerRadius: 8).fill(.white.shadow(.drop(color: .black.opacity(0.16), radius: 5, y: 2))) }
         }
         .task(id: notebook.changed) {
-            if let new = await Studio.picture(notebook, page, scale: 0.6) { picture = new }
+            if let new = await Covers.draw(notebook) { picture = new }
         }
     }
 }

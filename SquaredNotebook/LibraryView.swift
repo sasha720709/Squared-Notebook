@@ -127,6 +127,8 @@ private struct Importing: ViewModifier {
         do {
             guard Papers.fits(file) else { return try store.take([file], into: folder) }
             let new = try await store.importPages(file, in: folder)
+            // A scan has no name of its own yet.
+            if file.lastPathComponent.hasPrefix(Scanner.name) { store.update(new.id, quietly: true) { $0.quick = true } }
             if opens { open(new.id) } else { Task { await reading.read(new.id) } }
         } catch { trouble = error.localizedDescription }
     }
@@ -173,19 +175,9 @@ struct FolderView: View {
     @State private var shown: URL?
     @State private var paper: Shown?
     @State private var copying: Item?
-    /// What was deleted a moment ago.
-    @State private var gone: Store.Gone?
-
-    /// The menu on the left. In a narrow window it lies over the notebooks, and starts closed.
-    @AppStorage("menu") private var menuOpen = true
-    @State private var menuOver = false
-    @AppStorage("menu.width") private var menuWidth = 280.0
-    /// How wide the menu is while its edge is pulled.
-    @State private var pulled: Double?
-    /// Everything is folded away until it is opened, and stays as it was left.
-    @AppStorage("menu.pinned") private var pinsOpen = false
-    @AppStorage("menu.folders") private var foldersOpen = false
-    @AppStorage("menu.unfolded") private var unfolded = ""
+    @State private var organizing = false
+    @FocusState private var typing: Bool
+    private let home = Home.shared
     @Environment(\.horizontalSizeClass) private var width
 
     private struct Shown: Identifiable {
@@ -202,13 +194,17 @@ struct FolderView: View {
         page
             .overlay(alignment: .bottom) { taken }
             .sheet(isPresented: $settings) { SettingsView() }
+            .sheet(isPresented: $organizing) { OrganizeView() }
             .sheet(isPresented: $course) { if let id { CourseView(folder: id) } }
             .sheet(item: $moving) { MoveView(item: $0) }
             .quickLookPreview($shown)
             .fullScreenCover(item: $paper) { DocumentView(url: $0.url) }
             .modifier(Importing(files: $picked, folder: id, path: $path))
             .sheet(item: $copying) { if case .notebook(let id) = $0 { CopyView(id: id).presentationSizing(.page) } }
-            .onChange(of: id) { request = "" }
+            .onChange(of: id) {
+                request = ""
+                home.low = false
+            }
             .fullScreenCover(isPresented: $scanning) {
                 Scanner { result in
                     do { picked = [try result.get()] } catch { trouble = error.localizedDescription }
@@ -264,52 +260,12 @@ struct FolderView: View {
     // MARK: On an iPad
 
     private var narrow: Bool { width == .compact }
-    private var isOpen: Bool { narrow ? menuOver : menuOpen }
-    private var wide: Double { pulled ?? menuWidth }
+    private var isOpen: Bool { home.isOpen(narrow) }
 
-    /// The menu glides over the edge of the screen, and what is beside it makes room.
-    private var desktop: some View {
-        ZStack(alignment: .leading) {
-            shelves.padding(.leading, isOpen && !narrow ? wide : 0)
-            if narrow {
-                Color.black.opacity(isOpen ? 0.35 : 0).ignoresSafeArea().onTapGesture { toggle() }.allowsHitTesting(isOpen)
-            }
-            side
-                .frame(width: wide)
-                .background(Color.menu, ignoresSafeAreaEdges: [.vertical, .leading])
-                .overlay(alignment: .trailing) { edge }
-                .offset(x: isOpen ? 0 : -wide - 40)
-                .accessibilityHidden(!isOpen)
-        }
-    }
-
-    private func toggle() {
-        withAnimation(.glide) { if narrow { menuOver.toggle() } else { menuOpen.toggle() } }
-    }
-
-    /// Pulled, it makes the menu wider or narrower. Far to the left, it closes it.
-    private var edge: some View {
-        Rectangle().fill(.primary.opacity(0.12)).frame(width: 0.5).ignoresSafeArea()
-            .overlay { Capsule().fill(.primary.opacity(pulled == nil ? 0.22 : 0.6)).frame(width: 5, height: pulled == nil ? 38 : 54) }
-            .frame(width: 26).contentShape(Rectangle())
-            .offset(x: 13)
-            .hoverEffect(.highlight)
-            .gesture(DragGesture(minimumDistance: 1, coordinateSpace: .global)
-                .onChanged { drag in
-                    withAnimation(.interactiveSpring(response: 0.2, dampingFraction: 0.9)) { pulled = Double(min(max(menuWidth + drag.translation.width, 190), 460)) }
-                }
-                .onEnded { drag in
-                    let closes = menuWidth + drag.translation.width < 130
-                    withAnimation(.glide) {
-                        if closes { if narrow { menuOver = false } else { menuOpen = false } } else if let pulled { menuWidth = pulled }
-                        pulled = nil
-                    }
-                })
-            .accessibilityLabel("Width of the menu")
-    }
+    private var desktop: some View { Split(home: home, narrow: narrow, side: side, main: shelves) }
 
     private var lever: some View {
-        Button(isOpen ? "Close the menu" : "Open the menu", systemImage: "sidebar.left", action: toggle)
+        Button(isOpen ? "Close the menu" : "Open the menu", systemImage: "sidebar.left") { home.toggle(narrow) }
             .labelStyle(.iconOnly).font(.system(size: 18, weight: .medium)).buttonStyle(Large())
     }
 
@@ -319,54 +275,96 @@ struct FolderView: View {
             configuration.label.frame(width: 44, height: 44).contentShape(Circle())
                 .scaleEffect(configuration.isPressed ? 0.86 : 1)
                 .animation(.spring(duration: 0.35, bounce: 0.5), value: configuration.isPressed)
+                .modifier(Near(lift: 1.12))
         }
     }
 
-    /// What is chosen in the menu, below the search and the plus.
+    /// What is chosen in the menu, under a header that stays.
     private var shelves: some View {
-        ZStack {
+        ZStack(alignment: .top) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 26) {
                     if request.isEmpty {
-                        heading
                         if id == nil { first }
                         storage
                     } else { results }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 26).padding(.top, 10).padding(.bottom, 80)
+                .padding(.horizontal, 26).padding(.top, 122).padding(.bottom, 80)
             }
             .scrollDismissesKeyboard(.interactively)
             .refreshable { await cloud.sync()?.value }
+            .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 18 } action: { _, low in
+                withAnimation(.glide) { home.low = low }
+            }
             // Another folder comes in softly, from its top.
             .id(id)
             .transition(.opacity)
+            header
         }
-        .safeAreaInset(edge: .top, spacing: 0) {
+    }
+
+    /// The name of the page, the search and the plus. When the page is moved up, the name goes up between the
+    /// buttons, and the search becomes a button too.
+    private var header: some View {
+        let low = home.low, seeking = home.seeking || typing || !request.isEmpty, short = low && !seeking, leading = !isOpen || narrow
+        return ZStack(alignment: .topLeading) {
             HStack(spacing: 12) {
-                if !isOpen || narrow { lever.modifier(Glass(shape: Circle(), lively: true)).besideWindowButtons().transition(.scale(scale: 0.6).combined(with: .opacity)) }
-                // It takes all the room there is.
-                finder.frame(maxWidth: .infinity).modifier(Glass(shape: Capsule(), lively: true))
+                if leading { lever.modifier(Glass(shape: Circle(), lively: true)).besideWindowButtons().transition(.scale(scale: 0.6).combined(with: .opacity)) }
+                search(short)
+                    .frame(maxWidth: short ? 44 : .infinity)
+                    .modifier(Glass(shape: Capsule(), lively: true))
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+                if id != nil {
+                    Button("Instructions for \(Provider.current.name)", systemImage: "list.clipboard") { course = true }
+                        .labelStyle(.iconOnly).font(.system(size: 17, weight: .medium)).buttonStyle(Large())
+                        .modifier(Glass(shape: Circle(), lively: true))
+                        .transition(.scale(scale: 0.6).combined(with: .opacity))
+                }
                 if writes {
                     Menu { adding } label: {
-                        Image(systemName: "plus").font(.system(size: 19, weight: .medium)).frame(width: 44, height: 44).contentShape(Circle())
+                        Image(systemName: "plus").font(.system(size: 19, weight: .medium)).frame(width: 44, height: 44).contentShape(Circle()).modifier(Near(lift: 1.12))
                     }
                     .buttonStyle(.plain).modifier(Glass(shape: Circle(), lively: true)).accessibilityLabel("Add")
                 }
             }
-            .padding(.horizontal, 20).padding(.vertical, 8)
+            HStack(spacing: 12) {
+                Image(systemName: id == nil ? "house" : "folder").font(.system(size: 24, weight: .medium))
+                Text(id.map { store.folder($0)?.name ?? "" } ?? "Main").font(.largeTitle.bold()).lineLimit(1)
+                Spacer(minLength: 0)
+            }
+            .frame(height: 44)
+            .scaleEffect(low ? 0.6 : 1, anchor: .leading)
+            .offset(x: low ? (leading ? 58 : 6) : 6, y: low ? 0 : 56)
+            .opacity(low && seeking ? 0 : 1)
+            .allowsHitTesting(false)
+            .accessibilityAddTraits(.isHeader)
+        }
+        .padding(.horizontal, 20).padding(.vertical, 8)
+        .background(alignment: .top) {
+            // What is moved up fades away under it.
+            LinearGradient(stops: [.init(color: .desk, location: 0), .init(color: .desk.opacity(0.92), location: 0.6), .init(color: .desk.opacity(0), location: 1)], startPoint: .top, endPoint: .bottom)
+                .frame(height: low ? 84 : 128)
+                .ignoresSafeArea(edges: .top)
+                .allowsHitTesting(false)
         }
     }
 
-    private var heading: some View {
-        HStack(spacing: 12) {
-            Image(systemName: id == nil ? "house" : "folder").font(.system(size: 24, weight: .medium))
-            Text(id.map { store.folder($0)?.name ?? "" } ?? "Main").font(.largeTitle.bold()).lineLimit(1).minimumScaleFactor(0.6)
-            Spacer(minLength: 0)
-            if id != nil {
-                Button("Instructions for \(Provider.current.name)", systemImage: "list.clipboard") { course = true }
-                    .labelStyle(.iconOnly).font(.system(size: 18)).foregroundStyle(.secondary).buttonStyle(Large())
+    /// The search, or only its sign when there is no room for more.
+    @ViewBuilder private func search(_ short: Bool) -> some View {
+        if short {
+            Button("Search", systemImage: "magnifyingglass") {
+                withAnimation(.glide) { home.seeking = true }
+                // The field has to be there before it can be typed in.
+                Task { typing = true }
             }
+            .labelStyle(.iconOnly).font(.system(size: 18, weight: .medium)).buttonStyle(Large())
+            .transition(.opacity)
+        } else {
+            finder
+                .focused($typing)
+                .onChange(of: typing) { if !typing { withAnimation(.glide) { home.seeking = false } } }
+                .transition(.opacity)
         }
     }
 
@@ -429,17 +427,15 @@ struct FolderView: View {
         var id: UUID { folder.id }
     }
 
-    private var opened: Set<String> { Set(unfolded.split(separator: " ").map(String.init)) }
-
     /// The folders, and below those that were opened their own folders.
     private var tree: [Branch] {
         var rows: [Branch] = []
-        let opened = opened
+        let opened = home.unfolded
         func add(_ parent: UUID?, _ depth: Int) {
             for folder in store.folders(in: parent) {
                 let holds = !store.folders(in: folder.id).isEmpty
                 rows.append(Branch(folder: folder, depth: depth, holds: holds))
-                if holds, opened.contains(folder.id.uuidString) { add(folder.id, depth + 1) }
+                if holds, opened.contains(folder.id) { add(folder.id, depth + 1) }
             }
         }
         add(nil, 1)
@@ -447,19 +443,18 @@ struct FolderView: View {
     }
 
     private func fold(_ id: UUID) {
-        var all = opened
-        if all.remove(id.uuidString) == nil { all.insert(id.uuidString) }
-        withAnimation(.glide) { unfolded = all.sorted().joined(separator: " ") }
+        withAnimation(.glide) { if home.unfolded.remove(id) == nil { home.unfolded.insert(id) } }
     }
 
     private func go(_ new: [Route]) {
         // On an iPhone, a folder is a page of its own.
         guard LibraryView.pad else { return path = new }
-        withAnimation(.smooth(duration: 0.28)) {
+        withAnimation(.smooth(duration: 0.35)) {
             path = new
             request = ""
+            home.low = false
         }
-        if narrow, menuOver { toggle() }
+        if narrow, home.over { home.toggle(true) }
     }
 
     /// The main page, what is pinned, all folders, and the settings below.
@@ -474,17 +469,19 @@ struct FolderView: View {
                 }
                 .padding(.horizontal, 10).padding(.bottom, 20)
             }
-            Divider().padding(.leading, 20)
-            SideRow(name: "Settings", symbol: "gearshape") { settings = true }
-                .padding(.horizontal, 10).padding(.vertical, 6)
+            VStack(spacing: 2) {
+                if writes { SideRow(name: "Organize", symbol: "", mark: true) { organizing = true } }
+                SideRow(name: "Settings", symbol: "gearshape") { settings = true }
+            }
+            .padding(.horizontal, 10).padding(.vertical, 6)
         }
     }
 
     @ViewBuilder private var pins: some View {
         let folders = pinnedFolders, notebooks = pinnedNotebooks, count = folders.count + notebooks.count
-        let flip = { withAnimation(.glide) { pinsOpen.toggle() } }
-        SideRow(name: "Pinned", symbol: "pin", count: count, fold: count > 0 ? flip : nil, folded: !pinsOpen, go: flip)
-        if pinsOpen {
+        let flip = { withAnimation(.glide) { home.pinsOpen.toggle() } }
+        SideRow(name: "Pinned", symbol: "pin", count: count, fold: count > 0 ? flip : nil, folded: !home.pinsOpen, go: flip)
+        if home.pinsOpen {
             ForEach(folders) { folder in
                 SideRow(name: folder.name, symbol: "folder", folder: folder.id, depth: 1, drops: true) { go(Route.to(folder.id, in: store)) }
                     .contextMenu { menu(.folder(folder.id)) }
@@ -499,13 +496,13 @@ struct FolderView: View {
     }
 
     @ViewBuilder private var folderRows: some View {
-        let count = store.folders(in: nil).count, flip = { withAnimation(.glide) { foldersOpen.toggle() } }
-        SideRow(name: "Folders", symbol: "folder", on: id != nil && !foldersOpen, count: count, fold: count > 0 ? flip : nil, folded: !foldersOpen, add: writes ? { start(.top) } : nil, go: flip)
-        if foldersOpen {
+        let count = store.folders(in: nil).count, flip = { withAnimation(.glide) { home.foldersOpen.toggle() } }
+        SideRow(name: "Folders", symbol: "folder", on: id != nil && !home.foldersOpen, count: count, fold: count > 0 ? flip : nil, folded: !home.foldersOpen, add: writes ? { start(.top) } : nil, go: flip)
+        if home.foldersOpen {
             ForEach(tree) { branch in
                 let id = branch.folder.id
                 SideRow(name: branch.folder.name, symbol: "folder", on: self.id == id, folder: id, count: store.notebooks(in: id).count, depth: branch.depth, drops: true,
-                        fold: branch.holds ? { fold(id) } : nil, folded: !opened.contains(id.uuidString)) { go(Route.to(id, in: store)) }
+                        fold: branch.holds ? { fold(id) } : nil, folded: !home.unfolded.contains(id)) { go(Route.to(id, in: store)) }
                     .draggable(Item.folder(id).id)
                     .contextMenu { menu(.folder(id)) }
                     .transition(.opacity)
@@ -516,30 +513,34 @@ struct FolderView: View {
     // MARK: Taking it back
 
     private func delete(_ item: Item) {
-        withAnimation { gone = store.delete(item) }
+        let gone = withAnimation(.glide) { store.delete(item) }
+        guard let gone else { return }
+        home.say("“\(gone.name)” deleted") { store.takeBack(gone) }
     }
 
-    /// For a few seconds, what was deleted can be taken back.
+    /// For a few seconds, what was done can be taken back.
     @ViewBuilder private var taken: some View {
-        if let last = gone {
+        if let word = home.word {
             HStack(spacing: 16) {
-                Text("“\(last.name)” deleted").lineLimit(1)
-                Button("Undo") {
-                    withAnimation {
-                        store.takeBack(last)
-                        gone = nil
+                Text(word.text).lineLimit(2)
+                if let undo = word.undo {
+                    Button("Undo") {
+                        withAnimation(.glide) {
+                            undo()
+                            home.word = nil
+                        }
                     }
+                    .fontWeight(.semibold)
                 }
-                .fontWeight(.semibold)
             }
             .font(.subheadline)
-            .padding(.horizontal, 20).frame(height: 46)
+            .padding(.horizontal, 20).frame(minHeight: 46)
             .modifier(Glass(shape: Capsule(), lively: true))
             .padding(.horizontal, 24).padding(.bottom, 20)
             .transition(.move(edge: .bottom).combined(with: .opacity))
-            .task(id: last) {
-                try? await Task.sleep(for: .seconds(6))
-                if !Task.isCancelled { withAnimation { gone = nil } }
+            .task(id: word.id) {
+                try? await Task.sleep(for: .seconds(7))
+                if !Task.isCancelled, home.word?.id == word.id { withAnimation(.glide) { home.word = nil } }
             }
         }
     }
@@ -562,7 +563,7 @@ struct FolderView: View {
     private var finder: some View {
         HStack(spacing: 10) {
             Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-            TextField("Search", text: $request)
+            TextField(Key.saved == nil ? "Search" : "Ask \(Provider.current.name) to find anything", text: $request)
                 .submitLabel(.search)
                 .onSubmit { ask(opening: true) }
                 .autocorrectionDisabled()
@@ -572,6 +573,8 @@ struct FolderView: View {
             if !request.isEmpty {
                 Button("Clear", systemImage: "xmark.circle.fill") { request = "" }.labelStyle(.iconOnly).foregroundStyle(.secondary)
             }
+            // Whoever looks for it.
+            if Key.saved != nil { Mark(size: 22).accessibilityHidden(true) }
         }
         .padding(.horizontal, 14).frame(height: 44)
         .onChange(of: request) {
@@ -648,6 +651,7 @@ struct FolderView: View {
     }
 
     @ViewBuilder private var adding: some View {
+        Button("Quick note", systemImage: "square.and.pencil") { path.append(.notebook(store.quick(in: id).id)) }
         Button("Notebook", systemImage: "book.closed") { start(.notebook) }
         Button("Whiteboard", systemImage: "scribble.variable") { start(.board) }
         if id == nil {
@@ -717,8 +721,8 @@ struct FolderView: View {
     private func make(_ folder: String, in parent: UUID?) {
         withAnimation(.glide) {
             _ = store.addFolder(folder.isEmpty ? "Folder" : folder, in: parent)
-            foldersOpen = true
-            if let parent { unfolded = opened.union(store.path(parent).map(\.id.uuidString)).sorted().joined(separator: " ") }
+            home.foldersOpen = true
+            if let parent { home.unfolded.formUnion(store.path(parent).map(\.id)) }
         }
     }
 
@@ -855,8 +859,12 @@ private struct SideRow: View {
     var folded = false
     /// Makes a new one.
     var add: (() -> Void)?
+    /// The sign is that of whoever answers.
+    var mark = false
     let go: () -> Void
     @State private var over = false
+    @State private var near = false
+    @Environment(\.slim) private var slim
 
     var body: some View {
         if drops { row.modifier(Dropping(folder: folder, over: $over)) } else { row }
@@ -866,14 +874,14 @@ private struct SideRow: View {
         HStack(spacing: 0) {
             Button(action: go) {
                 HStack(spacing: 12) {
-                    Image(systemName: symbol).font(.system(size: 18)).frame(width: 26)
-                    Text(name).font(.body.weight(depth == 0 ? .medium : .regular)).lineLimit(1)
-                    Spacer(minLength: 4)
-                    if count > 0 { Text("\(count)").font(.subheadline).monospacedDigit().foregroundStyle(.secondary).padding(.trailing, 6) }
+                    Group { if mark { Mark(size: 22) } else { Image(systemName: symbol).font(.system(size: 18)) } }.frame(width: 26)
+                    Text(name).font(.body.weight(depth == 0 ? .medium : .regular)).lineLimit(1).truncationMode(.tail)
+                    Spacer(minLength: 0)
+                    if count > 0, !slim { Text("\(count)").font(.subheadline).monospacedDigit().foregroundStyle(.secondary).padding(.trailing, 6) }
                 }
                 .frame(height: 46).contentShape(Rectangle())
             }
-            if let add {
+            if let add, !slim {
                 Button("New folder", systemImage: "plus", action: add).labelStyle(.iconOnly).font(.system(size: 16, weight: .medium))
                     .foregroundStyle(.tint).frame(width: 36, height: 46).contentShape(Rectangle())
             }
@@ -882,13 +890,16 @@ private struct SideRow: View {
                 Button(folded ? "Unfold" : "Fold", systemImage: "chevron.right", action: fold)
                     .labelStyle(.iconOnly).font(.system(size: 14, weight: .semibold)).foregroundStyle(.tint)
                     .rotationEffect(.degrees(folded ? 0 : 90))
-                    .frame(width: 34, height: 46).contentShape(Rectangle())
-            } else { Color.clear.frame(width: 34, height: 46) }
+                    .frame(width: slim ? 26 : 34, height: 46).contentShape(Rectangle())
+            } else { Color.clear.frame(width: slim ? 8 : 34, height: 46) }
         }
-        .buttonStyle(Springy(depth: 0.96))
-        .padding(.leading, 12 + Double(min(depth, 6)) * 16)
-        .background(over ? Color.accentColor.opacity(0.3) : .primary.opacity(on ? 0.13 : 0), in: Capsule())
+        .buttonStyle(Springy(depth: 0.96, lift: 1))
+        .padding(.leading, 12 + Double(min(depth, 6)) * (slim ? 6 : 16))
+        .background(over ? Color.accentColor.opacity(0.3) : .primary.opacity(on ? 0.13 : near ? 0.07 : 0), in: Capsule())
         .contentShape(Capsule())
+        .scaleEffect(near ? 1.02 : 1)
+        .animation(.spring(duration: 0.28), value: near)
+        .onContinuousHover { near = $0.isNear }
     }
 }
 

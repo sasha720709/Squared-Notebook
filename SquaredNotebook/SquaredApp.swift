@@ -25,7 +25,10 @@ struct SquaredApp: App {
             case .active:
                 Look.use()
                 cloud.sync()
-                Task { await reading.read() }
+                Task {
+                    await reading.read()
+                    await Organizer.tidy(store, reading)
+                }
             case .background:
                 cloud.finish()
             default:

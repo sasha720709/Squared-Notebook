@@ -14,7 +14,6 @@ struct SettingsView: View {
     @State private var key = ""
     @State private var saved = Provider.allCases.filter { Key.saved($0) != nil }
     @State private var checking = false
-    @State private var arranging = false
     @State private var trash = false
     @State private var everything = Everything()
     @State private var trouble: String?
@@ -27,14 +26,14 @@ struct SettingsView: View {
                 } header: { Text("Look") } footer: { Text("The pages stay white, so that your colours look the same everywhere.") }
                 .onChange(of: look) { Look.use() }
                 if !Cloud.reads {
-                    PenSettings()
                     Section {
-                        Button { arranging = true } label: { LabeledContent("Top bar") { Image(systemName: "slider.horizontal.below.rectangle") } }.foregroundStyle(.primary)
-                    } footer: { Text("Move the buttons above your notebooks, make them larger or put them away.") }
+                        NavigationLink { WritingSettings() } label: { Label("Writing", systemImage: "pencil.and.scribble") }
+                    } footer: { Text("The pen, the highlighter and the bar above your pages.") }
                 }
                 drive
                 keys
                 if !saved.isEmpty { models }
+                if !Cloud.reads { OrganizeSwitch() }
                 if !Cloud.reads {
                     Section {
                         Toggle("Read my pages", isOn: $reads)
@@ -64,7 +63,6 @@ struct SettingsView: View {
             .task { if let key = Key.saved(.gemini) { try? await Gemini.list(key) } }
             .onAppear(perform: refresh)
             .onChange(of: provider) { AppSign.follow() }
-            .fullScreenCover(isPresented: $arranging) { BarEditor() }
             .fullScreenCover(isPresented: $trash) { TrashView() }
             .modifier(Exporting(everything: everything))
         }
@@ -147,6 +145,22 @@ struct SettingsView: View {
             } catch { trouble = error.localizedDescription }
             checking = false
         }
+    }
+}
+
+/// Everything about writing, on a page of its own.
+private struct WritingSettings: View {
+    @State private var arranging = false
+
+    var body: some View {
+        Form {
+            PenSettings()
+            Section {
+                Button { arranging = true } label: { LabeledContent("Top bar") { Image(systemName: "slider.horizontal.below.rectangle") } }.foregroundStyle(.primary)
+            } footer: { Text("Move the buttons above your notebooks, make them larger or put them away.") }
+        }
+        .navigationTitle("Writing").navigationBarTitleDisplayMode(.inline)
+        .fullScreenCover(isPresented: $arranging) { BarEditor() }
     }
 }
 

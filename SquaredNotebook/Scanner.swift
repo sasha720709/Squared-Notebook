@@ -6,6 +6,7 @@ struct Scanner: UIViewControllerRepresentable {
     let done: (Result<URL, Error>) -> Void
     @Environment(\.dismiss) private var dismiss
 
+    nonisolated static let name = "Scan"
     static var works: Bool { VNDocumentCameraViewController.isSupported }
 
     func makeCoordinator() -> Eye { Eye(self) }
@@ -58,7 +59,7 @@ struct Scanner: UIViewControllerRepresentable {
                 }
             }
         }
-        let name = "Scan " + Date.now.formatted(.dateTime.day().month().hour().minute()).replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: ".")
+        let name = Self.name + " " + Date.now.formatted(.dateTime.day().month().hour().minute()).replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: ".")
         let file = URL.temporaryDirectory.appending(path: UUID().uuidString).appending(path: name + ".pdf")
         try Disk.write(data, to: file)
         return file

@@ -147,6 +147,7 @@ struct BarSign: View {
         .foregroundStyle(.primary.opacity(on ? 0.85 : 0.25))
         .frame(width: 40 * size, height: 44 * size)
         .contentShape(Rectangle())
+        .modifier(Near(lift: on ? 1.14 : 1))
     }
 }
 

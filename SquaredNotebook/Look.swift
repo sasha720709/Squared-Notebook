@@ -45,6 +45,9 @@ extension Color {
     static let menu = pair(UIColor(white: 0.925, alpha: 1), UIColor(white: 0.09, alpha: 1))
     /// What lies on the table and isn't paper.
     static let card = pair(.white, UIColor(white: 0.13, alpha: 1))
+    /// A folder: its back, and its front.
+    static let folderBack = Color(white: 0.69)
+    static let folder = Color(white: 0.8)
     /// What makes the bars lighter than the material they are of.
     static let veil = pair(UIColor(white: 1, alpha: 0.55), UIColor(white: 0.1, alpha: 0.5))
 }
@@ -52,15 +55,18 @@ extension Color {
 /// Gives way under the finger, and springs back.
 struct Springy: ButtonStyle {
     var depth = 0.94
+    /// How much closer it comes to a Pencil above it.
+    var lift = 1.05
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .scaleEffect(configuration.isPressed ? depth : 1)
             .animation(configuration.isPressed ? .spring(duration: 0.16) : .spring(duration: 0.45, bounce: 0.5), value: configuration.isPressed)
+            .modifier(Near(lift: lift))
     }
 }
 
 extension Animation {
     /// How the menu and what is beside it move.
-    static let glide = Animation.spring(duration: 0.42, bounce: 0.1)
+    static let glide = Animation.smooth(duration: 0.45)
 }

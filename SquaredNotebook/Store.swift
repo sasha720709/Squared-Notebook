@@ -56,6 +56,8 @@ struct Notebook: Codable, Identifiable, Hashable {
     var endless: Bool?
     /// It is at the top of the first page.
     var pinned: Bool?
+    /// Its name was not chosen by the user: a quick note or a scan.
+    var quick: Bool?
     var things: [String: [Thing]]?
     var course: String?
     /// When Claude last read its pages for the search.
@@ -243,6 +245,13 @@ final class Store {
         return notebook
     }
 
+    /// A note to write on right away. Its name is the time until it gets a better one.
+    func quick(in folder: UUID?) -> Notebook {
+        let new = add("Note " + Date.now.formatted(.dateTime.day().month().hour().minute()), in: folder)
+        update(new.id, quietly: true) { $0.quick = true }
+        return new
+    }
+
     /// Moves what is on one of the first, small whiteboards to the middle of an endless one.
     func widen(_ id: UUID) {
         guard let book = self[id], book.isBoard, book.endless != true else { return }
@@ -389,7 +398,7 @@ final class Store {
     func rename(_ item: Item, to name: String) {
         switch item {
         case .folder(let id): update(folder: id) { $0.name = name }
-        case .notebook(let id): update(id) { $0.name = name }
+        case .notebook(let id): update(id) { ($0.name, $0.quick) = (name, nil) }
         case .document(let id): update(document: id) { document in
             // The ending says what kind of file it is.
             let ending = (document.name as NSString).pathExtension
@@ -403,7 +412,7 @@ final class Store {
         case .folder(let id):
             guard id != folder, folder.map({ !inside(id).contains($0) }) ?? true else { return }
             update(folder: id) { $0.parent = folder }
-        case .notebook(let id): update(id) { $0.folder = folder }
+        case .notebook(let id): update(id) { ($0.folder, $0.quick) = (folder, nil) }
         case .document(let id): update(document: id) { $0.folder = folder }
         }
     }
