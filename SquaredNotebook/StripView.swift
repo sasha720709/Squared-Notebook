@@ -89,7 +89,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         tap.delegate = self
         addGestureRecognizer(tap)
         for count in [2, 3] {
-            let tap = UITapGestureRecognizer(target: self, action: #selector(tappedWithMore))
+            let tap = StillTap(target: self, action: #selector(tappedWithMore))
             tap.numberOfTouchesRequired = count
             tap.allowedTouchTypes = [NSNumber(value: UITouch.TouchType.direct.rawValue)]
             tap.delegate = self
@@ -573,5 +573,30 @@ private final class Spotter: UIGestureRecognizer {
         guard let touch = touches.first else { return }
         let point = touch.location(in: view), pencil = touch.type == .pencil
         DispatchQueue.main.async { self.touched(point, pencil) }
+    }
+}
+
+/// A tap with several fingers. The one of the system looks only at the middle between them, which stays where it is
+/// when two fingers zoom, so that a zoom would take back what was written.
+private final class StillTap: UITapGestureRecognizer {
+    private var starts: [ObjectIdentifier: CGPoint] = [:]
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+        for touch in touches { starts[ObjectIdentifier(touch)] = touch.location(in: nil) }
+        super.touchesBegan(touches, with: event)
+    }
+
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
+        super.touchesMoved(touches, with: event)
+        for touch in touches {
+            guard let start = starts[ObjectIdentifier(touch)] else { continue }
+            let now = touch.location(in: nil)
+            if hypot(now.x - start.x, now.y - start.y) > 14, state == .possible { state = .failed }
+        }
+    }
+
+    override func reset() {
+        super.reset()
+        starts = [:]
     }
 }
