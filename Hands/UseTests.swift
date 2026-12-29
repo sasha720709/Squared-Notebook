@@ -345,7 +345,6 @@ final class UseTests: HandsCase {
                 if !shown.contains("\(at) of") { failed.append("\(late) s late, \(back ? "back" : "on"): \(shown) and not \(at)"); at = Int(shown.components(separatedBy: " of").first?.split(separator: " ").last ?? "") ?? (back ? at + 1 : at - 1) }
             }
             note("up to \(late) s late: \(failed)")
-            shot("late\(Int(late * 1000))")
         }
         Thread.sleep(forTimeInterval: 1.5); note("turning with late fingers failed \(failed.count) of 16 times: \(failed)")
         XCTAssertEqual(failed, []); XCTAssertEqual(book("Turn")?.bytes, before, "turning the page wrote something")

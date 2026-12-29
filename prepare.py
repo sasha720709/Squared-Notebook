@@ -25,7 +25,8 @@ for host in ['https://api.anthropic.com', 'https://generativelanguage.googleapis
         if host in text:
             found = True
             file.write_text(text.replace(host, host.replace('https://www.googleapis.com', STUB).replace('https://api.anthropic.com', STUB).replace('https://generativelanguage.googleapis.com', STUB).replace('https://oauth2.googleapis.com', STUB)))
-    if not found: missing.append('address ' + host)
+    # Without syncing nothing is sent up any more.
+    if not found and 'upload' not in host: missing.append('address ' + host)
 change('Qwen.swift', 'https://huggingface.co', STUB + '/qwen', need=False)
 change('Google.swift', 'https://accounts.google.com/o/oauth2/v2/auth', STUB + '/auth')
 

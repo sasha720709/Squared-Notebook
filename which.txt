@@ -1,0 +1,4 @@
+Hands/UseTests/testLibraryOfBefore
+Hands/UseTests/testTurnWithLateFingers
+Hands/Pictures/testPictureOfTheTypedCopy
+Hands/UseTests/testPhoneReads

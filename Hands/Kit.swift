@@ -107,6 +107,7 @@ class HandsCase: XCTestCase {
         Thread.sleep(forTimeInterval: 0.8)
         let way = any("home")
         if way.waitForExistence(timeout: 8) { way.tap() } else { shot("no-way-home"); XCTFail("no way home") }
+        Thread.sleep(forTimeInterval: 0.8)
         tap("Home")
         Thread.sleep(forTimeInterval: 1)
     }
