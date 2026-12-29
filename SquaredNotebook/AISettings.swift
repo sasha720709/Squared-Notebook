@@ -60,7 +60,7 @@ struct AISettings: View {
         .alert("That didn't work", isPresented: Binding(get: { trouble != nil }, set: { if !$0 { trouble = nil } })) { Button("OK") {} } message: { Text(trouble ?? "") }
         // Nothing goes to a company before the user has allowed it. Without a key nothing can.
         .alert("Send your notes to \(asking?.company ?? "")?", isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } }), presenting: asking) { one in
-            Button("Allow") { if !typed.isEmpty, Provider.of(typed) == one { save() } else { permit(one) } }
+            Button(one.yes) { if !typed.isEmpty, Provider.of(typed) == one { save() } else { permit(one) } }
             Button("Not now", role: .cancel) {}
         } message: { one in
             Text(one.terms)

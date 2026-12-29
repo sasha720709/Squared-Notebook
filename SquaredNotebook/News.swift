@@ -87,7 +87,7 @@ struct Announcing: ViewModifier {
                 if asking == nil { await news() }
             }
             .alert("Send your notes to \(asking?.company ?? "")?", isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } }), presenting: asking) { one in
-                Button("Allow") { answer(one, true) }
+                Button(one.yes) { answer(one, true) }
                 Button("Not now", role: .cancel) { answer(one, false) }
             } message: { one in Text(one.terms) }
             .sheet(isPresented: $open, onDismiss: { known = News.updates.count }) {
