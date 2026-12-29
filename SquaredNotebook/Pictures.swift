@@ -64,6 +64,7 @@ struct Copied: Codable {
     var ink: Data?
     var print: Print?
     var sheet: Sheet?
+    var gray: Bool?
     var pictures: [Picture]?
     var papers: [String: Data] = [:]
 
@@ -71,6 +72,7 @@ struct Copied: Codable {
         ink = Disk.queue.sync { try? Data(contentsOf: Disk.ink(notebook.id, page)) }
         print = notebook.print(page)
         sheet = notebook.sheets?[page.uuidString]
+        gray = notebook.gray(page)
         pictures = notebook.pictures?[page.uuidString]
         for file in Set((pictures ?? []).map(\.file) + [print?.file].compactMap { $0 }) { papers[file] = try? Data(contentsOf: Papers.file(notebook.id, file)) }
     }

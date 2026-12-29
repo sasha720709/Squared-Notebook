@@ -2,7 +2,7 @@ import SwiftUI
 
 /// What is printed on a page that is still empty.
 enum Sheet: String, Codable, CaseIterable, Identifiable {
-    case squares, lines, dots, blank, cornell, halves, tasks, music
+    case blank, dots, squares, lines, cornell, halves, tasks, music
     var id: String { rawValue }
 
     /// One that only a newer version knows is squared here.
@@ -27,8 +27,14 @@ enum Sheet: String, Codable, CaseIterable, Identifiable {
         set { UserDefaults.standard.set(newValue.rawValue, forKey: "sheet") }
     }
 
-    static let thin = UIColor(red: 0.79, green: 0.85, blue: 0.93, alpha: 1)
-    static let strong = UIColor(red: 0.6, green: 0.69, blue: 0.84, alpha: 1)
+    static var grayUsual: Bool {
+        get { UserDefaults.standard.bool(forKey: "sheet.gray") }
+        set { UserDefaults.standard.set(newValue, forKey: "sheet.gray") }
+    }
+
+    /// The colours of the lines: blue, or gray.
+    static func thin(_ gray: Bool) -> UIColor { gray ? UIColor(white: 0.83, alpha: 1) : UIColor(red: 0.79, green: 0.85, blue: 0.93, alpha: 1) }
+    static func strong(_ gray: Bool) -> UIColor { gray ? UIColor(white: 0.65, alpha: 1) : UIColor(red: 0.6, green: 0.69, blue: 0.84, alpha: 1) }
 
     /// The thin lines, and what is filled: dots and the stronger lines.
     func paths(_ size: CGSize) -> (thin: CGPath, strong: CGPath) {
@@ -72,55 +78,72 @@ enum Sheet: String, Codable, CaseIterable, Identifiable {
         return (thin, strong)
     }
 
-    func draw(_ size: CGSize, in context: CGContext, line: Double = 0.6) {
+    func draw(_ size: CGSize, in context: CGContext, gray: Bool, line: Double = 0.6) {
         let (thin, strong) = paths(size)
         context.addPath(thin)
-        context.setStrokeColor((self == .music ? Self.strong : Self.thin).cgColor)
+        context.setStrokeColor((self == .music ? Self.strong(gray) : Self.thin(gray)).cgColor)
         context.setLineWidth(line)
         context.strokePath()
         context.addPath(strong)
-        context.setFillColor(Self.strong.cgColor)
+        context.setFillColor(Self.strong(gray).cgColor)
         context.fillPath()
     }
 }
 
-/// The templates in small. New pages take the one of the page before them.
+/// The paper of the open page: what is printed on it, and in which colour. New pages take it from the page before them.
 struct SheetPicker: View {
     let desk: Desk
-    @Environment(\.dismiss) private var dismiss
-    @State private var all = false
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 104), spacing: 18)], spacing: 18) {
-                    ForEach(Sheet.allCases) { sheet in
-                        Button {
-                            desk.lay(sheet, everywhere: all)
-                            dismiss()
-                        } label: { SheetTile(sheet: sheet, on: desk.sheet == sheet) }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel(sheet.name)
-                            .accessibilityIdentifier("sheet-" + sheet.rawValue)
-                    }
+        VStack(spacing: 18) {
+            LazyVGrid(columns: Array(repeating: GridItem(.fixed(76), spacing: 14), count: 4), spacing: 14) {
+                ForEach(Sheet.allCases) { sheet in
+                    Button { desk.lay(sheet, gray: desk.gray) } label: { SheetTile(sheet: sheet, gray: desk.gray, on: desk.sheet == sheet) }
+                        .accessibilityLabel(sheet.name)
+                        .accessibilityIdentifier("sheet-" + sheet.rawValue)
                 }
-                .padding(20)
-                Toggle("On every page of this notebook", isOn: $all).padding(.horizontal, 20).padding(.bottom, 24)
             }
-            .navigationTitle("Template").navigationBarTitleDisplayMode(.inline)
-            .toolbar { Button("Done") { dismiss() } }
+            HStack(spacing: 6) {
+                Text("Lines and dots").font(.subheadline)
+                Spacer()
+                colour(gray: true)
+                colour(gray: false)
+            }
+            Button { desk.lay(desk.sheet, gray: desk.gray, everywhere: true) } label: {
+                Text("Use on every page").font(.subheadline.weight(.medium)).frame(maxWidth: .infinity, minHeight: 40)
+                    .background(.primary.opacity(0.08), in: Capsule()).contentShape(Capsule())
+            }
+            .accessibilityIdentifier("everywhere")
         }
-        .presentationDetents([.medium, .large])
+        .buttonStyle(Springy(depth: 0.94, lift: 1))
+        .padding(20)
+        .frame(width: 386)
+        .sensoryFeedback(.selection, trigger: [desk.sheet.rawValue, String(desk.gray)])
+    }
+
+    private func colour(gray: Bool) -> some View {
+        let on = desk.gray == gray
+        return Button { desk.lay(desk.sheet, gray: gray) } label: {
+            HStack(spacing: 7) {
+                Circle().fill(Color(Sheet.strong(gray))).frame(width: 16, height: 16)
+                Text(gray ? "Gray" : "Blue").font(.subheadline)
+            }
+            .padding(.horizontal, 12).frame(minHeight: 36)
+            .background(.primary.opacity(on ? 0.12 : 0), in: Capsule())
+            .contentShape(Capsule())
+        }
+        .accessibilityAddTraits(on ? .isSelected : [])
     }
 }
 
 private struct SheetTile: View {
     let sheet: Sheet
+    let gray: Bool
     let on: Bool
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 8)
-        VStack(spacing: 8) {
+        VStack(spacing: 6) {
             SwiftUI.Canvas { context, size in
                 context.withCGContext { draw(size, in: $0) }
             }
@@ -128,7 +151,7 @@ private struct SheetTile: View {
             .background(.white)
             .clipShape(shape)
             .overlay { shape.strokeBorder(on ? Color.accentColor : Color.primary.opacity(0.12), lineWidth: on ? 3 : 1) }
-            Text(sheet.name).font(.footnote.weight(on ? .semibold : .regular))
+            Text(sheet.name).font(.caption.weight(on ? .semibold : .regular)).lineLimit(1)
         }
         .contentShape(Rectangle())
     }
@@ -138,6 +161,6 @@ private struct SheetTile: View {
         let whole = sheet == .cornell || sheet == .halves
         let scale = size.width / (Paper.size.width * (whole ? 1 : 0.5))
         context.scaleBy(x: scale, y: scale)
-        sheet.draw(Paper.size, in: context, line: 0.8 / scale)
+        sheet.draw(Paper.size, in: context, gray: gray, line: 0.8 / scale)
     }
 }

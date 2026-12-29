@@ -1,10 +1,11 @@
 import UIKit
 
-/// On an iPhone, where pages are only read: one below the other, as wide as the screen.
+/// Where pages are only read: one below the other, as wide as the screen or nearly.
 /// Two fingers bring them nearer. Only the pages in sight and their neighbours are alive.
 final class Scroll: UIView, UIScrollViewDelegate, UIGestureRecognizerDelegate {
     weak var desk: Desk?
     private static let gap = 10.0
+    private static let widest = 1100.0
     private let scroll = UIScrollView()
     private let sheet = UIView()
     private var book: Notebook?
@@ -41,11 +42,14 @@ final class Scroll: UIView, UIScrollViewDelegate, UIGestureRecognizerDelegate {
     required init?(coder: NSCoder) { fatalError("not from a storyboard") }
 
     func open(_ book: Notebook, at: Int) {
+        close()
         (self.book, self.at) = (book, at)
-        for leaf in leaves.values { leaf.removeFromSuperview() }
-        leaves = [:]
-        laid = .zero
         setNeedsLayout()
+    }
+
+    func close() {
+        for leaf in leaves.values { leaf.removeFromSuperview() }
+        (book, leaves, laid) = (nil, [:], .zero)
     }
 
     // MARK: Laying out
@@ -57,9 +61,10 @@ final class Scroll: UIView, UIScrollViewDelegate, UIGestureRecognizerDelegate {
         arranging = true
         scroll.frame = bounds
         scroll.zoomScale = 1
+        let wide = min(bounds.width, Self.widest)
         var y = 0.0
         places = book.pages.map { page in
-            let size = book.area(page).size, place = CGRect(x: 0, y: y, width: bounds.width, height: (bounds.width * size.height / size.width).rounded())
+            let size = book.area(page).size, place = CGRect(x: (bounds.width - wide) / 2, y: y, width: wide, height: (wide * size.height / size.width).rounded())
             y = place.maxY + Self.gap
             return place
         }
@@ -179,9 +184,10 @@ private final class Leaf: UIView {
         if book.print(page) == nil, !book.isBoard {
             let (thin, strong) = book.sheet(page).paths(size), filled = CAShapeLayer()
             (squares.path, filled.path) = (thin, strong)
-            squares.strokeColor = Sheet.thin.cgColor
+            let gray = book.gray(page)
+            squares.strokeColor = Sheet.thin(gray).cgColor
             squares.lineWidth = 0.5 * size.width / place.width
-            filled.fillColor = Sheet.strong.cgColor
+            filled.fillColor = Sheet.strong(gray).cgColor
             for one in [squares, filled] {
                 one.anchorPoint = .zero
                 one.setAffineTransform(CGAffineTransform(scaleX: place.width / size.width, y: place.width / size.width))

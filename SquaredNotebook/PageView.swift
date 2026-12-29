@@ -69,6 +69,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     private let marks = UIView()
     private let squares = CAShapeLayer(), filled = CAShapeLayer()
     private var sheet: Sheet?
+    private var gray = false
     /// The pictures under the ink, and the one in the hand.
     private(set) var pictures: [Picture] = []
     private var shown: [UUID: UIImageView] = [:]
@@ -86,6 +87,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     /// The print once more, less sharp, until it is drawn.
     private let under = UIImageView()
     private let line = CAShapeLayer()
+    /// How wide the eraser is, right where it is.
+    private let ring = CAShapeLayer()
     private let loop = LoopGesture()
     private lazy var menu = UIEditMenuInteraction(delegate: self)
     private var fitted = CGSize.zero
@@ -137,10 +140,12 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     private var picked: Picked?
     private var lifted: Lifted?
     private var carrying = false
-    /// The drawing before the highlighter was erased, where the eraser was last, and whether it took something.
+    /// The drawing before the eraser went over it, where the eraser was last, whether it took something, and what is
+    /// left, with the boxes around it.
     private var rubbed: PKDrawing?
     private var rubbing = CGPoint.zero
     private var cut = false
+    private var left: [(stroke: PKStroke, box: CGRect)] = []
     private var hadPicked = false
     private var pastePoint = CGPoint.zero
 
@@ -158,9 +163,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         paper.addSubview(under)
         paper.addSubview(print)
         squares.fillColor = nil
-        squares.strokeColor = Sheet.thin.cgColor
-        filled.fillColor = Sheet.strong.cgColor
-        lay(.squares)
+        lay(.squares, gray: false)
         for view in [paper, marks] {
             view.isUserInteractionEnabled = false
             view.layer.anchorPoint = .zero
@@ -172,6 +175,9 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         line.lineCap = .round
         line.lineJoin = .round
         marks.layer.addSublayer(line)
+        ring.fillColor = UIColor(white: 1, alpha: 0.35).cgColor
+        ring.strokeColor = UIColor(white: 0.45, alpha: 0.9).cgColor
+        marks.layer.addSublayer(ring)
         marks.layer.zPosition = 10
 
         canvas.delegate = self
@@ -204,6 +210,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         holder.tapped = { [weak self] in
             if let self, let thing = self.things.first(where: { $0.id == self.held }) { self.write(thing) }
         }
+        addGestureRecognizer(UIHoverGestureRecognizer(target: self, action: #selector(hovered)))
         loop.addTarget(self, action: #selector(looped))
         canvas.addGestureRecognizer(loop)
         addInteraction(menu)
@@ -211,7 +218,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
 
     required init?(coder: NSCoder) { fatalError("not from a storyboard") }
 
-    func load(_ id: UUID, _ drawing: PKDrawing, _ print: Print?, _ printed: CGPDFPage?, _ sheet: Sheet, _ pictures: [Picture], _ things: [Thing], board: Bool) {
+    func load(_ id: UUID, _ drawing: PKDrawing, _ print: Print?, _ printed: CGPDFPage?, _ sheet: Sheet, _ gray: Bool, _ pictures: [Picture], _ things: [Thing], board: Bool) {
         letGo()
         (steps, fresh, dry) = ([], 0, touches)
         self.board = board
@@ -226,7 +233,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             view.bounds = CGRect(origin: .zero, size: size)
         }
         (squares.isHidden, filled.isHidden, self.print.isHidden) = (print != nil || board, print != nil || board, print == nil)
-        lay(sheet)
+        lay(sheet, gray: gray)
         show(pictures)
         show(things)
         self.print.show(printed, size)
@@ -274,12 +281,12 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         switch tool {
         case .pen: canvas.tool = Pen.tool(color)
         case .marker: canvas.tool = Pen.marker(color)
-        case .eraser where Eraser.kind == .stroke: canvas.tool = PKEraserTool(.vector)
-        case .eraser:
+        case .eraser where !rubs:
             let widths = PKEraserTool.EraserType.fixedWidthBitmap.validWidthRange
             canvas.tool = PKEraserTool(.fixedWidthBitmap, width: min(max(eraser, widths.lowerBound), widths.upperBound))
-        case .lasso, .shape, .note, .text, nil: break
+        case .eraser, .lasso, .shape, .note, .text, nil: break
         }
+        ring.path = nil
         if tool != .lasso { deselect() }
         if held == nil { lend(tool == .lasso || rubs) }
         canvas.calm()
@@ -288,8 +295,9 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     /// Shapes, notes and words are laid down, not written.
     private var lays: Bool { tool == .shape || tool == .note || tool == .text }
 
-    /// The eraser that takes only the highlighter away is made here: PencilKit's takes everything.
-    private var rubs: Bool { tool == .eraser && Eraser.kind == .light }
+    /// The erasers for whole strokes and for the highlighter are made here: PencilKit's shows no circle for the one,
+    /// and doesn't know the other.
+    private var rubs: Bool { tool == .eraser && Eraser.kind != .part }
 
     /// Whether touches circle and carry, or write.
     private func lend(_ on: Bool) {
@@ -427,6 +435,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         squares.lineWidth = 0.8 / zoom
         placeHolder()
         line.lineWidth = 1.8 / zoom
+        ring.lineWidth = 1.2 / zoom
         line.lineDashPattern = [NSNumber(value: 7 / zoom), NSNumber(value: 6 / zoom)]
         CATransaction.commit()
         canvas.contentSize = size
@@ -469,14 +478,15 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
 
     // MARK: Paper and pictures
 
-    func lay(_ sheet: Sheet) {
-        guard sheet != self.sheet else { return }
-        self.sheet = sheet
+    func lay(_ sheet: Sheet, gray: Bool) {
+        guard sheet != self.sheet || gray != self.gray else { return }
+        (self.sheet, self.gray) = (sheet, gray)
         let (thin, strong) = sheet.paths(Paper.size)
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         (squares.path, filled.path) = (thin, strong)
-        squares.strokeColor = (sheet == .music ? Sheet.strong : Sheet.thin).cgColor
+        squares.strokeColor = (sheet == .music ? Sheet.strong(gray) : Sheet.thin(gray)).cgColor
+        filled.fillColor = Sheet.strong(gray).cgColor
         CATransaction.commit()
     }
 
@@ -686,7 +696,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             holder.choices = nil
             return
         }
-        let id = thing.id, hexes = thing.kind == .note ? Ink.lights : Ink.all
+        let id = thing.id, hexes = (thing.kind == .note ? strip?.desk?.lights : strip?.desk?.inks) ?? Ink.all
         let colours = hexes.map { hex in
             UIAction(title: "", image: UIImage(systemName: thing.color == hex ? "checkmark.circle.fill" : "circle.fill")?.withTintColor(Ink.color(hex), renderingMode: .alwaysOriginal)) { [weak self] _ in self?.change(id) { $0.color = hex } }
         }
@@ -832,38 +842,55 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         }
     }
 
-    // MARK: The eraser for the highlighter
+    // MARK: The eraser
 
     private func rub() {
         guard let last = loop.points.last else { return }
-        let here = spot(last), radius = strip?.desk?.eraser ?? 32, half = radius / 2
+        let here = spot(last), half = (strip?.desk?.eraser ?? 32) / 2, whole = Eraser.kind == .stroke
         switch loop.state {
         case .began:
             strip?.hold(true)
             window?.endEditing(true)
             deselect()
-            (rubbed, rubbing) = (canvas.drawing, here)
         case .changed: break
         default:
             strip?.hold(false)
-            line.path = nil
+            ring.path = nil
             if let rubbed, cut { put(canvas.drawing, over: rubbed) }
-            (rubbed, cut) = (nil, false)
+            (rubbed, cut, left) = (nil, false, [])
             return
         }
-        line.path = CGPath(ellipseIn: CGRect(x: here.x - half, y: here.y - half, width: radius, height: radius), transform: nil)
+        circle(here)
+        if rubbed == nil {
+            // Not before the ink that was written last is there.
+            guard !busy else { return }
+            feel()
+            (rubbed, rubbing) = (canvas.drawing, here)
+            left = canvas.drawing.strokes.map { ($0, $0.renderBounds) }
+        }
         let from = rubbing
         rubbing = here
         let area = CGRect(x: min(from.x, here.x), y: min(from.y, here.y), width: abs(from.x - here.x), height: abs(from.y - here.y)).insetBy(dx: -half, dy: -half)
         var hit = false
-        let strokes = canvas.drawing.strokes.flatMap { stroke -> [PKStroke] in
-            guard stroke.ink.inkType == .marker, stroke.renderBounds.intersects(area), let rest = Stroke.cut(stroke, from: from, to: here, half) else { return [stroke] }
+        let rest = left.flatMap { one -> [(stroke: PKStroke, box: CGRect)] in
+            guard whole || one.stroke.ink.inkType == .marker, one.box.intersects(area), let parts = Stroke.cut(one.stroke, from: from, to: here, half) else { return [one] }
             hit = true
-            return rest
+            return whole ? [] : parts.map { ($0, $0.renderBounds) }
         }
         guard hit else { return }
-        cut = true
-        set(PKDrawing(strokes: strokes))
+        (cut, left) = (true, rest)
+        set(PKDrawing(strokes: rest.map(\.stroke)))
+    }
+
+    private func circle(_ at: CGPoint) {
+        let wide = strip?.desk?.eraser ?? 32
+        ring.path = CGPath(ellipseIn: CGRect(x: at.x - wide / 2, y: at.y - wide / 2, width: wide, height: wide), transform: nil)
+    }
+
+    /// The eraser shows how wide it is before it touches the page.
+    @objc private func hovered(_ hover: UIHoverGestureRecognizer) {
+        guard ![.began, .changed].contains(loop.state) else { return }
+        if tool == .eraser, [.began, .changed].contains(hover.state) { circle(spot(hover.location(in: canvas))) } else { ring.path = nil }
     }
 
     // MARK: The lasso

@@ -29,6 +29,9 @@ final class Desk {
     private(set) var tool = UserDefaults.standard.string(forKey: "tool").flatMap(Tool.init) ?? .pen
     private(set) var color = UserDefaults.standard.string(forKey: "color") ?? Ink.all[0]
     private(set) var light = UserDefaults.standard.string(forKey: "light") ?? Ink.lights[0]
+    /// The colours to choose from.
+    private(set) var inks = Ink.kept(light: false)
+    private(set) var lights = Ink.kept(light: true)
     /// Whether the lasso is drawn freely, or as a rectangle.
     private(set) var free = UserDefaults.standard.bool(forKey: "lasso.free")
     /// The page has been changed since the notebook was opened.
@@ -52,8 +55,8 @@ final class Desk {
     var panelAt = UserDefaults.standard.string(forKey: "panel.at").map { NSCoder.cgPoint(for: $0) }
     /// Only the page is there, to be read. A tap ends it.
     private(set) var still = false
-    /// How high the bar above the pages is.
-    @ObservationIgnored var bar = 0.0 { didSet { if bar != oldValue { strip.setNeedsLayout() } } }
+    /// How much of the top the glasses above the pages take.
+    @ObservationIgnored var bar = 0.0 { didSet { if bar != oldValue { strip.layOver() } } }
     /// Something is being written, or was a moment ago.
     private(set) var writing = false
     /// Where the Pencil was squeezed, in the window; its menu is open there.
@@ -62,10 +65,11 @@ final class Desk {
     private(set) var pasting: CGPoint?
     /// How large the answers are; without a height, as high as they need to be.
     var panelSize = CGSize(width: UserDefaults.standard.object(forKey: "panel.width") as? Double ?? 364, height: UserDefaults.standard.double(forKey: "panel.height"))
-    /// The colours or the widths are out, below their tool in the header.
+    /// On which side of the page the tools are.
+    private(set) var dock = Dock.kept
+    /// The choices of the tool in hand are out, and on which side of the page their bar is.
     var hanging = false
-    /// The width of the pen is being set.
-    var tuning = false
+    var hangs = Dock.top
     /// Where the tools are in the window.
     var places: [Tool: CGRect] = [:]
     var circled: Circled? { didSet { if circled == nil { strip.page?.deselect() } } }
@@ -83,7 +87,7 @@ final class Desk {
         strip.desk = self
         return strip
     }()
-    /// The pages on an iPhone, where they are only read.
+    /// The pages below each other, to be read. On an iPhone they are only read.
     @ObservationIgnored lazy var scroll: Scroll = {
         let scroll = Scroll()
         scroll.desk = self
@@ -109,13 +113,18 @@ final class Desk {
         (self.id, self.store, self.reading) = (id, store, reading)
         // What is laid down belongs to the last whiteboard; one starts with the pen.
         if [.shape, .note, .text].contains(tool) { tool = .pen }
+        // The colour in use can always be chosen.
+        if !inks.contains(color) { keep(inks + [color], light: false) }
+        if !lights.contains(light) { keep(lights + [light], light: true) }
         count = notebook.pages.count
         at = min(max(notebook.open, 0), count - 1)
         if reading { scroll.open(notebook, at: at) } else { strip.open(id, pages: notebook.pages, at: at) }
         store.update(id, quietly: true) { $0.seen = .now }
+        Steps.log("\(board ? "whiteboard" : "notebook with \(count) pages") opened, \(tool.rawValue)")
     }
 
     func close() {
+        Steps.log("closed")
         flush()
         if let id { store?.inUse.remove(id) }
     }
@@ -124,6 +133,7 @@ final class Desk {
 
     /// The strip has come to another page.
     func turned(to index: Int) {
+        Steps.log("page \(index + 1)")
         turns = true
         at = index
         circled = nil
@@ -140,7 +150,8 @@ final class Desk {
     /// A new page beside the open one, or at the end.
     func addPage(_ spot: Spot) {
         guard let book, !reading else { return }
-        let page = UUID(), sheet = sheet, index = switch spot {
+        Steps.log("new page")
+        let page = UUID(), sheet = sheet, gray = gray, index = switch spot {
         case .before: at
         case .after: at + 1
         case .last: book.pages.count
@@ -149,6 +160,7 @@ final class Desk {
         store?.update(book.id) {
             $0.pages.insert(page, at: index)
             if sheet != .squares { $0.sheets = ($0.sheets ?? [:]).merging([page.uuidString: sheet]) { $1 } }
+            if gray { $0.grays = ($0.grays ?? []).union([page.uuidString]) }
             $0.changed = .now
         }
         count = book.pages.count + 1
@@ -158,6 +170,7 @@ final class Desk {
     /// The pages of a PDF or of slides, behind the open one.
     func addPages(_ url: URL) async throws {
         guard let id, !reading else { return }
+        Steps.log("file added")
         preparing = Papers.slides(url)
         defer { preparing = false }
         let new = try await Papers.take(url, into: id)
@@ -176,26 +189,34 @@ final class Desk {
 
     func print(_ page: UUID) -> Print? { book?.print(page) }
     func sheet(_ page: UUID) -> Sheet { book?.sheet(page) ?? .squares }
+    func gray(_ page: UUID) -> Bool { book?.gray(page) == true }
     func pictures(_ page: UUID) -> [Picture] { book?.pictures(page) ?? [] }
     func things(_ page: UUID) -> [Thing] { book?.things(page) ?? [] }
     var notebook: UUID? { id }
     var board: Bool { book?.isBoard == true }
 
-    /// The template of the open page.
-    var sheet: Sheet { book.flatMap { $0.pages.indices.contains(at) ? $0.sheet($0.pages[at]) : nil } ?? .squares }
+    private var current: UUID? { book.flatMap { $0.pages.indices.contains(at) ? $0.pages[at] : nil } }
+    /// What is printed on the open page, and whether its lines are gray and not blue.
+    var sheet: Sheet { current.map { self.sheet($0) } ?? .squares }
+    var gray: Bool { current.map { self.gray($0) } ?? false }
 
-    /// Lays another template under this page, or under all of them. New pages take it from there.
-    func lay(_ sheet: Sheet, everywhere: Bool) {
-        guard let book, !reading else { return }
-        Sheet.usual = sheet
+    /// Lays other paper under this page, or under all of them. New pages take it from there.
+    func lay(_ sheet: Sheet, gray: Bool, everywhere: Bool = false) {
+        guard let book, let current, !reading else { return }
+        Steps.log("paper \(sheet.rawValue)")
+        (Sheet.usual, Sheet.grayUsual) = (sheet, gray)
+        let pages = everywhere ? book.pages : [current]
         store?.update(book.id) {
-            var sheets = $0.sheets ?? [:]
-            for page in everywhere ? $0.pages : [$0.pages[at]] { sheets[page.uuidString] = sheet == .squares ? nil : sheet }
-            $0.sheets = sheets.isEmpty ? nil : sheets
+            var sheets = $0.sheets ?? [:], grays = $0.grays ?? []
+            for page in pages.map(\.uuidString) {
+                sheets[page] = sheet == .squares ? nil : sheet
+                if gray { grays.insert(page) } else { grays.remove(page) }
+            }
+            ($0.sheets, $0.grays) = (sheets.isEmpty ? nil : sheets, grays.isEmpty ? nil : grays)
             $0.changed = .now
         }
         strip.layPaper()
-        for page in everywhere ? book.pages : [book.pages[at]] { versions[page, default: 0] += 1 }
+        for page in pages { versions[page, default: 0] += 1 }
     }
 
     // MARK: Pictures and copied pages
@@ -225,6 +246,7 @@ final class Desk {
     /// Lays a photo on the open page, where one is looking, and leaves it in the hand.
     func insert(_ image: UIImage, at spot: CGPoint? = nil) {
         guard let id, let page = strip.page else { return }
+        Steps.log("picture")
         do { page.add(try Picture.keep(image, in: id, at: spot ?? page.middle, on: page.size)) } catch { trouble = error.localizedDescription }
     }
 
@@ -246,6 +268,7 @@ final class Desk {
 
     /// Pastes what was copied last: strokes or a picture on this page, a page or a PDF behind it.
     func paste(at spot: CGPoint? = nil) {
+        Steps.log("paste")
         let board = UIPasteboard.general
         if !Self.clip.isEmpty, Self.clipped == board.changeCount { strip.page?.paste(at: spot) }
         else if self.board, let data = board.data(forPasteboardType: UTType.pdf.identifier), let image = Self.first(data) { insert(image, at: spot) }
@@ -308,6 +331,7 @@ final class Desk {
                 $0.pages.insert(page, at: at + 1)
                 if let print = copied.print { $0.prints = ($0.prints ?? [:]).merging([key: print]) { $1 } }
                 if let sheet = copied.sheet { $0.sheets = ($0.sheets ?? [:]).merging([key: sheet]) { $1 } }
+                if copied.gray == true { $0.grays = ($0.grays ?? []).union([key]) }
                 if let pictures = copied.pictures { $0.pictures = ($0.pictures ?? [:]).merging([key: pictures]) { $1 } }
                 $0.changed = .now
             }
@@ -330,6 +354,7 @@ final class Desk {
     /// Puts the pages in another order. The open one stays open.
     func order(_ pages: [UUID]) {
         guard let book, !reading, pages != book.pages, Set(pages) == Set(book.pages) else { return }
+        Steps.log("pages in another order")
         flush()
         at = pages.firstIndex(of: book.pages[at]) ?? 0
         strip.arrange(pages, at: at)
@@ -351,6 +376,7 @@ final class Desk {
     }
 
     func removePage() {
+        Steps.log("page deleted")
         flush()
         guard let book, !reading else { return }
         var pages = book.pages
@@ -370,6 +396,7 @@ final class Desk {
             $0.marks?.removeAll { $0 == gone }
             $0.prints?[gone.uuidString] = nil
             $0.sheets?[gone.uuidString] = nil
+            $0.grays?.remove(gone.uuidString)
             $0.pictures?[gone.uuidString] = nil
             $0.changed = .now
         }
@@ -378,7 +405,14 @@ final class Desk {
 
     // MARK: Tools
 
+    func put(at side: Dock) {
+        Steps.log("tools at the \(side.rawValue)")
+        dock = side
+        Dock.kept = side
+    }
+
     func pick(_ new: Tool) {
+        Steps.log(new == .eraser ? "eraser, \(erases.rawValue)" : new.rawValue)
         if new != tool {
             before = tool
             hanging = false
@@ -408,6 +442,45 @@ final class Desk {
         pick(.pen)
     }
 
+    private func keep(_ all: [String], light: Bool) {
+        if light { lights = all } else { inks = all }
+        Ink.keep(all, light: light)
+    }
+
+    /// A colour of the user's own goes behind the others and into the hand. While they still look for it, the next
+    /// one takes the place of the last. Returns it if it wasn't there before.
+    func add(_ new: String, for last: String?, light: Bool) -> String? {
+        var all = light ? lights : inks
+        let at = last.flatMap { all.firstIndex(of: $0) }
+        if let at { all.remove(at: at) }
+        let known = all.contains(new)
+        if !known { all.insert(new, at: at ?? all.count) }
+        keep(all, light: light)
+        if light { highlight(new) } else { paint(new) }
+        return known ? nil : new
+    }
+
+    /// Takes a colour away. One always stays.
+    func remove(_ hex: String, light: Bool) {
+        var all = light ? lights : inks
+        guard all.count > 1, let at = all.firstIndex(of: hex) else { return }
+        all.remove(at: at)
+        keep(all, light: light)
+        let next = all[min(at, all.count - 1)]
+        if light { return self.light == hex ? highlight(next) : () }
+        if let spot = quick.firstIndex(of: hex), let other = all.first(where: { !quick.contains($0) }) {
+            quick[spot] = other
+            UserDefaults.standard.set(quick, forKey: "quick")
+        }
+        if color == hex { paint(next) }
+    }
+
+    /// Brings back the colours of the beginning. The user's own stay.
+    func restore(light: Bool) {
+        let usual = light ? Ink.lights : Ink.all
+        keep(usual + (light ? lights : inks).filter { !usual.contains($0) }, light: light)
+    }
+
     /// The colour of the highlighter.
     func highlight(_ new: String) {
         light = new
@@ -418,7 +491,6 @@ final class Desk {
     func erase(width: Double) {
         eraser = width
         UserDefaults.standard.set(width, forKey: "eraser")
-        if erases == .stroke { (erases, Eraser.kind) = (.part, .part) }
         pick(.eraser)
     }
 
@@ -437,6 +509,7 @@ final class Desk {
     /// The Pencil was squeezed: its menu opens at the tip, or closes.
     func squeeze(at point: CGPoint) {
         guard !still else { return }
+        Steps.log("squeezed")
         pasting = nil
         withAnimation(.spring(duration: 0.28, bounce: 0.25)) { squeezed = squeezed == nil ? point : nil }
     }
@@ -444,6 +517,7 @@ final class Desk {
     /// A finger was held on the page: the same menu, for every Pencil.
     func holdDown(at point: CGPoint, on page: CGPoint) {
         guard !still, !reading, !writing else { return }
+        Steps.log("finger held")
         pasting = Self.canPaste ? page : nil
         withAnimation(.spring(duration: 0.28, bounce: 0.25)) { squeezed = point }
     }
@@ -455,8 +529,15 @@ final class Desk {
     /// A double tap on the Pencil.
     func doubleTap(back: Bool) { pick(back ? before : tool == .eraser ? .pen : .eraser) }
 
-    func undo() { strip.page?.go(back: true) }
-    func redo() { strip.page?.go(back: false) }
+    func undo() {
+        Steps.log("undo")
+        strip.page?.go(back: true)
+    }
+
+    func redo() {
+        Steps.log("redo")
+        strip.page?.go(back: false)
+    }
 
     func undoChanged() {
         let undo = strip.page?.canvas.undo
@@ -467,6 +548,7 @@ final class Desk {
     // MARK: Saving
 
     func changed(_ page: PageView) {
+        Steps.log("page changed")
         unsaved[page.id] = page
         pending?.cancel()
         pending = Task { [weak self] in
@@ -504,6 +586,7 @@ final class Desk {
     // MARK: Asking
 
     func ask(_ ring: UIBezierPath, around part: CGRect) {
+        Steps.log("something circled")
         circled = Circled(page: picture(ring: ring), part: closeUp(part))
         let place = strip.page?.place(of: part) ?? .zero
         withAnimation(Self.slide) {
@@ -514,6 +597,7 @@ final class Desk {
 
     /// The button with Claude's sign.
     func togglePanel() {
+        Steps.log("answers")
         withAnimation(Self.slide) {
             if !panel { panelLeft = false }
             panel.toggle()
@@ -522,6 +606,7 @@ final class Desk {
 
     /// The button with the pages.
     func toggleOverview() {
+        Steps.log("pages view")
         withAnimation(Self.slide) {
             overview.toggle()
             if overview, panel, panelLeft { panel = false }
@@ -543,14 +628,25 @@ final class Desk {
         UserDefaults.standard.set(panelAt.map { NSCoder.string(for: $0) }, forKey: "panel.at")
     }
 
-    /// Everything but the page goes away, or comes back.
+    /// Everything but the pages goes away, or comes back. Meanwhile they are below each other.
     func toggleStill() {
+        Steps.log("reading mode \(still ? "off" : "on")")
         flush()
+        if !reading, !board, let book {
+            if still { strip.arrange(book.pages, at: at) } else { scroll.open(book, at: at) }
+        }
         withAnimation(.easeInOut(duration: 0.3)) {
             still.toggle()
             (panel, overview, hanging, squeezed) = (false, false, false, nil)
         }
-        if reading { UIView.animate(withDuration: 0.3) { self.scroll.headChanged() } } else { strip.stillChanged() }
+        if reading { return UIView.animate(withDuration: 0.3) { self.scroll.headChanged() } }
+        strip.stillChanged()
+        guard !still else { return }
+        Task {
+            // Not before it is out of sight.
+            try? await Task.sleep(for: .seconds(0.5))
+            if !still { scroll.close() }
+        }
     }
 
     /// The pen has touched the page, or left it.
@@ -614,7 +710,7 @@ final class Desk {
             UIColor.white.setFill()
             context.fill(CGRect(origin: .zero, size: part.size))
             context.cgContext.translateBy(x: -part.minX, y: -part.minY)
-            if let page, let print = page.printed { Papers.draw(print, filling: page.size, in: context.cgContext) } else if !board { sheet.draw(page?.size ?? Paper.size, in: context.cgContext) }
+            if let page, let print = page.printed { Papers.draw(print, filling: page.size, in: context.cgContext) } else if !board { sheet.draw(page?.size ?? Paper.size, in: context.cgContext, gray: gray) }
             if let id { Picture.draw(page?.pictures ?? [], id, in: context.cgContext) }
             Thing.draw(page?.things ?? [], in: context.cgContext)
             ink.draw(in: part)
@@ -636,6 +732,7 @@ final class Desk {
 
 struct DeskCanvas: UIViewRepresentable {
     let desk: Desk
-    func makeUIView(context: Context) -> UIView { Cloud.reads ? desk.scroll : desk.strip }
+    var reads = Cloud.reads
+    func makeUIView(context: Context) -> UIView { reads ? desk.scroll : desk.strip }
     func updateUIView(_ view: UIView, context: Context) {}
 }
