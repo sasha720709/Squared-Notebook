@@ -135,7 +135,7 @@ struct BarSign: View {
 
 /// Left, middle and right. The middle stays in the middle for as long as the others leave it there.
 struct BarLayout: Layout {
-    func sizeThatFits(_ size: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    func sizeThatFits(proposal size: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         CGSize(width: size.width ?? 600, height: size.height ?? subviews.map { $0.sizeThatFits(.unspecified).height }.max() ?? 44)
     }
 
