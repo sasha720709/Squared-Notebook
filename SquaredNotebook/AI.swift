@@ -16,6 +16,9 @@ enum AI {
     - Put formulas in $...$, or $$...$$ on their own line. Short lists and bold are fine; no tables.
     """ }
 
+    /// The connection ended before the model did.
+    fileprivate static let broken = "The answer broke off. Check the connection and ask again."
+
     /// One answer of the model: what it said, and what it wants to look up.
     struct Reply {
         /// All parts just as they came, to be sent back.
@@ -137,7 +140,7 @@ private enum Claude {
         if !tools.isEmpty { body["tools"] = tools }
         request.httpBody = try JSONSerialization.data(withJSONObject: body)
 
-        var reply = AI.Reply(), part: [String: Any] = [:], input = ""
+        var reply = AI.Reply(), part: [String: Any] = [:], input = "", whole = false
         try await AI.events(request, words) { event in
             let delta = event["delta"] as? [String: Any]
             func add(_ key: String, _ more: String?) { if let more { part[key] = (part[key] as? String ?? "") + more } }
@@ -161,12 +164,14 @@ private enum Claude {
                 if !(part["type"] as? String == "text" && (part["text"] as? String ?? "").isEmpty) { reply.parts.append(part) }
             default: break
             }
+            if delta?["stop_reason"] is String || event["type"] as? String == "message_stop" { whole = true }
             switch delta?["stop_reason"] as? String {
             case "refusal": throw Trouble(text: "Claude declined to answer that one. Try asking differently.")
             case "max_tokens": throw Trouble(text: "The answer was too long and stopped here. Ask for the rest.")
             default: break
             }
         }
+        guard whole else { throw Trouble(text: AI.broken) }
         return reply
     }
 
@@ -197,7 +202,7 @@ enum Gemini {
         }
         request.httpBody = try JSONSerialization.data(withJSONObject: body)
 
-        var reply = AI.Reply()
+        var reply = AI.Reply(), whole = false
         try await AI.events(request, words) { event in
             if (event["promptFeedback"] as? [String: Any])?["blockReason"] != nil { throw Trouble(text: "Gemini declined to answer that one. Try asking differently.") }
             guard let answer = (event["candidates"] as? [[String: Any]])?.first else { return }
@@ -209,12 +214,14 @@ enum Gemini {
                     await piece(text)
                 }
             }
+            if answer["finishReason"] is String { whole = true }
             switch answer["finishReason"] as? String {
             case nil, "STOP": break
             case "MAX_TOKENS": throw Trouble(text: "The answer was too long and stopped here. Ask for the rest.")
             default: throw Trouble(text: "Gemini stopped before it was done. Try asking differently.")
             }
         }
+        guard whole else { throw Trouble(text: AI.broken) }
         return reply
     }
 
