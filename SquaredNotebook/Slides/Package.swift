@@ -44,10 +44,12 @@ final class Package {
         let packed = bytes.subdata(in: start..<(start + entry.packed))
         if entry.way == 0 { return packed }
         guard entry.way == 8 else { return nil }
-        var out = Data(count: entry.size)
+        // Nothing packed this way grows more than about a thousand times, whatever the file says.
+        let size = min(entry.size, entry.packed * 1040 + 64)
+        var out = Data(count: size)
         let made = out.withUnsafeMutableBytes { to in
             packed.withUnsafeBytes { from in
-                compression_decode_buffer(to.bindMemory(to: UInt8.self).baseAddress!, entry.size, from.bindMemory(to: UInt8.self).baseAddress!, entry.packed, nil, COMPRESSION_ZLIB)
+                compression_decode_buffer(to.bindMemory(to: UInt8.self).baseAddress!, size, from.bindMemory(to: UInt8.self).baseAddress!, entry.packed, nil, COMPRESSION_ZLIB)
             }
         }
         return made > 0 ? out.prefix(made) : nil
