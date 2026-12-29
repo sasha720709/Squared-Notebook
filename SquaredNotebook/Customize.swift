@@ -72,20 +72,20 @@ private struct GlassSettings: View {
 
 /// How wide the pen and the highlighter write, and how much the pen feels the hand.
 private struct PenSettings: View {
-    @AppStorage("pen.width") private var width = Pen.usual
+    @AppStorage(Pen.key(.pen)) private var width = Pen.usual(.pen)
     @AppStorage("pen.feels") private var feels = Pen.feels
     @AppStorage("pen.touch") private var touch = Pen.touch
-    @AppStorage("marker.width") private var marker = Pen.marker
+    @AppStorage(Pen.key(.marker)) private var marker = Pen.usual(.marker)
 
     var body: some View {
         Section {
-            sample("Width", $width, Pen.widths, 0.4, .primary)
+            sample("Width", $width, Pen.widths(.pen), 0.4, .primary)
             Toggle("Pressure", isOn: $feels)
             if feels {
                 LabeledContent("Sensitivity") { Slider(value: $touch, in: 0...1) { Text("Sensitivity") }.frame(maxWidth: 260).accessibilityIdentifier("pen-touch") }
             }
         } header: { Text("Pen") } footer: { Text("With pressure, the line gets wider the harder you press the Pencil. The line follows your hand while you write.") }
-        Section("Highlighter") { sample("Width", $marker, Pen.markers, 1, Color(Ink.color(Ink.lights[0]))) }
+        Section("Highlighter") { sample("Width", $marker, Pen.widths(.marker), 1, Color(Ink.color(Ink.lights[0]))) }
     }
 
     private func sample(_ name: String, _ width: Binding<Double>, _ range: ClosedRange<Double>, _ step: Double, _ color: Color) -> some View {

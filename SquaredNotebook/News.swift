@@ -66,6 +66,10 @@ struct News: View {
             Change(sign: "highlighter", title: "Straight highlights", text: "Keep the highlighter still at the end of a line, and it becomes straight."),
             Change(sign: "book.closed", title: "A new notebook without a name", text: "While “Organize quick notes by itself” is on, a new notebook opens at once, and the AI names it when you close it."),
         ],
+        [
+            Change(sign: "pencil.and.outline", title: "More to write with", text: "A pencil, a fountain pen, a fineliner and a brush. In Customize, under “Arrange the buttons”, drag the ones you want into the bar. Each keeps its own colour and width."),
+            Change(sign: "rays", title: "A laser pointer", text: "For presenting: it is in the same place, and nothing of it stays on the page. Once it is in the bar, your Pencil also points while you read."),
+        ],
     ]
 
     /// How many of the updates are known already.
