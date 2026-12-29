@@ -20,6 +20,8 @@ struct Folder: Codable, Identifiable, Hashable {
     /// The document with that text on Drive, and its version as both sides last agreed.
     var brief: String?
     var briefVersion: String?
+    /// It is at the top of the first page.
+    var pinned: Bool?
     var drive: Place?
 }
 
@@ -52,6 +54,8 @@ struct Notebook: Codable, Identifiable, Hashable {
     var board: Bool?
     /// Its whiteboard is one without an end.
     var endless: Bool?
+    /// It is at the top of the first page.
+    var pinned: Bool?
     var things: [String: [Thing]]?
     var course: String?
     /// When Claude last read its pages for the search.
@@ -421,20 +425,62 @@ final class Store {
     }
 
     /// Notebooks go to the bin for 30 days. On Drive everything goes to its bin.
-    func delete(_ item: Item) {
+    @discardableResult func delete(_ item: Item) -> Gone? {
+        var gone: Gone?
         switch item {
         case .notebook(let id):
+            gone = Gone(name: name(item), books: [id])
             throwAway(id)
         case .document(let id):
             remove(document: id)
         case .folder(let id):
             let all = inside(id)
+            // What was a file on Drive only is gone from here at once, so that can't be taken back.
+            if !documents.contains(where: { $0.folder.map(all.contains) ?? false }) {
+                gone = Gone(name: name(item), books: notebooks.filter { $0.folder.map(all.contains) ?? false }.map(\.id), folders: folders.filter { all.contains($0.id) })
+            }
             for notebook in notebooks where notebook.folder.map(all.contains) ?? false { throwAway(notebook.id) }
             for document in documents where document.folder.map(all.contains) ?? false { remove(document: document.id) }
             goneFiles += folders.filter { all.contains($0.id) }.compactMap { $0.drive?.file }
             folders.removeAll { all.contains($0.id) }
         }
         keep()
+        return gone
+    }
+
+    /// What was just deleted, as long as it can be taken back.
+    struct Gone: Equatable {
+        var name: String
+        var books: [UUID]
+        var folders: [Folder] = []
+    }
+
+    func takeBack(_ gone: Gone) {
+        for var folder in gone.folders where self.folder(folder.id) == nil {
+            // Its folder on Drive is on the way to the bin there: it gets a new one.
+            (folder.drive, folder.brief, folder.briefVersion) = (nil, nil, nil)
+            folders.append(folder)
+        }
+        for book in gone.books { putBack(book) }
+        keep()
+    }
+
+    // MARK: Pinned
+
+    func pinned(_ item: Item) -> Bool {
+        switch item {
+        case .folder(let id): folder(id)?.pinned == true
+        case .notebook(let id): self[id]?.pinned == true
+        case .document: false
+        }
+    }
+
+    func pin(_ item: Item, _ on: Bool) {
+        switch item {
+        case .folder(let id): update(folder: id, quietly: true) { $0.pinned = on ? true : nil }
+        case .notebook(let id): update(id, quietly: true) { $0.pinned = on ? true : nil }
+        case .document: break
+        }
     }
 
     private func remove(document id: String) {
