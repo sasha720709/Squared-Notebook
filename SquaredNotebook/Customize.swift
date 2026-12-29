@@ -18,7 +18,7 @@ struct Customize: View {
                     Toggle("Bar at the top", isOn: $solid).accessibilityIdentifier("bar")
                     Button { arranging = true } label: { LabeledContent("Arrange the buttons") { Image(systemName: "slider.horizontal.below.rectangle") } }.foregroundStyle(.primary)
                     Toggle("Always show the page number", isOn: $stays)
-                } header: { Text("Buttons") } footer: { Text("Without a bar, the buttons lie in glass over the page. Put each one where you want it, and add more, like a ruler, zoom buttons or the zoom level.") }
+                } header: { Text("Buttons") } footer: { Text("Without a bar, the buttons lie in glass over the page. Put each one where you want it, take away what you don't need, and add more, like zoom buttons or a bookmark.") }
                 GlassSettings()
                 PenSettings()
                 HoldSettings()
