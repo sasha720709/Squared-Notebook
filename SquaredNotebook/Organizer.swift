@@ -263,46 +263,73 @@ final class Organizing {
     }
 }
 
-/// One field and one button: with a wish or without, it starts at once. Below is what was done last.
+/// One field and one button in a small card: with a wish or without, it starts at once. Below is what was done last.
 struct OrganizeView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(Store.self) private var store
     @Environment(Reading.self) private var reading
     @Doer(.organizing) private var doer
     @State private var organizing = Organizing.shared
+    /// In a narrow window it comes from below. Otherwise it stands in the middle.
+    var narrow = false
     @State private var wish = ""
+    @State private var tall = 260.0
 
     var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    TextField("How do you want it? For example: one folder for each course", text: $wish, axis: .vertical).lineLimit(2...5)
-                    if organizing.work != nil {
-                        HStack(spacing: 12) {
-                            ProgressView()
-                            Text("\(doer.name) is organizing your notebooks…").foregroundStyle(.secondary)
-                            Spacer(minLength: 0)
-                            Button("Stop", role: .destructive) { organizing.stop() }
-                        }
-                    } else {
-                        Button {
-                            organizing.start(wish.trimmingCharacters(in: .whitespacesAndNewlines), store, reading)
-                            dismiss()
-                        } label: { Label { Text("Organize").fontWeight(.semibold) } icon: { Mark(.organizing, size: 20) } }
-                        .disabled(!doer.ready)
-                    }
-                } footer: { Text(!doer.ready ? "Add an API key or download an AI in Settings first, under AI." : "Leave it empty, and \(doer.name) decides. It starts at once, and you can undo it.") }
-                if let last = organizing.last, organizing.work == nil {
-                    Section("Last time") {
-                        Button("Undo all of it", systemImage: "arrow.uturn.backward") { organizing.undo() }
-                        ForEach(last.changes) { change in row(change) }
-                    }
-                }
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(spacing: 11) {
+                Mark(.organizing, size: 26)
+                Text("Organize").font(.title3.bold())
+                Spacer(minLength: 0)
+                Button("Close", systemImage: "xmark") { dismiss() }
+                    .labelStyle(.iconOnly).font(.system(size: 14, weight: .bold)).foregroundStyle(.secondary)
+                    .frame(width: 34, height: 34).background(.primary.opacity(0.08), in: Circle()).contentShape(Circle())
+                    .buttonStyle(Springy())
             }
-            .navigationTitle("Organize").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
+            if organizing.work != nil {
+                HStack(spacing: 12) {
+                    ProgressView()
+                    Text("\(doer.name) is organizing your notebooks…").foregroundStyle(.secondary)
+                    Spacer(minLength: 0)
+                    Button("Stop", role: .destructive) { organizing.stop() }
+                }
+                .frame(minHeight: 48)
+            } else {
+                TextField("How do you want it? For example: one folder for each course", text: $wish, axis: .vertical).lineLimit(1...5)
+                    .padding(.horizontal, 14).padding(.vertical, 13)
+                    .background(.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 14))
+                Button {
+                    organizing.start(wish.trimmingCharacters(in: .whitespacesAndNewlines), store, reading)
+                    dismiss()
+                } label: {
+                    Text(wish.isEmpty && doer.ready ? "Let \(doer.name) decide" : "Organize").fontWeight(.semibold).frame(maxWidth: .infinity, minHeight: 34)
+                }
+                .buttonStyle(.borderedProminent).buttonBorderShape(.capsule)
+                .disabled(!doer.ready)
+                Text(!doer.ready ? "Add an API key or download an AI in Settings first, under AI." : "It starts at once, and you can undo it.")
+                    .font(.footnote).foregroundStyle(.secondary).frame(maxWidth: .infinity)
+            }
+            if let last = organizing.last, organizing.work == nil {
+                Divider()
+                HStack {
+                    Text(last.changes.count == 1 ? "Last time: 1 change" : "Last time: \(last.changes.count) changes").font(.subheadline.weight(.semibold))
+                    Spacer()
+                    Button("Undo all of it") { withAnimation(.snappy) { organizing.undo() } }.font(.subheadline)
+                }
+                // A few are simply there. More of them scroll, so that it never gets large.
+                if last.changes.count < 4 { list(last) } else { ScrollView { list(last) }.frame(height: 230) }
+            }
         }
-        .presentationDetents([.medium, .large])
+        .padding(22)
+        .frame(width: narrow ? nil : 460)
+        .fixedSize(horizontal: false, vertical: true)
+        .onGeometryChange(for: Double.self) { $0.size.height } action: { tall = $0 }
+        .presentationBackground(Color.card)
+        .modifier(Snug(tall: narrow ? tall : nil))
+    }
+
+    private func list(_ last: Organizing.Done) -> some View {
+        VStack(alignment: .leading, spacing: 14) { ForEach(last.changes) { row($0) } }.frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func row(_ change: Organizer.Change) -> some View {
@@ -314,6 +341,14 @@ struct OrganizeView: View {
             if !change.why.isEmpty { Text(change.why).font(.caption).foregroundStyle(.secondary) }
         }
         .font(.subheadline)
+    }
+}
+
+/// Only as large as what is in it: in the middle, or from below with a height.
+private struct Snug: ViewModifier {
+    let tall: Double?
+    func body(content: Content) -> some View {
+        if let tall { content.presentationDetents([.height(tall)]) } else { content.presentationSizing(.fitted) }
     }
 }
 
