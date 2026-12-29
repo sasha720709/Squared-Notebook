@@ -1,5 +1,5 @@
 name: Symbols
-# Draws lines with the pen of the app and with PencilKit, to see that they are the same.
+# Moves canvases of PencilKit that lie on top of each other, to see that their ink stays on the paper.
 on:
   push:
     branches: [symbols]
@@ -15,4 +15,8 @@ jobs:
           persist-credentials: false
       - run: |
           sw_vers -productVersion
-          swiftc -O main.swift Words.swift Papers.swift -o try 2>&1 | grep -E "error|warning: var" || true; ./try
+          sdk=$(xcrun --sdk macosx --show-sdk-path) support=$sdk/System/iOSSupport
+          mkdir -p Sheet.app/Contents/MacOS && cp sheet/Info.plist Sheet.app/Contents/
+          swiftc -O -swift-version 5 -target arm64-apple-ios18.0-macabi -sdk "$sdk" -Fsystem "$support/System/Library/Frameworks" -I "$support/usr/lib/swift" -L "$support/usr/lib/swift" sheet/main.swift -o Sheet.app/Contents/MacOS/Sheet 2>&1 | grep -E "error" || true
+          codesign --force --sign - Sheet.app
+          (sleep 100; echo "Z W stopped after 100 s"; pkill -x Sheet) & ./Sheet.app/Contents/MacOS/Sheet
