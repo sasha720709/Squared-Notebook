@@ -82,7 +82,7 @@ struct AISettings: View {
                         refresh()
                     }
                     .buttonStyle(.borderless)
-                } label: { Label { Text(one.name) } icon: { Image(one == .gemini ? "Gemini" : "Mark").resizable().scaledToFit().frame(width: 22, height: 22) } }
+                } label: { Label { Text(one.name) } icon: { Image(!Google.ready ? "Own" : one == .gemini ? "Gemini" : "Mark").resizable().scaledToFit().frame(width: 22, height: 22) } }
             }
             SecureField(saved.isEmpty ? "Paste your key from Claude or Gemini" : "Paste another key", text: $key).accessibilityIdentifier("key")
             if !typed.isEmpty { Button("Save") { asking = Provider.of(typed) }.disabled(checking) }
@@ -141,7 +141,7 @@ struct AISettings: View {
     private var device: some View {
         Section {
             NavigationLink { LocalSettings() } label: {
-                LabeledContent { Text(state).monospacedDigit() } label: { Label { Text("AI on this \(LocalAI.device)") } icon: { Image("Qwen").resizable().scaledToFit().frame(width: 22, height: 22) } }
+                LabeledContent { Text(state).monospacedDigit() } label: { Label { Text("AI on this \(LocalAI.device)") } icon: { Image(Google.ready ? "Qwen" : "Own").resizable().scaledToFit().frame(width: 22, height: 22) } }
             }
         } footer: { Text("Qwen is a small AI that is free and works offline. Download it, and choose above what it does.") }
     }

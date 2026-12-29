@@ -223,7 +223,7 @@ struct DocumentTile: View {
 
     var body: some View {
         // What becomes a notebook when it is opened is called like one.
-        Stand(name: document.type == "application/pdf" ? (document.name as NSString).deletingPathExtension : document.name, detail: document.waiting ? "Waiting for Drive" : "") {
+        Stand(name: document.type == "application/pdf" ? (document.name as NSString).deletingPathExtension : document.name, detail: document.waiting && Google.ready ? "Waiting for Drive" : "") {
             RoundedRectangle(cornerRadius: 8).fill(Color.card)
                 .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(.primary.opacity(0.1)) }
                 .overlay { if busy { ProgressView() } else { Image(systemName: symbol).font(.system(size: 34, weight: .light)).foregroundStyle(.secondary) } }
@@ -245,11 +245,11 @@ struct Cover: View {
             Color.white
                 .overlay { if let art { CoverFace(art: art) } else if let drawn { Image(uiImage: drawn).resizable().aspectRatio(contentMode: notebook.isBoard ? .fit : .fill) } }
                 .overlay(alignment: .bottomTrailing) {
-                    // An empty whiteboard would look like an empty notebook.
-                    if notebook.isBoard {
-                        Image(systemName: "scribble.variable").font(.system(size: 13, weight: .semibold)).foregroundStyle(.white)
+                    // An empty one would look like an empty notebook.
+                    if notebook.isBoard || notebook.isCanvas {
+                        Image(systemName: notebook.isBoard ? "scribble.variable" : "paintpalette").font(.system(size: 13, weight: .semibold)).foregroundStyle(.white)
                             .frame(width: 28, height: 28).background(.black.opacity(0.6), in: Circle()).padding(7)
-                            .accessibilityLabel("Whiteboard")
+                            .accessibilityLabel(notebook.isBoard ? "Whiteboard" : "Canvas")
                     }
                 }
                 .clipShape(RoundedRectangle(cornerRadius: 8))

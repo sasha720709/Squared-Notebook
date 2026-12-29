@@ -26,7 +26,7 @@ struct SettingsView: View {
                     }
                 } footer: { if !Cloud.reads { Text("Who answers and what the AI may do, and the languages you write in, to find your words. The pen and the buttons are under Customize, in the menu.") } }
                 if ICloud.possible { ICloudSection() }
-                drive
+                if Google.ready { drive }
                 if !Cloud.reads {
                     Section {
                         Button { trash = true } label: {
@@ -35,10 +35,14 @@ struct SettingsView: View {
                         .foregroundStyle(.primary)
                     } footer: { Text("Deleted notebooks stay here for 30 days.") }
                 }
+                if !Cloud.reads {
+                    Section { NavigationLink { GoodNotesPage { dismiss() } } label: { Label("Move from GoodNotes", systemImage: "square.and.arrow.down") } }
+                }
                 ExportSection(everything: everything)
                 ReportSection()
                 Section {
                     if !Cloud.reads { NavigationLink("What's new") { News() } }
+                    Link("Privacy policy", destination: Self.privacy)
                     LabeledContent("Build", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "")
                 }
             }
@@ -50,11 +54,11 @@ struct SettingsView: View {
         }
     }
 
+    static let privacy = URL(string: "https://sasha720709.github.io/open-write/privacy/")!
+
     @ViewBuilder private var drive: some View {
         Section {
-            if !Google.ready {
-                Text("This build doesn't have your Google client ID yet.").foregroundStyle(.secondary)
-            } else if cloud.signedIn {
+            if cloud.signedIn {
                 LabeledContent("Google Drive") {
                     if cloud.busy { ProgressView() } else if let last = cloud.last { Text(last, format: .relative(presentation: .named)) }
                 }

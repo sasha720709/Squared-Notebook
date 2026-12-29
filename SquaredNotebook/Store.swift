@@ -60,12 +60,16 @@ struct Notebook: Codable, Identifiable, Hashable {
     var pictures: [String: [Picture]]?
     /// One large page, with shapes, notes and words on it.
     var board: Bool?
+    /// A plain white page to sketch on, with tools of its own.
+    var canvas: Bool?
     /// Its whiteboard is one without an end.
     var endless: Bool?
     /// It is at the top of the first page.
     var pinned: Bool?
     /// Its name was not chosen by the user: a quick note or a scan.
     var quick: Bool?
+    /// It came in with many others from another app. No AI reads it before it is opened: a whole library would cost a lot.
+    var moved: Bool?
     var things: [String: [Thing]]?
     var course: String?
     /// When Claude last read its pages for the search.
@@ -81,7 +85,7 @@ struct Notebook: Codable, Identifiable, Hashable {
     func print(_ page: UUID) -> Print? { prints?[page.uuidString] }
     /// The PDFs that its pages and pictures came from.
     var papers: Set<String> { Set((prints ?? [:]).values.map(\.file) + (pictures ?? [:]).values.joined().map(\.file)) }
-    func sheet(_ page: UUID) -> Sheet { sheets?[page.uuidString] ?? .squares }
+    func sheet(_ page: UUID) -> Sheet { isCanvas ? .blank : sheets?[page.uuidString] ?? .squares }
     func gray(_ page: UUID) -> Bool { grays?.contains(page.uuidString) == true }
     func wide(_ page: UUID) -> Bool { wides?.contains(page.uuidString) == true && print(page) == nil }
     func pictures(_ page: UUID) -> [Picture] { pictures?[page.uuidString] ?? [] }
@@ -168,6 +172,7 @@ final class Store {
     private(set) var notebooks: [Notebook] = [] { didSet { sortBoards() } }
     /// Those that are whiteboards. This hardly ever changes, and the notebooks do all the time.
     private(set) var boards: Set<UUID> = []
+    private(set) var canvases: Set<UUID> = []
     private(set) var folders: [Folder] = [] {
         didSet { if folders.count < oldValue.count { tell("Folders/", Set(oldValue.map(\.id.uuidString)).subtracting(folders.map(\.id.uuidString))) } }
     }
@@ -221,6 +226,8 @@ final class Store {
     private func sortBoards() {
         let new = Set(notebooks.lazy.filter(\.isBoard).map(\.id))
         if new != boards { boards = new }
+        let plain = Set(notebooks.lazy.filter(\.isCanvas).map(\.id))
+        if plain != canvases { canvases = plain }
     }
 
     private func keep(quietly: Bool = false) {
@@ -291,6 +298,19 @@ final class Store {
         return notebook
     }
 
+    /// A canvas to sketch on right away. A name can wait.
+    func sketch(in folder: UUID?) -> Notebook {
+        let names = Set(notebooks.map(\.name))
+        var name = "Canvas", number = 1
+        while names.contains(name) { number += 1; name = "Canvas \(number)" }
+        var notebook = Notebook(name: name, folder: folder)
+        notebook.canvas = true
+        if Kit.lies { notebook.wides = [notebook.pages[0].uuidString] }
+        adopt(notebook)
+        changed()
+        return notebook
+    }
+
     /// A note to write on right away. Its name is the time until it gets a better one.
     func quick(in folder: UUID?, cover: String? = nil) -> Notebook {
         let new = add("Note " + Date.now.formatted(.dateTime.day().month().hour().minute()), in: folder, cover: cover)
@@ -319,8 +339,8 @@ final class Store {
     }
 
     /// Makes a notebook out of a PDF, slides or a picture, to write on its pages.
-    func importPages(_ url: URL, in folder: UUID?) async throws -> Notebook {
-        var notebook = Notebook(name: url.deletingPathExtension().lastPathComponent, folder: folder)
+    func importPages(_ url: URL, in folder: UUID?, named: String? = nil) async throws -> Notebook {
+        var notebook = Notebook(name: named ?? url.deletingPathExtension().lastPathComponent, folder: folder)
         let new = try await Papers.take(url, into: notebook.id)
         notebook.pages = new.map(\.page)
         notebook.prints = Dictionary(uniqueKeysWithValues: new.map { ($0.page.uuidString, $0.print) })

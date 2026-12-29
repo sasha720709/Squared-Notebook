@@ -106,13 +106,56 @@ struct TopBar: Codable, Equatable {
     static let key = "bar"
     /// A whiteboard has a bar of its own, without what is only for pages.
     static let boardKey = "bar.board"
+    static let canvasKey = "bar.canvas"
     static let notOnBoards: Set<BarItem> = [.pages, .read, .page, .template, .bookmark, .number]
+    /// Whose bar it is.
+    enum Kind: CaseIterable {
+        case book, board, canvas
+
+        var name: String {
+            switch self {
+            case .book: "Notebooks"
+            case .board: "Whiteboards"
+            case .canvas: "Canvases"
+            }
+        }
+        var key: String {
+            switch self {
+            case .book: TopBar.key
+            case .board: TopBar.boardKey
+            case .canvas: TopBar.canvasKey
+            }
+        }
+        /// Until it is set up differently.
+        var usual: TopBar {
+            switch self {
+            case .book: .usual
+            case .board: .board
+            case .canvas: .canvas
+            }
+        }
+        /// What means nothing there. A canvas is always plain white.
+        var without: Set<BarItem> {
+            switch self {
+            case .book: [.all]
+            case .board: TopBar.notOnBoards
+            case .canvas: [.all, .template]
+            }
+        }
+    }
     /// Whether the number of the page and the zoom are always there, and not only for a moment when they change.
     static let staysKey = "number.stays"
     static let board = TopBar(groups: [
         "left": [.init(item: .home), .init(item: .all)],
         "middle": [.init(item: .pen), .init(item: .marker), .init(item: .eraser), .init(item: .lasso), .init(item: .shape), .init(item: .note), .init(item: .text)],
         "right": [.init(item: .photo), .init(item: .share), .init(item: .ai)],
+        "below": [.init(item: .undo), .init(item: .redo)],
+    ])
+    /// A canvas has what one sketches with.
+    static let canvas = TopBar(groups: [
+        "left": [.init(item: .home), .init(item: .pages)],
+        "middle": [.init(item: .pencil), .init(item: .brush), .init(item: .fountain), .init(item: .shape), .init(item: .eraser)],
+        "right": [.init(item: .photo), .init(item: .page), .init(item: .share), .init(item: .ai)],
         "below": [.init(item: .undo), .init(item: .redo)],
     ])
     static let sizes = 0.7...1.6
@@ -137,26 +180,26 @@ struct TopBar: Codable, Equatable {
     init(groups: [String: [Piece]]) { (self.groups, paper, numbers) = (groups, true, true) }
 
     /// The last ones that were read. They are asked for again and again while something moves, and hardly ever change.
-    @MainActor private static var known: [Bool: (data: Data, bar: TopBar)] = [:]
+    @MainActor private static var known: [Kind: (data: Data, bar: TopBar)] = [:]
 
-    @MainActor static func kept(_ data: Data, board: Bool) -> TopBar {
-        if let last = known[board], last.data == data { return last.bar }
-        let bar = TopBar(data, board: board)
-        known[board] = (data, bar)
+    @MainActor static func kept(_ data: Data, _ kind: Kind) -> TopBar {
+        if let last = known[kind], last.data == data { return last.bar }
+        let bar = TopBar(data, kind)
+        known[kind] = (data, bar)
         return bar
     }
 
     /// The one that is in use now.
-    @MainActor static func kept(board: Bool) -> TopBar { kept(UserDefaults.standard.data(forKey: board ? boardKey : key) ?? Data(), board: board) }
+    @MainActor static func kept(_ kind: Kind) -> TopBar { kept(UserDefaults.standard.data(forKey: kind.key) ?? Data(), kind) }
 
     /// The tools in it that let something hang down.
     var tools: [Tool] { Zone.allCases.flatMap { self[$0] }.compactMap { Tool(rawValue: $0.item.rawValue) }.filter { $0 != .note && $0 != .text } }
 
-    init(_ data: Data, board: Bool = false) {
-        self = (try? JSONDecoder().decode(TopBar.self, from: data)) ?? (board ? .board : .usual)
+    init(_ data: Data, _ kind: Kind = .book) {
+        self = (try? JSONDecoder().decode(TopBar.self, from: data)) ?? kind.usual
         // A bar from before gets them once. Put away again, they stay away.
-        if paper != true, !board, place(of: .template) == nil { move(.template, to: .right, at: place(of: .photo).map { $0.zone == .right ? $0.index + 1 : 0 } ?? 0) }
-        if numbers != true, !board, place(of: .number) == nil { move(.number, to: .footRight) }
+        if paper != true, kind == .book, place(of: .template) == nil { move(.template, to: .right, at: place(of: .photo).map { $0.zone == .right ? $0.index + 1 : 0 } ?? 0) }
+        if numbers != true, kind == .book, place(of: .number) == nil { move(.number, to: .footRight) }
         (paper, numbers) = (true, true)
     }
     var data: Data { (try? JSONEncoder().encode(self)) ?? Data() }
@@ -292,8 +335,9 @@ struct BarEditor: View {
     @AppStorage(TopBar.solidKey) private var solid = true
     @AppStorage(TopBar.key) private var pages = Data()
     @AppStorage(TopBar.boardKey) private var boards = Data()
-    /// The bar of the whiteboards, and not that of the notebooks.
-    @State private var board = false
+    @AppStorage(TopBar.canvasKey) private var canvases = Data()
+    /// Whose bar is set up.
+    @State private var kind = TopBar.Kind.book
     @State private var bar = TopBar.usual
     /// The button under the finger, and the one that was tapped.
     @State private var held: BarItem?
@@ -322,12 +366,20 @@ struct BarEditor: View {
             }
         }
         .background(Color.desk.ignoresSafeArea())
-        .onChange(of: board, initial: true) {
+        .onChange(of: kind, initial: true) {
             picked = nil
-            bar = board ? TopBar(boards, board: true) : TopBar(pages)
+            bar = TopBar(kept.wrappedValue, kind)
         }
-        .onChange(of: bar) { if board { boards = bar.data } else { pages = bar.data } }
+        .onChange(of: bar) { kept.wrappedValue = bar.data }
         .sensoryFeedback(.selection, trigger: held)
+    }
+
+    private var kept: Binding<Data> {
+        switch kind {
+        case .book: $pages
+        case .board: $boards
+        case .canvas: $canvases
+        }
     }
 
     /// What is dragged lets every touch through to the one gesture behind it.
@@ -347,12 +399,9 @@ struct BarEditor: View {
                     Text("Without a bar").tag(false)
                 }
                 .accessibilityIdentifier("bar-solid")
-                Picker("For", selection: $board) {
-                    Text("Notebooks").tag(false)
-                    Text("Whiteboards").tag(true)
-                }
+                Picker("For", selection: $kind) { ForEach(TopBar.Kind.allCases, id: \.self) { Text($0.name).tag($0) } }
             }
-            .pickerStyle(.segmented).frame(maxWidth: 320).padding(.bottom, 14)
+            .pickerStyle(.segmented).frame(maxWidth: 380).padding(.bottom, 14)
             Group {
                 Text("Drag the buttons to where you want them: to the top, below it, or to the bottom of the page. What is over the page goes away while you write. In a notebook, drag the tools by their handle to any side.")
                     .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: 460).padding(.horizontal, 24)
@@ -423,12 +472,12 @@ struct BarEditor: View {
                 Spacer()
                 Button("Reset") {
                     picked = nil
-                    withAnimation(.snappy) { bar = board ? .board : .usual }
+                    withAnimation(.snappy) { bar = kind.usual }
                 }
                 Button("Done") { dismiss() }.buttonStyle(.borderedProminent)
             }
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 84))], spacing: 8) {
-                ForEach(bar.unused.filter { board ? !TopBar.notOnBoards.contains($0) : $0 != .all }) { item in
+                ForEach(bar.unused.filter { !kind.without.contains($0) }) { item in
                     VStack(spacing: 0) {
                         sign(item, 1.1)
                         Text(item.name).font(.caption).foregroundStyle(.secondary).lineLimit(1)

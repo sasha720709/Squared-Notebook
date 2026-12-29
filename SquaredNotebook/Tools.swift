@@ -5,18 +5,20 @@ import SwiftUI
 enum Ink {
     /// What everyone begins with, for the pens and for the highlighter.
     static let all = ["000000", "2338B8", "C42B30", "1E8A4C", "E07A10"]
+    /// The same for what is open now.
+    static var first: [String] { Kit.canvas ? Kit.inks : all }
     static let lights = ["FFD60A", "5FE36A", "FF7AB8", "5CC8FF", "FFA23A"]
 
     /// The colours to choose from: with the user's own, and without those that were taken away.
     static func kept(light: Bool) -> [String] {
-        let kept = UserDefaults.standard.stringArray(forKey: light ? "lights" : "inks") ?? []
-        return kept.isEmpty ? (light ? lights : all) : kept
+        let kept = UserDefaults.standard.stringArray(forKey: Kit.key(light ? "lights" : "inks")) ?? []
+        return kept.isEmpty ? (light ? lights : first) : kept
     }
 
-    static func keep(_ colours: [String], light: Bool) { UserDefaults.standard.set(colours, forKey: light ? "lights" : "inks") }
+    static func keep(_ colours: [String], light: Bool) { UserDefaults.standard.set(colours, forKey: Kit.key(light ? "lights" : "inks")) }
 
     /// Where the colour of a tool is kept.
-    static func key(_ tool: Tool) -> String { tool == .pen ? "color" : tool == .marker ? "light" : tool.rawValue + ".color" }
+    static func key(_ tool: Tool) -> String { Kit.key(tool == .pen ? "color" : tool == .marker ? "light" : tool.rawValue + ".color") }
     /// What it wrote in last. In the beginning a fountain pen has blue ink.
     static func last(_ tool: Tool) -> String {
         UserDefaults.standard.string(forKey: key(tool)) ?? (tool == .marker ? lights[0] : tool == .laser ? Laser.colors[0] : tool == .fountain ? all[1] : all[0])
@@ -41,7 +43,7 @@ enum Pen {
     static func widths(_ tool: Tool) -> ClosedRange<Double> {
         switch tool {
         case .marker: 6...40
-        case .brush: 2...28
+        case .brush: 2...(Kit.canvas ? 48 : 28)
         case .pencil: 1.5...16
         default: 1...12
         }
@@ -52,14 +54,14 @@ enum Pen {
         case .marker: 18
         case .fountain: 3.2
         case .liner: 1.6
-        case .brush: 8
+        case .brush: Kit.canvas ? 14 : 8
         case .pencil: 3
         default: 2.4
         }
     }
 
     private static func number(_ key: String) -> Double? { UserDefaults.standard.object(forKey: key) as? Double }
-    static func key(_ tool: Tool) -> String { tool.rawValue + ".width" }
+    static func key(_ tool: Tool) -> String { Kit.key(tool.rawValue + ".width") }
     static func width(_ tool: Tool) -> Double { number(key(tool)) ?? usual(tool) }
     /// Pressure can be turned off. How much it does goes from 0 to 1.
     static var feels: Bool { UserDefaults.standard.object(forKey: "pen.feels") as? Bool ?? (UserDefaults.standard.string(forKey: "pen.pressure") != "off") }
@@ -113,8 +115,8 @@ enum Eraser: String {
     /// What it passes over, whole strokes, or only the highlighter, so that what is written stays.
     case part, stroke, light
     static var kind: Eraser {
-        get { UserDefaults.standard.string(forKey: "eraser.kind").flatMap(Eraser.init) ?? (UserDefaults.standard.bool(forKey: "eraser.light") ? .light : .part) }
-        set { UserDefaults.standard.set(newValue.rawValue, forKey: "eraser.kind") }
+        get { UserDefaults.standard.string(forKey: Kit.key("eraser.kind")).flatMap(Eraser.init) ?? (UserDefaults.standard.bool(forKey: Kit.key("eraser.light")) ? .light : .part) }
+        set { UserDefaults.standard.set(newValue.rawValue, forKey: Kit.key("eraser.kind")) }
     }
     static let widths = [10.0, 32, 70]
     static let names = ["Small eraser", "Medium eraser", "Large eraser"]

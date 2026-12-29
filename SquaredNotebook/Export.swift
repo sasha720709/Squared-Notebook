@@ -130,16 +130,16 @@ enum Export {
     /// Puts the files of a notebook in place, all or nothing, and returns it.
     static func unpack(_ data: Data) throws -> Notebook {
         var pack = try PropertyListDecoder().decode(Pack.self, from: data)
-        guard pack.version == 1 else { throw Trouble(text: "“\(pack.notebook.name)” was saved by a newer version of the app. Update it in TestFlight.") }
+        guard pack.version == 1 else { throw Trouble(text: "“\(pack.notebook.name)” was saved by a newer version of the app. Update the app first.") }
         // Everything in it has a plain name, and there is a page to open.
         guard !pack.notebook.pages.isEmpty, pack.inks.keys.allSatisfy({ UUID(uuidString: $0) != nil }), pack.notebook.papers.allSatisfy({ !$0.isEmpty && !$0.contains("/") && $0 != ".." && $0 != "." }) else {
-            throw Trouble(text: "“\(pack.notebook.name)” is damaged on Drive.")
+            throw Trouble(text: "“\(pack.notebook.name)” is damaged.")
         }
         pack.notebook.open = min(max(pack.notebook.open, 0), pack.notebook.pages.count - 1)
         let place = Disk.folder(pack.notebook.id)
         // The PDFs behind its pages come by themselves.
         for paper in pack.notebook.papers where !FileManager.default.fileExists(atPath: Papers.file(pack.notebook.id, paper).path) {
-            throw Trouble(text: "“\(pack.notebook.name)” isn't complete on Drive yet. It will come with the next sync.")
+            throw Trouble(text: "“\(pack.notebook.name)” isn't complete yet. It will come with the next sync.")
         }
         let new = URL.temporaryDirectory.appending(path: UUID().uuidString)
         for (page, ink) in pack.inks { try Disk.write(ink, to: new.appending(path: page + ".ink")) }

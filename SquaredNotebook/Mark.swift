@@ -2,6 +2,7 @@ import SwiftUI
 
 /// The sign of the AI that does a job, in the colour of the other buttons: the bot that the user gave for Claude,
 /// Gemini's star, or Qwen's own. It changes with the settings.
+/// The App Store's version has the page with eyes instead, the app's own.
 struct Mark: View {
     let size: Double
     @Doer private var job: Job

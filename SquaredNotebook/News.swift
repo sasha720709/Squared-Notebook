@@ -28,7 +28,6 @@ struct News: View {
             Change(sign: "squareshape.split.3x3", title: "Choose the paper", text: "Blank, dots, squares or lines, in gray or blue, right from the top of the page."),
             Change(sign: "eraser", title: "See the eraser", text: "Its circle now shows when it takes whole strokes too."),
             Change(sign: "plus.rectangle.portrait", title: "Add pages in the pages view", text: "Tap the plus below the small pages."),
-            Change(sign: "book", title: "Read downwards", text: "In reading mode the pages are below each other, with the page number in the corner."),
         ],
         [
             Change(sign: "sidebar.right", title: "The AI beside the page", text: "It comes in from the right, and the page makes room. The button next to the X makes it a window again."),
@@ -71,9 +70,13 @@ struct News: View {
             Change(sign: "rays", title: "A laser pointer", text: "For presenting: it is in the same place, and nothing of it stays on the page. Once it is in the bar, your Pencil also points while you read."),
         ],
         [
-            Change(sign: "rectangle.portrait.rotate", title: "Portrait or landscape", text: "A new notebook asks for its pages, which way they scroll, and a cover. It remembers what you chose last."),
+            Change(sign: "arrow.up.and.down", title: "Scroll sideways or downwards", text: "Each notebook has one way, for writing and for reading. Change it in the menu of the page button, at the top right."),
+            Change(sign: "rectangle.portrait.rotate", title: "Portrait or landscape", text: "Turn a page in the same menu, and new ones after it lie the same way. What is on it stays."),
+            Change(sign: "plus.square.on.square", title: "New notebooks ask first", text: "For their pages, which way they scroll, and a cover. They remember what you chose last."),
             Change(sign: "books.vertical", title: "Covers", text: "Eight patterns in seven colours. For a notebook you have, hold it and tap Cover."),
             Change(sign: "character.cursor.ibeam", title: "Tap a name to change it", text: "Right below a notebook, a folder or a file."),
+            Change(sign: "paintpalette", title: "Canvas", text: "A plain white page to sketch on, in the plus menu. It has a pencil, a brush, a fountain pen, shapes and an eraser, and remembers their colours and widths apart from your notebooks."),
+            Change(sign: "square.and.arrow.down", title: "Move from GoodNotes", text: "Bring in all your notebooks at once, with their folders. How it works is in Settings. A zip of PDFs from any other app works too, under Import."),
         ],
     ]
 

@@ -245,7 +245,8 @@ enum Helper: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var name: String { rawValue.capitalized }
     /// The picture of its sign.
-    var sign: String { ["claude": "Mark", "gemini": "Gemini"][rawValue] ?? "Qwen" }
+    /// In the App Store it is the app's own for every AI: the companies' signs need their permission.
+    var sign: String { Google.ready ? ["claude": "Mark", "gemini": "Gemini"][rawValue] ?? "Qwen" : "Own" }
 
     /// Whose model it is.
     static func of(_ model: String) -> Helper { model == Model.qwen.id ? .qwen : model.hasPrefix("claude") ? .claude : .gemini }

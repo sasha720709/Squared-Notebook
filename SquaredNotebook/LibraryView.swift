@@ -33,6 +33,7 @@ struct LibraryView: View {
         Group { if Self.pad { desktop } else { phone } }
             // Files that another app hands over go into the folder that is open.
             .modifier(Announcing())
+            .modifier(Moved())
             .onAppear { Look.use() }
             .onOpenURL { if $0.isFileURL, !Cloud.reads { arrived = [$0] } }
             .modifier(Importing(files: $arrived, folder: Self.pad ? store.folder(folder)?.id : path.compactMap { if case .folder(let id) = $0 { id } else { nil } }.last, path: Self.pad ? way : $path))
@@ -109,14 +110,17 @@ private struct Importing: ViewModifier {
         let all = files
         files = []
         Task {
-            var twins = 0
+            var twins = 0, zips: [URL] = []
             for file in all {
-                if let old = store.twin(of: file) {
+                if await Mover.fits(file) {
+                    zips.append(file)
+                } else if let old = store.twin(of: file) {
                     if all.count == 1 { twin = (file, old) } else { twins += 1 }
                 } else {
                     await add(file, opens: all.count == 1)
                 }
             }
+            if !zips.isEmpty { Mover.shared.start(zips, in: folder, store) { [zips] in zips.forEach(done) } }
             if twins > 0, trouble == nil { trouble = twins == 1 ? "One of the files was here already, so it wasn't imported again." : "\(twins) of the files were here already, so they weren't imported again." }
         }
     }
@@ -217,14 +221,14 @@ struct FolderView: View {
             .sheet(isPresented: $organizing) { OrganizeView(narrow: narrow) }
             .sheet(isPresented: $customizing) { Customize() }
             .sheet(isPresented: $creating) {
-                NewNotebook(namer: tidies && namer.ready ? namer.name : nil) { name, cover in
+                NewNotebook(namer: tidies && namer.ready ? namer.name : nil, narrow: narrow) { name, cover in
                     creating = false
                     // One without a name gets it from the AI, if that names notes.
                     let new = name.isEmpty && tidies && namer.ready ? store.quick(in: id, cover: cover) : store.add(name.isEmpty ? "Notebook" : name, in: id, cover: cover)
                     path.append(.notebook(new.id))
                 }
             }
-            .sheet(item: $covering) { if case .notebook(let id) = $0 { ChangeCover(id: id) } }
+            .sheet(item: $covering) { if case .notebook(let id) = $0 { ChangeCover(id: id, narrow: narrow) } }
             .sheet(isPresented: $course) { if let id { CourseView(folder: id) } }
             .sheet(item: $moving) { MoveView(items: $0.items) { withAnimation(.glide) { chosen = nil } } }
             .quickLookPreview($shown)
@@ -549,7 +553,7 @@ struct FolderView: View {
                     .transition(.opacity)
             }
             ForEach(notebooks) { notebook in
-                SideRow(name: notebook.name, symbol: notebook.isBoard ? "scribble.variable" : "book.closed", depth: 1) { open(notebook.id) }
+                SideRow(name: notebook.name, symbol: notebook.isBoard ? "scribble.variable" : notebook.isCanvas ? "paintpalette" : "book.closed", depth: 1) { open(notebook.id) }
                     .contextMenu { menu(.notebook(notebook.id)) }
                     .transition(.opacity)
             }
@@ -736,6 +740,7 @@ struct FolderView: View {
         Button("Quick note", systemImage: "square.and.pencil") { path.append(.notebook(store.quick(in: id).id)) }
         Button("Notebook", systemImage: "book.closed") { creating = true }
         Button("Whiteboard", systemImage: "scribble.variable") { start(.board) }
+        Button("Canvas", systemImage: "paintpalette") { path.append(.notebook(store.sketch(in: id).id)) }
         if id == nil {
             Button("Folder", systemImage: "folder.badge.plus") { start(.folder) }
         } else {
@@ -763,7 +768,7 @@ struct FolderView: View {
                 prompt = .rename(item)
             }
             Button("Move to…", systemImage: "folder") { moving = Moving(items: [item]) }
-            if case .notebook(let id) = item, store[id]?.isBoard == false { Button("Cover", systemImage: "book.closed") { covering = item } }
+            if case .notebook(let id) = item, let book = store[id], !book.isBoard, !book.isCanvas { Button("Cover", systemImage: "book.closed") { covering = item } }
             if case .notebook = item { Button("Typed, in LaTeX", systemImage: "function") { copying = item } }
             Button("Delete", systemImage: "trash", role: .destructive) { remove([item]) }
         }
@@ -813,12 +818,17 @@ struct FolderView: View {
             }
             files += store.documents.filter { $0.folder.map(folders.contains) ?? false }.map(\.id)
             var words = [folders.isEmpty ? "" : "Folders go with everything in them.", "Notebooks stay in the trash, in Settings, for 30 days."]
+            if !Google.ready {
+                if !files.isEmpty { words.append("Other files will be gone for good.") }
+                return words.filter { !$0.isEmpty }.joined(separator: " ")
+            }
             if files.contains(where: { !$0.hasPrefix("new-") }) { words.append("Other files go to the bin of your Google Drive.") }
             if files.contains(where: { $0.hasPrefix("new-") }) { words.append("Files that aren't on Drive yet will be gone for good.") }
             return words.filter { !$0.isEmpty }.joined(separator: " ")
         }
         switch items[0] {
         case .notebook: return "It stays in the trash, in Settings, for 30 days."
+        case .document where !Google.ready: return "It will be gone for good."
         case .document(let id): return id.hasPrefix("new-") ? "It isn't on Drive yet, so it will be gone for good." : "It goes to the bin of your Google Drive."
         case .folder(let id):
             let all = store.inside(id), books = store.notebooks.filter { $0.folder.map(all.contains) ?? false }.count
