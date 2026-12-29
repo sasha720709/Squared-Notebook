@@ -214,7 +214,7 @@ struct FolderView: View {
         page
             .overlay(alignment: .bottom) { if chosen != nil { selection } else { taken } }
             .sheet(isPresented: $settings) { SettingsView() }
-            .sheet(isPresented: $organizing) { OrganizeView() }
+            .sheet(isPresented: $organizing) { OrganizeView(narrow: narrow) }
             .sheet(isPresented: $customizing) { Customize() }
             .sheet(isPresented: $creating) {
                 NewNotebook(namer: tidies && namer.ready ? namer.name : nil) { name, cover in
