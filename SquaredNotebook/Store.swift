@@ -206,7 +206,10 @@ final class Store {
         }
         sort()
         sortBoards()
-        guard let data = try? Data(contentsOf: Disk.library), let saved = try? JSONDecoder().decode(Saved.self, from: data) else { return Disk.setAside() }
+        guard let data = try? Data(contentsOf: Disk.library), let saved = try? JSONDecoder().decode(Saved.self, from: data) else {
+            Disk.setAside()
+            return
+        }
         (folders, documents, bin) = (saved.folders, saved.documents, saved.bin)
         (goneFiles, goneBooks) = (saved.goneFiles, saved.goneBooks)
         for old in bin where old.date < .now.addingTimeInterval(-30 * 86_400) {
