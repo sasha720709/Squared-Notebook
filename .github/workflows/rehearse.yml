@@ -1,0 +1,38 @@
+name: Rehearse Xcode Cloud
+# Does what Xcode Cloud will do, as far as that works without Apple's signature. Sends nothing.
+on: { push: { branches: [xcode-cloud-compiles] } }
+permissions: { contents: read }
+concurrency: { group: xcode-cloud-compiles, cancel-in-progress: true }
+jobs:
+  rehearse:
+    runs-on: macos-26
+    timeout-minutes: 45
+    strategy: { fail-fast: false, matrix: { branch: [main, store] } }
+    env:
+      CI_BRANCH: ${{ matrix.branch }}
+      CI_PRIMARY_REPOSITORY_PATH: ${{ github.workspace }}
+      CI_XCODEBUILD_ACTION: archive
+      CI_ARCHIVE_PATH: /tmp/app.xcarchive
+      GOOGLE_CLIENT_ID: rehearsal
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Before the pods are there, as on a fresh Mac
+        run: |
+          xcodebuild -version; pod --version
+          xcodebuild -workspace SquaredNotebook.xcworkspace -describeAllArchivableProducts -json || echo "NOT LISTED"
+      - name: Lock files
+        run: |
+          if [ ! -f Podfile.lock ]; then pod install; git checkout SquaredNotebook.xcodeproj; echo "=== Podfile.lock"; cat Podfile.lock; echo "=== end"; fi
+          r=SquaredNotebook.xcworkspace/xcshareddata/swiftpm/Package.resolved
+          if [ ! -f $r ]; then
+            xcodebuild -resolvePackageDependencies -workspace SquaredNotebook.xcworkspace -scheme SquaredNotebook > /tmp/r.log 2>&1 || tail -20 /tmp/r.log
+            echo "=== Package.resolved"; cat $r; echo "=== end"
+          fi
+          git status --short
+      - run: cd ci_scripts && ./ci_post_clone.sh
+      - run: |
+          xcodebuild archive -quiet -workspace SquaredNotebook.xcworkspace -scheme SquaredNotebook -destination generic/platform=iOS \
+            -archivePath $CI_ARCHIVE_PATH -derivedDataPath /tmp/dd -disableAutomaticPackageResolution \
+            CODE_SIGN_IDENTITY=- AD_HOC_CODE_SIGNING_ALLOWED=YES CODE_SIGN_STYLE=Automatic DEVELOPMENT_TEAM= COMPILER_INDEX_STORE_ENABLE=NO
+      - run: cd ci_scripts && ./ci_post_xcodebuild.sh
