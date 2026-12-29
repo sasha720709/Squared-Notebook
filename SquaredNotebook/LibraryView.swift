@@ -221,14 +221,14 @@ struct FolderView: View {
             .sheet(isPresented: $organizing) { OrganizeView(narrow: narrow) }
             .sheet(isPresented: $customizing) { Customize() }
             .sheet(isPresented: $creating) {
-                NewNotebook(namer: tidies && namer.ready ? namer.name : nil) { name, cover in
+                NewNotebook(namer: tidies && namer.ready ? namer.name : nil, narrow: narrow) { name, cover in
                     creating = false
                     // One without a name gets it from the AI, if that names notes.
                     let new = name.isEmpty && tidies && namer.ready ? store.quick(in: id, cover: cover) : store.add(name.isEmpty ? "Notebook" : name, in: id, cover: cover)
                     path.append(.notebook(new.id))
                 }
             }
-            .sheet(item: $covering) { if case .notebook(let id) = $0 { ChangeCover(id: id) } }
+            .sheet(item: $covering) { if case .notebook(let id) = $0 { ChangeCover(id: id, narrow: narrow) } }
             .sheet(isPresented: $course) { if let id { CourseView(folder: id) } }
             .sheet(item: $moving) { MoveView(items: $0.items) { withAnimation(.glide) { chosen = nil } } }
             .quickLookPreview($shown)

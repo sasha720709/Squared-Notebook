@@ -128,60 +128,64 @@ struct CoverFace: View {
     }
 }
 
-/// No cover, or a pattern and its colour.
+/// No cover, or a pattern and its colour. All of them are in view, nothing scrolls.
 struct CoverPicker: View {
     @Binding var art: CoverArt?
+    /// So many stand beside each other, so wide.
+    var columns = 5
+    var width = 62.0
     /// The colour stays when the pattern is taken away and comes back.
     @State private var tone = CoverArt.Tone.navy
 
+    /// The first is no cover.
+    private var all: [CoverArt.Pattern?] { [nil] + CoverArt.Pattern.allCases }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 12) {
-                    tile("None", on: art == nil) { art = nil } face: {
-                        ZStack {
-                            Color.white
-                            Image(systemName: "nosign").font(.title3).foregroundStyle(.gray)
-                        }
-                    }
-                    ForEach(CoverArt.Pattern.allCases, id: \.self) { pattern in
-                        tile(pattern.rawValue.capitalized, on: art?.pattern == pattern) { art = CoverArt(pattern: pattern, tone: tone) } face: { CoverFace(art: CoverArt(pattern: pattern, tone: tone)) }
+        VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 10) {
+                ForEach(Array(stride(from: 0, to: all.count, by: columns)), id: \.self) { start in
+                    HStack(spacing: width < 50 ? 8 : 12) {
+                        ForEach(all[start..<min(start + columns, all.count)], id: \.self) { tile($0) }
                     }
                 }
-                .padding(3)
             }
-            .scrollClipDisabled()
-            if art != nil {
-                HStack(spacing: 14) {
-                    ForEach(CoverArt.Tone.allCases, id: \.self) { one in
-                        Button {
-                            tone = one
-                            art?.tone = one
-                        } label: {
-                            Circle().fill(one.color).frame(width: 30, height: 30)
-                                .overlay { if one == tone { Circle().strokeBorder(Color.accentColor, lineWidth: 3).padding(-5) } }
-                                .padding(5).contentShape(Circle())
-                        }
-                        .accessibilityLabel(one.rawValue.capitalized)
-                        .accessibilityAddTraits(one == tone ? .isSelected : [])
+            HStack(spacing: width < 50 ? 2 : 10) {
+                ForEach(CoverArt.Tone.allCases, id: \.self) { one in
+                    let on = art?.tone == one
+                    Button {
+                        tone = one
+                        // A colour alone is a cover too.
+                        art = CoverArt(pattern: art?.pattern ?? .plain, tone: one)
+                    } label: {
+                        Circle().fill(one.color).frame(width: 24, height: 24)
+                            .overlay { if on { Circle().strokeBorder(Color.accentColor, lineWidth: 2.5).padding(-5) } }
+                            .padding(5).contentShape(Circle())
                     }
+                    .accessibilityLabel(one.rawValue.capitalized)
+                    .accessibilityAddTraits(on ? .isSelected : [])
                 }
-                .transition(.opacity)
             }
+            // The first circle begins where the first cover does.
+            .padding(.leading, -5)
         }
         .buttonStyle(.plain)
-        .animation(.snappy(duration: 0.25), value: art == nil)
         .onAppear { if let art { tone = art.tone } }
     }
 
-    private func tile<Face: View>(_ name: String, on: Bool, _ choose: @escaping () -> Void, @ViewBuilder face: () -> Face) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 7)
-        return Button(action: choose) {
-            face().frame(width: 62, height: 86).clipShape(shape)
-                .overlay { shape.strokeBorder(on ? Color.accentColor : Color.primary.opacity(0.15), lineWidth: on ? 3 : 1) }
-                .contentShape(shape)
+    private func tile(_ pattern: CoverArt.Pattern?) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 7), on = art?.pattern == pattern
+        return Button { art = pattern.map { CoverArt(pattern: $0, tone: tone) } } label: {
+            ZStack {
+                if let pattern { CoverFace(art: CoverArt(pattern: pattern, tone: tone)) } else {
+                    Color.white
+                    Image(systemName: "nosign").font(.title3).foregroundStyle(.gray)
+                }
+            }
+            .frame(width: width, height: width * 1.4).clipShape(shape)
+            .overlay { shape.strokeBorder(on ? Color.accentColor : Color.primary.opacity(0.15), lineWidth: on ? 3 : 1) }
+            .contentShape(shape)
         }
-        .accessibilityLabel(name)
+        .accessibilityLabel(pattern?.rawValue.capitalized ?? "None")
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 }
@@ -198,64 +202,94 @@ enum Usual {
 struct NewNotebook: View {
     /// Who names it when nobody does.
     let namer: String?
+    /// In a narrow window it comes from below. Otherwise it stands in the middle.
+    var narrow = false
     let make: (_ name: String, _ cover: String?) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var name = ""
     @State private var wide = Usual.wide
     @State private var down = Usual.down
     @State private var art = CoverArt(Usual.cover)
+    @State private var tall = 440.0
 
+    /// The notebook on the left, its name beside it at the same height, the covers below: all of it in view at once.
     var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    preview.frame(maxWidth: .infinity).frame(height: 190)
+        VStack(alignment: .leading, spacing: 18) {
+            ZStack {
+                Text("New notebook").font(.headline)
+                HStack {
+                    Button("Cancel") { dismiss() }
+                    Spacer()
+                    Button("Create", action: create).fontWeight(.semibold)
                 }
-                .listRowBackground(Color.clear)
-                Section {
-                    TextField("Name", text: $name).submitLabel(.done).onSubmit(create).accessibilityIdentifier("new-name")
-                } footer: { if let namer { Text("Leave it empty, and \(namer) names it after you close it.") } }
-                Section {
-                    // The same words and signs as in the menu of the page button.
-                    choice("Orientation", $wide, ("Portrait", "rectangle.portrait"), ("Landscape", "rectangle"))
-                    choice("Scrolling", $down, ("Sideways", "arrow.left.and.right"), ("Downwards", "arrow.up.and.down"))
-                } header: { Text("Pages") } footer: { Text(down ? "The next page is below, for writing and for reading." : "The next page is on the right.") }
-                Section("Cover") { CoverPicker(art: $art).padding(.vertical, 6) }
             }
-            .navigationTitle("New notebook").navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) { Button("Create", action: create) }
+            HStack(alignment: .top, spacing: narrow ? 14 : 22) {
+                preview
+                VStack(alignment: .leading, spacing: 14) {
+                    VStack(alignment: .leading, spacing: 7) {
+                        TextField("Name", text: $name).submitLabel(.done).onSubmit(create).accessibilityIdentifier("new-name")
+                            .padding(.horizontal, 14).padding(.vertical, 11)
+                            .background(.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 12))
+                        if let namer {
+                            Text("Leave it empty, and \(namer) names it after you close it.").font(.caption).foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    if !narrow { choices }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
+            if narrow { choices }
+            CoverPicker(art: $art, columns: narrow ? 5 : 9, width: narrow ? 46 : 50)
+        }
+        .padding(22)
+        .frame(width: narrow ? nil : 590)
+        .fixedSize(horizontal: false, vertical: true)
+        .onGeometryChange(for: Double.self) { $0.size.height } action: { tall = $0 }
+        .presentationBackground(Color.card)
+        .modifier(Snug(tall: narrow ? tall : nil))
+    }
+
+    /// The same words and signs as in the menu of the page button.
+    private var choices: some View {
+        VStack(spacing: 12) {
+            choice("Orientation", $wide, ("Portrait", "rectangle.portrait"), ("Landscape", "rectangle"))
+            choice("Scrolling", $down, ("Sideways", "arrow.left.and.right"), ("Downwards", "arrow.up.and.down"))
         }
     }
 
     /// A segment shows words or a sign, not both: the sign stands beside them, for what is chosen.
     private func choice(_ title: String, _ on: Binding<Bool>, _ no: (name: String, sign: String), _ yes: (name: String, sign: String)) -> some View {
-        LabeledContent {
+        HStack(spacing: 8) {
+            Image(systemName: on.wrappedValue ? yes.sign : no.sign).foregroundStyle(.secondary).frame(width: 24)
+            Text(title).font(.subheadline).lineLimit(1).minimumScaleFactor(0.8)
+            Spacer(minLength: 0)
             Picker(title, selection: on.animation(.snappy(duration: 0.3))) {
                 Text(no.name).tag(false)
                 Text(yes.name).tag(true)
             }
-            .pickerStyle(.segmented).frame(maxWidth: 260)
-        } label: { Label(title, systemImage: on.wrappedValue ? yes.sign : no.sign) }
+            .pickerStyle(.segmented).labelsHidden().frame(width: narrow ? 168 : 210)
+        }
     }
 
-    /// The first page or the cover, and where the next page comes.
+    /// The first page or the cover, and where the next page comes. Its place stays the same size, however the page lies.
     private var preview: some View {
-        let long = 150.0, short = long / 1.414, size = wide ? CGSize(width: long, height: short) : CGSize(width: short, height: long)
+        let short = narrow ? 84.0 : 126.0, long = short * 1.414, peek = narrow ? 12.0 : 18.0
+        // On its side it is a little smaller, so that both fit in the same place.
+        let across = short + peek, size = wide ? CGSize(width: across - (down ? 0 : peek), height: (across - (down ? 0 : peek)) / 1.414) : CGSize(width: short, height: long)
         let shape = RoundedRectangle(cornerRadius: 7)
         return ZStack {
             shape.fill(.white.opacity(0.75)).overlay { shape.strokeBorder(.primary.opacity(0.15)) }
                 .frame(width: size.width, height: size.height)
                 .scaleEffect(0.92)
-                .offset(x: down ? 0 : 22, y: down ? 22 : 0)
+                .offset(x: down ? 0 : peek, y: down ? peek : 0)
             Group { if let art { CoverFace(art: art) } else { paper } }
                 .frame(width: size.width, height: size.height)
                 .clipShape(shape)
                 .overlay { shape.strokeBorder(.black.opacity(0.1)) }
                 .shadow(color: .black.opacity(0.15), radius: 6, y: 2)
         }
+        .frame(width: across, height: long + peek, alignment: .topLeading)
         .accessibilityHidden(true)
     }
 
@@ -279,6 +313,7 @@ struct NewNotebook: View {
 /// Another cover for a notebook that is there.
 struct ChangeCover: View {
     let id: UUID
+    var narrow = false
     @Environment(Store.self) private var store
     @Environment(\.dismiss) private var dismiss
 
@@ -286,7 +321,7 @@ struct ChangeCover: View {
         NavigationStack {
             Form {
                 Section {
-                    CoverPicker(art: Binding { CoverArt(store[id]?.cover) } set: { new in store.update(id, quietly: true) { $0.cover = new?.kept } }).padding(.vertical, 6)
+                    CoverPicker(art: Binding { CoverArt(store[id]?.cover) } set: { new in store.update(id, quietly: true) { $0.cover = new?.kept } }, width: narrow ? 44 : 62).padding(.vertical, 6)
                 } footer: { Text("Without a cover, you see the page that was open last.") }
             }
             .navigationTitle("Cover").navigationBarTitleDisplayMode(.inline)

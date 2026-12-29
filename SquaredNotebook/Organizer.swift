@@ -345,7 +345,7 @@ struct OrganizeView: View {
 }
 
 /// Only as large as what is in it: in the middle, or from below with a height.
-private struct Snug: ViewModifier {
+struct Snug: ViewModifier {
     let tall: Double?
     func body(content: Content) -> some View {
         if let tall { content.presentationDetents([.height(tall)]) } else { content.presentationSizing(.fitted) }
