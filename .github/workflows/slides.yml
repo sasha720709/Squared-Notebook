@@ -1,0 +1,24 @@
+name: Slides
+on: { push: { branches: [slides-check] } }
+permissions: { contents: write }
+jobs:
+  slides:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: |
+          pad=$(xcrun simctl list devices available | grep "iPad Air 11" | tail -1 | grep -oE '[0-9A-F-]{36}')
+          (xcrun simctl boot $pad; xcrun simctl bootstatus $pad) >/dev/null 2>&1 &
+          mkdir -p /tmp/bin /tmp/out; cp -R res/. /tmp/bin/ 2>/dev/null || true
+          xcrun --sdk iphonesimulator swiftc -O -target arm64-apple-ios18.0-simulator -swift-version 5 src/*.swift -o /tmp/bin/slides > /tmp/out/build.txt 2>&1 || true
+          grep -E "error|warning" /tmp/out/build.txt | head -60 || true
+          wait
+          if [ -x /tmp/bin/slides ]; then xcrun simctl spawn $pad /tmp/bin/slides "$PWD/decks" /tmp/out > /tmp/out/log.txt 2>&1 || echo "exit $?" >> /tmp/out/log.txt; fi
+          tail -60 /tmp/out/log.txt || true
+      - if: always()
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          cd /tmp/out && git init -q -b slides-shots && git add -A && git -c user.name=look -c user.email=look@example.com commit -qm out --allow-empty
+          git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" slides-shots
