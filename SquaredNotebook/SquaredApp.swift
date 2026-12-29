@@ -10,6 +10,7 @@ struct SquaredApp: App {
 
     init() {
         Steps.start()
+        URLSession.tidy()
         AppSign.follow()
         _ = LocalAI.shared
         let store = Store(), cloud = Cloud(store), icloud = ICloud(store), reading = Reading(store)
@@ -42,5 +43,22 @@ struct SquaredApp: App {
                 break
             }
         }
+    }
+}
+
+extension URLSession {
+    /// For everything the user is signed in to. It keeps nothing on the disk.
+    static let own: URLSession = {
+        let way = URLSessionConfiguration.ephemeral
+        way.urlCache = nil
+        way.requestCachePolicy = .reloadIgnoringLocalCacheData
+        return URLSession(configuration: way)
+    }()
+
+    /// Takes away what earlier versions kept. Before anything is loaded, while nothing has these files open.
+    static func tidy() {
+        guard let id = Bundle.main.bundleIdentifier else { return }
+        let folder = URL.cachesDirectory.appending(path: id)
+        for name in ["Cache.db", "Cache.db-wal", "Cache.db-shm", "fsCachedData"] { try? FileManager.default.removeItem(at: folder.appending(path: name)) }
     }
 }
