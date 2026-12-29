@@ -324,6 +324,8 @@ struct FolderView: View {
 
     private var header: some View {
         HeaderBar(home: home, narrow: narrow, title: id.map { store.folder($0)?.name ?? "" } ?? "Main", symbol: id == nil ? "house" : "folder", asked: !request.isEmpty, typing: $typing, field: finder, more: buttons)
+            // It has one height, so its words don't grow out of it.
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 
     @ViewBuilder private var buttons: some View {
@@ -965,7 +967,7 @@ private struct SideRow: View {
                     Spacer(minLength: 0)
                     if count > 0 { Text("\(count)").font(.subheadline).monospacedDigit().foregroundStyle(.secondary).padding(.trailing, 6) }
                 }
-                .frame(height: 46).contentShape(Rectangle())
+                .frame(minHeight: 46).contentShape(Rectangle())
             }
             if let add {
                 Button("New folder", systemImage: "plus", action: add).labelStyle(.iconOnly).font(.system(size: 16, weight: .medium))
