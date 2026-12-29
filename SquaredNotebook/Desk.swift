@@ -43,7 +43,7 @@ struct Circled {
 final class Desk {
     private(set) var at = 0
     private(set) var count = 1
-    private(set) var tool = UserDefaults.standard.string(forKey: "tool").flatMap(Tool.init) ?? .pen
+    private(set) var tool = Tool.pen
     private(set) var color = Ink.last(.pen)
     private(set) var light = Ink.last(.marker)
     /// Each of the other pens has a colour of its own, and so has the laser pointer.
@@ -54,16 +54,16 @@ final class Desk {
     private(set) var inks = Ink.kept(light: false)
     private(set) var lights = Ink.kept(light: true)
     /// Whether the lasso is drawn freely, or as a rectangle.
-    private(set) var free = UserDefaults.standard.bool(forKey: "lasso.free")
+    private(set) var free = false
     /// The overview of the pages is open.
     private(set) var overview = false
     /// Counts how often a page was saved, for its small picture.
     private(set) var versions: [UUID: Int] = [:]
     /// Three colours for the menu of a squeezed Pencil: the last ones used, each in its place.
-    private(set) var quick = UserDefaults.standard.stringArray(forKey: "quick") ?? Array(Ink.all.prefix(3))
-    private(set) var eraser = UserDefaults.standard.object(forKey: "eraser") as? Double ?? Eraser.widths[1]
+    private(set) var quick = Array(Ink.all.prefix(3))
+    private(set) var eraser = Eraser.widths[1]
     /// The shape that is drawn next.
-    private(set) var shape = UserDefaults.standard.string(forKey: "shape").flatMap(Thing.Kind.init) ?? .box
+    private(set) var shape = Thing.Kind.box
     private(set) var erases = Eraser.kind
     private(set) var canUndo = false
     private(set) var canRedo = false
@@ -160,8 +160,10 @@ final class Desk {
         if !reading, self.id == nil { store.widen(id) }
         guard let notebook = store[id] else { return }
         store.inUse.insert(id)
+        (Kit.canvas, Self.last) = (notebook.isCanvas, self)
         guard self.id == nil else { return }
         (self.id, self.store, self.reading) = (id, store, reading)
+        unpack()
         // What is laid down belongs to the last whiteboard; one starts with a pen. So does one whose tool was put away.
         let first = Tool.pens.first(where: has) ?? .pen
         if [.shape, .note, .text, .laser].contains(tool) || !has(tool) { tool = first }
@@ -174,10 +176,27 @@ final class Desk {
         at = min(max(notebook.open, 0), count - 1)
         if reading { scroll.open(notebook, at: at) } else { strip.open(id, pages: notebook.pages, at: at) }
         store.update(id, quietly: true) { $0.seen = .now }
-        Steps.log("\(board ? "whiteboard" : "notebook with \(count) pages") opened, \(tool.rawValue)")
+        Steps.log("\(board ? "whiteboard" : canvas ? "canvas" : "notebook with \(count) pages") opened, \(tool.rawValue)")
     }
 
+    /// Takes out the tools as they were left, in a notebook or in a canvas.
+    private func unpack() {
+        let kept = UserDefaults.standard
+        tool = kept.string(forKey: Kit.key("tool")).flatMap(Tool.init) ?? (canvas ? .pencil : .pen)
+        (color, light) = (Ink.last(.pen), Ink.last(.marker))
+        (inks, lights) = (Ink.kept(light: false), Ink.kept(light: true))
+        free = kept.bool(forKey: Kit.key("lasso.free"))
+        quick = kept.stringArray(forKey: Kit.key("quick")) ?? Array(Ink.first.prefix(3))
+        eraser = kept.object(forKey: Kit.key("eraser")) as? Double ?? Eraser.widths[1]
+        shape = kept.string(forKey: Kit.key("shape")).flatMap(Thing.Kind.init) ?? .box
+        erases = Eraser.kind
+    }
+
+    /// The one that was opened last. Another may be open already when one closes.
+    @ObservationIgnored private static weak var last: Desk?
+
     func close() {
+        if Self.last === self { Kit.canvas = false }
         Steps.log("closed")
         flush()
         if let id { store?.inUse.remove(id) }
@@ -246,6 +265,8 @@ final class Desk {
     func things(_ page: UUID) -> [Thing] { book?.things(page) ?? [] }
     var notebook: UUID? { id }
     var board: Bool { book?.isBoard == true }
+    var canvas: Bool { book?.isCanvas == true }
+    private var kind: TopBar.Kind { board ? .board : canvas ? .canvas : .book }
 
     private var current: UUID? { book.flatMap { $0.pages.indices.contains(at) ? $0.pages[at] : nil } }
     /// What is printed on the open page, and whether its lines are gray and not blue.
@@ -471,21 +492,24 @@ final class Desk {
         tool = new
         if new.isPen, nib != new { nib = new }
         if new.writes { writer = new }
-        UserDefaults.standard.set(new.rawValue, forKey: "tool")
+        UserDefaults.standard.set(new.rawValue, forKey: Kit.key("tool"))
         strip.useTool()
     }
 
     func lasso(free: Bool) {
         self.free = free
-        UserDefaults.standard.set(free, forKey: "lasso.free")
+        UserDefaults.standard.set(free, forKey: Kit.key("lasso.free"))
         pick(.lasso)
     }
 
     /// Whether a tool is in the bar.
-    func has(_ tool: Tool) -> Bool { TopBar.kept(board: board).place(of: tool.item) != nil }
+    func has(_ tool: Tool) -> Bool { TopBar.kept(kind).place(of: tool.item) != nil }
 
     /// The colour a tool writes in.
     func ink(of tool: Tool) -> String { tool == .pen ? color : tool == .marker ? light : others[tool] ?? Ink.last(tool) }
+
+    /// The colour of a new shape or of words. The bar of a canvas may have no pen: there it is that of the last one used.
+    var shade: String { canvas ? ink(of: nib) : color }
 
     private func dye(_ tool: Tool, _ new: String) {
         if tool == .pen { color = new } else if tool == .marker { light = new } else { others[tool] = new }
@@ -502,7 +526,7 @@ final class Desk {
                 // It takes the place of the one that wasn't used for longest.
                 let oldest = quick.indices.min { (painted.lastIndex(of: quick[$0]) ?? -1) < (painted.lastIndex(of: quick[$1]) ?? -1) }!
                 quick[oldest] = new
-                UserDefaults.standard.set(quick, forKey: "quick")
+                UserDefaults.standard.set(quick, forKey: Kit.key("quick"))
             }
         }
         pick(tool)
@@ -537,7 +561,7 @@ final class Desk {
         if light { return self.light == hex ? paint(next, .marker) : () }
         if let spot = quick.firstIndex(of: hex), let other = all.first(where: { !quick.contains($0) }) {
             quick[spot] = other
-            UserDefaults.standard.set(quick, forKey: "quick")
+            UserDefaults.standard.set(quick, forKey: Kit.key("quick"))
         }
         for pen in Tool.pens where ink(of: pen) == hex { dye(pen, next) }
         strip.useTool()
@@ -545,7 +569,7 @@ final class Desk {
 
     /// Brings back the colours of the beginning. The user's own stay.
     func restore(light: Bool) {
-        let usual = light ? Ink.lights : Ink.all
+        let usual = light ? Ink.lights : Ink.first
         keep(usual + (light ? lights : inks).filter { !usual.contains($0) }, light: light)
     }
 
@@ -561,7 +585,7 @@ final class Desk {
 
     func erase(width: Double) {
         eraser = width
-        UserDefaults.standard.set(width, forKey: "eraser")
+        UserDefaults.standard.set(width, forKey: Kit.key("eraser"))
         pick(.eraser)
     }
 
@@ -573,7 +597,7 @@ final class Desk {
 
     func draw(_ new: Thing.Kind) {
         shape = new
-        UserDefaults.standard.set(new.rawValue, forKey: "shape")
+        UserDefaults.standard.set(new.rawValue, forKey: Kit.key("shape"))
         pick(.shape)
     }
 

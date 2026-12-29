@@ -989,14 +989,14 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         case .changed:
             guard !still, kind != .text else { return }
             if sketch.superview == nil { paper.addSubview(sketch) }
-            sketch.show(Thing(kind, from: start, to: end, color: kind == .note ? desk.light : desk.color))
+            sketch.show(Thing(kind, from: start, to: end, color: kind == .note ? desk.light : desk.shade, bare: desk.canvas))
         case .ended:
             strip?.hold(false)
             sketch.removeFromSuperview()
             if still || kind == .text {
                 if !take(at: end) { drop(at: end) }
             } else {
-                let new = Thing(kind, from: start, to: end, color: kind == .note ? desk.light : desk.color)
+                let new = Thing(kind, from: start, to: end, color: kind == .note ? desk.light : desk.shade, bare: desk.canvas)
                 set(things + [new])
                 hold(new.id)
                 if kind == .note { write(new) }
@@ -1011,7 +1011,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     private func drop(at point: CGPoint) {
         guard let desk = strip?.desk, tool == .note || tool == .text else { return }
         var new = tool == .note ? Thing(.note, from: CGPoint(x: point.x - 100, y: point.y - 100), to: CGPoint(x: point.x + 100, y: point.y + 100), color: desk.light)
-            : Thing(.text, from: point, to: CGPoint(x: point.x + 40, y: point.y + 32), color: desk.color)
+            : Thing(.text, from: point, to: CGPoint(x: point.x + 40, y: point.y + 32), color: desk.shade)
         if new.kind == .text { new.box.origin.y -= 16 }
         set(things + [new])
         hold(new.id)
@@ -1082,7 +1082,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             holder.choices = nil
             return
         }
-        let id = thing.id, hexes = (thing.kind == .note ? strip?.desk?.lights : strip?.desk?.inks) ?? Ink.all
+        let id = thing.id, hexes = (thing.kind == .note ? strip?.desk?.lights : strip?.desk?.inks) ?? Ink.first
         let colours = hexes.map { hex in
             UIAction(title: "", image: UIImage(systemName: thing.color == hex ? "checkmark.circle.fill" : "circle.fill")?.withTintColor(Ink.color(hex), renderingMode: .alwaysOriginal)) { [weak self] _ in self?.change(id) { $0.color = hex } }
         }
@@ -1449,11 +1449,13 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     /// A tap on a circle that was just drawn turns it into a lasso, and scratching over something deletes it. A tap
     /// anywhere puts the answers away. Nil for ordinary writing. The new stroke isn't among the others.
     private func meaning(of new: PKStroke, among old: @autoclosure () -> [PKStroke], after pause: TimeInterval) -> ((PageView) -> Void)? {
+        let sketches = strip?.desk?.canvas == true
         if Stroke.isTap(new) {
-            if let act = circles(new, old()) { return act }
+            if !sketches, let act = circles(new, old()) { return act }
             return pause > 1.5 && strip?.desk?.closePanel() == true ? { _ in } : nil
         }
-        guard let patch = Stroke.scratch(new) else { return nil }
+        // Hatching in a sketch is no scratching out, and a dot in a circle may be an eye.
+        guard !sketches, let patch = Stroke.scratch(new) else { return nil }
         let strokes = old(), shape = patch.cgPath, area = patch.bounds
         let gone = Set(strokes.indices.filter { strokes[$0].renderBounds.intersects(area) && Self.share(strokes[$0], in: shape) >= 0.5 })
         guard !gone.isEmpty else { return nil }

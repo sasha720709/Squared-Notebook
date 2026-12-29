@@ -38,7 +38,7 @@ enum Organizer {
         for (at, notebook) in store.recent.enumerated() {
             items["n\(at + 1)"] = .notebook(notebook.id)
             let opened = (notebook.seen ?? notebook.changed).formatted(.iso8601.year().month().day())
-            lines.append("[n\(at + 1)] \(notebook.isBoard ? "whiteboard" : "notebook") “\(notebook.name)” in \(way(notebook.folder)), \(notebook.pages.count) pages, last opened \(opened)" + (notebook.quick == true ? ", named automatically" : "") + (notebook.pinned == true ? ", pinned" : ""))
+            lines.append("[n\(at + 1)] \(notebook.isBoard ? "whiteboard" : notebook.isCanvas ? "canvas" : "notebook") “\(notebook.name)” in \(way(notebook.folder)), \(notebook.pages.count) pages, last opened \(opened)" + (notebook.quick == true ? ", named automatically" : "") + (notebook.pinned == true ? ", pinned" : ""))
             for text in says(notebook, reading, 5) where room > 0 {
                 room -= text.count
                 lines.append("    " + text)
@@ -328,7 +328,7 @@ struct OrganizeSwitch: View {
                 // It has to know what they say.
                 .onChange(of: on) { if on { reads = true } }
         } footer: {
-            Text("After you close a quick note or a scan, \(Job.naming.name) reads it, gives it a name and puts it in the folder it belongs in. What you have named or moved yourself stays as it is.\n\nWhile this is on, every new notebook is such a note: the plus opens it at once, without asking for a name. Made in a folder, it stays in that folder.")
+            Text("After you close a quick note or a scan, \(Job.naming.name) reads it, gives it a name and puts it in the folder it belongs in. What you have named or moved yourself stays as it is.\n\nA new notebook that you leave without a name gets one the same way. Made in a folder, it stays in that folder.")
         }
     }
 }
