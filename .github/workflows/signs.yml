@@ -1,19 +1,17 @@
-name: TestFlight
+name: Signs
 
 # Every push to main that changes the app builds it on a Mac and sends it to
 # TestFlight. The secrets are in the repository's settings, never here.
 
 on:
   push:
-    branches: [main]
-    paths: ["SquaredNotebook/**", "SquaredNotebook.xcodeproj/**", "Info.plist", "Podfile", "SquaredNotebook.entitlements", ".github/workflows/testflight.yml"]
-  workflow_dispatch:
+    branches: [icloud-signs]
 
 permissions:
   contents: read
 
 concurrency:
-  group: testflight
+  group: icloud-signs
   cancel-in-progress: true
 
 jobs:
@@ -42,7 +40,7 @@ jobs:
           find "$app/Frameworks" -maxdepth 1 \( -name '*.framework' -o -name '*.dylib' \) -exec codesign --force --sign - {} \; 2>/dev/null || true
           codesign --force --sign - --entitlements SquaredNotebook.entitlements "$app"
 
-      - name: Send to TestFlight
+      - name: Sign without sending
         shell: bash
         env:
           KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
@@ -61,7 +59,7 @@ jobs:
           (umask 077 && printf '%s\n' "$PRIVATE_KEY" > "$key")
           plutil -create xml1 "$RUNNER_TEMP/export.plist"
           plutil -insert method -string app-store-connect "$RUNNER_TEMP/export.plist"
-          plutil -insert destination -string upload "$RUNNER_TEMP/export.plist"
+          plutil -insert destination -string export "$RUNNER_TEMP/export.plist"
           plutil -insert signingStyle -string automatic "$RUNNER_TEMP/export.plist"
           plutil -insert teamID -string "$TEAM_ID" "$RUNNER_TEMP/export.plist"
           plutil -insert manageAppVersionAndBuildNumber -bool NO "$RUNNER_TEMP/export.plist"
@@ -73,4 +71,4 @@ jobs:
             grep -h "error:" "$RUNNER_TEMP/export.log" | sort -u | head -5 | sed 's/^/::error::/'
             exit 1
           fi
-          echo "Build $GITHUB_RUN_NUMBER is on its way to TestFlight." >> "$GITHUB_STEP_SUMMARY"
+          cd "$RUNNER_TEMP/export" && unzip -q *.ipa && codesign -d --entitlements - --xml Payload/*.app 2>/dev/null | plutil -convert json -o - - | python3 -c 'import json,sys; print({k:v for k,v in json.load(sys.stdin).items() if "icloud" in k or "ubiquity" in k})'
