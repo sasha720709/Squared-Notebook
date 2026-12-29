@@ -81,6 +81,10 @@ struct News: View {
         [
             Change(sign: "menubar.rectangle", title: "Every tool is in the bar", text: "All pens, shapes, the ruler, text, notes and the laser pointer. In a narrow window the tools move to a row of their own. If you have arranged your bar yourself, it stays as it is: in Customize, under “Arrange the buttons”, Reset brings the new one."),
         ],
+        [
+            Change(sign: "iphone", title: "Your notebooks on your iPhone", text: "Through your own iCloud, without another sign-in. On the iPhone you read them, ask about them, scan and import."),
+            Change(sign: "icloud", title: "No more Google Drive", text: "Everything is kept on this device and in your iCloud. If you used Drive, what is only there is brought over, and nothing on your Drive is changed."),
+        ],
     ]
 
     /// How many of the updates are known already.
@@ -152,7 +156,7 @@ struct Announcing: ViewModifier {
     }
 
     private func news() async {
-        guard !Cloud.reads, known < News.updates.count else { return }
+        guard !Phone.here, known < News.updates.count else { return }
         try? await Task.sleep(for: .seconds(0.8))
         open = true
     }

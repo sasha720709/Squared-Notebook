@@ -32,7 +32,7 @@ jobs:
       - name: Build
         # Unsigned: the upload signs it with a certificate that Apple keeps.
         env:
-          # Says which app asks for Google Drive. Without it the app works on this device only.
+          # Says which app asks Google, to bring over what older builds kept on Drive.
           GOOGLE_CLIENT_ID: ${{ github.ref_name != 'store' && (secrets.GOOGLE_CLIENT_ID || vars.GOOGLE_CLIENT_ID) || '' }}
           STORE: ${{ github.ref_name == 'store' }}
         run: |
@@ -42,7 +42,7 @@ jobs:
             # The signs of Claude, Gemini and Qwen stay out: that version shows the app's own.
             rm -r SquaredNotebook/Assets.xcassets/{Mark,Gemini,Qwen}.imageset
           fi
-          [ "$STORE" = true ] || [ -n "$GOOGLE_CLIENT_ID" ] || echo "::warning::This build has no Google Drive: the secret GOOGLE_CLIENT_ID is missing."
+          [ "$STORE" = true ] || [ -n "$GOOGLE_CLIENT_ID" ] || echo "::warning::This build can't bring files over from Google Drive: the secret GOOGLE_CLIENT_ID is missing."
           pod install --silent
           xcodebuild archive -quiet -workspace SquaredNotebook.xcworkspace -scheme SquaredNotebook \
             -configuration Release -destination generic/platform=iOS \

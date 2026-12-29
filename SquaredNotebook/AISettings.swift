@@ -36,7 +36,7 @@ struct AISettings: View {
             keys
             if doer.ready { jobs }
             device
-            if !Cloud.reads {
+            if !Phone.here {
                 Section {
                     Picker("In a notebook it opens", selection: $beside) {
                         Text("Beside the page").tag(true)
