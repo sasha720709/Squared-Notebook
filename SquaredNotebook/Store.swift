@@ -266,12 +266,15 @@ final class Store {
 
     // MARK: Notebooks
 
-    func add(_ name: String, in folder: UUID?, board: Bool = false) -> Notebook {
+    func add(_ name: String, in folder: UUID?, board: Bool = false, cover: String? = nil) -> Notebook {
         var notebook = Notebook(name: name, folder: folder)
         if board { (notebook.board, notebook.endless) = (true, true) } else {
             let page = notebook.pages[0].uuidString
             if Sheet.usual != .squares { notebook.sheets = [page: Sheet.usual] }
             if Sheet.grayUsual { notebook.grays = [page] }
+            if Usual.wide { notebook.wides = [page] }
+            if Usual.down { notebook.down = true }
+            notebook.cover = cover
         }
         adopt(notebook)
         changed()
@@ -279,8 +282,8 @@ final class Store {
     }
 
     /// A note to write on right away. Its name is the time until it gets a better one.
-    func quick(in folder: UUID?) -> Notebook {
-        let new = add("Note " + Date.now.formatted(.dateTime.day().month().hour().minute()), in: folder)
+    func quick(in folder: UUID?, cover: String? = nil) -> Notebook {
+        let new = add("Note " + Date.now.formatted(.dateTime.day().month().hour().minute()), in: folder, cover: cover)
         update(new.id, quietly: true) { $0.quick = true }
         return new
     }

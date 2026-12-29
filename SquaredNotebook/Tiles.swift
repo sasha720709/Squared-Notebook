@@ -37,6 +37,17 @@ struct Tiles<Content: View>: View {
     }
 }
 
+/// What a tap on a tile does: on the picture it opens, on the name it lets that be written anew.
+struct Touch {
+    let open: () -> Void
+    /// Nil where names can't be changed. A tap on the name opens too, then.
+    let rename: ((String) -> Void)?
+}
+
+extension EnvironmentValues {
+    @Entry var touch: Touch?
+}
+
 /// What every tile has: a picture that stands on one line with those beside it, the name, and a word below.
 struct Stand<Content: View>: View {
     let name: String
@@ -45,25 +56,86 @@ struct Stand<Content: View>: View {
     var ratio = 0.707
     var pinned = false
     @ViewBuilder let picture: Content
+    @Environment(\.touch) private var touch
+    @State private var renaming = false
 
     var body: some View {
         VStack(spacing: 5) {
-            Color.clear
-                .aspectRatio(0.88, contentMode: .fit)
-                .overlay(alignment: .bottom) {
-                    picture
-                        .aspectRatio(ratio, contentMode: .fit)
-                        .overlay(alignment: .topTrailing) {
-                            if pinned { Image(systemName: "pin.fill").font(.system(size: 13)).foregroundStyle(.gray).padding(9).accessibilityLabel("Pinned") }
-                        }
+            if let touch { Button(action: touch.open) { stood }.buttonStyle(Springy()).accessibilityLabel(name) } else { stood }
+            if let rename = touch?.rename {
+                if renaming {
+                    NameField(name: name) { new in
+                        renaming = false
+                        if let new { rename(new) }
+                    }
+                } else {
+                    title.contentShape(Rectangle()).onTapGesture { renaming = true }.accessibilityAddTraits(.isButton).accessibilityHint("Changes the name")
                 }
-                .padding(.bottom, 7)
-            Text(name).font(.subheadline.weight(.semibold)).lineLimit(2)
-            if !detail.isEmpty { Text(detail).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.head) }
+            } else { title.modifier(Opens(touch: touch)) }
+            if !detail.isEmpty { Text(detail).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.head).modifier(Opens(touch: touch)) }
         }
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity, alignment: .top)
         .contentShape(Rectangle())
+    }
+
+    private var title: some View { Text(name).font(.subheadline.weight(.semibold)).lineLimit(2) }
+
+    private var stood: some View {
+        Color.clear
+            .aspectRatio(0.88, contentMode: .fit)
+            .overlay(alignment: .bottom) {
+                picture
+                    .aspectRatio(ratio, contentMode: .fit)
+                    .overlay(alignment: .topTrailing) {
+                        if pinned { Image(systemName: "pin.fill").font(.system(size: 13)).foregroundStyle(.gray).padding(9).accessibilityLabel("Pinned") }
+                    }
+            }
+            .padding(.bottom, 7)
+            .contentShape(Rectangle())
+    }
+}
+
+/// Words that open their tile. Where the tile has no taps of its own, they are left to what is around it.
+private struct Opens: ViewModifier {
+    let touch: Touch?
+    func body(content: Content) -> some View { if let touch { content.onTapGesture(perform: touch.open) } else { content } }
+}
+
+/// A name that is being written anew in its place, all of it selected. Return or a tap elsewhere keeps it.
+private struct NameField: View {
+    let name: String
+    /// Nil if it stays as it was.
+    let done: (String?) -> Void
+    @State private var text = ""
+    @State private var selection: TextSelection?
+    @State private var over = false
+    @FocusState private var typing: Bool
+
+    var body: some View {
+        TextField("Name", text: $text, selection: $selection)
+            .font(.subheadline.weight(.semibold)).multilineTextAlignment(.center)
+            .textFieldStyle(.plain).submitLabel(.done).autocorrectionDisabled()
+            .padding(.horizontal, 6).padding(.vertical, 4)
+            .background(Color.card, in: RoundedRectangle(cornerRadius: 7))
+            .overlay { RoundedRectangle(cornerRadius: 7).strokeBorder(Color.accentColor, lineWidth: 1.5) }
+            .focused($typing)
+            .onAppear {
+                text = name
+                typing = true
+            }
+            .onChange(of: typing) {
+                if typing { selection = TextSelection(range: text.startIndex..<text.endIndex) } else { finish() }
+            }
+            .onSubmit(finish)
+            .onDisappear(perform: finish)
+    }
+
+    private func finish() {
+        guard !over else { return }
+        over = true
+        let new = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        done(new.isEmpty || new == name ? nil : new)
     }
 }
 
@@ -166,10 +238,12 @@ struct Cover: View {
     @State private var picture: UIImage?
 
     var body: some View {
-        let page = notebook.pages[min(notebook.open, notebook.pages.count - 1)], drawn = picture ?? Covers.ready(notebook), size = notebook.isBoard ? CGSize(width: 5, height: 4) : notebook.area(page).size
+        let page = notebook.pages[min(notebook.open, notebook.pages.count - 1)], drawn = picture ?? Covers.ready(notebook), art = notebook.isBoard ? nil : CoverArt(notebook.cover)
+        // A book with a cover has the shape of its first page.
+        let size = notebook.isBoard ? CGSize(width: 5, height: 4) : art != nil ? (notebook.wide(notebook.pages[0]) ? Paper.wide : Paper.size) : notebook.area(page).size
         Stand(name: notebook.name, detail: path ?? notebook.changed.formatted(.dateTime.day().month().hour().minute()), ratio: min(max(size.width / max(size.height, 1), 0.6), 1.9), pinned: notebook.pinned == true) {
             Color.white
-                .overlay { if let drawn { Image(uiImage: drawn).resizable().aspectRatio(contentMode: notebook.isBoard ? .fit : .fill) } }
+                .overlay { if let art { CoverFace(art: art) } else if let drawn { Image(uiImage: drawn).resizable().aspectRatio(contentMode: notebook.isBoard ? .fit : .fill) } }
                 .overlay(alignment: .bottomTrailing) {
                     // An empty whiteboard would look like an empty notebook.
                     if notebook.isBoard {
@@ -183,7 +257,8 @@ struct Cover: View {
                 // The shadow of a plain shape costs next to nothing.
                 .background { RoundedRectangle(cornerRadius: 8).fill(.white.shadow(.drop(color: .black.opacity(0.16), radius: 5, y: 2))) }
         }
-        .task(id: notebook.changed) {
+        .task(id: [notebook.changed.description, notebook.cover ?? ""]) {
+            guard CoverArt(notebook.cover) == nil || notebook.isBoard else { return }
             if let new = await Covers.draw(notebook) { picture = new }
         }
     }
