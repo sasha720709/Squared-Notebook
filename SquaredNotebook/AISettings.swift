@@ -25,9 +25,10 @@ struct AISettings: View {
     @AppStorage(Desk.besideKey) private var beside = true
     @State private var local = LocalAI.shared
     @State private var key = ""
-    @State private var saved = Provider.allCases.filter { Key.saved($0) != nil }
+    @State private var saved = Provider.allCases.filter { Key.kept($0) != nil }
     @State private var checking = false
-    @State private var asking = false
+    /// The company about which the user is being asked.
+    @State private var asking: Provider?
     @State private var trouble: String?
 
     var body: some View {
@@ -58,11 +59,11 @@ struct AISettings: View {
         .navigationTitle("AI").navigationBarTitleDisplayMode(.inline)
         .alert("That didn't work", isPresented: Binding(get: { trouble != nil }, set: { if !$0 { trouble = nil } })) { Button("OK") {} } message: { Text(trouble ?? "") }
         // Nothing goes to a company before the user has allowed it. Without a key nothing can.
-        .alert("Send your notes to \(company)?", isPresented: $asking) {
-            Button("Allow", action: save)
+        .alert("Send your notes to \(asking?.company ?? "")?", isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } }), presenting: asking) { one in
+            Button("Allow") { if !typed.isEmpty, Provider.of(typed) == one { save() } else { permit(one) } }
             Button("Not now", role: .cancel) {}
-        } message: {
-            Text("To answer you and to do its other jobs, \(Provider.of(typed).name) gets your questions, pictures and text of your pages and documents, and the names of your notebooks and folders. While “Let the AI read my pages” is on, changed pages go there by themselves. They go straight to \(company). To end this, remove the key.")
+        } message: { one in
+            Text(one.terms)
         }
         .task { if let key = Key.saved(.gemini) { try? await Gemini.list(key) } }
         .onAppear(perform: refresh)
@@ -74,14 +75,17 @@ struct AISettings: View {
         Section {
             ForEach(Provider.allCases.filter(saved.contains)) { one in
                 LabeledContent {
+                    if Key.allowed(one) != true { Button("Allow") { asking = one }.buttonStyle(.borderless) }
                     Button("Remove", role: .destructive) {
                         Key.save(nil, for: one)
+                        Key.allow(one, nil)
                         refresh()
                     }
+                    .buttonStyle(.borderless)
                 } label: { Label { Text(one.name) } icon: { Image(one == .gemini ? "Gemini" : "Mark").resizable().scaledToFit().frame(width: 22, height: 22) } }
             }
             SecureField(saved.isEmpty ? "Paste your key from Claude or Gemini" : "Paste another key", text: $key).accessibilityIdentifier("key")
-            if !typed.isEmpty { Button("Save") { asking = true }.disabled(checking) }
+            if !typed.isEmpty { Button("Save") { asking = Provider.of(typed) }.disabled(checking) }
             if saved.isEmpty {
                 Link("Get a key from Claude", destination: URL(string: "https://platform.claude.com/settings/keys")!)
                 Link("Get a key from Gemini", destination: URL(string: "https://aistudio.google.com/apikey")!)
@@ -93,10 +97,15 @@ struct AISettings: View {
 
     private var typed: String { key.trimmingCharacters(in: .whitespacesAndNewlines) }
 
-    private var company: String { Provider.of(typed) == .claude ? "Anthropic" : "Google" }
+    /// For a key that is here already.
+    private func permit(_ one: Provider) {
+        Key.allow(one, true)
+        refresh()
+        Task { await reading.read() }
+    }
 
     private func refresh() {
-        saved = Provider.allCases.filter { Key.saved($0) != nil }
+        saved = Provider.allCases.filter { Key.kept($0) != nil }
         AppSign.follow()
     }
 
@@ -108,6 +117,7 @@ struct AISettings: View {
             do {
                 if whose == .gemini { try await Gemini.list(new) }
                 guard Key.save(new, for: whose) else { throw Trouble(text: "The key wasn't saved. Try again.") }
+                Key.allow(whose, true)
                 key = ""
                 refresh()
                 Task { await reading.read() }
