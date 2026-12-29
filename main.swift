@@ -1,0 +1,102 @@
+import AppKit
+import PencilKit
+
+// Tries the pen of the app on letters, beside what PencilKit makes of the same strokes.
+typealias Pixels = [UInt8]
+func canvas(_ wide: Int, _ high: Int, _ draw: (CGContext) -> Void) -> Pixels {
+    var bytes = Pixels(repeating: 255, count: wide * high * 4)
+    let context = CGContext(data: &bytes, width: wide, height: high, bitsPerComponent: 8, bytesPerRow: wide * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+    context.setFillColor(CGColor(gray: 1, alpha: 1)); context.fill(CGRect(x: 0, y: 0, width: wide, height: high))
+    context.setFillColor(CGColor(gray: 0, alpha: 1))
+    draw(context)
+    return bytes
+}
+func theirs(_ strokes: [PKStroke], _ box: CGRect, _ scale: Double) -> Pixels {
+    let wide = Int(box.width * scale), high = Int(box.height * scale)
+    let image = PKDrawing(strokes: strokes).image(from: box, scale: scale)
+    return canvas(wide, high) { context in
+        var place = CGRect(x: 0, y: 0, width: wide, height: high)
+        if let picture = image.cgImage(forProposedRect: &place, context: nil, hints: nil) { context.draw(picture, in: place) }
+    }
+}
+func mine(_ paths: [CGPath], _ box: CGRect, _ scale: Double) -> Pixels {
+    let high = Int(box.height * scale)
+    return canvas(Int(box.width * scale), high) { context in
+        context.translateBy(x: 0, y: CGFloat(high)); context.scaleBy(x: scale, y: -scale); context.translateBy(x: -box.minX, y: -box.minY)
+        for path in paths { context.addPath(path); context.fillPath(using: .winding) }
+    }
+}
+func compare(_ name: String, _ a: Pixels, _ b: Pixels) {
+    var off = 0.0, sum = 0.0, dark = 0.0, most = 0, many = 0
+    for at in stride(from: 0, to: a.count, by: 4) { let d = Int(a[at]) - Int(b[at]); off += Double(abs(d)); sum += Double(d); most = max(most, abs(d)); if abs(d) > 100 { many += 1 }; dark += 255 - Double(a[at]) }
+    print("D", name, "different by", String(format: "%.2f%%", 100 * off / dark), "theirs darker by", String(format: "%.2f%%", 100 * sum / dark), "most", most, "pixels off by much", many)
+}
+
+// How wide a line gets for a size, at several scales.
+for kind in [PKInkingTool.InkType.pen, .fountainPen] {
+    for scale in [1.0, 2, 4] {
+        let all = [0.5, 1, 1.6, 2, 2.1, 2.2, 2.4, 2.6, 3, 3.5, 4, 5, 7, 10, 14].map { size -> String in
+            let nodes = (0...20).map { PKStrokePoint(location: CGPoint(x: 20 + Double($0) * 2, y: 40), timeOffset: 0, size: CGSize(width: size, height: size), opacity: 1, force: 1, azimuth: .pi / 2, altitude: 1) }
+            let bytes = theirs([PKStroke(ink: PKInk(kind, color: .black), path: PKStrokePath(controlPoints: nodes, creationDate: .now))], CGRect(x: 30, y: 20, width: 20, height: 40), scale)
+            var dark = 0.0
+            for at in stride(from: 0, to: bytes.count, by: 4) { dark += 1 - Double(bytes[at]) / 255 }
+            return String(format: "%.1f→%.2f", size, dark / scale / scale / 20)
+        }
+        print("W", kind.rawValue, "scale", scale, all.joined(separator: " "))
+    }
+}
+for (count, apart) in [(1, 0.0), (2, 0.01), (2, 0.1), (3, 0.1), (2, 0.5), (3, 0.3)] {
+    let nodes = (0..<count).map { PKStrokePoint(location: CGPoint(x: 10 + Double($0) * apart, y: 10), timeOffset: Double($0) * 0.01, size: Line.size(4), opacity: 1, force: 1, azimuth: 0, altitude: 1) }
+    let bytes = theirs([PKStroke(ink: PKInk(.pen, color: .black), path: PKStrokePath(controlPoints: nodes, creationDate: .now))], CGRect(x: 0, y: 0, width: 20, height: 20), 8)
+    var dark = 0.0
+    for at in stride(from: 0, to: bytes.count, by: 4) { dark += 1 - Double(bytes[at]) / 255 }
+    print("O", count, "points,", apart, "apart: area", String(format: "%.2f", dark / 64), "of 12.57")
+}
+
+let sheets = try! JSONSerialization.jsonObject(with: Data(contentsOf: URL(filePath: "strokes.json"))) as! [[[[Double]]]]
+var pictures: [(Pixels, Int, Int)] = []
+let box = CGRect(x: 0, y: -24, width: 340, height: 34), look = 4.0
+for (name, sheet) in zip(["light", "usual", "hard"], sheets) {
+    for much in name == "usual" ? [0.6, 0, 1] : [0.6] {
+        let feel = Line.Feel(wide: 2.4, much: much, usual: 0.75)
+        var lines: [Line] = [], pieces: [CGPath] = [], slowest = 0.0, all = 0.0, turns = 0, thin = 99.0, thick = 0.0
+        for touches in sheet {
+            var line = Line(feel, zoom: 1.2), known = 0, done = 0
+            // Two at a time, as on a screen that is drawn 120 times a second. The force comes five moments later.
+            for first in stride(from: 0, to: touches.count, by: 2) {
+                let start = Date.now
+                for index in first..<min(first + 2, touches.count) {
+                    line.add(Line.Moment(at: CGPoint(x: touches[index][0], y: touches[index][1]), time: touches[index][2], force: nil, number: index))
+                }
+                while known < first - 5 { line.learn(touches[known][3], for: known); known += 1 }
+                let settled = line.settled
+                if settled >= done + 32 { pieces.append(line.outline(done..<settled)); done = settled }
+                _ = line.outline(done..<line.nodes.count + 1, beyond: [CGPoint(x: touches[min(first + 1, touches.count - 1)][0], y: touches[min(first + 1, touches.count - 1)][1])])
+                let took = Date.now.timeIntervalSince(start) * 1000
+                slowest = max(slowest, took); all += took; turns += 1
+            }
+            line.end()
+            while known < touches.count { line.learn(touches[known][3], for: known); known += 1 }
+            pieces.append(line.outline(done..<max(line.nodes.count - 1, 1)))
+            lines.append(line)
+            thin = min(thin, line.nodes.map(\.wide).min()!); thick = max(thick, line.nodes.map(\.wide).max()!)
+        }
+        let whole = lines.map { $0.outline(0..<max($0.nodes.count - 1, 1)) }, strokes = lines.map { $0.stroke(PKInk(.pen, color: .black)) }
+        print("L", name, "much", much, "touches", sheet.map(\.count).reduce(0, +), "points", lines.map(\.nodes.count).reduce(0, +), String(format: "%.3f ms each, slowest %.3f, wide %.2f to %.2f", all / Double(turns), slowest, thin, thick), "hand", String(format: "%.2f", lines.compactMap(\.hand).reduce(0, +) / Double(max(lines.compactMap(\.hand).count, 1))))
+        for scale in [2.0, look] {
+            let a = mine(whole, box, scale), b = theirs(strokes, box, scale)
+            compare("\(name) \(much) \(scale)x whole against PencilKit", a, b)
+            compare("\(name) \(much) \(scale)x whole against its pieces", a, mine(pieces, box, scale))
+            if scale == look {
+                pictures.append((a, Int(box.width * scale), Int(box.height * scale)))
+                if much == 0.6 { pictures.append((b, Int(box.width * scale), Int(box.height * scale))) }
+            }
+        }
+    }
+}
+let wide = pictures[0].1, high = pictures[0].2
+let map = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: wide, pixelsHigh: high * pictures.count, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: wide * 4, bitsPerPixel: 32)!
+for (row, picture) in pictures.enumerated() { picture.0.withUnsafeBufferPointer { _ = memcpy(map.bitmapData! + row * wide * high * 4, $0.baseAddress!, wide * high * 4) } }
+let data = map.representation(using: .png, properties: [:])!.base64EncodedString()
+var rest = Substring(data)
+while !rest.isEmpty { print("P:" + rest.prefix(4000)); rest = rest.dropFirst(4000) }

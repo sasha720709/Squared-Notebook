@@ -1,0 +1,197 @@
+import CoreGraphics
+import PencilKit
+
+/// A line on its way from the touches of the pen to a stroke of the canvas: made smooth, and as wide as the hand
+/// presses. While it is written it is drawn from here, and the canvas gets the very same line afterwards.
+struct Line {
+    /// What the pen says at one moment, on the page.
+    struct Moment {
+        var at: CGPoint
+        var time: TimeInterval
+        /// Not known yet, if it comes later under the number.
+        var force: Double?
+        var number: Int?
+        var azimuth = 0.0
+        var altitude = 1.0
+    }
+
+    /// How the pen answers to the hand.
+    struct Feel {
+        var wide: Double
+        /// From nothing at 0 to very much at 1.
+        var much: Double
+        /// How hard this hand usually presses: there the line is as wide as it was chosen.
+        var usual: Double
+
+        func wide(_ force: Double) -> Double {
+            guard much > 0 else { return wide }
+            let part = pow(max(force, 0.01) / usual, 1.25 * much)
+            return max(wide * min(max(part, max(1 - much, 0.2)), 1 + 2 * much), 0.5)
+        }
+    }
+
+    /// One of the points that hold the curve, and how wide the line is there.
+    struct Node {
+        var at: CGPoint
+        var time: TimeInterval
+        var force: Double?
+        /// The hand, without its trembling.
+        var level = 0.0
+        var wide = 0.0
+        var azimuth: Double
+        var altitude: Double
+    }
+
+    let feel: Feel
+    /// How large the page is on the screen: what trembles there is to be made smooth.
+    let zoom: Double
+    let began = Date.now
+    private(set) var nodes: [Node] = []
+    /// What the pen will still say about the force, and at which point.
+    private var waits: [Int: Int] = [:]
+    /// Where the pen is and how fast, and the same made smooth.
+    private var pen = CGPoint.zero
+    private var time = 0.0
+    private var speed = 0.0
+    private var soft = CGPoint.zero
+
+    init(_ feel: Feel, zoom: Double) { (self.feel, self.zoom) = (feel, zoom) }
+
+    // MARK: Taking in what the pen says
+
+    mutating func add(_ moment: Moment) {
+        defer { (pen, time) = (moment.at, moment.time) }
+        guard let last = nodes.last else {
+            soft = moment.at
+            return put(moment, at: soft)
+        }
+        let step = min(max(moment.time - time, 0.001), 0.05), way = hypot(moment.at.x - pen.x, moment.at.y - pen.y) * zoom / step
+        speed += (way - speed) * (1 - exp(-step / 0.02))
+        // A slow hand trembles, and a fast one doesn't: the faster it is, the closer the line stays to it.
+        let near = 1 - exp(-step * 2 * .pi * (14 + 0.22 * speed))
+        soft.x += (moment.at.x - soft.x) * near
+        soft.y += (moment.at.y - soft.y) * near
+        if hypot(soft.x - last.at.x, soft.y - last.at.y) * zoom >= 0.8 { return put(moment, at: soft) }
+        // It stays where it is: only what is pressed there can still become more.
+        if let number = moment.number { waits[number] = nodes.count - 1 }
+        if let force = moment.force { press(force, at: nodes.count - 1) }
+    }
+
+    private mutating func put(_ moment: Moment, at place: CGPoint) {
+        nodes.append(Node(at: place, time: moment.time, force: moment.force, azimuth: moment.azimuth, altitude: moment.altitude))
+        if let number = moment.number { waits[number] = nodes.count - 1 }
+        press(from: nodes.count - 1)
+    }
+
+    /// The force of an earlier moment is known now.
+    mutating func learn(_ force: Double, for number: Int) {
+        if let index = waits.removeValue(forKey: number) { press(force, at: index) }
+    }
+
+    private mutating func press(_ force: Double, at index: Int) {
+        nodes[index].force = max(nodes[index].force ?? 0, force)
+        press(from: index)
+    }
+
+    /// Works out how wide the line is from one point on. As long as nothing is known, the hand stays as it was.
+    private mutating func press(from start: Int) {
+        var level = start > 0 ? nodes[start - 1].level : nodes[0].force ?? 0.35 * feel.usual
+        for index in start..<nodes.count {
+            if index > 0, let force = nodes[index].force { level += (force - level) * (1 - exp((nodes[index - 1].time - nodes[index].time) / 0.012)) }
+            (nodes[index].level, nodes[index].wide) = (level, feel.wide(level))
+        }
+    }
+
+    /// The pen has left: the line goes to where it was last.
+    mutating func end() {
+        guard let last = nodes.last, hypot(pen.x - last.at.x, pen.y - last.at.y) * zoom > 0.3 else { return }
+        var end = last
+        (end.at, end.time, end.force) = (pen, max(time, last.time + 0.001), nil)
+        nodes.append(end)
+    }
+
+    /// How hard the hand pressed on the whole, if this pen can tell.
+    var hand: Double? {
+        let forces = nodes.compactMap(\.force)
+        guard forces.count > 3, let least = forces.min(), let most = forces.max(), most - least > 0.03 else { return nil }
+        // Its beginning and its end say little.
+        return forces.sorted()[forces.count * 6 / 10]
+    }
+
+    // MARK: Drawing it
+
+    /// How many parts of the curve will stay as they are: one part goes from each point to the next.
+    var settled: Int { max(min(nodes.count - 3, (waits.values.min() ?? .max) - 1), 0) }
+
+    /// What the pen will say about the force is no longer waited for if it took too long.
+    mutating func hurry(_ now: TimeInterval) { waits = waits.filter { now - nodes[$0.value].time < 0.2 } }
+
+    /// The outline of some parts of the curve, with round ends. Beyond the last point it can go on to where the pen is
+    /// now and where it will be next.
+    func outline(_ parts: Range<Int>, beyond: [CGPoint] = []) -> CGPath {
+        let path = CGMutablePath()
+        guard let last = nodes.last else { return path }
+        let count = nodes.count + beyond.count
+        func at(_ index: Int) -> CGPoint { index < nodes.count ? nodes[index].at : beyond[index - nodes.count] }
+        func wide(_ index: Int) -> Double { index < nodes.count ? nodes[index].wide : last.wide }
+        /// Before the first point and after the last one the curve is held by their mirror images, as PencilKit does it.
+        func hold(_ index: Int) -> CGPoint {
+            if count == 1 { return at(0) }
+            if index < 0 { return CGPoint(x: 2 * at(0).x - at(1).x, y: 2 * at(0).y - at(1).y) }
+            if index >= count { return CGPoint(x: 2 * at(count - 1).x - at(count - 2).x, y: 2 * at(count - 1).y - at(count - 2).y) }
+            return at(index)
+        }
+        var spots: [(at: CGPoint, half: Double)] = []
+        for part in parts where part < count - 1 {
+            let (a, b, c, d) = (hold(part - 1), hold(part), hold(part + 1), hold(part + 2))
+            let steps = min(max(Int((hypot(c.x - b.x, c.y - b.y) * zoom / 1.6).rounded(.up)), 1), 12)
+            for step in (spots.isEmpty ? 0 : 1)...steps {
+                let u = Double(step) / Double(steps), v = 1 - u
+                let (p, q, r, s) = (v * v * v / 6, (3 * u * u * u - 6 * u * u + 4) / 6, (3 * v * v * v - 6 * v * v + 4) / 6, u * u * u / 6)
+                spots.append((CGPoint(x: p * a.x + q * b.x + r * c.x + s * d.x, y: p * a.y + q * b.y + r * c.y + s * d.y), (wide(part) * v + wide(part + 1) * u) / 2))
+            }
+        }
+        if spots.isEmpty { spots = [(at(min(parts.lowerBound, count - 1)), wide(min(parts.lowerBound, count - 1)) / 2)] }
+        func circle(_ spot: (at: CGPoint, half: Double)) {
+            path.move(to: CGPoint(x: spot.at.x + spot.half, y: spot.at.y))
+            path.addArc(center: spot.at, radius: spot.half, startAngle: 0, endAngle: 2 * .pi, clockwise: false)
+            path.closeSubpath()
+        }
+        circle(spots[0])
+        var before: CGVector?
+        for (a, b) in zip(spots, spots.dropFirst()) {
+            let long = hypot(b.at.x - a.at.x, b.at.y - a.at.y)
+            guard long > 1e-4 else { continue }
+            let way = CGVector(dx: (b.at.x - a.at.x) / long, dy: (b.at.y - a.at.y) / long)
+            func side(_ spot: (at: CGPoint, half: Double), _ way: CGVector, _ sign: Double) -> CGPoint { CGPoint(x: spot.at.x - sign * way.dy * spot.half, y: spot.at.y + sign * way.dx * spot.half) }
+            if let before {
+                let turn = before.dx * way.dy - before.dy * way.dx, along = before.dx * way.dx + before.dy * way.dy
+                // All pieces go around in the same direction, or they would cut holes into each other.
+                if along < 0.9 { circle(a) } else if turn > 0 {
+                    path.addLines(between: [a.at, side(a, before, -1), side(a, way, -1)])
+                    path.closeSubpath()
+                } else if turn < 0 {
+                    path.addLines(between: [a.at, side(a, way, 1), side(a, before, 1)])
+                    path.closeSubpath()
+                }
+            }
+            path.addLines(between: [side(a, way, -1), side(b, way, -1), side(b, way, 1), side(a, way, 1)])
+            path.closeSubpath()
+            before = way
+        }
+        if spots.count > 1 { circle(spots[spots.count - 1]) }
+        return path
+    }
+
+    // MARK: Handing it over
+
+    /// PencilKit draws a point as wide as twice its size, less four. Measured on macOS 26.
+    static func size(_ wide: Double) -> CGSize { CGSize(width: wide / 2 + 2, height: wide / 2 + 2) }
+
+    /// The same line for the canvas. A dot is a single point: PencilKit shows nothing of two in the same place.
+    func stroke(_ ink: PKInk) -> PKStroke {
+        let first = nodes.first?.time ?? 0
+        let points = nodes.map { PKStrokePoint(location: $0.at, timeOffset: $0.time - first, size: Self.size($0.wide), opacity: 1, force: $0.level, azimuth: $0.azimuth, altitude: $0.altitude) }
+        return PKStroke(ink: ink, path: PKStrokePath(controlPoints: points, creationDate: began))
+    }
+}

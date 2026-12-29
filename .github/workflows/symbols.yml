@@ -1,5 +1,5 @@
 name: Symbols
-# Draws lines with PencilKit from known points, to see how wide they get.
+# Draws lines with the pen of the app and with PencilKit, to see that they are the same.
 on:
   push:
     branches: [symbols]
@@ -8,9 +8,25 @@ permissions:
 jobs:
   draw:
     runs-on: macos-26
-    timeout-minutes: 5
+    timeout-minutes: 6
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: swift draw.swift
+      - run: |
+          sw_vers -productVersion
+          swiftc -O main.swift Line.swift -o try 2>&1 | grep -E "error|warning: var" ; ./try
+      - run: |
+          cd "$(xcrun --sdk iphoneos --show-sdk-path)/System/Library/Frameworks"
+          for name in UIUpdateLink UIUpdateInfo UIUpdateActionPhase; do sed "s/^/H $name: /" UIKit.framework/Headers/$name.h; done
+          grep -n -B8 -A3 "estimationUpdateIndex\|touchesEstimatedPropertiesUpdated" UIKit.framework/Headers/UITouch.h UIKit.framework/Headers/UIGestureRecognizerSubclass.h | sed "s/^/H /"
+  next:
+    runs-on: xcode-27
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: |
+          sw_vers -productVersion
+          swiftc -O main.swift Line.swift -o try 2>&1 | grep -E "error" ; ./try | grep -v "^P:"
