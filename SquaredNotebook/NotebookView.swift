@@ -32,8 +32,14 @@ struct NotebookView: View {
 
     private var isBoard: Bool { store[id]?.isBoard == true }
     private var bar: TopBar { isBoard ? TopBar(boardLayout, board: true) : TopBar(layout) }
+    /// The window has room for the answers beside the page, and they are there.
+    private var roomy: Bool { wide && writes && room >= AskPanel.least + AskPanel.page }
+    private var stands: Bool { roomy && desk.beside }
+    /// How wide they are, and how much of the right side they take now.
+    private var column: Double { min(max(desk.column, AskPanel.least), max(room - AskPanel.page, AskPanel.least)) }
+    private var side: Double { stands && desk.panel && !desk.still ? column : 0 }
     /// How much smaller the buttons are than they were set up, and whether all of them are in one row.
-    private var row: (fit: Double, shy: Bool) { bar.share(room - max(start - 12, 0), tools: desk.dock == .top) }
+    private var row: (fit: Double, shy: Bool) { bar.share(room - side - max(start - 12, 0), tools: desk.dock == .top) }
     /// How much of the top they take.
     private var head: Double { bar.tall(row.fit) + 8 }
     /// On an iPhone the pages are only read.
@@ -44,6 +50,8 @@ struct NotebookView: View {
     var body: some View {
         whole
         .onChange(of: head, initial: true) { desk.bar = writes ? head : 0 }
+        .onChange(of: stands, initial: true) { desk.stands = stands }
+        .onChange(of: side) { desk.side = side }
         .onAppear {
             desk.open(id, in: store, reading: !writes)
             chat.open(id)
@@ -55,6 +63,7 @@ struct NotebookView: View {
             guard !Task.isCancelled else { return }
             chat.answers.show(chat.turns, busy: chat.busy)
             chat.answers.warm()
+            chat.knows = Shelf.along(id, at: desk.at, store, cloud, reading).names
         }
         .onDisappear {
             desk.close()
@@ -118,6 +127,11 @@ struct NotebookView: View {
                     ZStack { floating }.frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
                 .onGeometryChange(for: Double.self) { $0.size.width } action: { room = $0 }
+                HStack(spacing: 0) {
+                    Spacer(minLength: 0)
+                    if stands, desk.panel { asking(.column, CGSize(width: room, height: 0)).frame(width: column).transition(.move(edge: .trailing)) }
+                }
+                TraceCanvas(desk: desk).ignoresSafeArea().allowsHitTesting(false)
             } else {
                 Bar()
                 floating
@@ -133,7 +147,7 @@ struct NotebookView: View {
 
     @ViewBuilder private var floating: some View {
         if writes {
-            GeometryReader { SqueezeMenu(desk: desk, area: $0.frame(in: .global)) }.ignoresSafeArea(edges: .bottom)
+            GeometryReader { SqueezeMenu(desk: desk, area: free($0)) }.ignoresSafeArea(edges: .bottom)
         }
         // Where the row has no room for it, it is below.
         if writes, !row.shy, !bar[.shy].isEmpty {
@@ -148,24 +162,33 @@ struct NotebookView: View {
                 .clipShape(shape)
                 .modifier(Glass(shape: shape, steady: true))
                 .shadow(color: .black.opacity(0.13), radius: 22, y: 8)
+                .covers(desk, "pages")
                 .padding(12)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 .transition(.move(edge: .leading).combined(with: .opacity))
         }
-        if desk.panel {
-            GeometryReader { proxy in
-                AskPanel(id: id, desk: desk, chat: chat, area: proxy.size, low: !wide, typing: proxy.safeAreaInsets.bottom > 120)
-            }
-            .transition(wide ? .opacity.combined(with: .scale(scale: 0.95)) : .move(edge: .bottom).combined(with: .opacity))
+        if desk.panel, !stands {
+            GeometryReader { asking(wide ? .window : .low, $0.size, typing: $0.safeAreaInsets.bottom > 120) }
+                .transition(wide ? .opacity.combined(with: .scale(scale: 0.95)) : .move(edge: .bottom).combined(with: .opacity))
         }
         if writes {
-            GeometryReader { Hanging(desk: desk, area: $0.frame(in: .global)) }.ignoresSafeArea(edges: .bottom)
+            GeometryReader { Hanging(desk: desk, area: free($0)) }.ignoresSafeArea(edges: .bottom)
         }
+    }
+
+    private func asking(_ form: AskPanel.Form, _ area: CGSize, typing: Bool = false) -> some View {
+        AskPanel(id: id, desk: desk, chat: chat, form: form, area: area, typing: typing, roomy: roomy)
+    }
+
+    /// The window without what the answers take of it.
+    private func free(_ proxy: GeometryProxy) -> CGRect {
+        let all = proxy.frame(in: .global)
+        return CGRect(x: all.minX, y: all.minY, width: all.width - side, height: all.height)
     }
 
     /// Down on the right: the number of the page. Where pages are only read it stays.
     @ViewBuilder private var counter: some View {
-        if !isBoard, !desk.panel, counting || desk.still || !writes {
+        if !isBoard, !desk.panel || stands, counting || desk.still || !writes {
             Text("\(desk.at + 1)/\(desk.count)").font(.footnote.weight(.semibold)).monospacedDigit().contentTransition(.numericText())
                 .padding(.horizontal, 13).frame(height: 32)
                 .modifier(Glass(shape: Capsule(), steady: true))
@@ -173,7 +196,7 @@ struct NotebookView: View {
                 .transition(.opacity)
                 .accessibilityLabel("Page \(desk.at + 1) of \(desk.count)")
                 .accessibilityIdentifier("count")
-                .padding(16)
+                .padding(16).padding(.trailing, side)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
                 .ignoresSafeArea(.keyboard)
         }
@@ -218,7 +241,7 @@ struct NotebookView: View {
             }
             .padding(.leading, 12)
             .besideWindowButtons()
-            pill(bar, .right, row.fit).frame(maxWidth: .infinity, alignment: .trailing).padding(.trailing, 12)
+            pill(bar, .right, row.fit).frame(maxWidth: .infinity, alignment: .trailing).padding(.trailing, 12 + side)
         }
         .padding(.top, 2)
     }
@@ -232,6 +255,7 @@ struct NotebookView: View {
                 .padding(.horizontal, 4)
                 .frame(height: bar.tall(fit))
                 .modifier(Glass(shape: Capsule(), steady: true))
+                .covers(desk, zone.rawValue)
         }
     }
 
@@ -239,7 +263,7 @@ struct NotebookView: View {
         let bar = bar, row = row
         if !bar[.middle].isEmpty {
             let shy = row.shy && !bar[.shy].isEmpty ? 8 + bar.wide(.shy, row.fit) : 0
-            Toolbox(desk: desk, bar: bar, left: start + bar.wide(.left, row.fit) + shy, right: 12 + bar.wide(.right, row.fit), head: head, beside: beside) { fit in
+            Toolbox(desk: desk, bar: bar, left: start + bar.wide(.left, row.fit) + shy, right: 12 + bar.wide(.right, row.fit), head: head, beside: beside, side: side) { fit in
                 ForEach(bar[.middle]) { item($0.item, $0.size * fit) }
             }
         }
@@ -369,7 +393,7 @@ struct NotebookView: View {
             .plain
             if #available(iOS 26, *) { ToolbarSpacer(.fixed, placement: .topBarTrailing) }
             ToolbarItem(placement: .topBarTrailing) {
-                Button { desk.togglePanel() } label: { Label { Text(Provider.current.name) } icon: { Mark() } }
+                Button { desk.togglePanel() } label: { Label { Text(Job.answers.name) } icon: { Mark(.answers) } }
             }
             .plain
         }

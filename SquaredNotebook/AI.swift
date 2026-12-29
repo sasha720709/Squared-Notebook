@@ -91,7 +91,7 @@ enum AI {
     private static func run(_ model: Model, _ system: [[String: Any]], _ messages: [[String: Any]], effort: String? = nil, room: Int = 16000, tools: [[String: Any]] = [], _ piece: (String) async -> Void) async throws -> Reply {
         if model == .qwen { return try await Qwen.run(system, messages, room: room, piece) }
         let provider: Provider = model.id.hasPrefix("claude") ? .claude : .gemini
-        guard let key = Key.saved(provider) else { throw Trouble(text: "Add your API key in Settings first.") }
+        guard let key = Key.saved(provider) else { throw Trouble(text: "Add an API key in Settings first, under AI.") }
         return try await provider == .claude
             ? Claude.run(key, model, system, messages, effort: effort, room: room, tools: tools, piece)
             : Gemini.run(key, model, system, messages, effort: effort, room: room, tools: tools, piece)
@@ -172,7 +172,7 @@ private enum Claude {
 
     private static func words(_ status: Int, _ message: String?) -> String {
         switch status {
-        case 401: "Claude didn't accept the API key. Check it in Settings."
+        case 401: "Claude didn't accept the API key. Check it in Settings, under AI."
         case 429: "Too many questions at once for your API limit. Wait a minute and ask again."
         case 529: "Claude is overloaded right now. Try again in a moment."
         default: message ?? "Claude couldn't answer (error \(status)). Try again."
@@ -276,7 +276,7 @@ enum Gemini {
 
     private static func words(_ status: Int, _ message: String?) -> String {
         switch status {
-        case 400 where message?.contains("API key") != false, 401, 403: "Google didn't accept the API key. Check it in Settings."
+        case 400 where message?.contains("API key") != false, 401, 403: "Google didn't accept the API key. Check it in Settings, under AI."
         case 429: "Too many questions at once for your Gemini limit. Wait a minute and ask again."
         case 503: "Gemini is overloaded right now. Try again in a moment."
         default: message ?? "Gemini couldn't answer (error \(status)). Try again."

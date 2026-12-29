@@ -62,6 +62,8 @@ enum Key {
         let done = secret(provider).save(key)
         known.withLock { $0[provider] = nil }
         UserDefaults.standard.set(key == nil ? nil : provider.rawValue, forKey: "provider")
+        // The signs of the AI look at it.
+        UserDefaults.standard.set(UserDefaults.standard.integer(forKey: "keys") + 1, forKey: "keys")
         return done
     }
 }
@@ -130,6 +132,11 @@ final class Chat {
     @ObservationIgnored lazy var answers = Answers()
     /// What is being looked up for the answer.
     private(set) var doing: String?
+    /// What goes along with a question besides the page, by name.
+    var knows: [String] = []
+    /// What has arrived of the answer and isn't shown yet.
+    @ObservationIgnored private var rest = ""
+    @ObservationIgnored private var showing: Task<Void, Never>?
     @ObservationIgnored private var task: Task<Void, Never>?
     @ObservationIgnored private var file: URL?
 
@@ -142,27 +149,56 @@ final class Chat {
 
     func stop() { task?.cancel() }
 
-    func ask(_ turn: Turn, page: Data, along: [String], shelf: Shelf? = nil) {
+    /// Forgets everything that was asked here.
+    func clear() {
+        stop()
+        turns = []
+        save()
+    }
+
+    func ask(_ turn: Turn, page: Task<Data, Never>, along: [String], shelf: Shelf? = nil) {
         guard !busy else { return }
-        var messages: [[String: Any]] = []
-        for old in turns.suffix(6) where !old.answer.isEmpty {
-            messages.append(["role": "user", "content": Self.content(old, page: nil)])
-            messages.append(["role": "assistant", "content": old.answer])
+        let before = turns.suffix(6).filter { !$0.answer.isEmpty }.flatMap { old -> [[String: Any]] in
+            [["role": "user", "content": Self.content(old, page: nil)], ["role": "assistant", "content": old.answer]]
         }
-        messages.append(["role": "user", "content": Self.content(turn, page: page)])
         turns.append(turn)
         busy = true
-        let index = turns.count - 1
+        let id = turn.id
         task = Task {
             do {
-                try await AI.answer(messages, along: along, shelf: shelf, doing: { self.doing = $0 }) { self.turns[index].answer += $0 }
+                let page = await page.value
+                try Task.checkCancellation()
+                try await AI.answer(before + [["role": "user", "content": Self.content(turn, page: page)]], along: along, shelf: shelf, doing: { self.doing = $0 }) { self.take($0, for: id) }
             } catch {
-                if !Task.isCancelled { turns[index].trouble = error.localizedDescription }
+                if !Task.isCancelled { change(id) { $0.trouble = error.localizedDescription } }
             }
-            if Task.isCancelled, turns[index].answer.isEmpty { turns[index].trouble = "Stopped." }
+            show(id)
+            if Task.isCancelled { change(id) { if $0.answer.isEmpty { $0.trouble = "Stopped." } } }
             (busy, doing) = (false, nil)
             save()
         }
+    }
+
+    /// The answer comes in many small pieces. Shown ten times a second they look the same, and cost far less.
+    private func take(_ piece: String, for id: UUID) {
+        rest += piece
+        guard showing == nil else { return }
+        showing = Task {
+            try? await Task.sleep(for: .seconds(0.1))
+            if !Task.isCancelled { show(id) }
+        }
+    }
+
+    private func show(_ id: UUID) {
+        showing?.cancel()
+        let more = rest
+        (showing, rest) = (nil, "")
+        if !more.isEmpty { change(id) { $0.answer += more } }
+    }
+
+    /// It may have been cleared away in the meantime.
+    private func change(_ id: UUID, _ change: (inout Turn) -> Void) {
+        if let index = turns.lastIndex(where: { $0.id == id }) { change(&turns[index]) }
     }
 
     private func save() {

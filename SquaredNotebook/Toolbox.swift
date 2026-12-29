@@ -28,6 +28,8 @@ struct Toolbox<Tools: View>: View {
     /// How high that row is, and how wide the overview of the pages.
     let head: Double
     let beside: Double
+    /// How much of the right side the answers take.
+    let side: Double
     /// Told how much smaller they have to be.
     @ViewBuilder let tools: (Double) -> Tools
 
@@ -40,7 +42,7 @@ struct Toolbox<Tools: View>: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let area = proxy.size, dock = finger == nil ? desk.dock : near
+            let area = CGSize(width: proxy.size.width - side, height: proxy.size.height), dock = finger == nil ? desk.dock : near
             ZStack {
                 if finger != nil {
                     let size = size(near, area)
@@ -84,6 +86,7 @@ struct Toolbox<Tools: View>: View {
         .frame(width: dock.upright ? thick : nil, height: dock.upright ? nil : thick)
         .modifier(Glass(shape: Capsule(), steady: true))
         .contentShape(Capsule())
+        .covers(desk, "tools")
     }
 
     private func carry(_ area: CGSize) -> some Gesture {

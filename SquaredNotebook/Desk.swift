@@ -13,12 +13,13 @@ enum Paper {
 
 enum Tool: String { case pen, marker, eraser, lasso, shape, note, text }
 
-/// What a question is about.
+/// What a question is about. The pictures are made while the answers open.
 struct Circled {
+    let id = UUID()
     /// The whole page, with the circle in red.
-    let page: Data
-    /// The circled part from close by; nil when it is the whole page.
-    let part: Data?
+    let page: Task<Data, Never>
+    /// The circled part from close by.
+    let part: Task<Data, Never>
 }
 
 /// The open notebook: its pages, the tool in hand, saving, and what is asked about.
@@ -49,6 +50,27 @@ final class Desk {
     private(set) var canUndo = false
     private(set) var canRedo = false
     var panel = false
+    /// The answers stand beside the page, which makes room for them, and don't float over it.
+    var beside = Desk.besides { didSet { UserDefaults.standard.set(beside, forKey: Self.besideKey) } }
+    static let besideKey = "answers.beside"
+    static var besides: Bool { UserDefaults.standard.object(forKey: besideKey) as? Bool ?? true }
+    /// How wide they are there.
+    var column = UserDefaults.standard.object(forKey: "answers.width") as? Double ?? 372
+    /// Whether they would stand beside the page in this window: a narrow one has no room for that.
+    @ObservationIgnored var stands = false
+    /// How much of the right side they take now.
+    @ObservationIgnored var side = 0.0 { didSet { if side != oldValue, !pulling { strip.side = side } } }
+    /// Their edge is held: the page waits until it is let go.
+    @ObservationIgnored var pulling = false {
+        didSet {
+            guard oldValue, !pulling else { return }
+            strip.side = side
+            UserDefaults.standard.set(column, forKey: "answers.width")
+        }
+    }
+    /// What lies over the page, by name, in the window.
+    @ObservationIgnored var covers: [String: CGRect] = [:]
+    @ObservationIgnored lazy var trace = Trace()
     /// The answers are at the side away from what is asked about, until they are moved.
     private(set) var panelLeft = false
     /// Where the answers were moved to: their upper left corner.
@@ -56,7 +78,7 @@ final class Desk {
     /// Only the page is there, to be read. A tap ends it.
     private(set) var still = false
     /// How much of the top the glasses above the pages take.
-    @ObservationIgnored var bar = 0.0 { didSet { if bar != oldValue { strip.setNeedsLayout() } } }
+    @ObservationIgnored var bar = 0.0 { didSet { if bar != oldValue { strip.layOver() } } }
     /// Something is being written, or was a moment ago.
     private(set) var writing = false
     /// Where the Pencil was squeezed, in the window; its menu is open there.
@@ -589,16 +611,16 @@ final class Desk {
         Steps.log("something circled")
         circled = Circled(page: picture(ring: ring), part: closeUp(part))
         let place = strip.page?.place(of: part) ?? .zero
-        withAnimation(Self.slide) {
-            if !panel { panelLeft = place.minX > strip.bounds.width * 0.42 && !overview }
+        withAnimation(stands ? Self.glide : Self.slide) {
+            if !panel { panelLeft = place.minX > strip.room.width * 0.42 && !overview }
             panel = true
         }
     }
 
-    /// The button with Claude's sign.
+    /// The button with the sign of the AI.
     func togglePanel() {
         Steps.log("answers")
-        withAnimation(Self.slide) {
+        withAnimation(stands ? Self.glide : Self.slide) {
             if !panel { panelLeft = false }
             panel.toggle()
         }
@@ -609,15 +631,31 @@ final class Desk {
         Steps.log("pages view")
         withAnimation(Self.slide) {
             overview.toggle()
-            if overview, panel, panelLeft { panel = false }
+            if overview, panel, panelLeft, !stands { panel = false }
         }
     }
 
     /// A tap on the page puts the answers and the overview away. Returns whether that is what the tap was for.
     @discardableResult func closePanel() -> Bool {
-        guard panel || overview else { return closed.timeIntervalSinceNow > -0.6 }
+        // Beside the page the answers are in nobody's way.
+        guard panel && !stands || overview else { return closed.timeIntervalSinceNow > -0.6 }
         closed = .now
-        withAnimation(Self.slide) { (panel, overview) = (false, false) }
+        withAnimation(Self.slide) { (panel, overview) = (panel && stands, false) }
+        return true
+    }
+
+    /// Puts the answers beside the page or over it.
+    func stand(beside: Bool) {
+        guard beside != self.beside else { return }
+        Steps.log("answers \(beside ? "beside" : "over") the page")
+        withAnimation(Self.glide) { self.beside = beside }
+    }
+
+    /// The pen has touched down. Where something covers the page, its line is seen as a trace. Returns whether it is.
+    func traces(_ touch: UITouch, through: Bool = false) -> Bool {
+        guard !reading, !still, tool == .pen || tool == .marker, touch.type == .pencil || strip.fingers, !covers.isEmpty, let page = strip.page else { return false }
+        let color = Ink.color(tool == .marker ? light : self.color)
+        trace.begin(tool == .marker ? color.withAlphaComponent(0.45) : color, page.wide, over: Array(covers.values), everywhere: through)
         return true
     }
 
@@ -663,40 +701,47 @@ final class Desk {
     }
 
     private static let slide = Animation.spring(duration: 0.42, bounce: 0.14)
+    /// The same as the page has when it makes room.
+    static let glide = Animation.smooth(duration: StripView.glide)
 
-    /// The page as Claude sees it.
-    func picture(ring: UIBezierPath? = nil) -> Data {
+    /// The page as the AI sees it. It is drawn beside the main thread, or the answers would halt while they open.
+    func picture(ring: UIBezierPath? = nil) -> Task<Data, Never> {
         if reading, let book, book.pages.indices.contains(at) {
-            let whole = book.area(book.pages[at]), scale = min(1.6, 2300 / max(whole.width, whole.height)), size = CGSize(width: whole.width * scale, height: whole.height * scale)
-            let picture = Export.picture(book, book.pages[at], scale: scale)
-            return Self.render(size) { _ in picture.draw(in: CGRect(origin: .zero, size: size)) }
+            let page = book.pages[at]
+            return Task {
+                await Studio.ask {
+                    let whole = book.area(page), scale = min(1.6, 2300 / max(whole.width, whole.height)), size = CGSize(width: whole.width * scale, height: whole.height * scale)
+                    let picture = Export.picture(book, page, scale: scale)
+                    return Self.render(size) { _ in picture.draw(in: CGRect(origin: .zero, size: size)) }
+                }
+            }
         }
-        let page = strip.page, whole = page?.area(ring?.bounds) ?? CGRect(origin: .zero, size: Paper.size), scale = min(1.6, 2300 / max(whole.width, whole.height))
-        let ink = Export.ink(page?.drawing ?? PKDrawing(), whole, scale)
-        return Self.render(CGSize(width: whole.width * scale, height: whole.height * scale)) { context in
-            context.scaleBy(x: scale, y: scale)
-            context.translateBy(x: -whole.minX, y: -whole.minY)
-            if let print = page?.printed { Papers.draw(print, filling: whole.size, in: context) }
-            if let id { Picture.draw(page?.pictures ?? [], id, in: context) }
-            Thing.draw(page?.things ?? [], in: context)
-            ink.draw(in: whole)
-            guard let ring else { return }
-            UIColor.systemRed.setStroke()
-            ring.lineWidth = 3
-            ring.stroke()
-        }
+        let whole = strip.page?.area(ring?.bounds) ?? CGRect(origin: .zero, size: Paper.size)
+        return draw(whole, min(1.6, 2300 / max(whole.width, whole.height)), ring: ring?.cgPath)
     }
 
-    private func closeUp(_ part: CGRect) -> Data {
-        let scale = min(3, 1500 / max(part.width, part.height))
-        let page = strip.page, ink = Export.ink(page?.drawing ?? PKDrawing(), part, scale)
-        return Self.render(CGSize(width: part.width * scale, height: part.height * scale)) { context in
-            context.scaleBy(x: scale, y: scale)
-            context.translateBy(x: -part.minX, y: -part.minY)
-            if let page, let print = page.printed { Papers.draw(print, filling: page.size, in: context) }
-            if let id { Picture.draw(page?.pictures ?? [], id, in: context) }
-            Thing.draw(page?.things ?? [], in: context)
-            ink.draw(in: part)
+    private func closeUp(_ part: CGRect) -> Task<Data, Never> { draw(part, min(3, 1500 / max(part.width, part.height)), ring: nil) }
+
+    private func draw(_ part: CGRect, _ scale: CGFloat, ring: CGPath?) -> Task<Data, Never> {
+        let page = strip.page, drawing = page?.drawing ?? PKDrawing(), print = page?.printed, size = page?.size ?? Paper.size
+        let pictures = page?.pictures ?? [], things = page?.things ?? [], id = id
+        return Task {
+            await Studio.ask {
+                let ink = Export.ink(drawing, part, scale)
+                return Self.render(CGSize(width: part.width * scale, height: part.height * scale)) { context in
+                    context.scaleBy(x: scale, y: scale)
+                    context.translateBy(x: -part.minX, y: -part.minY)
+                    if let print { Papers.draw(print, filling: size, in: context) }
+                    if let id { Picture.draw(pictures, id, in: context) }
+                    Thing.draw(things, in: context)
+                    ink.draw(in: part)
+                    guard let ring else { return }
+                    context.setStrokeColor(UIColor.systemRed.cgColor)
+                    context.setLineWidth(3)
+                    context.addPath(ring)
+                    context.strokePath()
+                }
+            }
         }
     }
 

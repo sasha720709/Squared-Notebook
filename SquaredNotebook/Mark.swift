@@ -1,17 +1,21 @@
 import SwiftUI
 
-/// The sign of whoever answers, in the colour of the other buttons: the bot that the user gave for Claude, or Gemini's star.
+/// The sign of the AI that does a job, in the colour of the other buttons: the bot that the user gave for Claude,
+/// Gemini's star, or Qwen's own. It changes with the settings.
 struct Mark: View {
-    @AppStorage("provider") private var provider = ""
-    private static var name: String { Provider.current == .claude ? "Mark" : "Gemini" }
-    var size = 26.0
-    /// For menus of UIKit.
-    static var image: UIImage? { UIImage(named: name) }
+    let size: Double
+    @Doer private var job: Job
 
-    var body: some View {
-        // Without a key it is the AI on this device, which has no sign of its own.
-        if Key.saved == nil, LocalAI.ready { Image(systemName: "sparkles").resizable().scaledToFit().padding(size * 0.1).frame(width: size, height: size) } else { sign }
+    init(_ job: Job, size: Double = 26) {
+        self.size = size
+        _job = Doer(job)
     }
 
-    private var sign: some View { Image(provider == Provider.gemini.rawValue ? "Gemini" : Self.name).resizable().scaledToFit().frame(width: size, height: size) }
+    var body: some View {
+        Group {
+            // Without an AI, one that belongs to nobody.
+            if job.ready { Image(job.sign).resizable().scaledToFit() } else { Image(systemName: "sparkles").resizable().scaledToFit().padding(size * 0.08) }
+        }
+        .frame(width: size, height: size)
+    }
 }

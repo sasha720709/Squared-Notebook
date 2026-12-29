@@ -309,7 +309,7 @@ struct FolderView: View {
 
     @ViewBuilder private var buttons: some View {
         if id != nil {
-            Button("Instructions for \(Provider.current.name)", systemImage: "list.clipboard") { course = true }
+            Button("Instructions for \(Job.answers.name)", systemImage: "list.clipboard") { course = true }
                 .labelStyle(.iconOnly).font(.system(size: 17, weight: .medium)).buttonStyle(Round())
                 .modifier(Glass(shape: Circle(), lively: true))
                 .transition(.scale(scale: 0.6).combined(with: .opacity))
@@ -424,7 +424,7 @@ struct FolderView: View {
                 .padding(.horizontal, 10).padding(.bottom, 20)
             }
             VStack(spacing: 2) {
-                if writes { SideRow(name: "Organize", symbol: "", mark: true) { organizing = true } }
+                if writes { SideRow(name: "Organize", symbol: "", mark: .organizing) { organizing = true } }
                 SideRow(name: "Settings", symbol: "gearshape") { settings = true }
             }
             .padding(.horizontal, 10).padding(.vertical, 6)
@@ -537,7 +537,7 @@ struct FolderView: View {
                 Button("Clear", systemImage: "xmark.circle.fill") { request = "" }.labelStyle(.iconOnly).foregroundStyle(.secondary)
             }
             // Whoever looks for it.
-            if Job.finding.ready { Mark(size: 22).accessibilityHidden(true) }
+            if Job.finding.ready { Mark(.finding, size: 22).accessibilityHidden(true) }
         }
         .padding(.horizontal, 14).frame(height: 44)
         .onChange(of: request) {
@@ -605,7 +605,7 @@ struct FolderView: View {
 
     @ToolbarContentBuilder private var tools: some ToolbarContent {
         ToolbarItemGroup(placement: .topBarTrailing) {
-            if id != nil { Button("Instructions for \(Provider.current.name)", systemImage: "list.clipboard") { course = true } }
+            if id != nil { Button("Instructions for \(Job.answers.name)", systemImage: "list.clipboard") { course = true } }
             if writes {
                 Menu { adding } label: { Label("Add", systemImage: "plus") }
             }
@@ -826,8 +826,8 @@ private struct SideRow: View {
     var folded = false
     /// Makes a new one.
     var add: (() -> Void)?
-    /// The sign is that of whoever answers.
-    var mark = false
+    /// The sign is that of whoever does this.
+    var mark: Job?
     let go: () -> Void
     @State private var over = false
     @State private var near = false
@@ -840,7 +840,7 @@ private struct SideRow: View {
         HStack(spacing: 0) {
             Button(action: go) {
                 HStack(spacing: 12) {
-                    Group { if mark { Mark(size: 22) } else { Image(systemName: symbol).font(.system(size: 18)) } }.frame(width: 26)
+                    Group { if let mark { Mark(mark, size: 22) } else { Image(systemName: symbol).font(.system(size: 18)) } }.frame(width: 26)
                     Text(name).font(.body.weight(depth == 0 ? .medium : .regular)).lineLimit(1).truncationMode(.tail)
                     Spacer(minLength: 0)
                     if count > 0 { Text("\(count)").font(.subheadline).monospacedDigit().foregroundStyle(.secondary).padding(.trailing, 6) }

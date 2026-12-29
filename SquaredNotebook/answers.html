@@ -4,13 +4,13 @@
 </style>
 <style>
 body{margin:0;padding:14px 16px 20px;font:17px/1.45 -apple-system,system-ui;color:#1b2230;-webkit-text-size-adjust:none;overflow-wrap:break-word}
-.q{margin:22px 0 10px;padding:10px 12px;border-radius:14px;background:#e9ecff}.q:first-child{margin-top:0}
+.q{width:fit-content;max-width:86%;box-sizing:border-box;margin:26px 0 14px auto;padding:9px 14px;border-radius:19px;background:#efeff1}.q:first-child{margin-top:0}.q:has(img){padding:9px}.q img+div{padding:0 5px 1px}
 .q img{display:block;max-width:100%;max-height:150px;border-radius:8px;background:#fff;margin:0 0 8px}.q img:last-child{margin-bottom:0}
 p{margin:0 0 .6em}ul,ol{margin:0 0 .6em;padding-inline-start:1.4em}li{margin:.2em 0}
 pre{overflow-x:auto;padding:10px;border-radius:10px;background:#f3f4f7;font:14px/1.4 ui-monospace,Menlo,monospace}code{font-family:ui-monospace,Menlo,monospace;font-size:.9em}
 .katex{direction:ltr;unicode-bidi:isolate;font-size:1.08em}.katex-display{direction:ltr;overflow-x:auto;overflow-y:hidden;margin:.4em 0 .7em;padding:4px 0}
 .wait{color:#5c6474;animation:breathe 1.6s ease-in-out infinite}@keyframes breathe{50%{opacity:.45}}@keyframes come{from{opacity:.1}}.bad{color:#c42b30}
-@media (prefers-color-scheme:dark){body{color:#ececf0}.q{background:#26324d}pre{background:#ffffff14}.wait{color:#a2a8b4}.bad{color:#ff6b6b}}
+@media (prefers-color-scheme:dark){body{color:#ececf0}.q{background:#3a3a3d}pre{background:#ffffff14}.wait{color:#a2a8b4}.bad{color:#ff6b6b}}
 </style>
 <style>
 @font-face{font-family:'Sq Serif';src:url(SqSerif-Regular.ttf)}@font-face{font-family:'Sq Serif';font-weight:700;src:url(SqSerif-Bold.ttf)}
@@ -54,10 +54,10 @@ function question(id,text,part,hand){const q=document.createElement('div');q.cla
 
 /* Answers come in lumps of any size. They are shown at an even pace, a little behind what has arrived. */
 const flow={};let ticking=0,last=0,stick=true;
-function answer(id,text,bad,waiting){const f=flow[id]||(flow[id]={shown:0,pace:0,blocks:[],born:[],live:false});
-  f.text=text;f.bad=bad;f.waiting=!!waiting;if(waiting)f.live=true;
+function answer(id,text,bad,waiting,doing=''){const f=flow[id]||(flow[id]={shown:0,pace:0,blocks:[],born:[],live:false,doing:''}),news=f.doing!==doing;
+  f.text=text;f.bad=bad;f.doing=doing;f.waiting=!!waiting;if(waiting)f.live=true;
   if(!f.live){f.shown=text.length;paint(id,f);end();return}
-  if(!text){paint(id,f);end()}
+  if(!text||news){paint(id,f);end(true)}
   if(!ticking){last=0;ticking=requestAnimationFrame(tick)}}
 function tick(now){const dt=last?Math.min((now-last)/1000,.25):.016;last=now;let on=false;
   for(const id in flow){const f=flow[id];if(!f.live)continue;const rest=f.text.length-f.shown;
@@ -89,7 +89,7 @@ function paint(id,f){const a=boxes[id];if(!a)return;const now=performance.now(),
     b.e.querySelectorAll('.katex').forEach((k,j)=>{b.seen[j]??=now;const age=now-b.seen[j];if(f.live&&age<320)k.style.animation=`come .32s ease-out ${-age|0}ms both`});
     if(tail)fade(b.e)});
   for(const b of f.blocks.splice(parts.length))b.e.remove();
-  if(f.waiting&&!f.text||f.bad&&!f.live){const p=f.note=document.createElement('p');p.className=f.bad&&!f.live?'bad':'wait';p.textContent=f.bad&&!f.live?f.bad:'Thinking…';a.append(p)}}
+  if(f.waiting&&(!f.text||f.doing)||f.bad&&!f.live){const p=f.note=document.createElement('p');p.className=f.bad&&!f.live?'bad':'wait';p.textContent=f.bad&&!f.live?f.bad:f.doing||'Thinking…';a.append(p)}}
 /* The newest letters are still faint. */
 function fade(e){const w=document.createTreeWalker(e,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement.closest('.katex')?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT}),all=[];while(w.nextNode())all.push(w.currentNode);
   let left=20;for(let i=all.length-1;i>=0&&left>0;i--){let n=all[i];while(n.data.length&&left>0){const k=Math.min(5,left,n.data.length),s=document.createElement('span'),r=n.splitText(n.data.length-k);s.style.opacity=1-left/24;r.replaceWith(s);s.append(r);left-=k}}}

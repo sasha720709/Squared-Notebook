@@ -1,12 +1,13 @@
 import os
 import UIKit
 
-/// Where pages are drawn as pictures: on two threads of its own, one after the other.
+/// Where pages are drawn as pictures: on a few threads of its own, on each one after the other.
 /// PencilKit makes a thread wait for the graphics chip. If it did that on the few threads that
 /// Swift shares among all tasks, they could all end up waiting, and nothing would go on.
 enum Studio {
     private static let small = DispatchQueue(label: "small pictures", qos: .userInitiated)
     private static let large = DispatchQueue(label: "whole pages", qos: .utility)
+    private static let asked = DispatchQueue(label: "what is asked about", qos: .userInitiated)
 
     /// A small picture that is on the screen. Nil if it isn't needed any more when its turn comes.
     static func picture(_ notebook: Notebook, _ page: UUID, scale: CGFloat) async -> UIImage? {
@@ -16,6 +17,11 @@ enum Studio {
                 small.async { next.resume(returning: gone.withLock { $0 } ? nil : autoreleasepool { Export.picture(notebook, page, scale: scale) }) }
             }
         } onCancel: { gone.withLock { $0 = true } }
+    }
+
+    /// What a question is about: somebody waits for it.
+    static func ask<Result>(_ work: @escaping () -> Result) async -> Result {
+        await withCheckedContinuation { next in asked.async { next.resume(returning: autoreleasepool(invoking: work)) } }
     }
 
     /// Anything that takes longer.

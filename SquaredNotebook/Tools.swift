@@ -87,7 +87,9 @@ struct Glass<Outline: InsettableShape>: ViewModifier {
     var steady = false
     func body(content: Content) -> some View {
         if steady {
-            content.background(Color.veil, in: shape).background(.regularMaterial, in: shape)
+            // Without this, whatever isn't quite black or white blends with what is behind it, and where it is cut out
+            // to a shape there is nothing behind it: in the dark it was gone.
+            content.environment(\.backgroundMaterial, nil).background(Color.veil, in: shape).background(.regularMaterial, in: shape)
                 .overlay { shape.strokeBorder(.primary.opacity(0.1), lineWidth: 0.5).allowsHitTesting(false) }
                 .shadow(color: .black.opacity(0.18), radius: 8, y: 3)
         } else if #available(iOS 26, *) {

@@ -28,7 +28,7 @@ enum Look: String, CaseIterable, Identifiable {
 /// The icon on the home screen shows who answers, like the button in a notebook.
 enum AppSign {
     @MainActor static func follow() {
-        let name = Provider.current == .gemini ? "AppIconGemini" : nil
+        let name = ["Qwen": "AppIconQwen", "Gemini": "AppIconGemini"][Job.answers.sign]
         guard UIApplication.shared.supportsAlternateIcons, UIApplication.shared.alternateIconName != name else { return }
         UIApplication.shared.setAlternateIconName(name)
     }

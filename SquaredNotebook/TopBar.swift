@@ -16,7 +16,7 @@ enum BarItem: String, Codable, CaseIterable, Identifiable {
         case .lasso: "Lasso"
         case .page: "Page"
         case .share: "Share"
-        case .ai: Provider.current.name
+        case .ai: Job.answers.name
         case .undo: "Undo"
         case .redo: "Redo"
         case .photo: "Insert"
@@ -164,7 +164,7 @@ struct BarSign: View {
 
     var body: some View {
         Group {
-            if item == .ai { Mark(size: 24 * size) } else { ToolSign(symbol: symbol ?? item.symbol, color: color, size: 17 * size).opacity(on ? 1 : 0.3) }
+            if item == .ai { Mark(.answers, size: 24 * size) } else { ToolSign(symbol: symbol ?? item.symbol, color: color, size: 17 * size).opacity(on ? 1 : 0.3) }
         }
         .frame(width: 36 * size, height: 36 * size)
         .modifier(Lit(on: lit))

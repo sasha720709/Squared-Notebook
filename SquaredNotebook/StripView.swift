@@ -10,6 +10,10 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
     private(set) var at = 0
 
     private static let gap = 24.0
+    /// How long it takes to make room for the answers.
+    static let glide = 0.42
+    /// Holds the pages, so that they can glide aside as one.
+    private let mover = UIView()
     private let scroll = UIScrollView()
     private let ghost = NewPageHint()
     private var book = UUID()
@@ -19,6 +23,13 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
     private var laid = CGSize.zero
     private var arranging = false
     private var release: DispatchWorkItem?
+    /// How much of the right side the answers take. The page makes room for them.
+    var side = 0.0 { didSet { if side != oldValue, laid != .zero { makeRoom() } } }
+    /// What is left for a page.
+    var room: CGSize { CGSize(width: max(bounds.width - side, 1), height: bounds.height) }
+    /// While the page glides, its neighbours sleep.
+    private var alone = false
+    private var copies: [UIView] = []
 
     /// How much of the top lies under the header. While it is only read, there is no header.
     private var head: CGFloat { desk?.still == true ? 0 : safeAreaInsets.top + (desk?.bar ?? 0) }
@@ -43,7 +54,14 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         if #available(iOS 26, *) { scroll.topEdgeEffect.isHidden = true }
         scroll.panGestureRecognizer.allowedTouchTypes = [UITouch.TouchType.direct, .indirectPointer].map { NSNumber(value: $0.rawValue) }
         scroll.addSubview(ghost)
-        addSubview(scroll)
+        mover.layer.anchorPoint = .zero
+        mover.addSubview(scroll)
+        addSubview(mover)
+        let follower = Follower()
+        follower.begins = { [weak self] in self?.desk?.traces($0) ?? false }
+        follower.goes = { [weak self] in self?.desk?.trace.go($0) }
+        follower.ends = { [weak self] _ in self?.desk?.trace.end() }
+        addGestureRecognizer(follower)
         addInteraction(UIPencilInteraction(delegate: self))
         let spotter = Spotter()
         spotter.touched = { [weak self] point, pencil in
@@ -127,7 +145,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
     @objc private func undoChanged() { DispatchQueue.main.async { self.desk?.undoChanged() } }
 
     var page: PageView? { pages.indices.contains(at) ? views[pages[at]] : nil }
-    private var step: CGFloat { bounds.width + Self.gap }
+    private var step: CGFloat { room.width + Self.gap }
 
     func open(_ book: UUID, pages: [UUID], at: Int) {
         self.book = book
@@ -196,12 +214,56 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        guard bounds.size != laid, bounds.width > 0, bounds.height > 0 else { return }
-        laid = bounds.size
+        guard room != laid, bounds.width > 0, bounds.height > 0 else { return }
+        laid = room
         arranging = true
+        (mover.bounds, mover.center) = (CGRect(origin: .zero, size: bounds.size), .zero)
         scroll.frame = CGRect(x: -Self.gap / 2, y: 0, width: step, height: bounds.height)
         arranging = false
         place()
+        tile()
+    }
+
+    /// Gives the page its new place at once, and lets it be seen gliding there. If it were laid out at every step of
+    /// the way, its ink would be drawn again each time.
+    private func makeRoom() {
+        // It may still be on its way from the last time.
+        let now = mover.layer.presentation().map { CATransform3DGetAffineTransform($0.transform) } ?? .identity
+        let before = page?.whole(in: self).applying(now), place = scroll.frame.applying(now)
+        // How it looks now: once under the pages, for what they don't cover on the way, and once over them, until
+        // their ink has been drawn for the new size.
+        let new = window == nil || page == nil ? [] : (0..<2).compactMap { _ in scroll.snapshotView(afterScreenUpdates: false) }
+        for old in copies { old.removeFromSuperview() }
+        copies = new
+        mover.layer.removeAllAnimations()
+        alone = true
+        setNeedsLayout()
+        layoutIfNeeded()
+        page?.layoutIfNeeded()
+        guard let before, let after = page?.whole(in: self), after.width > 1, new.count == 2 else { return rouse() }
+        let scale = before.width / after.width
+        let from = CGAffineTransform(a: scale, b: 0, c: 0, d: scale, tx: before.minX - scale * after.minX, ty: before.minY - scale * after.minY)
+        for copy in new { copy.frame = place.applying(from.inverted()) }
+        mover.insertSubview(new[0], belowSubview: scroll)
+        mover.addSubview(new[1])
+        UIView.animate(withDuration: 0.2, delay: 0.08) { new[1].alpha = 0 }
+        let glide = CASpringAnimation(perceptualDuration: Self.glide, bounce: 0)
+        glide.keyPath = "transform"
+        glide.fromValue = CATransform3DMakeAffineTransform(from)
+        glide.toValue = CATransform3DIdentity
+        glide.duration = glide.settlingDuration
+        glide.preferredFrameRateRange = CAFrameRateRange(minimum: 80, maximum: 120, preferred: 120)
+        mover.layer.add(glide, forKey: "aside")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
+            for copy in new { copy.removeFromSuperview() }
+            // Unless it is already on its way again.
+            if let self, self.copies.first === new[0] { self.rouse() }
+        }
+    }
+
+    /// The page has come to rest: its neighbours may be there again.
+    private func rouse() {
+        (alone, copies) = (false, [])
         tile()
     }
 
@@ -210,13 +272,14 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         layOver()
     }
 
-    private func layOver() {
+    /// What lies over the top of the pages is higher or lower now.
+    func layOver() {
         ghost.top = safeAreaInsets.top + 10
         for view in views.values { view.head = head }
     }
 
     private func frame(_ index: Int) -> CGRect {
-        CGRect(x: step * CGFloat(index) + Self.gap / 2, y: 0, width: bounds.width, height: bounds.height)
+        CGRect(x: step * CGFloat(index) + Self.gap / 2, y: 0, width: room.width, height: bounds.height)
     }
 
     /// Puts everything where it belongs, with the open page in view.
@@ -232,7 +295,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
     /// Brings the open page and its neighbours to life and rests the others.
     private func tile() {
         guard laid != .zero else { return }
-        let near = [at, at + 1, at - 1].filter(pages.indices.contains)
+        let near = (alone ? [at] : [at, at + 1, at - 1]).filter(pages.indices.contains)
         let wanted = Set(near.map { pages[$0] })
         for (id, view) in views where !wanted.contains(id) {
             views[id] = nil
@@ -334,7 +397,10 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
 
     // MARK: Sliding
 
-    func scrollViewWillBeginDragging(_ scrollView: UIScrollView) { tile() }
+    func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
+        alone = false
+        tile()
+    }
 
     func scrollViewDidScroll(_ scrollView: UIScrollView) {
         guard !arranging, laid != .zero else { return }
