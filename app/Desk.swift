@@ -120,6 +120,8 @@ final class Desk {
     var hangs = Dock.top
     /// Where the tools are in the window.
     var places: [Tool: CGRect] = [:]
+    /// The row of the tools is moving under the finger. Where they are matters once it rests.
+    var rolling = false
     var circled: Circled? { didSet { if circled == nil { strip.page?.deselect() } } }
     var trouble: String?
     /// Slides are being turned into pages.

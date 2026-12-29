@@ -1464,9 +1464,13 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         dries()
     }
 
-    /// A touch that came to nothing is never handed over.
+    /// A touch that came to nothing is never handed over. When a second finger has ended it, that is clear at once, and
+    /// what the two of them mean doesn't have to wait.
     private func dries() {
         let last = touches
+        DispatchQueue.main.async { [weak self] in
+            if let self, self.touches == last, self.strip?.pair == true { self.dry = last }
+        }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
             guard let self, self.touches == last, self.dry < last else { return }
             self.dry = last

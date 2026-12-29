@@ -313,7 +313,7 @@ struct ToolButton: View {
     @Environment(\.dock) private var dock
 
     var body: some View {
-        let on = desk.tool == tool
+        let on = desk.tool == tool, rolling = desk.rolling
         Button {
             // It opens from there, and doesn't come flying from another side.
             if desk.hangs != dock { desk.hangs = dock }
@@ -323,7 +323,7 @@ struct ToolButton: View {
             .accessibilityLabel(tool.item.name)
             .accessibilityAddTraits(on ? .isSelected : [])
             .accessibilityIdentifier("tool-\(tool.rawValue)")
-            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { desk.places[tool] = $0 }
+            .onGeometryChange(for: CGRect?.self) { rolling ? nil : $0.frame(in: .global) } action: { if let place = $0 { desk.places[tool] = place } }
     }
 
     private var symbol: String {

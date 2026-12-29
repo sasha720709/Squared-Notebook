@@ -187,6 +187,8 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
     private var resting: Bool { desk?.writing == true || Date.now.timeIntervalSince(wrote) < 0.7 }
     /// The same where fingers write: what the first of two has just begun doesn't make them a resting hand.
     private var rests: Bool { fingers ? spotter.pencil || Date.now.timeIntervalSince(wrote) < 0.7 : resting }
+    /// Several fingers are on the page.
+    var pair: Bool { fingers && spotter.many }
     static var gestures: Bool { UserDefaults.standard.object(forKey: "gestures") as? Bool ?? true }
     /// Once there is a Pencil, only it writes, and a hand can rest on the page. Turned off, fingers write too.
     static var palm: Bool { UserDefaults.standard.object(forKey: "palm") as? Bool ?? true }
@@ -1012,6 +1014,7 @@ private final class Spotter: UIGestureRecognizer {
     /// What the first of them touched.
     var first: UIView? { fingers.first?.view }
     var pencil: Bool { !pencils.isEmpty }
+    var many: Bool { fingers.count > 1 }
 
     init() {
         super.init(target: nil, action: nil)

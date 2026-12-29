@@ -537,25 +537,40 @@ final class Try: UIViewController {
         store.update(canvas) { $0.canvas = true }
         let cloud = Cloud(store), icloud = ICloud(store), reading = Reading(store)
         for key in ["bar", "bar.board", "bar.canvas", "dock", "bar.solid", "bar.glass"] { UserDefaults.standard.removeObject(forKey: key) }
-        func show(_ name: String, _ id: UUID?, _ width: Double, solid: Bool = true, tools: Double = 1) async {
+        func show(_ name: String, _ id: UUID?, _ width: Double, solid: Bool = true, tools: Double = 1, tall: Double? = nil) async {
             UserDefaults.standard.set(solid, forKey: "bar.solid")
             let all = VStack { if let id { NotebookView(id: id, path: .constant([])) } else { BarEditor() } }
             let host = UIHostingController(rootView: all.environment(store).environment(cloud).environment(icloud).environment(reading))
             addChild(host)
-            host.view.frame = CGRect(x: 0, y: 0, width: width, height: min(820, view.bounds.height))
+            host.view.frame = CGRect(x: 0, y: 0, width: width, height: tall ?? min(820, view.bounds.height))
             view.addSubview(host.view)
             host.didMove(toParent: self)
             await wait(0.9)
-            let high = id == nil ? host.view.bounds.height : 190
+            let high = id == nil || tall != nil ? host.view.bounds.height : 190
             let format = UIGraphicsImageRendererFormat()
-            format.scale = CommandLine.arguments.contains("picture") ? 2 : 1
+            format.scale = CommandLine.arguments.contains("picture") || CommandLine.arguments.contains("phone") ? 2 : 1
             shots.append((name + " (\(Int(width)))", UIGraphicsImageRenderer(size: CGSize(width: width, height: high), format: format).image { _ in host.view.drawHierarchy(in: host.view.bounds, afterScreenUpdates: false) }))
             say("\(name): window \(host.view.bounds.size)")
             host.willMove(toParent: nil)
             host.view.removeFromSuperview()
             host.removeFromParent()
         }
-        if CommandLine.arguments.contains("picture") {
+        if CommandLine.arguments.contains("phone") {
+            await show("iPhone", book, 393)
+            UserDefaults.standard.set("laser", forKey: "tool")
+            await show("iPhone, laser pointer in the hand", book, 393)
+            UserDefaults.standard.set("lasso", forKey: "tool")
+            await show("iPhone, lasso, without a bar", book, 393, solid: false)
+            await show("canvas", canvas, 393)
+            await show("whiteboard", board, 393)
+            await show("iPhone on its side", book, 852, tall: 393)
+            UserDefaults.standard.set("left", forKey: "dock")
+            await show("on its side, tools on the left", book, 852, tall: 393)
+            UserDefaults.standard.set("bottom", forKey: "dock")
+            await show("tools at the bottom", book, 393, tall: 500)
+            UserDefaults.standard.removeObject(forKey: "dock")
+            await show("arranging", nil, 393)
+        } else if CommandLine.arguments.contains("picture") {
             await show("iPad on its side", book, 1180)
             await show("iPad upright", book, 820)
             await show("Half of the screen", book, 590)
@@ -585,7 +600,7 @@ final class Try: UIViewController {
     func finish() {
         if high {
             let format = UIGraphicsImageRendererFormat()
-            format.scale = CommandLine.arguments.contains("picture") ? 2 : 1
+            format.scale = CommandLine.arguments.contains("picture") || CommandLine.arguments.contains("phone") ? 2 : 1
             let size = CGSize(width: shots.map(\.1.size.width).max() ?? 1, height: shots.reduce(0) { $0 + $1.1.size.height + 24 })
             let sheet = UIGraphicsImageRenderer(size: size, format: format).image { _ in
                 var y = 0.0

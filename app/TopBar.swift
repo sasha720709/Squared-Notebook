@@ -260,8 +260,14 @@ struct TopBar: Codable, Equatable {
         !self[.middle].isEmpty && !(self[.left] + self[.right]).isEmpty && fit(width, Zone.row, solid: solid) < 0.85
     }
 
-    /// How much smaller the tools have to be in a row of their own.
-    func alone(_ width: Double) -> Double { min(1, max(0.4, (width - 16 - Self.grip) / max(long(.middle), 1))) }
+    /// Any smaller, and a finger misses the button.
+    static let least = 0.8
+
+    /// How much smaller the tools have to be in a row of their own. If that is too small they keep their size, and the row
+    /// rolls.
+    func alone(_ width: Double) -> Double { squeezed(width) < Self.least ? 1 : squeezed(width) }
+    /// The same if all of them have to be in sight.
+    func squeezed(_ width: Double) -> Double { min(1, max(0.4, (width - 16 - Self.grip) / max(long(.middle), 1))) }
 
     /// How high a row of these is.
     func tall(_ fit: Double, _ zones: [Zone] = Zone.row) -> Double { max(40, 44 * fit * (zones.flatMap { self[$0].map(\.size) }.max() ?? 1)) }
@@ -448,7 +454,7 @@ struct BarEditor: View {
             .padding(.horizontal, 12)
             .besideWindowButtons()
             .frame(height: bar.tall(fit, some) + (stacked && solid ? 4 : solid ? 6 : 8))
-            if stacked { zone(.middle, bar.alone(width), glass: !solid).frame(height: bar.tall(bar.alone(width), [.middle]) + (solid ? 4 : 8)) }
+            if stacked { zone(.middle, bar.squeezed(width), glass: !solid).frame(height: bar.tall(bar.squeezed(width), [.middle]) + (solid ? 4 : 8)) }
         }
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { zones["bar"] = $0 }
         if solid { rows.barGround() } else { rows }
