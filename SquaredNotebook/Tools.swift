@@ -1,8 +1,11 @@
+import PencilKit
 import SwiftUI
 
 /// The colours of the pen, as hex.
 enum Ink {
     static let all = ["000000", "2338B8", "C42B30", "1E8A4C", "E07A10"]
+    /// The colours of the highlighter.
+    static let lights = ["FFD60A", "5FE36A", "FF7AB8", "5CC8FF", "FFA23A"]
 
     static func color(_ hex: String) -> UIColor {
         guard let value = UInt32(hex, radix: 16) else { return color(all[0]) }
@@ -14,6 +17,42 @@ enum Ink {
         color.getRed(&red, green: &green, blue: &blue, alpha: &alpha)
         let parts = [red, green, blue].map { Int((min(max($0, 0), 1) * 255).rounded()) }
         return String(format: "%02X%02X%02X", parts[0], parts[1], parts[2])
+    }
+}
+
+/// How wide the pen writes, and how much it feels the hand.
+enum Pen {
+    enum Pressure: String, CaseIterable, Identifiable {
+        case off, some, strong
+        var id: String { rawValue }
+        var name: String {
+            switch self {
+            case .off: "Off"
+            case .some: "A little"
+            case .strong: "Strong"
+            }
+        }
+    }
+
+    /// In points of the page: four are a millimetre.
+    static let widths = 1.0...12.0
+    static let usual = 2.4
+    static var width: Double { UserDefaults.standard.object(forKey: "pen.width") as? Double ?? usual }
+    static var pressure: Pressure { UserDefaults.standard.string(forKey: "pen.pressure").flatMap(Pressure.init) ?? .some }
+
+    static func marker(_ color: UIColor) -> PKInkingTool {
+        let range = PKInkingTool.InkType.marker.validWidthRange
+        return PKInkingTool(.marker, color: color, width: min(max(18, range.lowerBound), range.upperBound))
+    }
+
+    static func tool(_ color: UIColor) -> PKInkingTool {
+        let kind: PKInkingTool.InkType = switch pressure {
+        case .off: .monoline
+        case .some: .pen
+        case .strong: .fountainPen
+        }
+        let range = kind.validWidthRange
+        return PKInkingTool(kind, color: color, width: min(max(width, range.lowerBound), range.upperBound))
     }
 }
 
@@ -44,6 +83,7 @@ struct Tools: View {
     var body: some View {
         HStack(spacing: 2) {
             button(.pen, "pencil.tip", "Pen")
+            button(.marker, "highlighter", "Highlighter")
             button(.eraser, "eraser", "Eraser")
             button(.lasso, desk.free ? "lasso" : "rectangle.dashed", "Lasso")
         }
@@ -60,7 +100,7 @@ struct Tools: View {
                 desk.hanging = again
             }
         } label: { Label(name, systemImage: symbol) }
-            .buttonStyle(Tap(on: on, color: tool == .pen ? Color(Ink.color(desk.color)) : .accentColor))
+            .buttonStyle(Tap(on: on, color: tool == .pen ? Color(Ink.color(desk.color)) : tool == .marker ? Color(Ink.color(desk.light)) : .accentColor, dark: tool == .marker))
             .accessibilityIdentifier("tool-\(tool.rawValue)")
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { desk.places[tool] = $0 }
     }
@@ -68,10 +108,12 @@ struct Tools: View {
     private struct Tap: ButtonStyle {
         let on: Bool
         let color: Color
+        /// The sign is dark, because the colour behind it is light.
+        let dark: Bool
         func makeBody(configuration: Configuration) -> some View {
             configuration.label
                 .font(.system(size: 17, weight: .medium))
-                .foregroundStyle(on ? AnyShapeStyle(.white) : AnyShapeStyle(.primary.opacity(0.85)))
+                .foregroundStyle(on && !dark ? AnyShapeStyle(.white) : AnyShapeStyle(.primary.opacity(0.85)))
                 .frame(width: 36, height: 36)
                 .background(on ? AnyShapeStyle(color) : AnyShapeStyle(.clear), in: Circle())
                 .frame(width: 40, height: 44)
@@ -99,6 +141,16 @@ struct Hanging: View {
                 case .lasso:
                     kind("rectangle.dashed", "Rectangle", free: false)
                     kind("lasso", "Freehand", free: true)
+                case .marker:
+                    ForEach(Ink.lights, id: \.self) { hex in
+                        Button {
+                            withAnimation(.snappy(duration: 0.25)) {
+                                desk.highlight(hex)
+                                desk.hanging = false
+                            }
+                        } label: { Dot(color: Color(Ink.color(hex)), on: desk.light == hex).frame(width: 44, height: Self.step).contentShape(Rectangle()) }
+                            .accessibilityLabel("Highlighter \((Ink.lights.firstIndex(of: hex) ?? 0) + 1)")
+                    }
                 case .pen:
                     ForEach(Ink.all, id: \.self) { hex in
                         Button {
@@ -114,6 +166,11 @@ struct Hanging: View {
                         Colours.ask(from: desk.color, at: desk.places[.pen] ?? .zero) { desk.paint($0) }
                     } label: { Rainbow(color: Ink.all.contains(desk.color) ? nil : Color(Ink.color(desk.color))).frame(width: 44, height: Self.step).contentShape(Rectangle()) }
                         .accessibilityLabel("Other colour")
+                    Button {
+                        desk.hanging = false
+                        desk.tuning = true
+                    } label: { Image(systemName: "lineweight").font(.system(size: 17, weight: .medium)).foregroundStyle(.primary.opacity(0.85)).frame(width: 44, height: Self.step).contentShape(Rectangle()) }
+                        .accessibilityLabel("Pen width")
                 }
             }
             .buttonStyle(.plain)

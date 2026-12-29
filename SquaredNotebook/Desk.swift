@@ -9,7 +9,7 @@ enum Paper {
     static func size(_ print: Print?) -> CGSize { print.map { CGSize(width: size.width, height: (size.width * $0.tall).rounded()) } ?? size }
 }
 
-enum Tool: String { case pen, eraser, lasso }
+enum Tool: String { case pen, marker, eraser, lasso }
 
 /// What a question is about.
 struct Circled {
@@ -26,6 +26,7 @@ final class Desk {
     private(set) var count = 1
     private(set) var tool = UserDefaults.standard.string(forKey: "tool").flatMap(Tool.init) ?? .pen
     private(set) var color = UserDefaults.standard.string(forKey: "color") ?? Ink.all[0]
+    private(set) var light = UserDefaults.standard.string(forKey: "light") ?? Ink.lights[0]
     /// Whether the lasso is drawn freely, or as a rectangle.
     private(set) var free = UserDefaults.standard.bool(forKey: "lasso.free")
     /// The page has been changed since the notebook was opened.
@@ -54,10 +55,14 @@ final class Desk {
     var panelSize = CGSize(width: UserDefaults.standard.object(forKey: "panel.width") as? Double ?? 364, height: UserDefaults.standard.double(forKey: "panel.height"))
     /// The colours or the widths are out, below their tool in the header.
     var hanging = false
+    /// The width of the pen is being set.
+    var tuning = false
     /// Where the tools are in the window.
     var places: [Tool: CGRect] = [:]
     var circled: Circled? { didSet { if circled == nil { strip.page?.deselect() } } }
     var trouble: String?
+    /// Slides are being turned into pages.
+    private(set) var preparing = false
 
     /// What was cut or copied last.
     @ObservationIgnored static var clip: [PKStroke] = []
@@ -135,11 +140,14 @@ final class Desk {
         strip.insert(page, at: index)
     }
 
-    /// The pages of a PDF, behind the open one.
-    func addPDF(_ url: URL) throws {
+    /// The pages of a PDF or of slides, behind the open one.
+    func addPages(_ url: URL) async throws {
+        guard let id, !reading else { return }
+        preparing = Papers.slides(url)
+        defer { preparing = false }
+        let new = try await Papers.take(url, into: id)
         flush()
-        guard let book, !reading else { return }
-        let new = try Papers.take(url, into: book.id)
+        guard let book else { return }
         store?.update(book.id) { book in
             book.pages.insert(contentsOf: new.map(\.page), at: at + 1)
             book.prints = (book.prints ?? [:]).merging(new.map { ($0.page.uuidString, $0.print) }) { $1 }
@@ -240,6 +248,13 @@ final class Desk {
             UserDefaults.standard.set(quick, forKey: "quick")
         }
         pick(.pen)
+    }
+
+    /// The colour of the highlighter.
+    func highlight(_ new: String) {
+        light = new
+        UserDefaults.standard.set(new, forKey: "light")
+        pick(.marker)
     }
 
     func erase(width: Double) {
@@ -365,8 +380,8 @@ final class Desk {
             if !writing { withAnimation(.easeOut(duration: 0.15)) { writing = true } }
         } else {
             pause = Task {
-                try? await Task.sleep(for: .seconds(2))
-                if !Task.isCancelled { withAnimation(.easeOut(duration: 0.3)) { writing = false } }
+                try? await Task.sleep(for: .seconds(0.4))
+                if !Task.isCancelled { withAnimation(.easeOut(duration: 0.15)) { writing = false } }
             }
         }
     }

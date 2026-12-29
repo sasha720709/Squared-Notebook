@@ -69,7 +69,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
 
     /// What a pen that writes means by a tap, the page finds out: it could be a dot.
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
-        touch.type != .pencil || desk?.tool != .pen || desk?.still == true
+        touch.type != .pencil || desk?.still == true || desk.map { [.pen, .marker].contains($0.tool) } != true
     }
 
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
@@ -102,7 +102,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         scroll.panGestureRecognizer.minimumNumberOfTouches = fingers ? 2 : 1
         scroll.panGestureRecognizer.maximumNumberOfTouches = fingers ? .max : 1
         guard let desk else { return }
-        for view in views.values { view.use(reading ? nil : desk.tool, color: Ink.color(desk.color), eraser: desk.eraser) }
+        for view in views.values { view.use(reading ? nil : desk.tool, color: Ink.color(desk.tool == .marker ? desk.light : desk.color), eraser: desk.eraser) }
     }
 
     /// The header has gone, to read on the whole screen, or is back.

@@ -6,6 +6,20 @@ import UIKit.UIGestureRecognizerSubclass
 final class Canvas: PKCanvasView {
     let undo = UndoManager()
     override var undoManager: UndoManager? { undo }
+
+    /// Without the shadow of the tool that PencilKit draws under a Pencil in the air.
+    func calm() {
+        func still(_ view: UIView) {
+            for gesture in view.gestureRecognizers ?? [] where gesture is UIHoverGestureRecognizer { gesture.isEnabled = false }
+            view.subviews.forEach(still)
+        }
+        still(self)
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        calm()
+    }
 }
 
 /// One page under a PencilKit canvas, squared or printed, with a lasso.
@@ -162,7 +176,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         let policy: PKCanvasViewDrawingPolicy = strip?.fingers == true ? .anyInput : .pencilOnly
         if canvas.drawingPolicy != policy { canvas.drawingPolicy = policy }
         switch tool {
-        case .pen: canvas.tool = PKInkingTool(.pen, color: color)
+        case .pen: canvas.tool = Pen.tool(color)
+        case .marker: canvas.tool = Pen.marker(color)
         case .eraser:
             let widths = PKEraserTool.EraserType.fixedWidthBitmap.validWidthRange
             canvas.tool = PKEraserTool(.fixedWidthBitmap, width: min(max(eraser, widths.lowerBound), widths.upperBound))
@@ -170,6 +185,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         }
         if tool != .lasso { deselect() }
         lend(tool == .lasso)
+        canvas.calm()
     }
 
     /// Whether touches circle and carry, or write.

@@ -30,7 +30,20 @@ struct LibraryView: View {
     }
 }
 
-/// Takes files in: PDFs and pictures become notebooks to write on, anything else a document.
+/// Is there while slides become pages.
+struct Preparing: View {
+    var body: some View {
+        HStack(spacing: 11) {
+            ProgressView()
+            Text("Preparing the slides…").font(.subheadline.weight(.medium))
+        }
+        .padding(.horizontal, 20).padding(.vertical, 14)
+        .modifier(Glass(shape: Capsule()))
+        .transition(.opacity)
+    }
+}
+
+/// Takes files in: PDFs, slides and pictures become notebooks to write on, anything else a document.
 /// One that is there already is not taken in again without asking.
 private struct Importing: ViewModifier {
     @Binding var files: [URL]
@@ -40,13 +53,15 @@ private struct Importing: ViewModifier {
     @Environment(Reading.self) private var reading
     @State private var twin: (file: URL, notebook: Notebook)?
     @State private var trouble: String?
+    @State private var preparing = false
 
     func body(content: Content) -> some View {
         content
             .onChange(of: files) { if !files.isEmpty { take() } }
+            .overlay { if preparing { Preparing() } }
             .alert("“\(twin?.notebook.name ?? "")” is already here", isPresented: Binding(get: { twin != nil }, set: { if !$0 { twin = nil } }), presenting: twin) { twin in
                 Button("Open it") { open(twin.notebook.id) }
-                Button("Import again") { add(twin.file) }
+                Button("Import again") { Task { await add(twin.file) } }
                 Button("Cancel", role: .cancel) { done(twin.file) }
             } message: { twin in
                 let place = store.pathName(twin.notebook.folder)
@@ -60,22 +75,28 @@ private struct Importing: ViewModifier {
     private func take() {
         let all = files
         files = []
-        var twins = 0
-        for file in all {
-            if let old = store.twin(of: file) {
-                if all.count == 1 { twin = (file, old) } else { twins += 1 }
-            } else {
-                add(file, opens: all.count == 1)
+        Task {
+            var twins = 0
+            for file in all {
+                if let old = store.twin(of: file) {
+                    if all.count == 1 { twin = (file, old) } else { twins += 1 }
+                } else {
+                    await add(file, opens: all.count == 1)
+                }
             }
+            if twins > 0, trouble == nil { trouble = twins == 1 ? "One of the files was here already, so it wasn't imported again." : "\(twins) of the files were here already, so they weren't imported again." }
         }
-        if twins > 0 { trouble = twins == 1 ? "One of the files was here already, so it wasn't imported again." : "\(twins) of the files were here already, so they weren't imported again." }
     }
 
-    private func add(_ file: URL, opens: Bool = true) {
-        defer { done(file) }
+    private func add(_ file: URL, opens: Bool = true) async {
+        preparing = Papers.slides(file)
+        defer {
+            preparing = false
+            done(file)
+        }
         do {
             guard Papers.fits(file) else { return try store.take([file], into: folder) }
-            let new = try store.importPages(file, in: folder)
+            let new = try await store.importPages(file, in: folder)
             if opens { open(new.id) } else { Task { await reading.read(new.id) } }
         } catch { trouble = error.localizedDescription }
     }
@@ -414,7 +435,20 @@ struct FolderView: View {
             do {
                 let file = try await cloud.file(document)
                 if writes, document.type == "application/pdf" {
-                    path.append(.notebook(try store.write(on: document, at: file).id))
+                    path.append(.notebook(try await store.write(on: document, at: file).id))
+                } else if Papers.slides(file) {
+                    if writes, let old = store.twin(of: file) {
+                        open(old.id)
+                    } else if writes {
+                        // The slides stay on Drive as they are, and the notebook lies beside them.
+                        let new = try await store.importPages(file, in: document.folder)
+                        store.update(new.id) { $0.name = (document.name as NSString).deletingPathExtension }
+                        open(new.id)
+                    } else {
+                        let pdf = file.deletingPathExtension().appendingPathExtension("pdf")
+                        if !FileManager.default.fileExists(atPath: pdf.path) { try Disk.write(await Papers.read(file).pdf, to: pdf) }
+                        opened = Opened(url: pdf)
+                    }
                 } else if file.pathExtension.lowercased() == "pdf" {
                     opened = Opened(url: file)
                 } else {
@@ -497,7 +531,7 @@ private struct DocumentCard: View {
         case "application/pdf": ("doc.richtext.fill", .red)
         case let type where type.hasPrefix("image/"): ("photo.fill", .teal)
         case "application/vnd.google-apps.spreadsheet": ("tablecells.fill", .green)
-        case "application/vnd.google-apps.presentation": ("play.rectangle.fill", .orange)
+        case "application/vnd.google-apps.presentation", "application/vnd.openxmlformats-officedocument.presentationml.presentation": ("play.rectangle.fill", .orange)
         default: document.isText ? ("doc.text.fill", .blue) : ("doc.fill", .gray)
         }
     }
