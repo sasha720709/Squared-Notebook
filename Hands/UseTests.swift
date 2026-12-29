@@ -232,9 +232,18 @@ final class UseTests: HandsCase {
     /// The AI names notebooks and puts them in folders, and all of it can be taken back.
     func testOrganize() {
         begin("sk-ant-demo"); for name in ["Note 28 Dec at 16:15", "Note 28 Dec at 10:02"] { make("Notebook", name); word(0.3, 0.3); home() }
-        tap("Organize"); shot("asks", wait: 1); tap("Let Claude decide"); XCTAssertTrue(says("Organized: 2 changes", 25), "nothing was organized"); shot("done", wait: 0.5)
+        tap("Organize"); shot("asks", wait: 1); tap("Start"); XCTAssertTrue(says("Organized: 2 changes", 25), "nothing was organized"); shot("done", wait: 0.5)
         XCTAssertNotNil(book("Integration by parts")); XCTAssertNotNil(book("Pendulum")); tap("Organize"); shot("what-was-done", wait: 1); tap("Undo all of it"); Thread.sleep(forTimeInterval: 1.5); shot("undone")
         XCTAssertNotNil(book("Note 28 Dec at 16:15"), "the old name didn't come back"); XCTAssertNotNil(book("Note 28 Dec at 10:02")); here("organizing")
+    }
+    /// The small windows of glass, in light and dark.
+    func testSmallWindows() {
+        begin("sk-ant-demo"); make("Notebook", "Waves"); word(0.3, 0.3); home()
+        for look in ["Light", "Dark"] {
+            tap("Settings"); tap(look); clear(); Thread.sleep(forTimeInterval: 0.6); shot(look + "-home")
+            tap("Organize"); shot(look + "-organize", wait: 1); tap("Close"); tap("Add"); tap("Notebook"); shot(look + "-new", wait: 1); let field = app.textFields["new-name"].firstMatch; field.tap(); field.typeText("A long name for this notebook"); shot(look + "-typed", wait: 1); tap("Close"); here(look)
+        }
+        tap("Settings"); tap("Automatic"); clear()
     }
     /// The app in other languages: from right to left, and with long words. Pages and tools stay where they are.
     func testRightToLeft() throws { try speak(["he_IL", "ar_SA"]) }
@@ -253,7 +262,7 @@ final class UseTests: HandsCase {
                 tap(unit?["value"] as? String ?? word); Thread.sleep(forTimeInterval: 0.8)
             }
             again(["-AppleLanguages", "(\(language))", "-AppleLocale", place]); shot(language + "-home", wait: 1.5)
-            press("Add"); shot(language + "-add"); press("Notebook"); shot(language + "-new"); press("Cancel")
+            press("Add"); shot(language + "-add"); press("Notebook"); shot(language + "-new"); press("Close")
             press("Organize"); shot(language + "-organize"); press("Close")
             press("Settings"); shot(language + "-settings"); app.swipeUp(); shot(language + "-settings-below"); press("Done")
             press("Customize"); shot(language + "-customize"); press("Done")
