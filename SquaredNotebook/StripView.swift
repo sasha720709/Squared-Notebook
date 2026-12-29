@@ -480,17 +480,12 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         view.layoutIfNeeded()
         let print = desk?.print(id), ink = ready.removeValue(forKey: id) ?? Disk.queue.sync { Disk.drawing(book, id) }
         fetching.remove(id)
-        view.load(id, ink, print, Papers.page(book, print), desk?.size(id) ?? Paper.size, desk?.sheet(id) ?? .squares, desk?.gray(id) == true, desk?.pictures(id) ?? [], desk?.things(id) ?? [], board: board)
+        if down { arranging = true }
+        view.load(id, ink, print, Papers.page(book, print), desk?.size(id) ?? Paper.size, desk?.sheet(id) ?? .squares, desk?.gray(id) == true, desk?.pictures(id) ?? [], desk?.things(id) ?? [], board: board, at: down ? (near, offset(index)) : nil)
+        if down { arranging = false }
         view.slides(true)
         views[id] = view
-        if down {
-            arranging = true
-            view.follow(near, offset(index))
-            arranging = false
-            hand(view)
-        } else {
-            useTool()
-        }
+        if down { hand(view) } else { useTool() }
         zoomed(view)
     }
 
