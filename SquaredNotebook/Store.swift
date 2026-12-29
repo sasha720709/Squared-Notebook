@@ -141,15 +141,19 @@ enum Disk {
     }
 
     static func save(_ notebook: Notebook) {
-        guard let data = try? JSONEncoder().encode(notebook) else { return }
-        queue.async { try? write(data, to: folder(notebook.id).appending(path: "notebook.json")) }
+        queue.async {
+            guard let data = try? JSONEncoder().encode(notebook) else { return }
+            try? write(data, to: folder(notebook.id).appending(path: "notebook.json"))
+        }
     }
 }
 
 /// The folders, notebooks and documents.
 @MainActor @Observable
 final class Store {
-    private(set) var notebooks: [Notebook] = []
+    private(set) var notebooks: [Notebook] = [] { didSet { sortBoards() } }
+    /// Those that are whiteboards. This hardly ever changes, and the notebooks do all the time.
+    private(set) var boards: Set<UUID> = []
     private(set) var folders: [Folder] = []
     private(set) var documents: [Document] = []
     private(set) var bin: [Thrown] = []
@@ -160,6 +164,8 @@ final class Store {
     @ObservationIgnored var inUse: Set<UUID> = []
     /// Called after every change that Drive has to hear about.
     @ObservationIgnored var changed: () -> Void = {}
+    /// When something was written last in a notebook that is open. The list hears of it later.
+    @ObservationIgnored private var touched: [UUID: Date] = [:]
 
     private struct Saved: Codable {
         var folders: [Folder]
@@ -176,6 +182,7 @@ final class Store {
             return try? JSONDecoder().decode(Notebook.self, from: data)
         }
         sort()
+        sortBoards()
         guard let data = try? Data(contentsOf: Disk.library), let saved = try? JSONDecoder().decode(Saved.self, from: data) else { return }
         (folders, documents, bin) = (saved.folders, saved.documents, saved.bin)
         (goneFiles, goneBooks) = (saved.goneFiles, saved.goneBooks)
@@ -186,6 +193,11 @@ final class Store {
     }
 
     private func sort() { notebooks.sort { $0.changed > $1.changed } }
+
+    private func sortBoards() {
+        let new = Set(notebooks.lazy.filter(\.isBoard).map(\.id))
+        if new != boards { boards = new }
+    }
 
     private func keep(quietly: Bool = false) {
         let saved = Saved(folders: folders, documents: documents, bin: bin, goneFiles: goneFiles, goneBooks: goneBooks)
@@ -326,12 +338,27 @@ final class Store {
         guard let index = notebooks.firstIndex(where: { $0.id == id }) else { return }
         let old = notebooks[index]
         var new = old
+        if let date = touched.removeValue(forKey: id) { new.changed = max(new.changed, date) }
         change(&new)
         guard new != old else { return }
         notebooks[index] = new
         if new.changed != old.changed { sort() }
         Disk.save(new)
         if !quietly { changed() }
+    }
+
+    /// Something was written in it. Its file says so at once. The list would be sorted and drawn again after every
+    /// word, with its cover, while the pen goes on: it hears of it once the notebook rests.
+    func touch(_ id: UUID) {
+        guard var book = self[id] else { return }
+        book.changed = .now
+        touched[id] = book.changed
+        Disk.save(book)
+    }
+
+    func settle() {
+        for id in touched.keys { update(id) { _ in } }
+        touched = [:]
     }
 
     // MARK: Folders
