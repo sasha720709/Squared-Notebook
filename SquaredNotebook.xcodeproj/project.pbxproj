@@ -178,7 +178,7 @@
 				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Open Write";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
-				INFOPLIST_KEY_NSCameraUsageDescription = "So that you can take a photo into a page.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "So that you can take a photo into a page and scan paper.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "So that you can say a question instead of typing it.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "So that a screenshot of a page can be saved.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "What you say is written down, by Apple's speech recognition, and becomes your question.";
@@ -211,7 +211,7 @@
 				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Open Write";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
-				INFOPLIST_KEY_NSCameraUsageDescription = "So that you can take a photo into a page.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "So that you can take a photo into a page and scan paper.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "So that you can say a question instead of typing it.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "So that a screenshot of a page can be saved.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "What you say is written down, by Apple's speech recognition, and becomes your question.";

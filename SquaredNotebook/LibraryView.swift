@@ -152,6 +152,7 @@ struct FolderView: View {
     @State private var moving: Item?
     @State private var deleting: Item?
     @State private var importing = false
+    @State private var scanning = false
     @State private var picked: [URL] = []
     @State private var settings = false
     @State private var course = false
@@ -201,6 +202,12 @@ struct FolderView: View {
             .modifier(Importing(files: $picked, folder: id, path: $path))
             .sheet(item: $copying) { if case .notebook(let id) = $0 { CopyView(id: id).presentationSizing(.page) } }
             .onChange(of: id) { request = "" }
+            .fullScreenCover(isPresented: $scanning) {
+                Scanner { result in
+                    do { picked = [try result.get()] } catch { trouble = error.localizedDescription }
+                }
+                .ignoresSafeArea()
+            }
     }
 
     private var page: some View {
@@ -432,9 +439,6 @@ struct FolderView: View {
                 Button { settings = true } label: {
                     Label("Settings", systemImage: "gearshape").font(.subheadline.weight(.medium)).frame(maxWidth: .infinity, minHeight: 48, alignment: .leading).contentShape(Rectangle())
                 }
-                if Google.ready {
-                    Button("Google Drive", systemImage: drive) { settings = true }.labelStyle(.iconOnly).frame(width: 44, height: 48).contentShape(Rectangle())
-                }
             }
             .buttonStyle(.plain).padding(.leading, 20).padding(.trailing, 8)
         }
@@ -442,8 +446,6 @@ struct FolderView: View {
         .background(.white.opacity(0.5), ignoresSafeAreaEdges: [.vertical, .leading])
         .overlay(alignment: .trailing) { Rectangle().fill(.black.opacity(0.1)).frame(width: 0.5).ignoresSafeArea() }
     }
-
-    private var drive: String { !cloud.signedIn ? "icloud.slash" : cloud.trouble != nil ? "exclamationmark.icloud" : cloud.busy ? "arrow.triangle.2.circlepath.icloud" : "checkmark.icloud" }
 
     // MARK: Taking it back
 
@@ -602,18 +604,17 @@ struct FolderView: View {
             if writes {
                 Menu { adding } label: { Label("Add", systemImage: "plus") }
             }
-            if Google.ready {
-                Button("Google Drive", systemImage: drive) { settings = true }
-            }
             Button("Settings", systemImage: "gearshape") { settings = true }
         }
     }
 
     @ViewBuilder private var adding: some View {
-        Button("New notebook", systemImage: "book.closed") { start(.notebook) }
-        Button("New whiteboard", systemImage: "scribble.variable") { start(.board) }
-        Button("New folder", systemImage: "folder.badge.plus") { start(.folder) }
-        Button("Import file", systemImage: "square.and.arrow.down") { importing = true }
+        Button("Notebook", systemImage: "book.closed") { start(.notebook) }
+        Button("Whiteboard", systemImage: "scribble.variable") { start(.board) }
+        Button("Folder", systemImage: "folder.badge.plus") { start(.folder) }
+        Divider()
+        Button("Import", systemImage: "square.and.arrow.down") { importing = true }
+        if Scanner.works { Button("Scan", systemImage: "doc.viewfinder") { scanning = true } }
     }
 
     @ViewBuilder private func menu(_ item: Item) -> some View {

@@ -15,6 +15,7 @@ struct SettingsView: View {
     @State private var checking = false
     @State private var arranging = false
     @State private var trash = false
+    @State private var everything = Everything()
     @State private var trouble: String?
 
     var body: some View {
@@ -46,6 +47,7 @@ struct SettingsView: View {
                         .foregroundStyle(.primary)
                     } footer: { Text("Deleted notebooks stay here for 30 days.") }
                 }
+                ExportSection(everything: everything)
                 Section {
                     LabeledContent("Build", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "")
                 }
@@ -58,6 +60,7 @@ struct SettingsView: View {
             .onAppear(perform: look)
             .fullScreenCover(isPresented: $arranging) { BarEditor() }
             .fullScreenCover(isPresented: $trash) { TrashView() }
+            .modifier(Exporting(everything: everything))
         }
     }
 
