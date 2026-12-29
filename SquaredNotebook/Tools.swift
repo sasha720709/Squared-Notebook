@@ -33,6 +33,15 @@ enum Pen {
     /// Pressure can be turned off. How much it does goes from 0 to 1.
     static var feels: Bool { UserDefaults.standard.object(forKey: "pen.feels") as? Bool ?? (UserDefaults.standard.string(forKey: "pen.pressure") != "off") }
     static let touch = 0.6
+    /// How much more than with PencilKit alone.
+    static var gain: Double { feels ? number("pen.touch") ?? touch : 0 }
+
+    /// How hard this hand usually presses, with one more stroke of it.
+    static func hand(_ force: Double) -> Double {
+        let usual = number("pen.hand") ?? force, new = max(usual + (force - usual) * 0.1, 0.05)
+        UserDefaults.standard.set(new, forKey: "pen.hand")
+        return new
+    }
 
     static func marker(_ color: UIColor) -> PKInkingTool {
         let range = PKInkingTool.InkType.marker.validWidthRange
@@ -42,7 +51,6 @@ enum Pen {
     /// The fountain pen is the one whose line changes most.
     static func tool(_ color: UIColor) -> PKInkingTool {
         let much = number("pen.touch") ?? touch
-        Pencil.power = feels ? 1 + 2.5 * much : 1
         let kind: PKInkingTool.InkType = !feels ? .monoline : much < 0.25 ? .pen : .fountainPen
         let range = kind.validWidthRange
         return PKInkingTool(kind, color: color, width: min(max(width, range.lowerBound), range.upperBound))

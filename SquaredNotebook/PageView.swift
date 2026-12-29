@@ -4,12 +4,23 @@ import UIKit.UIGestureRecognizerSubclass
 
 /// A canvas with its own undo, so undo never reaches into another page.
 final class Canvas: PKCanvasView {
-    let undo = UndoManager()
-    override var undoManager: UndoManager? { undo }
+    /// All that was done on the page, the ink too.
+    let undo: UndoManager = {
+        let undo = UndoManager()
+        undo.levelsOfUndo = 300
+        return undo
+    }()
+    private lazy var aside = Aside(undo)
+    override var undoManager: UndoManager? { aside }
     /// Taps with three fingers are the app's own.
     override var editingInteractionConfiguration: UIEditingInteractionConfiguration { .none }
 
-    /// Without the shadow of the tool that PencilKit draws under a Pencil in the air.
+    /// A Pencil in the air isn't noticed here, so PencilKit draws no shadow of the tool under it.
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        event?.type == .hover ? nil : super.hitTest(point, with: event)
+    }
+
+    /// The same for what PencilKit has inside.
     func calm() {
         func still(_ view: UIView) {
             for gesture in view.gestureRecognizers ?? [] where gesture is UIHoverGestureRecognizer { gesture.isEnabled = false }
@@ -22,6 +33,26 @@ final class Canvas: PKCanvasView {
         super.layoutSubviews()
         calm()
     }
+}
+
+/// Takes in what PencilKit lays down for its own undo and never uses it: asked for twice in a row by two fingers,
+/// PencilKit's undo can stop the app (seen on iPadOS 27.2). Whoever asks here, a keyboard or a shake, gets the
+/// history of the page.
+private final class Aside: UndoManager {
+    private let history: UndoManager
+
+    init(_ history: UndoManager) {
+        self.history = history
+        super.init()
+        levelsOfUndo = 1
+    }
+
+    override var canUndo: Bool { history.canUndo }
+    override var canRedo: Bool { history.canRedo }
+    override func undo() { history.undo() }
+    override func redo() { history.redo() }
+    override func undoNestedGroup() { history.undoNestedGroup() }
+    override func redoNestedGroup() { history.redoNestedGroup() }
 }
 
 /// One page under a PencilKit canvas, squared or printed, with a lasso.
@@ -62,8 +93,17 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     private var fit = 1.0
     private var quiet = false
     private var tool: Tool?
-    /// How many strokes there were before the last change.
+    /// The ink before the last change, and how many strokes it had.
+    private var ink = PKDrawing()
     private var known = 0
+    /// How often a tool has touched the page, and which of these touches erased something last.
+    private var touches = 0
+    private var erased = 0
+    /// How many of the last strokes don't have all of the hand in them yet.
+    private var fresh = 0
+    private var feeling: DispatchWorkItem?
+    /// Steps back and forward that wait until the page rests.
+    private var steps: [Bool] = []
     /// When something was last written: a dot right after it belongs to the writing.
     private var wrote = Date.distantPast
     /// The pen lends the lasso its touches while something is circled with it.
@@ -172,6 +212,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
 
     func load(_ id: UUID, _ drawing: PKDrawing, _ print: Print?, _ printed: CGPDFPage?, _ sheet: Sheet, _ pictures: [Picture], _ things: [Thing], board: Bool) {
         letGo()
+        (steps, fresh) = ([], 0)
         self.board = board
         self.id = id
         self.printed = printed
@@ -225,14 +266,13 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
 
     /// Without a tool the page is only read.
     func use(_ tool: Tool?, color: UIColor, eraser: CGFloat) {
+        if tool != self.tool { feel() }
         self.tool = tool
         let policy: PKCanvasViewDrawingPolicy = strip?.fingers == true ? .anyInput : .pencilOnly
         if canvas.drawingPolicy != policy { canvas.drawingPolicy = policy }
         switch tool {
         case .pen: canvas.tool = Pen.tool(color)
-        case .marker:
-            Pencil.power = 1
-            canvas.tool = Pen.marker(color)
+        case .marker: canvas.tool = Pen.marker(color)
         case .eraser where Eraser.kind == .stroke: canvas.tool = PKEraserTool(.vector)
         case .eraser:
             let widths = PKEraserTool.EraserType.fixedWidthBitmap.validWidthRange
@@ -261,18 +301,81 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     private func set(_ drawing: PKDrawing) {
         quiet = true
         canvas.drawing = drawing
-        known = drawing.strokes.count
+        (ink, known) = (drawing, drawing.strokes.count)
         DispatchQueue.main.async { self.quiet = false }
     }
 
     /// Changes the ink so that undo brings the old one back.
     private func put(_ new: PKDrawing, over old: PKDrawing) {
-        canvas.undo.registerUndo(withTarget: self) { page in
-            page.deselect()
-            page.put(old, over: new)
-        }
+        back(to: old)
         set(new)
         strip?.desk?.changed(self)
+    }
+
+    /// Undo brings this ink back, and redo what is there by then.
+    private func back(to old: PKDrawing) {
+        canvas.undo.registerUndo(withTarget: self) { page in
+            page.deselect()
+            page.put(old, over: page.canvas.drawing)
+        }
+    }
+
+    /// Undo takes the last strokes off again.
+    private func written(_ count: Int) {
+        canvas.undo.registerUndo(withTarget: self) { page in
+            page.deselect()
+            let now = page.canvas.drawing
+            page.put(PKDrawing(strokes: Array(now.strokes.dropLast(count))), over: now)
+        }
+    }
+
+    /// Something is being written, or two fingers zoom: the ink can't be changed now.
+    private var busy: Bool {
+        canvas.isZooming || canvas.isZoomBouncing || [.began, .changed].contains(canvas.drawingGestureRecognizer.state)
+    }
+
+    /// Undo or redo, as soon as the page rests.
+    func go(back: Bool) {
+        steps.append(back)
+        if steps.count == 1 { walk(150) }
+    }
+
+    private func walk(_ tries: Int) {
+        if busy, tries > 0 {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.02) { [weak self] in self?.walk(tries - 1) }
+            return
+        }
+        let all = steps
+        steps = []
+        guard !busy else { return }
+        feel()
+        for back in all {
+            if back, canvas.undo.canUndo { canvas.undo.undo() } else if !back, canvas.undo.canRedo { canvas.undo.redo() }
+        }
+    }
+
+    // MARK: The hand in the ink
+
+    /// Gives the strokes written last more of the hand. Only while the pen rests, because the page is drawn anew.
+    func feel() {
+        feeling?.cancel()
+        let count = fresh, much = Pen.gain
+        fresh = 0
+        guard count > 0, much > 0, lifted == nil else { return }
+        let strokes = canvas.drawing.strokes, first = strokes.count - count
+        set(PKDrawing(strokes: strokes.enumerated().map { $0.offset < first ? $0.element : Stroke.felt($0.element, much) }))
+        strip?.desk?.changed(self)
+    }
+
+    private func feelSoon() {
+        feeling?.cancel()
+        guard fresh > 0 else { return }
+        let work = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            if self.busy { self.feelSoon() } else { self.feel() }
+        }
+        feeling = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4, execute: work)
     }
 
     // MARK: Size and zoom
@@ -690,16 +793,28 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
 
     func canvasViewDrawingDidChange(_ canvasView: PKCanvasView) {
         guard !quiet else { return }
-        let strokes = canvas.drawing.strokes, before = known
-        known = strokes.count
+        let old = ink, new = canvas.drawing, strokes = new.strokes, more = strokes.count - known
         let pause = -wrote.timeIntervalSinceNow
         wrote = .now
-        if tool == .pen, strokes.count == before + 1, meant(strokes, after: pause) { return }
+        if tool == .pen, more == 1, meant(strokes, after: pause) { return }
+        (ink, known) = (new, strokes.count)
+        if tool == .pen || tool == .marker, more > 0 {
+            written(more)
+            if tool == .pen {
+                fresh += more
+                feelSoon()
+            }
+        } else if erased != touches, more != 0 || new != old {
+            // One touch of the eraser is one step, however often it changes the ink.
+            erased = touches
+            back(to: old)
+        }
         deselect()
         strip?.desk?.changed(self)
     }
 
     func canvasViewDidBeginUsingTool(_ canvasView: PKCanvasView) {
+        touches += 1
         strip?.hold(true)
         window?.endEditing(true)
     }
@@ -869,7 +984,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             fade(strokes.enumerated().filter { gone.contains($0.offset) || $0.offset == strokes.count - 1 }.map(\.element))
             let rest = Array(strokes.dropLast())
             take(back: 1, leaving: rest, felt: CGPoint(x: area.midX, y: area.midY)) { page in
-                page.put(PKDrawing(strokes: rest.enumerated().filter { !gone.contains($0.offset) }.map(\.element)), over: PKDrawing(strokes: rest))
+                let now = page.canvas.drawing
+                page.put(PKDrawing(strokes: now.strokes.enumerated().filter { !gone.contains($0.offset) }.map(\.element)), over: now)
             }
             return true
         }
@@ -893,14 +1009,16 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         return true
     }
 
-    /// Takes the last strokes back as if they had never been written, then goes on.
+    /// Takes the last strokes back as if they had never been written, then goes on. The very last one is not in
+    /// the history yet.
     private func take(back count: Int, leaving rest: [PKStroke], felt spot: CGPoint? = nil, then go: @escaping (PageView) -> Void) {
         quiet = true
         DispatchQueue.main.async {
-            for _ in 0..<count where self.canvas.undo.canUndo { self.canvas.undo.undo() }
-            if self.canvas.drawing.strokes.count != rest.count { self.canvas.drawing = PKDrawing(strokes: rest) }
-            self.known = rest.count
-            DispatchQueue.main.async { self.quiet = false }
+            self.set(PKDrawing(strokes: Array(self.canvas.drawing.strokes.dropLast())))
+            for _ in 1..<count where self.canvas.undo.canUndo { self.canvas.undo.undo() }
+            if self.known != rest.count { self.set(PKDrawing(strokes: rest)) }
+            self.fresh = max(self.fresh - count + 1, 0)
+            self.feel()
             go(self)
             // The Pencil Pro lets the hand feel it.
             if let spot { UICanvasFeedbackGenerator(view: self).alignmentOccurred(at: self.place(of: CGRect(origin: spot, size: .zero)).origin) }
@@ -1098,6 +1216,22 @@ private final class PrintView: UIView {
 
 /// What a single stroke looks like, apart from its ink.
 enum Stroke {
+    /// The same stroke with more of the hand in it: what was pressed harder than usual gets wider, what was
+    /// lighter gets thinner.
+    static func felt(_ stroke: PKStroke, _ much: Double) -> PKStroke {
+        let points = Array(stroke.path), forces = points.map { Double($0.force) }
+        // A finger always presses the same.
+        guard [.pen, .fountainPen].contains(stroke.ink.inkType), points.count > 3, let least = forces.min(), let most = forces.max(), most - least > 0.03, !isTap(stroke) else { return stroke }
+        let usual = Pen.hand(forces.reduce(0, +) / Double(forces.count))
+        let new = points.indices.map { index -> PKStrokePoint in
+            let point = points[index], near = forces[max(index - 1, 0)...min(index + 1, forces.count - 1)]
+            let force = near.reduce(0, +) / Double(near.count), part = min(max(pow(max(force, 0.01) / usual, much), 0.5), 2)
+            return PKStrokePoint(location: point.location, timeOffset: point.timeOffset, size: CGSize(width: point.size.width * part, height: point.size.height * part),
+                                 opacity: point.opacity, force: point.force, azimuth: point.azimuth, altitude: point.altitude, secondaryScale: point.secondaryScale)
+        }
+        return PKStroke(ink: stroke.ink, path: PKStrokePath(controlPoints: new, creationDate: stroke.path.creationDate), transform: stroke.transform, mask: stroke.mask, randomSeed: stroke.randomSeed)
+    }
+
     private static func points(_ stroke: PKStroke, every distance: CGFloat) -> [CGPoint] {
         stroke.path.interpolatedPoints(by: .distance(distance)).map { $0.location.applying(stroke.transform) }
     }

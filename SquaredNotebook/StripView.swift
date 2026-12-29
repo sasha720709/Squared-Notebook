@@ -257,6 +257,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
     }
 
     private func retire(_ view: PageView) {
+        view.feel()
         desk?.save()
         view.deselect()
         view.removeFromSuperview()
