@@ -49,6 +49,10 @@ struct News: View {
             Change(sign: "eraser", title: "One circle for the eraser", text: "It goes with your Pencil, and none stays behind."),
             Change(sign: "app.badge", title: "A new icon", text: "A page with eyes, light or dark like your home screen. It no longer changes with the AI."),
         ],
+        [
+            Change(sign: "checkmark.circle", title: "Select several", text: "Hold a notebook, a folder or a file and tap Select. Then tap the others, and move or delete them all at once."),
+            Change(sign: "slider.horizontal.3", title: "Customize", text: "In the menu on the left: the buttons, the pen, the highlighter and the finger gestures, for all your notebooks."),
+        ],
     ]
 
     /// How many of the updates are known already.
