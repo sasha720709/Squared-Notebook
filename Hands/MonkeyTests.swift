@@ -7,6 +7,13 @@ final class MonkeyTests: HandsCase {
     /// Buttons that lead out of the app. Other tests press them.
     private let not = ["Sign in to Google Drive", "Take a photo", "Scan", "Get a key", "Privacy", "Print", "AirDrop"]
 
+    private let words: [String] = ["abc", "שלום", "x^2 + 1", "🎉", "\n", String(repeating: "long ", count: 30), "<b>&amp;</b>", "' OR 1=1"]
+    private func quick(_ fingers: Int, _ y: Double) -> [[(Double, Double)]] {
+        var all: [[(Double, Double)]] = []
+        for n in 0..<fingers { let x: Double = 0.4 + Double(n) / 10; all.append([(x, y), (x, y)]) }
+        return all
+    }
+
     private func buttons() -> [(String, CGRect)] {
         guard let root = try? app.snapshot() else { return [] }
         var all: [(String, CGRect)] = []
@@ -35,9 +42,9 @@ final class MonkeyTests: HandsCase {
             if way < 55, let one = all.randomElement(using: &dice), size.width > 0 { add("press “\(one.0.prefix(40))”"); at(one.1.midX / size.width, one.1.midY / size.height).tap() }
             else if way < 60, let one = all.randomElement(using: &dice), size.width > 0 { add("hold “\(one.0.prefix(40))”"); at(one.1.midX / size.width, one.1.midY / size.height).press(forDuration: 1) }
             else if way < 75 { add("draw \(short(x, y)) to \(short(to.0, to.1))"); line((x, y), to, .fast) }
-            else if way < 80 { add("pinch \(short(x, y))"); pinch(x, 0.5, from: Double.random(in: 0.03...0.35, using: &dice), to: Double.random(in: 0.03...0.35, using: &dice)) }
-            else if way < 84 { let fingers = Int.random(in: 2...3, using: &dice); add("\(fingers) fingers"); for _ in 0..<Int.random(in: 1...6, using: &dice) { touch((0..<fingers).map { [(0.4 + Double($0) / 10, y), (0.4 + Double($0) / 10, y)] }, seconds: 0.05) } }
-            else if way < 90, app.keyboards.firstMatch.exists { let word = ["abc", "שלום", "x^2 + 1", "🎉", "\n", String(repeating: "long ", count: 30), "<b>&amp;</b>", "' OR 1=1"].randomElement(using: &dice)!; add("type \(word.prefix(12))"); app.typeText(word) }
+            else if way < 80 { add("pinch \(short(x, y))"); let near = Double.random(in: 0.03...0.35, using: &dice), far = Double.random(in: 0.03...0.35, using: &dice); pinch(x, 0.5, from: near, to: far) }
+            else if way < 84 { let fingers = Int.random(in: 2...3, using: &dice); add("\(fingers) fingers"); for _ in 0..<Int.random(in: 1...6, using: &dice) { touch(quick(fingers, y), seconds: 0.05) } }
+            else if way < 90, app.keyboards.firstMatch.exists { let word = words.randomElement(using: &dice)!; add("type \(word.prefix(12))"); app.typeText(word) }
             else if way < 93 { let side: UIDeviceOrientation = Bool.random(using: &dice) ? .landscapeLeft : .portrait; add("turn"); XCUIDevice.shared.orientation = side }
             else if way < 95 { add("go away and come back"); XCUIDevice.shared.press(.home); Thread.sleep(forTimeInterval: 1); app.activate() }
             else if way < 96 { add("close and open"); again() }
