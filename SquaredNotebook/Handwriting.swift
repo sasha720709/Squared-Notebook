@@ -144,16 +144,16 @@ struct HandwritingSection: View {
 
     var body: some View {
         Section {
-            ForEach(Handwriting.all, id: \.self) { language in
-                Toggle(isOn: Binding { list.contains(language) } set: { choose(language, $0) }) {
-                    HStack {
-                        Text(Locale.current.localizedString(forLanguageCode: language)?.localizedCapitalized ?? language)
-                        if coming.contains(language) { ProgressView().padding(.leading, 6) }
-                    }
-                }
+            if list.isEmpty { picker("Handwriting language", "") }
+            ForEach(list, id: \.self) { language in picker(language == list.first ? "Handwriting language" : "Also", language) }
+                .onDelete { gone in gone.map { list[$0] }.forEach { choose($0, false) } }
+            if !list.isEmpty, !left.isEmpty {
+                Menu {
+                    ForEach(left, id: \.self) { language in Button(name(language)) { choose(language, true) } }
+                } label: { Label("Add another language", systemImage: "plus") }
             }
-        } header: { Text("My handwriting is in") } footer: {
-            Text(failed ? "The language could not be downloaded. Check the connection and turn it on again." : "The words you write are found on this device, without an AI. Each language is a small download from Google, whose reader (ML Kit) also reports to Google how it is used, but not what you write. Choose only those you write in. Formulas are left to the AI.")
+        } footer: {
+            Text(failed ? "The language could not be downloaded. Check the connection and choose it again." : "The words you write are found on this device, without an AI. Each language is a small download from Google, whose reader (ML Kit) also reports to Google how it is used, but not what you write. Choose only those you write in. Formulas are left to the AI.")
         }
         .onReceive(NotificationCenter.default.publisher(for: .mlkitModelDownloadDidSucceed)) { _ in Task { await came() } }
         .onReceive(NotificationCenter.default.publisher(for: .mlkitModelDownloadDidFail)) { _ in
@@ -165,9 +165,35 @@ struct HandwritingSection: View {
         }
     }
 
-    private func choose(_ language: String, _ on: Bool) {
+    /// Those that aren't chosen yet.
+    private var left: [String] { Handwriting.all.filter { !list.contains($0) } }
+
+    private func name(_ language: String) -> String { Locale.current.localizedString(forLanguageCode: language)?.localizedCapitalized ?? language }
+
+    /// One language, in a menu with the others. Nothing takes it away.
+    private func picker(_ title: String, _ language: String) -> some View {
+        Picker(selection: Binding { language } set: { new in
+            guard new != language else { return }
+            let place = list.firstIndex(of: language)
+            if !language.isEmpty { choose(language, false) }
+            if !new.isEmpty { choose(new, true, at: place) }
+        }) {
+            Text("None").tag("")
+            ForEach(Handwriting.all.filter { $0 == language || !list.contains($0) }, id: \.self) { Text(name($0)).tag($0) }
+        } label: {
+            HStack {
+                Text(title)
+                if coming.contains(language) { ProgressView().padding(.leading, 6) }
+            }
+        }
+        .pickerStyle(.menu)
+    }
+
+    private func choose(_ language: String, _ on: Bool, at place: Int? = nil) {
         failed = false
-        chosen = (list.filter { $0 != language } + (on ? [language] : [])).joined(separator: " ")
+        var new = list.filter { $0 != language }
+        if on { new.insert(language, at: min(place ?? new.count, new.count)) }
+        chosen = new.joined(separator: " ")
         guard let model = Handwriting.model(language) else { return }
         if on, !Handwriting.here(language) {
             coming.insert(language)

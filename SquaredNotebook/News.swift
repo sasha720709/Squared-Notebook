@@ -38,6 +38,11 @@ struct News: View {
             Change(sign: "gearshape", title: "Shorter settings", text: "Everything about the AI is behind one row: the keys, who answers, and the AI on this device."),
             Change(sign: "cpu", title: "Qwen on more iPads", text: "A smaller one runs on iPads with 4 GB of memory too, such as the iPad Air 4."),
         ],
+        [
+            Change(sign: "wand.and.stars", title: "Organize starts at once", text: "Say how you want it, or say nothing and the AI decides. No plan to go through, and one tap undoes it."),
+            Change(sign: "person.2", title: "A model for each job", text: "In Settings, under AI: one model answers your questions, another does everything else. Or choose for each job."),
+            Change(sign: "character.bubble", title: "Your handwriting languages", text: "In Settings, choose your language from a menu, and add more if you write in several."),
+        ],
     ]
 
     /// How many of the updates are known already.
@@ -65,9 +70,11 @@ struct News: View {
     }
 }
 
-/// Opens the news when there are some.
+/// Asks about keys of older builds, then opens the news when there are some.
 struct Announcing: ViewModifier {
     @Environment(Store.self) private var store
+    @Environment(Reading.self) private var reading
+    @State private var asking: Provider?
     @AppStorage("news") private var known = -1
     @State private var open = false
 
@@ -76,14 +83,39 @@ struct Announcing: ViewModifier {
             .task {
                 // To someone who has just begun, everything is new.
                 if known < 0, store.notebooks.isEmpty { known = News.updates.count }
-                guard !Cloud.reads, known < News.updates.count else { return }
-                try? await Task.sleep(for: .seconds(0.8))
-                open = true
+                asking = unasked
+                if asking == nil { await news() }
             }
+            .alert("Send your notes to \(asking?.company ?? "")?", isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } }), presenting: asking) { one in
+                Button(one.yes) { answer(one, true) }
+                Button("Not now", role: .cancel) { answer(one, false) }
+            } message: { one in Text(one.terms) }
             .sheet(isPresented: $open, onDismiss: { known = News.updates.count }) {
                 NavigationStack {
                     News(known: max(known, 0)).toolbar { Button("Done") { open = false } }
                 }
             }
+    }
+
+    /// Whose key is here from before the app asked.
+    private var unasked: Provider? { Provider.allCases.first { Key.kept($0) != nil && Key.allowed($0) == nil } }
+
+    private func answer(_ one: Provider, _ yes: Bool) {
+        Key.allow(one, yes)
+        AppSign.follow()
+        Task {
+            // The first question has to be gone before the next can come.
+            try? await Task.sleep(for: .seconds(0.6))
+            asking = unasked
+            guard asking == nil else { return }
+            Task { await reading.read() }
+            await news()
+        }
+    }
+
+    private func news() async {
+        guard !Cloud.reads, known < News.updates.count else { return }
+        try? await Task.sleep(for: .seconds(0.8))
+        open = true
     }
 }

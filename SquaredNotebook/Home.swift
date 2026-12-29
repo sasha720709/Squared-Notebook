@@ -26,6 +26,8 @@ final class Home {
         let id = UUID()
         let text: String
         var undo: (() -> Void)?
+        /// It is still being done, and this ends it.
+        var stop: (() -> Void)?
     }
 
     private init() {
@@ -46,7 +48,7 @@ final class Home {
         withAnimation(.glide) { if narrow { over.toggle() } else { open.toggle() } }
     }
 
-    func say(_ text: String, undo: (() -> Void)? = nil) { withAnimation(.glide) { word = Word(text: text, undo: undo) } }
+    func say(_ text: String, undo: (() -> Void)? = nil, stop: (() -> Void)? = nil) { withAnimation(.glide) { word = Word(text: text, undo: undo, stop: stop) } }
 }
 
 extension EnvironmentValues {
