@@ -455,8 +455,8 @@ final class Desk {
     /// A double tap on the Pencil.
     func doubleTap(back: Bool) { pick(back ? before : tool == .eraser ? .pen : .eraser) }
 
-    func undo() { strip.page?.canvas.undo.undo() }
-    func redo() { strip.page?.canvas.undo.redo() }
+    func undo() { strip.page?.go(back: true) }
+    func redo() { strip.page?.go(back: false) }
 
     func undoChanged() {
         let undo = strip.page?.canvas.undo
@@ -477,6 +477,7 @@ final class Desk {
 
     /// Saves now and waits until it is on the disk.
     func flush() {
+        strip.page?.feel()
         pending?.cancel()
         save()
         Disk.queue.sync {}

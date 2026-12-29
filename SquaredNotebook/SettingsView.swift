@@ -189,7 +189,7 @@ struct PenSettings: View {
                 if feels {
                     LabeledContent("Sensitivity") { Slider(value: $touch, in: 0...1) { Text("Sensitivity") }.frame(maxWidth: 260).accessibilityIdentifier("pen-touch") }
                 }
-            } header: { Text("Pen") } footer: { Text("With pressure, the line gets wider the harder you press the Pencil.") }
+            } header: { Text("Pen") } footer: { Text("With pressure, the line gets wider the harder you press the Pencil. You see the full effect as soon as the pen rests.") }
         }
         if tool != .pen {
             Section("Highlighter") { sample("Width", $marker, Pen.markers, 1, Color(Ink.color(Ink.lights[0]))) }
