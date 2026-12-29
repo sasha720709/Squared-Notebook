@@ -25,7 +25,7 @@ struct Figure {
     /// Nil if it is none of these. The points are the way of the pen.
     init?(_ way: [CGPoint], zoom: Double) {
         let box = way.reduce(CGRect.null) { $0.union(CGRect(origin: $1, size: .zero)) }, size = hypot(box.width, box.height)
-        guard way.count > 2, let last = way.last, size * zoom > 40 else { return nil }
+        guard way.count > 2, let last = way.last, size * zoom > 30 else { return nil }
         start = last
         let rough = Self.even(way, 24), from = rough[0], length = zip(rough, rough.dropFirst()).reduce(0) { $0 + Self.far($1.0, $1.1) }
         let across = Self.far(from, last)
