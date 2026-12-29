@@ -5,7 +5,7 @@ struct AIRow: View {
     @Doer(.answers) private var doer
 
     var body: some View {
-        LabeledContent { Text(doer.ready ? doer.name : "Not set up") } label: { Label { Text("AI") } icon: { Mark(.answers, size: 22) } }
+        LabeledContent { Text(doer.ready ? doer.name : String(localized: "Not set up")) } label: { Label { Text("AI") } icon: { Mark(.answers, size: 22) } }
     }
 }
 
@@ -50,7 +50,7 @@ struct AISettings: View {
                     Toggle("Let the AI read my pages", isOn: $reads)
                     if reading.busy { LabeledContent("Reading your pages") { ProgressView() } }
                 } footer: {
-                    Text("After you close a notebook, \(Job.reading.ready ? Job.reading.name : "the AI") reads the pages that have changed, formulas and drawings too, so that you can find them in your own words. With a small model such as Haiku that costs far less than a cent a page, with Qwen nothing.")
+                    Text("After you close a notebook, \(Job.reading.ready ? Job.reading.name : String(localized: "the AI", comment: "In the middle of a sentence: After you close a notebook, the AI reads…")) reads the pages that have changed, formulas and drawings too, so that you can find them in your own words. With a small model such as Haiku that costs far less than a cent a page, with Qwen nothing.")
                 }
                 .onChange(of: reads) { if reads { Task { await reading.read() } } }
                 OrganizeSwitch()
@@ -130,8 +130,8 @@ struct AISettings: View {
 
     private var jobs: some View {
         Section {
-            ModelPicker(title: "Answering my questions", shown: doer.model.short, usual: nil, choice: Binding { doer.model.id } set: { Helper.answer(with: $0) })
-            ModelPicker(title: "Everything else", shown: Model.able.first { $0.id == rest }?.short ?? "Automatic", usual: "Automatic", choice: $rest)
+            ModelPicker(title: String(localized: "Answering my questions"), shown: doer.model.short, usual: nil, choice: Binding { doer.model.id } set: { Helper.answer(with: $0) })
+            ModelPicker(title: String(localized: "Everything else"), shown: Model.able.first { $0.id == rest }?.short ?? String(localized: "Automatic"), usual: String(localized: "Automatic"), choice: $rest)
             NavigationLink("Choose for each job") { JobSettings() }
         } header: { Text("Who does what") } footer: {
             Text("Automatic takes a cheap model for reading and finding, and a better one for organizing and typing.")
@@ -148,9 +148,9 @@ struct AISettings: View {
 
     private var state: String {
         switch local.state {
-        case .away: LocalAI.fits ? "Not downloaded" : "Doesn't fit"
+        case .away: LocalAI.fits ? String(localized: "Not downloaded") : String(localized: "Doesn't fit")
         case .coming(let part): "\(Int(part * 100)) %"
-        case .checking: "Checking"
+        case .checking: String(localized: "Checking")
         case .here: "Qwen"
         }
     }
@@ -169,7 +169,7 @@ private struct ModelPicker: View {
         let able = Model.able
         Picker(selection: Binding { usual == nil || able.contains { $0.id == choice } ? choice : "" } set: { choice = $0 }) {
             if let usual { Text(usual).tag("") }
-            ForEach(able) { Text($0 == .qwen ? "Qwen, free on this \(LocalAI.device)" : $0.name).tag($0.id) }
+            ForEach(able) { Text($0 == .qwen ? String(localized: "Qwen, free on this \(LocalAI.device)") : $0.name).tag($0.id) }
         } label: { Text(title) } currentValueLabel: { Text(shown) }
         .pickerStyle(.menu)
     }
@@ -194,7 +194,7 @@ private struct JobRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            ModelPicker(title: job.title, shown: job.model.short, usual: "Like everything else", choice: Binding { job.own ?? "" } set: { job.choose($0) })
+            ModelPicker(title: job.title, shown: job.model.short, usual: String(localized: "Like everything else"), choice: Binding { job.own ?? "" } set: { job.choose($0) })
             if job.local { Text(job.fit).font(.footnote).foregroundStyle(.secondary) }
         }
     }

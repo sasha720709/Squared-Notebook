@@ -4,9 +4,9 @@ import SwiftUI
 struct News: View {
     struct Change: Identifiable {
         let sign: String
-        let title: String
-        let text: String
-        var id: String { title }
+        let title: LocalizedStringResource
+        let text: LocalizedStringResource
+        var id: String { title.key }
     }
 
     /// One list for every build with something that people would not find by themselves. New ones go to the end.
@@ -80,6 +80,9 @@ struct News: View {
         ],
         [
             Change(sign: "menubar.rectangle", title: "Every tool is in the bar", text: "All pens, shapes, the ruler, text, notes and the laser pointer. In a narrow window the tools move to a row of their own. If you have arranged your bar yourself, it stays as it is: in Customize, under “Arrange the buttons”, Reset brings the new one."),
+        ],
+        [
+            Change(sign: "globe", title: "Open Write in your language", text: "It is now in English, Russian, Hebrew, Arabic, German, French, Spanish and Italian, and follows your iPad. You can choose another one in Settings."),
         ],
     ]
 

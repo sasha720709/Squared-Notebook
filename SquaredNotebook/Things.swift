@@ -7,7 +7,8 @@ struct Thing: Codable, Identifiable, Hashable {
         var id: String { rawValue }
         static let shapes: [Kind] = [.box, .oval, .diamond, .arrow, .line]
 
-        var name: String {
+        var name: String { String(localized: label) }
+        private var label: LocalizedStringResource {
             switch self {
             case .box: "Rectangle"
             case .oval: "Circle"

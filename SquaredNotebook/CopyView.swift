@@ -246,7 +246,7 @@ struct CopyView: View {
 
     /// Puts the PDF together.
     private func compose(_ notebook: Notebook) async throws {
-        progress = "Making the PDF"
+        progress = String(localized: "Making the PDF")
         let setter = Typeset(), whole = PDFDocument()
         defer { setter.close() }
         func add(_ part: PDFDocument?) { for page in 0..<(part?.pageCount ?? 0) { if let page = part?.page(at: page) { whole.insert(page, at: whole.pageCount) } } }
@@ -277,7 +277,7 @@ struct CopyView: View {
     private func save(_ url: URL) {
         let folder = store[id]?.folder
         if Cloud.reads {
-            progress = "Saving it on Drive"
+            progress = String(localized: "Saving it on Drive")
             return run {
                 try await cloud.send(url, into: folder)
                 dismiss()
@@ -296,7 +296,7 @@ struct CopyView: View {
         let bad = CharacterSet(charactersIn: "/\\:*?\"<>|").union(.controlCharacters).union(.newlines)
         let clean = name.components(separatedBy: bad).joined(separator: " ").trimmingCharacters(in: .whitespaces)
         let bare = clean.lowercased().hasSuffix(".pdf") ? String(clean.dropLast(4)) : clean
-        return bare.isEmpty ? "Notes" : String(bare.prefix(120))
+        return bare.isEmpty ? String(localized: "Notes") : String(bare.prefix(120))
     }
 
     /// Changes when one of the pages does.

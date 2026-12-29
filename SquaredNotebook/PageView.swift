@@ -1193,7 +1193,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
                 if kind == .note { write(new) }
             }
         default:
-            strip?.hold(false)
+            strip?.hold(false, meant: !loop.parted)
             sketch.removeFromSuperview()
         }
     }
@@ -1279,9 +1279,9 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         }
         let palette = UIMenu(options: [.displayInline, .displayAsPalette], children: colours)
         var rest: [UIMenuElement] = []
-        if !thing.kind.thin { rest.append(UIAction(title: "Write in it", image: UIImage(systemName: "character.cursor.ibeam")) { [weak self] _ in if let self, let thing = self.things.first(where: { $0.id == id }) { self.write(thing) } }) }
-        rest.append(UIAction(title: "Duplicate", image: UIImage(systemName: "plus.square.on.square")) { [weak self] _ in self?.double(id) })
-        rest.append(UIAction(title: "To the back", image: UIImage(systemName: "square.3.layers.3d.bottom.filled")) { [weak self] _ in
+        if !thing.kind.thin { rest.append(UIAction(title: String(localized: "Write in it"), image: UIImage(systemName: "character.cursor.ibeam")) { [weak self] _ in if let self, let thing = self.things.first(where: { $0.id == id }) { self.write(thing) } }) }
+        rest.append(UIAction(title: String(localized: "Duplicate"), image: UIImage(systemName: "plus.square.on.square")) { [weak self] _ in self?.double(id) })
+        rest.append(UIAction(title: String(localized: "To the back"), image: UIImage(systemName: "square.3.layers.3d.bottom.filled")) { [weak self] _ in
             guard let self, let thing = self.things.first(where: { $0.id == id }) else { return }
             self.set([thing] + self.things.filter { $0.id != id })
         })
@@ -1469,7 +1469,9 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     private func dries() {
         let last = touches
         DispatchQueue.main.async { [weak self] in
-            if let self, self.touches == last, self.strip?.pair == true { self.dry = last }
+            guard let self, self.touches == last, self.strip?.pair == true else { return }
+            self.dry = last
+            self.strip?.desk?.wroteNothing()
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
             guard let self, self.touches == last, self.dry < last else { return }
@@ -1489,7 +1491,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             deselect()
         case .changed: break
         default:
-            strip?.hold(false)
+            strip?.hold(false, meant: !loop.parted)
             ring.path = nil
             if let rubbed, cut { if loop.parted { set(rubbed) } else { put(canvas.drawing, over: rubbed) } }
             (rubbed, cut, left) = (nil, false, [])
@@ -1601,7 +1603,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
                 select(path)
             }
         default:
-            strip?.hold(false)
+            strip?.hold(false, meant: !loop.parted)
             deselect()
         }
     }
@@ -1818,26 +1820,26 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
 
     func editMenuInteraction(_ interaction: UIEditMenuInteraction, menuFor configuration: UIEditMenuConfiguration, suggestedActions: [UIMenuElement]) -> UIMenu? {
         if configuration.identifier as? String == "paste" {
-            return UIMenu(children: [UIAction(title: "Paste") { [weak self] _ in if let self { self.strip?.desk?.paste(at: self.pastePoint) } }])
+            return UIMenu(children: [UIAction(title: String(localized: "Paste")) { [weak self] _ in if let self { self.strip?.desk?.paste(at: self.pastePoint) } }])
         }
         let words = configuration.identifier as? String == "words"
-        let ask = UIAction(title: "Ask \(Job.answers.name)", image: UIImage(named: Job.answers.sign)) { [weak self] _ in if words { self?.askWords() } else { self?.ask() } }
+        let ask = UIAction(title: String(localized: "Ask \(Job.answers.name)"), image: UIImage(named: Job.answers.sign)) { [weak self] _ in if words { self?.askWords() } else { self?.ask() } }
         if words {
-            return UIMenu(children: [UIAction(title: "Copy") { [weak self] _ in
+            return UIMenu(children: [UIAction(title: String(localized: "Copy")) { [weak self] _ in
                 UIPasteboard.general.string = self?.chosen.text
                 self?.chosen.drop()
             }, ask])
         }
-        let shoot = UIAction(title: "Screenshot") { [weak self] _ in self?.shoot() }
+        let shoot = UIAction(title: String(localized: "Screenshot")) { [weak self] _ in self?.shoot() }
         if picked?.strokes.isEmpty ?? true { return UIMenu(children: [ask, shoot]) }
         return UIMenu(children: [
             ask,
-            UIAction(title: "Copy") { [weak self] _ in self?.copyPicked() },
-            UIAction(title: "Cut") { [weak self] _ in
+            UIAction(title: String(localized: "Copy")) { [weak self] _ in self?.copyPicked() },
+            UIAction(title: String(localized: "Cut")) { [weak self] _ in
                 self?.copyPicked()
                 self?.erasePicked()
             },
-            UIAction(title: "Delete", attributes: .destructive) { [weak self] _ in self?.erasePicked() },
+            UIAction(title: String(localized: "Delete"), attributes: .destructive) { [weak self] _ in self?.erasePicked() },
             shoot,
         ])
     }

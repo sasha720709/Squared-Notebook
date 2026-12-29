@@ -6,7 +6,8 @@ enum BarItem: String, Codable, CaseIterable, Identifiable {
     case fountain, liner, brush, pencil, laser, number, zoom, closer, away, ruler
     var id: String { rawValue }
 
-    var name: String {
+    var name: String { String(localized: label) }
+    private var label: LocalizedStringResource {
         switch self {
         case .home: "Home"
         case .pages: "Pages"
@@ -17,7 +18,7 @@ enum BarItem: String, Codable, CaseIterable, Identifiable {
         case .lasso: "Lasso"
         case .page: "Page"
         case .share: "Share"
-        case .ai: Job.answers.name
+        case .ai: "\(Job.answers.name)"
         case .undo: "Undo"
         case .redo: "Redo"
         case .photo: "Insert"
@@ -114,7 +115,8 @@ struct TopBar: Codable, Equatable {
     enum Kind: CaseIterable {
         case book, board, canvas
 
-        var name: String {
+        var name: String { String(localized: label) }
+        private var label: LocalizedStringResource {
             switch self {
             case .book: "Notebooks"
             case .board: "Whiteboards"
@@ -324,7 +326,7 @@ extension View {
 
     /// Beside the buttons of a window that doesn't fill the screen.
     @ViewBuilder func besideWindowButtons() -> some View {
-        if #available(iOS 26, *) { containerCornerOffset(.leading, sizeToFit: true) } else { self }
+        if #available(iOS 26, *) { containerCornerOffset(Tongue.backwards ? .all : .leading, sizeToFit: true) } else { self }
     }
 }
 
@@ -392,6 +394,8 @@ struct BarEditor: View {
             }
         }
         .background(Color.desk.ignoresSafeArea())
+        // As in a notebook: left is left in every language.
+        .environment(\.layoutDirection, .leftToRight)
         .onChange(of: kind, initial: true) {
             picked = nil
             bar = TopBar(kept.wrappedValue, kind)
@@ -523,6 +527,7 @@ struct BarEditor: View {
             .allowsHitTesting(false)
         }
         .padding(20)
+        .asRead()
         .background { Color.card.ignoresSafeArea(edges: .bottom).allowsHitTesting(false) }
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { zones["tray"] = $0 }
     }

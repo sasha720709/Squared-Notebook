@@ -6,6 +6,15 @@ enum Dock: String, CaseIterable {
     /// Beside the page they stand below each other.
     var upright: Bool { self == .left || self == .right }
 
+    var name: LocalizedStringKey {
+        switch self {
+        case .top: "At the top"
+        case .bottom: "At the bottom"
+        case .left: "On the left"
+        case .right: "On the right"
+        }
+    }
+
     static var kept: Dock {
         get { UserDefaults.standard.string(forKey: "dock").flatMap(Dock.init) ?? .top }
         set { UserDefaults.standard.set(newValue.rawValue, forKey: "dock") }
@@ -86,7 +95,7 @@ struct Toolbox<Tools: View>: View {
                 .accessibilityLabel("Move the tools")
                 .accessibilityIdentifier("toolbox")
                 .accessibilityActions {
-                    ForEach(Dock.allCases, id: \.self) { side in Button(side.rawValue.capitalized) { withAnimation(.spring(duration: 0.5, bounce: 0.2)) { desk.put(at: side) } } }
+                    ForEach(Dock.allCases, id: \.self) { side in Button(side.name) { withAnimation(.spring(duration: 0.5, bounce: 0.2)) { desk.put(at: side) } } }
                 }
             if rolls { Rolling(desk: desk, upright: dock.upright) { tools(fit) } } else { tools(fit) }
         }
@@ -184,7 +193,7 @@ private struct Rolling<Tools: View>: View {
         let way = upright ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
         ScrollViewReader { reader in
             ScrollView(upright ? .vertical : .horizontal) { way { tools } }
-                .scrollIndicators(.hidden)
+                .scrollIndicators(.never)
                 .contentMargins(upright ? .vertical : .horizontal, 6, for: .scrollContent)
                 // What goes on at an end fades there.
                 .mask {

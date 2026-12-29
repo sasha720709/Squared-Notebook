@@ -35,10 +35,10 @@ enum Drive {
         let message: String
         var errorDescription: String? {
             switch (status, reason) {
-            case (_, "accessNotConfigured"), (_, "SERVICE_DISABLED"): "Switch on the Google Drive API for your Google project, then try again."
-            case (_, "storageQuotaExceeded"): "Your Google Drive is full."
-            case (401, _): "Sign in to Google again in Settings."
-            case (429, _), (403, "userRateLimitExceeded"), (403, "rateLimitExceeded"), (500..., _): "Google Drive is busy. It will try again."
+            case (_, "accessNotConfigured"), (_, "SERVICE_DISABLED"): String(localized: "Switch on the Google Drive API for your Google project, then try again.")
+            case (_, "storageQuotaExceeded"): String(localized: "Your Google Drive is full.")
+            case (401, _): String(localized: "Sign in to Google again in Settings.")
+            case (429, _), (403, "userRateLimitExceeded"), (403, "rateLimitExceeded"), (500..., _): String(localized: "Google Drive is busy. It will try again.")
             default: "Google Drive: " + message
             }
         }

@@ -16,7 +16,7 @@ final class Zip {
         var title: String { ending.isEmpty ? name : (name as NSString).deletingPathExtension }
     }
 
-    struct Damaged: LocalizedError { var errorDescription: String? { "It isn't a zip, or it is damaged." } }
+    struct Damaged: LocalizedError { var errorDescription: String? { String(localized: "It isn't a zip, or it is damaged.") } }
 
     private(set) var entries: [Entry] = []
     private let file: FileHandle

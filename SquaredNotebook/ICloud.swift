@@ -155,7 +155,7 @@ final class ICloud {
                         try await exchange()
                         try Task.checkCancellation()
                         trouble = problem?.localizedDescription
-                        if list.values.contains(where: \.full) { trouble = "Your iCloud is full. Free some space, or get more, in the Settings app under your name." }
+                        if list.values.contains(where: \.full) { trouble = String(localized: "Your iCloud is full. Free some space, or get more, in the Settings app under your name.") }
                         compared = true
                     }
                 } catch is CancellationError {

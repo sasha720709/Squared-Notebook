@@ -48,11 +48,12 @@ final class Home {
         withAnimation(.glide) { if narrow { over.toggle() } else { open.toggle() } }
     }
 
-    func say(_ text: String, undo: (() -> Void)? = nil) { withAnimation(.glide) { word = Word(text: text, undo: undo) } }
+    func say(_ text: LocalizedStringResource, undo: (() -> Void)? = nil) { say(plain: String(localized: text), undo: undo) }
+    func say(plain text: String, undo: (() -> Void)? = nil) { withAnimation(.glide) { word = Word(text: text, undo: undo) } }
 
     /// Something goes on until it is done or stopped. Not one function with the other: Swift would take a closure
     /// behind `say` for the last of two, and what was done would seem to go on for ever.
-    func working(_ text: String, stop: @escaping () -> Void) { withAnimation(.glide) { word = Word(text: text, stop: stop) } }
+    func working(_ text: LocalizedStringResource, stop: @escaping () -> Void) { withAnimation(.glide) { word = Word(text: String(localized: text), stop: stop) } }
 }
 
 extension EnvironmentValues {
@@ -77,6 +78,9 @@ struct Split<Side: View, Main: View>: View {
     let least: Double
     let side: Side
     let main: Main
+    /// In Hebrew and Arabic the menu is on the right. A finger moves as it moves, whatever the language.
+    @Environment(\.layoutDirection) private var way
+    private var sign: Double { way == .rightToLeft ? -1 : 1 }
     /// How wide the menu was when the pull began.
     @State private var before: Double?
     @State private var near = false
@@ -118,14 +122,14 @@ struct Split<Side: View, Main: View>: View {
                     let start = before ?? max(home.width, least)
                     if before == nil { before = start }
                     withAnimation(.interactiveSpring(response: 0.18, dampingFraction: 0.95)) {
-                        home.width = min(max(start + Double(drag.translation.width), least), max(least, 460))
+                        home.width = min(max(start + sign * Double(drag.translation.width), least), max(least, 460))
                     }
                 }
                 .onEnded { drag in
                     let start = before ?? home.width
                     before = nil
                     // Far beyond the smallest width: it is meant to go.
-                    if start + Double(drag.translation.width) < least - 110 {
+                    if start + sign * Double(drag.translation.width) < least - 110 {
                         home.toggle(narrow)
                         home.width = start
                     }

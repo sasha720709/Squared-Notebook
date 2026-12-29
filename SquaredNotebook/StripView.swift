@@ -259,7 +259,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
     func dropInteraction(_ interaction: UIDropInteraction, performDrop session: UIDropSession) {
         guard let page = page(at: session.location(in: self)) else { return }
         take(page)
-        desk?.take(session.items.map(\.itemProvider), at: page.spot(from: self, session.location(in: self)), else: "This picture couldn't be read.")
+        desk?.take(session.items.map(\.itemProvider), at: page.spot(from: self, session.location(in: self)), else: String(localized: "This picture couldn't be read."))
     }
 
     /// What a pen that writes means by a tap, the page finds out: it could be a dot.
@@ -349,9 +349,11 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         scroll.bringSubviewToFront(view)
     }
 
-    /// Nothing slides under a resting hand while the pen is down on a page.
-    func hold(_ on: Bool, by view: PageView? = nil) {
+    /// Nothing slides under a resting hand while the pen is down on a page. What a second finger has ended was never meant
+    /// to be written.
+    func hold(_ on: Bool, by view: PageView? = nil, meant: Bool = true) {
         desk?.touching(on)
+        if !meant { desk?.wroteNothing() }
         release?.cancel()
         if on {
             take(view)
@@ -851,8 +853,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
             span = now
             if fingers {
                 for view in views.values { view.giveUp() }
-                hold(false)
-                desk?.wroteNothing()
+                hold(false, meant: false)
             }
             return
         }
@@ -966,7 +967,7 @@ private final class NewPageHint: UIView {
         plus.backgroundColor = .white
         plus.tintColor = Self.blue
         plus.layer.cornerRadius = 22
-        label.text = "New page"
+        label.text = String(localized: "New page")
         label.font = .systemFont(ofSize: 11, weight: .medium)
         label.textColor = .secondaryLabel
         label.textAlignment = .center
