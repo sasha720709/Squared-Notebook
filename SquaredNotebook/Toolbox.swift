@@ -184,7 +184,7 @@ private struct Rolling<Tools: View>: View {
         let way = upright ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
         ScrollViewReader { reader in
             ScrollView(upright ? .vertical : .horizontal) { way { tools } }
-                .scrollIndicators(.hidden)
+                .scrollIndicators(.never)
                 .contentMargins(upright ? .vertical : .horizontal, 6, for: .scrollContent)
                 // What goes on at an end fades there.
                 .mask {
