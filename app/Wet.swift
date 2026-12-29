@@ -230,10 +230,32 @@ final class Wet {
     }
 }
 
-/// While the pen writes, the screen is drawn as often and as soon as it can be. Each window has one link for that, made
-/// once. It is only changed between touches: with one on, touches can come in the middle of an update of the screen, and
-/// a second one that was made there, for the next page, stopped the app (seen on iPadOS 27.2).
+/// While the pen writes, the screen is drawn as often as it can be. `UIUpdateLink` could show the line a moment sooner
+/// still, but it has stopped the app: when one was made during a touch (seen on iPadOS 27.2), and right after one too.
 @MainActor enum Rush {
-    static func on(_ view: UIView) {}
-    static func off() {}
+    private final class Ticker: NSObject { @objc func tick() {} }
+
+    private static var link: CADisplayLink?
+    /// How often the pen has touched a page.
+    private static var touches = 0
+
+    static func on() {
+        touches += 1
+        let link = link ?? make()
+        if link.isPaused { link.isPaused = false }
+    }
+
+    /// The pen was lifted. Unless it writes on, the screen soon rests again.
+    static func off() {
+        let last = touches
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { if touches == last { link?.isPaused = true } }
+    }
+
+    private static func make() -> CADisplayLink {
+        let new = CADisplayLink(target: Ticker(), selector: #selector(Ticker.tick))
+        new.preferredFrameRateRange = CAFrameRateRange(minimum: 80, maximum: 120, preferred: 120)
+        new.add(to: .main, forMode: .common)
+        link = new
+        return new
+    }
 }

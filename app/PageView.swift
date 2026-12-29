@@ -692,7 +692,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         }
         stop(within: true)
         slides(false)
-        Rush.on(self)
+        Rush.on()
     }
 
     /// The line is part of the page from now on, and undo takes it off again.
