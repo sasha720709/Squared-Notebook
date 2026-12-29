@@ -9,6 +9,7 @@ struct SquaredApp: App {
 
     init() {
         Steps.start()
+        AppSign.follow()
         _ = LocalAI.shared
         let store = Store(), cloud = Cloud(store), reading = Reading(store)
         cloud.fetched = { reading.load() }
