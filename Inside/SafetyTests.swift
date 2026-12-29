@@ -10,7 +10,7 @@ final class SafetyTests: NightCase {
     private let key = "sk-ant-demo-NIGHTSECRET-0123456789"
 
     override func tearDown() async throws {
-        for one in Provider.allCases { Key.save(nil, for: one) }
+        for one in Provider.allCases { Key.save(nil, for: one); Key.allow(one, nil) }
     }
 
     // MARK: Keys
@@ -18,6 +18,8 @@ final class SafetyTests: NightCase {
     func testKeysAreOnlyInTheKeychain() async throws {
         empty()
         XCTAssertTrue(Key.save(key, for: .claude))
+        XCTAssertNil(Key.saved(.claude), "a key is used before the user has allowed that notes are sent")
+        Key.allow(.claude, true)
         XCTAssertEqual(Key.saved(.claude), key)
         let store = Store(), book = store.add("Keys", in: nil), chat = Chat()
         chat.open(book.id)
@@ -71,6 +73,7 @@ final class SafetyTests: NightCase {
 
     private func ask(_ how: String) async -> (text: String, trouble: String?, time: Double) {
         Key.save("sk-ant-\(how)-x", for: .claude)
+        Key.allow(.claude, true)
         let start = Date.now
         var text = ""
         do {
@@ -109,6 +112,7 @@ final class SafetyTests: NightCase {
     func testAQuestionCanBeStopped() async throws {
         empty()
         Key.save("sk-ant-demo", for: .claude)
+        Key.allow(.claude, true)
         let store = Store(), book = store.add("Stop", in: nil), chat = Chat()
         chat.open(book.id)
         for _ in 0..<5 {

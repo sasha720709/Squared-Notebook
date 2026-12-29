@@ -57,7 +57,7 @@ class HandsCase: XCTestCase {
     // MARK: Finding things
 
     func any(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
-    func button(from start: String) -> XCUIElement { app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", start)).firstMatch }
+    func button(from start: String) -> XCUIElement { app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ OR label BEGINSWITH %@", start, "Pinned, " + start)).firstMatch }
     func says(_ text: String, _ time: Double = 6) -> Bool { app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", text, text)).firstMatch.waitForExistence(timeout: time) }
 
     @discardableResult func tap(_ name: String, _ time: Double = 6, _ file: StaticString = #filePath, _ line: UInt = #line) -> Bool {
@@ -69,6 +69,7 @@ class HandsCase: XCTestCase {
             }
         }
         shot("missing-" + name.filter(\.isLetter))
+        note("no “\(name)” among: " + app.buttons.allElementsBoundByIndex.prefix(60).map(\.label).joined(separator: " | "))
         XCTFail("“\(name)” is not on the screen", file: file, line: line)
         return false
     }

@@ -1,0 +1,13 @@
+Inside
+Hands/UseTests/testRenamePinMoveDelete
+Hands/UseTests/testAnswersThatFail
+Hands/MonkeyTests/testPhone
+Hands/UseTests/testZoomKeepsWhatWasWritten
+Hands/UseTests/testAskAQuestion
+Hands/UseTests/testEverySetting
+
+Hands/UseTests/testLargeLetters
+Hands/UseTests/testTheKeyIsTypedIn
+Hands/UseTests/testArrangeTheButtons
+
+Hands/UseTests/testWhiteboard

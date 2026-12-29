@@ -68,14 +68,14 @@ else: missing.append('LibraryView.swift: .onOpenURL')
 change('SquaredApp.swift', '    init() {\n', '''    init() {
         let words = ProcessInfo.processInfo.arguments
         if words.contains("-wipe") {
-            for one in Provider.allCases { Key.save(nil, for: one) }
+            for one in Provider.allCases { Key.save(nil, for: one); Key.allow(one, nil) }
             Secret(name: "google", whenLocked: true).save(nil)
             for place in [URL.documentsDirectory, .cachesDirectory, .applicationSupportDirectory, .temporaryDirectory] {
                 for file in (try? FileManager.default.contentsOfDirectory(at: place, includingPropertiesForKeys: nil)) ?? [] { try? FileManager.default.removeItem(at: file) }
             }
             UserDefaults.standard.removePersistentDomain(forName: Bundle.main.bundleIdentifier!)
         }
-        if let at = words.firstIndex(of: "-withkey"), words.count > at + 1 { Key.save(words[at + 1], for: .of(words[at + 1])) }
+        if let at = words.firstIndex(of: "-withkey"), words.count > at + 1 { Key.save(words[at + 1], for: .of(words[at + 1])); Key.allow(.of(words[at + 1]), true) }
 ''', count=1)
 
 # 4. The settings of the copy.

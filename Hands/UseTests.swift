@@ -98,6 +98,18 @@ final class UseTests: HandsCase {
         tap("Read"); shot("reading", wait: 1.5); at(0.5, 0.5).tap(); shot("back", wait: 1.5); here("reading")
     }
 
+    /// Two fingers that zoom must not count as two fingers that tap, which take back what was written.
+    func testZoomKeepsWhatWasWritten() {
+        begin(); make("Notebook", "Pinch"); word(0.2, 0.3, 0.5); Thread.sleep(forTimeInterval: 1)
+        let undo = app.buttons["Undo"].firstMatch
+        for (n, (from, to, seconds)) in [(0.08, 0.28, 0.9), (0.3, 0.1, 0.9), (0.06, 0.3, 0.3), (0.3, 0.06, 0.3), (0.05, 0.12, 0.15), (0.12, 0.05, 0.15)].enumerated() {
+            touch([[(0.5, 0.5 - from), (0.5, 0.5 - to)], [(0.5, 0.5 + from), (0.5, 0.5 + to)]], seconds: seconds, rest: n < 2 ? 0.35 : 0)
+            shot("pinch\(n)", wait: 1.2)
+            if !undo.isEnabled { XCTFail("zooming from \(from) to \(to) in \(seconds) s took back what was written"); tap("Redo"); Thread.sleep(forTimeInterval: 1) }
+        }
+        touch([[(0.45, 0.6), (0.45, 0.6)], [(0.55, 0.6), (0.55, 0.6)]], seconds: 0.05); Thread.sleep(forTimeInterval: 1)
+        XCTAssertFalse(undo.isEnabled, "a tap with two fingers takes nothing back any more"); shot("tapped")
+    }
     func testWhiteboard() {
         begin(); make("Whiteboard", "Board"); word(0.3, 0.3)
         for (tool, y) in [("shape", 0.45), ("note", 0.6), ("text", 0.75)] {
@@ -145,18 +157,19 @@ final class UseTests: HandsCase {
     func testTheKeyIsTypedIn() {
         begin(); settings("AI"); shot("ai"); let key = app.secureTextFields["key"]
         guard key.waitForExistence(timeout: 5) else { return XCTFail("nowhere to put a key") }
-        key.tap(); key.typeText("sk-ant-demo"); shot("typed"); tap("Save"); shot("saved", wait: 2); XCTAssertTrue(says("Remove")); tap("Remove"); shot("removed", wait: 1); XCTAssertFalse(app.buttons["Remove"].exists)
+        key.tap(); key.typeText("sk-ant-demo"); shot("typed"); tap("Save"); shot("question", wait: 1); tap("Allow"); shot("saved", wait: 2); XCTAssertTrue(says("Remove")); tap("Remove"); shot("removed", wait: 1); XCTAssertFalse(app.buttons["Remove"].exists)
     }
 
     // MARK: The settings
 
     func testEverySetting() {
         begin(); make("Notebook", "x"); home()
-        for row in ["Writing", "AI", "Handwriting", "What's new"] { settings(row); shot(row.filter(\.isLetter)); app.swipeUp(); shot(row.filter(\.isLetter) + "-below"); again() }
-        settings(); for look in ["Dark", "Light", "Automatic"] { tap(look); shot(look) }; app.swipeUp(); shot("below"); tap("Export everything"); shot("export", wait: 5); here("settings")
+        tap("Customize"); shot("Customize"); app.swipeUp(); shot("Customize-below"); again()
+        for row in ["AI", "Handwriting", "What's new"] { settings(row); shot(row.filter(\.isLetter)); app.swipeUp(); shot(row.filter(\.isLetter) + "-below"); again() }
+        settings(); for look in ["Dark", "Light", "Automatic"] { tap(look); shot(look) }; app.swipeUp(); shot("below"); tap("Export everything"); shot("export", wait: 15); here("settings")
     }
     func testArrangeTheButtons() {
-        begin(); settings("Writing"); app.swipeUp(); open("Buttons"); shot("editor", wait: 1); here("arranging")
+        begin(); tap("Customize"); open("Arrange the buttons"); shot("editor", wait: 1); here("arranging")
         let pen = any("bar-pen"); if pen.waitForExistence(timeout: 3) { pen.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 0.8, thenDragTo: at(0.5, 0.8)); shot("carried", wait: 1) }
         tap("Reset"); shot("reset"); tap("Done"); here("after arranging")
     }

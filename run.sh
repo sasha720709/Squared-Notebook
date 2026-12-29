@@ -1,7 +1,5 @@
 # Builds the copy of the app and runs all tests, or those in which.txt (one name for -only-testing on each line).
 cd "$(dirname "$0")/.."
-# Some tests chosen in which.txt run on the first machine only.
-[ -s kit/which.txt ] && [ $PART != inside ] && exit 0
 N=/tmp/night; mkdir -p $N/stub $N/out $N/shots; cp kit/seed.txt $N/; cp -R kit/files $N/files
 (cd app && git rev-parse HEAD) > $N/out/version.txt; cp kit/seed.txt $N/out/
 python3 kit/static.py app > $N/out/static.txt 2>&1
@@ -17,10 +15,15 @@ one() { # name, device, what to run
   xcodebuild test-without-building -project SquaredNotebook.xcodeproj -scheme SquaredNotebook -destination "id=$on" -derivedDataPath /tmp/dd -resultBundlePath /tmp/$name.xcresult -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 600 "$@" > /tmp/$name.log 2>&1
   xcrun xcresulttool get test-results summary --path /tmp/$name.xcresult > $N/out/$name.json 2>&1
   grep -E "^Test Case .*(passed|failed)|error: |Restarting after|TEST EXECUTE" /tmp/$name.log | sed -E "s#/Users/runner/work/[^ ]*/app/##" > $N/out/$name.txt
+  tail -c 3000000 /tmp/$name.log | gzip > $N/out/$name.log.gz
 }
 M=-only-testing:Hands/MonkeyTests
 if [ -s ../kit/which.txt ]; then
-  one $PART $pad $(sed 's/^/-only-testing:/' ../kit/which.txt)
+  # Tests chosen in which.txt are dealt out to the four machines.
+  case $PART in inside) n=0 ;; use) n=1 ;; random) n=2 ;; more) n=3 ;; esac
+  mine=$(awk -v n=$n 'NF && (NR - 1) % 4 == n { print "-only-testing:" $1 }' ../kit/which.txt)
+  on=$pad; case "$mine" in *testPhone*) on=$phone ;; esac
+  [ -z "$mine" ] || one $PART $on $mine
 else
   case $PART in
     inside) one inside $pad -only-testing:Inside ;;
