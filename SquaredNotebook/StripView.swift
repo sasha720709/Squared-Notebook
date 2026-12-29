@@ -164,7 +164,10 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         let point = tap.location(in: self)
         if hints(at: point) { return desk?.addPage(.last) ?? () }
         if (down ? Array(views.values) : [page].compactMap { $0 }).contains(where: { $0.tapsWords(at: $0.spot(from: self, point)) }) { return }
-        guard desk?.still == true else { return desk?.closePanel() ?? () }
+        guard desk?.still == true else {
+            desk?.closePanel()
+            return
+        }
         // The first of two brings the page nearer, or back.
         guard Date.now.timeIntervalSince(once) > 0.35 else { return once = .distantPast }
         let now = Date.now
@@ -644,7 +647,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
     // MARK: Below each other
 
     /// How high the whole sheet is.
-    private var sheet: Double { places.last?.maxY ?? 0 }
+    private var sheet: Double { places.last.map { Double($0.maxY) } ?? 0 }
 
     /// Where the top of what is seen is on the open page, as a part of its width.
     private var part: Double { places.indices.contains(at) ? (top.y / near - places[at].minY) / places[at].width : 0 }
@@ -727,7 +730,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
 
     /// The page that is read is the one a little above the middle. At the end it is the last one.
     private var read: Int {
-        let high = bounds.height - head, end = within(CGPoint(x: 0, y: .infinity)).y
+        let high = bounds.height - head, end = within(CGPoint(x: 0, y: CGFloat.infinity)).y
         if end > 1, top.y >= end - 1 { return pages.count - 1 }
         return places.lastIndex { $0.minY <= (top.y + high * 0.4) / near } ?? 0
     }
