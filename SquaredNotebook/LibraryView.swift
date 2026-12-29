@@ -85,6 +85,8 @@ private struct Importing: ViewModifier {
     @State private var twin: (file: URL, notebook: Notebook)?
     @State private var trouble: String?
     @State private var preparing = false
+    /// Whether one that was imported opens by itself.
+    @AppStorage("import.opens") private var opening = true
 
     func body(content: Content) -> some View {
         content
@@ -130,7 +132,9 @@ private struct Importing: ViewModifier {
             let new = try await store.importPages(file, in: folder)
             // A scan has no name of its own yet.
             if file.lastPathComponent.hasPrefix(Scanner.name) { store.update(new.id, quietly: true) { $0.quick = true } }
-            if opens { open(new.id) } else { Task { await reading.read(new.id) } }
+            if opens, opening { return open(new.id) }
+            if opens { Home.shared.say("“\(new.name)” imported") }
+            Task { await reading.read(new.id) }
         } catch { trouble = error.localizedDescription }
     }
 

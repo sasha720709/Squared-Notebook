@@ -5,6 +5,7 @@ struct Customize: View {
     @Environment(\.dismiss) private var dismiss
     @State private var arranging = false
     @AppStorage("gestures") private var gestures = true
+    @AppStorage("import.opens") private var opening = true
 
     var body: some View {
         NavigationStack {
@@ -16,6 +17,9 @@ struct Customize: View {
                 Section {
                     Toggle("Finger gestures", isOn: $gestures)
                 } footer: { Text("Tap with two fingers to undo and with three to redo. If you write with a Pencil, hold one finger on the page for colours, the eraser and Paste.") }
+                Section {
+                    Toggle("Open what I import", isOn: $opening)
+                } footer: { Text("A document, slides or a scan opens as soon as it is imported. Several at once stay closed.") }
             }
             .navigationTitle("Customize").navigationBarTitleDisplayMode(.inline)
             .toolbar { Button("Done") { dismiss() } }
