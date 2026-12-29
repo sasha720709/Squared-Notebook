@@ -71,6 +71,10 @@ struct News: View {
             Change(sign: "books.vertical", title: "Covers", text: "Eight patterns in seven colours. For a notebook you have, hold it and tap Cover."),
             Change(sign: "character.cursor.ibeam", title: "Tap a name to change it", text: "Right below a notebook, a folder or a file."),
         ],
+        [
+            Change(sign: "pencil.and.outline", title: "More to write with", text: "A pencil, a fountain pen, a fineliner and a brush. In Customize, under “Arrange the buttons”, drag the ones you want into the bar. Each keeps its own colour and width."),
+            Change(sign: "rays", title: "A laser pointer", text: "For presenting: it is in the same place, and nothing of it stays on the page. Once it is in the bar, your Pencil also points while you read."),
+        ],
     ]
 
     /// How many of the updates are known already.

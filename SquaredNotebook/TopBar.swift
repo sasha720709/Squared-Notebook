@@ -3,7 +3,7 @@ import SwiftUI
 /// Everything that can stand in the bar above a notebook, and over its pages.
 enum BarItem: String, Codable, CaseIterable, Identifiable {
     case home, pages, read, pen, marker, eraser, lasso, page, share, ai, undo, redo, photo, paste, template, bookmark, shape, note, text, all
-    case number, zoom, closer, away, ruler
+    case fountain, liner, brush, pencil, laser, number, zoom, closer, away, ruler
     var id: String { rawValue }
 
     var name: String {
@@ -28,6 +28,11 @@ enum BarItem: String, Codable, CaseIterable, Identifiable {
         case .note: "Note"
         case .text: "Text"
         case .all: "Show all"
+        case .fountain: "Fountain pen"
+        case .liner: "Fineliner"
+        case .brush: "Brush"
+        case .pencil: "Pencil"
+        case .laser: "Laser pointer"
         case .number: "Page number"
         case .zoom: "Zoom level"
         case .closer: "Zoom in"
@@ -58,6 +63,8 @@ enum BarItem: String, Codable, CaseIterable, Identifiable {
         case .note: Thing.Kind.note.symbol
         case .text: Thing.Kind.text.symbol
         case .all: "arrow.up.left.and.arrow.down.right"
+        // These are drawn here.
+        case .fountain, .liner, .brush, .pencil, .laser: rawValue
         case .number: "number"
         case .zoom: "percent"
         case .closer: "plus.magnifyingglass"
@@ -138,6 +145,12 @@ struct TopBar: Codable, Equatable {
         known[board] = (data, bar)
         return bar
     }
+
+    /// The one that is in use now.
+    @MainActor static func kept(board: Bool) -> TopBar { kept(UserDefaults.standard.data(forKey: board ? boardKey : key) ?? Data(), board: board) }
+
+    /// The tools in it that let something hang down.
+    var tools: [Tool] { Zone.allCases.flatMap { self[$0] }.compactMap { Tool(rawValue: $0.item.rawValue) }.filter { $0 != .note && $0 != .text } }
 
     init(_ data: Data, board: Bool = false) {
         self = (try? JSONDecoder().decode(TopBar.self, from: data)) ?? (board ? .board : .usual)
@@ -233,13 +246,7 @@ struct BarSign: View {
     }
 
     /// Only where the bar is set up: in a notebook the tools have buttons of their own.
-    private var color: String? {
-        switch item {
-        case .pen: UserDefaults.standard.string(forKey: "color") ?? Ink.all[0]
-        case .marker: UserDefaults.standard.string(forKey: "light") ?? Ink.lights[0]
-        default: nil
-        }
-    }
+    private var color: String? { Tool(rawValue: item.rawValue).flatMap { $0.writes || $0 == .laser ? Ink.last($0) : nil } }
 }
 
 extension View {

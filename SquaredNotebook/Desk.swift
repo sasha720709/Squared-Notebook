@@ -13,7 +13,21 @@ enum Paper {
     static func size(_ print: Print?) -> CGSize { print.map { CGSize(width: size.width, height: (size.width * $0.tall).rounded()) } ?? size }
 }
 
-enum Tool: String { case pen, marker, eraser, lasso, shape, note, text }
+enum Tool: String {
+    case pen, marker, eraser, lasso, shape, note, text
+    /// Only for those who put them in the bar.
+    case fountain, liner, brush, pencil, laser
+
+    /// They share the colours to choose from.
+    static let pens: [Tool] = [.pen, .fountain, .liner, .brush, .pencil]
+    var isPen: Bool { Self.pens.contains(self) }
+    /// Whether it leaves ink.
+    var writes: Bool { isPen || self == .marker }
+    /// Whether scratching something out and tapping a circle mean something. In a drawing they would be a part of it.
+    var signs: Bool { isPen && self != .pencil && self != .brush }
+    /// Its button in the bar.
+    var item: BarItem { BarItem(rawValue: rawValue) ?? .pen }
+}
 
 /// What a question is about. The pictures are made while the answers open.
 struct Circled {
@@ -30,8 +44,12 @@ final class Desk {
     private(set) var at = 0
     private(set) var count = 1
     private(set) var tool = UserDefaults.standard.string(forKey: "tool").flatMap(Tool.init) ?? .pen
-    private(set) var color = UserDefaults.standard.string(forKey: "color") ?? Ink.all[0]
-    private(set) var light = UserDefaults.standard.string(forKey: "light") ?? Ink.lights[0]
+    private(set) var color = Ink.last(.pen)
+    private(set) var light = Ink.last(.marker)
+    /// Each of the other pens has a colour of its own, and so has the laser pointer.
+    private var others: [Tool: String] = [:]
+    /// The pen that was in the hand last.
+    private(set) var nib = Tool.pen
     /// The colours to choose from.
     private(set) var inks = Ink.kept(light: false)
     private(set) var lights = Ink.kept(light: true)
@@ -71,6 +89,10 @@ final class Desk {
     /// What lies over the page, by name, in the window.
     @ObservationIgnored var covers: [String: CGRect] = [:]
     @ObservationIgnored lazy var trace = Trace()
+    /// The dot of the laser pointer, over everything.
+    @ObservationIgnored lazy var laser = Laser()
+    /// While pages are only read, the Pencil is the laser pointer for whoever has one in the bar.
+    var points: Bool { still && !reading && has(.laser) }
     /// The answers are at the side away from what is asked about, until they are moved.
     private(set) var panelLeft = false
     /// Where the answers were moved to: their upper left corner.
@@ -126,6 +148,8 @@ final class Desk {
     @ObservationIgnored private var pending: Task<Void, Never>?
     @ObservationIgnored private var quiet: Task<Void, Never>?
     @ObservationIgnored private var before = Tool.pen
+    /// The pen or the highlighter, whichever was in the hand last.
+    @ObservationIgnored private var writer = Tool.pen
     @ObservationIgnored private var painted: [String] = []
     @ObservationIgnored private var closed = Date.distantPast
     @ObservationIgnored private var pause: Task<Void, Never>?
@@ -138,8 +162,11 @@ final class Desk {
         store.inUse.insert(id)
         guard self.id == nil else { return }
         (self.id, self.store, self.reading) = (id, store, reading)
-        // What is laid down belongs to the last whiteboard; one starts with the pen.
-        if [.shape, .note, .text].contains(tool) { tool = .pen }
+        // What is laid down belongs to the last whiteboard; one starts with a pen. So does one whose tool was put away.
+        let first = Tool.pens.first(where: has) ?? .pen
+        if [.shape, .note, .text, .laser].contains(tool) || !has(tool) { tool = first }
+        nib = tool.isPen ? tool : first
+        writer = tool.writes ? tool : first
         // The colour in use can always be chosen.
         if !inks.contains(color) { keep(inks + [color], light: false) }
         if !lights.contains(light) { keep(lights + [light], light: true) }
@@ -442,6 +469,8 @@ final class Desk {
             hanging = false
         }
         tool = new
+        if new.isPen, nib != new { nib = new }
+        if new.writes { writer = new }
         UserDefaults.standard.set(new.rawValue, forKey: "tool")
         strip.useTool()
     }
@@ -452,18 +481,31 @@ final class Desk {
         pick(.lasso)
     }
 
-    func paint(_ new: String) {
-        color = new
-        UserDefaults.standard.set(new, forKey: "color")
-        painted.removeAll { $0 == new }
-        painted.append(new)
-        if !quick.contains(new) {
-            // It takes the place of the one that wasn't used for longest.
-            let oldest = quick.indices.min { (painted.lastIndex(of: quick[$0]) ?? -1) < (painted.lastIndex(of: quick[$1]) ?? -1) }!
-            quick[oldest] = new
-            UserDefaults.standard.set(quick, forKey: "quick")
+    /// Whether a tool is in the bar.
+    func has(_ tool: Tool) -> Bool { TopBar.kept(board: board).place(of: tool.item) != nil }
+
+    /// The colour a tool writes in.
+    func ink(of tool: Tool) -> String { tool == .pen ? color : tool == .marker ? light : others[tool] ?? Ink.last(tool) }
+
+    private func dye(_ tool: Tool, _ new: String) {
+        if tool == .pen { color = new } else if tool == .marker { light = new } else { others[tool] = new }
+        UserDefaults.standard.set(new, forKey: Ink.key(tool))
+    }
+
+    /// Takes a tool, which has this colour from now on.
+    func paint(_ new: String, _ tool: Tool) {
+        dye(tool, new)
+        if tool.isPen {
+            painted.removeAll { $0 == new }
+            painted.append(new)
+            if !quick.contains(new) {
+                // It takes the place of the one that wasn't used for longest.
+                let oldest = quick.indices.min { (painted.lastIndex(of: quick[$0]) ?? -1) < (painted.lastIndex(of: quick[$1]) ?? -1) }!
+                quick[oldest] = new
+                UserDefaults.standard.set(quick, forKey: "quick")
+            }
         }
-        pick(.pen)
+        pick(tool)
     }
 
     private func keep(_ all: [String], light: Bool) {
@@ -473,14 +515,15 @@ final class Desk {
 
     /// A colour of the user's own goes behind the others and into the hand. While they still look for it, the next
     /// one takes the place of the last. Returns it if it wasn't there before.
-    func add(_ new: String, for last: String?, light: Bool) -> String? {
+    func add(_ new: String, for last: String?, _ tool: Tool) -> String? {
+        let light = tool == .marker
         var all = light ? lights : inks
         let at = last.flatMap { all.firstIndex(of: $0) }
         if let at { all.remove(at: at) }
         let known = all.contains(new)
         if !known { all.insert(new, at: at ?? all.count) }
         keep(all, light: light)
-        if light { highlight(new) } else { paint(new) }
+        paint(new, tool)
         return known ? nil : new
     }
 
@@ -491,12 +534,13 @@ final class Desk {
         all.remove(at: at)
         keep(all, light: light)
         let next = all[min(at, all.count - 1)]
-        if light { return self.light == hex ? highlight(next) : () }
+        if light { return self.light == hex ? paint(next, .marker) : () }
         if let spot = quick.firstIndex(of: hex), let other = all.first(where: { !quick.contains($0) }) {
             quick[spot] = other
             UserDefaults.standard.set(quick, forKey: "quick")
         }
-        if color == hex { paint(next) }
+        for pen in Tool.pens where ink(of: pen) == hex { dye(pen, next) }
+        strip.useTool()
     }
 
     /// Brings back the colours of the beginning. The user's own stay.
@@ -514,13 +558,6 @@ final class Desk {
 
     func fitWidth() { strip.page?.fitWidth() }
     func zoom(closer: Bool) { strip.page?.zoom(by: closer ? 1.25 : 0.8) }
-
-    /// The colour of the highlighter.
-    func highlight(_ new: String) {
-        light = new
-        UserDefaults.standard.set(new, forKey: "light")
-        pick(.marker)
-    }
 
     func erase(width: Double) {
         eraser = width
@@ -561,7 +598,7 @@ final class Desk {
     }
 
     /// A double tap on the Pencil.
-    func doubleTap(back: Bool) { pick(back ? before : tool == .eraser ? .pen : .eraser) }
+    func doubleTap(back: Bool) { pick(back ? before : tool == .eraser ? writer : .eraser) }
 
     func undo() {
         Steps.log("undo")
@@ -672,8 +709,8 @@ final class Desk {
 
     /// The pen has touched down. Where something covers the page, its line is seen as a trace. Returns whether it is.
     func traces(_ touch: UITouch, through: Bool = false) -> Bool {
-        guard !reading, !still, tool == .pen || tool == .marker, touch.type == .pencil || strip.fingers, !covers.isEmpty, let page = strip.page else { return false }
-        let color = Ink.color(tool == .marker ? light : self.color)
+        guard !reading, !still, tool.writes, touch.type == .pencil || strip.fingers, !covers.isEmpty, let page = strip.page else { return false }
+        let color = Ink.color(ink(of: tool))
         trace.begin(tool == .marker ? color.withAlphaComponent(0.45) : color, page.wide, over: Array(covers.values), everywhere: through)
         return true
     }
