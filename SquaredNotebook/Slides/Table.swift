@@ -88,13 +88,13 @@ struct Table {
         for cell in cells {
             let rect = place(cell), about = cell.node["tcPr"], borders = cell.looks.map { $0.at("tcStyle", "tcBdr") }
             func side(_ own: String, _ outer: String, _ inner: String, _ edge: Bool, _ from: CGPoint, _ to: CGPoint) {
-                var line = about?[own].map { Stroke([$0], reference: nil, in: scope) }
+                var line = about?[own].map { Border([$0], reference: nil, in: scope) }
                 if line == nil {
                     for (look, border) in zip(cell.looks, borders) {
                         // Inside a part of the table its inner lines count, at its edge the outer ones.
                         let across = ["firstRow", "lastRow", "band1H", "band2H"].contains(look.name) && (own == "lnT" || own == "lnB"), along = ["firstCol", "lastCol", "band1V", "band2V"].contains(look.name) && (own == "lnL" || own == "lnR")
                         guard let node = border?[edge || across || along ? outer : inner] else { continue }
-                        line = Stroke([node["ln"]], reference: node["lnRef"], in: scope)
+                        line = Border([node["ln"]], reference: node["lnRef"], in: scope)
                         break
                     }
                 }

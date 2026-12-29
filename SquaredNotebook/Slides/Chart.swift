@@ -69,7 +69,7 @@ struct Chart {
     func draw(_ slides: Slides) {
         let context = slides.context, whole = CGRect(origin: .zero, size: size), chart = top["chart"]
         slides.fill(CGPath(rect: whole, transform: nil), scope.paint(in: top["spPr"]) ?? .none, whole)
-        if let line = top["spPr"]?["ln"].flatMap({ Stroke([$0], reference: nil, in: scope) }) { slides.stroke(CGPath(rect: whole, transform: nil), line, whole) }
+        if let line = top["spPr"]?["ln"].flatMap({ Border([$0], reference: nil, in: scope) }) { slides.stroke(CGPath(rect: whole, transform: nil), line, whole) }
         let about = top.at("txPr")?.deep("defRPr"), letters = min(max((about?.number("sz") ?? 1000) / 100, 6), 40), hue = scope.paint(in: about)?.hue ?? scope.scheme("tx1").mixed(.white, 0.25)
         var area = whole.insetBy(dx: min(10, size.width * 0.03), dy: min(10, size.height * 0.03))
 
@@ -348,7 +348,7 @@ struct Chart {
                         path.addCurve(to: b, control1: CGPoint(x: a.x + (b.x - before.x) / 6, y: a.y + (b.y - before.y) / 6), control2: CGPoint(x: b.x - (after.x - a.x) / 6, y: b.y - (after.y - a.y) / 6))
                     } else { path.addLine(to: spot.1) }
                 }
-                var stroke = Stroke(series.hue, width)
+                var stroke = Border(series.hue, width)
                 stroke.dash = about?["prstDash"]?.value ?? "solid"
                 stroke.cap = .round
                 slides.stroke(path, stroke, area)

@@ -222,7 +222,7 @@ struct Scope {
 }
 
 /// How a line is drawn.
-struct Stroke {
+struct Border {
     var width = 0.75
     var paint = Paint.none
     var dash = "solid"

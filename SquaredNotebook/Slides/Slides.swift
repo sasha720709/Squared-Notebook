@@ -183,7 +183,7 @@ final class Slides {
         let outline = Outline(abouts.lazy.compactMap { $0?.first(["prstGeom", "custGeom"]) }.first, size: rect.size)
         var paint = scope.paint(in: abouts[0]) ?? scope.paint(reference: own?["fillRef"]) ?? abouts.lazy.compactMap { scope.paint(in: $0) }.first ?? scope.paint(reference: style?["fillRef"]) ?? .none
         if shape.name == "cxnSp" { paint = .none }
-        let line = Stroke(own?["lnRef"] == nil ? abouts.map { $0?["ln"] } : [abouts[0]?["ln"]], reference: style?["lnRef"], in: scope)
+        let line = Border(own?["lnRef"] == nil ? abouts.map { $0?["ln"] } : [abouts[0]?["ln"]], reference: style?["lnRef"], in: scope)
 
         // A formula that can't be set comes as the picture that the file brings for it.
         if let picture = shape.instead, let text = shape["txBody"], !Self.formulas(text).allSatisfy(Formula.fits) { return draw(picture, spot, scope) }
@@ -393,7 +393,7 @@ final class Slides {
         }
     }
 
-    func stroke(_ path: CGPath, _ line: Stroke, _ box: CGRect) {
+    func stroke(_ path: CGPath, _ line: Border, _ box: CGRect) {
         guard !path.isEmpty else { return }
         context.saveGState()
         defer { context.restoreGState() }
@@ -439,7 +439,7 @@ final class Slides {
         return (size("len") * width, size("w") * width)
     }
 
-    private func point(_ node: Node, _ tip: CGPoint, _ from: CGPoint, _ line: Stroke) {
+    private func point(_ node: Node, _ tip: CGPoint, _ from: CGPoint, _ line: Border) {
         let (long, wide) = Self.arrow(node, line.width), hue = (line.paint.hue ?? .black).cg
         context.saveGState()
         context.translateBy(x: tip.x, y: tip.y)
