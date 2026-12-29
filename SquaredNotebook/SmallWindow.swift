@@ -8,7 +8,7 @@ struct SmallWindow: ViewModifier {
     private static let round = 34.0
 
     func body(content: Content) -> some View {
-        let whole = content.padding(20).frame(width: width).fixedSize(horizontal: false, vertical: true)
+        let whole = content.padding(20).frame(width: width.map { CGFloat($0) }).fixedSize(horizontal: false, vertical: true)
             .onGeometryChange(for: Double.self) { $0.size.height } action: { tall = $0 }
         if width == nil {
             // From below, it is of glass by itself.
