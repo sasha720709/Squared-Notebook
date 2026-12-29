@@ -37,6 +37,21 @@ final class Scroll: UIView, UIScrollViewDelegate, UIGestureRecognizerDelegate {
         tap.require(toFail: near)
         scroll.addGestureRecognizer(near)
         scroll.addGestureRecognizer(tap)
+        // Here the Pencil has nothing to write: it can be the laser pointer.
+        let pen = PenGesture()
+        pen.accepts = { [weak self] _ in self?.desk?.points == true }
+        pen.begins = { [weak self] touch in if let desk = self?.desk { desk.laser.begin(touch, desk.ink(of: .laser)) } }
+        pen.goes = { [weak self] touches, _ in self?.desk?.laser.go(touches) }
+        pen.ends = { [weak self] _ in self?.desk?.laser.end() }
+        scroll.addGestureRecognizer(pen)
+        let hover = UIHoverGestureRecognizer(target: self, action: #selector(hovered))
+        hover.allowedTouchTypes = [NSNumber(value: UITouch.TouchType.pencil.rawValue)]
+        addGestureRecognizer(hover)
+    }
+
+    @objc private func hovered(_ hover: UIHoverGestureRecognizer) {
+        guard let desk, desk.points else { return }
+        desk.laser.hover(at: [.began, .changed].contains(hover.state) ? hover.location(in: nil) : nil, desk.ink(of: .laser))
     }
 
     required init?(coder: NSCoder) { fatalError("not from a storyboard") }
