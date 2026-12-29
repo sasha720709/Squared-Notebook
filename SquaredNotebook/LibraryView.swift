@@ -218,7 +218,7 @@ struct FolderView: View {
         page
             .overlay(alignment: .bottom) { if chosen != nil { selection } else { taken } }
             .sheet(isPresented: $settings) { SettingsView() }
-            .sheet(isPresented: $organizing) { OrganizeView() }
+            .sheet(isPresented: $organizing) { OrganizeView(narrow: narrow) }
             .sheet(isPresented: $customizing) { Customize() }
             .sheet(isPresented: $creating) {
                 NewNotebook(namer: tidies && namer.ready ? namer.name : nil) { name, cover in
@@ -349,13 +349,14 @@ struct FolderView: View {
             Button("Instructions for \(Job.answers.name)", systemImage: "list.clipboard") { course = true }
                 .labelStyle(.iconOnly).font(.system(size: 17, weight: .medium)).buttonStyle(Round())
                 .modifier(Glass(shape: Circle(), lively: true))
+                .modifier(Near.round)
                 .transition(.scale(scale: 0.6).combined(with: .opacity))
         }
         if writes {
             Menu { adding } label: {
-                Image(systemName: "plus").font(.system(size: 19, weight: .medium)).frame(width: 44, height: 44).contentShape(Circle()).modifier(Near(lift: 1.12))
+                Image(systemName: "plus").font(.system(size: 19, weight: .medium)).frame(width: 44, height: 44).contentShape(Circle())
             }
-            .buttonStyle(.plain).modifier(Glass(shape: Circle(), lively: true)).accessibilityLabel("Add")
+            .buttonStyle(.plain).modifier(Glass(shape: Circle(), lively: true)).modifier(Near.round).accessibilityLabel("Add")
         }
     }
 
@@ -817,12 +818,17 @@ struct FolderView: View {
             }
             files += store.documents.filter { $0.folder.map(folders.contains) ?? false }.map(\.id)
             var words = [folders.isEmpty ? "" : "Folders go with everything in them.", "Notebooks stay in the trash, in Settings, for 30 days."]
+            if !Google.ready {
+                if !files.isEmpty { words.append("Other files will be gone for good.") }
+                return words.filter { !$0.isEmpty }.joined(separator: " ")
+            }
             if files.contains(where: { !$0.hasPrefix("new-") }) { words.append("Other files go to the bin of your Google Drive.") }
             if files.contains(where: { $0.hasPrefix("new-") }) { words.append("Files that aren't on Drive yet will be gone for good.") }
             return words.filter { !$0.isEmpty }.joined(separator: " ")
         }
         switch items[0] {
         case .notebook: return "It stays in the trash, in Settings, for 30 days."
+        case .document where !Google.ready: return "It will be gone for good."
         case .document(let id): return id.hasPrefix("new-") ? "It isn't on Drive yet, so it will be gone for good." : "It goes to the bin of your Google Drive."
         case .folder(let id):
             let all = store.inside(id), books = store.notebooks.filter { $0.folder.map(all.contains) ?? false }.count
