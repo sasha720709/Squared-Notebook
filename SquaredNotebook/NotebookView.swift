@@ -73,7 +73,7 @@ struct NotebookView: View {
             chat.answers.web.removeFromSuperview()
             Task {
                 await reading.read(id)
-                await Organizer.tidy(store, reading)
+                Task { await Organizer.tidy(store, reading) }
                 cloud.sync()
             }
         }
