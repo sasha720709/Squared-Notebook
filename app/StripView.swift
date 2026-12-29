@@ -6,6 +6,7 @@ import UIKit.UIGestureRecognizerSubclass
 /// The pages of a notebook, side by side or below each other. Side by side, a finger slides them one at a time. Below
 /// each other they are one long sheet. Pulling past the last one adds a page. Only the open page and its neighbours are
 /// alive.
+nonisolated(unsafe) var laps: [String: [Double]] = [:]
 final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate, UIGestureRecognizerDelegate, UIDropInteractionDelegate {
     weak var desk: Desk?
     private(set) var at = 0 {
@@ -469,7 +470,11 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
     }
 
     private func wake(_ id: UUID, _ index: Int) {
+        let began = CACurrentMediaTime(), new = spare.isEmpty
+        var last = began
+        func lap(_ name: String) { let now = CACurrentMediaTime(); laps[name, default: []].append((now - last) * 1000); last = now }
         let view = spare.popLast() ?? PageView()
+        lap(new ? "wake: made" : "wake: used again")
         view.strip = self
         view.alpha = 1
         view.transform = .identity
@@ -478,18 +483,27 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         view.lie(above: down ? places[index].minY : 0, beyond: down ? sheet - places[index].maxY : 0)
         scroll.addSubview(view)
         view.layoutIfNeeded()
+        lap("wake: added")
+        let had = ready[id] != nil
         let print = desk?.print(id), ink = ready.removeValue(forKey: id) ?? Disk.queue.sync { Disk.drawing(book, id) }
+        lap(had ? "wake: ink was ready" : "wake: ink from the disk")
         fetching.remove(id)
         if down { arranging = true }
         view.load(id, ink, print, Papers.page(book, print), desk?.size(id) ?? Paper.size, desk?.sheet(id) ?? .squares, desk?.gray(id) == true, desk?.pictures(id) ?? [], desk?.things(id) ?? [], board: board, at: down ? (near, offset(index)) : nil)
         if down { arranging = false }
+        lap("wake: load")
         view.slides(true)
         views[id] = view
         if down { hand(view) } else { useTool() }
         zoomed(view)
+        lap("wake: tool")
+        last = began
+        lap("WAKE")
     }
 
     private func retire(_ view: PageView) {
+        let began = CACurrentMediaTime()
+        defer { laps["RETIRE", default: []].append((CACurrentMediaTime() - began) * 1000) }
         view.finish()
         desk?.save()
         view.removeFromSuperview()
@@ -707,6 +721,8 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
 
     /// A page was moved or zoomed. The others go along.
     func moved(_ view: PageView) {
+        let began = CACurrentMediaTime()
+        defer { laps["MOVED", default: []].append((CACurrentMediaTime() - began) * 1000) }
         guard down, !arranging, laid != .zero, views[view.id] === view, let here = pages.firstIndex(of: view.id), places.indices.contains(here) else { return }
         let now = view.near, corner = CGPoint(x: view.canvas.contentOffset.x, y: view.canvas.contentOffset.y + head + places[here].minY * now)
         if UIView.inheritedAnimationDuration > 0 {

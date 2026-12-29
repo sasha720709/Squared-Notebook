@@ -16,6 +16,27 @@ let grid = PKDrawing(strokes: spots.map { spot in
     }, creationDate: .now))
 })
 
+/// Moves the pages at every frame, as a finger that has thrown them, and notes how long each frame took.
+final class Roller: NSObject {
+    weak var canvas: UIScrollView?
+    var frames: [Double] = []
+    private var link: CADisplayLink?, last = 0.0
+
+    func start() {
+        link = CADisplayLink(target: self, selector: #selector(step))
+        link?.add(to: .main, forMode: .common)
+    }
+
+    func stop() { link?.invalidate() }
+
+    @objc func step(_ link: CADisplayLink) {
+        if last > 0 { frames.append((link.timestamp - last) * 1000) }
+        let gone = last > 0 ? min(link.timestamp - last, 0.05) : 0
+        last = link.timestamp
+        if let canvas { canvas.contentOffset.y += 2600 * gone }
+    }
+}
+
 final class Try: UIViewController {
     let store = Store()
     var desk = Desk()
@@ -145,8 +166,8 @@ final class Try: UIViewController {
     func run() async {
         await wait(0.5)
         if CommandLine.arguments.contains("ghosts") { return await ghosts() }
+        if CommandLine.arguments.contains("smooth") { return await smooth() }
         if CommandLine.arguments.contains("mixed") {
-            fillWay = CommandLine.arguments.last.flatMap(Int.init) ?? 0
             return await mixed()
         }
         // Downwards
@@ -266,7 +287,7 @@ final class Try: UIViewController {
     /// Pages with ink and empty ones, portrait and landscape, near and as a whole, one after the other.
     func mixed() async {
         for down in [false, true] {
-            let name = "way \(fillWay) \(down ? "down" : "side")", book = make(12, down: down, wide: [2, 3, 6, 7, 10])
+            let name = "way 0 \(down ? "down" : "side")", book = make(12, down: down, wide: [2, 3, 6, 7, 10])
             for (index, page) in (store[book]?.pages ?? []).enumerated() where index % 2 == 1 { try! Disk.write(PKDrawing().dataRepresentation(), to: Disk.ink(book, page)) }
             open(book)
             await wait(1.2)
@@ -314,7 +335,7 @@ final class Try: UIViewController {
                 }
             }
         }
-        say("way \(fillWay): \(wrong) things wrong")
+        say("way 0: \(wrong) things wrong")
     }
 
     /// Looks once, and if something is wrong, how long it stays wrong.
@@ -330,6 +351,50 @@ final class Try: UIViewController {
             if wrong == now { return say("    right after \(Double(time) / 2) s more") }
         }
         say("    STILL WRONG after 4 s")
+    }
+
+    /// Pages full of writing roll by. How long is each frame, and what takes the time?
+    func smooth() async {
+        let written = PKDrawing(strokes: (0..<350).map { line in
+            let from = CGPoint(x: 60 + Double(line % 14) * 52, y: 60 + Double(line / 14) * 44)
+            return PKStroke(ink: PKInk(.pen, color: .black), path: PKStrokePath(controlPoints: (0..<40).map { step in
+                let part = Double(step) / 39
+                return PKStrokePoint(location: CGPoint(x: from.x + part * 40, y: from.y + sin(part * 14) * 9), timeOffset: part, size: CGSize(width: 4 + sin(part * 9), height: 4), opacity: 1, force: 1, azimuth: 0, altitude: 1)
+            }, creationDate: .now))
+        })
+        let data = written.dataRepresentation()
+        for down in [true, false] {
+            let book = make(40, down: down)
+            for page in store[book]?.pages ?? [] { try! Disk.write(data, to: Disk.ink(book, page)) }
+            open(book)
+            await wait(2.5)
+            tell("\(down ? "down" : "side"), opened")
+            let roller = Roller()
+            if down {
+                roller.canvas = strip.page?.canvas
+                roller.start()
+                await wait(9)
+            } else {
+                roller.start()
+                for index in 1...10 {
+                    desk.go(to: index)
+                    await wait(0.9)
+                }
+            }
+            roller.stop()
+            tell("\(down ? "down" : "side"), rolled")
+            let all = roller.frames.sorted()
+            say("    \(all.count) frames, middle \(short(all[all.count / 2])) ms, over 25 ms: \(all.filter { $0 > 25 }.count), over 40 ms: \(all.filter { $0 > 40 }.count), longest \(all.suffix(6).map(short).joined(separator: " "))")
+        }
+    }
+
+    func tell(_ name: String) {
+        say(name)
+        for (part, times) in laps.sorted(by: { $0.key < $1.key }) {
+            let all = times.sorted()
+            say("    \(part): \(all.count) times, middle \(String(format: "%.2f", all[all.count / 2])) ms, longest \(all.suffix(3).map { String(format: "%.2f", $0) }.joined(separator: " "))")
+        }
+        laps = [:]
     }
 
     /// Canvases are used again for other pages. Does anything stay of what they showed?

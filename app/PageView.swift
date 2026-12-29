@@ -70,7 +70,6 @@ private final class Aside: UndoManager {
 }
 
 /// One page under a PencilKit canvas, squared or printed, with a lasso.
-nonisolated(unsafe) var fillWay = 0
 final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegate, UITextViewDelegate {
     weak var strip: StripView?
     private(set) var id = UUID()
@@ -338,11 +337,10 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         }
         if fitted != .zero { measure() }
         loose = true
-        if fillWay == 1 { set(drawing) }
         // The ink comes last. If the zoom changed after it, an empty page would go on showing the ink of the page that
         // was here before.
         defer {
-            if fillWay != 1 { set(drawing) }
+            set(drawing)
             canvas.undo.removeAllActions()
         }
         if let place { return follow(place.near, place.offset) }

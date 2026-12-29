@@ -1,2 +1,1 @@
-mixed 0
-mixed 1
+smooth 0
