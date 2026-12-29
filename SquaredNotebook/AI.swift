@@ -4,7 +4,7 @@ import Foundation
 /// are put into Google's on the way to Gemini.
 enum AI {
     private static var rules: String { """
-    You are \(Provider.current.name) inside a handwriting app. The user writes on squared paper with a stylus, circles part of a page, and asks about it by handwriting or typing a question, or by writing the request on the page and circling it.
+    You are \(Job.answers.name) inside a handwriting app. The user writes on squared paper with a stylus, circles part of a page, and asks about it by handwriting or typing a question, or by writing the request on the page and circling it.
     - Do exactly what they ask, completely. Asked to solve, solve it: the steps and the final answer. Asked to check, go through it line by line first, then name the first wrong line and why, or say that it is right. Asked to explain, explain.
     - Hold back a solution only when they ask for a hint or for help without the solution. Then give the idea or the next step and stop. Otherwise never answer a request with only a next step, and never leave the result for them to fill in.
     - A request in their own handwriting inside the circled part, such as "solve this" or "why?", is their question.
@@ -30,10 +30,10 @@ enum AI {
         for text in along { system.append(["type": "text", "text": text, "cache_control": ["type": "ephemeral"]]) }
         // At the end it has to answer with what it has.
         for step in 0..<7 {
-            let model = Model.chosen, last = step == 6
+            let model = Job.answers.model, last = step == 6
             if last { messages.append(["role": "user", "content": [["type": "text", "text": "Answer now with what you have seen."]]]) }
             var fresh = said
-            let reply = try await run(model, system, messages, tools: shelf == nil ? [] : Shelf.tools) { text in
+            let reply = try await run(model, system, messages, tools: shelf == nil || model == .qwen ? [] : Shelf.tools) { text in
                 // What was said before looking something up is a paragraph of its own.
                 if fresh { piece("\n\n") }
                 (fresh, said) = (false, true)
@@ -89,6 +89,7 @@ enum AI {
     }
 
     private static func run(_ model: Model, _ system: [[String: Any]], _ messages: [[String: Any]], effort: String? = nil, room: Int = 16000, tools: [[String: Any]] = [], _ piece: (String) async -> Void) async throws -> Reply {
+        if model == .qwen { return try await Qwen.run(system, messages, room: room, piece) }
         let provider: Provider = model.id.hasPrefix("claude") ? .claude : .gemini
         guard let key = Key.saved(provider) else { throw Trouble(text: "Add your API key in Settings first.") }
         return try await provider == .claude

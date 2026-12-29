@@ -41,6 +41,7 @@ struct NotebookView: View {
         .onAppear {
             desk.open(id, in: store, reading: !writes)
             chat.open(id)
+            Qwen.around.withLock { $0.open = true }
         }
         .task {
             // The page for the answers is ready before the first question.
@@ -51,6 +52,7 @@ struct NotebookView: View {
         }
         .onDisappear {
             desk.close()
+            Qwen.around.withLock { $0.open = false }
             chat.answers.web.removeFromSuperview()
             Task {
                 await reading.read(id)

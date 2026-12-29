@@ -87,7 +87,7 @@ enum Organizer {
     /// What Claude would change. Nothing is changed by asking.
     static func plan(_ wish: String, _ store: Store, _ reading: Reading) async throws -> [Change] {
         let (list, items) = list(store, reading)
-        let answer = try await AI.say(.chosen, """
+        let answer = try await AI.say(Job.organizing.model, """
         You keep the user's notebooks in order. Below is everything there is: folders, notebooks with what their pages are about, and documents.
         Propose only changes that clearly help. Notebooks about one subject belong in one folder. Give a new name only to what has none that says anything, such as “Notebook”, “notebb” or a file name full of numbers. Pin only the few things that matter most right now, if any. Keep to the folders and the names the user has chosen, and never invent a deep tree. If all is well, propose nothing.
         \(rules)
@@ -134,7 +134,7 @@ enum Organizer {
     /// Names the quick notes and scans that have been read, and puts them where they belong. What the user
     /// has named or put somewhere is left alone.
     static func tidy(_ store: Store, _ reading: Reading) async {
-        guard on, !busy, !Cloud.reads, Key.saved != nil else { return }
+        guard on, !busy, !Cloud.reads, Job.naming.ready, !Job.naming.local || LocalAI.quiet(1) else { return }
         busy = true
         defer { busy = false }
         for id in store.notebooks.filter({ $0.quick == true }).map(\.id) {
@@ -142,12 +142,12 @@ enum Organizer {
             let says = says(notebook, reading, 4, all: true)
             guard !says.isEmpty else { continue }
             let folders = store.foldersTopDown.map { store.path($0.id).map(\.name).joined(separator: " / ") }.joined(separator: "\n")
-            guard let answer = try? await AI.say(.small, """
+            guard let answer = try? await Qwen.$behind.withValue(true, operation: { try await AI.say(Job.naming.model, """
             You name one new note of the user and choose the folder it belongs in. The folders, each with the whole way to it:
             \(folders.isEmpty ? "(none)" : folders)
             \(rules)
             - The only entry is [n1]. Always give it a name. Choose a folder only from those above, and only if the note clearly belongs there; otherwise null. Never make a new folder, and "pin" is null.
-            """, [["type": "text", "text": "[n1] “\(notebook.name)”\n" + says.joined(separator: "\n\n")]], effort: "low", room: 2000),
+            """, [["type": "text", "text": "[n1] “\(notebook.name)”\n" + says.joined(separator: "\n\n")]], effort: "low", room: 2000) }),
                 // It may have been opened, named or moved in the meantime.
                 let now = store[id], now.quick == true, now.name == notebook.name, now.folder == notebook.folder, !store.inUse.contains(id)
             else { continue }
@@ -159,7 +159,7 @@ enum Organizer {
             guard change.name != nil || change.folder != nil else { continue }
             let old = change.old, name = change.name ?? old, place = change.folder?.last
             let back = withAnimation(.glide) { apply([change], store) }
-            Home.shared.say("\(Provider.current.name) named a note “\(name)”" + (place.map { " and put it in \($0)" } ?? "")) { back() }
+            Home.shared.say("\(Job.naming.name) named a note “\(name)”" + (place.map { " and put it in \($0)" } ?? "")) { back() }
         }
     }
 }
@@ -182,12 +182,12 @@ struct OrganizeView: View {
                     if work != nil {
                         HStack(spacing: 12) {
                             ProgressView()
-                            Text("\(Provider.current.name) is looking through your notebooks…").foregroundStyle(.secondary)
+                            Text("\(Job.organizing.name) is looking through your notebooks…").foregroundStyle(.secondary)
                         }
                     } else {
-                        Button(action: ask) { Label { Text(changes == nil ? "Show me a plan" : "Make a new plan") } icon: { Mark(size: 20) } }.disabled(Key.saved == nil)
+                        Button(action: ask) { Label { Text(changes == nil ? "Show me a plan" : "Make a new plan") } icon: { Mark(size: 20) } }.disabled(!Job.organizing.ready)
                     }
-                } footer: { Text(Key.saved == nil ? "Add your API key in Settings first." : "Nothing changes until you say so.") }
+                } footer: { Text(!Job.organizing.ready ? "Add an API key or download an AI in Settings first." : "Nothing changes until you say so.") }
                 if let changes, work == nil {
                     if changes.isEmpty { Section { Text("Everything is in order already.") } } else { plan }
                 }
@@ -253,7 +253,7 @@ struct OrganizeSwitch: View {
                 // It has to know what they say.
                 .onChange(of: on) { if on { reads = true } }
         } footer: {
-            Text("After you close a quick note or a scan, \(Provider.current.name) reads it, gives it a name and puts it in the folder it belongs in. What you have named or moved yourself stays as it is.")
+            Text("After you close a quick note or a scan, \(Job.naming.name) reads it, gives it a name and puts it in the folder it belongs in. What you have named or moved yourself stays as it is.")
         }
     }
 }

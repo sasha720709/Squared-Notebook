@@ -9,6 +9,7 @@ struct SquaredApp: App {
 
     init() {
         Pencil.setUp
+        _ = LocalAI.shared
         let store = Store(), cloud = Cloud(store), reading = Reading(store)
         cloud.fetched = { reading.load() }
         _store = State(initialValue: store)

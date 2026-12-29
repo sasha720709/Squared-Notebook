@@ -525,7 +525,7 @@ struct FolderView: View {
     private var finder: some View {
         HStack(spacing: 10) {
             Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-            TextField(Key.saved == nil ? "Search" : "Ask \(Provider.current.name) to find anything", text: $request)
+            TextField(!Job.finding.ready ? "Search" : "Ask \(Job.finding.name) to find anything", text: $request)
                 .submitLabel(.search)
                 .onSubmit { ask(opening: true) }
                 .autocorrectionDisabled()
@@ -536,7 +536,7 @@ struct FolderView: View {
                 Button("Clear", systemImage: "xmark.circle.fill") { request = "" }.labelStyle(.iconOnly).foregroundStyle(.secondary)
             }
             // Whoever looks for it.
-            if Key.saved != nil { Mark(size: 22).accessibilityHidden(true) }
+            if Job.finding.ready { Mark(size: 22).accessibilityHidden(true) }
         }
         .padding(.horizontal, 14).frame(height: 44)
         .onChange(of: request) {
@@ -722,7 +722,7 @@ struct FolderView: View {
         if opening, looking || found != nil { return }
         asking?.cancel()
         let finder = Finder(store: store, reading: reading)
-        guard Key.saved != nil else {
+        guard Job.finding.ready else {
             found = finder.named(request)
             return
         }

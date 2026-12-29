@@ -33,13 +33,16 @@ struct SettingsView: View {
                 drive
                 keys
                 if !saved.isEmpty { models }
+                Section {
+                    NavigationLink { LocalSettings() } label: { Label("AI on this device", systemImage: "cpu") }
+                } footer: { Text("Download Qwen, a small AI that is free and works offline, and choose what it does.") }
                 if !Cloud.reads { OrganizeSwitch() }
                 if !Cloud.reads {
                     Section {
                         Toggle("Read my pages", isOn: $reads)
                         if reading.busy { LabeledContent("Reading your pages") { ProgressView() } }
                     } header: { Text("Finding") } footer: {
-                        Text("After you close a notebook, the cheapest model reads the pages that have changed, so that you can find them in your own words. That costs far less than a cent a page.")
+                        Text("After you close a notebook, the pages that have changed are read, so that you can find them in your own words. With Claude or Gemini that costs far less than a cent a page, with Qwen nothing.")
                     }
                     .onChange(of: reads) { if reads { Task { await reading.read() } } }
                 }

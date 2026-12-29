@@ -76,6 +76,9 @@ struct Model: Codable, Identifiable, Hashable {
         Model(id: "claude-haiku-5-5", name: "Haiku 5.5, the cheapest"),
     ]
 
+    /// The one on this device.
+    static let qwen = Model(id: "qwen", name: "Qwen")
+
     /// What can be chosen. Google's list comes from Google, so it is never out of date.
     static func all(_ provider: Provider) -> [Model] {
         guard provider == .gemini else { return claude }

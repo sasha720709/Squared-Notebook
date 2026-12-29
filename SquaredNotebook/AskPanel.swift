@@ -35,13 +35,13 @@ struct AskPanel: View {
     @Environment(Store.self) private var store
     @Environment(Cloud.self) private var cloud
     @Environment(Reading.self) private var reading
-    @State private var hasKey = Key.saved != nil
+    @State private var hasKey = Job.answers.ready
 
     var body: some View {
         Group {
             if low { bar } else { card(area) }
         }
-        .sheet(isPresented: $settings, onDismiss: { hasKey = Key.saved != nil }) { SettingsView() }
+        .sheet(isPresented: $settings, onDismiss: { hasKey = Job.answers.ready }) { SettingsView() }
         .sheet(isPresented: $course, onDismiss: { known = along.names }) { CourseView(notebook: id) }
         .onAppear {
             known = along.names
@@ -242,8 +242,8 @@ struct AskPanel: View {
 
     private var keyNeeded: some View {
         VStack(spacing: 12) {
-            Text("Add your API key from Claude or Gemini once, and you can ask.").multilineTextAlignment(.center)
-            Button("Add the key") { settings = true }.buttonStyle(.borderedProminent)
+            Text("Add your API key from Claude or Gemini once, or download a free AI, and you can ask.").multilineTextAlignment(.center)
+            Button("Set it up") { settings = true }.buttonStyle(.borderedProminent)
         }
         .padding(24)
         .frame(maxWidth: .infinity)

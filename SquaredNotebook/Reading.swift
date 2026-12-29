@@ -48,7 +48,7 @@ final class Reading {
 
     /// Reads what has changed in a notebook, or in all of them. Returns when that is done.
     func read(_ id: UUID? = nil) async {
-        guard Self.on, !Cloud.reads, Key.saved != nil else { return }
+        guard Self.on, !Cloud.reads, Job.reading.ready else { return }
         for id in id.map({ [$0] }) ?? store.notebooks.map(\.id) where !queue.contains(id) { queue.append(id) }
         guard !busy else { return }
         busy = true
@@ -72,10 +72,16 @@ final class Reading {
             // A few at a time: a book has hundreds.
             func next() {
                 guard fine, let page = rest.popFirst() else { return }
+                if Job.reading.local, !LocalAI.quiet(changed) {
+                    // Later: when the app is opened or a notebook is closed.
+                    fine = false
+                    return
+                }
                 let old = known[page.uuidString]
                 group.addTask { await Self.look(at: page, in: notebook, old) }
             }
-            for _ in 0..<4 { next() }
+            // On this device one after the other.
+            for _ in 0..<(Job.reading.local ? 1 : 4) { next() }
             for await result in group {
                 if let text = result.text {
                     texts[id, default: [:]][result.page.uuidString] = text
@@ -114,7 +120,7 @@ final class Reading {
         }
         guard let new else { return (page, nil, true) }
         guard let picture = new.picture else { return (page, PageText(ink: new.mark, about: "", text: ""), true) }
-        let text = try? await AI.patiently { try await words(picture, new.mark) }
+        let text = try? await Qwen.$behind.withValue(true) { try await AI.patiently { try await words(picture, new.mark) } }
         return (page, text, text != nil)
     }
 
@@ -125,7 +131,7 @@ final class Reading {
     }
 
     nonisolated private static func words(_ picture: Data, _ mark: String) async throws -> PageText {
-        let answer = try await AI.say(.small, """
+        let answer = try await AI.say(Job.reading.model, """
         You write down what is on a picture of one page of a notebook, handwritten or printed, so that the page can be found later. Answer in this form and with nothing else.
         First line: what the page is about, in 3 to 12 words, in the language of the page, then " | " and up to ten key terms in English, including the usual abbreviations (for example: BFS, breadth-first search, queue, shortest path).
         Then the text of the page, line by line from top to bottom, with formulas in $...$. For a graph, a diagram or a chart write one line in [brackets] that says what it shows, with its labels and numbers. Leave out decoration and any word that can't be read. Don't explain, translate or comment.
@@ -194,7 +200,7 @@ struct Finder {
     func ask(_ request: String) async throws -> (open: Hit?, found: [Hit]) {
         let all = everything
         // The pages go along with all they say, until it is too much to read at once.
-        var room = 150_000
+        var room = Job.finding.local ? 12_000 : 150_000
         let list = all.map { tag, hit, text in
             let kind = switch hit.kind {
             case .folder: "folder"
@@ -208,7 +214,7 @@ struct Finder {
             room -= part.count
             return line + "\n    " + part
         }.joined(separator: "\n")
-        let answer = try await AI.say(.small, """
+        let answer = try await AI.say(Job.finding.model, """
         You find things in the user's notebooks. The list below is everything there is: notebooks, their pages with what each is about and the text on it, documents and folders. Each entry begins with its tag, such as [p12].
         The user says in their own words, in any language, what they are looking for. It may be dictated and misheard (“the context on BFS” can mean the content, the page about BFS), and it may name something in one language that the page has in another.
         Read the texts of the pages, not only their first lines. Answer with JSON alone:
