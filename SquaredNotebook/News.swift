@@ -54,6 +54,9 @@ struct News: View {
             Change(sign: "checkmark.circle", title: "Select several", text: "Hold a notebook, a folder or a file and tap Select. Then tap the others, and move or delete them all at once."),
             Change(sign: "slider.horizontal.3", title: "Customize", text: "In the menu on the left: the buttons, the pen, the highlighter and the finger gestures, for all your notebooks."),
         ],
+        [
+            Change(sign: "book.closed", title: "A new notebook without a name", text: "While “Organize quick notes by itself” is on, a new notebook opens at once, and the AI names it when you close it."),
+        ],
     ]
 
     /// How many of the updates are known already.
