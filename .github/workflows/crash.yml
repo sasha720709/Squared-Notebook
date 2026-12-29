@@ -1,0 +1,21 @@
+name: Crash
+# Reads the newest crash reports that testers sent. Prints only where the app stopped, nothing about people.
+on:
+  push:
+    branches: [crash]
+permissions:
+  contents: read
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - env:
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+        run: |
+          python3 -m venv /tmp/env && /tmp/env/bin/pip -q install "pyjwt[crypto]" && /tmp/env/bin/python crash.py
