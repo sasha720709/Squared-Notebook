@@ -155,6 +155,9 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     private var wrote = Date.distantPast
     /// While it zooms by itself: which place of the page stays at which place of the screen.
     private var aim: (on: CGPoint, at: CGPoint)?
+    private var centering = false
+    /// The laser pointer is on.
+    private var pointing = false
     /// The pen lends the lasso its touches while something is circled with it.
     private var lent = false
     /// How much of the top lies under the header.
@@ -357,13 +360,10 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         if canvas.isRulerActive != ruled { canvas.isRulerActive = ruled }
         let policy: PKCanvasViewDrawingPolicy = strip?.fingers == true ? .anyInput : .pencilOnly
         if canvas.drawingPolicy != policy { canvas.drawingPolicy = policy }
-        switch tool {
-        case .pen where !owns || strip?.fingers == true: give(Pen.tool(color))
-        case .marker: give(Pen.marker(color))
-        case .eraser where !rubs:
+        if let tool, tool.writes, !owns || strip?.fingers == true { give(Pen.tool(tool, color)) }
+        if tool == .eraser, !rubs {
             let widths = PKEraserTool.EraserType.fixedWidthBitmap.validWidthRange, wide = min(max(eraser, widths.lowerBound), widths.upperBound)
             give("eraser", .clear, wide) { PKEraserTool(.fixedWidthBitmap, width: wide) }
-        case .pen, .eraser, .lasso, .shape, .note, .text, nil: break
         }
         ring.path = nil
         if tool != .lasso { deselect() }
@@ -390,16 +390,18 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     /// With pressure the pen is the app's own, so that the hand is in the line while it is written. PencilKit writes for
     /// fingers, along its ruler, and an even line.
     private var owns: Bool {
-        guard tool == .pen, Pen.much > 0, !canvas.isRulerActive else { return false }
+        guard let tool, Pen.owns(tool), !canvas.isRulerActive else { return false }
         return strip?.fingers == false || UserDefaults.standard.bool(forKey: "pencil") && UIDevice.current.userInterfaceIdiom == .pad
     }
     /// What the canvas took before it was left only the fingers.
     private var taken: [NSNumber]?
 
-    /// Whether touches circle and carry, or write.
+    /// Whether touches circle and carry, or write. Those of the laser pointer only show something: a finger can do that
+    /// too, and two of them still move the page.
     private func lend(_ on: Bool) {
         lent = on && tool != .lasso && !rubs && !lays
-        let loops = on || tool == .lasso || rubs || lays, writes = !loops && owns, both = writes && strip?.fingers == true, draws = !loops && (!writes || both) && tool != nil
+        let loops = on || tool == .lasso || rubs || lays, points = tool == .laser, writes = !loops && (owns || points), both = writes && strip?.fingers == true
+        let draws = !loops && !points && (!writes || both) && tool != nil
         if loop.isEnabled != loops { loop.isEnabled = loops }
         if pen.isEnabled != writes { pen.isEnabled = writes }
         let theirs = canvas.drawingGestureRecognizer
@@ -411,7 +413,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             taken = nil
         }
         if theirs.isEnabled != draws { theirs.isEnabled = draws }
-        let looks = draws && (tool == .pen || tool == .marker)
+        let looks = draws && tool?.writes == true || points && both
         if eye.isEnabled != looks { eye.isEnabled = looks }
         let types: [UITouch.TouchType] = strip?.fingers == true ? both ? [.direct, .indirectPointer] : [.direct, .indirectPointer, .pencil] : [.pencil]
         eye.allowedTouchTypes = types.map { NSNumber(value: $0.rawValue) }
@@ -486,13 +488,13 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     // MARK: The app's own pen
 
     private func penDown(_ touch: Touched) {
+        if tool == .laser { return point(touch) }
         chosen.drop()
         merging?.cancel()
         strip?.hold(true)
         window?.endEditing(true)
         steady(true)
-        let feel = Line.Feel(wide: Pen.width, much: Pen.much, usual: Pen.force)
-        let wet = Wet(Line(feel, zoom: canvas.zoomScale, lean: Pen.lean), PKInk(.pen, color: color))
+        let wet = Wet(Line(Pen.feel(tool ?? .pen), zoom: canvas.zoomScale, lean: Pen.lean), PKInk(.pen, color: color))
         ground.addSublayer(wet.layer)
         (now, figure) = (wet, nil)
         let first = moment(touch)
@@ -506,6 +508,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     }
 
     private func penGoes(_ touches: [Touched], _ next: [CGPoint]) {
+        if pointing { strip?.desk?.laser.go(touches) }
         guard let now, !touches.isEmpty else { return }
         let moments = touches.map(moment)
         if let figure { return now.become(figure.moved(to: moments[moments.count - 1].at).line(now.line)) }
@@ -519,6 +522,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     }
 
     private func penUp(_ last: Touched?) {
+        if pointing { point(nil) }
         guard let wet = now else { return }
         now = nil
         strip?.hold(false)
@@ -535,7 +539,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         }
         wet.end(last.map(moment))
         Pen.lean = wet.line.lean
-        if let hand = wet.line.hand { Pen.learn(hand) }
+        // A brush is pressed in its own way.
+        if tool != .brush, let hand = wet.line.hand { Pen.learn(hand) }
         let pause = -wrote.timeIntervalSinceNow
         wrote = .now
         guard let act = meaning(of: wet.stroke, among: drawing.strokes, after: pause) else { return keep(wet) }
@@ -563,9 +568,18 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         }
     }
 
+    /// The laser pointer goes on, or off again.
+    private func point(_ touch: Touched?) {
+        guard let desk = strip?.desk else { return }
+        pointing = touch != nil
+        if let touch { desk.laser.begin(touch, desk.ink(of: .laser)) } else { desk.laser.end() }
+        strip?.hold(pointing)
+    }
+
     // MARK: The same for what the canvas writes
 
     private func eyeDown(_ touch: Touched) {
+        if tool == .laser { return point(touch) }
         (stopped, way, looks) = (false, [], looks + 1)
         guard Figure.on, !canvas.isRulerActive else { return }
         let first = moment(touch)
@@ -574,6 +588,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     }
 
     private func eyeGoes(_ touches: [Touched]) {
+        if pointing { strip?.desk?.laser.go(touches) }
         guard !way.isEmpty, !touches.isEmpty else { return }
         let points = touches.map { spot(canvas.convert($0.at, from: nil)) }
         if let exact { return show(exact, points[points.count - 1]) }
@@ -608,6 +623,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     }
 
     private func eyeUp() {
+        if pointing { point(nil) }
         (way, looks) = ([], looks + 1)
         guard let exact else { return }
         self.exact = nil
@@ -672,7 +688,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         let new = fresh
         fresh = []
         for wet in new { wet.settle() }
-        if new.contains(where: { $0.line.feel.much == 0 && !$0.line.exact }) {
+        if !Pen.plain, new.contains(where: { $0.line.feel.much == 0 && !$0.line.exact }) {
             // This pen doesn't feel the hand.
             Pen.plain = true
             DispatchQueue.main.async { self.strip?.useTool() }
@@ -806,7 +822,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     }
 
     /// How wide the ink in the hand is on the screen.
-    var wide: CGFloat { (tool == .pen ? CGFloat(Pen.width) : (canvas.tool as? PKInkingTool)?.width ?? CGFloat(Pen.marker)) * canvas.zoomScale }
+    var wide: CGFloat { CGFloat(Pen.width(tool ?? .pen)) * canvas.zoomScale }
 
     /// Where a part of the page is on the screen.
     func place(of part: CGRect) -> CGRect {
@@ -818,11 +834,26 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         settle()
         // On the way there, so that the page takes one way and not two.
         if let aim { canvas.contentOffset = within(CGPoint(x: aim.on.x * canvas.zoomScale - aim.at.x, y: aim.on.y * canvas.zoomScale - aim.at.y)) }
+        stayCentered()
         strip?.zoomed(self)
         if board { dots.follow(canvas.contentOffset, canvas.zoomScale) }
     }
 
-    func scrollViewDidScroll(_ scrollView: UIScrollView) { if board { dots.follow(canvas.contentOffset, canvas.zoomScale) } }
+    func scrollViewDidScroll(_ scrollView: UIScrollView) {
+        stayCentered()
+        if board { dots.follow(canvas.contentOffset, canvas.zoomScale) }
+    }
+
+    /// A page that is narrower than the screen stays in the middle of it, also between two fingers. One that is wider
+    /// leaves no gap at its sides while they zoom.
+    private func stayCentered() {
+        guard !board, !centering, fitted != .zero, canvas.contentSize.width <= bounds.width || canvas.isZooming || canvas.isZoomBouncing else { return }
+        let x = within(canvas.contentOffset).x
+        guard abs(x - canvas.contentOffset.x) > 0.3 else { return }
+        centering = true
+        canvas.contentOffset.x = x
+        centering = false
+    }
 
     /// Everything on the whiteboard at once, for when one is lost.
     func showAll() {
@@ -831,9 +862,14 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         UIView.transition(with: self, duration: 0.25, options: .transitionCrossDissolve) { self.look(at: self.area(nil)) }
     }
 
+    /// The canvas goes back by itself to where it may rest. Sent there as well, it went twice as far, so it is only
+    /// looked after once it should be there.
     func scrollViewDidEndZooming(_ scrollView: UIScrollView, with view: UIView?, atScale scale: CGFloat) {
-        let rest = within(canvas.contentOffset)
-        if hypot(rest.x - canvas.contentOffset.x, rest.y - canvas.contentOffset.y) > 0.5 { canvas.setContentOffset(rest, animated: true) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
+            guard let self, !self.canvas.isZooming, !self.canvas.isZoomBouncing, !self.canvas.isTracking, !self.canvas.isDecelerating else { return }
+            let now = self.canvas.contentOffset, rest = self.within(now)
+            if hypot(rest.x - now.x, rest.y - now.y) > 0.5 { self.canvas.setContentOffset(rest, animated: true) }
+        }
     }
 
     // MARK: Paper and pictures
@@ -1176,7 +1212,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         if more == 1, let last = strokes.last, let tool = canvas.tool as? PKInkingTool { Tip.learn(last, tool) }
         let pause = -wrote.timeIntervalSinceNow
         wrote = .now
-        if tool == .pen, more == 1, let last = strokes.last, let act = meaning(of: last, among: Array(strokes.dropLast()), after: pause) {
+        if tool?.signs == true, more == 1, let last = strokes.last, let act = meaning(of: last, among: Array(strokes.dropLast()), after: pause) {
             // As if it had never been written.
             quiet = true
             return DispatchQueue.main.async {
@@ -1186,7 +1222,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             }
         }
         (ink, known) = (new, strokes.count)
-        if tool == .pen || tool == .marker, more > 0 {
+        if tool?.writes == true, more > 0 {
             written(more)
         } else if erased != touches, more != 0 || new != old {
             // One touch of the eraser is one step, however often it changes the ink.
@@ -1199,23 +1235,20 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
 
     /// A line that was written over a window. The canvas knows nothing of it.
     func write(_ touches: [Touched]) {
-        guard let first = touches.first else { return }
+        guard let first = touches.first, let tool, tool.writes else { return }
         wrote = .now
-        if tool == .pen {
-            let feel = Line.Feel(wide: Pen.width, much: Pen.much, usual: Pen.force)
-            let wet = Wet(Line(feel, zoom: canvas.zoomScale, lean: Pen.lean), PKInk(.pen, color: color))
+        if Pen.owns(tool) {
+            let wet = Wet(Line(Pen.feel(tool), zoom: canvas.zoomScale, lean: Pen.lean), PKInk(.pen, color: color))
             wet.add(touches.map { touch in
                 var one = moment(touch)
                 one.number = nil
                 return one
             })
             wet.end()
-            // Without pressure it is an even line.
-            guard owns else { return lay(Line(wet.line.nodes.map(\.at), wet.line).stroke(wet.ink), 100) }
             ground.addSublayer(wet.layer)
             return keep(wet)
         }
-        guard tool == .marker, let inking = canvas.tool as? PKInkingTool else { return }
+        guard let inking = canvas.tool as? PKInkingTool else { return }
         let tip = Tip(inking, first), nodes = touches.map { tip.point(at: spot(canvas.convert($0.at, from: nil)), $0.time - first.time) }
         // The line of these points begins and ends a little inside of them.
         let path = PKStrokePath(controlPoints: [nodes[0]] + nodes + [nodes[nodes.count - 1]], creationDate: .now)
@@ -1304,7 +1337,9 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     /// The eraser shows how wide it is before it touches the page.
     @objc private func hovered(_ hover: UIHoverGestureRecognizer) {
         guard !using, ![.began, .changed].contains(loop.state) else { return }
-        if tool == .eraser, [.began, .changed].contains(hover.state) { circle(spot(hover.location(in: canvas))) } else { ring.path = nil }
+        let near = [.began, .changed].contains(hover.state)
+        if tool == .eraser, near { circle(spot(hover.location(in: canvas))) } else { ring.path = nil }
+        if tool == .laser, let desk = strip?.desk { desk.laser.hover(at: near ? hover.location(in: nil) : nil, desk.ink(of: .laser)) }
     }
 
     // MARK: The lasso

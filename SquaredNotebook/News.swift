@@ -61,8 +61,14 @@ struct News: View {
             Change(sign: "circle.lefthalf.filled", title: "More in Customize", text: "How much shines through the bar, palm rejection, and pulling to add a page."),
         ],
         [
+            Change(sign: "icloud", title: "Your notebooks stay", text: "They are saved to your own iCloud. If you delete the app and install it again, they come back. You can switch it off in Settings."),
             Change(sign: "text.cursor", title: "Select printed text", text: "In a PDF or in slides, hold a finger on a word. Pull the knobs to take more, then copy it or ask the AI about it."),
             Change(sign: "highlighter", title: "Straight highlights", text: "Keep the highlighter still at the end of a line, and it becomes straight."),
+            Change(sign: "book.closed", title: "A new notebook without a name", text: "While “Organize quick notes by itself” is on, a new notebook opens at once, and the AI names it when you close it."),
+        ],
+        [
+            Change(sign: "pencil.and.outline", title: "More to write with", text: "A pencil, a fountain pen, a fineliner and a brush. In Customize, under “Arrange the buttons”, drag the ones you want into the bar. Each keeps its own colour and width."),
+            Change(sign: "rays", title: "A laser pointer", text: "For presenting: it is in the same place, and nothing of it stays on the page. Once it is in the bar, your Pencil also points while you read."),
         ],
     ]
 

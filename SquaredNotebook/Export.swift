@@ -108,6 +108,25 @@ enum Export {
         return try encoder.encode(pack)
     }
 
+    /// Only what it says about itself.
+    static func notebook(in data: Data) throws -> Notebook {
+        let pack = try PropertyListDecoder().decode(Pack.self, from: data)
+        guard pack.version == 1 else { throw Trouble(text: "“\(pack.notebook.name)” was saved by a newer version of the app. Update the app.") }
+        return pack.notebook
+    }
+
+    /// Puts it in place as another notebook, beside the one that it is a version of.
+    static func double(_ data: Data, as id: UUID) throws -> Notebook {
+        var pack = try PropertyListDecoder().decode(Pack.self, from: data)
+        let old = pack.notebook.id
+        for paper in pack.notebook.papers where !FileManager.default.fileExists(atPath: Papers.file(id, paper).path) {
+            try Disk.write(Data(contentsOf: Papers.file(old, paper), options: .mappedIfSafe), to: Disk.root.appending(path: id.uuidString).appending(path: paper))
+        }
+        (pack.notebook.id, pack.notebook.name) = (id, pack.notebook.name + " (other version)")
+        (pack.notebook.drive, pack.notebook.original, pack.notebook.saved, pack.notebook.taken) = (nil, nil, nil, nil)
+        return try unpack(PropertyListEncoder().encode(pack))
+    }
+
     /// Puts the files of a notebook in place, all or nothing, and returns it.
     static func unpack(_ data: Data) throws -> Notebook {
         let pack = try PropertyListDecoder().decode(Pack.self, from: data)

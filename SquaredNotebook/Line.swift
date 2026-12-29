@@ -22,6 +22,8 @@ struct Line {
         var much: Double
         /// How hard this hand usually presses: there the line is as wide as it was chosen.
         var usual: Double
+        /// How wide the nib is for its length, where that doesn't depend on how much it feels.
+        var flat: Double?
 
         /// A thin line changes more than a thick one.
         func wide(_ force: Double) -> Double {
@@ -33,8 +35,8 @@ struct Line {
         /// The nib is a little longer than wide, like that of a fountain pen: along itself it writes a thin line, and
         /// across a thick one. On the whole the line stays as wide as it is. The way is 1 along the nib and -1 across.
         func nib(_ way: Double) -> Double {
-            guard much > 0 else { return 1 }
-            let flat = max(1 - 0.8 * much, 0.28), long = 2 / (3 * (1 + flat) - ((3 + flat) * (1 + 3 * flat)).squareRoot())
+            guard flat != nil || much > 0 else { return 1 }
+            let flat = flat ?? max(1 - 0.8 * much, 0.28), long = 2 / (3 * (1 + flat) - ((3 + flat) * (1 + 3 * flat)).squareRoot())
             return long * ((1 + flat * flat - (1 - flat * flat) * way) / 2).squareRoot()
         }
     }
@@ -172,10 +174,10 @@ struct Line {
         }
     }
 
-    /// The same line from a pen that can't tell how hard it is pressed.
+    /// The same line from a pen that can't tell how hard it is pressed. A long nib still makes its difference.
     mutating func flatten() {
         feel.much = 0
-        for index in nodes.indices { nodes[index].wide = feel.wide }
+        for index in nodes.indices { nodes[index].wide = feel.wide * (feel.flat == nil ? 1 : nodes[index].nib) }
     }
 
     /// How long it took to write.

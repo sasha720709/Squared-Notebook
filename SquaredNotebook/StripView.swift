@@ -200,7 +200,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
 
     /// What a pen that writes means by a tap, the page finds out: it could be a dot.
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
-        touch.type != .pencil || desk?.still == true || desk.map { [.pen, .marker].contains($0.tool) } != true
+        touch.type != .pencil || desk?.still == true || desk.map { $0.tool.writes || $0.tool == .laser } != true
     }
 
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
@@ -244,7 +244,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
     /// Puts the tool into the hand of a page.
     private func hand(_ view: PageView) {
         guard let desk else { return }
-        view.use(desk.reading || desk.still ? nil : desk.tool, color: Ink.color(desk.tool == .marker ? desk.light : desk.color), eraser: desk.eraser, ruled: desk.ruled && !desk.still && view === page)
+        view.use(desk.reading || desk.still ? nil : desk.tool, color: Ink.color(desk.ink(of: desk.tool)), eraser: desk.eraser, ruled: desk.ruled && !desk.still && view === page)
     }
 
     /// The pages have another template.

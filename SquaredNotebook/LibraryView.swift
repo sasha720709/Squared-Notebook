@@ -152,6 +152,7 @@ struct FolderView: View {
     @Binding var path: [Route]
     @Environment(Store.self) private var store
     @Environment(Cloud.self) private var cloud
+    @Environment(ICloud.self) private var icloud
     @Environment(Reading.self) private var reading
 
     private enum Prompt { case notebook, board, folder, top, rename(Item) }
@@ -184,6 +185,9 @@ struct FolderView: View {
     @State private var copying: Item?
     @State private var organizing = false
     @State private var customizing = false
+    @AppStorage(Organizer.key) private var tidies = false
+    /// Who names new notes.
+    @Doer(.naming) private var namer
     @FocusState private var typing: Bool
     private let home = Home.shared
     @Environment(\.horizontalSizeClass) private var width
@@ -346,7 +350,11 @@ struct FolderView: View {
             }
             label("Folders and notebooks").padding(.bottom, -12)
         } else if store.folders.isEmpty, store.documents.isEmpty {
-            ContentUnavailableView("Nothing here yet", systemImage: "book.closed", description: Text("The plus makes your first notebook.")).padding(.top, 60)
+            if icloud.coming > 0 {
+                ContentUnavailableView("Your notebooks are coming back", systemImage: "icloud.and.arrow.down", description: Text("\(icloud.coming) on the way from your iCloud.")).padding(.top, 60)
+            } else {
+                ContentUnavailableView("Nothing here yet", systemImage: "book.closed", description: Text("The plus makes your first notebook.")).padding(.top, 60)
+            }
         }
     }
 
@@ -711,8 +719,13 @@ struct FolderView: View {
     }
 
     @ViewBuilder private var adding: some View {
-        Button("Quick note", systemImage: "square.and.pencil") { path.append(.notebook(store.quick(in: id).id)) }
-        Button("Notebook", systemImage: "book.closed") { start(.notebook) }
+        // An AI that names new notes makes both the same: a notebook opens at once, and gets its name later.
+        if tidies, namer.ready {
+            Button("Notebook", systemImage: "book.closed") { path.append(.notebook(store.quick(in: id).id)) }
+        } else {
+            Button("Quick note", systemImage: "square.and.pencil") { path.append(.notebook(store.quick(in: id).id)) }
+            Button("Notebook", systemImage: "book.closed") { start(.notebook) }
+        }
         Button("Whiteboard", systemImage: "scribble.variable") { start(.board) }
         if id == nil {
             Button("Folder", systemImage: "folder.badge.plus") { start(.folder) }

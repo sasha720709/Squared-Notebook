@@ -93,7 +93,6 @@ struct NotebookView: View {
         .sheet(isPresented: Binding(get: { !wide && desk.overview }, set: { if !$0, desk.overview { desk.toggleOverview() } })) {
             Overview(id: id, desk: desk).presentationDetents([.medium, .large])
         }
-        .modifier(Hands(desk: desk))
         .sheet(isPresented: $copying) { CopyView(id: id).presentationSizing(.page) }
         .alert("Delete this page?", isPresented: $removing) {
             Button("Delete", role: .destructive) { desk.removePage() }
@@ -132,6 +131,7 @@ struct NotebookView: View {
                 floating
             }
             if desk.still || !writes, !isBoard, !desk.panel || stands { Counter(desk: desk) }
+            if writes { LaserCanvas(desk: desk).ignoresSafeArea().allowsHitTesting(false) }
         }
         .coordinateSpace(.named(Self.space))
     }
@@ -164,7 +164,7 @@ struct NotebookView: View {
                 .transition(wide ? .opacity.combined(with: .scale(scale: 0.95)) : .move(edge: .bottom).combined(with: .opacity))
         }
         if writes {
-            GeometryReader { Hanging(desk: desk, area: free($0)) }.ignoresSafeArea(edges: .bottom)
+            GeometryReader { Hanging(desk: desk, area: free($0), tools: bar.tools) }.ignoresSafeArea(edges: .bottom)
         }
     }
 
@@ -267,13 +267,8 @@ struct NotebookView: View {
         case .home: menu(item, size) { Ways(id: id, go: go) }.menuOrder(.fixed).accessibilityIdentifier("home")
         case .pages: button(item, size, lit: desk.overview) { desk.toggleOverview() }
         case .read: button(item, size) { desk.toggleStill() }
-        case .pen: ToolButton(desk: desk, tool: .pen, size: size)
-        case .marker: ToolButton(desk: desk, tool: .marker, size: size)
-        case .eraser: ToolButton(desk: desk, tool: .eraser, size: size)
-        case .lasso: ToolButton(desk: desk, tool: .lasso, size: size)
-        case .shape: ToolButton(desk: desk, tool: .shape, size: size)
-        case .note: ToolButton(desk: desk, tool: .note, size: size)
-        case .text: ToolButton(desk: desk, tool: .text, size: size)
+        case .pen, .fountain, .liner, .brush, .pencil, .marker, .eraser, .lasso, .shape, .note, .text, .laser:
+            if let tool = Tool(rawValue: item.rawValue) { ToolButton(desk: desk, tool: tool, size: size) }
         case .all: button(item, size) { desk.showAll() }
         case .page: menu(item, size) { pageMenu }.popover(isPresented: Binding { laying && !papered } set: { laying = $0 }) { SheetPicker(desk: desk) }
         case .share: menu(item, size) { shareMenu }
@@ -498,22 +493,6 @@ private struct Ribbon: View {
 private struct Shy: ViewModifier {
     let desk: Desk
     func body(content: Content) -> some View { content.opacity(desk.writing ? 0 : 1).allowsHitTesting(!desk.writing) }
-}
-
-/// The pen and the highlighter are as they were set, once the slider rests.
-private struct Hands: ViewModifier {
-    let desk: Desk
-    @AppStorage("pen.width") private var width = Pen.usual
-    @AppStorage("pen.feels") private var feels = Pen.feels
-    @AppStorage("pen.touch") private var touch = Pen.touch
-    @AppStorage("marker.width") private var marker = Pen.marker
-
-    func body(content: Content) -> some View {
-        content.task(id: [width, feels ? touch : -1, marker]) {
-            try? await Task.sleep(for: .seconds(0.15))
-            if !Task.isCancelled { desk.strip.useTool() }
-        }
-    }
 }
 
 /// Down on the right: the number of the page, where pages are only read.
