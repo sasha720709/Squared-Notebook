@@ -54,7 +54,13 @@ final class Reading {
     /// Reads what has changed in a notebook, or in all of them. Returns when that is done.
     func read(_ id: UUID? = nil) async {
         guard !Cloud.reads else { return }
-        for id in id.map({ [$0] }) ?? store.notebooks.map(\.id) where !queue.contains(id) { queue.append(id) }
+        if let id {
+            // The one that was just closed comes next, before the rest of the library.
+            if queue.first != id || !busy {
+                queue.removeAll { $0 == id }
+                queue.insert(id, at: busy ? min(1, queue.count) : 0)
+            }
+        } else { for id in store.notebooks.map(\.id) where !queue.contains(id) { queue.append(id) } }
         guard !busy else { return }
         busy = true
         while let next = queue.first {
