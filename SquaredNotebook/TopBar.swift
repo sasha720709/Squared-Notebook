@@ -16,7 +16,7 @@ enum BarItem: String, Codable, CaseIterable, Identifiable {
         case .lasso: "Lasso"
         case .page: "Page"
         case .share: "Share"
-        case .ai: Provider.current.name
+        case .ai: Job.answers.name
         case .undo: "Undo"
         case .redo: "Redo"
         case .photo: "Insert"
@@ -96,6 +96,16 @@ struct TopBar: Codable, Equatable {
 
     init(groups: [String: [Piece]]) { (self.groups, paper) = (groups, true) }
 
+    /// The last ones that were read. They are asked for again and again while something moves, and hardly ever change.
+    @MainActor private static var known: [Bool: (data: Data, bar: TopBar)] = [:]
+
+    @MainActor static func kept(_ data: Data, board: Bool) -> TopBar {
+        if let last = known[board], last.data == data { return last.bar }
+        let bar = TopBar(data, board: board)
+        known[board] = (data, bar)
+        return bar
+    }
+
     init(_ data: Data, board: Bool = false) {
         self = (try? JSONDecoder().decode(TopBar.self, from: data)) ?? (board ? .board : .usual)
         guard paper != true else { return }
@@ -164,7 +174,7 @@ struct BarSign: View {
 
     var body: some View {
         Group {
-            if item == .ai { Mark(size: 24 * size) } else { ToolSign(symbol: symbol ?? item.symbol, color: color, size: 17 * size).opacity(on ? 1 : 0.3) }
+            if item == .ai { Mark(.answers, size: 24 * size) } else { ToolSign(symbol: symbol ?? item.symbol, color: color, size: 17 * size).opacity(on ? 1 : 0.3) }
         }
         .frame(width: 36 * size, height: 36 * size)
         .modifier(Lit(on: lit))

@@ -37,6 +37,21 @@ struct Shelf {
         return near.map { ("n\(number[$0.id] ?? 0)", .notebook($0), true) } + papers.enumerated().map { ("d\($0 + 1)", .document($1), $1.folder == folder) } + far.map { ("n\(number[$0.id] ?? 0)", .notebook($0), false) }
     }
 
+    /// What goes along with a question besides the open page: the course first, then the other pages.
+    static func along(_ id: UUID, at page: Int, for question: String = "", _ store: Store, _ cloud: Cloud, _ reading: Reading) -> (names: [String], texts: [String]) {
+        var (names, course) = cloud.knowledge(id)
+        var texts = course.isEmpty ? [] : [course]
+        if let list = Shelf(store: store, cloud: cloud, reading: reading, id: id).list {
+            names.append("your other notebooks")
+            texts.append(list)
+        }
+        if let rest = reading.rest(of: id, without: page, for: question) {
+            names.append("the rest of this notebook")
+            texts.append(rest)
+        }
+        return (names, texts)
+    }
+
     /// What there is, with what each page nearby is about.
     var list: String? {
         var lines: [String] = [], room = 16_000

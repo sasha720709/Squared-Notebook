@@ -61,7 +61,7 @@ struct CourseView: View {
                         }
                         .accessibilityIdentifier("instructions")
                 } footer: {
-                    Text("\(Provider.current.name) gets this with every question you ask in “\(name)”, so you never have to repeat it.")
+                    Text("\(Job.answers.name) gets this with every question you ask in “\(name)”, so you never have to repeat it.")
                 }
                 Section {
                     Button(copied ? "Copied" : "Copy the request", systemImage: copied ? "checkmark" : "doc.on.doc") {
@@ -78,11 +78,11 @@ struct CourseView: View {
                 if let folder {
                     let along = store.documents(in: folder).filter { $0.isText && !$0.brief }
                     if !along.isEmpty {
-                        Section("\(Provider.current.name) also gets these documents") { ForEach(along) { Label($0.name, systemImage: "doc.text") } }
+                        Section("\(Job.answers.name) also gets these documents") { ForEach(along) { Label($0.name, systemImage: "doc.text") } }
                     }
                 }
             }
-            .navigationTitle("Instructions for \(Provider.current.name)")
+            .navigationTitle("Instructions for \(Job.answers.name)")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }

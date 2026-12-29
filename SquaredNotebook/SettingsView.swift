@@ -5,18 +5,10 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(Store.self) private var store
     @Environment(Cloud.self) private var cloud
-    @Environment(Reading.self) private var reading
-    @AppStorage("model") private var model = ""
-    @AppStorage("gemini.model") private var gemini = ""
-    @AppStorage("provider") private var provider = ""
-    @AppStorage("reading") private var reads = true
     @AppStorage(Look.key) private var look = Look.device.rawValue
-    @State private var key = ""
-    @State private var saved = Provider.allCases.filter { Key.saved($0) != nil }
-    @State private var checking = false
+    @AppStorage("handwriting") private var languages = ""
     @State private var trash = false
     @State private var everything = Everything()
-    @State private var trouble: String?
 
     var body: some View {
         NavigationStack {
@@ -25,28 +17,16 @@ struct SettingsView: View {
                     Picker("Look", selection: $look) { ForEach(Look.allCases) { Text($0.name).tag($0.rawValue) } }.pickerStyle(.segmented)
                 } header: { Text("Look") } footer: { Text("The pages stay white, so that your colours look the same everywhere.") }
                 .onChange(of: look) { Look.use() }
-                if !Cloud.reads {
-                    Section {
-                        NavigationLink { WritingSettings() } label: { Label("Writing", systemImage: "pencil.and.scribble") }
-                    } footer: { Text("The pen, the highlighter and the buttons above your pages.") }
-                }
-                drive
-                keys
-                if !saved.isEmpty { models }
                 Section {
-                    NavigationLink { LocalSettings() } label: { Label("AI on this device", systemImage: "cpu") }
-                } footer: { Text("Download Qwen, a small AI that is free and works offline, and choose what it does.") }
-                if !Cloud.reads { OrganizeSwitch() }
-                if !Cloud.reads {
-                    Section {
-                        Toggle("Let the AI read my pages", isOn: $reads)
-                        if reading.busy { LabeledContent("Reading your pages") { ProgressView() } }
-                    } header: { Text("Finding") } footer: {
-                        Text("After you close a notebook, the AI reads the pages that have changed, formulas and drawings too, so that you can find them in your own words. With Claude or Gemini that costs far less than a cent a page, with Qwen nothing.")
+                    if !Cloud.reads { NavigationLink { WritingSettings() } label: { Label("Writing", systemImage: "pencil.and.scribble") } }
+                    NavigationLink { AISettings() } label: { AIRow() }
+                    if !Cloud.reads {
+                        NavigationLink { Form { HandwritingSection() }.navigationTitle("Handwriting").navigationBarTitleDisplayMode(.inline) } label: {
+                            LabeledContent { Text(Handwriting.names(languages)).lineLimit(1) } label: { Label("Handwriting", systemImage: "text.magnifyingglass") }
+                        }
                     }
-                    .onChange(of: reads) { if reads { Task { await reading.read() } } }
-                    HandwritingSection()
-                }
+                } footer: { if !Cloud.reads { Text("The pen and the buttons, who answers and what the AI may do, and the languages you write in, to find your words.") } }
+                drive
                 if !Cloud.reads {
                     Section {
                         Button { trash = true } label: {
@@ -65,10 +45,6 @@ struct SettingsView: View {
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { Button("Done") { dismiss() } }
-            .alert("That didn't work", isPresented: Binding(get: { trouble != nil }, set: { if !$0 { trouble = nil } })) { Button("OK") {} } message: { Text(trouble ?? "") }
-            .task { if let key = Key.saved(.gemini) { try? await Gemini.list(key) } }
-            .onAppear(perform: refresh)
-            .onChange(of: provider) { AppSign.follow() }
             .fullScreenCover(isPresented: $trash) { TrashView() }
             .modifier(Exporting(everything: everything))
         }
@@ -93,63 +69,6 @@ struct SettingsView: View {
             Text(Cloud.reads
                 ? "Your notebooks and documents come from the folder “Squared” on your Drive."
                 : "Your folders, notebooks and documents are kept in the folder “Squared” on your Drive. The app looks at nothing else there.")
-        }
-    }
-
-    private var keys: some View {
-        Section {
-            ForEach(Provider.allCases.filter(saved.contains)) { one in
-                LabeledContent("\(one.name) API key") {
-                    Button("Remove", role: .destructive) {
-                        Key.save(nil, for: one)
-                        refresh()
-                    }
-                }
-            }
-            SecureField(saved.isEmpty ? "Paste your key from Claude or Gemini" : "Paste another key", text: $key).accessibilityIdentifier("key")
-            if !typed.isEmpty { Button("Save", action: save).disabled(checking) }
-            if saved.isEmpty {
-                Link("Get a key from Claude", destination: URL(string: "https://platform.claude.com/settings/keys")!)
-                Link("Get a key from Gemini", destination: URL(string: "https://aistudio.google.com/apikey")!)
-            }
-        } header: { Text("AI") } footer: {
-            Text("A key stays in this device's Keychain and is sent only to its own company. Questions are paid from your account there.")
-        }
-    }
-
-    private var models: some View {
-        Section {
-            if saved.count > 1 {
-                Picker("From", selection: $provider) { ForEach(Provider.allCases) { Text($0.name).tag($0.rawValue) } }.pickerStyle(.segmented)
-            }
-            Picker("Model", selection: Binding { Model.chosen.id } set: { if Provider.current == .claude { model = $0 } else { gemini = $0 } }) {
-                ForEach(Model.all(.current)) { Text($0.name).tag($0.id) }
-            }
-            .pickerStyle(.inline).labelsHidden()
-            .id(provider + model + gemini)
-        } header: { Text("Answers come from") }
-    }
-
-    private var typed: String { key.trimmingCharacters(in: .whitespacesAndNewlines) }
-
-    private func refresh() {
-        saved = Provider.allCases.filter { Key.saved($0) != nil }
-        provider = Provider.current.rawValue
-    }
-
-    /// Google is asked for its models, which also shows whether the key works.
-    private func save() {
-        let new = typed, whose = Provider.of(new)
-        checking = true
-        Task {
-            do {
-                if whose == .gemini { try await Gemini.list(new) }
-                guard Key.save(new, for: whose) else { throw Trouble(text: "The key wasn't saved. Try again.") }
-                key = ""
-                refresh()
-                Task { await reading.read() }
-            } catch { trouble = error.localizedDescription }
-            checking = false
         }
     }
 }

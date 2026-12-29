@@ -185,9 +185,9 @@ struct OrganizeView: View {
                             Text("\(Job.organizing.name) is looking through your notebooks…").foregroundStyle(.secondary)
                         }
                     } else {
-                        Button(action: ask) { Label { Text(changes == nil ? "Show me a plan" : "Make a new plan") } icon: { Mark(size: 20) } }.disabled(!Job.organizing.ready)
+                        Button(action: ask) { Label { Text(changes == nil ? "Show me a plan" : "Make a new plan") } icon: { Mark(.organizing, size: 20) } }.disabled(!Job.organizing.ready)
                     }
-                } footer: { Text(!Job.organizing.ready ? "Add an API key or download an AI in Settings first." : "Nothing changes until you say so.") }
+                } footer: { Text(!Job.organizing.ready ? "Add an API key or download an AI in Settings first, under AI." : "Nothing changes until you say so.") }
                 if let changes, work == nil {
                     if changes.isEmpty { Section { Text("Everything is in order already.") } } else { plan }
                 }

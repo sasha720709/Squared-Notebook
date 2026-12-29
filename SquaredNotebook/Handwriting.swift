@@ -12,6 +12,12 @@ actor Handwriting {
     /// Those that can be chosen, with the names that ML Kit has for them.
     static let all: [String] = ["en", "he", "ru", "ar", "uk", "de", "fr", "es", "it", "pt", "pl"].filter { model($0) != nil }
 
+    /// The chosen languages in words.
+    static func names(_ chosen: String) -> String {
+        let all = chosen.split(separator: " ").map { Locale.current.localizedString(forLanguageCode: String($0))?.localizedCapitalized ?? String($0) }
+        return all.isEmpty ? "Not set up" : all.joined(separator: ", ")
+    }
+
     /// The languages that were chosen and are here.
     static var languages: [String] {
         (UserDefaults.standard.string(forKey: "handwriting") ?? "").split(separator: " ").map(String.init).filter(here)

@@ -396,12 +396,13 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         dots.frame = bounds
         if board { dots.follow(canvas.contentOffset, canvas.zoomScale) }
         guard bounds.size != fitted, bounds.width > 0, bounds.height > 0 else { return }
-        let wasFit = fitted == .zero || abs(canvas.zoomScale - fit) < 0.01
+        let wasFit = fitted == .zero || abs(canvas.zoomScale - fit) < 0.01, down = (canvas.contentOffset.y + canvas.contentInset.top) / canvas.zoomScale
         fitted = bounds.size
         measure()
         if wasFit { canvas.zoomScale = fit }
         settle()
-        if wasFit, !board { canvas.contentOffset.x = -canvas.contentInset.left }
+        // What was at the top stays there.
+        if wasFit, !board { canvas.contentOffset = CGPoint(x: -canvas.contentInset.left, y: down * canvas.zoomScale - canvas.contentInset.top) }
         canvas.contentOffset = within(canvas.contentOffset)
     }
 
@@ -450,6 +451,12 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         return CGPoint(x: min(max(offset.x, -inset.left), max(-inset.left, size.width + inset.right - bounds.width)),
                        y: min(max(offset.y, -inset.top), max(-inset.top, size.height + inset.bottom - bounds.height)))
     }
+
+    /// Where the whole page is in another view, also what of it is out of sight.
+    func whole(in view: UIView) -> CGRect { convert(place(of: CGRect(origin: .zero, size: size)), to: view) }
+
+    /// How wide the ink in the hand is on the screen.
+    var wide: CGFloat { ((canvas.tool as? PKInkingTool)?.width ?? CGFloat(Pen.usual)) * canvas.zoomScale }
 
     /// Where a part of the page is on the screen.
     func place(of part: CGRect) -> CGRect {
@@ -824,6 +831,32 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         strip?.desk?.changed(self)
     }
 
+    /// A line that was written over a window. The canvas knows nothing of it.
+    func write(_ touches: [Touched]) {
+        guard tool == .pen || tool == .marker, let inking = canvas.tool as? PKInkingTool, let first = touches.first else { return }
+        let nodes = touches.map { touch in
+            PKStrokePoint(location: spot(canvas.convert(touch.at, from: nil)), timeOffset: touch.time - first.time, size: CGSize(width: inking.width, height: inking.width),
+                          opacity: 1, force: touch.force, azimuth: touch.azimuth, altitude: touch.altitude)
+        }
+        // The line of these points begins and ends a little inside of them.
+        let path = PKStrokePath(controlPoints: [nodes[0]] + nodes + [nodes[nodes.count - 1]], creationDate: .now)
+        let stroke = PKStroke(ink: PKInk(inking.inkType, color: inking.color), path: path)
+        lay(Pen.gain > 0 ? Stroke.felt(stroke, Pen.gain) : stroke, 100)
+    }
+
+    /// Puts it on the page as soon as the page rests.
+    private func lay(_ stroke: PKStroke, _ tries: Int) {
+        guard !busy, lifted == nil else {
+            if tries > 0 { DispatchQueue.main.asyncAfter(deadline: .now() + 0.02) { [weak self] in self?.lay(stroke, tries - 1) } }
+            return
+        }
+        feel()
+        deselect()
+        let old = canvas.drawing
+        put(PKDrawing(strokes: old.strokes + [stroke]), over: old)
+        wrote = .now
+    }
+
     func canvasViewDidBeginUsingTool(_ canvasView: PKCanvasView) {
         touches += 1
         feeling?.cancel()
@@ -1142,7 +1175,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         if configuration.identifier as? String == "paste" {
             return UIMenu(children: [UIAction(title: "Paste") { [weak self] _ in if let self { self.strip?.desk?.paste(at: self.pastePoint) } }])
         }
-        let ask = UIAction(title: "Ask \(Provider.current.name)", image: Mark.image) { [weak self] _ in self?.ask() }
+        let ask = UIAction(title: "Ask \(Job.answers.name)", image: UIImage(named: Job.answers.sign)) { [weak self] _ in self?.ask() }
         let shoot = UIAction(title: "Screenshot") { [weak self] _ in self?.shoot() }
         if picked?.strokes.isEmpty ?? true { return UIMenu(children: [ask, shoot]) }
         return UIMenu(children: [

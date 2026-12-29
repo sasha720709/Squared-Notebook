@@ -2,52 +2,113 @@ import Observation
 import SwiftUI
 import WebKit
 
-/// Questions and answers: a card that floats over the page. It can be moved by its top, and it
-/// grows with the answer until its lower corner is dragged. On a phone it is the line to type in,
-/// at the bottom, and the answers grow above it.
+/// Questions and answers. Beside the page they are a column on the right, which the page makes room for. Over the page
+/// they are a window: it is moved by its top, and grows with the answer until its corner is dragged. On a phone they
+/// are the line to type in, at the bottom, and the answers grow above it.
 struct AskPanel: View {
+    enum Form { case column, window, low }
     let id: UUID
     let desk: Desk
     let chat: Chat
+    let form: Form
     /// The room there is.
     let area: CGSize
-    /// On a phone.
-    var low = false
     /// The keyboard is up.
     var typing = false
-    @State private var text = ""
-    @FocusState private var writing: Bool
-    @State private var voice = Voice()
-    /// The card as it is, and as it was when its corner or its top was taken.
+    /// The window is wide enough for a column beside the page.
+    var roomy = false
+    /// The window as it is, and as it was when its corner or its top was taken.
     @State private var size = CGSize.zero
     @State private var start: CGRect?
-    /// The corner was dragged since the card was opened.
+    /// The corner was dragged since the window was opened.
     @State private var pulled = false
+    /// How much of its height is above the answers, and below them.
+    @State private var above = 48.0
+    @State private var below = 112.0
+    /// How wide the column was when its edge was taken.
+    @State private var width: Double?
     @State private var settings = false
     @State private var course = false
+    @State private var clearing = false
     /// On a phone: the answers are out, and as high as they may be.
     @State private var open = false
     @State private var tall = false
     /// How far its top is being pulled.
     @State private var pull = 0.0
-    /// What goes along with a question, by name.
-    @State private var known: [String] = []
+    @Doer(.answers) private var doer
     @Environment(Store.self) private var store
     @Environment(Cloud.self) private var cloud
     @Environment(Reading.self) private var reading
-    @State private var hasKey = Job.answers.ready
 
     var body: some View {
         Group {
-            if low { bar } else { card(area) }
+            switch form {
+            case .column: column
+            case .window: window
+            case .low: bar
+            }
         }
-        .sheet(isPresented: $settings, onDismiss: { hasKey = Job.answers.ready }) { SettingsView() }
-        .sheet(isPresented: $course, onDismiss: { known = along().names }) { CourseView(notebook: id) }
-        .onAppear {
-            known = along().names
-            chat.answers.only(from: low ? chat.turns.count : 0)
+        // Where to open can be changed there too.
+        .sheet(isPresented: $settings, onDismiss: { desk.stand(beside: Desk.besides) }) { AISheet() }
+        .sheet(isPresented: $course, onDismiss: learn) { CourseView(notebook: id) }
+        .alert("Clear the chat?", isPresented: $clearing) {
+            Button("Clear", role: .destructive) { chat.clear() }
+            Button("Cancel", role: .cancel) {}
+        } message: { Text("The questions and answers of this notebook are deleted.") }
+        .onAppear { chat.answers.only(from: form == .low ? chat.turns.count : 0) }
+    }
+
+    private func learn() { chat.knows = Shelf.along(id, at: desk.at, store, cloud, reading).names }
+
+    // MARK: Beside the page
+
+    private var column: some View {
+        VStack(spacing: 0) {
+            top.padding(.top, 2)
+            Divider().opacity(0.7)
+            if chat.turns.isEmpty { ViewThatFits(in: .vertical) { hint; Color.clear } } else { answers.frame(maxWidth: .infinity, maxHeight: .infinity) }
+            foot
         }
-        .onDisappear { voice.cancel() }
+        .background { Color.card.ignoresSafeArea() }
+        .overlay(alignment: .leading) { Rectangle().fill(.primary.opacity(0.14)).frame(width: 0.5).ignoresSafeArea().allowsHitTesting(false) }
+        .overlay(alignment: .leading) { edge }
+    }
+
+    /// Its left edge can be dragged. The page follows when it is let go.
+    private var edge: some View {
+        Capsule().fill(.primary.opacity(0.22)).frame(width: 4, height: 36)
+            .frame(width: 26, height: 110).contentShape(Rectangle())
+            .offset(x: -8)
+            .gesture(
+                DragGesture(minimumDistance: 2, coordinateSpace: .global)
+                    .onChanged { drag in
+                        let first = width ?? desk.column
+                        (width, desk.pulling) = (first, true)
+                        desk.column = min(max(first - drag.translation.width, Self.least), max(area.width * 0.6, Self.least))
+                    }
+                    .onEnded { _ in (width, desk.pulling) = (nil, false) }
+            )
+            .accessibilityElement()
+            .accessibilityLabel("Resize")
+            .accessibilityIdentifier("edge")
+    }
+
+    /// The narrowest it can be, and what stays for the page.
+    static let least = 300.0
+    static let page = 480.0
+
+    /// Before anything was asked.
+    private var hint: some View {
+        VStack(spacing: 10) {
+            Mark(.answers, size: 38).foregroundStyle(.secondary)
+            Text("Ask about this page").font(.title3.weight(.semibold))
+            Text("To ask about one part, draw a circle around it with the pen and tap the circle.").font(.subheadline).foregroundStyle(.secondary)
+            if !Cloud.reads { Button("Add instructions") { course = true }.font(.subheadline).padding(.top, 4) }
+        }
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: 270)
+        .padding(16)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     // MARK: On a phone
@@ -58,11 +119,8 @@ struct AskPanel: View {
                 .frame(maxWidth: .infinity).frame(height: open ? 20 : 14)
                 .contentShape(Rectangle().inset(by: -8))
                 .accessibilityElement().accessibilityLabel("Answers").accessibilityIdentifier("grip")
-            if open {
-                AnswersView(answers: chat.answers, turns: chat.turns, busy: chat.busy)
-                    .frame(height: max(min(chat.answers.long, room) - pull, 40))
-            }
-            if hasKey { question } else { keyNeeded }
+            if open { answers.frame(height: max(min(chat.answers.long, high) - pull, 40)) }
+            foot
         }
         .background(Color.card)
         .clipShape(shape)
@@ -84,7 +142,7 @@ struct AskPanel: View {
     }
 
     /// How high the answers may become: half of the screen, or most of it.
-    private var room: CGFloat { max(area.height * (tall ? 0.8 : 0.5) - 70, 120) }
+    private var high: CGFloat { max(area.height * (tall ? 0.8 : 0.5) - 70, 120) }
 
     /// Brings back what was asked before.
     private func earlier() {
@@ -94,35 +152,41 @@ struct AskPanel: View {
 
     // MARK: Over the page
 
-    /// The card, where it was left and as large as it was pulled.
-    private func card(_ area: CGSize) -> some View {
-        let spot = spot(area), wide = min(desk.panelSize.width, area.width - 24)
-        let high: CGFloat? = fixed ? min(desk.panelSize.height, area.height - 24) : nil
-        let room: CGFloat = fixed ? area.height : max(min(area.height * 0.72, area.height - spot.y - 12), 260)
-        return content
-            .frame(width: wide, height: high)
-            .background(Color.card)
-            .clipShape(shape)
-            .overlay { shape.strokeBorder(.primary.opacity(0.12)) }
-            .shadow(color: .black.opacity(0.22), radius: 22, y: 8)
-            .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
-            .overlay(alignment: left(area) ? .bottomLeading : .bottomTrailing) { corner(area) }
-            .frame(maxHeight: room, alignment: .top)
-            .offset(x: spot.x, y: spot.y)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .animation(.smooth(duration: 0.3), value: chat.answers.long)
-            .animation(.smooth(duration: 0.3), value: chat.turns.isEmpty)
+    /// The window, where it was left and as large as it was pulled.
+    private var window: some View {
+        let spot = spot, wide = min(desk.panelSize.width, area.width - 24)
+        let room = fixed ? min(desk.panelSize.height, area.height - 24) : max(min(area.height * 0.72, area.height - spot.y - 12), 260)
+        // The answers are always as high as they may become, and only so much of them is uncovered: resized with every
+        // line that comes, they would halt.
+        let most = max(room - above - below, 40)
+        return VStack(spacing: 0) {
+            top.highPriorityGesture(move).onGeometryChange(for: Double.self) { $0.size.height } action: { above = $0 }
+            if !chat.turns.isEmpty {
+                answers.frame(height: most).frame(height: fixed ? most : min(max(chat.answers.long, 40), most), alignment: .top).clipped()
+            } else if fixed { ViewThatFits(in: .vertical) { hint; Color.clear } }
+            foot.onGeometryChange(for: Double.self) { $0.size.height } action: { below = $0 }
+        }
+        .frame(width: wide, height: fixed ? room : nil)
+        .background(Color.card)
+        .clipShape(shape)
+        .overlay { shape.strokeBorder(.primary.opacity(0.12)) }
+        .shadow(color: .black.opacity(0.22), radius: 22, y: 8)
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
+        .overlay(alignment: left ? .bottomLeading : .bottomTrailing) { corner }
+        .covers(desk, "answers")
+        .offset(x: spot.x, y: spot.y)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .animation(.smooth(duration: 0.3), value: chat.answers.long)
+        .animation(.smooth(duration: 0.3), value: chat.turns.isEmpty)
     }
 
-    // MARK: Its place and size
-
-    /// The corner was dragged. Before the first question that counts only while the card stays open:
-    /// an empty card needs little room.
-    private var fixed: Bool { !low && desk.panelSize.height > 0 && (pulled || !chat.turns.isEmpty) }
+    /// The corner was dragged. Before the first question that counts only while the window stays open:
+    /// an empty one needs little room.
+    private var fixed: Bool { desk.panelSize.height > 0 && (pulled || !chat.turns.isEmpty) }
 
     /// Where its upper left corner is. Wherever it was moved, a part of its top stays in reach,
     /// and while something is typed all of it is there.
-    private func spot(_ area: CGSize) -> CGPoint {
+    private var spot: CGPoint {
         let wide = min(desk.panelSize.width, area.width - 24)
         guard let at = desk.panelAt else {
             // Beside the tools, where they are on the same side.
@@ -134,30 +198,30 @@ struct AskPanel: View {
     }
 
     /// Whether it is resized at the lower left: the corner that is further from the edge of the screen.
-    private func left(_ area: CGSize) -> Bool {
+    private var left: Bool {
         // It doesn't change sides while it is held.
         if let start { return start.midX >= area.width / 2 }
-        return spot(area).x + size.width / 2 >= area.width / 2
+        return spot.x + size.width / 2 >= area.width / 2
     }
 
     /// Taken by its top, it goes wherever it is dragged.
-    private func move(_ area: CGSize) -> some Gesture {
+    private var move: some Gesture {
         DragGesture(minimumDistance: 5, coordinateSpace: .global)
             .onChanged { drag in
-                let first = start ?? CGRect(origin: spot(area), size: size)
+                let first = start ?? CGRect(origin: spot, size: size)
                 start = first
                 desk.panelAt = CGPoint(x: first.minX + drag.translation.width, y: first.minY + drag.translation.height)
             }
             .onEnded { _ in
-                desk.panelAt = spot(area)
+                desk.panelAt = spot
                 start = nil
                 desk.keepPanel()
             }
     }
 
     /// The mark in the lower corner, as on a window.
-    private func corner(_ area: CGSize) -> some View {
-        let left = left(area)
+    private var corner: some View {
+        let left = left
         return Circle().trim(from: left ? 0.29 : 0.04, to: left ? 0.46 : 0.21)
             .stroke(Color(white: 0.6), style: StrokeStyle(lineWidth: 4, lineCap: .round))
             .frame(width: 40, height: 40)
@@ -166,11 +230,11 @@ struct AskPanel: View {
             .gesture(
                 DragGesture(minimumDistance: 1, coordinateSpace: .global)
                     .onChanged { drag in
-                        let first = start ?? CGRect(origin: spot(area), size: size)
+                        let first = start ?? CGRect(origin: spot, size: size)
                         (start, pulled) = (first, true)
                         let left = first.midX >= area.width / 2
                         let wide = min(max(first.width + (left ? -1 : 1) * drag.translation.width, 300), area.width - 24)
-                        desk.panelSize = CGSize(width: wide, height: min(max(first.height + drag.translation.height, 170), area.height - 24))
+                        desk.panelSize = CGSize(width: wide, height: min(max(first.height + drag.translation.height, 220), area.height - 24))
                         // The other side stays where it is.
                         if desk.panelAt != nil { desk.panelAt = CGPoint(x: left ? first.maxX - wide : first.minX, y: first.minY) }
                     }
@@ -193,142 +257,94 @@ struct AskPanel: View {
 
     // MARK: What is in it
 
-    private var content: some View {
-        VStack(spacing: 0) {
-            top.highPriorityGesture(move(area))
-            if !chat.turns.isEmpty {
-                AnswersView(answers: chat.answers, turns: chat.turns, busy: chat.busy)
-                    .frame(minHeight: 60, maxHeight: fixed ? .infinity : max(chat.answers.long, 60))
-            }
-            if hasKey { question } else { keyNeeded }
-        }
-    }
-
+    /// Who answers, and what can be done with the chat.
     private var top: some View {
-        HStack {
-            Button { course = true } label: {
-                Label(known.isEmpty ? "Add instructions" : "Knows " + known.formatted(.list(type: .and)), systemImage: "list.clipboard")
-                    .font(.footnote.weight(.medium)).lineLimit(1)
-                    .frame(minHeight: 44).contentShape(Rectangle())
+        HStack(spacing: 0) {
+            Menu { choices } label: {
+                HStack(spacing: 10) {
+                    Mark(.answers, size: 24)
+                    VStack(alignment: .leading, spacing: 1) {
+                        HStack(spacing: 5) {
+                            Text(doer.name).font(.headline)
+                            Image(systemName: "chevron.down").font(.system(size: 10, weight: .bold)).foregroundStyle(.secondary)
+                        }
+                        if !chat.knows.isEmpty { Text("Knows " + chat.knows.formatted(.list(type: .and))).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
+                    }
+                }
+                .frame(minHeight: 48).contentShape(Rectangle())
             }
-            .foregroundStyle(known.isEmpty ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
-            .disabled(Cloud.reads)
+            .buttonStyle(.plain)
+            .accessibilityLabel(doer.name)
             Spacer(minLength: 0)
-            Button("Close", systemImage: "xmark") { desk.togglePanel() }
-                .labelStyle(.iconOnly).font(.footnote.weight(.bold)).foregroundStyle(.secondary)
-                .frame(width: 44, height: 44).contentShape(Rectangle())
+            if roomy {
+                sign(form == .column ? "Over the page" : "Beside the page", form == .column ? "macwindow" : "sidebar.right") { desk.stand(beside: form != .column) }
+            }
+            sign("Close", "xmark") { desk.togglePanel() }
         }
-        .buttonStyle(.plain)
-        .padding(.leading, 16).padding(.trailing, 4)
-        .overlay(alignment: .top) { Capsule().fill(.primary.opacity(0.2)).frame(width: 38, height: 5).padding(.top, 5) }
+        .padding(.leading, 16).padding(.trailing, 6)
+        .overlay(alignment: .top) { if form == .window { Capsule().fill(.primary.opacity(0.2)).frame(width: 38, height: 5).padding(.top, 5) } }
         .contentShape(Rectangle())
         .accessibilityIdentifier("top")
     }
 
-    /// What goes along with a question: the course first, then the other pages.
-    private func along(_ question: String = "") -> (names: [String], texts: [String]) {
-        var (names, course) = cloud.knowledge(id)
-        var texts = course.isEmpty ? [] : [course]
-        if let list = Shelf(store: store, cloud: cloud, reading: reading, id: id).list {
-            names.append("your other notebooks")
-            texts.append(list)
-        }
-        if let rest = reading.rest(of: id, without: desk.at, for: question) {
-            names.append("the rest of this notebook")
-            texts.append(rest)
-        }
-        return (names, texts)
+    private func sign(_ name: String, _ symbol: String, _ act: @escaping () -> Void) -> some View {
+        Button(name, systemImage: symbol, action: act)
+            .labelStyle(.iconOnly).font(.system(size: 16, weight: .semibold)).foregroundStyle(.secondary)
+            .frame(width: 42, height: 44).contentShape(Rectangle())
+            .buttonStyle(.plain)
     }
 
-    private var keyNeeded: some View {
-        VStack(spacing: 12) {
-            Text("Add your API key from Claude or Gemini once, or download a free AI, and you can ask.").multilineTextAlignment(.center)
-            Button("Set it up") { settings = true }.buttonStyle(.borderedProminent)
+    @ViewBuilder private var choices: some View {
+        let able = Helper.able
+        if able.count > 1 {
+            Picker("Answers come from", selection: Binding { doer.helper } set: { Helper.answers = $0 }) {
+                ForEach(able) { one in Label(one.name, image: one.sign).tag(one) }
+            }
+            .pickerStyle(.inline)
         }
-        .padding(24)
-        .frame(maxWidth: .infinity)
+        Section {
+            if !Cloud.reads { Button("Instructions", systemImage: "list.clipboard") { course = true } }
+            Button("AI settings", systemImage: "gearshape") { settings = true }
+        }
+        if !chat.turns.isEmpty { Section { Button("Clear the chat", systemImage: "trash", role: .destructive) { clearing = true } } }
     }
 
-    private var question: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            if let circled = desk.circled {
-                HStack(spacing: 10) {
-                    if let image = UIImage(data: circled.part ?? circled.page) {
-                        Image(uiImage: image).resizable().scaledToFit()
-                            .frame(maxWidth: 160, maxHeight: 64)
-                            .clipShape(RoundedRectangle(cornerRadius: 6))
-                            .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(.quaternary) }
+    private var answers: some View {
+        AnswersView(answers: chat.answers, turns: chat.turns, busy: chat.busy, doing: chat.doing, desk: form == .window ? desk : nil)
+    }
+
+    @ViewBuilder private var foot: some View {
+        if doer.ready {
+            VStack(spacing: 0) {
+                if !chat.busy, desk.circled != nil || chat.turns.isEmpty { ideas }
+                Question(desk: desk, chat: chat, low: form == .low, earlier: form == .low && !open && !chat.turns.isEmpty ? { withAnimation(.smooth(duration: 0.3)) { earlier() } } : nil, terms: { terms }, send: send)
+            }
+        } else {
+            VStack(spacing: 12) {
+                Text("Add an API key from Claude or Gemini once, or download a free AI, and you can ask.").multilineTextAlignment(.center)
+                Button("Set it up") { settings = true }.buttonStyle(.borderedProminent)
+            }
+            .padding(24)
+            .frame(maxWidth: .infinity)
+        }
+    }
+
+    /// Questions that are asked with one tap.
+    private var ideas: some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: 7) {
+                ForEach(desk.circled == nil ? ["Explain this page", "Find my mistakes", "Quiz me on it"] : ["Explain this", "Is this right?", "Solve this"], id: \.self) { idea in
+                    Button { send(idea) } label: {
+                        Text(idea).font(.subheadline).lineLimit(1).padding(.horizontal, 13).frame(height: 34)
+                            .background(.primary.opacity(0.06), in: Capsule()).contentShape(Capsule())
                     }
-                    Text(circled.part == nil ? "Whole page" : "Circled").font(.footnote).foregroundStyle(.secondary)
-                    Spacer()
-                    Button("Remove", systemImage: "xmark.circle.fill") { desk.circled = nil }
-                        .labelStyle(.iconOnly).foregroundStyle(.secondary)
+                    .buttonStyle(.plain)
                 }
             }
-            HStack(alignment: .bottom, spacing: 8) {
-                if low, !open, !chat.turns.isEmpty {
-                    Button("Earlier answers", systemImage: "clock.arrow.circlepath") { withAnimation(.smooth(duration: 0.3)) { earlier() } }
-                        .labelStyle(.iconOnly).font(.system(size: 18, weight: .medium)).foregroundStyle(.secondary)
-                        .frame(width: 34, height: 42).contentShape(Rectangle())
-                }
-                field
-                if chat.busy {
-                    Button("Stop", systemImage: "stop.circle.fill") { chat.stop() }
-                        .labelStyle(.iconOnly).font(.system(size: 36))
-                } else {
-                    Button("Send", systemImage: "arrow.up.circle.fill", action: send)
-                        .labelStyle(.iconOnly).font(.system(size: 36))
-                        .disabled(voice.state == .writing || voice.state == .off && typed.isEmpty && desk.circled == nil)
-                        .accessibilityIdentifier("send")
-                }
-            }
-            if let trouble = voice.trouble { Text(trouble).font(.footnote).foregroundStyle(.red) }
+            .padding(.horizontal, 12)
         }
-        .padding(low ? 10 : 12).padding(.top, low ? -6 : 0)
-    }
-
-    /// Where the question is typed, or while it is spoken, how it sounds.
-    private var field: some View {
-        let filling = fixed && chat.turns.isEmpty
-        return HStack(alignment: .bottom, spacing: 0) {
-            switch voice.state {
-            case .off:
-                TextField(chat.doing ?? "Type or say your question", text: $text, axis: .vertical)
-                    .lineLimit(1...(filling ? 60 : 8))
-                    .focused($writing)
-                    .padding(.leading, 14).padding(.vertical, 10)
-                    .frame(maxHeight: filling ? .infinity : nil, alignment: .topLeading)
-                    .contentShape(Rectangle())
-                    .onTapGesture { writing = true }
-                    .accessibilityIdentifier("type")
-                Button("Say it", systemImage: "mic.fill") { Task { await voice.start() } }
-                    .labelStyle(.iconOnly).font(.system(size: 17, weight: .medium))
-                    .frame(width: 42, height: 42).contentShape(Rectangle())
-            case .listening:
-                Button("Cancel", systemImage: "xmark") { voice.cancel() }
-                    .labelStyle(.iconOnly).font(.footnote.weight(.bold)).foregroundStyle(.secondary)
-                    .frame(width: 38, height: 42).contentShape(Rectangle())
-                Waves(levels: voice.levels).frame(maxWidth: .infinity).frame(height: 42)
-                Button("Write it down", systemImage: "checkmark") { Task { await listen() } }
-                    .labelStyle(.iconOnly).font(.system(size: 17, weight: .bold))
-                    .frame(width: 42, height: 42).contentShape(Rectangle())
-            case .writing:
-                HStack(spacing: 10) {
-                    ProgressView()
-                    Text("Writing it down…").foregroundStyle(.secondary)
-                }
-                .frame(maxWidth: .infinity, minHeight: 42)
-            }
-        }
-        .buttonStyle(.plain).foregroundStyle(.primary)
-        .background(.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 21, style: .continuous))
-    }
-
-    private var typed: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
-
-    /// Puts what was said behind what is there already.
-    private func listen() async {
-        if let said = await voice.finish(terms) { text = typed.isEmpty ? said : typed + " " + said }
+        .scrollIndicators(.hidden)
+        .padding(.top, form == .low ? 2 : 10)
     }
 
     /// Words that are likely to come up: names, and what the pages are about.
@@ -337,18 +353,144 @@ struct AskPanel: View {
         return store.path(store[id]?.folder).map(\.name) + pages
     }
 
-    private func send() {
+    private func send(_ words: String) {
+        guard !chat.busy, !words.isEmpty || desk.circled != nil else { return }
+        let circled = desk.circled, along = Shelf.along(id, at: desk.at, for: words, store, cloud, reading), page = circled?.page ?? desk.picture()
+        chat.knows = along.names
+        desk.circled = nil
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+        if form == .low, !open {
+            chat.answers.only(from: chat.turns.count)
+            withAnimation(.smooth(duration: 0.3)) { open = true }
+        }
+        Task { chat.ask(Turn(text: words, part: await circled?.part.value), page: page, along: along.texts, shelf: Shelf(store: store, cloud: cloud, reading: reading, id: id)) }
+    }
+}
+
+/// The line to type a question in, or to say it. It keeps what is typed to itself: nothing else has to be drawn again
+/// with every letter.
+private struct Question: View {
+    let desk: Desk
+    let chat: Chat
+    let low: Bool
+    /// Brings back what was asked before.
+    let earlier: (() -> Void)?
+    let terms: () -> [String]
+    let send: (String) -> Void
+    @State private var text: String
+    @FocusState private var writing: Bool
+    @State private var voice = Voice()
+    /// What was circled, small.
+    @State private var circled: UIImage?
+
+    init(desk: Desk, chat: Chat, low: Bool, earlier: (() -> Void)?, terms: @escaping () -> [String], send: @escaping (String) -> Void) {
+        (self.desk, self.chat, self.low, self.earlier, self.terms, self.send) = (desk, chat, low, earlier, terms, send)
+        // What was typed before the answers were closed or put somewhere else.
+        _text = State(initialValue: chat.draft)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .bottom, spacing: 6) {
+                if let earlier {
+                    Button("Earlier answers", systemImage: "clock.arrow.circlepath", action: earlier)
+                        .labelStyle(.iconOnly).font(.system(size: 18, weight: .medium)).foregroundStyle(.secondary)
+                        .frame(width: 36, height: 44).contentShape(Rectangle())
+                }
+                VStack(alignment: .leading, spacing: 0) {
+                    if desk.circled != nil { part.padding([.top, .leading], 10) }
+                    line
+                }
+                .background(.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                .overlay { RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(.primary.opacity(0.1)) }
+            }
+            if let trouble = voice.trouble { Text(trouble).font(.footnote).foregroundStyle(.red).padding(.horizontal, 6) }
+        }
+        .buttonStyle(.plain)
+        .padding(low ? 10 : 12).padding(.top, low ? -4 : -2)
+        .task(id: desk.circled?.id) {
+            circled = nil
+            guard let data = await desk.circled?.part.value else { return }
+            circled = await UIImage(data: data)?.byPreparingThumbnail(ofSize: Self.small(data))
+        }
+        .onChange(of: text) { chat.draft = text }
+        .onDisappear { voice.cancel() }
+    }
+
+    /// The size of its picture where it is shown, with enough dots.
+    private static func small(_ data: Data) -> CGSize {
+        let size = UIImage(data: data)?.size ?? CGSize(width: 1, height: 1), part = min(480 / max(size.width, 1), 192 / max(size.height, 1), 1)
+        return CGSize(width: max(size.width * part, 1), height: max(size.height * part, 1))
+    }
+
+    private var part: some View {
+        Group {
+            if let circled { Image(uiImage: circled).resizable().scaledToFit() } else { Color.white.overlay { ProgressView().environment(\.colorScheme, .light) }.frame(width: 90) }
+        }
+        .frame(maxWidth: 160, maxHeight: 64, alignment: .leading)
+        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .overlay { RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(.primary.opacity(0.12)) }
+        .fixedSize(horizontal: true, vertical: false)
+        .overlay(alignment: .topTrailing) {
+            Button("Remove", systemImage: "xmark.circle.fill") { desk.circled = nil }
+                .labelStyle(.iconOnly).symbolRenderingMode(.palette).foregroundStyle(.white, .gray).font(.system(size: 18))
+                .frame(width: 36, height: 36).contentShape(Rectangle()).offset(x: 16, y: -14)
+        }
+    }
+
+    private var line: some View {
+        HStack(alignment: .bottom, spacing: 0) {
+            switch voice.state {
+            case .off:
+                TextField("Type or say your question", text: $text, axis: .vertical)
+                    .lineLimit(1...8)
+                    .focused($writing)
+                    .padding(.leading, 15).padding(.vertical, 11)
+                    .contentShape(Rectangle())
+                    .onTapGesture { writing = true }
+                    .accessibilityIdentifier("type")
+                button("Say it", "mic.fill", 17) { Task { await voice.start() } }.foregroundStyle(.secondary)
+            case .listening:
+                button("Cancel", "xmark", 14) { voice.cancel() }.foregroundStyle(.secondary)
+                Waves(levels: voice.levels).frame(maxWidth: .infinity).frame(height: 44)
+                button("Write it down", "checkmark", 17) { Task { await listen() } }
+            case .writing:
+                HStack(spacing: 10) {
+                    ProgressView()
+                    Text("Writing it down…").foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, minHeight: 44)
+            }
+            if chat.busy {
+                button("Stop", "stop.circle.fill", 31) { chat.stop() }.foregroundStyle(.tint)
+            } else if voice.state == .listening || voice.state == .off && (!typed.isEmpty || desk.circled != nil) {
+                button("Send", "arrow.up.circle.fill", 31, act: go).foregroundStyle(.tint)
+                    .keyboardShortcut(.return, modifiers: .command)
+                    .accessibilityIdentifier("send")
+            }
+        }
+    }
+
+    private func button(_ name: String, _ symbol: String, _ size: Double, act: @escaping () -> Void) -> some View {
+        Button(name, systemImage: symbol, action: act)
+            .labelStyle(.iconOnly).font(.system(size: size, weight: .semibold))
+            .frame(width: 42, height: 44).contentShape(Rectangle())
+    }
+
+    private var typed: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    /// Puts what was said behind what is there already.
+    private func listen() async {
+        if let said = await voice.finish(terms()) { text = typed.isEmpty ? said : typed + " " + said }
+    }
+
+    private func go() {
         Task {
             if voice.state == .listening { await listen() }
             guard !typed.isEmpty || desk.circled != nil else { return }
-            if low, !open {
-                chat.answers.only(from: chat.turns.count)
-                withAnimation(.smooth(duration: 0.3)) { open = true }
-            }
-            chat.ask(Turn(text: typed, part: desk.circled?.part), page: desk.circled?.page ?? desk.picture(), along: along(typed).texts, shelf: Shelf(store: store, cloud: cloud, reading: reading, id: id))
+            let words = typed
             text = ""
-            desk.circled = nil
-            UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+            send(words)
         }
     }
 }
@@ -380,12 +522,36 @@ private struct AnswersView: UIViewRepresentable {
     let answers: Answers
     let turns: [Turn]
     let busy: Bool
-    func makeUIView(context: Context) -> WKWebView {
-        answers.web.alpha = 1
-        answers.web.isUserInteractionEnabled = true
-        return answers.web
+    let doing: String?
+    /// They lie over this one's page, and the pen writes through them.
+    let desk: Desk?
+
+    /// The page of the answers stays the same, while the views around it come and go. The last one that came has it.
+    func makeUIView(context: Context) -> UIView {
+        let shell = Shell()
+        answers.shell = shell
+        return shell
     }
-    func updateUIView(_ web: WKWebView, context: Context) { answers.show(turns, busy: busy) }
+
+    func updateUIView(_ view: UIView, context: Context) {
+        let web = answers.web
+        guard answers.shell === view else { return }
+        if web.superview !== view {
+            web.alpha = 1
+            web.isUserInteractionEnabled = true
+            view.addSubview(web)
+            view.setNeedsLayout()
+        }
+        answers.write(on: desk)
+        answers.show(turns, busy: busy, doing: doing)
+    }
+
+    private final class Shell: UIView {
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            if bounds.width > 0, bounds.height > 0 { for view in subviews { view.frame = bounds } }
+        }
+    }
 }
 
 /// Lives as long as the notebook is open, so the panel opens with everything in it.
@@ -394,10 +560,19 @@ final class Answers: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
     /// How long they have become.
     private(set) var long = 0.0
     @ObservationIgnored let web = WKWebView()
+    /// Where they are shown now.
+    @ObservationIgnored weak var shell: UIView?
     @ObservationIgnored private var turns: [Turn] = []
     @ObservationIgnored private var busy = false
+    @ObservationIgnored private var doing: String?
     @ObservationIgnored private var ready = false
-    @ObservationIgnored private var sent: [UUID: String] = [:]
+    /// What the page has got of each answer: how much of it, and what else is said about it.
+    @ObservationIgnored private var sent: [UUID: Sent] = [:]
+    private struct Sent: Equatable { var length = -1, waiting = false, trouble: String?, doing: String? }
+    /// Lets the pen write through the window.
+    @ObservationIgnored private let follower = Follower()
+    @ObservationIgnored private var touched: [Touched] = []
+    @ObservationIgnored private var wrote = Date.distantPast
     /// So many of the first questions are put away.
     @ObservationIgnored private var first = 0
 
@@ -408,7 +583,39 @@ final class Answers: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
         web.backgroundColor = .clear
         web.scrollView.backgroundColor = .clear
         web.configuration.userContentController.add(Ear(self), name: "long")
+        follower.allowedTouchTypes = [NSNumber(value: UITouch.TouchType.pencil.rawValue)]
+        follower.isEnabled = false
+        web.addGestureRecognizer(follower)
         load()
+    }
+
+    /// Over the page, the pen writes through the answers onto what is below them. Its line is seen as a trace.
+    func write(on desk: Desk?) {
+        guard follower.isEnabled != (desk != nil) else { return }
+        follower.isEnabled = desk != nil
+        // Then it doesn't scroll them.
+        let types: [UITouch.TouchType] = desk == nil ? [.direct, .indirectPointer, .pencil] : [.direct, .indirectPointer]
+        web.scrollView.panGestureRecognizer.allowedTouchTypes = types.map { NSNumber(value: $0.rawValue) }
+        follower.begins = { [weak self, weak desk] touch in
+            self?.touched = []
+            guard let desk, desk.traces(touch, through: true) else { return false }
+            desk.strip.hold(true)
+            return true
+        }
+        follower.goes = { [weak self, weak desk] touches in
+            self?.touched += touches
+            desk?.trace.go(touches)
+        }
+        follower.ends = { [weak self, weak desk] whole in
+            desk?.trace.end()
+            desk?.strip.hold(false)
+            guard let self, whole, let first = self.touched.first else { return }
+            // A dot belongs to what was written just before it. Alone it is only a tap.
+            let line = self.touched.contains { hypot($0.at.x - first.at.x, $0.at.y - first.at.y) > 4 }
+            guard line || Date.now.timeIntervalSince(self.wrote) < 1.5 else { return }
+            self.wrote = .now
+            desk?.strip.page?.write(self.touched)
+        }
     }
 
     private func load() {
@@ -419,12 +626,11 @@ final class Answers: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
     }
 
     /// Sends only what changed: pictures once, the growing answer each time.
-    func show(_ turns: [Turn], busy: Bool) {
-        self.turns = turns
-        self.busy = busy
+    func show(_ turns: [Turn], busy: Bool, doing: String? = nil) {
+        (self.turns, self.busy, self.doing) = (turns, busy, doing)
         guard ready else { return }
         if turns.isEmpty, !sent.isEmpty {
-            sent = [:]
+            (sent, first) = ([:], 0)
             run("wipe", [])
         }
         for turn in turns {
@@ -432,9 +638,9 @@ final class Answers: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
                 run("question", [turn.id.uuidString, turn.text, turn.part?.base64EncodedString() ?? "", turn.hand?.base64EncodedString() ?? ""])
             }
             let waiting = busy && turn.id == turns.last?.id
-            let state = "\(waiting)|\(turn.trouble ?? "")|\(turn.answer)"
+            let state = Sent(length: turn.answer.utf8.count, waiting: waiting, trouble: turn.trouble, doing: waiting ? doing : nil)
             if sent[turn.id] != state {
-                run("answer", [turn.id.uuidString, turn.answer, turn.trouble ?? "", waiting ? "1" : ""])
+                run("answer", [turn.id.uuidString, turn.answer, turn.trouble ?? "", waiting ? "1" : "", state.doing ?? ""])
                 sent[turn.id] = state
             }
         }
@@ -473,7 +679,7 @@ final class Answers: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
 
     func webView(_ web: WKWebView, didFinish navigation: WKNavigation!) {
         ready = true
-        show(turns, busy: busy)
+        show(turns, busy: busy, doing: doing)
         only(from: first)
     }
 

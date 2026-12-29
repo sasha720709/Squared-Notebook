@@ -36,8 +36,8 @@ actor Qwen {
         if busy { await withCheckedContinuation { line.append($0) } } else { busy = true }
         do {
             if let model { return model }
-            guard os_proc_available_memory() > 2_300_000_000 else { throw Trouble(text: "There isn't enough free memory for Qwen right now. Close other apps and try again.") }
-            Memory.cacheLimit = 64 * 1024 * 1024
+            guard os_proc_available_memory() > (LocalAI.large ? 2_300_000_000 : 1_100_000_000) else { throw Trouble(text: "There isn't enough free memory for Qwen right now. Close other apps and try again.") }
+            Memory.cacheLimit = (LocalAI.large ? 64 : 24) * 1024 * 1024
             let new = try await VLMModelFactory.shared.loadContainer(from: LocalAI.folder, using: Words())
             model = new
             return new
@@ -80,12 +80,12 @@ actor Qwen {
             }
             all.append(message["role"] as? String == "assistant" ? .assistant(text) : .user(text, images: images))
         }
-        guard all.reduce(0, { $0 + $1.images.count }) <= 4 else { throw Trouble(text: "That is too much at once for Qwen on this device. Take fewer pages, or choose another AI for this in Settings.") }
+        guard all.reduce(0, { $0 + $1.images.count }) <= 4 else { throw Trouble(text: "That is too much at once for Qwen on this device. Take fewer pages, or choose another AI for this in Settings, under AI.") }
         let model = try await shared.take()
         do {
             try wait(behind)
             let session = ChatSession(model, generateParameters: GenerateParameters(maxTokens: min(room, behind ? 1500 : 3000), temperature: 0.2, topP: 0.9, repetitionPenalty: 1.05, repetitionContextSize: 64),
-                                      processing: .init(maxPixels: 1_500_000), additionalContext: ["enable_thinking": false])
+                                      processing: .init(maxPixels: LocalAI.large ? 1_500_000 : 800_000), additionalContext: ["enable_thinking": false])
             let (pieces, feed) = AsyncThrowingStream<String, Error>.makeStream()
             around.withLock { $0.working = true }
             let work = Task.detached {
@@ -163,7 +163,16 @@ enum Job: String, CaseIterable, Identifiable {
 
     /// How well Qwen does it.
     var fit: String {
-        switch self {
+        guard LocalAI.large else {
+            return switch self {
+            case .reading: "Weak. It misreads much handwriting, above all in Hebrew."
+            case .naming: "Fair."
+            case .finding: "Fair in a small library."
+            case .answers: "Weak. Fine for short questions about words, often wrong in maths."
+            case .organizing, .typing: "Not good enough."
+            }
+        }
+        return switch self {
         case .reading: "Good for clear handwriting. Hebrew in cursive may go wrong."
         case .naming: "Good."
         case .finding: "Good in a small library."
@@ -173,16 +182,23 @@ enum Job: String, CaseIterable, Identifiable {
         }
     }
 
-    private var key: String { "job." + rawValue }
+    var key: String { "job." + rawValue }
     /// Done on this device.
     var local: Bool {
         guard LocalAI.ready else { return false }
-        return Key.saved == nil || (UserDefaults.standard.object(forKey: key) as? Bool ?? (self == .reading || self == .naming))
+        return Key.saved == nil || (UserDefaults.standard.object(forKey: key) as? Bool ?? (self == .reading && LocalAI.large || self == .naming))
     }
-    func set(local: Bool) { UserDefaults.standard.set(local, forKey: key) }
+
+    @MainActor func set(local: Bool) {
+        UserDefaults.standard.set(local, forKey: key)
+        AppSign.follow()
+    }
 
     var ready: Bool { LocalAI.ready || Key.saved != nil }
-    var name: String { local ? "Qwen" : Provider.current.name }
+    var name: String { ready ? helper.name : "AI" }
+    var helper: Helper { local ? .qwen : Provider.current == .gemini ? .gemini : .claude }
+    /// The picture of its sign.
+    var sign: String { helper.sign }
     var model: Model {
         if local { return .qwen }
         return switch self {
@@ -193,16 +209,63 @@ enum Job: String, CaseIterable, Identifiable {
     }
 }
 
+/// Those who can work for the app: whoever there is a key for, and the one on this device.
+enum Helper: String, CaseIterable, Identifiable {
+    case claude, gemini, qwen
+    var id: String { rawValue }
+    var name: String { rawValue.capitalized }
+    /// The picture of its sign.
+    var sign: String { ["claude": "Mark", "gemini": "Gemini"][rawValue] ?? "Qwen" }
+
+    static var able: [Helper] {
+        allCases.filter { one in Provider(rawValue: one.rawValue).map { Key.saved($0) != nil } ?? LocalAI.ready }
+    }
+
+    /// The one that answers. Any other also becomes the one that does whatever isn't done on this device.
+    @MainActor static var answers: Helper {
+        get { Job.answers.helper }
+        set {
+            if newValue != .qwen { UserDefaults.standard.set(newValue.rawValue, forKey: "provider") }
+            Job.answers.set(local: newValue == .qwen)
+        }
+    }
+}
+
+/// Lets a view follow who does a job, which can change in the settings at any time.
+@propertyWrapper struct Doer: DynamicProperty {
+    private let job: Job
+    @AppStorage("provider") private var provider = ""
+    @AppStorage("keys") private var keys = 0
+    @AppStorage("qwen.ready") private var here = false
+    @AppStorage private var local: Bool?
+
+    init(_ job: Job) {
+        self.job = job
+        _local = AppStorage(job.key)
+    }
+
+    var wrappedValue: Job {
+        // Read, so that the view is drawn again when one of them changes.
+        _ = (provider, keys, here, local)
+        return job
+    }
+}
+
 /// Brings Qwen onto this device and takes it away again.
 @MainActor @Observable
 final class LocalAI {
     static let shared = LocalAI()
     nonisolated static let folder = URL.applicationSupportDirectory.appending(path: "Qwen")
-    nonisolated private static let place = "mlx-community/Qwen3.5-2B-MLX-4bit"
+    /// Devices with 4 GB of memory can only hold the small one.
+    nonisolated static let large = ProcessInfo.processInfo.physicalMemory > 5_500_000_000
+    nonisolated private static let place = large ? "mlx-community/Qwen3.5-2B-MLX-4bit" : "mlx-community/Qwen3.5-0.8B-MLX-4bit"
+    nonisolated static let name = large ? "Qwen3.5 2B" : "Qwen3.5 0.8B"
+    nonisolated static let gigabytes = large ? 1.7 : 0.6
+    static var device: String { UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone" }
     nonisolated private static let mark = "qwen.ready"
     nonisolated static var ready: Bool { UserDefaults.standard.bool(forKey: mark) }
     /// With less memory the system would close the app.
-    nonisolated static let fits = ProcessInfo.processInfo.physicalMemory > 5_500_000_000 && MTLCreateSystemDefaultDevice()?.supportsFamily(.apple7) == true
+    nonisolated static let fits = ProcessInfo.processInfo.physicalMemory > 3_400_000_000 && MTLCreateSystemDefaultDevice()?.supportsFamily(.apple7) == true
 
     enum State: Equatable { case away, coming(Double), checking, here }
     private(set) var state: State = LocalAI.ready ? .here : .away
@@ -256,6 +319,7 @@ final class LocalAI {
                 try await fetch()
                 UserDefaults.standard.set(true, forKey: Self.mark)
                 state = .here
+                AppSign.follow()
             } catch {
                 state = .away
                 if !Task.isCancelled { trouble = (error as? Trouble)?.text ?? "The download stopped. Try again: it goes on where it was." }
@@ -271,6 +335,7 @@ final class LocalAI {
         UserDefaults.standard.set(false, forKey: Self.mark)
         try? FileManager.default.removeItem(at: Self.folder)
         state = .away
+        AppSign.follow()
     }
 
     private func fetch() async throws {
@@ -285,7 +350,7 @@ final class LocalAI {
         guard files.contains(where: { $0.path.hasSuffix(".safetensors") }) else { throw Trouble(text: "Qwen isn't where it should be. Try again later.") }
         let total = files.reduce(0) { $0 + $1.size }
         if let free = try? folder.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]).volumeAvailableCapacityForImportantUsage, free < total + 1_000_000_000 {
-            throw Trouble(text: "There isn't enough free storage. Qwen needs about 3 GB.")
+            throw Trouble(text: "There isn't enough free storage. Qwen needs about \(Self.large ? 3 : 2) GB.")
         }
         var done: Int64 = 0
         for file in files {
@@ -370,14 +435,14 @@ struct LocalSettings: View {
     @State private var removing = false
     @State private var turned = 0
 
-    private var device: String { UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone" }
+    private var device: String { LocalAI.device }
 
     var body: some View {
         Form {
             Section {
                 switch local.state {
                 case .away:
-                    Button("Download Qwen, 1.7 GB") { local.get() }.disabled(!LocalAI.fits)
+                    Button("Download Qwen, \(LocalAI.gigabytes.formatted()) GB") { local.get() }.disabled(!LocalAI.fits)
                 case .coming(let part):
                     VStack(alignment: .leading, spacing: 8) {
                         ProgressView(value: min(part, 1))
@@ -392,9 +457,9 @@ struct LocalSettings: View {
                 }
                 if let trouble = local.trouble { Text(trouble).foregroundStyle(.red) }
             } footer: {
-                Text(LocalAI.fits
-                    ? "A small AI that works on your \(device) itself: free, without a key, and also offline. Your pages don't leave the \(device). Keep the app open while it downloads."
-                    : "This \(device) doesn't have enough memory for it.")
+                Text(!LocalAI.fits ? "This \(device) doesn't have enough memory for it."
+                    : "A small AI that works on your \(device) itself: free, without a key, and also offline. Your pages don't leave the \(device). Keep the app open while it downloads."
+                    + (LocalAI.large ? "" : "\n\nThis \(device) has 4 GB of memory, so it gets the smaller Qwen. It makes more mistakes than the one for newer devices, above all with handwriting and in Hebrew."))
             }
             Section {
                 ForEach(Job.allCases) { job in
@@ -411,7 +476,7 @@ struct LocalSettings: View {
                 .id(turned)
             } header: { Text(local.state == .here && Key.saved != nil ? "Who does what" : "What it is good and bad at") } footer: {
                 Text((Key.saved == nil ? "Claude and Gemini do all of this better. You can add a key for one of them at any time, and then choose for each thing who does it. " : "\(Provider.current.name) does all of this better, and costs money. ")
-                    + "To save the battery, Qwen reads pages only when no notebook is open, and more than 20 at once only while the \(device) is charging.\n\nQwen3.5 2B by Alibaba Cloud, under the Apache 2.0 licence.")
+                    + "To save the battery, Qwen reads pages only when no notebook is open, and more than 20 at once only while the \(device) is charging.\n\n\(LocalAI.name) by Alibaba Cloud, under the Apache 2.0 licence.")
             }
         }
         .navigationTitle("AI on this \(device)").navigationBarTitleDisplayMode(.inline)
