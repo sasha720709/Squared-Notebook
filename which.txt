@@ -1,16 +1,20 @@
-Inside
+Hands/UseTests/testWriteRightAfterOpening
 Hands/UseTests/testWriteRightAfterOpening
 Hands/Pictures/testPictures
 Hands/UseTests/testDownwards
-Hands/UseTests/testZoomKeepsWhatWasWritten
-Hands/UseTests/testNewScreens
+Inside
+
 Hands/Pictures/testPictureOfTheAnswer
+Hands/UseTests/testNewScreens
+Hands/UseTests/testZoomKeepsWhatWasWritten
+
+
 Hands/UseTests/testWriteOnPagesInTurn
-Hands/UseTests/testWriteRightAfterOpening
+Hands/UseTests/testHeldHighlighter
 
 
 Hands/UseTests/testSelectPrintedText
-Hands/UseTests/testHeldHighlighter
+
 
 
 Hands/UseTests/testAskAQuestion

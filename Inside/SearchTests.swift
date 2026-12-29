@@ -33,14 +33,14 @@ final class SearchTests: NightCase {
     }
 
     func testTheBar() {
-        for board in [false, true] {
-            var bar = TopBar(Data("damaged".utf8), board: board)
+        for kind in TopBar.Kind.allCases {
+            var bar = TopBar(Data("damaged".utf8), kind)
             bar.move(.home, to: nil)
             XCTAssertNotNil(bar.place(of: .home), "the way home can't be put away")
             bar.move(.pen, to: nil)
             XCTAssertNil(bar.place(of: .pen))
             bar.move(.pen, to: .left, at: 0)
-            XCTAssertEqual(TopBar(bar.data, board: board), bar)
+            XCTAssertEqual(TopBar(bar.data, kind), bar)
         }
         var dice = Dice(Night.seed), bar = TopBar.usual
         for _ in 0..<2000 {
