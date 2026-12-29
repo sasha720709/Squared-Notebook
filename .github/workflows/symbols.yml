@@ -17,6 +17,6 @@ jobs:
           sdk=$(xcrun --sdk macosx --show-sdk-path) support=$sdk/System/iOSSupport
           mkdir -p Sheet.app/Contents/MacOS && cp sheet/Info.plist Sheet.app/Contents/
           sed -i '' 's/<integer>6<\/integer>//' Sheet.app/Contents/Info.plist
-          swiftc -Onone -swift-version 5 -j 8 -enable-batch-mode -module-name Sheet -target arm64-apple-ios18.0-macabi -sdk "$sdk" -Fsystem "$support/System/Library/Frameworks" -I "$support/usr/lib/swift" -L "$support/usr/lib/swift" app/*.swift -o Sheet.app/Contents/MacOS/Sheet 2>&1 | grep -E "error:" | sort -u | head -60 || true
+          swiftc -Onone -enable-bare-slash-regex -swift-version 5 -j 8 -enable-batch-mode -module-name Sheet -target arm64-apple-ios18.0-macabi -sdk "$sdk" -Fsystem "$support/System/Library/Frameworks" -I "$support/usr/lib/swift" -L "$support/usr/lib/swift" app/*.swift -o Sheet.app/Contents/MacOS/Sheet 2>&1 | grep -E "^app.*error:" | sort -u | head -60 || true
           codesign --force --sign - Sheet.app
           (sleep 240; echo "Z W stopped after 240 s"; pkill -x Sheet) & ./Sheet.app/Contents/MacOS/Sheet 2>&1 | grep -E "^Z |^P:|Fatal|fatal|error"
