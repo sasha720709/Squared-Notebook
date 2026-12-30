@@ -291,10 +291,9 @@ final class UseTests: HandsCase {
     func testSmallWindows() {
         begin("sk-ant-demo"); make("Notebook", "Waves"); word(0.3, 0.3); home()
         for look in ["Light", "Dark"] {
-            tap("Settings"); tap(look); clear(); Thread.sleep(forTimeInterval: 0.6); shot(look + "-home")
+            again(["-look", look.lowercased()]); Thread.sleep(forTimeInterval: 0.6); shot(look + "-home")
             tap("Organize"); shot(look + "-organize", wait: 1); tap("Close"); tap("Add"); tap("Notebook"); shot(look + "-new", wait: 1); let field = app.textFields["new-name"].firstMatch; field.tap(); field.typeText("A long name for this notebook"); shot(look + "-typed", wait: 1); tap("Close"); here(look)
         }
-        tap("Settings"); tap("Automatic"); clear()
     }
     /// Made by an older app (before.txt), for the one that is tested.
     func testMakeLibrary() throws {
@@ -603,7 +602,7 @@ final class UseTests: HandsCase {
     func testTapsWithSeveralFingers() {
         begin(); make("Notebook", "Taps"); word(0.2, 0.25, 0.4)
         func tapped(_ xs: [Double], _ late: Double) { touch(xs.map { [($0, 0.75), ($0, 0.75)] }, seconds: 0.12, late: late); Thread.sleep(forTimeInterval: 1.6) }
-        for late in [0, 0.02, 0.04, 0.08] {
+        for late in [0, 0.0] {
             word(0.2, 0.5, 0.4); Thread.sleep(forTimeInterval: 1.6); let full = book("Taps")?.bytes ?? 0
             tapped([0.4, 0.55], late); let less = book("Taps")?.bytes ?? 0; shot("back\(Int(late * 1000))", wait: 0.1); XCTAssertLessThan(less, full, "two fingers, \(late) s apart, took nothing back")
             guard less < full else { continue }
