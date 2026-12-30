@@ -17,7 +17,7 @@ extension Try {
         // The words fit into their boxes.
         for (index, page) in book.pages.enumerated() {
             let things = book.things(page), drawing = Disk.drawing(book.id, page)
-            say("page \(index + 1): \(drawing.strokes.count) strokes, \(things.count) things, letters \(things.compactMap(\.letters).map { short($0) }.joined(separator: " "))")
+            say("page \(index + 1): \(drawing.strokes.count) strokes, \(things.count) things, letters \(things.map { short($0.letters) }.joined(separator: " "))")
             check(drawing.strokes.count > 0, "page \(index + 1) has no ink")
             let paper = CGRect(origin: .zero, size: book.size(page))
             check(paper.insetBy(dx: -2, dy: -2).contains(drawing.bounds), "page \(index + 1): ink outside of the paper, \(drawing.bounds)")
