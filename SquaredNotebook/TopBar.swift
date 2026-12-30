@@ -138,13 +138,13 @@ struct TopBar: Codable, Equatable {
             case .canvas: .canvas
             }
         }
-        /// What it was in the first builds, with only a few tools.
-        fileprivate var past: TopBar {
+        /// What it was in the first builds, with only a few tools. A button for the paper came a little later.
+        fileprivate func past(paper: Bool) -> TopBar {
             var few = usual
             switch self {
             case .book:
                 few[.middle] = Piece.row(.pen, .marker, .eraser, .lasso)
-                few[.right] = Piece.row(.photo, .template, .page, .share, .ai)
+                if paper { few[.right] = Piece.row(.photo, .template, .page, .share, .ai) }
             case .board: few[.middle] = Piece.row(.pen, .marker, .eraser, .lasso, .shape, .note, .text)
             case .canvas: few[.middle] = Piece.row(.pencil, .brush, .fountain, .shape, .eraser)
             }
@@ -222,13 +222,13 @@ struct TopBar: Codable, Equatable {
 
     init(_ data: Data, _ kind: Kind = .book) {
         self = (try? JSONDecoder().decode(TopBar.self, from: data)) ?? kind.usual
-        let old = numbers != true || paper != nil
+        let (old, withPaper) = (numbers != true || paper != nil, paper == true)
         // A bar from before gets it once. Put away again, it stays away.
         if numbers != true, kind == .book, place(of: .number) == nil { move(.number, to: .footRight) }
         (numbers, paper) = (true, nil)
         // The first builds also kept it when it was the usual one. Whoever never changed it gets the new one. Since then
         // whatever is kept was set up by somebody, and stays as it is.
-        if old, looks(like: kind.past) { self = kind.usual }
+        if old, looks(like: kind.past(paper: withPaper)) { self = kind.usual }
     }
     var data: Data { (try? JSONEncoder().encode(self)) ?? Data() }
 

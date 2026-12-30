@@ -390,7 +390,9 @@ final class Store {
         let old = notebooks[index]
         var new = old
         if let date = touched.removeValue(forKey: id) { new.changed = max(new.changed, date) }
+        let last = new.changed
         change(&new)
+        if new.changed < last { new.changed = Self.later(new.changed, than: last) }
         guard new != old else { return }
         notebooks[index] = new
         if new.changed != old.changed { sort() }
@@ -402,10 +404,14 @@ final class Store {
     /// word, with its cover, while the pen goes on: it hears of it once the notebook rests.
     func touch(_ id: UUID) {
         guard var book = self[id] else { return }
-        book.changed = .now
+        book.changed = Self.later(.now, than: max(book.changed, touched[id] ?? .distantPast))
         touched[id] = book.changed
         Disk.save(book)
     }
+
+    /// Whatever is written comes after what was there, also when the clock of the device was set back in the meantime:
+    /// by their dates, iCloud sees which version came out of which. No two devices end up with the same date.
+    private static func later(_ date: Date, than last: Date) -> Date { date > last ? date : last + .random(in: 0.001...1) }
 
     func settle() {
         for id in touched.keys { update(id) { _ in } }
