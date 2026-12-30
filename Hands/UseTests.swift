@@ -262,6 +262,7 @@ final class UseTests: HandsCase {
     func testMakeDrive() throws {
         try XCTSkipUnless(FileManager.default.fileExists(atPath: Self.folder.appending(path: "over").path), "only when one app is put over another")
         begin(); make("Folder", "Algorithms"); open("Algorithms"); make("Notebook", "Lecture 4"); word(0.3, 0.3); home(); settings(); sign("Sign in to Google Drive")
+        guard app.buttons["Sync now"].firstMatch.waitForExistence(timeout: 20) else { shot("not-signed-in"); return XCTFail("the older app isn't signed in, so nothing can be said") }
         drive("do=pdf&name=Homework.pdf&in=Algorithms"); drive("do=doc&name=Notes&in=Algorithms&text=Hello"); drive("do=pdf&name=Gone.pdf&in=Algorithms"); tap("Sync now"); Thread.sleep(forTimeInterval: 20)
         note(drive("do=tree")); again(); open("Algorithms"); Thread.sleep(forTimeInterval: 2)
         for name in ["Homework", "Notes", "Gone"] { XCTAssertTrue(button(from: name).exists, "\(name) isn't in the list of the older app") }
@@ -288,10 +289,15 @@ final class UseTests: HandsCase {
     }
     /// Signs in to the stand-in for Google.
     private func sign(_ word: String) {
-        for _ in 0..<4 where !app.buttons[word].firstMatch.isHittable { app.swipeUp() }
-        tap(word); let go = board.buttons["Continue"].firstMatch
-        guard go.waitForExistence(timeout: 90) else { shot("no-sheet"); return XCTFail("Google's page didn't open") }
-        go.tap(); Thread.sleep(forTimeInterval: 25)
+        // Apple's sheet sometimes doesn't come on a busy Mac, so there is a second try after a new start.
+        for turn in 0..<3 {
+            if turn > 0 { note("the sheet for signing in didn't come, once more"); again(); clear(); settings() }
+            for _ in 0..<4 where !app.buttons[word].firstMatch.isHittable { app.swipeUp() }
+            tap(word); let go = board.buttons["Continue"].firstMatch
+            if go.waitForExistence(timeout: 40) { go.tap(); Thread.sleep(forTimeInterval: 25); return }
+            shot("no-sheet")
+        }
+        XCTFail("Google's page didn't open")
     }
     /// The same library, with the newer app over the old one.
     func testLibraryOfBefore() throws {
