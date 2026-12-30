@@ -45,6 +45,20 @@ extension Try {
             }.joined(separator: " and ")
         }
         func tell(_ when: String) { say("\(when): menu \(home.open ? "open" : "closed"), in the header [\(places("header"))], in the menu [\(places("menu"))]") }
+        if CommandLine.arguments.contains("voice") {
+            Voices.on()
+            await wait(1)
+            for state in ["at first", "closed", "open again", "closed again", "open once more"] {
+                if state != "at first" { home.toggle(false) }
+                await wait(2.6)
+                let all = Voices.of(host.view), mine = all.filter { $0.name.hasSuffix("the menu") }
+                say("\(state), menu \(home.open ? "open" : "closed"): \(all.count) things to hear, " + mine.map { "“\($0.name)” \(Int($0.box.minX)),\(Int($0.box.minY)) \(Int($0.box.width))x\(Int($0.box.height))" }.joined(separator: ", "))
+                if state == "at first" || state == "open again" { for one in all.prefix(14) { say("    \(one.name) \(Int(one.box.minX)),\(Int(one.box.minY)) \(Int(one.box.width))x\(Int(one.box.height))") } }
+                check(!mine.isEmpty, "\(state): VoiceOver finds no button for the menu")
+                for one in mine { check(one.box.width < 60 && one.box.height < 60, "\(state): “\(one.name)” is \(Int(one.box.width))x\(Int(one.box.height)) to VoiceOver") }
+            }
+            return say("lever: \(wrong) things wrong")
+        }
         tell("at first")
         var heard = 0
         for round in 1...12 {
@@ -65,5 +79,34 @@ extension Try {
         }
         say("\(heard) of 12 taps were heard")
         say("lever: \(wrong) things wrong")
+    }
+}
+
+/// What VoiceOver would find, and where. It isn't running here, so SwiftUI is told that somebody listens. Only for this check.
+@MainActor enum Voices {
+    static func on() {
+        for path in ["/System/iOSSupport/usr/lib/libAccessibility.dylib", "/usr/lib/libAccessibility.dylib"] {
+            guard let library = dlopen(path, RTLD_NOW) else { continue }
+            for name in ["_AXSSetAutomationEnabled", "_AXSApplicationAccessibilitySetEnabled"] {
+                guard let code = dlsym(library, name) else { say("no \(name) in \(path)"); continue }
+                unsafeBitCast(code, to: (@convention(c) (Int32) -> Void).self)(1)
+            }
+            return
+        }
+        say("no library for VoiceOver")
+    }
+
+    static func of(_ root: NSObject) -> [(name: String, box: CGRect)] {
+        var all: [(name: String, box: CGRect)] = [], seen: Set<ObjectIdentifier> = []
+        func look(_ thing: NSObject) {
+            guard seen.insert(ObjectIdentifier(thing)).inserted, !thing.accessibilityElementsHidden else { return }
+            if thing.isAccessibilityElement { return all.append((thing.accessibilityLabel ?? "?", thing.accessibilityFrame)) }
+            if let inside = thing.accessibilityElements, !inside.isEmpty { return inside.forEach { if let one = $0 as? NSObject { look(one) } } }
+            let count = thing.accessibilityElementCount()
+            if count != NSNotFound, count > 0 { for index in 0..<count { if let one = thing.accessibilityElement(at: index) as? NSObject { look(one) } } }
+            else if let view = thing as? UIView, !view.isHidden { view.subviews.forEach(look) }
+        }
+        look(root)
+        return all
     }
 }
