@@ -17,6 +17,7 @@ struct LibraryView: View {
     @State private var folder: UUID?
     @State private var open: [Route] = []
     @State private var arrived: [URL] = []
+    @Environment(\.scenePhase) private var phase
     static let pad = UIDevice.current.userInterfaceIdiom == .pad
 
     /// Both as one way, for everything that goes somewhere.
@@ -38,7 +39,10 @@ struct LibraryView: View {
             .onAppear { Look.use() }
             // Classic leaves the switches green, as the system has them.
             .tint(ColorTheme.now == .classic ? nil : Color.vivid)
-            .onOpenURL { if $0.isFileURL { arrived = [$0] } }
+            .onOpenURL { if $0.isFileURL { arrived.append($0) } }
+            // What was put down in the share menu of another app meanwhile.
+            .onChange(of: phase, initial: true) { if phase == .active { arrived += Handed.take() } }
+            .onReceive(NotificationCenter.default.publisher(for: Handed.came)) { _ in if phase == .active { arrived += Handed.take() } }
             .modifier(Importing(files: $arrived, folder: Self.pad ? store.folder(folder)?.id : path.compactMap { if case .folder(let id) = $0 { id } else { nil } }.last, path: Self.pad ? way : $path))
     }
 
@@ -97,7 +101,10 @@ private struct Importing: ViewModifier {
             .onChange(of: files) { if !files.isEmpty { take() } }
             .overlay { if preparing { Preparing() } }
             .alert("“\(twin?.notebook.name ?? "")” is already here", isPresented: Binding(get: { twin != nil }, set: { if !$0 { twin = nil } }), presenting: twin) { twin in
-                Button("Open it") { open(twin.notebook.id) }
+                Button("Open it") {
+                    done(twin.file)
+                    open(twin.notebook.id)
+                }
                 Button("Import again") { Task { await add(twin.file) } }
                 Button("Cancel", role: .cancel) { done(twin.file) }
             } message: { twin in
@@ -118,7 +125,10 @@ private struct Importing: ViewModifier {
                 if await Mover.fits(file) {
                     zips.append(file)
                 } else if let old = store.twin(of: file) {
-                    if all.count == 1 { twin = (file, old) } else { twins += 1 }
+                    if all.count == 1 { twin = (file, old) } else {
+                        twins += 1
+                        done(file)
+                    }
                 } else {
                     await add(file, opens: all.count == 1)
                 }
@@ -150,6 +160,7 @@ private struct Importing: ViewModifier {
     /// iOS leaves a copy of what another app handed over, which nobody needs afterwards.
     private func done(_ file: URL) {
         if file.path.contains("/Documents/Inbox/") { try? FileManager.default.removeItem(at: file) }
+        Handed.done(file)
     }
 }
 

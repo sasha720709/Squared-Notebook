@@ -107,6 +107,9 @@ struct News: View {
             Change(sign: "slider.horizontal.below.rectangle", title: "Your buttons stay in place", text: "How you arranged the buttons, and whatever else you set up in Appearance, is now saved to your iCloud too. If you delete the app and install it again, it comes back."),
             Change(sign: "hand.wave", title: "A welcome notebook", text: "Five pages to try things out on, and what we plan to add. To get it, tap “Show the welcome again” in Settings, then “Start”."),
         ],
+        [
+            Change(sign: "square.and.arrow.up", title: "In the share menu for PDFs", text: "In another app, tap Share, then Open Write, and the PDF or the slides are saved. They become a notebook as soon as you open the app."),
+        ],
     ]
 
     /// How many of the updates are known already.

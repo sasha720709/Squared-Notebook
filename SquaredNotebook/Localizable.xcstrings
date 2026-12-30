@@ -756,6 +756,52 @@
         }
       }
     },
+    "In another app, tap Share, then Open Write, and the PDF or the slides are saved. They become a notebook as soon as you open the app." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В другом приложении нажмите «Поделиться», затем Open Write, и PDF или слайды сохранятся. Они станут блокнотом, как только вы откроете приложение."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "באפליקציה אחרת הקישו על שיתוף ואז על Open Write, וה-PDF או השקפים יישמרו. הם יהפכו למחברת ברגע שתפתחו את האפליקציה."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "في تطبيق آخر، اضغط على مشاركة ثم Open Write، وسيُحفظ ملف PDF أو الشرائح. تصبح دفترًا بمجرد أن تفتح التطبيق."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippe in einer anderen App auf Teilen und dann auf Open Write, und das PDF oder die Folien werden gesichert. Sobald du die App öffnest, werden sie zum Notizbuch."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans une autre app, touchez Partager, puis Open Write : le PDF ou les diapositives sont enregistrés. Ils deviennent un carnet dès que vous ouvrez l'app."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En otra app, toca Compartir y luego Open Write, y el PDF o las diapositivas se guardan. Se convierten en un cuaderno en cuanto abres la app."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In un'altra app, tocca Condividi e poi Open Write: il PDF o le diapositive vengono salvati. Diventano un quaderno appena apri l'app."
+          }
+        }
+      }
+    },
     "In Notability's settings, open Connectors and turn on the backup to Google Drive or Dropbox. Choose PDF, and turn on Paper to keep the lines." : {
       "localizations" : {
         "ru" : {
@@ -986,6 +1032,52 @@
         }
       },
       "extractionState" : "manual"
+    },
+    "In the share menu for PDFs" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В меню «Поделиться» для PDF"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "בתפריט השיתוף של קובצי PDF"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "في قائمة المشاركة لملفات PDF"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im Teilen-Menü für PDFs"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans le menu de partage des PDF"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En el menú Compartir de los PDF"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nel menu Condividi dei PDF"
+          }
+        }
+      }
     },
     "It finds a page when you say what it was about." : {
       "localizations" : {
