@@ -130,6 +130,12 @@ extension Try {
         await go("thrown up", .pen, by: CGPoint(x: 5, y: -80), long: 0.07, rest: 0, want: "middle 0", film: true)
         await go("thrown up, what isn't there at first", .closer, by: CGPoint(x: 5, y: -80), long: 0.07, rest: 0, want: "")
         check(bar().place(of: .closer).map { TopBar.Zone.row.contains($0.zone) } == true, "thrown up, zooming in isn't in the bar: \(place(.closer))")
+        // Let go right over the places at the bottom of the page, but still fast.
+        await go("away once more", .pen, by: CGPoint(x: 0, y: 200), long: 0.4, rest: 0.3, want: "away")
+        await go("thrown up, passes the bottom", .pen, to: at(.foot), long: 0.12, rest: 0, want: "middle 0")
+        await go("away again", .pen, by: CGPoint(x: 0, y: 200), long: 0.4, rest: 0.3, want: "away")
+        await go("put down at the bottom", .pen, to: at(.foot), long: 0.6, rest: 0.3, want: "foot 0")
+        await go("and back into the bar", .pen, to: at(.pencil), long: 0.6, rest: 0.3, want: "middle")
         // One that comes back is as large as the others.
         var smaller = TopBar.usual
         smaller.resize(nil, to: 0.8)
