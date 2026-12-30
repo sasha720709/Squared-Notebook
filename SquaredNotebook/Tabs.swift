@@ -174,7 +174,7 @@ struct TabRow: View {
         let solid: Bool
         func body(content: Content) -> some View {
             // In the bar only the sides end the row: cut off above and below, the shadow of the glass would be a box.
-            if solid { content.mask { Rectangle().padding(.horizontal, -6).padding(.vertical, -12) } } else { content.clipShape(Capsule()).modifier(Pill()) }
+            if solid { content.mask { Rectangle().padding(.horizontal, -12).padding(.vertical, -40) } } else { content.clipShape(Capsule()).modifier(Pill()) }
         }
     }
 }
