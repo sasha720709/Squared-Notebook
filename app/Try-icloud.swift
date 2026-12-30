@@ -526,7 +526,8 @@ extension Try {
         Sky.online = true
     }
 
-    /// calm: every device always has a connection. one: only the first one writes, the others rename and ask.
+    /// calm: every device always has a connection, and has what is new before it writes. one: only the first one
+    /// writes, the others rename and ask.
     /// In both there is no reason for a second notebook.
     private enum Weather: String { case old, calm, one, storm }
 
@@ -555,7 +556,7 @@ extension Try {
             let index = Int.random(in: 0..<all.count, using: &dice)
             if weather != .calm, dice.one(in: 4) { online[index].toggle() }
             // Opened with what is new there, or used before anything has come.
-            if dice.one(in: 2) { await turn(index) }
+            if weather == .calm || dice.one(in: 2) { await turn(index) }
             await turn(index) { gadget in
                 for _ in 0..<Int.random(in: 0...2, using: &dice) {
                     guard let book = gadget.store.notebooks.sorted(by: { $0.id.uuidString < $1.id.uuidString }).randomElement(using: &dice) else { return }

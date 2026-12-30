@@ -552,8 +552,9 @@ final class ICloud {
                 // Something was written here that isn't in the other: then there are two notebooks.
                 var apart = false
                 if let all = signed(mine), new.writers != nil, mine.changed != new.changed {
-                    // It is also just an older one if it has become a notebook of its own already.
-                    if holds(key, all, new) || !holds(key, new, all) && doubled(new) {
+                    // One that has become a notebook of its own already counts as older too. If both have, the newer wins.
+                    let own = doubled(new) && (mine.changed > new.changed || !doubled(mine))
+                    if holds(key, all, new) || !holds(key, new, all) && own {
                         try await Self.off { try Export.takeChat(data) }
                         return try await up(mine, print)
                     }
