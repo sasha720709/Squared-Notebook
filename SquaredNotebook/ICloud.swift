@@ -606,8 +606,8 @@ final class ICloud {
     nonisolated private static func print(_ book: Notebook) -> String {
         var bare = bare(book)
         // A set has another order every time.
-        let sets = (bare.grays ?? []).sorted().joined(separator: ",") + (bare.wides.map { "|" + $0.sorted().joined(separator: ",") } ?? "")
-        (bare.grays, bare.wides) = (nil, nil)
+        let sets = (bare.grays ?? []).sorted().joined(separator: ",") + (bare.wides.map { "|" + $0.sorted().joined(separator: ",") } ?? "") + (bare.darks.map { "/" + $0.sorted().joined(separator: ",") } ?? "")
+        (bare.grays, bare.wides, bare.darks) = (nil, nil, nil)
         let files = ["chat.json", "copy.json"].map { name -> String in
             let about = try? FileManager.default.attributesOfItem(atPath: Disk.folder(book.id).appending(path: name).path)
             return "\(about?[.size] as? Int ?? 0) \((about?[.modificationDate] as? Date)?.timeIntervalSince1970 ?? 0)"

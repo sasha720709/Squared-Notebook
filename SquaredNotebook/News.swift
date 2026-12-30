@@ -25,7 +25,7 @@ struct News: View {
         [
             Change(sign: "hand.draw", title: "Tools on any side", text: "Drag the tools to the left, the right or the bottom of the page. They turn and stay there."),
             Change(sign: "paintpalette", title: "Your own colours", text: "Tap the pen or the highlighter again: set the width, add colours with the plus, take them away with the minus."),
-            Change(sign: "squareshape.split.3x3", title: "Choose the paper", text: "Blank, dots, squares or lines, in gray or blue, right from the top of the page."),
+            Change(sign: "squareshape.split.3x3", title: "Choose the paper", text: "Blank, dots, squares or lines, in gray or blue. It is in the menu of the page button."),
             Change(sign: "eraser", title: "See the eraser", text: "Its circle now shows when it takes whole strokes too."),
             Change(sign: "plus.rectangle.portrait", title: "Add pages in the pages view", text: "Tap the plus below the small pages."),
         ],
@@ -94,6 +94,11 @@ struct News: View {
         ],
         [
             Change(sign: "square.and.arrow.down", title: "Move from Notability too", text: "In Settings, the steps for Notability are now next to those for GoodNotes."),
+        ],
+        [
+            Change(sign: "moon", title: "Dark paper", text: "Next to gray and blue, for every kind of page. Black ink becomes white there, and black again on white paper."),
+            Change(sign: "squareshape.split.3x3", title: "Paper is in the page menu", text: "Tap the page button, then Paper. The bar you start with has no button of its own for it any more, but you can put one there."),
+            Change(sign: "menubar.arrow.down.rectangle", title: "Swipe buttons out of the bar", text: "In Appearance, under “Arrange the buttons”. Swipe one down, or let go of it over the page, and it is put away. Swipe it up, and it is back."),
         ],
         [
             Change(sign: "cpu", title: "Choose your private AI", text: "In Settings, under AI, there is now a larger Qwen that reads handwriting better, and Gemma by Google. Both need 8 GB of memory. Keep several and choose which one works."),
