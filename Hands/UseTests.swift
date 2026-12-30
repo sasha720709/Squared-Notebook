@@ -854,6 +854,32 @@ final class UseTests: HandsCase {
         home(); open("Sand"); XCTAssertEqual(names.count, 2); home(); hold("Tides"); tap("Delete"); Thread.sleep(forTimeInterval: 1); open("Sand"); shot("deleted", wait: 1); XCTAssertFalse(any("tabs").exists, "a deleted notebook has a tab"); here("deleting")
     }
 
+    /// The way home beside the tabs: where it stands, that it is back in the bar when the row goes, its switch, and all of it in a small window.
+    func testTabsHome() throws {
+        begin(); make("Folder", "Physics"); open("Physics"); for name in ["One", "Two", "Three"] { make("Notebook", name); word(0.2, 0.4, 0.3); home() }
+        open("One"); guard any("tabs").waitForExistence(timeout: 4) else { throw XCTSkip("this version has no tabs") }
+        func finger(_ one: XCUIElement) { let f = one.frame; board.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: f.midX, dy: f.midY)).tap() }
+        func look(_ what: String, beside: Bool) {
+            let way = any("home"), first = tab("One").frame, pen = any("tool-pen").frame; shot(what, wait: 1); note("\(what): window \(app.windows.firstMatch.frame), home \(way.frame) \(way.isHittable ? "" : "not ")hittable, \(names) from \(first), pen \(pen)")
+            XCTAssertTrue(way.isHittable, "\(what): no way home"); if beside { XCTAssertTrue(way.frame.maxX <= first.minX + 2 && abs(way.frame.midY - first.midY) < 14, "\(what): home doesn't stand beside the tabs") } else if any("tabs").exists { XCTAssertGreaterThan(abs(way.frame.midY - first.midY), 14, "\(what): home is still beside the tabs") }
+        }
+        look("beside", beside: true); finger(any("home")); Thread.sleep(forTimeInterval: 1.2); shot("in-the-folder"); XCTAssertTrue(says("Physics", 2) && !any("tabs").exists, "home beside the tabs doesn't lead home")
+        open("One"); finger(tab("Two")); Thread.sleep(forTimeInterval: 1); XCTAssertTrue(tab("Two").isSelected, "a tap on a tab doesn't open it")
+        // The last but one goes, and the row with it.
+        finger(app.buttons["Close “Three”"].firstMatch); Thread.sleep(forTimeInterval: 0.8); XCTAssertEqual(names, ["One", "Two"]); finger(app.buttons["Close “One”"].firstMatch); shot("row-goes", wait: 0.1); shot("row-gone", wait: 0.6); XCTAssertFalse(any("tabs").exists); look("alone", beside: false); word(0.3, 0.6, 0.3); finger(any("home")); Thread.sleep(forTimeInterval: 1.2); XCTAssertTrue(says("Physics", 2) && !any("tool-pen").exists, "home in the bar doesn't lead home")
+        // The switch.
+        func change() { app.terminate(); app.launch(); Thread.sleep(forTimeInterval: 1.5); appearance(); for _ in 0..<5 where !(any("tabs-home").exists && any("tabs-home").isHittable) { app.swipeUp(velocity: .slow) }; let one = app.switches["tabs-home"].firstMatch; XCTAssertTrue(one.exists, "no switch"); shot("switch"); one.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap(); Thread.sleep(forTimeInterval: 0.5); shot("switched"); tap("Done"); Thread.sleep(forTimeInterval: 0.8); open("One"); open2() }
+        func open2() { if !any("tabs").waitForExistence(timeout: 3) { home(); open("Two") }; Thread.sleep(forTimeInterval: 0.6) }
+        app.terminate(); app.launchArguments = ["-welcomed", "YES"]; change(); look("switched-off", beside: false); change(); look("switched-on", beside: true)
+        // A window that doesn't fill the screen: pulled at its corner.
+        let whole = app.windows.firstMatch.frame, all = board.coordinate(withNormalizedOffset: .zero)
+        all.withOffset(CGVector(dx: whole.maxX - 5, dy: whole.maxY - 5)).press(forDuration: 0.4, thenDragTo: all.withOffset(CGVector(dx: whole.width * 0.7, dy: whole.height * 0.7)), withVelocity: .slow, thenHoldForDuration: 0.3); Thread.sleep(forTimeInterval: 2)
+        let small = app.windows.firstMatch.frame; shot("small"); note("the window: \(whole), then \(small)"); guard small.width < whole.width - 40 else { XCTFail("the window can't be made smaller"); return }
+        look("small-window", beside: true); finger(tab("One")); Thread.sleep(forTimeInterval: 1); XCTAssertTrue(tab("One").isSelected, "a tab in a small window"); finger(any("home")); Thread.sleep(forTimeInterval: 1.2); shot("small-home"); XCTAssertFalse(any("tool-pen").exists, "home in a small window doesn't lead home")
+        for (name, words) in [("low", ["-tabs.low", "YES"]), ("bare", ["-bar.solid", "NO"]), ("bare-low", ["-bar.solid", "NO", "-tabs.low", "YES"]), ("large", ["-tabs.size", "1.2"]), ("dark", ["-look", "dark"]), ("in-the-bar", ["-tabs.home", "NO"])] { again(words); open("One"); open2(); look("small-" + name, beside: name != "in-the-bar") }
+        again(); open("One"); open2(); finger(app.buttons["Close “Two”"].firstMatch); Thread.sleep(forTimeInterval: 1); look("small-alone", beside: false); finger(any("home")); Thread.sleep(forTimeInterval: 1.2); XCTAssertFalse(any("tool-pen").exists, "home in the bar of a small window doesn't lead home"); here("the way home")
+    }
+
     /// The left menu, opened and closed again and again: every tap counts, also after the windows of the settings.
     func testLeftMenu() {
         begin(); for n in 1...6 { make("Notebook", "Book \(n)"); home() }
