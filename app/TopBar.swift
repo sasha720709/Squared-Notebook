@@ -404,9 +404,7 @@ struct BarEditor: View {
     @State private var landing: BarItem?
     @State private var small: Double?
     @State private var finger = CGPoint.zero
-    @State private var places: [BarItem: CGRect] = [:]
-    @State private var zones: [String: CGRect] = [:]
-    private static let space = "editor"
+    @State private var map = Map()
 
     var body: some View {
         GeometryReader { proxy in
@@ -414,10 +412,13 @@ struct BarEditor: View {
                 // A tap beside the buttons.
                 Color.clear.contentShape(Rectangle()).onTapGesture { withAnimation(.snappy(duration: 0.2)) { picked = nil } }
                 all(proxy.size.width)
-                // One for the whole screen: a button that changes its place would lose a gesture of its own.
-                Grip(finds: { item(at: $0) != nil }, moves: follow, leaves: letGo, lost: { if let held { land(held) } })
             }
-            .coordinateSpace(.named(Self.space))
+            // One for the whole screen: a button that changes its place would lose a gesture of its own.
+            .overlayPreferenceValue(Lies.self) { lies in
+                GeometryReader { proxy in
+                    Grip(map: map, boxes: lies.mapValues { proxy[$0] }, finds: { item(at: $0) != nil }, moves: follow, leaves: letGo, lost: { if let held { land(held) } })
+                }
+            }
             .overlay(alignment: .topLeading) {
                 if let loose {
                     BarSign(item: loose, size: Self.big)
@@ -505,7 +506,7 @@ struct BarEditor: View {
             .frame(height: bar.tall(fit, some) + (stacked && solid ? 4 : solid ? 6 : 8))
             if stacked { zone(.middle, bar.squeezed(width), glass: !solid).frame(height: bar.tall(bar.squeezed(width), [.middle]) + (solid ? 4 : 8)) }
         }
-        .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { zones["bar"] = $0; Spots.zones["bar"] = $0 }
+        .lies(.bar)
         if solid { rows.barGround() } else { rows }
     }
 
@@ -518,7 +519,7 @@ struct BarEditor: View {
         }
         .padding(.horizontal, glass ? 4 : 0)
         .frame(height: bar.tall(fit, zone.line))
-        .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { zones[zone.rawValue] = $0; Spots.zones[zone.rawValue] = $0 }
+        .lies(.zone(zone))
         if glass, !empty { row.modifier(Pill()) } else { row }
     }
 
@@ -527,7 +528,7 @@ struct BarEditor: View {
             .background { Truth(item: item) }
             .background { if picked == item { RoundedRectangle(cornerRadius: 10).strokeBorder(.tint, lineWidth: 2) } }
             .opacity(loose == item ? 0.2 : 1)
-            .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { places[item] = $0; Spots.note(item, $0) }
+            .lies(.sign(item))
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(item.name)
             .accessibilityIdentifier("bar-" + item.rawValue)
@@ -575,7 +576,7 @@ struct BarEditor: View {
         .padding(20)
         .asRead()
         .background { Color.card.ignoresSafeArea(edges: .bottom).allowsHitTesting(false) }
-        .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { zones["tray"] = $0; Spots.zones["tray"] = $0 }
+        .lies(.tray)
     }
 
     private func follow(_ pull: Pull) {
@@ -590,7 +591,7 @@ struct BarEditor: View {
             if thrown(held, pull) { change { $0.move(held, to: nil) } } else if start == nil, bar.place(of: held) == nil, quick(-pull.speed.dy, pull) {
                 // Thrown up from what is not in use, it goes back to where it is at first, or else to the bar above.
                 if kind.usual.place(of: held) != nil { change { $0.restore(held, from: kind.usual) } } else {
-                    bring(held, to: CGPoint(x: pull.at.x + pull.speed.dx / 4, y: zones["bar"]?.midY ?? 0))
+                    bring(held, to: CGPoint(x: pull.at.x + pull.speed.dx / 4, y: map.boxes[.bar]?.midY ?? 0))
                 }
             }
             land(held)
@@ -614,9 +615,9 @@ struct BarEditor: View {
 
     /// The nearest button there. A finger may miss it by a little.
     private func item(at point: CGPoint) -> BarItem? {
-        Spots.state = places
-        let near = places.filter { (bar.place(of: $0.key) != nil || !kind.without.contains($0.key)) && $0.value.insetBy(dx: -6, dy: -6).contains(point) }
-        return near.min { hypot($0.value.midX - point.x, $0.value.midY - point.y) < hypot($1.value.midX - point.x, $1.value.midY - point.y) }?.key
+        let near = BarItem.allCases.filter { map.boxes[.sign($0)]?.insetBy(dx: -6, dy: -6).contains(point) == true }
+        func far(_ item: BarItem) -> Double { map.boxes[.sign(item)].map { hypot($0.midX - point.x, $0.midY - point.y) } ?? .infinity }
+        return near.min { far($0) < far($1) }
     }
 
     private func change(_ act: (inout TopBar) -> Void) {
@@ -642,7 +643,7 @@ struct BarEditor: View {
     /// The place a finger brings a button to. Away from all of them it is put away.
     private func spot(for item: BarItem, at point: CGPoint) -> TopBar.Zone? {
         let old = bar.place(of: item)?.zone
-        guard let row = zones["bar"], let tray = zones["tray"] else { return old }
+        guard let row = map.boxes[.bar], let tray = map.boxes[.tray] else { return old }
         func nearest(_ some: [TopBar.Zone]) -> TopBar.Zone { some.min { away($0, point) < away($1, point) } ?? .left }
         if point.y > tray.minY { return nil }
         // A finger that moves along the bar may slip a little below it.
@@ -667,7 +668,7 @@ struct BarEditor: View {
         Task {
             try? await Task.sleep(for: .milliseconds(30))
             guard landing == item else { return }
-            guard let place = places[item] else { landing = nil; return }
+            guard let place = map.boxes[.sign(item)] else { landing = nil; return }
             withAnimation(.snappy(duration: 0.3)) {
                 (finger, small) = (CGPoint(x: place.midX, y: place.midY), place.height / (44 * Self.big))
             } completion: {
@@ -677,13 +678,30 @@ struct BarEditor: View {
     }
 
     private func away(_ zone: TopBar.Zone, _ point: CGPoint) -> Double {
-        guard let box = zones[zone.rawValue] else { return .infinity }
+        guard let box = map.boxes[.zone(zone)] else { return .infinity }
         return hypot(max(box.minX - point.x, point.x - box.maxX, 0), max(box.minY - point.y, point.y - box.maxY, 0))
     }
 
     private func index(of item: BarItem, in zone: TopBar.Zone, _ x: Double) -> Int {
-        bar[zone].filter { $0.item != item && (places[$0.item]?.midX ?? 0) < x }.count
+        bar[zone].filter { $0.item != item && (map.boxes[.sign($0.item)]?.midX ?? 0) < x }.count
     }
+}
+
+/// Something in the editor whose place the finger has to know.
+private enum Spot: Hashable { case sign(BarItem), zone(TopBar.Zone), bar, tray }
+
+/// Where everything in the editor is. It is only asked when a finger does something: nothing is drawn anew for it.
+@MainActor private final class Map { var boxes: [Spot: CGRect] = [:] }
+
+/// Collects the places in one go whenever something moves, and only of what is there to stay: while the tools go to a row
+/// of their own or come back from it, they are there twice for a moment.
+private struct Lies: PreferenceKey {
+    static var defaultValue: [Spot: Anchor<CGRect>] { [:] }
+    static func reduce(value: inout [Spot: Anchor<CGRect>], nextValue: () -> [Spot: Anchor<CGRect>]) { value.merge(nextValue()) { $1 } }
+}
+
+private extension View {
+    func lies(_ spot: Spot) -> some View { transformAnchorPreference(key: Lies.self, value: .bounds) { $0[spot] = $1 } }
 }
 
 /// A finger that drags something: where it came down, where it is now, and how fast it moves.
@@ -697,6 +715,8 @@ struct Pull {
 /// Hears one finger, but only where something to drag lies: everything else gets its touches as if this weren't there.
 /// On iPadOS 18, a gesture of SwiftUI behind the buttons heard nothing.
 private struct Grip: UIViewRepresentable {
+    let map: Map
+    let boxes: [Spot: CGRect]
     var finds: @MainActor (CGPoint) -> Bool
     var moves: @MainActor (Pull) -> Void
     var leaves: @MainActor (Pull) -> Void
@@ -704,7 +724,19 @@ private struct Grip: UIViewRepresentable {
     var lost: @MainActor () -> Void
 
     func makeUIView(context: Context) -> Pad { Pad() }
-    func updateUIView(_ pad: Pad, context: Context) { pad.grip = self }
+    func updateUIView(_ pad: Pad, context: Context) {
+        map.boxes = boxes
+        Spots.signs = Spots.signs.filter { boxes[.sign($0.key)] != nil }
+        for (spot, box) in boxes {
+            switch spot {
+            case .sign(let item): Spots.note(item, box)
+            case .zone(let zone): Spots.zones[zone.rawValue] = box
+            case .bar: Spots.zones["bar"] = box
+            case .tray: Spots.zones["tray"] = box
+            }
+        }
+        pad.grip = self
+    }
 
     final class Pad: UIView {
         var grip: Grip?

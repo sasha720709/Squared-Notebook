@@ -61,10 +61,17 @@ for a,b in (('let here = strip.window?.windowScene','let here = strip.pane'),('l
 open(p,'w').write(s)
 
 # Where the signs and the places are while the buttons are arranged.
-p='app/TopBar.swift'; s=open(p).read()
-for a,b in (('action: { places[item] = $0 }','action: { places[item] = $0; Spots.note(item, $0) }'),('action: { zones[zone.rawValue] = $0 }','action: { zones[zone.rawValue] = $0; Spots.zones[zone.rawValue] = $0 }'),
-            ('action: { zones["bar"] = $0 }','action: { zones["bar"] = $0; Spots.zones["bar"] = $0 }'),('action: { zones["tray"] = $0 }','action: { zones["tray"] = $0; Spots.zones["tray"] = $0 }')):
-    assert s.count(a)==1,a; s=s.replace(a,b)
+p='app/TopBar.swift'; s=open(p).read(); a='        map.boxes = boxes\n'
+assert s.count(a)==1; s=s.replace(a,a+'''        Spots.signs = Spots.signs.filter { boxes[.sign($0.key)] != nil }
+        for (spot, box) in boxes {
+            switch spot {
+            case .sign(let item): Spots.note(item, box)
+            case .zone(let zone): Spots.zones[zone.rawValue] = box
+            case .bar: Spots.zones["bar"] = box
+            case .tray: Spots.zones["tray"] = box
+            }
+        }
+''')
 open(p,'w').write(s)
 
 # "models": this Mac may hold them all, and the check says how far a download is.
@@ -114,5 +121,3 @@ p='app/Customize.swift'; s=open(p).read(); a='            .onAppear { First.shar
 assert s.count(a)==1; open(p,'w').write(s.replace(a,a+'            .task { if CommandLine.arguments.contains("over") { try? await Task.sleep(for: .seconds(1.5)); arranging = true } }\n'))
 p='app/TopBar.swift'; s=open(p).read(); a='        BarSign(item: item, size: size)\n            .background { if picked == item'
 assert s.count(a)==1; open(p,'w').write(s.replace(a,'        BarSign(item: item, size: size)\n            .background { Truth(item: item) }\n            .background { if picked == item'))
-p='app/TopBar.swift'; s=open(p).read(); a='    private func item(at point: CGPoint) -> BarItem? {\n'
-assert s.count(a)==1; open(p,'w').write(s.replace(a,a+'        Spots.state = places\n'))
