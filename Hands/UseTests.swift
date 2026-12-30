@@ -930,15 +930,17 @@ final class UseTests: HandsCase {
         let all = board.coordinate(withNormalizedOffset: .zero), asking = Self.folder.appending(path: "asking")
         var now = app.windows.firstMatch.frame, seen: [Int] = [], slowest = 0.0, last = Date.now
         func pull(_ x: Double, _ y: Double = 0) -> Bool {
-            let before = now; all.withOffset(CGVector(dx: now.maxX - 5, dy: now.maxY - 5)).press(forDuration: 0.2, thenDragTo: all.withOffset(CGVector(dx: now.maxX - 5 + x, dy: now.maxY - 5 + y)), withVelocity: .default, thenHoldForDuration: 0.1)
+            let before = now; all.withOffset(CGVector(dx: now.maxX - 5, dy: now.maxY - 5)).press(forDuration: 0.2, thenDragTo: all.withOffset(CGVector(dx: now.maxX - 5 + x, dy: now.maxY - 5 + y)), withVelocity: .slow, thenHoldForDuration: 0.2)
             if Date.now.timeIntervalSince(last) > 30 { note("at \(before.width), pulled by \(x)"); last = .now }
             try? Data().write(to: asking); let since = Date.now; now = app.windows.firstMatch.frame; let took = Date.now.timeIntervalSince(since); try? FileManager.default.removeItem(at: asking)
             seen.append(Int(now.width)); slowest = max(slowest, took); if took > 3 { note("\(before.width) to \(now.width): answered after \(took) s") }; return took < 8
         }
         func through(_ from: Double, _ to: Double) {
-            for step in [-60.0, -30, -15] { for _ in 0..<12 where now.width > from + (step == -60 ? 130 : step == -30 ? 60 : 25) { if !pull(step, step == -60 && wide ? -60 : 0) { return XCTFail("stands still at \(now.width)") } } }
+            for step in [-60.0, -30, -15] { for _ in 0..<12 where now.width > from + (step == -60 ? 125 : step == -30 ? 62 : 32) { if !pull(step, step == -60 && wide ? -60 : 0) { return XCTFail("stands still at \(now.width)") } } }
             seen = []; shot("from-\(Int(now.width))"); let since = Date.now
-            for n in 0..<160 where now.width > to && Date.now.timeIntervalSince(since) < 900 { if !pull(-5) { shot("still"); return XCTFail("stands still at \(now.width)") }; if n % 20 == 0 { shot("at-\(Int(now.width))", wait: 0) } }
+            var step = 5.0
+            // Too short a pull does nothing, and a longer one skips widths.
+            for n in 0..<260 where now.width > to && Date.now.timeIntervalSince(since) < 1000 { let was = now.width; defer { let went = was - now.width; if went < 0.5 { step = min(step + 0.5, 14) } else if went > 3 { step = max(step - 0.5, 4) } }; if !pull(-step) { shot("still"); return XCTFail("stands still at \(now.width)") }; if n % 20 == 0 { shot("at-\(Int(now.width))", wait: 0) } }
             note("\(seen.count) steps in \(Int(Date.now.timeIntervalSince(since))) s, the slowest answer took \(slowest) s, widths: \(seen.map(String.init).joined(separator: " "))"); let first = app.buttons["Pages"].firstMatch.frame; note("home \(any("home").frame.minX - now.minX) from the left, the row below \(first.minX - now.minX), \(first.minY - now.minY) down"); shot("to-\(Int(now.width))")
         }
         if wide { through(890, 770) } else { through(400, 330) }
