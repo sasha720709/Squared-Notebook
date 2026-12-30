@@ -14,6 +14,7 @@ extension Try {
             host.traitOverrides.horizontalSizeClass = .compact
             host.traitOverrides.verticalSizeClass = size.height < 500 ? .compact : .regular
             host.traitOverrides.userInterfaceStyle = dark ? .dark : .light
+            if CommandLine.arguments.contains("island"), size.height > 700 { host.additionalSafeAreaInsets.top = 18 }
             addChild(host)
             host.view.frame = CGRect(origin: .zero, size: size)
             view.addSubview(host.view)
@@ -150,7 +151,7 @@ extension Try {
 
         // A folder in a folder, and small and sideways.
         var others: [UIImage] = []
-        for (id, size, dark, moved) in [(term.id, usual, false, false), (lab.id, usual, true, true), (term.id, small, false, true)] as [(UUID, CGSize, Bool, Bool)] {
+        for (id, size, dark, moved) in [(term.id, usual, false, false), (lab.id, usual, true, true), (term.id, usual, false, true), (term.id, small, false, true)] as [(UUID, CGSize, Bool, Bool)] {
             let one = put(NavigationStack { FolderView(id: id, path: .constant([.folder(id)])) }, size, dark: dark)
             await wait(1)
             if moved {
