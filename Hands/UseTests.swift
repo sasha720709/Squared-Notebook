@@ -311,8 +311,10 @@ final class UseTests: HandsCase {
         return file
     }
     /// Only for a copy of the app that writes down what its gestures decide.
-    func testProbe() throws {
-        begin(); guard let file = documents?.appending(path: "probe.txt") else { return XCTFail() }
+    func testProbe() throws { try probe([]) }
+    func testProbeFree() throws { try probe(["-freepop"]) }
+    private func probe(_ more: [String]) throws {
+        begin(nil, more); guard let file = documents?.appending(path: "probe.txt") else { return XCTFail() }
         make("Notebook", "Probe down", ["Downwards"]); word(0.2, 0.3, 0.5)
         try XCTSkipUnless(FileManager.default.fileExists(atPath: file.path), "this app writes nothing down")
         func log(_ what: String, _ act: () -> Void) {
