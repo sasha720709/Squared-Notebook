@@ -74,7 +74,8 @@ struct Thing: Codable, Identifiable, Hashable {
 
     // MARK: Words
 
-    var ink: UIColor { kind == .note ? UIColor(white: 0.12, alpha: 1) : Ink.color(color) }
+    /// A note is as light on dark paper as on white.
+    func ink(_ dark: Bool) -> UIColor { kind == .note ? UIColor(white: 0.12, alpha: 1) : Ink.color(color, dark: dark) }
     var side: NSTextAlignment { kind == .text ? .natural : .center }
 
     /// Where the words may stand.
@@ -88,10 +89,10 @@ struct Thing: Codable, Identifiable, Hashable {
         return size
     }
 
-    private func text(_ size: Double) -> NSAttributedString {
+    private func text(_ size: Double, _ dark: Bool = false) -> NSAttributedString {
         let style = NSMutableParagraphStyle()
         style.alignment = side
-        return NSAttributedString(string: words, attributes: [.font: UIFont.systemFont(ofSize: size, weight: kind == .text ? .regular : .medium), .foregroundColor: ink, .paragraphStyle: style])
+        return NSAttributedString(string: words, attributes: [.font: UIFont.systemFont(ofSize: size, weight: kind == .text ? .regular : .medium), .foregroundColor: ink(dark), .paragraphStyle: style])
     }
 
     private func high(_ size: Double) -> Double {
@@ -107,12 +108,12 @@ struct Thing: Codable, Identifiable, Hashable {
 
     // MARK: Drawing
 
-    static func draw(_ things: [Thing], in context: CGContext) { for thing in things { thing.draw(in: context) } }
+    static func draw(_ things: [Thing], in context: CGContext, dark: Bool = false) { for thing in things { thing.draw(in: context, dark: dark) } }
 
-    func draw(in context: CGContext, words: Bool = true) {
+    func draw(in context: CGContext, words: Bool = true, dark: Bool = false) {
         context.saveGState()
         defer { context.restoreGState() }
-        let color = Ink.color(color)
+        let color = Ink.color(color, dark: dark && kind != .note)
         context.setStrokeColor(color.cgColor)
         context.setLineWidth(Self.wide)
         context.setLineCap(.round)
@@ -123,7 +124,7 @@ struct Thing: Codable, Identifiable, Hashable {
             context.strokePath()
         case .box, .oval, .diamond:
             context.addPath(outline)
-            context.setFillColor(UIColor.white.cgColor)
+            context.setFillColor((dark ? Tint.dark : .blue).ground.cgColor)
             context.fillPath()
             context.addPath(outline)
             context.setFillColor(color.withAlphaComponent(0.09).cgColor)
@@ -151,7 +152,7 @@ struct Thing: Codable, Identifiable, Hashable {
         guard words, !self.words.isEmpty, !kind.thin else { return }
         let size = fitting, room = room, high = high(size)
         UIGraphicsPushContext(context)
-        text(size).draw(with: CGRect(x: room.minX, y: kind == .text ? room.minY : room.midY - high / 2, width: room.width, height: max(high, room.height)), options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil)
+        text(size, dark).draw(with: CGRect(x: room.minX, y: kind == .text ? room.minY : room.midY - high / 2, width: room.width, height: max(high, room.height)), options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil)
         UIGraphicsPopContext()
     }
 
@@ -178,6 +179,7 @@ struct Thing: Codable, Identifiable, Hashable {
 /// One of them on the screen.
 final class ThingView: UIView {
     private var thing: Thing?
+    private var dark = false
     /// While its words are being written, only the writing shows them.
     var writes = false { didSet { if writes != oldValue { setNeedsDisplay() } } }
 
@@ -190,9 +192,9 @@ final class ThingView: UIView {
 
     required init?(coder: NSCoder) { fatalError("not from a storyboard") }
 
-    func show(_ new: Thing) {
-        guard new != thing else { return }
-        thing = new
+    func show(_ new: Thing, dark: Bool) {
+        guard new != thing || dark != self.dark else { return }
+        (thing, self.dark) = (new, dark)
         frame = new.bounds
         // Sharp enough to be looked at from close by.
         contentScaleFactor = min(6, 3600 / max(frame.width, frame.height))
@@ -202,7 +204,7 @@ final class ThingView: UIView {
     override func draw(_ rect: CGRect) {
         guard let thing, let context = UIGraphicsGetCurrentContext() else { return }
         context.translateBy(x: -thing.bounds.minX, y: -thing.bounds.minY)
-        thing.draw(in: context, words: !writes)
+        thing.draw(in: context, words: !writes, dark: dark)
     }
 }
 

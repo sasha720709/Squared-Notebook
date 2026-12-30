@@ -161,7 +161,7 @@ private struct Tile: View {
                             Button { desk.mark(page) } label: {
                                 Image(systemName: marked ? "bookmark.fill" : "bookmark")
                                     .font(.system(size: 17))
-                                    .foregroundStyle(marked ? AnyShapeStyle(.red) : AnyShapeStyle(.black.opacity(0.28)))
+                                    .foregroundStyle(marked ? AnyShapeStyle(.red) : AnyShapeStyle((notebook.dark(page) ? Color.white : .black).opacity(0.28)))
                                     .frame(width: 40, height: 40).contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
@@ -190,7 +190,7 @@ private struct Thumb: View {
 
     var body: some View {
         let size = notebook.area(page).size
-        Color.white
+        Color((notebook.dark(page) ? Tint.dark : .blue).ground)
             .aspectRatio(size.width / size.height, contentMode: .fit)
             .overlay { if let picture { Image(uiImage: picture).resizable() } }
             .clipShape(RoundedRectangle(cornerRadius: 7))
