@@ -1,5 +1,5 @@
 name: Night
-on: { push: { branches: [night, night-b, night-c] } }
+on: { push: { branches: [night, night-b, night-c, night-d] } }
 permissions: { contents: write }
 concurrency: { group: "${{ github.ref_name }}", cancel-in-progress: true }
 jobs:

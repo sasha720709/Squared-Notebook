@@ -283,6 +283,9 @@ final class Pictures: HandsCase {
         open("Eigenvectors")
         let ask = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Ask' OR label == 'Claude'")).firstMatch
         if ask.waitForExistence(timeout: 6) { ask.tap() } else { XCTFail("no button for the AI") }
+        Thread.sleep(forTimeInterval: 2)
+        // The panel opens low. Pulled up at its grip, it shows the answer.
+        at(0.5, 0.883).press(forDuration: 0.1, thenDragTo: at(0.5, 0.42))
         save("phone-answer", wait: 4)
     }
 
@@ -298,7 +301,10 @@ final class Pictures: HandsCase {
     func testPhonePictureOfTheTypedCopy() throws {
         try preparePhone("sk-ant-demo")
         hold("Integrals")
+        // While the menu still opens, it takes no tap.
+        Thread.sleep(forTimeInterval: 1.5)
         tap("Typed, in LaTeX")
+        if app.buttons["Typed, in LaTeX"].firstMatch.waitForExistence(timeout: 1.5) { tap("Typed, in LaTeX") }
         tap("Type it")
         tap("Keep the typed text", 10)
         XCTAssertTrue(any("wish").waitForExistence(timeout: 40), "no typed copy")

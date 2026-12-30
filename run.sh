@@ -24,6 +24,17 @@ python3 kit/prepare.py app kit $store > $N/out/prepare.txt 2>&1
 cd app
 find_one() { xcrun simctl list devices available | grep "$1" | tail -1 | grep -oE '[0-9A-F-]{36}'; }
 pad=$(find_one "iPad Air 11"); phone=$(find_one "iPhone")
+# An older system for this part (old.txt: "random 18.6"): the smallest and oldest iPad and iPhone that have it.
+old=$(awk -v p=$PART '$1 == p { print $2 }' ../kit/old.txt 2>/dev/null)
+if [ -n "$old" ]; then
+  runtime() { xcrun simctl list runtimes available | grep "iOS $old" | tail -1 | grep -oE 'com\.apple\.[A-Za-z0-9.-]+' | tail -1; }
+  xcrun simctl list runtimes > $N/out/runtimes.txt 2>&1
+  [ -n "$(runtime)" ] || xcodebuild -downloadPlatform iOS -buildVersion $old > /tmp/platform.log 2>&1; tail -c 2000 /tmp/platform.log >> $N/out/runtimes.txt 2>/dev/null
+  xcrun simctl list runtimes >> $N/out/runtimes.txt 2>&1
+  made() { for kind in "$@"; do xcrun simctl create Old "$kind" "$(runtime)" 2>> $N/out/runtimes.txt && return; done; }
+  pad=$(made "iPad (7th generation)" "iPad (8th generation)" "iPad (9th generation)" "iPad (10th generation)"); phone=$(made "iPhone SE (2nd generation)" "iPhone SE (3rd generation)" "iPhone 16")
+  xcrun simctl list devices | grep -E "$pad|$phone" > $N/out/device.txt; [ -n "$pad" ] || exit 1
+fi
 xcodebuild build-for-testing -quiet -project SquaredNotebook.xcodeproj -scheme SquaredNotebook -destination "id=$pad" -derivedDataPath /tmp/dd ENABLE_USER_SCRIPT_SANDBOXING=NO -IDEBuildingContinueBuildingAfterErrors=YES > /tmp/build.log 2>&1 || { grep -E "error:" /tmp/build.log | sort -u | head -80 > $N/out/build-failed.txt; tail -5 /tmp/build.log >> $N/out/build-failed.txt; exit 1; }
 one() { # name, device, what to run
   name=$1; on=$2; shift 2
