@@ -908,6 +908,24 @@ final class UseTests: HandsCase {
         pull(whole.width * 0.6, whole.height * 0.6); says("two tabs smaller"); note("home \(any("home").frame)"); pull(whole.width * 0.8, whole.height * 0.8); says("two tabs larger"); finger(any("home")); says("home"); XCTAssertFalse(any("tool-pen").exists, "home in a small window doesn't lead home"); here("a small window")
     }
 
+    /// Widths at which the row below the tabs may not know whether it has to make room for the window's buttons.
+    func testWindowWidths() throws {
+        begin(); for name in ["One", "Two"] { make("Notebook", name); home() }; open("One"); XCTAssertTrue(any("tabs").waitForExistence(timeout: 4))
+        XCUIDevice.shared.orientation = .landscapeLeft; Thread.sleep(forTimeInterval: 3)
+        let all = board.coordinate(withNormalizedOffset: .zero), asking = Self.folder.appending(path: "asking")
+        var now = app.windows.firstMatch.frame
+        func pull(_ x: Double, _ y: Double) -> Bool {
+            let before = now; all.withOffset(CGVector(dx: now.maxX - 5, dy: now.maxY - 5)).press(forDuration: 0.3, thenDragTo: all.withOffset(CGVector(dx: now.maxX - 5 + x, dy: now.maxY - 5 + y)), withVelocity: .slow, thenHoldForDuration: 0.2)
+            note("pulled by \(x) from \(before.width), asked"); try? Data().write(to: asking); let since = Date.now; now = app.windows.firstMatch.frame; let took = Date.now.timeIntervalSince(since); try? FileManager.default.removeItem(at: asking)
+            let first = any("pages").exists ? any("pages").frame : app.buttons["Pages"].firstMatch.frame; note("\(now.width) wide, answered after \(took) s, home \(any("home").frame.minX - now.minX), the row below \(first.minX - now.minX) from the left and \(first.minY - now.minY) down"); return took < 8
+        }
+        for _ in 0..<12 where now.width > 895 { if !pull(-60, -60) { return XCTFail("stands still at \(now.width)") } }; shot("wide")
+        for n in 0..<45 where now.width > 772 { if !pull(-5, 0) { shot("still"); return XCTFail("stands still at \(now.width)") }; if n % 8 == 0 { shot("at-\(Int(now.width))", wait: 0) } }
+        for _ in 0..<12 where now.width > 400 { if !pull(-60, 0) { return XCTFail("stands still at \(now.width)") } }; shot("narrow")
+        for _ in 0..<25 where now.width > 330 { let was = now.width; if !pull(-5, 0) { return XCTFail("stands still at \(now.width)") }; if was == now.width { break } }; shot("narrowest")
+        XCUIDevice.shared.orientation = .portrait; here("many widths")
+    }
+
     /// The left menu, opened and closed again and again: every tap counts, also after the windows of the settings.
     func testLeftMenu() {
         begin(); for n in 1...6 { make("Notebook", "Book \(n)"); home() }
