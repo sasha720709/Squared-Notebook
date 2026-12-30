@@ -41,3 +41,7 @@ if os.path.exists(p):
 for p,a,b in (('app/Kit.swift','static let here = UIDevice.current.userInterfaceIdiom == .phone','static let here = CommandLine.arguments.contains("iphone")'),
               ('app/LibraryView.swift','static let pad = UIDevice.current.userInterfaceIdiom == .pad','static let pad = !CommandLine.arguments.contains("iphone")')):
     s=open(p).read(); assert s.count(a)==1; open(p,'w').write(s.replace(a,b))
+
+# "move notability": the page opens with the steps for Notability.
+p='app/GoodNotes.swift'; s=open(p).read(); a='@State private var from = From.goodnotes'
+if s.count(a)==1: open(p,'w').write(s.replace(a,'@State private var from = CommandLine.arguments.contains("notability") ? From.notability : From.goodnotes'))
