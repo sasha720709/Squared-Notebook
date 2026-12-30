@@ -15,11 +15,11 @@ final class Canvas: PKCanvasView {
     /// Taps with three fingers are the app's own.
     override var editingInteractionConfiguration: UIEditingInteractionConfiguration { .none }
 
-    /// Whether fingers can move and zoom the page now.
-    var moves: () -> Bool = { true }
+    /// Whether fingers can move and zoom the page now. A mouse wheel or a trackpad always can.
+    var scrolls: () -> Bool = { true }
 
     override func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
-        if gesture === panGestureRecognizer || gesture === pinchGestureRecognizer, !moves() { return false }
+        if gesture === panGestureRecognizer || gesture === pinchGestureRecognizer, gesture.numberOfTouches > 0, !scrolls() { return false }
         return super.gestureRecognizerShouldBegin(gesture)
     }
 
@@ -270,7 +270,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         addSubview(canvas)
         if #available(iOS 26, *) { canvas.topEdgeEffect.isHidden = true }
 
-        canvas.moves = { [weak self] in self.map { $0.strip?.moves($0) != false } ?? true }
+        canvas.scrolls = { [weak self] in self?.strip?.scrolls != false }
         loop.isEnabled = false
         loop.accepts = { [weak self] touch in
             guard let self else { return false }
@@ -317,6 +317,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
 
     /// Shows another page, below each other at a place of the long sheet.
     func load(_ id: UUID, _ drawing: PKDrawing, _ print: Print?, _ printed: CGPDFPage?, _ size: CGSize, _ sheet: Sheet, _ gray: Bool, _ pictures: [Picture], _ things: [Thing], board: Bool, at place: (near: Double, offset: CGPoint)?) {
+        Leaf.note(self, "load")
         letGo()
         (steps, dry) = ([], touches)
         (now, figure, fresh, drying) = (nil, nil, [], [])
@@ -468,6 +469,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     /// Changes the ink without taking it for writing.
     private func set(_ drawing: PKDrawing) {
         quiet = true
+        Leaf.note(self, "set \(drawing.strokes.count)")
         canvas.drawing = drawing
         (ink, known) = (drawing, drawing.strokes.count)
         DispatchQueue.main.async { self.quiet = false }
@@ -507,7 +509,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     }
 
     /// Something is being written or isn't handed over yet, or two fingers zoom: the ink can't be changed now.
-    private var busy: Bool {
+    private var busy: Bool { works || strip?.zooms == true }
+    private var works: Bool {
         now != nil || exact != nil || dry < touches || canvas.isZooming || canvas.isZoomBouncing || [.began, .changed].contains(canvas.drawingGestureRecognizer.state)
     }
 
@@ -692,9 +695,6 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         strip?.desk?.changed(self)
     }
 
-    /// The tool of one finger is at work.
-    var works: Bool { [.began, .changed].contains(loop.state) }
-
     /// Whether the page can't go any further when fingers go this way sideways.
     func ends(_ way: Double) -> Bool {
         let now = canvas.contentOffset
@@ -714,6 +714,9 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         (using, stopped, way, looks) = (false, eye.isEnabled, [], looks + 1)
         dries()
     }
+
+    /// Fingers move or zoom it.
+    var slidesNow: Bool { [canvas.panGestureRecognizer, canvas.pinchGestureRecognizer].contains { $0?.state == .began || $0?.state == .changed } }
 
     /// Whether the page can be moved and zoomed.
     func slides(_ on: Bool) {
@@ -776,7 +779,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         vanish(after: 1.5)
     }
 
-    func canvasViewDidFinishRendering(_ canvasView: PKCanvasView) { vanish(after: 0.15) }
+    func canvasViewDidFinishRendering(_ canvasView: PKCanvasView) { Leaf.note(self, "drawn"); vanish(after: 0.15) }
 
     /// The canvas shows these lines now, or will by then.
     private func vanish(after wait: Double) {
@@ -802,6 +805,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
 
     /// This page is put away: nothing is left that isn't on the canvas.
     func finish() {
+        Leaf.note(self, "away")
         if now != nil {
             pen.isEnabled = false
             lend(lent || tool == .lasso)
@@ -912,13 +916,29 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         if canvas.contentOffset != offset { canvas.contentOffset = offset }
     }
 
+    /// Two fingers hold this place of the page between them.
+    func pinch(_ on: CGPoint, at point: CGPoint, near: Double) {
+        let zoom = min(max(near * fit, canvas.minimumZoomScale), canvas.maximumZoomScale)
+        aim = (on, point)
+        if abs(zoom - canvas.zoomScale) > 0.0001 { canvas.zoomScale = zoom }
+        canvas.contentOffset = within(CGPoint(x: on.x * zoom - point.x, y: on.y * zoom - point.y))
+        aim = nil
+    }
+
+    /// Goes on a little. False if it can't.
+    func push(_ way: CGPoint) -> Bool {
+        let now = canvas.contentOffset
+        canvas.contentOffset = within(CGPoint(x: now.x - way.x, y: now.y - way.y))
+        return abs(canvas.contentOffset.x - now.x) + abs(canvas.contentOffset.y - now.y) > 0.01
+    }
+
     /// It stops moving by itself.
     func stop(within: Bool) {
         if canvas.isDecelerating { canvas.setContentOffset(within ? self.within(canvas.contentOffset) : canvas.contentOffset, animated: false) }
     }
 
     /// Something of it is touched or in the hand: it can't be put away.
-    var clings: Bool { busy || pointing || held != nil || writing != nil || lifted != nil || canvas.isTracking || canvas.isDragging }
+    var clings: Bool { works || pointing || held != nil || writing != nil || lifted != nil || canvas.isTracking || canvas.isDragging }
 
     /// Something of it is circled, selected or in the hand.
     var keeps: Bool { picked != nil || chosen.range != nil || held != nil || writing != nil }

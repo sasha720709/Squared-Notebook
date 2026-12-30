@@ -4,3 +4,18 @@ for a,b in (('    private func wade(','    func wade('),('    private var trail 
     if a in s: s=s.replace(a,b)
 open(p,'w').write(s)
 
+# With "refused" at the start, the system's own gestures never move a page where fingers write: then the app has to.
+p='app/StripView.swift'; s=open(p).read()
+a='        case .given, nil: return spotter.twins && !turns\n'
+print(s.count(a), 'refused')
+s=s.replace(a,'        case .given, nil: return spotter.twins && !turns && !CommandLine.arguments.contains("refused")\n')
+open(p,'w').write(s)
+
+# Notes what happens to the ink of a canvas.
+p='app/PageView.swift'; s=open(p).read()
+for a,b in (('(_ canvasView: PKCanvasView) { vanish(after: 0.15) }','(_ canvasView: PKCanvasView) { Leaf.note(self, "drawn"); vanish(after: 0.15) }'),
+            ('        canvas.drawing = drawing\n        (ink, known)','        Leaf.note(self, "set \\(drawing.strokes.count)")\n        canvas.drawing = drawing\n        (ink, known)'),
+            ('at place: (near: Double, offset: CGPoint)?) {\n        letGo()','at place: (near: Double, offset: CGPoint)?) {\n        Leaf.note(self, "load")\n        letGo()'),
+            ('    func finish() {\n','    func finish() {\n        Leaf.note(self, "away")\n')):
+    print(s.count(a), a[:40].strip()); s=s.replace(a,b)
+open(p,'w').write(s)

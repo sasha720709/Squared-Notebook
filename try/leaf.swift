@@ -1,0 +1,90 @@
+import PencilKit
+import UIKit
+
+/// What happened to the ink of each canvas, and when.
+enum Leaf {
+    static var on = false
+    static var notes: [(at: Double, view: ObjectIdentifier, what: String)] = []
+    static func note(_ view: AnyObject, _ what: String) { if on { notes.append((CACurrentMediaTime(), ObjectIdentifier(view), what)) } }
+}
+
+extension Try {
+    /// Empty pages that show ink, and how many dark points each.
+    func haunted() -> [(index: Int, view: PageView, many: Int)] {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let image = UIGraphicsImageRenderer(bounds: view.bounds, format: format).image { _ in view.drawHierarchy(in: view.bounds, afterScreenUpdates: false) }
+        guard let picture = image.cgImage else { return [] }
+        let wide = picture.width, high = picture.height
+        var bytes = [UInt8](repeating: 0, count: wide * high * 4)
+        CGContext(data: &bytes, width: wide, height: high, bitsPerComponent: 8, bytesPerRow: wide * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!.draw(picture, in: CGRect(x: 0, y: 0, width: wide, height: high))
+        return alive().compactMap { one in
+            guard one.view.drawing.strokes.isEmpty else { return nil }
+            let part = one.place.intersection(CGRect(x: 0, y: 102, width: strip.room.width, height: Double(high) - 102)).intersection(one.view.convert(one.view.bounds, to: strip))
+            guard !part.isNull, part.width > 4, part.height > 4 else { return nil }
+            var many = 0
+            for row in Int(part.minY) + 1..<Int(part.maxY) - 1 { for column in Int(part.minX) + 1..<Int(part.maxX) - 1 where bytes[(row * wide + column) * 4] < 90 && bytes[(row * wide + column) * 4 + 2] < 90 { many += 1 } }
+            return many > 0 ? (one.index, one.view, many) : nil
+        }
+    }
+
+    /// Leafs through pages too fast for their ink to be drawn, and tries what takes away ink that stays behind.
+    func leaf() async {
+        let dot = PKDrawing(strokes: [grid.strokes[0]])
+        let remedies: [(String, (PageView) -> Void)] = [
+            ("empty again", { $0.canvas.drawing = PKDrawing() }),
+            ("a dot and empty", { $0.canvas.drawing = dot; $0.canvas.drawing = PKDrawing() }),
+            ("a dot, later empty", { one in one.canvas.drawing = dot; DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { one.canvas.drawing = PKDrawing() } }),
+            ("scrolled", { $0.canvas.contentOffset.y += 1; $0.canvas.contentOffset.y -= 1 }),
+            ("hidden for a moment", { one in one.canvas.isHidden = true; DispatchQueue.main.async { one.canvas.isHidden = false } })
+        ]
+        var tried: [String: (Int, Int)] = [:]
+        for down in [true, false] {
+            let book = make(12, down: down, wide: [2, 3, 6, 7, 10])
+            for (index, page) in (store[book]?.pages ?? []).enumerated() where index % 2 == 1 { try! Disk.write(PKDrawing().dataRepresentation(), to: Disk.ink(book, page)) }
+            open(book)
+            await wait(1.2)
+            var found = 0, turns = 0, told = 0, first = 0
+            let end = CACurrentMediaTime() + 170
+            while CACurrentMediaTime() < end {
+                turns += 1
+                Leaf.notes = []
+                Leaf.on = true
+                let begun = CACurrentMediaTime(), pause = [0.03, 0.06, 0.12, 0.2].randomElement()!
+                let all = (0..<Int.random(in: 2...4)).map { _ in Int.random(in: 0..<12) } + [[1, 3, 5, 7, 9, 11].randomElement()!]
+                for index in all {
+                    Leaf.note(self, "go \(index)")
+                    desk.go(to: index)
+                    await wait(pause)
+                }
+                await wait(0.5)
+                if !haunted().isEmpty { first += 1 }
+                await wait(0.6)
+                var ghosts = haunted()
+                Leaf.on = false
+                guard !ghosts.isEmpty else { continue }
+                found += 1
+                if told < 6, let one = ghosts.first {
+                    told += 1
+                    say("ghost on page \(one.index), \(one.many) dark points, after \(all) every \(pause) s, hidden \(one.view.isHidden), alpha \(one.view.alpha), zoom \(short(one.view.canvas.zoomScale)), strokes \(one.view.canvas.drawing.strokes.count)")
+                    say("    " + Leaf.notes.filter { $0.view == ObjectIdentifier(one.view) || $0.view == ObjectIdentifier(self) }.map { "\(Int(($0.at - begun) * 1000)) \($0.what)" }.joined(separator: ", "))
+                }
+                await wait(1.5)
+                ghosts = haunted()
+                if ghosts.isEmpty { tried["by itself", default: (0, 0)].0 += 1; continue }
+                tried["by itself", default: (0, 0)].1 += 1
+                for (name, remedy) in remedies.shuffled() {
+                    for one in ghosts { remedy(one.view) }
+                    await wait(0.7)
+                    ghosts = haunted()
+                    if ghosts.isEmpty { tried[name, default: (0, 0)].0 += 1; break }
+                    tried[name, default: (0, 0)].1 += 1
+                }
+            }
+            say("\(down ? "down" : "side"): \(turns) times leafed through, ghosts \(found) times, \(first) half a second earlier")
+        }
+        for (name, count) in tried.sorted(by: { $0.key < $1.key }) { say("  \(name): helped \(count.0), didn't \(count.1)") }
+        fflush(stdout)
+        exit(0)
+    }
+}
