@@ -38,12 +38,13 @@ extension Try {
             present(host, animated: true)
             await wait(4)
             for line in Spots.log { say("  \(line)") }
-            guard let window = view.window else { return check(false, "no window") }
             var top: UIViewController = self
             while let next = top.presentedViewController { top = next }
+            guard let window = top.view.window else { return check(false, "no window") }
+            say("windows: \(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows).map { "\(type(of: $0)) \($0.bounds.size)" })")
             say("in front: \(type(of: top)), \(top.modalPresentationStyle.rawValue), \(top.view.bounds.size), begins at \(top.view.convert(CGPoint.zero, to: nil)), safe \(top.view.safeAreaInsets)")
             func all(_ view: UIView) -> [UIView] { [view] + view.subviews.flatMap(all) }
-            guard let pad = all(window).first(where: { "\(type(of: $0))" == "Pad" }) else { return check(false, "no pad") }
+            guard let pad = all(top.view).first(where: { "\(type(of: $0))" == "Pad" }) else { return check(false, "no pad") }
             say("pad \(pad.convert(pad.bounds, to: nil)), in the window: \(pad.window === window)")
             var off: [String] = []
             for (item, held) in Spots.views.sorted(by: { $0.key.rawValue < $1.key.rawValue }) {
