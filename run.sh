@@ -66,7 +66,7 @@ phones() {
 # Where the app is, whenever it has used a whole processor for some time.
 (while sleep 20; do set -- $(ps -Ao pid,pcpu,comm | grep 'SquaredNotebook.app/SquaredNotebook$' | sort -k2 -n | tail -1); [ -n "$1" ] || continue
   if [ "${2%%.*}" -ge 80 ]; then busy=$((busy + 1)); else busy=0; fi
-  [ -n "$(find $N/asking -mmin +0.4 2>/dev/null)" ] && busy=9
+  [ -f $N/asking ] && [ $(($(date +%s) - $(stat -f %m $N/asking))) -gt 20 ] && busy=9
   [ $busy -ge 2 ] && [ $(ls $N/out/busy-* 2>/dev/null | wc -l) -lt 8 ] && { sample $1 3 -file $N/out/busy-$(date +%H%M%S).txt; busy=0; }
 done) > /dev/null 2>&1 &
 M=-only-testing:Hands/MonkeyTests
