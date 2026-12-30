@@ -17,6 +17,17 @@ extension Try {
         }
         let ink = PKDrawing(strokes: places.flatMap { [line(CGPoint(x: $0.x - 150, y: $0.y), CGPoint(x: $0.x + 150, y: $0.y)), line(CGPoint(x: $0.x, y: $0.y - 150), CGPoint(x: $0.x, y: $0.y + 150))] })
         try! Disk.write(ink.dataRepresentation(), to: Disk.ink(board, page))
+        // Below every cross a note, and beside it a shape and words.
+        let things = places.flatMap { at -> [Thing] in
+            var note = Thing(.note, from: CGPoint(x: at.x - 150, y: at.y + 250), to: CGPoint(x: at.x + 150, y: at.y + 550), color: "FF9500")
+            note.words = "A note on the whiteboard"
+            let shape = Thing(.oval, from: CGPoint(x: at.x + 250, y: at.y + 250), to: CGPoint(x: at.x + 550, y: at.y + 550), color: "0A84FF")
+            var words = Thing(.text, from: CGPoint(x: at.x + 250, y: at.y), to: CGPoint(x: at.x + 650, y: at.y + 100), color: "000000")
+            words.words = "Words beside it"
+            words.grow()
+            return [note, shape, words]
+        }
+        store.update(board) { $0.things = [page.uuidString: things] }
         open(board)
         func picture() -> UIImage {
             let format = UIGraphicsImageRendererFormat()
@@ -38,6 +49,13 @@ extension Try {
                 var dark = 0
                 for row in Int(box.minY)..<Int(box.maxY) { for column in Int(box.minX)..<Int(box.maxX) where bytes[(row * wide + column) * 4] < 150 { dark += 1 } }
                 if dark > Int(box.width) { there += 1 }
+                // The note is orange: much less blue than white has.
+                let note = one.convert(one.place(of: CGRect(x: place.x - 140, y: place.y + 260, width: 280, height: 280)), to: view)
+                guard note.minX > 0, note.minY > 70, note.maxX < Double(wide), note.maxY < Double(high) else { continue }
+                sight += 1
+                var orange = 0
+                for row in Int(note.minY)..<Int(note.maxY) { for column in Int(note.minX)..<Int(note.maxX) where bytes[(row * wide + column) * 4 + 2] < 190 { orange += 1 } }
+                if Double(orange) > note.width * note.height / 2 { there += 1 }
             }
             return (there, sight, image)
         }
@@ -50,8 +68,8 @@ extension Try {
                 try? await Task.sleep(for: .milliseconds(50))
             }
             let took = CACurrentMediaTime() - begun
-            say("\(name): zoom \(short(Double(strip.page?.canvas.zoomScale ?? 0))), \(last.0) of \(last.1) crosses after \(Int(took * 1000)) ms")
-            check(last.1 > 0 && last.0 == last.1, "\(name): \(last.0) of \(last.1) crosses are there")
+            say("\(name): zoom \(short(Double(strip.page?.canvas.zoomScale ?? 0))), \(last.0) of \(last.1) crosses and notes after \(Int(took * 1000)) ms")
+            check(last.1 > 0 && last.0 == last.1, "\(name): \(last.0) of \(last.1) crosses and notes are there")
             shots.append((name, last.2))
         }
         await until("opened")

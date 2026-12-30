@@ -9,5 +9,5 @@ while :; do
 done
 echo "$I"; echo "$J"
 echo "$J" | while read id name line state rest; do
-  case "$line $state" in *completed*) n=$(echo "$name $line" | tr -dc 0-9); gh api $R/jobs/$id/logs 2>/dev/null | grep -aE "Z [WLO] |P:" | grep -v "36;1m" | cut -c30- > /tmp/ink_$n.log; echo "$n: $(wc -l < /tmp/ink_$n.log) lines";; esac
+  case "$line $state" in *completed*) n=$(echo "$name $line" | tr -dc 0-9); gh api $R/jobs/$id/logs 2>/dev/null | grep -aE "Z [WLOS] |P:" | grep -v "36;1m" | cut -c30- > /tmp/ink_$n.log; echo "$n: $(wc -l < /tmp/ink_$n.log) lines";; esac
 done; date
