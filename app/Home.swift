@@ -120,6 +120,8 @@ struct Split<Side: View, Main: View>: View {
                     .offset(x: open ? 0 : -wide - 40)
                     // One thing with others in it. Or, once it was closed, its first button is as large as all of it to VoiceOver.
                     .accessibilityElement(children: .contain)
+                    // It is read before what is beside it.
+                    .accessibilitySortPriority(1)
                     .accessibilityHidden(!open)
             }
         }
