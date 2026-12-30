@@ -1,0 +1,32 @@
+name: Languages
+on:
+  push:
+    branches: [notability-compiles]
+permissions:
+  contents: read
+concurrency:
+  group: languages
+  cancel-in-progress: true
+jobs:
+  compile:
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Compile
+        run: |
+          pod install --silent
+          xcodebuild build -quiet -workspace SquaredNotebook.xcworkspace -scheme SquaredNotebook -configuration Debug -derivedDataPath d \
+            -destination generic/platform=iOS CODE_SIGNING_ALLOWED=NO ENABLE_USER_SCRIPT_SANDBOXING=NO ONLY_ACTIVE_ARCH=YES 2>&1 > build.log || { grep -E 'error:' build.log | sort -u | head -60; exit 1; }
+          grep -E 'xcstrings' build.log | sort -u | head -40 || true
+          app=d/Build/Products/Debug-iphoneos/SquaredNotebook.app
+          test -d $app; ls -d $app/*.lproj; ls $app/ru.lproj; plutil -p $app/he.lproj/InfoPlist.strings; plutil -p $app/fr.lproj/Localizable.strings | grep -E 'Select none|percent|Welcome|%1' | head
+          python3 .github/words.py d
+      - name: Words
+        if: always()
+        run: |
+          echo BEGIN
+          find d -path '*SquaredNotebook.build*' -name '*.stringsdata' -print0 | xargs -0 cat | gzip -9 | base64
+          echo END
