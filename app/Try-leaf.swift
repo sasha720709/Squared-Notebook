@@ -77,7 +77,7 @@ extension Try {
             await wait(1.2)
             guard let page = strip.page else { return }
             let id = page.id, place = page.canvas.contentOffset
-            func load(_ ink: PKDrawing, _ near: Double) { page.load(id, ink, nil, nil, Paper.size, .squares, false, [], [], board: false, at: down ? (near, place) : nil); if !down { page.canvas.zoomScale *= near } }
+            func load(_ ink: PKDrawing, _ near: Double) { page.load(id, ink, nil, nil, Paper.size, .squares, .blue, [], [], board: false, at: down ? (near, place) : nil); if !down { page.canvas.zoomScale *= near } }
             if CommandLine.arguments.contains("later") {
                 // How long after the page has come can a zoom bring the old ink back?
                 for mode in CommandLine.arguments.contains("final") ? [1] : [0, 1, 2] {
