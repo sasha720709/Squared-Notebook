@@ -238,8 +238,8 @@ struct NotebookView: View {
                 row(bar, .right, fit)
             }
             .padding(.horizontal, 12)
-            .besideWindowButtons()
             .frame(height: stacked ? above : buttons)
+            .rowBesideWindowButtons()
             .frame(height: buttons, alignment: .top)
             if tabsLow { tabRow }
         }
@@ -289,7 +289,7 @@ struct NotebookView: View {
                 .covers(desk, "left")
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.leading, 12)
-                .besideWindowButtons()
+                .rowBesideWindowButtons()
             pill(bar, .right, fit).covers(desk, "right").frame(maxWidth: .infinity, alignment: .trailing).padding(.trailing, 12 + side)
         }
         .padding(.top, 2)
