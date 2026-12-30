@@ -188,13 +188,13 @@ class HandsCase: XCTestCase {
         let mine = ((try? FileManager.default.contentsOfDirectory(at: all, includingPropertiesForKeys: nil)) ?? []).filter { FileManager.default.fileExists(atPath: $0.appending(path: "Documents/Notebooks").path) }
         return mine.first?.appending(path: "Documents")
     }
-    struct Book { var name: String; var pages: [String]; var inks: Int; var bytes: Int }
+    struct Book { var name: String; var pages: [String]; var inks: Int; var bytes: Int; var things = 0 }
     var books: [Book] {
         guard let root = documents?.appending(path: "Notebooks") else { return [] }
         return ((try? FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)) ?? []).compactMap { folder in
             guard let data = try? Data(contentsOf: folder.appending(path: "notebook.json")), let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
             let inks = ((try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.fileSizeKey])) ?? []).filter { $0.pathExtension == "ink" }
-            return Book(name: json["name"] as? String ?? "", pages: json["pages"] as? [String] ?? [], inks: inks.count, bytes: inks.reduce(0) { $0 + ((try? $1.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0) })
+            return Book(name: json["name"] as? String ?? "", pages: json["pages"] as? [String] ?? [], inks: inks.count, bytes: inks.reduce(0) { $0 + ((try? $1.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0) }, things: (json["things"] as? [String: [Any]] ?? [:]).values.reduce(0) { $0 + $1.count })
         }
     }
     func book(_ name: String) -> Book? { books.first { $0.name == name } }

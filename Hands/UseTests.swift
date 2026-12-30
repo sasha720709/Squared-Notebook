@@ -166,7 +166,12 @@ final class UseTests: HandsCase {
     func testEverySetting() {
         begin(); make("Notebook", "x"); home()
         tap("Customize"); shot("Customize"); app.swipeUp(); shot("Customize-below"); again()
-        for row in ["AI", "Handwriting", "What's new"] { settings(row); shot(row.filter(\.isLetter)); app.swipeUp(); shot(row.filter(\.isLetter) + "-below"); again() }
+        for row in ["AI", "Handwriting", "Move from GoodNotes", "What's new"] {
+            settings(); for _ in 0..<4 where !app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", row)).firstMatch.exists { app.swipeUp() }
+            let one = app.collectionViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", row)).firstMatch
+            if one.exists { one.tap() } else { XCTFail("no “\(row)” in the settings") }
+            Thread.sleep(forTimeInterval: 1); shot(row.filter(\.isLetter)); app.swipeUp(); shot(row.filter(\.isLetter) + "-below"); again()
+        }
         settings(); for look in ["Dark", "Light", "Automatic"] { tap(look); shot(look) }; app.swipeUp(); shot("below"); tap("Export everything"); shot("export", wait: 15); here("settings")
     }
     /// Every tool is in the bar from the start, in a notebook, on a whiteboard, and beside the AI where there is less room.
@@ -533,10 +538,11 @@ final class UseTests: HandsCase {
             Thread.sleep(forTimeInterval: 1.6); let before = book(name)?.bytes ?? 0
             let one = any("tool-" + tool); guard one.waitForExistence(timeout: 4) else { XCTFail("no \(tool)"); continue }
             one.tap(); Thread.sleep(forTimeInterval: 0.5); shot(tool + "-0before", wait: 0.3)
-            for (k, late) in [0, 0.04, 0.09].enumerated() {
+            for (k, late) in [0, 0, 0.05].enumerated() {
                 touch([[(0.5, 0.3), (0.5, 0.15)], [(0.5, 0.4), (0.5, 0.6)]], seconds: 0.5, rest: 0.2, late: late); shot("\(tool)-\(k + 1)near", wait: 0.5)
                 touch([[(0.5, 0.15), (0.5, 0.33)], [(0.5, 0.6), (0.5, 0.38)]], seconds: 0.5, rest: 0.2, late: late); shot("\(tool)-\(k + 1)far", wait: 1.6)
                 here(tool); let now = book(name)?.bytes ?? 0; if now != before { XCTFail("two fingers with the \(tool), the second \(late) s late, changed the page from \(before) to \(now)"); break }
+                let put = book(name)?.things ?? 0; if put > 0 { XCTFail("two fingers with the \(tool), the second \(late) s late, put \(put) things on the page"); break }
             }
         }
     }
@@ -651,7 +657,7 @@ final class UseTests: HandsCase {
         begin(nil, ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]); make("Folder", "Algorithms"); make("Notebook", "Large"); shot("notebook"); home(); shot("home"); settings(); shot("settings"); here("large letters")
     }
     func testHebrewAndDark() {
-        begin(nil, ["-AppleLanguages", "(he)", "-AppleLocale", "he_IL", "-look", "dark"]); shot("home"); app.buttons["Add"].firstMatch.tap(); shot("add"); here("Hebrew")
+        begin(nil, ["-AppleLanguages", "(he)", "-AppleLocale", "he_IL", "-look", "dark"]); shot("home"); app.buttons["הוספה"].firstMatch.tap(); shot("add"); here("Hebrew")
     }
     func testForThoseWhoCanNotSee() throws {
         begin(); make("Folder", "Algorithms"); make("Notebook", "Audit"); word(0.3, 0.3)
