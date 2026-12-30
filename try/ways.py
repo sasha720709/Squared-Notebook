@@ -106,8 +106,8 @@ for a,b in (('    private func ready() async throws -> Bool {\n','''    private 
             ('NSFileVersion.unresolvedConflictVersionsOfItem(at: url) ?? []','Sky.versions(url)'),
             ('try NSFileVersion.removeOtherVersionsOfItem(at: url)','Sky.forget(url)'),
             ('    private static let me = String(Data((UIDevice.current.identifierForVendor ?? UUID()).uuidString.utf8).sum.prefix(8))','    private static var me: String { Gadget.now?.name ?? "" }'),
-            ('if let news = new.writers, let olds = old.writers,','if !Sky.blind, let news = new.writers, let olds = old.writers,'),
-            ('if let olds = state.writers?[key], let news = new.writers {','if !Sky.blind, let olds = state.writers?[key], let news = new.writers {'),
+            ('guard let news = new.writers, let olds = old.writers else','guard !Sky.blind, let news = new.writers, let olds = old.writers else'),
+            ('        guard state.writers?[key] != nil ||','        guard !Sky.blind, state.writers?[key] != nil ||'),
             ('    private func stop() {\n','    func stop() {\n')):
     assert s.count(a)==1, a; s=s.replace(a,b)
 open(p,'w').write(s)

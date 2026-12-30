@@ -337,13 +337,21 @@ final class ICloud {
         state.writers = all
     }
 
-    private static func holds(_ new: [String: Date], _ old: [String: Date]) -> Bool { old.allSatisfy { new[$0.key] ?? .distantPast >= $0.value } }
+    /// The version that is here, with who has written in it. Nil if that isn't known: builds before 209 didn't sign.
+    private func signed(_ book: Notebook) -> Notebook? {
+        let key = "Notebooks/" + book.id.uuidString
+        guard !Sky.blind, state.writers?[key] != nil || state.marks[key] == nil && book.id == Guide.id else { return nil }
+        var book = book
+        book.writers = writers(of: book)
+        return book
+    }
 
-    /// Everything that was written in the old version is in the new one too.
+    /// Everything that was written in the old version is in the new one too, or in a notebook of its own.
     private func holds(_ key: String, _ new: Notebook, _ old: Notebook) -> Bool {
         if new.changed == old.changed { return true }
-        if !Sky.blind, let news = new.writers, let olds = old.writers, !knew(key, new.changed) || !knew(key, old.changed) { return Self.holds(news, olds) }
-        return new.changed > old.changed && knew(key, old.changed)
+        let after = new.changed > old.changed && knew(key, old.changed)
+        guard !Sky.blind, let news = new.writers, let olds = old.writers else { return after }
+        return olds.allSatisfy { news[$0.key] ?? .distantPast >= $0.value } || after && Set(olds.keys) == [""]
     }
 
     // MARK: Deleted
@@ -541,9 +549,16 @@ final class ICloud {
                 return try await up(mine, print)
             }
             if let mine {
-                // What was written here last, and saved, may not be in the other: then both had no connection.
-                var lost = if !Sky.blind, let olds = state.writers?[key], let news = new.writers { !Self.holds(news, olds) } else { false }
-                if mark?.mine != print || print == nil {
+                // Something was written here that isn't in the other: then there are two notebooks.
+                var apart = false
+                if let all = signed(mine), new.writers != nil, mine.changed != new.changed {
+                    // It is also just an older one if it has become a notebook of its own already.
+                    if holds(key, all, new) || !holds(key, new, all) && doubled(new) {
+                        try await Self.off { try Export.takeChat(data) }
+                        return try await up(mine, print)
+                    }
+                    apart = !holds(key, new, all)
+                } else if mark?.mine != print || print == nil {
                     // Changed on both sides. Only a name or a place is no reason for two notebooks, what was written is.
                     // Every device makes the same welcome notebook by itself, so there both sides know how it was at first.
                     let base = mark?.changed ?? (id == Guide.id ? Guide.born : nil)
@@ -552,11 +567,11 @@ final class ICloud {
                     // One that is just as it came here holds nothing that could get lost.
                     let safe = Guide.fresh(mine) || mine.saved == mine.stamp
                     if safe, mine.changed > new.changed { return try await up(mine, print) }
-                    lost = lost || !safe && base != mine.changed
+                    apart = !safe && mine.changed != new.changed && base != mine.changed
                 }
-                if lost, mine.changed != new.changed {
+                if apart {
                     let old = try await Self.off { try Export.pack(mine) }
-                    try await double(old, of: id)
+                    try await double(old)
                 }
             }
             guard store[id] == mine, !store.inUse.contains(id) else { return false }
@@ -630,25 +645,36 @@ final class ICloud {
                 if store[id] != nil, !store.inUse.contains(id) { try await Self.off { try Export.takeChat(data) } }
             } else if holds(key, other, chosen) {
                 try await write(data, key)
+            } else if chosen.writers != nil, let mine = store[id].flatMap(signed), holds(key, mine, other) {
+                // It is still here, maybe with more in it: what becomes of it is seen when the chosen one comes in.
             } else {
                 guard try await papers(of: other) else { return }
-                try await double(data, of: id)
+                try await double(data)
             }
             version.isResolved = true
         }
         try await Self.off { Sky.forget(url) }
     }
 
-    /// Makes a second notebook. Its id goes by when it was changed last, so that two devices make the same one, and
-    /// one device makes it only once: the same version is never packed into the same bytes twice.
-    private func double(_ data: Data, of id: UUID) async throws {
-        let changed = try await Self.off { try Export.notebook(in: data) }.changed
-        let bytes = Array(Insecure.MD5.hash(data: Data("\(id.uuidString) \(changed.timeIntervalSinceReferenceDate)".utf8)))
-        let new = UUID(uuid: (bytes[0], bytes[1], bytes[2], bytes[3], bytes[4], bytes[5], bytes[6], bytes[7], bytes[8], bytes[9], bytes[10], bytes[11], bytes[12], bytes[13], bytes[14], bytes[15]))
-        guard store[new] == nil, !buried(new), !store.bin.contains(where: { $0.id == new }) else { return }
+    /// Makes a second notebook out of a version, once.
+    private func double(_ data: Data) async throws {
+        let version = try await Self.off { try Export.notebook(in: data) }, new = Self.twin(version)
+        guard !doubled(version) else { return }
         store.adopt(try await Self.off { try Export.double(data, as: new) })
-        sign("Notebooks/" + new.uuidString, ["": changed])
+        sign("Notebooks/" + new.uuidString, ["": version.changed])
         fetched()
+    }
+
+    private func doubled(_ version: Notebook) -> Bool {
+        let id = Self.twin(version)
+        return store[id] != nil || buried(id) || store.bin.contains { $0.id == id }
+    }
+
+    /// The id of the second notebook goes by when the version was changed last, so that two devices make the same one,
+    /// and one device makes it only once: the same version is never packed into the same bytes twice.
+    private static func twin(_ version: Notebook) -> UUID {
+        let bytes = Array(Insecure.MD5.hash(data: Data("\(version.id.uuidString) \(version.changed.timeIntervalSinceReferenceDate)".utf8)))
+        return UUID(uuid: (bytes[0], bytes[1], bytes[2], bytes[3], bytes[4], bytes[5], bytes[6], bytes[7], bytes[8], bytes[9], bytes[10], bytes[11], bytes[12], bytes[13], bytes[14], bytes[15]))
     }
 
     /// The PDFs lie here twice: once beside the notebook, and once for iCloud. The second goes once it has arrived there.

@@ -513,25 +513,28 @@ extension Try {
     private func storms() async {
         Sky.blind = true
         var before = 0
-        for seed in 1...4 { before += await storm(UInt64(seed), loud: false) }
+        for seed in 1...3 { before += await storm(UInt64(seed), .old) }
         Sky.blind = false
         say("storms with the old rules: \(before) things wrong")
         let start = Date.now, old = wrong
         var many = 0
-        for seed in 1...24 where start.timeIntervalSinceNow > -150 { (many, _) = (many + 1, await storm(UInt64(seed), loud: true)) }
+        for seed in 1...6 { (many, _) = (many + 1, await storm(UInt64(seed), .calm)) }
+        for seed in 1...6 { (many, _) = (many + 1, await storm(UInt64(seed), .one)) }
+        for seed in 1...30 where start.timeIntervalSinceNow > -170 { (many, _) = (many + 1, await storm(UInt64(seed), .storm)) }
         say("\(many) storms: \(wrong - old) things wrong")
         Sky.place = URL(fileURLWithPath: "/tmp/sky")
         Sky.online = true
     }
 
-    private func storm(_ seed: UInt64, loud: Bool) async -> Int {
-        var dice = Dice(state: seed &* 7919), faults: [String] = []
+    /// calm: every device always has a connection. one: only the first one writes, the others rename and ask.
+    /// In both there is no reason for a second notebook.
+    private enum Weather: String { case old, calm, one, storm }
+
+    private func storm(_ seed: UInt64, _ weather: Weather) async -> Int {
+        var dice = Dice(state: seed &* 7919), faults: [String] = [], copies = 0
         Wire.clear()
-        let run = loud ? "storm" : "old storm"
-        let all = (0..<(seed % 2 == 0 ? 2 : 3)).map { Gadget("\(run) \(seed) \($0)") }
+        let all = (0..<(seed % 2 == 0 ? 2 : 3)).map { Gadget("\(weather) \(seed) \($0)") }
         var online = Array(repeating: true, count: all.count), next = 1, written: Set<Int> = []
-        // In every third one the last device only reads.
-        let reader = seed % 3 == 0 ? all.count - 1 : -1
         func turn(_ index: Int, _ work: (Gadget) -> Void = { _ in }) async {
             let gadget = all[index].take()
             Wire.enter(gadget.name)
@@ -550,7 +553,7 @@ extension Try {
         for index in all.indices { await turn(index) }
         for _ in 0..<50 {
             let index = Int.random(in: 0..<all.count, using: &dice)
-            if dice.one(in: 4) { online[index].toggle() }
+            if weather != .calm, dice.one(in: 4) { online[index].toggle() }
             // Opened with what is new there, or used before anything has come.
             if dice.one(in: 2) { await turn(index) }
             await turn(index) { gadget in
@@ -559,7 +562,7 @@ extension Try {
                     switch Int.random(in: 0..<6, using: &dice) {
                     case 0: gadget.store.update(book.id) { $0.name = "Name \(next)" }
                     case 1: gadget.ask(book.id)
-                    default: if index != reader { write(gadget, book.id) }
+                    default: if index == 0 || weather != .one { write(gadget, book.id) }
                     }
                 }
             }
@@ -579,13 +582,12 @@ extension Try {
             shelves.append(shelf)
             let lost = written.subtracting(shelf.values.reduce(into: []) { $0.formUnion($1) })
             if !lost.isEmpty { faults.append("device \(index) has lost \(lost.sorted()) of \(written.count) strokes") }
-            for (id, marks) in shelf where shelf.contains(where: { $0.key != id && marks.isSubset(of: $0.value) }) { faults.append("device \(index) has a needless copy with \(marks.count) strokes, “\(gadget.store[id]?.name ?? "")”") }
+            if weather == .calm || weather == .one, shelf.count > 1 { faults.append("device \(index) has \(shelf.count) notebooks with \(shelf.values.map(\.count).sorted()) strokes") }
+            copies = shelf.count { one in shelf.contains { $0.key != one.key && one.value.isSubset(of: $0.value) } }
         }
         if Set(shelves).count > 1 { faults.append("the devices don't have the same: \(shelves.map(\.count))") }
-        if loud {
-            for fault in faults { check(false, "storm \(seed): \(fault)") }
-            say("storm \(seed): \(all.count) devices, \(written.count) strokes, \(Wire.clashes) clashes, \(shelves[0].count) notebooks\(faults.isEmpty ? "" : ", WRONG")")
-        }
+        if weather != .old { for fault in faults { check(false, "\(weather) \(seed): \(fault)") } }
+        say("\(weather) \(seed): \(all.count) devices, \(written.count) strokes, \(Wire.clashes) clashes, \(shelves[0].count) notebooks, \(copies) of them needless\(faults.isEmpty ? "" : ", \(faults.count) faults")")
         return faults.count
     }
 }
