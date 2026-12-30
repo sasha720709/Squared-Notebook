@@ -30,7 +30,7 @@ struct SettingsView: View {
                     .foregroundStyle(.primary)
                 } footer: { Text("Deleted notebooks stay here for 30 days.") }
                 if !Phone.here {
-                    Section { NavigationLink { GoodNotesPage { dismiss() } } label: { Label("Move from GoodNotes", systemImage: "square.and.arrow.down") } }
+                    Section { NavigationLink { MovePage { dismiss() } } label: { Label("Move from GoodNotes or Notability", systemImage: "square.and.arrow.down") } }
                 }
                 ExportSection(everything: everything)
                 ReportSection()

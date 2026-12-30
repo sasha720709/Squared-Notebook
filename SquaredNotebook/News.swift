@@ -92,6 +92,9 @@ struct News: View {
             Change(sign: "paintbrush", title: "Colour themes", text: "Mint, blue, purple, orange, rose, sand or Cyberpunk: the folders, the signs and the buttons take the colour. The pages stay white."),
             Change(sign: "slider.horizontal.3", title: "Customize is now Appearance", text: "In the menu on the left. The themes and light or dark are there too, together with the buttons and the pen."),
         ],
+        [
+            Change(sign: "square.and.arrow.down", title: "Move from Notability too", text: "In Settings, the steps for Notability are now next to those for GoodNotes."),
+        ],
     ]
 
     /// How many of the updates are known already.
