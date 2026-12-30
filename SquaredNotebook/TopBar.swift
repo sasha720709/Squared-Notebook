@@ -411,7 +411,8 @@ struct BarEditor: View {
             ZStack {
                 // A tap beside the buttons.
                 Color.clear.contentShape(Rectangle()).onTapGesture { withAnimation(.snappy(duration: 0.2)) { picked = nil } }
-                all(proxy.size.width)
+                // It begins without any size, where the tools would go to a row of their own.
+                if proxy.size.width > 0 { all(proxy.size.width).transition(.identity) }
             }
             // One for the whole screen: a button that changes its place would lose a gesture of its own.
             .overlayPreferenceValue(Lies.self) { lies in
