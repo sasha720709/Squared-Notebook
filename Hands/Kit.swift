@@ -170,7 +170,7 @@ class HandsCase: XCTestCase {
             }
             let steps = rate > 0 ? max(corners.count - 1, Int(seconds * rate)) : max(corners.count - 1, 1)
             for step in 1...steps { move.0(path, move.1, spot(Double(step) / Double(steps)), wait + seconds * Double(step) / Double(steps)) }
-            lift.0(path, lift.1, wait + seconds + rest)
+            lift.0(path, lift.1, wait + seconds + max(rest, 0.005))
             add.0(record, add.1, path)
         }
         let go = call(record, "synthesizeWithError:", Go.self)

@@ -256,9 +256,9 @@ final class UseTests: HandsCase {
     /// The older app keeps everything on Drive.
     func testMakeDrive() throws {
         try XCTSkipUnless(FileManager.default.fileExists(atPath: Self.folder.appending(path: "over").path), "only when one app is put over another")
-        begin(); make("Folder", "Algorithms"); open("Algorithms"); make("Notebook", "Lecture 4"); word(0.3, 0.3); home(); settings(); sign("Sign in to Google Drive"); shot("signed-in")
-        drive("do=pdf&name=Homework.pdf&in=Algorithms"); drive("do=doc&name=Notes&in=Algorithms&text=Hello"); drive("do=pdf&name=Gone.pdf&in=Algorithms"); tap("Sync now"); Thread.sleep(forTimeInterval: 20); shot("synced")
-        note(drive("do=tree")); again(); open("Algorithms"); shot("made", wait: 2)
+        begin(); make("Folder", "Algorithms"); open("Algorithms"); make("Notebook", "Lecture 4"); word(0.3, 0.3); home(); settings(); sign("Sign in to Google Drive")
+        drive("do=pdf&name=Homework.pdf&in=Algorithms"); drive("do=doc&name=Notes&in=Algorithms&text=Hello"); drive("do=pdf&name=Gone.pdf&in=Algorithms"); tap("Sync now"); Thread.sleep(forTimeInterval: 20)
+        note(drive("do=tree")); again(); open("Algorithms"); Thread.sleep(forTimeInterval: 2)
         for name in ["Homework", "Notes", "Gone"] { XCTAssertTrue(button(from: name).exists, "\(name) isn't in the list of the older app") }
     }
     /// The app without Drive brings everything over once. What it can't see, because another account is signed in, stays in the list.
@@ -431,6 +431,14 @@ final class UseTests: HandsCase {
             shot("\(tool)-side"); here(tool)
         }
         XCTAssertEqual(bad, [])
+    }
+    /// Printed words under the highlighter stay as black as they were.
+    func testHighlighterOverPrint() {
+        begin(); again(["-import", "/tmp/night/files/Homework 3.pdf"]); Thread.sleep(forTimeInterval: 5); clear(); if !any("tool-marker").exists { open("Homework 3") }
+        shot("before", wait: 1); any("tool-marker").tap(); Thread.sleep(forTimeInterval: 0.6)
+        for y in [0.12, 0.15, 0.17, 0.2, 0.3] { touch([[(0.08, y), (0.6, y)]], seconds: 0.8); Thread.sleep(forTimeInterval: 0.4) }
+        shot("marked", wait: 1.5); any("tool-pen").tap(); word(0.2, 0.2, 0.3); shot("and-pen", wait: 1.5); touch([[(0.5, 0.2), (0.5, 0.05)], [(0.5, 0.25), (0.5, 0.5)]], seconds: 0.6); shot("near", wait: 1.5); again(); shot("home", wait: 3); open("Homework 3"); shot("again", wait: 2)
+        tap("Undo"); shot("undone", wait: 1); here("the highlighter")
     }
     /// Two fingers always zoom, whatever tool is chosen and wherever they land, where fingers write too.
     func testTwoFingersWithEveryTool() {
