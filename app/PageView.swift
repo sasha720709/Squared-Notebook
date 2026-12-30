@@ -137,12 +137,20 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     /// The ink before the last change, and how many strokes it had.
     private var ink = PKDrawing()
     private var known = 0
-    /// Whether print and pictures lie under the ink, and all of them are light like paper.
-    private(set) var lit = false
-    /// Some of the ink is the highlighter's, and some is so light that it only shows on something dark.
+    /// How light it is under the ink, where something is printed or a picture lies.
+    private(set) var tone: Tone?
+    /// Some of the ink is the highlighter's, and some would get lost if it were multiplied with what lies under it. As
+    /// long as nobody has looked, that may be.
     private var lights = false
-    private var pale = false
-    private var soaked = false
+    private(set) var sunk = true
+    /// The same for the line that is being written, and at how many points of it something dark lies under it.
+    private var sinking = false
+    var trail = (dark: 0, all: 0)
+    /// Whether the ink is multiplied now.
+    private(set) var soaked = false
+    /// How often it was looked at what lies under the ink, and at the ink.
+    private var tints = 0
+    private var sifts = 0
     private var sifting = false
     /// How often a tool has touched the page, how many of these touches PencilKit has handed over, which it does
     /// a little later, and which of them erased something last.
@@ -325,7 +333,10 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     /// Shows another page, below each other at a place of the long sheet.
     func load(_ id: UUID, _ drawing: PKDrawing, _ print: Print?, _ printed: CGPDFPage?, _ size: CGSize, _ sheet: Sheet, _ gray: Bool, _ pictures: [Picture], _ things: [Thing], board: Bool, at place: (near: Double, offset: CGPoint)?) {
         letGo()
-        (lights, pale) = (false, false)
+        (tone, lights, sunk, sinking) = (nil, false, true, false)
+        tints += 1
+        soak()
+        under.image = nil
         (steps, dry) = ([], touches)
         (now, figure, fresh, drying) = (nil, nil, [], [])
         (exact, way, looks) = (nil, [], looks + 1)
@@ -347,16 +358,14 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         show(things)
         self.print.show(printed, size)
         under.frame = CGRect(origin: .zero, size: size)
-        under.image = nil
         if let printed {
             let size = size
             DispatchQueue.global(qos: .userInitiated).async {
                 let image = Papers.image(printed, size)
-                if let print { Papers.light(print, image) }
                 DispatchQueue.main.async {
                     guard self.id == id, self.printed === printed else { return }
                     self.under.image = image
-                    self.tone()
+                    self.tint()
                 }
             }
         }
@@ -403,7 +412,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
 
     /// Without a tool the page is only read.
     func use(_ tool: Tool?, color: UIColor, eraser: CGFloat, ruled: Bool = false) {
-        if tool != self.tool { merge() }
+        let other = tool != self.tool
+        if other { merge() }
         (self.tool, self.color) = (tool, color)
         if canvas.isRulerActive != ruled { canvas.isRulerActive = ruled }
         let policy: PKCanvasViewDrawingPolicy = strip?.fingers == true ? .anyInput : .pencilOnly
@@ -426,6 +436,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         if tool != .lasso { deselect() }
         if held == nil { lend(tool == .lasso || rubs) }
         soak()
+        if other, tool == .marker { sift(0) }
     }
 
     /// The canvas takes its time to take a tool, right when something opens or closes: it isn't given the same again.
@@ -482,45 +493,88 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     /// Changes the ink without taking it for writing.
     private func set(_ drawing: PKDrawing, soon: Double = 0.1) {
         quiet = true
+        let strokes = drawing.strokes
+        save(strokes.suffix(max(strokes.count - known, 0)))
         canvas.drawing = drawing
-        (ink, known) = (drawing, drawing.strokes.count)
+        (ink, known) = (drawing, strokes.count)
         sift(soon)
         DispatchQueue.main.async { self.quiet = false }
     }
 
-    /// Looks at what lies under the ink. Until that is known, it is taken for light.
-    private func tone() {
-        lit = (source != nil || !pictures.isEmpty) && source.flatMap { Papers.light($0) } != false && pictures.allSatisfy { Papers.light($0.print, shown[$0.id]?.image) }
-        soak()
-        sift(0)
+    // MARK: The highlighter under the words
+
+    /// Looks at what lies under the ink, beside the main thread.
+    private func tint() {
+        tints += 1
+        guard !board, source != nil || !pictures.isEmpty else {
+            tone = nil
+            return soak()
+        }
+        // The print takes a moment.
+        guard source == nil || under.image != nil else { return }
+        let mine = tints, size = size
+        let all = (source == nil ? [] : [(under.image, CGRect(origin: .zero, size: size))]) + pictures.map { (shown[$0.id]?.image, $0.box) }
+        DispatchQueue.global(qos: .userInitiated).async {
+            let tone = Tone(size, all.compactMap { image, box in image.map { ($0, box) } })
+            DispatchQueue.main.async {
+                guard self.tints == mine else { return }
+                self.tone = tone
+                self.soak()
+                self.sift(0)
+            }
+        }
     }
 
-    /// On light print the highlighter lies under the words, as on paper: what is dark stays dark. Light ink would get
-    /// lost that way, so where there is some, everything stays as it is.
+    /// Multiplies the ink with what lies under it, or doesn't.
     private func soak() {
-        let on = lit && (tool == .marker || lights) && !pale && !(tool?.isPen == true && Stroke.pale(color))
+        let on = tone != nil && (tool == .marker || lights) && !sunk && !sinking
         guard on != soaked else { return }
         soaked = on
         for part in canvas.subviews where part !== paper && part !== marks && part !== holder { part.layer.compositingFilter = on ? "multiplyBlendMode" : nil }
     }
 
-    /// Looks through the ink once it rests, beside the main thread: there can be very much of it.
+    /// Looks at the ink once it rests, beside the main thread: there can be very much of it.
     private func sift(_ soon: Double = 0.1) {
-        guard lit, !sifting else { return }
+        guard tone != nil, !sifting else { return }
         sifting = true
+        sifts += 1
+        let mine = sifts
         DispatchQueue.main.asyncAfter(deadline: .now() + soon) { [weak self] in
             guard let self else { return }
-            let id = id, drawing = canvas.drawing
             sifting = false
+            guard let tone else { return }
+            let page = tints, drawing = canvas.drawing, marker = tool == .marker
             DispatchQueue.global(qos: .userInitiated).async {
-                let inks = drawing.strokes.map(\.ink), lights = inks.contains { $0.inkType == .marker }, pale = inks.contains { $0.inkType != .marker && Stroke.pale($0.color) }
+                let strokes = drawing.strokes, lights = strokes.contains { $0.ink.inkType == .marker }
+                // Without a highlighter it doesn't matter.
+                let sunk = !lights && !marker || strokes.contains(where: tone.sinks)
                 DispatchQueue.main.async {
-                    guard self.id == id else { return }
-                    (self.lights, self.pale) = (lights, pale)
+                    // The next look is on its way if something has changed meanwhile.
+                    guard self.tints == page, self.sifts == mine else { return }
+                    (self.lights, self.sunk) = (lights, sunk)
+                    if !self.using { self.sinking = false }
                     self.soak()
                 }
             }
         }
+    }
+
+    /// Ink that has just come must not get lost, not even for a moment.
+    private func save(_ new: ArraySlice<PKStroke>) {
+        guard soaked, let tone, new.contains(where: tone.sinks) else { return }
+        sunk = true
+        soak()
+    }
+
+    /// The canvas writes its line over these points.
+    func wade(_ points: [CGPoint]) {
+        guard let tone, let tool, tool.writes, tool == .marker || lights else { return }
+        trail.all += points.count
+        trail.dark += points.filter(tone.dark).count
+        let lost = Tone.sinks(trail.dark, of: trail.all, color, tool == .marker)
+        guard lost != sinking else { return }
+        sinking = lost
+        soak()
     }
 
     /// Changes the ink so that undo brings the old one back.
@@ -686,16 +740,20 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     private func eyeDown(_ touch: Touched) {
         if tool == .laser { return point(touch) }
         (stopped, way, looks) = (false, [], looks + 1)
-        guard Figure.on, !canvas.isRulerActive else { return }
         let first = moment(touch)
+        trail = (0, 0)
+        wade([first.at])
+        guard Figure.on, !canvas.isRulerActive else { return }
         (way, still) = ([first.at], (first.at, first.time))
         look(looks, touch)
     }
 
     private func eyeGoes(_ touches: [Touched]) {
-        if pointing { waves(touches) }
-        guard !way.isEmpty, !touches.isEmpty else { return }
+        if pointing { return waves(touches) }
+        guard !touches.isEmpty else { return }
         let points = touches.map { spot(canvas.convert($0.at, from: nil)) }
+        wade(points)
+        guard !way.isEmpty else { return }
         if let exact { return show(exact, points[points.count - 1]) }
         way += points
         // A finger is never quite still.
@@ -1160,7 +1218,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             view.frame = picture.box
         }
         pictures = new
-        tone()
+        tint()
     }
 
     /// Changes the pictures so that undo brings the old ones back.
@@ -1472,6 +1530,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
                 self.strip?.desk?.changed(self)
             }
         }
+        save(strokes.suffix(max(more, 0)))
         (ink, known) = (new, strokes.count)
         sift()
         if tool?.writes == true, more > 0 {
@@ -2014,13 +2073,6 @@ private final class PrintView: UIView {
 
 /// What a single stroke looks like, apart from its ink.
 enum Stroke {
-    /// Whether a colour is so light that it only shows on something darker.
-    static func pale(_ color: UIColor) -> Bool {
-        var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
-        color.getRed(&red, green: &green, blue: &blue, alpha: &alpha)
-        return 0.3 * red + 0.59 * green + 0.11 * blue > 0.75
-    }
-
     private static func points(_ stroke: PKStroke, every distance: CGFloat) -> [CGPoint] {
         stroke.path.interpolatedPoints(by: .distance(distance)).map { $0.location.applying(stroke.transform) }
     }
