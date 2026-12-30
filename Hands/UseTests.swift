@@ -779,7 +779,7 @@ final class UseTests: HandsCase {
 
     /// How a notebook was left, closing tabs, deleting a notebook that has one, the folder behind the button, and where the row lies.
     func testTabsComeAndGo() throws {
-        begin("sk-ant-demo"); make("Folder", "Physics"); make("Notebook", "Waves"); word(0.2, 0.3, 0.3); home(); shot("folder", wait: 1); XCTAssertFalse(app.buttons["Organize"].firstMatch.exists && !says("Waves", 3), "one tap doesn't lead to the folder")
+        begin("sk-ant-demo"); make("Folder", "Physics"); open("Physics"); make("Notebook", "Waves"); word(0.2, 0.3, 0.3); home(); shot("folder", wait: 1); XCTAssertFalse(says("Last opened", 2), "one tap leads to the home page and not to the folder"); XCTAssertTrue(says("Waves", 3))
         again(); make("Notebook", "Tides"); shot("two", wait: 1)
         guard tab("Waves").waitForExistence(timeout: 3) || any("tabs").exists else { return XCTFail("Waves was open and has no tab: \(names)") }
         // Zoomed in, with the window of the AI, away and back.
@@ -793,6 +793,17 @@ final class UseTests: HandsCase {
         home(); open("Sand"); XCTAssertEqual(names.count, 2); home(); hold("Tides"); tap("Delete"); Thread.sleep(forTimeInterval: 1); open("Sand"); shot("deleted", wait: 1); XCTAssertFalse(any("tabs").exists, "a deleted notebook has a tab"); here("deleting")
     }
 
+    /// The left menu, opened and closed again and again: every tap counts, also after the windows of the settings.
+    func testLeftMenu() {
+        begin(); for n in 1...6 { make("Notebook", "Book \(n)"); home() }
+        var missed = 0
+        func open() -> Bool { app.buttons["Organize"].firstMatch.isHittable }
+        func toggle(_ times: Int, _ wait: Double, _ what: String) {
+            for n in 1...times { let was = open(); let lever = app.buttons.matching(NSPredicate(format: "label == 'Close the menu' OR label == 'Open the menu'")).firstMatch; lever.tap(); Thread.sleep(forTimeInterval: wait); if open() == was { missed += 1; shot("missed-\(what)-\(n)"); note("\(what), tap \(n): nothing happened, the menu is \(was ? "open" : "closed")") } }
+        }
+        toggle(8, 1.5, "slowly"); toggle(6, 0.6, "quickly"); appearance(); tap("Done"); toggle(6, 1, "after Appearance"); app.swipeUp(); toggle(6, 1, "moved up"); note("\(missed) of 26 taps missed"); XCTAssertEqual(missed, 0); here("the menu")
+    }
+
     /// More tabs than there is room for, all the ways the row can lie, turned, and closing all others.
     func testManyTabs() throws {
         begin(); let all = (1...9).map { "Number \($0)" }; for name in all { make("Notebook", name); home() }
@@ -801,7 +812,7 @@ final class UseTests: HandsCase {
         for tool in ["marker", "laser"] { any("tool-" + tool).tap(); any("tool-" + tool).tap(); shot("choices-" + tool, wait: 1); at(0.5, 0.75).tap(); Thread.sleep(forTimeInterval: 0.5) }
         XCUIDevice.shared.orientation = .landscapeLeft; shot("lying", wait: 2); any("tool-pen").tap(); any("tool-marker").tap(); any("tool-marker").tap(); shot("lying-choices", wait: 1); XCUIDevice.shared.orientation = .portrait; Thread.sleep(forTimeInterval: 2)
         for (name, words) in [("low", ["-tabs.low", "YES"]), ("large", ["-tabs.size", "1.2"]), ("small-low", ["-tabs.low", "YES", "-tabs.size", "0.85"]), ("bare", ["-bar.solid", "NO"]), ("bare-low", ["-bar.solid", "NO", "-tabs.low", "YES"]), ("dark", ["-look", "dark"]), ("off", ["-tabs", "NO"])] {
-            again(words); open("Number 2"); shot(name, wait: 1.5); any("tool-marker").tap(); any("tool-marker").tap(); shot(name + "-choices", wait: 1); if name == "off" { XCTAssertFalse(any("tabs").exists, "tabs, although they are turned off") }
+            again(words); open("Number 2"); shot(name, wait: 1.5); any("tool-pen").tap(); any("tool-marker").tap(); any("tool-marker").tap(); shot(name + "-choices", wait: 1); if name == "off" { XCTAssertFalse(any("tabs").exists, "tabs, although they are turned off") }
         }
         again(); open("Number 3"); tab("Number 3").press(forDuration: 1.2); shot("held"); tap("Close the others"); Thread.sleep(forTimeInterval: 1); shot("alone"); XCTAssertFalse(any("tabs").exists, "the others are still open"); here("closing the others")
         home(); appearance(); for _ in 0..<4 where !any("tabs-on").exists { app.swipeUp(velocity: .slow) }; shot("settings"); XCTAssertTrue(any("tabs-on").exists, "no way to turn the tabs off"); tap("Done")
