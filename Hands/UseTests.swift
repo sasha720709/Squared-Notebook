@@ -384,6 +384,22 @@ final class UseTests: HandsCase {
         if ask.waitForExistence(timeout: 3) { ask.tap(); shot("ask", wait: 2) } else { shot("no-ask"); note("buttons: " + app.buttons.allElementsBoundByIndex.map(\.label).joined(separator: " | ")); XCTFail("no way to ask") }
         again(); shot("again", wait: 2); tap("Settings"); shot("settings", wait: 1); app.swipeUp(); shot("settings-below"); here("the phone")
     }
+    /// The header of a notebook on an iPhone: the name and the buttons side by side, nothing behind three dots, and a way to all pages.
+    func testPhoneHeader() throws {
+        try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "only on an iPhone")
+        begin("sk-ant-demo", ["-import", "/tmp/night/files/Homework 3.pdf"]); Thread.sleep(forTimeInterval: 4); clear()
+        if button(from: "Homework 3").waitForExistence(timeout: 5) { button(from: "Homework 3").tap() }; shot("open", wait: 2)
+        for turned in [false, true] {
+            if turned { XCUIDevice.shared.orientation = .landscapeLeft; Thread.sleep(forTimeInterval: 2); shot("sideways") }
+            let all = app.navigationBars.buttons.allElementsBoundByIndex.map { "\($0.label) \($0.frame)" }; note("\(app.frame.width) points wide: \(all.joined(separator: " | "))")
+            XCTAssertFalse(app.navigationBars.buttons["More"].exists, "something is behind three dots"); for name in ["Read", "Share", "Claude"] { XCTAssertTrue(app.navigationBars.buttons[name].firstMatch.exists, "no \(name)") }
+            let name = app.navigationBars.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Homework 3'")).firstMatch; XCTAssertTrue(name.exists && name.frame.width > 20 && name.isHittable, "the name isn't there")
+            let number = any("count"); XCTAssertTrue(number.exists, "no number of the page"); number.tap(); shot(turned ? "sideways-pages" : "pages", wait: 1.5); XCTAssertTrue(any("overview-2").exists, "the number doesn't open the pages"); any("overview-2").tap(); shot(turned ? "sideways-second" : "second", wait: 1.5); note("then \(any("count").label)")
+        }
+        XCUIDevice.shared.orientation = .portrait; Thread.sleep(forTimeInterval: 2)
+        app.navigationBars.buttons["Read"].firstMatch.tap(); shot("read", wait: 1.5); if app.navigationBars.buttons["Read"].firstMatch.exists { app.navigationBars.buttons["Read"].firstMatch.tap() } else { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
+        let ask = app.navigationBars.buttons["Claude"].firstMatch; if ask.waitForExistence(timeout: 4) { ask.tap() }; shot("ask", wait: 2); here("the header")
+    }
     /// The app in other languages: from right to left, and with long words. Pages and tools stay where they are.
     func testRightToLeft() throws { try speak(["he_IL", "ar_SA"]) }
     func testLongWords() throws { try speak(["de_DE", "fr_FR"]) }
@@ -777,8 +793,14 @@ final class UseTests: HandsCase {
         look("files")
         func share(_ name: String) -> Bool {
             let one = cell(name); guard one.waitForExistence(timeout: 6) else { look("no-\(name)"); XCTFail("\(name) is not in Files"); return false }
-            one.press(forDuration: 1.2); Thread.sleep(forTimeInterval: 1); let item = files.buttons["Share"].firstMatch; guard item.waitForExistence(timeout: 4) else { look("no-share"); XCTFail("no Share"); return false }
-            item.tap(); Thread.sleep(forTimeInterval: 3); shot("sheet-" + name)
+            // Apple's list of apps takes its time on a slow Mac, and sometimes doesn't come at all.
+            let list = files.otherElements["ActivityListView"].firstMatch
+            for turn in 0..<3 where !list.exists {
+                if turn == 2 { one.tap(); Thread.sleep(forTimeInterval: 5); look("inside-" + name) } else { one.press(forDuration: 1.2); Thread.sleep(forTimeInterval: 1.5); shot("menu-" + name) }
+                let item = files.buttons["Share"].firstMatch; guard item.waitForExistence(timeout: 4) else { look("no-share"); continue }
+                item.tap(); if !list.waitForExistence(timeout: 25) { look("no-list-\(turn)"); note("others: " + (board.buttons.allElementsBoundByIndex + board.cells.allElementsBoundByIndex).prefix(30).map(\.label).joined(separator: " | ")) }
+            }
+            Thread.sleep(forTimeInterval: 2); shot("sheet-" + name); note("list: " + files.cells.allElementsBoundByIndex.prefix(40).map(\.label).joined(separator: " | "))
             let mine = [files.cells, files.buttons, files.staticTexts].map { $0["Open Write"].firstMatch }.first { $0.waitForExistence(timeout: 3) }
             guard let mine else { look("no-app"); XCTFail("Open Write is not in the share menu"); return false }
             note("\(name): Open Write is \(mine.isHittable ? "" : "not ")in sight, at \(mine.frame)"); mine.tap(); Thread.sleep(forTimeInterval: 1.2); shot("saved-" + name); Thread.sleep(forTimeInterval: 2.5); return true

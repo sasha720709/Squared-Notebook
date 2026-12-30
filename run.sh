@@ -52,6 +52,17 @@ one() { # name, device, what to run
   grep -E "^Test Case .*(passed|failed)|error: |Restarting after|TEST EXECUTE" /tmp/$name.log | sed -E "s#/Users/runner/work/[^ ]*/app/##" > $N/out/$name.txt
   tail -c 3000000 /tmp/$name.log | gzip > $N/out/$name.log.gz
 }
+# Tests on several iPhones, one after the other: a line in phones.txt for each, "random iPhone 16".
+phones() {
+  awk -v p=$PART '$1 == p { $1 = ""; print substr($0, 2) }' ../kit/phones.txt | while read -r kind; do
+    at=$(echo "$kind" | tr -dc 'A-Za-z0-9')
+    if [ -n "$old" ]; then on=$(made "$kind"); else on=$(find_one "$kind ("); fi
+    [ -n "$on" ] || { echo "no $kind" >> $N/out/device.txt; continue; }
+    echo "== $kind" >> $N/notes.txt; one phone-$at $on "$@" < /dev/null; xcrun simctl shutdown $on
+    mkdir -p $N/done; for f in $N/shots/*.jpg; do mv "$f" "$N/done/$at-$(basename "$f")"; done
+  done
+  mv $N/done/*.jpg $N/shots/
+}
 M=-only-testing:Hands/MonkeyTests
 # An older app (before.txt) makes a library first, and the one that is tested is put over it.
 case "$mine" in *testLibraryOfBefore*|*testLeavingDrive*)
@@ -64,8 +75,9 @@ case "$mine" in *testLibraryOfBefore*|*testLeavingDrive*)
    grep -E "^Test Case .*(passed|failed)|error: |TEST EXECUTE" /tmp/made.log > $N/out/made.txt) ;;
 esac
 if [ "$STEP" = run ]; then
-  pads=$(echo "$mine" | grep -v testPhone); phones=$(echo "$mine" | grep testPhone)
-  [ -z "$pads" ] || one $PART $pad $pads; [ -z "$phones" ] || one phone $phone $phones
+  pads=$(echo "$mine" | grep -v testPhone); some=$(echo "$mine" | grep testPhone)
+  [ -z "$pads" ] || one $PART $pad $pads; [ -z "$some" ] || if [ -s ../kit/phones.txt ]; then phones $some; else one phone $phone $some; fi
+elif [ -s ../kit/which.txt ] && grep -q "^$PART " ../kit/phones.txt 2>/dev/null; then phones $mine
 elif [ -s ../kit/which.txt ]; then
   on=$pad; case "$mine" in
     # Pictures for the App Store: the largest iPad, or an iPhone of 1206 x 2622, at 9:41 with a full battery. One Mac takes only one of the two.
