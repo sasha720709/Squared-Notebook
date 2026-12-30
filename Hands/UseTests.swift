@@ -285,7 +285,7 @@ final class UseTests: HandsCase {
     private func sign(_ word: String) {
         for _ in 0..<4 where !app.buttons[word].firstMatch.isHittable { app.swipeUp() }
         tap(word); let go = board.buttons["Continue"].firstMatch
-        guard go.waitForExistence(timeout: 30) else { shot("no-sheet"); return XCTFail("Google's page didn't open") }
+        guard go.waitForExistence(timeout: 90) else { shot("no-sheet"); return XCTFail("Google's page didn't open") }
         go.tap(); Thread.sleep(forTimeInterval: 25)
     }
     /// The same library, with the newer app over the old one.
@@ -484,17 +484,26 @@ final class UseTests: HandsCase {
         var bad: [String] = []
         for down in [false, true] {
             begin(); make("Notebook", down ? "Empty down" : "Empty aside", down ? ["Downwards"] : []); any("tool-marker").tap(); any("tool-pen").tap(); Thread.sleep(forTimeInterval: 0.4)
-            func write() { for y in stride(from: 0.2, to: 0.8, by: 0.06) { touch([(0...10).map { (0.1 + 0.08 * Double($0), y + ($0 % 2 == 0 ? 0.02 : -0.02)) }], seconds: 0.4) } }
+            func write() { for y in stride(from: 0.2, to: 0.8, by: 0.06) { word(0.1, y, 0.8) } }
             write(); shot(down ? "down-ink" : "aside-ink"); note("ink: \(dark())"); tap("Page"); tap("Add after"); Thread.sleep(forTimeInterval: 1.4); write()
             for _ in 0..<8 { tap("Page"); tap("Add after"); Thread.sleep(forTimeInterval: 1.2) }; note("empty: \(dark())")
-            func turn(_ on: Bool) { down ? touch([[(0.45, on ? 0.8 : 0.3), (0.45, on ? 0.3 : 0.8)], [(0.6, on ? 0.8 : 0.3), (0.6, on ? 0.3 : 0.8)]], seconds: 0.15) : touch([[(on ? 0.8 : 0.25, 0.6), (on ? 0.25 : 0.8, 0.6)], [(on ? 0.8 : 0.25, 0.7), (on ? 0.25 : 0.8, 0.7)]], seconds: 0.15) }
+            func turn(_ on: Bool) {
+                let from = on ? 0.8 : 0.27, to = on ? 0.27 : 0.8
+                let one: [(Double, Double)] = down ? [(0.45, from), (0.45, to)] : [(from, 0.6), (to, 0.6)]
+                let other: [(Double, Double)] = down ? [(0.6, from), (0.6, to)] : [(from, 0.7), (to, 0.7)]
+                touch([one, other], seconds: 0.15)
+            }
             for round in 0..<8 {
-                for _ in 0..<(down ? 9 : 10) { turn(false) }; Thread.sleep(forTimeInterval: 0.8); let first = page()
-                for _ in 0..<((down ? 4 : 2) + round % 4) { turn(true) }
+                let back = down ? 9 : 10, on = (down ? 4 : 2) + round % 4
+                for _ in 0..<back { turn(false) }; Thread.sleep(forTimeInterval: 0.8); let first = page()
+                for _ in 0..<on { turn(true) }
                 let near = round % 2 == 0
-                touch([[(0.5, near ? 0.4 : 0.25), (0.5, near ? 0.25 : 0.42)], [(0.5, near ? 0.5 : 0.65), (0.5, near ? 0.65 : 0.48)]], seconds: 0.3)
-                Thread.sleep(forTimeInterval: 0.3); let here = page(); Thread.sleep(forTimeInterval: 1); let seen = dark(), what = "\(down ? "down" : "aside") \(round): from page \(first) to \(here), \(near ? "nearer" : "further"), dark \(seen)"; note(what)
-                shot("\(down ? "down" : "aside")-\(round)")
+                let above: [(Double, Double)] = near ? [(0.5, 0.4), (0.5, 0.25)] : [(0.5, 0.25), (0.5, 0.42)]
+                let below: [(Double, Double)] = near ? [(0.5, 0.5), (0.5, 0.65)] : [(0.5, 0.65), (0.5, 0.48)]
+                touch([above, below], seconds: 0.3)
+                Thread.sleep(forTimeInterval: 0.3); let here = page(); Thread.sleep(forTimeInterval: 1); let seen = dark(), way = down ? "down" : "aside", zoom = near ? "nearer" : "further"
+                let what = "\(way) \(round): from page \(first) to \(here), \(zoom), dark \(seen)"; note(what)
+                shot("\(way)-\(round)")
                 if here >= (down ? 5 : 3), seen > 12 { bad.append(what) }
                 if near { touch([[(0.5, 0.2), (0.5, 0.42)], [(0.5, 0.7), (0.5, 0.48)]], seconds: 0.3); Thread.sleep(forTimeInterval: 0.6) }
             }
@@ -508,7 +517,7 @@ final class UseTests: HandsCase {
             begin(); make("Notebook", name, down ? ["Downwards"] : []); for y in [0.25, 0.4, 0.55] { word(0.1, y, 0.8) }; Thread.sleep(forTimeInterval: 1.5)
             for round in 0..<3 {
                 tap("Page"); tap("Add after"); Thread.sleep(forTimeInterval: 1); let before = book(name)?.bytes ?? 0
-                touch([[(0.5, 0.4), (0.5, 0.25)], [(0.5, 0.5), (0.5, 0.65)]], seconds: 0.3); touch([(0...10).map { (0.2 + 0.06 * Double($0), 0.5 + ($0 % 2 == 0 ? 0.02 : -0.02)) }], seconds: 0.6)
+                touch([[(0.5, 0.4), (0.5, 0.25)], [(0.5, 0.5), (0.5, 0.65)]], seconds: 0.3); word(0.2, 0.5, 0.6)
                 shot("\(way)-\(round)-line", wait: 0.2); Thread.sleep(forTimeInterval: 1.6); let after = book(name)?.bytes ?? 0; XCTAssertGreaterThan(after, before, "the line isn't kept, \(way) \(round)")
                 tap("Undo"); Thread.sleep(forTimeInterval: 1.6); shot("\(way)-\(round)-undone"); XCTAssertLessThan(book(name)?.bytes ?? 0, after, "undo took nothing back, \(way) \(round)")
                 tap("Redo"); Thread.sleep(forTimeInterval: 1.6); shot("\(way)-\(round)-again"); XCTAssertEqual(book(name)?.bytes ?? 0, after, "redo, \(way) \(round)")
