@@ -508,9 +508,11 @@ final class Try: UIViewController {
 
     /// The highlighter over print: what is dark stays dark, and on a dark slide the highlighter is still seen.
     func soaks() async {
+        let simultaneous = #selector(UIGestureRecognizerDelegate.gestureRecognizer(_:shouldRecognizeSimultaneouslyWith:))
+        say("a scroll view answers for gestures at the same time: \(UIScrollView.instancesRespond(to: simultaneous)), a canvas: \(PKCanvasView.instancesRespond(to: simultaneous))")
         let paper = CGRect(x: 0, y: 0, width: 595, height: 842), k = 840.0 / 595
-        let pdf = UIGraphicsPDFRenderer(bounds: paper).pdfData { context in
-            for dark in [false, true, false] {
+        func made(_ tones: [Bool]) -> Data { UIGraphicsPDFRenderer(bounds: paper).pdfData { context in
+            for dark in tones {
                 context.beginPage()
                 (dark ? UIColor(red: 0.08, green: 0.1, blue: 0.25, alpha: 1) : .white).setFill()
                 context.fill(paper)
@@ -520,14 +522,21 @@ final class Try: UIViewController {
                 UIColor(red: 0.75, green: 0.86, blue: 1, alpha: 1).setFill()
                 context.fill(CGRect(x: 60, y: 420, width: 200, height: 60))
             }
-        }
-        let file = FileManager.default.temporaryDirectory.appending(path: "Print.pdf")
-        try! pdf.write(to: file)
+        } }
+        let file = FileManager.default.temporaryDirectory.appending(path: "Print.pdf"), other = FileManager.default.temporaryDirectory.appending(path: "Dark.pdf")
+        try! made([false, true, false]).write(to: file)
+        try! made([true]).write(to: other)
         let book = store.add("Print", in: nil).id
-        let new = try! await Papers.take(file, into: book)
+        var new = try! await Papers.take(file, into: book)
+        let dark = try! await Papers.take(other, into: book)
+        let prints = Dictionary(uniqueKeysWithValues: new.map { ($0.page.uuidString, $0.print) })
+        let first = new[0].print
+        // Two squared pages with a picture each, a light one and a dark one.
+        new += [(page: UUID(), print: first), (page: UUID(), print: dark[0].print)]
         store.update(book) {
             $0.pages = new.map(\.page)
-            $0.prints = Dictionary(uniqueKeysWithValues: new.map { ($0.page.uuidString, $0.print) })
+            $0.prints = prints
+            $0.pictures = [new[3].page.uuidString: [Picture(file: first.file, box: CGRect(x: 0, y: 0, width: 840, height: 1188))], new[4].page.uuidString: [Picture(file: dark[0].print.file, box: CGRect(x: 0, y: 0, width: 840, height: 1188))]]
         }
         func line(_ ink: PKInk, _ from: CGPoint, _ to: CGPoint, _ wide: Double) -> PKStroke {
             PKStroke(ink: ink, path: PKStrokePath(controlPoints: (0...30).map { step in

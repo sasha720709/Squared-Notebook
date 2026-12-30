@@ -22,7 +22,8 @@ struct Picture: Codable, Identifiable, Hashable {
         }
     }
 
-    func page(_ notebook: UUID) -> CGPDFPage? { Papers.page(notebook, Print(file: file, page: 0, tall: 1)) }
+    var print: Print { Print(file: file, page: 0, tall: 1) }
+    func page(_ notebook: UUID) -> CGPDFPage? { Papers.page(notebook, print) }
 
     /// The picture alone, sharp enough to be looked at from close by.
     func image(_ notebook: UUID) -> UIImage? {
