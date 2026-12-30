@@ -143,7 +143,7 @@ struct Split<Side: View, Main: View>: View {
 /// A round button of the header.
 struct Round: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label.frame(width: 44, height: 44).contentShape(Circle())
+        configuration.label.foregroundStyle(Color.sign).frame(width: 44, height: 44).contentShape(Circle())
             .scaleEffect(configuration.isPressed ? 0.86 : 1)
             .animation(.spring(duration: 0.35, bounce: 0.5), value: configuration.isPressed)
             .modifier(Near(lift: 1.12))
@@ -158,7 +158,7 @@ struct Reach: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .foregroundStyle(configuration.role == .destructive ? Color.red : Color.accentColor)
+            .foregroundStyle(configuration.role == .destructive ? Color.red : Color.accent)
             .lineLimit(1).fixedSize()
             .padding(.horizontal, 11).frame(minWidth: 48, minHeight: high)
             .opacity(!enabled ? 0.35 : configuration.isPressed ? 0.5 : 1)
@@ -220,7 +220,7 @@ struct HeaderBar<Field: View, More: View>: View {
                 more
             }
             HStack(spacing: 12) {
-                Image(systemName: symbol).font(.system(size: 24, weight: .medium))
+                Image(systemName: symbol).font(.system(size: 24, weight: .medium)).foregroundStyle(Color.sign)
                 Text(title).font(.largeTitle.bold()).lineLimit(1)
                 Spacer(minLength: 0)
             }

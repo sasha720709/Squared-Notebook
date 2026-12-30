@@ -40,7 +40,7 @@ struct CourseView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            Sheeted {
                 Section {
                     if notebook != nil, chain.count > 1 {
                         Picker("For", selection: $folder) { ForEach(chain) { Text($0.name).tag(Optional($0.id)) } }

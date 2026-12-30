@@ -2,7 +2,7 @@ name: Symbols
 # Opens notebooks with the app's own code and moves their pages, without a simulator.
 on:
   push:
-    branches: [symbols]
+    branches: [themes-pictures]
 permissions:
   contents: read
 jobs:
@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        line: [1]
+        line: [1, 2]
     runs-on: macos-26
     timeout-minutes: 12
     steps:

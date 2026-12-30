@@ -84,7 +84,7 @@ struct CopyView: View {
     }
 
     private var form: some View {
-        Form {
+        Sheeted {
             Section {
                 TextField("Your instructions. Without any, everything is typed as you wrote it.", text: $copy.wishes, axis: .vertical).lineLimit(3...8).accessibilityIdentifier("wishes")
                 if let count = store[id]?.pages.count, count > 1 {

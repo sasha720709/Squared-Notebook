@@ -327,7 +327,7 @@ struct AskPanel: View {
         } else {
             VStack(spacing: 12) {
                 Text("Add an API key from Claude or Gemini once, or download a free AI, and you can ask.").multilineTextAlignment(.center)
-                Button("Set it up") { settings = true }.buttonStyle(.borderedProminent)
+                Button { settings = true } label: { Text("Set it up").modifier(OnAccent()) }.buttonStyle(.borderedProminent)
             }
             .padding(24)
             .frame(maxWidth: .infinity)
@@ -510,7 +510,7 @@ private struct Waves: View {
             HStack(spacing: 3) {
                 ForEach(0..<count, id: \.self) { index in
                     let at = index - (count - levels.count)
-                    Capsule().fill(Color.accentColor.opacity(at < 0 ? 0.25 : 1))
+                    Capsule().fill(Color.accent.opacity(at < 0 ? 0.25 : 1))
                         .frame(width: 3, height: at < 0 ? 4 : 4 + 26 * levels[at])
                 }
             }

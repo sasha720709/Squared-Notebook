@@ -3,27 +3,24 @@ import SwiftUI
 struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(Store.self) private var store
-    @AppStorage(Look.key) private var look = Look.device.rawValue
     @AppStorage("handwriting") private var languages = ""
     @State private var trash = false
     @State private var everything = Everything()
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section {
-                    Picker("Look", selection: $look) { ForEach(Look.allCases) { Text($0.name).tag($0.rawValue) } }.pickerStyle(.segmented)
-                } header: { Text("Look") } footer: { Text("The pages stay white, so that your colours look the same everywhere.") }
-                .onChange(of: look) { Look.use() }
+            Sheeted {
+                // On an iPad this is under Appearance, in the menu.
+                if Phone.here { ThemeSettings() }
                 LanguageSection()
                 Section {
                     NavigationLink { AISettings().onAppear { First.shared.found(.ai) } } label: { AIRow() }
                     if !Phone.here {
-                        NavigationLink { Form { HandwritingSection() }.navigationTitle("Handwriting").navigationBarTitleDisplayMode(.inline) } label: {
+                        NavigationLink { Sheeted { HandwritingSection() }.navigationTitle("Handwriting").navigationBarTitleDisplayMode(.inline) } label: {
                             LabeledContent { Text(Handwriting.names(languages)).lineLimit(1) } label: { Label("Handwriting", systemImage: "text.magnifyingglass") }
                         }
                     }
-                } footer: { if !Phone.here { Text("Who answers and what the AI may do, and the languages you write in, to find your words. The pen and the buttons are under Customize, in the menu.") } }
+                } footer: { if !Phone.here { Text("Who answers and what the AI may do, and the languages you write in, to find your words. The colours, the pen and the buttons are under Appearance, in the menu.") } }
                 ICloudSection()
                 LeavingSection()
                 Section {

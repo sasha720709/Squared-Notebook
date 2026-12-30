@@ -305,8 +305,8 @@ struct BarSign: View {
 
     var body: some View {
         Group {
-            if item == .ai { Mark(.answers, size: 24 * size) } else if item.counts {
-                Text(text ?? (item == .number ? "3/12" : "100%")).font(.system(size: 14 * size, weight: .semibold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.5).foregroundStyle(.primary.opacity(0.85))
+            if item == .ai { Mark(.answers, size: 24 * size).foregroundStyle(Color.sign) } else if item.counts {
+                Text(text ?? (item == .number ? "3/12" : "100%")).font(.system(size: 14 * size, weight: .semibold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.5).foregroundStyle(Color.sign.opacity(0.85))
             } else { ToolSign(symbol: symbol ?? item.symbol, color: color, size: 17 * size).opacity(on ? 1 : 0.3) }
         }
         .frame(width: (item.counts && !dock.upright ? item.long : 36) * size, height: 36 * size)
@@ -513,7 +513,7 @@ struct BarEditor: View {
                     picked = nil
                     withAnimation(.snappy) { bar = kind.usual }
                 }
-                Button("Done") { dismiss() }.buttonStyle(.borderedProminent)
+                Button { dismiss() } label: { Text("Done").modifier(OnAccent()) }.buttonStyle(.borderedProminent)
             }
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 84))], spacing: 8) {
                 ForEach(bar.unused.filter { !kind.without.contains($0) }) { item in

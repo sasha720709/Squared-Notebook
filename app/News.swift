@@ -42,7 +42,7 @@ struct News: View {
             Change(sign: "character.bubble", title: "Your handwriting languages", text: "In Settings, choose your language from a menu, and add more if you write in several."),
         ],
         [
-            Change(sign: "menubar.rectangle", title: "The bar is back", text: "Or not, as you like. In the menu on the left, under Customize, you choose, and put each button where you want it."),
+            Change(sign: "menubar.rectangle", title: "The bar is back", text: "Or not, as you like. In the menu on the left, under Appearance, you choose, and put each button where you want it."),
             Change(sign: "arrow.uturn.backward", title: "Undo and redo below the bar", text: "On the left, in the middle, on the right, or in the bar itself. Below it, they go away while you write."),
             Change(sign: "eraser", title: "One circle for the eraser", text: "It goes with your Pencil, and none stays behind."),
             Change(sign: "app.badge", title: "A new icon", text: "A page with eyes, light or dark like your home screen. It no longer changes with the AI."),
@@ -51,13 +51,13 @@ struct News: View {
             Change(sign: "pencil.tip", title: "Pressure while you write", text: "The line gets wider under your Pencil at once, and stays as you saw it."),
             Change(sign: "square.on.circle", title: "Hold for exact shapes", text: "Draw a line, a circle, a rectangle or a triangle and keep the pen still at the end. Then move it to change the size, and lift it."),
             Change(sign: "checkmark.circle", title: "Select several", text: "Hold a notebook, a folder or a file and tap Select. Then tap the others, and move or delete them all at once."),
-            Change(sign: "slider.horizontal.3", title: "Customize", text: "In the menu on the left: the buttons, the pen, the highlighter and the finger gestures, for all your notebooks."),
+            Change(sign: "slider.horizontal.3", title: "Appearance", text: "In the menu on the left: the buttons, the pen, the highlighter and the finger gestures, for all your notebooks."),
         ],
         [
-            Change(sign: "menubar.rectangle", title: "With a bar or without", text: "Switch it right in Customize. With a bar, you can drag the tools to any side too."),
-            Change(sign: "ruler", title: "More to put where you want", text: "The page number, the zoom level, zoom buttons and a ruler. You find them in Customize, under “Arrange the buttons”."),
+            Change(sign: "menubar.rectangle", title: "With a bar or without", text: "Switch it right in Appearance. With a bar, you can drag the tools to any side too."),
+            Change(sign: "ruler", title: "More to put where you want", text: "The page number, the zoom level, zoom buttons and a ruler. You find them in Appearance, under “Arrange the buttons”."),
             Change(sign: "hand.tap", title: "Tap twice to fit the page", text: "With one finger. The page is as wide as the screen again."),
-            Change(sign: "circle.lefthalf.filled", title: "More in Customize", text: "How much shines through the bar, palm rejection, and pulling to add a page."),
+            Change(sign: "circle.lefthalf.filled", title: "More in Appearance", text: "How much shines through the bar, palm rejection, and pulling to add a page."),
         ],
         [
             Change(sign: "icloud", title: "Your notebooks stay", text: "They are saved to your own iCloud. If you delete the app and install it again, they come back. You can switch it off in Settings."),
@@ -79,7 +79,7 @@ struct News: View {
             Change(sign: "square.and.arrow.down", title: "Move from GoodNotes", text: "Bring in all your notebooks at once, with their folders. How it works is in Settings. A zip of PDFs from any other app works too, under Import."),
         ],
         [
-            Change(sign: "menubar.rectangle", title: "Every tool is in the bar", text: "All pens, shapes, the ruler, text, notes and the laser pointer. In a narrow window the tools move to a row of their own. If you have arranged your bar yourself, it stays as it is: in Customize, under “Arrange the buttons”, Reset brings the new one."),
+            Change(sign: "menubar.rectangle", title: "Every tool is in the bar", text: "All pens, shapes, the ruler, text, notes and the laser pointer. In a narrow window the tools move to a row of their own. If you have arranged your bar yourself, it stays as it is: in Appearance, under “Arrange the buttons”, Reset brings the new one."),
         ],
         [
             Change(sign: "globe", title: "Open Write in your language", text: "It is now in English, Russian, Hebrew, Arabic, German, French, Spanish and Italian, and follows your iPad. You can choose another one in Settings."),
@@ -87,6 +87,10 @@ struct News: View {
         [
             Change(sign: "iphone", title: "Your notebooks on your iPhone", text: "Through your own iCloud, without another sign-in. On the iPhone you read them, ask about them, scan and import."),
             Change(sign: "icloud", title: "No more Google Drive", text: "Everything is kept on this device and in your iCloud. If you used Drive, what is only there is brought over, and nothing on your Drive is changed."),
+        ],
+        [
+            Change(sign: "paintbrush", title: "Colour themes", text: "Mint, blue, purple, orange, rose, sand or Cyberpunk: the folders, the signs and the buttons take the colour. The pages stay white."),
+            Change(sign: "slider.horizontal.3", title: "Customize is now Appearance", text: "In the menu on the left. The themes and light or dark are there too, together with the buttons and the pen."),
         ],
     ]
 

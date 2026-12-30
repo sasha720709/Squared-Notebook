@@ -144,7 +144,7 @@ struct GoodNotesPage: View {
     @State private var trouble: String?
 
     var body: some View {
-        Form {
+        Sheeted {
             Section {
                 step(1, "In GoodNotes, tap the checkmark at the top and select your folders and notebooks.")
                 step(2, "Tap Export, and choose PDF and Flattened.")
