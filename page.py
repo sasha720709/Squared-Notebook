@@ -70,5 +70,53 @@ def countries():
     print("countries on", len(on), "off", len(off), off)
 
 
+def save(kind, parent, parent_id, there, locale, wanted):
+    """Adds or changes one language, only where something differs."""
+    if locale in there:
+        one = there[locale]
+        change = {k: v for k, v in wanted.items() if one["attributes"].get(k) != v}
+        if not change: return "same"
+        done = call("PATCH", f'/v1/{kind}/{one["id"]}', {"data": {"type": kind, "id": one["id"], "attributes": change}})
+        return "changed " + ", ".join(change) if done else "FAILED"
+    done = call("POST", f"/v1/{kind}", {"data": {"type": kind, "attributes": {"locale": locale, **wanted},
+                                                "relationships": {parent: {"data": {"type": parent + "s", "id": parent_id}}}}})
+    return "added" if done else "FAILED"
+
+
+def languages(path): return {one["attributes"]["locale"]: one for one in get(path + "?limit=50")["data"]}
+
+
+def fill():
+    texts = json.load(open("texts.json"))
+    drafts = [i for i in infos if i["attributes"].get("state") == "PREPARE_FOR_SUBMISSION"]
+    open_versions = [v for v in versions if v["attributes"].get("appStoreState") == "PREPARE_FOR_SUBMISSION"]
+    if len(drafts) != 1 or len(open_versions) != 1: sys.exit("expected one draft")
+    info, version = drafts[0]["id"], open_versions[0]["id"]
+    in_info, in_version = f"/v1/appInfos/{info}/appInfoLocalizations", f"/v1/appStoreVersions/{version}/appStoreVersionLocalizations"
+    of_info = lambda t: {"name": "Open Write", "subtitle": t["subtitle"], "privacyPolicyUrl": "https://sasha720709.github.io/open-write/privacy/"}
+    of_version = lambda t: {**{k: t[k] for k in ("description", "keywords", "promotionalText")}, "supportUrl": "https://sasha720709.github.io/open-write/"}
+    there = languages(in_info)
+    for locale, text in texts.items(): print("info   ", locale, save("appInfoLocalizations", "appInfo", info, there, locale, of_info(text)))
+    there = languages(in_version)
+    for locale, text in texts.items(): print("version", locale, save("appStoreVersionLocalizations", "appStoreVersion", version, there, locale, of_version(text)))
+    print("\nREAD BACK")
+    infos_now, versions_now, wrong = languages(in_info), languages(in_version), 0
+    for locale, text in texts.items():
+        for now, wanted in ((infos_now, of_info(text)), (versions_now, of_version(text))):
+            for key, value in wanted.items():
+                if (now.get(locale) or {"attributes": {}})["attributes"].get(key) != value:
+                    wrong += 1
+                    print("DIFFERENT", locale, key)
+    print("languages", len(texts), "differences", wrong)
+
+
+def age():
+    for info in infos:
+        a = (get(f'/v1/appInfos/{info["id"]}/ageRatingDeclaration') or {}).get("data", {}).get("attributes", {})
+        print("\nage answers other than no or none:", {k: v for k, v in a.items() if v not in (None, False, "NONE")})
+
+
+if MODE == "fill": fill()
 page()
+age()
 if MODE == "read": countries()
