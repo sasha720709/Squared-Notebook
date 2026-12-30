@@ -230,6 +230,20 @@ def builds(number):
     call("PATCH", f"/v1/appStoreVersions/{draft()}/relationships/build", {"data": {"type": "builds", "id": one[0]["id"]}})
 
 
+def testers(numbers):
+    """Who can get these builds in TestFlight. Groups by number, never by name."""
+    groups = get(f'/v1/apps/{app["id"]}/betaGroups?limit=50')["data"]
+    order = {g["id"]: i for i, g in enumerate(sorted(groups, key=lambda g: g["id"]))}
+    for g in groups:
+        a = g["attributes"]
+        print("group", order[g["id"]], "internal:", a.get("isInternalGroup"), "all builds by itself:", a.get("hasAccessToAllBuilds"), "testers:", len(get(f'/v1/betaGroups/{g["id"]}/betaTesters?limit=100&fields[betaTesters]=state')["data"]))
+        print("   its builds:", [b["attributes"]["version"] for b in get(f'/v1/betaGroups/{g["id"]}/builds?limit=100&fields[builds]=version')["data"] if b["attributes"]["version"] in numbers])
+    for b in get(f'/v1/builds?filter[app]={app["id"]}&sort=-uploadedDate&limit=8')["data"]:
+        if b["attributes"]["version"] not in numbers: continue
+        d = get(f'/v1/builds/{b["id"]}/buildBetaDetail')["data"]["attributes"]
+        print("build", b["attributes"]["version"], b["attributes"]["processingState"], "expired:", b["attributes"].get("expired"), "audience:", b["attributes"].get("buildAudienceType"), d)
+
+
 def whole():
     """What is on the page besides texts."""
     build = (get(f"/v1/appStoreVersions/{draft()}/build") or {}).get("data")
@@ -263,6 +277,7 @@ def release(how):
 
 
 if MODE.split()[0] == "release": release(MODE.split()[1])
+if MODE.split()[0] == "testers": testers(MODE.split()[1:])
 if MODE == "key": key()
 if MODE == "amend": amend()
 if MODE == "notes": notes()
