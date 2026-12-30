@@ -1,0 +1,47 @@
+name: Share menu
+on: { push: { branches: [share-menu-compiles] } }
+permissions: { contents: read }
+concurrency: { group: share-menu-compiles, cancel-in-progress: true }
+jobs:
+  compile:
+    runs-on: macos-26
+    timeout-minutes: 30
+    env:
+      CI_BRANCH: main
+      CI_PRIMARY_REPOSITORY_PATH: ${{ github.workspace }}
+      CI_XCODEBUILD_ACTION: archive
+      CI_ARCHIVE_PATH: /tmp/app.xcarchive
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: When the menu shows the app
+        run: |
+          cat > /tmp/rule.swift <<'S'
+          import Foundation
+          let plist = NSDictionary(contentsOfFile: "ShareMenu-Info.plist")!
+          let rule = NSPredicate(format: plist.value(forKeyPath: "NSExtension.NSExtensionAttributes.NSExtensionActivationRule") as! String)
+          func shows(_ files: [[String]]) -> Bool { rule.evaluate(with: ["extensionItems": [["attachments": files.map { ["registeredTypeIdentifiers": $0] }]]]) }
+          let p = "org.openxmlformats.presentationml."
+          let all: [(String, Bool, Bool)] = [
+            ("pdf", shows([["com.adobe.pdf"]]), true), ("pdf from Files", shows([["public.file-url", "com.adobe.pdf"]]), true),
+            ("three pdfs", shows([["com.adobe.pdf"], ["com.adobe.pdf"], ["com.adobe.pdf"]]), true), ("page and pdf", shows([["public.url"], ["com.adobe.pdf"]]), true),
+            ("pptx", shows([[p + "presentation"]]), true), ("ppsx", shows([[p + "slideshow"]]), true),
+            ("link", shows([["public.url"]]), false), ("photo", shows([["public.jpeg"]]), false), ("text", shows([["public.plain-text"]]), false)]
+          for (name, is_, should) in all { print(is_ == should ? "right" : "WRONG", name, is_) }
+          exit(all.allSatisfy { $0.1 == $0.2 } ? 0 : 1)
+          S
+          swift /tmp/rule.swift
+      - run: cd ci_scripts && ./ci_post_clone.sh > /tmp/pods.log 2>&1 || { tail -30 /tmp/pods.log; exit 1; }
+      - run: |
+          xcodebuild archive -quiet -workspace SquaredNotebook.xcworkspace -scheme SquaredNotebook -destination generic/platform=iOS \
+            -archivePath $CI_ARCHIVE_PATH -derivedDataPath d -disableAutomaticPackageResolution \
+            CODE_SIGN_IDENTITY=- AD_HOC_CODE_SIGNING_ALLOWED=YES CODE_SIGN_STYLE=Automatic DEVELOPMENT_TEAM= COMPILER_INDEX_STORE_ENABLE=NO > build.log 2>&1 ||
+            { grep -E 'error' build.log | sort -u | head -40; tail -20 build.log; exit 1; }
+          grep -E '(ShareMenu|Handover|LibraryView).*warning' build.log | sort -u | head || true
+      - run: |
+          app=$CI_ARCHIVE_PATH/Products/Applications/SquaredNotebook.app
+          ls $app/PlugIns $app/PlugIns/ShareMenu.appex; plutil -p $app/PlugIns/ShareMenu.appex/Info.plist
+          plutil -p $app/Info.plist | grep -A8 -i documenttypes
+          plutil -p $app/PlugIns/ShareMenu.appex/he.lproj/Localizable.strings
+      - run: cd ci_scripts && ./ci_post_xcodebuild.sh
+      - run: python3 .github/words.py d
