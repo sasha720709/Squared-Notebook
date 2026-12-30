@@ -70,7 +70,7 @@ struct TabRow: View {
     @State private var place: ScrollPosition
     /// Where the row was left. It says that it is at its beginning before it has gone there.
     @State private var left: Double?
-    private static let most = 230.0, least = 132.0, gap = 4.0, edge = 4.0
+    private static let most = 230.0, least = 150.0, gap = 4.0, edge = 4.0
 
     init(id: UUID, tabs: Tabs, desk: Desk, size: Double, solid: Bool, go: @escaping (UUID) -> Void) {
         (self.id, self.tabs, self.desk, self.size, self.solid, self.go) = (id, tabs, desk, size, solid, go)
@@ -93,7 +93,7 @@ struct TabRow: View {
             .scrollPosition($place)
             .onScrollGeometryChange(for: Double.self) { $0.contentOffset.x } action: { _, x in if left == nil { tabs.offset = x } }
             .frame(width: min(whole, room))
-            .clipShape(Capsule())
+            .scrollClipDisabled()
             .modifier(Ground(solid: solid))
             .task(id: [id.uuidString, "\(open.count)", "\(Int(room))"]) { await show(open.firstIndex { $0.id == id } ?? 0, wide, room, whole) }
         }
@@ -166,13 +166,16 @@ struct TabRow: View {
     private struct Raised: ViewModifier {
         let on: Bool
         func body(content: Content) -> some View {
-            if on { content.background(Color.lit.opacity(0.08), in: Capsule()).modifier(Glass(shape: Capsule(), lively: true)) } else { content }
+            if on { content.background(Color.lit.opacity(0.13), in: Capsule()).modifier(Glass(shape: Capsule(), lively: true)) } else { content }
         }
     }
 
     private struct Ground: ViewModifier {
         let solid: Bool
-        func body(content: Content) -> some View { if solid { content } else { content.modifier(Pill()) } }
+        func body(content: Content) -> some View {
+            // In the bar only the sides end the row: cut off above and below, the shadow of the glass would be a box.
+            if solid { content.mask { Rectangle().padding(.horizontal, -6).padding(.vertical, -12) } } else { content.clipShape(Capsule()).modifier(Pill()) }
+        }
     }
 }
 
