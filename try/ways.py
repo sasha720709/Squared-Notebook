@@ -1,3 +1,4 @@
+import os
 # The check looks at what is private in the app.
 p='app/PageView.swift'; s=open(p).read()
 for a,b in (('    private func wade(','    func wade('),('    private var trail =','    var trail ='),('    private var soaked =','    private(set) var soaked ='),('    private var sunk =','    private(set) var sunk =')):
@@ -29,3 +30,9 @@ for a,b in (('        let empty = ink.strokes.isEmpty\n        if let index','  
             ('    private func wake(_ id: UUID, _ index: Int) {\n','    private func wake(_ id: UUID, _ index: Int) {\n        let begun = CACurrentMediaTime()\n        defer { (Leaf.times, Leaf.spent) = (Leaf.times + 1, Leaf.spent + CACurrentMediaTime() - begun) }\n')):
     print(s.count(a), a[:50].strip()); s=s.replace(a,b)
 open(p,'w').write(s)
+
+# These Macs have "Reduce motion" switched on. Here it should jump as on an iPad.
+p='app/Welcome.swift'
+if os.path.exists(p):
+    s=open(p).read(); a='@Environment(\\.accessibilityReduceMotion) private var still'
+    assert s.count(a)==2; open(p,'w').write(s.replace(a,'private var still: Bool { false }'))

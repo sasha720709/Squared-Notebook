@@ -46,7 +46,20 @@ extension Try {
             await wait(0.03)
         }
         say("jumps of settings \(first.jumps[.settings] ?? 0), \(frames.count) pictures of it")
-        for (now, image) in frames.enumerated().filter({ $0.offset % max(1, frames.count / 9) == 0 }).map(\.element).prefix(10) { shots.append((String(format: "%.2f s", now), image)) }
+        // All of them on one sheet, four beside each other.
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let shown = frames.filter { $0.0 > 1.95 }
+        shots.append(("the settings jump", UIGraphicsImageRenderer(size: CGSize(width: 1180, height: Double((shown.count + 4) / 5) * 80), format: format).image { _ in
+            for (index, one) in shown.enumerated() {
+                let at = CGPoint(x: Double(index % 5) * 236, y: Double(index / 5) * 80)
+                UIGraphicsGetCurrentContext()?.saveGState()
+                UIBezierPath(rect: CGRect(x: at.x, y: at.y, width: 230, height: 76)).addClip()
+                one.1.draw(at: CGPoint(x: at.x, y: at.y - 44))
+                (String(format: "%.2f", one.0) as NSString).draw(at: CGPoint(x: at.x + 180, y: at.y + 30), withAttributes: [.font: UIFont.systemFont(ofSize: 13)])
+                UIGraphicsGetCurrentContext()?.restoreGState()
+            }
+        }))
         await wait(5.5)
         say("jumps of settings \(first.jumps[.settings] ?? 0), of customize \(first.jumps[.customize] ?? 0)")
         check(first.jumps[.settings] == 3, "the settings jumped \(first.jumps[.settings] ?? 0) times")
@@ -62,8 +75,8 @@ extension Try {
         first.begin(store)
         check(!first.open, "the welcome would come again")
         away(home)
-        for (name, size, dark, large) in [("upright", CGSize(width: 820, height: 880), false, false), ("dark", CGSize(width: 820, height: 880), true, false), ("iPhone", CGSize(width: 393, height: 852), false, false), ("a third, dark", CGSize(width: 320, height: 820), true, false), ("low", CGSize(width: 852, height: 393), false, false), ("very large letters", CGSize(width: 393, height: 852), false, true)] {
-            let one = put(large ? AnyView(Welcome().dynamicTypeSize(.accessibility3)) : AnyView(Welcome()), size, dark: dark)
+        for (name, size, dark, low) in [("upright", CGSize(width: 820, height: 880), false, false), ("iPhone", CGSize(width: 393, height: 852), false, false), ("iPhone on its side", CGSize(width: 852, height: 393), false, true), ("small iPhone on its side", CGSize(width: 667, height: 375), true, true), ("a very small window", CGSize(width: 420, height: 440), false, false)] {
+            let one = put(low ? AnyView(Welcome().environment(\.verticalSizeClass, .compact)) : AnyView(Welcome()), size, dark: dark)
             await wait(3.4)
             shots.append((name, shot(one)))
             away(one)

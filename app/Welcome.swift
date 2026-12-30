@@ -87,7 +87,7 @@ struct Hop: ViewModifier {
     let count: Int
     /// Nothing is to be seen of it.
     var hidden = false
-    @Environment(\.accessibilityReduceMotion) private var still
+    private var still: Bool { false }
 
     private struct Pose {
         var up = 0.0
@@ -138,20 +138,24 @@ struct Hopping: ViewModifier {
 struct Welcome: View {
     /// How much of it has come already.
     @State private var step = 0
-    @Environment(\.accessibilityReduceMotion) private var still
+    private var still: Bool { false }
+    @Environment(\.verticalSizeClass) private var height
+    /// An iPhone on its side: the words stand beside the name.
+    private var low: Bool { height == .compact }
 
     var body: some View {
+        let halves = low ? AnyLayout(HStackLayout(spacing: 56)) : AnyLayout(VStackLayout(spacing: 54))
         ScrollView {
-            VStack(spacing: 0) {
-                Image("Own").resizable().scaledToFit().frame(width: 92, height: 92)
-                    .modifier(Hop(count: step > 0 ? 1 : 0))
-                    .modifier(coming(0))
-                    .accessibilityHidden(true)
-                Text(verbatim: "Open Write").font(.system(size: 46, weight: .bold)).tracking(-1)
-                    .multilineTextAlignment(.center)
-                    .padding(.top, 14)
-                    .modifier(coming(0))
-                    .accessibilityAddTraits(.isHeader)
+            halves {
+                VStack(spacing: 14) {
+                    Image("Own").resizable().scaledToFit().frame(width: 92, height: 92)
+                        .modifier(Hop(count: step > 0 ? 1 : 0))
+                        .accessibilityHidden(true)
+                    Text(verbatim: "Open Write").font(.system(size: 46, weight: .bold)).tracking(-1)
+                        .multilineTextAlignment(.center)
+                        .accessibilityAddTraits(.isHeader)
+                }
+                .modifier(coming(0))
                 VStack(alignment: .leading, spacing: 34) {
                     if Phone.here {
                         row("iphone", "Your notebooks on your iPhone", "What you write on your iPad comes here through your own iCloud.", 1)
@@ -161,9 +165,8 @@ struct Welcome: View {
                     row("sparkles", "Bring your own AI", LocalAI.fits ? "Add your own key, or download a private AI. Or write without one." : "Add your own key. Or write without an AI.", 2)
                 }
                 .frame(maxWidth: 430, alignment: .leading)
-                .padding(.top, 54)
             }
-            .padding(.horizontal, 32).padding(.vertical, 40)
+            .padding(.horizontal, 32).padding(.vertical, low ? 16 : 40)
             .frame(maxWidth: .infinity)
         }
         // In the middle, and it scrolls only where the letters are very large or the window is very small.
@@ -178,7 +181,10 @@ struct Welcome: View {
             .buttonStyle(Springy(lift: 1.03))
             .keyboardShortcut(.defaultAction)
             .accessibilityIdentifier("welcome-start")
-            .padding(.horizontal, 32).padding(.bottom, 36)
+            .padding(.horizontal, 32).padding(.top, 20).padding(.bottom, low ? 10 : 36)
+            .frame(maxWidth: .infinity)
+            // Words that don't fit fade before they come to the button.
+            .background { LinearGradient(stops: [.init(color: .welcome.opacity(0), location: 0), .init(color: .welcome, location: 0.2)], startPoint: .top, endPoint: .bottom).ignoresSafeArea() }
             .modifier(coming(3))
         }
         .background { Color.welcome.ignoresSafeArea() }
