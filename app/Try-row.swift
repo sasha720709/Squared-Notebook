@@ -3,7 +3,7 @@ import UIKit
 
 @Observable final class Walk { var path: [Route] = [] }
 
-private struct Books: View {
+struct Books: View {
     @Bindable var way: Walk
     @Environment(Store.self) private var store
     var body: some View {
