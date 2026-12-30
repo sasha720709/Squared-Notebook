@@ -663,6 +663,7 @@ final class ICloud {
         guard !doubled(version) else { return }
         store.adopt(try await Self.off { try Export.double(data, as: new) })
         sign("Notebooks/" + new.uuidString, ["": version.changed])
+        state.keep()
         fetched()
     }
 

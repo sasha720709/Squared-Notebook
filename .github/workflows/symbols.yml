@@ -12,7 +12,7 @@ jobs:
       matrix:
         line: [1]
     runs-on: macos-26
-    timeout-minutes: 12
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -30,12 +30,12 @@ jobs:
           fi
           mkdir -p Sheet.app/Contents/Resources && cp answers.html Guide.json Sheet.app/Contents/Resources/ && xcrun xcstringstool compile Localizable.xcstrings --output-directory Sheet.app/Contents/Resources 2>&1 | tail -3 | sed 's/^/Z L /'
           codesign --force --sign - Sheet.app
-          (sleep 420; echo "Z W stopped after 420 s"; pkill -x Sheet) &
+          (sleep 1500; echo "Z W stopped after 1500 s"; pkill -x Sheet) &
           while read -r what; do
-            ./Sheet.app/Contents/MacOS/Sheet $what > out.txt 2>&1 || echo "Z W ended with $?"
+            echo "Z W ===== $what"; ./Sheet.app/Contents/MacOS/Sheet $what > out.txt 2>&1 || echo "Z W ended with $?"
             grep -E "^Z " out.txt || true
             grep -E "^P:" out.txt > pictures.txt || true
             grep -vE "^Z |^P:" out.txt | tail -5 | cut -c1-280 | sed 's/^/Z L /'
-          done < <(sed -n '${{ matrix.line }}p' what.txt)
+          done < <(cat what.txt)
           cat pictures.txt
           sleep 2; for file in ~/Library/Logs/DiagnosticReports/Sheet*; do [ -f "$file" ] && python3 crash.py "$file"; done; true
