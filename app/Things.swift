@@ -76,7 +76,11 @@ struct Thing: Codable, Identifiable, Hashable {
 
     /// A note is as light on dark paper as on white.
     func ink(_ dark: Bool) -> UIColor { kind == .note ? UIColor(white: 0.12, alpha: 1) : Ink.color(color, dark: dark) }
-    var side: NSTextAlignment { kind == .text ? .natural : .center }
+    /// Hebrew and Arabic begin on the right, whatever language the app is in.
+    var side: NSTextAlignment {
+        guard kind == .text else { return .center }
+        return words.unicodeScalars.first(where: \.properties.isAlphabetic).map(Letters.backwards) == true ? .right : .left
+    }
 
     /// Where the words may stand.
     var room: CGRect { kind == .text ? box : box.insetBy(dx: min(Self.edge, box.width / 5), dy: min(Self.edge, box.height / 5)) }

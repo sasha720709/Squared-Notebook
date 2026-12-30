@@ -83,3 +83,26 @@ if 'struct LocalModel' in s:
                 ('LocalAI.fits && ProcessInfo.processInfo.physicalMemory > $0.memory','LocalAI.fits && (CommandLine.arguments.contains("small") ? 4_000_000_000 : 8_000_000_000) > $0.memory')):
         assert s.count(a)==1,a; s=s.replace(a,b)
     open(p,'w').write(s)
+
+# "icloud": a folder that several pretend devices share stands in for the user's iCloud (try/icloud.swift).
+p='app/ICloud.swift'; s=open(p).read()
+for a,b in (('    private func ready() async throws -> Bool {\n','''    private func ready() async throws -> Bool {
+        if CommandLine.arguments.contains("icloud"), Sky.on {
+            if query == nil {
+                try FileManager.default.createDirectory(at: Sky.place, withIntermediateDirectories: true)
+                (place, reachable, query) = (Sky.place, true, NSMetadataQuery())
+            }
+            since = Sky.since
+            return true
+        }
+'''),
+            ('    private func look() {\n','''    private func look() {
+        if CommandLine.arguments.contains("icloud"), Sky.on {
+            (list, done) = ([:], [:])
+            for name in Sky.files { list[name.replacingOccurrences(of: "~", with: "/")] = Spot(url: Sky.place.appending(path: name), date: Sky.date(name), here: true, up: true) }
+            return
+        }
+'''),
+            ('    private func stop() {\n','    func stop() {\n')):
+    assert s.count(a)==1, a; s=s.replace(a,b)
+open(p,'w').write(s)

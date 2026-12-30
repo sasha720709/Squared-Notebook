@@ -10,6 +10,7 @@ import UIKit
 /// Papers~<id>~<name>: a PDF behind its pages, never changed
 /// Folders~<id>: a folder
 /// Files~<id> and Data~<id>: what another file is called, and the file itself
+/// Setup~iPad and Setup~iPhone: how the app is set up there
 /// Gone~<kind>~<id>: it was deleted. Nothing else ever counts as deleted: what is only missing is not.
 @MainActor @Observable
 final class ICloud {
@@ -115,7 +116,7 @@ final class ICloud {
         if on { sync() }
     }
 
-    private func stop() {
+    func stop() {
         soon?.cancel()
         run?.cancel()
         query?.stop()
@@ -188,6 +189,14 @@ final class ICloud {
 
     /// Finds the app's place in iCloud and starts to list what is in it. False as long as there is no list.
     private func ready() async throws -> Bool {
+        if CommandLine.arguments.contains("icloud"), Sky.on {
+            if query == nil {
+                try FileManager.default.createDirectory(at: Sky.place, withIntermediateDirectories: true)
+                (place, reachable, query) = (Sky.place, true, NSMetadataQuery())
+            }
+            since = Sky.since
+            return true
+        }
         if query != nil { return since != .distantFuture }
         guard let token = FileManager.default.ubiquityIdentityToken,
               let account = try? NSKeyedArchiver.archivedData(withRootObject: token, requiringSecureCoding: false),
@@ -242,6 +251,7 @@ final class ICloud {
         try await tellGone()
         let marks = await prints()
         try await hearGone(marks)
+        try await each { try await self.setup() }
         for folder in Set(store.folders.map(\.id)).union(ids("Folders")) { try await each { try await self.folder(folder) } }
         // The last used first: after a new start, that is what is looked for.
         let here = store.recent.map(\.id), there = ids("Notebooks").subtracting(here)
@@ -268,6 +278,11 @@ final class ICloud {
 
     /// Takes the list as iCloud has it now.
     private func look() {
+        if CommandLine.arguments.contains("icloud"), Sky.on {
+            (list, done) = ([:], [:])
+            for name in Sky.files { list[name.replacingOccurrences(of: "~", with: "/")] = Spot(url: Sky.place.appending(path: name), date: Sky.date(name), here: true, up: true) }
+            return
+        }
         guard let query else { return }
         query.disableUpdates()
         defer { query.enableUpdates() }
@@ -397,6 +412,28 @@ final class ICloud {
         guard !state.gone.contains(key) else { return false }
         if !here { state.marks[key] = nil }
         return true
+    }
+
+    /// How the app is set up. It comes back once, to where that wasn't done yet. A device that has its own keeps it.
+    private func setup() async throws {
+        let key = Setup.place, mark = state.marks[key]
+        var there = ""
+        if mark == nil {
+            if let spot = list[key] {
+                guard spot.here else { return try FileManager.default.startDownloadingUbiquitousItem(at: spot.url) }
+                let all = Setup.unpack(try await read(spot.url))
+                there = Setup.print(all)
+                Setup.take(all)
+            } else if Setup.here.isEmpty { return } else if since.timeIntervalSinceNow > -60 {
+                // The list may only not be complete yet, and what is there would be lost.
+                return later(65)
+            }
+        }
+        let mine = Setup.here, print = Setup.print(mine)
+        guard mark?.mine != print || list[key] == nil, !unsure(key) else { return }
+        if print != there || list[key] == nil { try await write(try Setup.pack(mine), key) }
+        state.marks[key] = Mark(mine: print, bytes: "")
+        state.keep()
     }
 
     private func folder(_ id: UUID) async throws {

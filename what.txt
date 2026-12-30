@@ -1,4 +1,3 @@
-guide
+icloud
+arrange
 guide -AppleLanguages (he)
-guide -AppleLanguages (de)
-guide -AppleLanguages (ru)

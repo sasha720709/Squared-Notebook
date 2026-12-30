@@ -15,9 +15,10 @@ enum Dock: String, CaseIterable {
         }
     }
 
+    static let key = "dock"
     static var kept: Dock {
-        get { UserDefaults.standard.string(forKey: "dock").flatMap(Dock.init) ?? .top }
-        set { UserDefaults.standard.set(newValue.rawValue, forKey: "dock") }
+        get { UserDefaults.standard.string(forKey: key).flatMap(Dock.init) ?? .top }
+        set { UserDefaults.standard.set(newValue.rawValue, forKey: key) }
     }
 }
 

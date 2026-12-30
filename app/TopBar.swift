@@ -138,22 +138,17 @@ struct TopBar: Codable, Equatable {
             case .canvas: .canvas
             }
         }
-        /// What it was in earlier builds, until it was set up differently.
-        var past: [TopBar] {
-            // Only a few tools.
+        /// What it was in the first builds, with only a few tools.
+        fileprivate var past: TopBar {
             var few = usual
-            few[.middle] = switch self {
-            case .book: Piece.row(.pen, .marker, .eraser, .lasso)
-            case .board: Piece.row(.pen, .marker, .eraser, .lasso, .shape, .note, .text)
-            case .canvas: Piece.row(.pencil, .brush, .fountain, .shape, .eraser)
+            switch self {
+            case .book:
+                few[.middle] = Piece.row(.pen, .marker, .eraser, .lasso)
+                few[.right] = Piece.row(.photo, .template, .page, .share, .ai)
+            case .board: few[.middle] = Piece.row(.pen, .marker, .eraser, .lasso, .shape, .note, .text)
+            case .canvas: few[.middle] = Piece.row(.pencil, .brush, .fountain, .shape, .eraser)
             }
-            guard self == .book else { return [few] }
-            // And a button for the paper, which is in the menu of the page too.
-            return [few] + [few, usual].map {
-                var old = $0
-                old[.right] = Piece.row(.photo, .template, .page, .share, .ai)
-                return old
-            }
+            return few
         }
         /// What means nothing there. A canvas is always plain white.
         var without: Set<BarItem> {
@@ -186,6 +181,9 @@ struct TopBar: Codable, Equatable {
     private var groups: [String: [Piece]]
     /// Whether the number of the page was known when it was set up.
     private var numbers: Bool?
+    /// Only the builds before 203 kept this.
+    private var paper: Bool?
+    private enum CodingKeys: String, CodingKey { case groups, numbers, paper }
 
     subscript(_ zone: Zone) -> [Piece] {
         get { groups[zone.rawValue] ?? [] }
@@ -193,6 +191,18 @@ struct TopBar: Codable, Equatable {
     }
 
     init(groups: [String: [Piece]]) { (self.groups, numbers) = (groups, true) }
+
+    /// A button that this version doesn't know is left out. All others stay where they were put.
+    init(from decoder: Decoder) throws {
+        struct Some: Decodable {
+            let piece: Piece?
+            init(from decoder: Decoder) throws { piece = try? Piece(from: decoder) }
+        }
+        let kept = try decoder.container(keyedBy: CodingKeys.self)
+        groups = try kept.decode([String: [Some]].self, forKey: .groups).mapValues { $0.compactMap(\.piece) }
+        numbers = try kept.decodeIfPresent(Bool.self, forKey: .numbers)
+        paper = try kept.decodeIfPresent(Bool.self, forKey: .paper)
+    }
 
     /// The last ones that were read. They are asked for again and again while something moves, and hardly ever change.
     @MainActor private static var known: [Kind: (data: Data, bar: TopBar)] = [:]
@@ -212,11 +222,13 @@ struct TopBar: Codable, Equatable {
 
     init(_ data: Data, _ kind: Kind = .book) {
         self = (try? JSONDecoder().decode(TopBar.self, from: data)) ?? kind.usual
+        let old = numbers != true || paper != nil
         // A bar from before gets it once. Put away again, it stays away.
         if numbers != true, kind == .book, place(of: .number) == nil { move(.number, to: .footRight) }
-        numbers = true
-        // Who never changed it gets the new one.
-        if kind.past.contains(where: { looks(like: $0) }) { self = kind.usual }
+        (numbers, paper) = (true, nil)
+        // The first builds also kept it when it was the usual one. Whoever never changed it gets the new one. Since then
+        // whatever is kept was set up by somebody, and stays as it is.
+        if old, looks(like: kind.past) { self = kind.usual }
     }
     var data: Data { (try? JSONEncoder().encode(self)) ?? Data() }
 
@@ -425,6 +437,11 @@ struct BarEditor: View {
         }
         // As long as it is the usual one, it goes along when that changes.
         .onChange(of: bar) { kept.wrappedValue = bar.looks(like: kind.usual) ? Data() : bar.data }
+        // It may come back from iCloud just now.
+        .onChange(of: kept.wrappedValue) {
+            let new = TopBar(kept.wrappedValue, kind)
+            if held == nil, !new.looks(like: bar) { withAnimation(.snappy) { bar = new } }
+        }
         // If the system takes the finger away, the gesture doesn't say that it has ended.
         .onChange(of: touching) { if !touching { Task { if !touching, let held { land(held) } } } }
         // Down from the top is how a button is thrown out of the bar.

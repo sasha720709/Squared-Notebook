@@ -1,0 +1,358 @@
+import PencilKit
+import SwiftUI
+import UIKit
+
+/// A pretend iCloud: a folder that several devices share. ways.py puts it where the app asks for the real one.
+/// Everything else is the app's own code.
+enum Sky {
+    nonisolated(unsafe) static var on = true
+    /// Since when its list is known.
+    nonisolated(unsafe) static var since = Date.now - 600
+    static let place = URL(fileURLWithPath: "/tmp/sky")
+    static var files: [String] { ((try? FileManager.default.contentsOfDirectory(atPath: place.path)) ?? []).filter { !$0.hasPrefix(".") }.sorted() }
+    static func date(_ name: String) -> Date { (try? FileManager.default.attributesOfItem(atPath: place.appending(path: name).path))?[.modificationDate] as? Date ?? .distantPast }
+}
+
+/// A device. One of them is in the hand: its files and settings are where the app looks for them.
+@MainActor
+final class Gadget {
+    static var now: Gadget?
+    private static let own = [Disk.root, Disk.bin, Disk.outbox, Disk.library, URL.applicationSupportDirectory.appending(path: "icloud.json")]
+    let name: String
+    private(set) var store: Store!
+    private(set) var icloud: ICloud!
+    private var kept: [String: Any] = [:]
+    private var place: URL { URL(fileURLWithPath: "/tmp/devices").appending(path: name) }
+
+    init(_ name: String) { self.name = name }
+
+    private static var domain: String { Bundle.main.bundleIdentifier! }
+
+    /// The app is opened on this device.
+    @discardableResult func take() -> Gadget {
+        Gadget.now?.away()
+        Gadget.now = self
+        for file in Self.own {
+            try? FileManager.default.removeItem(at: file)
+            try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try? FileManager.default.moveItem(at: place.appending(path: file.lastPathComponent), to: file)
+        }
+        UserDefaults.standard.setPersistentDomain(kept, forName: Self.domain)
+        Themes.shared.read()
+        store = Store()
+        icloud = ICloud(store)
+        Guide.begin(store, icloud)
+        return self
+    }
+
+    /// It is closed and put away.
+    private func away() {
+        icloud.stop()
+        Disk.queue.sync {}
+        kept = UserDefaults.standard.persistentDomain(forName: Self.domain) ?? [:]
+        try? FileManager.default.removeItem(at: place)
+        try! FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
+        for file in Self.own { try? FileManager.default.moveItem(at: file, to: place.appending(path: file.lastPathComponent)) }
+        Gadget.now = nil
+    }
+
+    /// The app is deleted and installed again.
+    func wipe() {
+        away()
+        try? FileManager.default.removeItem(at: place)
+        kept = [:]
+        take()
+    }
+
+    func sync(_ seconds: Double = 600) async {
+        Sky.since = .now - seconds
+        await icloud.sync()?.value
+        Disk.queue.sync {}
+    }
+
+    /// Something is written in a notebook.
+    func write(_ id: UUID, _ x: Double) {
+        guard let page = store[id]?.pages.first else { return check(false, "\(name): no notebook to write in") }
+        var ink = Disk.drawing(id, page)
+        ink.strokes.append(PKStroke(ink: PKInk(.pen, color: .black), path: PKStrokePath(controlPoints: (0..<6).map { PKStrokePoint(location: CGPoint(x: x + Double($0) * 4, y: 500), timeOffset: 0, size: CGSize(width: 7, height: 7), opacity: 1, force: 1, azimuth: 0, altitude: 1) }, creationDate: .now)))
+        try! Disk.write(ink.dataRepresentation(), to: Disk.ink(id, page))
+        store.update(id) { $0.changed = .now }
+    }
+    func strokes(_ id: UUID) -> Int { store[id].flatMap { $0.pages.first }.map { Disk.drawing(id, $0).strokes.count } ?? -1 }
+    var names: [String] { store.notebooks.map(\.name).sorted() }
+}
+
+extension Try {
+    func icloud() async {
+        for old in ["/tmp/sky", "/tmp/devices"] { try? FileManager.default.removeItem(atPath: old) }
+        old()
+        await setups()
+        await guides()
+        await books()
+        say("icloud: \(wrong) things wrong")
+    }
+
+    private func bar(_ json: String, _ kind: TopBar.Kind = .book) -> TopBar { TopBar(Data(json.utf8), kind) }
+    private func items(_ bar: TopBar) -> String { TopBar.Zone.allCases.map { $0.rawValue + ": " + bar[$0].map(\.item.rawValue).joined(separator: " ") }.joined(separator: ", ") }
+
+    /// What an update does with a bar that was arranged before.
+    private func old() {
+        func row(_ items: String...) -> String { "[" + items.map { "{\"item\":\"\($0)\",\"size\":1}" }.joined(separator: ",") + "]" }
+        let all = TopBar.usual[.middle].map(\.item.rawValue)
+        func whole(_ middle: [String], _ right: [String], _ more: String) -> String {
+            func some(_ items: [String]) -> String { "[" + items.map { "{\"item\":\"\($0)\",\"size\":1}" }.joined(separator: ",") + "]" }
+            return "{\"groups\":{\"left\":\(row("home", "pages", "read")),\"middle\":\(some(middle)),\"right\":\(some(right)),\"below\":\(row("undo", "redo")),\"foot.right\":\(row("number"))}\(more)}"
+        }
+        let few = ["pen", "marker", "eraser", "lasso"], paper = ["photo", "template", "page", "share", "ai"], bare = ["photo", "page", "share", "ai"]
+        // The first builds kept their usual bar too: whoever has that gets the new one.
+        check(bar(whole(few, paper, ",\"paper\":true,\"numbers\":true")).looks(like: .usual), "the bar of the first builds stays")
+        // Whatever this version keeps was set up by somebody.
+        for (name, middle, right) in [("few tools", few, bare), ("few tools and the paper", few, paper), ("the paper where it was", all, paper)] {
+            let one = bar(whole(middle, right, ",\"numbers\":true"))
+            check(one[.middle].map(\.item.rawValue) == middle && one[.right].map(\.item.rawValue) == right, "\(name): became \(items(one))")
+            let again = TopBar(one.data, .book)
+            check(again.looks(like: one), "\(name): not the same after it was kept once more")
+        }
+        let strange = bar(whole(["pen", "hologram", "eraser"], ["photo", "ai", "teleport"], ",\"numbers\":true,\"smell\":3"))
+        check(strange[.middle].map(\.item) == [.pen, .eraser] && strange[.right].map(\.item) == [.photo, .ai] && strange[.below].map(\.item) == [.undo, .redo], "buttons of a later version: became \(items(strange))")
+        check(bar("nonsense").looks(like: .usual) && bar("").looks(like: .usual), "without anything it isn't the usual one")
+        let first = bar("{\"groups\":{\"left\":\(row("home")),\"middle\":\(row("pen", "eraser")),\"right\":\(row("ai"))}}")
+        check(first.place(of: .number)?.zone == .footRight && first[.middle].count == 2, "a very old bar: became \(items(first))")
+        say("bars from before: \(wrong) things wrong")
+    }
+
+    private func setups() async {
+        let pad = Gadget("pad").take(), kept = UserDefaults.standard
+        var mine = TopBar.usual, few = TopBar.board
+        mine.move(.pencil, to: nil)
+        mine.move(.laser, to: .footRight, at: 0)
+        mine.move(.zoom, to: .left, at: 1)
+        mine.resize(nil, to: 1.3)
+        few[.middle] = TopBar.Piece.row(.pen, .marker, .eraser, .lasso, .shape, .note, .text)
+        kept.set(mine.data, forKey: TopBar.key)
+        kept.set(few.data, forKey: TopBar.boardKey)
+        kept.set(Data(), forKey: TopBar.canvasKey)
+        kept.set(false, forKey: TopBar.solidKey)
+        kept.set(0.55, forKey: TopBar.glassKey)
+        Dock.kept = .left
+        Themes.shared.now = .mint
+        kept.set(5.0, forKey: "pen.width")
+        kept.set(["112233", "445566"], forKey: "inks")
+        kept.set(false, forKey: "gestures")
+        kept.set("somewhere", forKey: "sheet")
+        let book = pad.store.add("Algebra", in: nil).id
+        pad.write(book, 100)
+        await pad.sync(5)
+        check(!Sky.files.contains("Setup~iPad"), "written while the list may not be complete")
+        check(Sky.files.contains { $0.hasPrefix("Notebooks~") }, "the notebook isn't in iCloud: \(Sky.files)")
+        await pad.sync()
+        check(Sky.files.contains("Setup~iPad"), "the setup isn't in iCloud: \(Sky.files)")
+        let all = Setup.print(Setup.here)
+        say("kept of the setup: \(Setup.here.keys.sorted())")
+        // Opened again, nothing is sent once more.
+        var date = Sky.date("Setup~iPad")
+        await pad.sync()
+        Gadget("other").take()
+        pad.take()
+        await pad.sync()
+        check(Sky.date("Setup~iPad") == date, "sent again although nothing has changed")
+
+        // Deleted and installed again.
+        pad.wipe()
+        check(TopBar.kept(.book).looks(like: .usual) && pad.store.notebooks.isEmpty && Themes.shared.now == .classic && kept.object(forKey: "pen.width") == nil, "not everything was deleted")
+        await pad.sync(1)
+        check(Setup.print(Setup.here) == all, "after it was installed again:\n\(Setup.print(Setup.here))\nand not\n\(all)")
+        check(TopBar.kept(.book).looks(like: mine), "the bar became \(items(TopBar.kept(.book)))")
+        check(TopBar.kept(.board).looks(like: few), "the bar of whiteboards became \(items(TopBar.kept(.board)))")
+        check(TopBar.kept(.canvas).looks(like: .canvas), "the bar of canvases became \(items(TopBar.kept(.canvas)))")
+        check(Themes.shared.now == .mint && Dock.kept == .left && kept.object(forKey: TopBar.solidKey) as? Bool == false && kept.object(forKey: TopBar.glassKey) as? Double == 0.55, "theme \(Themes.shared.now), tools \(Dock.kept), bar \(kept.object(forKey: TopBar.solidKey) ?? "none"), glass \(kept.object(forKey: TopBar.glassKey) ?? "none")")
+        check(Pen.width(.pen) == 5 && Ink.kept(light: false) == ["112233", "445566"], "pen \(Pen.width(.pen)), colours \(Ink.kept(light: false))")
+        check(kept.object(forKey: "sheet") == nil, "something came along that doesn't belong to it")
+        check(pad.names == ["Algebra"] && pad.strokes(book) == 1, "notebooks \(pad.names), strokes \(pad.strokes(book))")
+        check(Sky.date("Setup~iPad") == date, "sent again although it only came from there")
+
+        // Something was chosen before iCloud answered: it stays, and the rest comes.
+        pad.wipe()
+        Themes.shared.now = .purple
+        kept.set(2.0, forKey: "pen.width")
+        await pad.sync(1)
+        check(Themes.shared.now == .purple && Pen.width(.pen) == 2 && TopBar.kept(.book).looks(like: mine), "chosen before: theme \(Themes.shared.now), pen \(Pen.width(.pen)), \(items(TopBar.kept(.book)))")
+        check((Setup.unpack(try! Data(contentsOf: Sky.place.appending(path: "Setup~iPad"))))["theme"] as? String == "purple", "iCloud doesn't know the new theme")
+
+        // A second iPad that was set up long ago keeps its own, and the two don't answer each other for ever.
+        let other = Gadget("second").take()
+        var theirs = TopBar.usual
+        theirs.move(.brush, to: nil)
+        kept.set(theirs.data, forKey: TopBar.key)
+        await other.sync()
+        check(TopBar.kept(.book).looks(like: theirs) && Themes.shared.now == .purple, "the second iPad: \(items(TopBar.kept(.book))), theme \(Themes.shared.now)")
+        date = Sky.date("Setup~iPad")
+        for _ in 0..<2 {
+            pad.take()
+            await pad.sync()
+            check(TopBar.kept(.book).looks(like: mine), "the first iPad took over the bar of the second")
+            other.take()
+            await other.sync()
+            check(TopBar.kept(.book).looks(like: theirs), "the second iPad took over the bar of the first")
+        }
+        check(Sky.date("Setup~iPad") == date, "the two iPads answer each other")
+
+        // Put back to what is usual, it is usual again after installing.
+        pad.take()
+        kept.set(Data(), forKey: TopBar.key)
+        await pad.sync()
+        pad.wipe()
+        await pad.sync(1)
+        check(TopBar.kept(.book).looks(like: .usual) && TopBar.kept(.board).looks(like: few), "after Reset: \(items(TopBar.kept(.book)))")
+        // Somebody emptied iCloud: it is filled again, but not in the first minute.
+        for name in Sky.files { try? FileManager.default.removeItem(at: Sky.place.appending(path: name)) }
+        await pad.sync(5)
+        check(!Sky.files.contains("Setup~iPad"), "filled again too early")
+        await pad.sync()
+        check(Sky.files.contains("Setup~iPad"), "not filled again: \(Sky.files)")
+        say("setups: \(wrong) things wrong, in iCloud \(Sky.files.count) files")
+    }
+
+    /// The welcome notebook on several devices.
+    private func guides() async {
+        try? FileManager.default.removeItem(at: Sky.place)
+        let id = Guide.id, file = "Notebooks~" + id.uuidString, grave = "Gone~Notebooks~" + id.uuidString
+        func welcome(_ gadget: Gadget, online: Bool = true) async {
+            Sky.on = online
+            Guide.welcome()
+            await gadget.sync()
+            await wait(1.3)
+            await gadget.sync()
+            Sky.on = true
+        }
+        // Somebody new.
+        let first = Gadget("first").take()
+        await welcome(first)
+        check(first.store[id] != nil && first.store.notebooks.count == 1, "no welcome notebook for somebody new: \(first.names)")
+        check(first.store[id].map(Guide.fresh) == true, "it isn't fresh")
+        check(Sky.files.contains(file), "it isn't in iCloud: \(Sky.files)")
+        // Their second iPad.
+        let second = Gadget("next").take()
+        await welcome(second)
+        check(second.store.notebooks.count == 1 && second.store[id].map(Guide.fresh) == true, "the second iPad has \(second.names)")
+        // Written in there: it comes to the first.
+        let before = second.strokes(id)
+        second.write(id, 100)
+        await second.sync()
+        first.take()
+        await first.sync()
+        check(first.strokes(id) == before + 1 && first.store.notebooks.count == 1, "written on the second, the first has \(first.strokes(id)) strokes of \(before + 1), \(first.names)")
+        // A third one made its own without iCloud. What was written wins.
+        let third = Gadget("third").take()
+        await welcome(third, online: false)
+        check(third.store[id].map(Guide.fresh) == true, "none without iCloud")
+        await third.sync()
+        check(third.strokes(id) == before + 1 && third.store.notebooks.count == 1, "the third has \(third.strokes(id)) strokes, \(third.names)")
+        // One that made its own without iCloud, and wrote in it: both stay.
+        let fourth = Gadget("fourth").take()
+        await welcome(fourth, online: false)
+        fourth.write(id, 300)
+        fourth.write(id, 320)
+        await fourth.sync()
+        await fourth.sync()
+        check(fourth.store.notebooks.count == 2, "written on both sides without knowing of each other: \(fourth.names)")
+        say("the fourth has \(fourth.store.notebooks.map { "\($0.name): \(fourth.strokes($0.id))" })")
+        first.take()
+        await first.sync()
+        await first.sync()
+        check(first.store.notebooks.count == 2, "the first sees \(first.names)")
+        for book in first.store.notebooks where book.id != id { first.store.delete(.notebook(book.id)) }
+        // Thrown away on one, it goes everywhere, and doesn't come again.
+        first.store.delete(.notebook(id))
+        await first.sync()
+        check(Sky.files.contains(grave) && !Sky.files.contains(file), "deleted: \(Sky.files)")
+        second.take()
+        await second.sync()
+        check(second.store[id] == nil && second.store.bin.contains { $0.id == id }, "still on the second")
+        let fifth = Gadget("fifth").take()
+        await welcome(fifth)
+        check(fifth.store[id] == nil, "it comes again although it was thrown away")
+        // One that made its own without iCloud hears later that it was thrown away.
+        let sixth = Gadget("sixth").take()
+        await welcome(sixth, online: false)
+        check(sixth.store[id] != nil, "none without iCloud on the sixth")
+        await sixth.sync()
+        check(sixth.store[id] == nil && Sky.files.contains(grave), "the sixth keeps it, \(Sky.files)")
+        // Asked for again.
+        Guide.again()
+        check(sixth.store[id] != nil && !sixth.store.bin.contains { $0.id == id }, "it doesn't come back from the bin")
+        await sixth.sync()
+        check(sixth.store[id] != nil && Sky.files.contains(file) && !Sky.files.contains(grave), "asked for again, it goes: \(sixth.names), \(Sky.files)")
+        fifth.take()
+        await fifth.sync()
+        check(fifth.store[id] != nil, "asked for on another device, it doesn't come")
+        // Somebody who has notebooks already doesn't get one.
+        for name in Sky.files { try? FileManager.default.removeItem(at: Sky.place.appending(path: name)) }
+        let owner = Gadget("owner").take()
+        _ = owner.store.add("Mine", in: nil)
+        await welcome(owner)
+        check(owner.names == ["Mine"], "somebody with notebooks has \(owner.names)")
+        let new = Gadget("owner's new one").take()
+        await welcome(new)
+        check(new.names == ["Mine"], "the new iPad of somebody with notebooks has \(new.names)")
+        say("welcome notebooks: \(wrong) things wrong")
+    }
+
+    /// Notebooks on two devices.
+    private func books() async {
+        try? FileManager.default.removeItem(at: Sky.place)
+        let one = Gadget("one").take()
+        let book = one.store.add("Physics", in: nil).id
+        one.write(book, 100)
+        await one.sync()
+        let two = Gadget("two").take()
+        await two.sync()
+        check(two.names == ["Physics"] && two.strokes(book) == 1, "the other has \(two.names), \(two.strokes(book)) strokes")
+        two.write(book, 200)
+        await two.sync()
+        one.take()
+        await one.sync()
+        check(one.strokes(book) == 2 && one.store.notebooks.count == 1, "written on the other: \(one.strokes(book)) strokes, \(one.names)")
+        // On both at once.
+        one.write(book, 300)
+        two.take()
+        two.write(book, 400)
+        two.write(book, 420)
+        await two.sync()
+        one.take()
+        await one.sync()
+        await one.sync()
+        check(one.store.notebooks.count == 2, "written on both: \(one.names)")
+        check(Set(one.store.notebooks.map { one.strokes($0.id) }) == [3, 4], "written on both: strokes \(one.store.notebooks.map { one.strokes($0.id) })")
+        two.take()
+        await two.sync()
+        await two.sync()
+        check(two.store.notebooks.count == 2, "the other sees \(two.names)")
+        // Only a name on one side, and writing on the other.
+        one.take()
+        one.store.update(book) { $0.name = "Physics 2" }
+        two.take()
+        two.write(book, 500)
+        await two.sync()
+        one.take()
+        await one.sync()
+        check(one.store.notebooks.count == 2, "a name and writing: \(one.names)")
+        // Deleted on one, and written in on the other: it lives on.
+        await one.sync()
+        two.take()
+        await two.sync()
+        two.store.delete(.notebook(book))
+        await two.sync()
+        one.take()
+        one.write(book, 600)
+        await one.sync()
+        check(one.store[book] != nil, "deleted on the other, it goes although it was written in")
+        // Deleted on one only.
+        one.store.delete(.notebook(book))
+        await one.sync()
+        two.take()
+        await two.sync()
+        check(two.store[book] == nil, "deleted, the other still has it")
+        say("notebooks: \(wrong) things wrong")
+    }
+}
