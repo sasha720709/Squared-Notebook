@@ -314,8 +314,8 @@ final class UseTests: HandsCase {
     func testProbe() throws { try probe([]) }
     func testProbeFree() throws { try probe(["-freepop"]) }
     private func probe(_ more: [String]) throws {
-        begin(nil, more); guard let file = documents?.appending(path: "probe.txt") else { return XCTFail() }
-        make("Notebook", "Probe down", ["Downwards"]); word(0.2, 0.3, 0.5)
+        begin(nil, more); make("Notebook", "Probe down", ["Downwards"]); word(0.2, 0.3, 0.5)
+        let file = try XCTUnwrap(documents).appending(path: "probe.txt")
         try XCTSkipUnless(FileManager.default.fileExists(atPath: file.path), "this app writes nothing down")
         func log(_ what: String, _ act: () -> Void) {
             Thread.sleep(forTimeInterval: 1); try? FileManager.default.removeItem(at: file); act(); Thread.sleep(forTimeInterval: 1.2)
