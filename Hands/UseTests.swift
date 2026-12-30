@@ -394,7 +394,7 @@ final class UseTests: HandsCase {
             let all = app.navigationBars.buttons.allElementsBoundByIndex.map { "\($0.label) \($0.frame)" }; note("\(app.frame.width) points wide: \(all.joined(separator: " | "))")
             XCTAssertFalse(app.navigationBars.buttons["More"].exists, "something is behind three dots"); for name in ["Read", "Share", "Claude"] { XCTAssertTrue(app.navigationBars.buttons[name].firstMatch.exists, "no \(name)") }
             let name = app.navigationBars.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Homework 3'")).firstMatch; XCTAssertTrue(name.exists && name.frame.width > 20 && name.isHittable, "the name isn't there")
-            let number = any("count"); XCTAssertTrue(number.exists, "no number of the page"); number.tap(); shot(turned ? "sideways-pages" : "pages", wait: 1.5); XCTAssertTrue(any("overview-2").exists, "the number doesn't open the pages"); any("overview-2").tap(); shot(turned ? "sideways-second" : "second", wait: 1.5); note("then \(any("count").label)")
+            let number = any("count"); XCTAssertTrue(number.exists, "no number of the page"); number.tap(); shot(turned ? "sideways-pages" : "pages", wait: 1.5); XCTAssertTrue(any("overview-2").exists, "the number doesn't open the pages"); any("overview-2").tap(); shot(turned ? "sideways-second" : "second", wait: 1.5); note("then \(any("count").label)"); app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).tap(); Thread.sleep(forTimeInterval: 1); if any("overview-2").exists { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.48)).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.98))); Thread.sleep(forTimeInterval: 1) }; shot(turned ? "sideways-closed" : "closed")
         }
         XCUIDevice.shared.orientation = .portrait; Thread.sleep(forTimeInterval: 2)
         app.navigationBars.buttons["Read"].firstMatch.tap(); shot("read", wait: 1.5); if app.navigationBars.buttons["Read"].firstMatch.exists { app.navigationBars.buttons["Read"].firstMatch.tap() } else { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
@@ -798,9 +798,9 @@ final class UseTests: HandsCase {
             for turn in 0..<3 where !list.exists {
                 if turn == 2 { one.tap(); Thread.sleep(forTimeInterval: 5); look("inside-" + name) } else { one.press(forDuration: 1.2); Thread.sleep(forTimeInterval: 1.5); shot("menu-" + name) }
                 let item = files.buttons["Share"].firstMatch; guard item.waitForExistence(timeout: 4) else { look("no-share"); continue }
-                item.tap(); if !list.waitForExistence(timeout: 25) { look("no-list-\(turn)"); note("others: " + (board.buttons.allElementsBoundByIndex + board.cells.allElementsBoundByIndex).prefix(30).map(\.label).joined(separator: " | ")) }
+                item.tap(); if !list.waitForExistence(timeout: 25) { shot("no-list-\(turn)") }
             }
-            Thread.sleep(forTimeInterval: 2); shot("sheet-" + name); note("list: " + files.cells.allElementsBoundByIndex.prefix(40).map(\.label).joined(separator: " | "))
+            Thread.sleep(forTimeInterval: 2); shot("sheet-" + name)
             let mine = [files.cells, files.buttons, files.staticTexts].map { $0["Open Write"].firstMatch }.first { $0.waitForExistence(timeout: 3) }
             guard let mine else { look("no-app"); XCTFail("Open Write is not in the share menu"); return false }
             note("\(name): Open Write is \(mine.isHittable ? "" : "not ")in sight, at \(mine.frame)"); mine.tap(); Thread.sleep(forTimeInterval: 1.2); shot("saved-" + name); Thread.sleep(forTimeInterval: 2.5); return true
@@ -858,11 +858,22 @@ final class UseTests: HandsCase {
     func testLeftMenu() {
         begin(); for n in 1...6 { make("Notebook", "Book \(n)"); home() }
         var missed = 0
+        let either = NSPredicate(format: "label == 'Close the menu' OR label == 'Open the menu'")
         func open() -> Bool { app.buttons["Organize"].firstMatch.isHittable }
-        func toggle(_ times: Int, _ wait: Double, _ what: String) {
-            for n in 1...times { let was = open(); let levers = app.buttons.matching(NSPredicate(format: "label == 'Close the menu' OR label == 'Open the menu'")).allElementsBoundByIndex; guard let lever = levers.first(where: { $0.isHittable }) else { XCTFail("no button for the menu"); return }; lever.tap(); Thread.sleep(forTimeInterval: wait); if open() == was { missed += 1; shot("missed-\(what)-\(n)"); note("\(what), tap \(n): nothing happened, the menu is \(was ? "open" : "closed")") } }
+        func levers() -> String { app.buttons.matching(either).allElementsBoundByIndex.map { "\($0.label) \($0.frame) \($0.isHittable ? "" : "not ")hittable" }.joined(separator: " | ") }
+        // Where a finger would tap: on the sign that is seen. By its name, the one that is just leaving may be found.
+        let spot = app.buttons["Close the menu"].firstMatch.frame; var other = CGRect.zero
+        func finger(_ place: CGRect) { app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: place.midX, dy: place.midY)).tap() }
+        func toggle(_ times: Int, _ wait: Double, _ what: String, named: Bool = false) {
+            for n in 1...times {
+                let was = open(), before = levers()
+                if named { app.buttons.matching(either).allElementsBoundByIndex.first { $0.isHittable }?.tap() } else { if !was, other == .zero { other = app.buttons["Open the menu"].firstMatch.frame }; finger(was ? spot : other) }
+                Thread.sleep(forTimeInterval: wait)
+                if open() == was { if !named { missed += 1 }; shot("missed-\(what)-\(n)"); note("\(what), tap \(n): nothing happened, the menu is \(was ? "open" : "closed"); before: \(before)") } else if n < 5 { note("\(what), tap \(n) works; before: \(before)") }
+            }
         }
-        toggle(8, 1.5, "slowly"); toggle(6, 0.6, "quickly"); appearance(); tap("Done"); toggle(6, 1, "after Appearance"); app.swipeUp(); toggle(6, 1, "moved up"); note("\(missed) of 26 taps missed"); XCTAssertEqual(missed, 0); here("the menu")
+        toggle(10, 1.5, "slowly"); toggle(8, 0.6, "quickly"); appearance(); tap("Done"); toggle(6, 1, "after Appearance"); app.swipeUp(); toggle(6, 1, "moved up"); note("\(missed) of 30 taps missed"); XCTAssertEqual(missed, 0)
+        toggle(6, 1.5, "by name", named: true); here("the menu")
     }
 
     /// More tabs than there is room for, all the ways the row can lie, turned, and closing all others.
