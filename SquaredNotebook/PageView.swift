@@ -137,6 +137,9 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     /// The ink before the last change, and how many strokes it had.
     private var ink = PKDrawing()
     private var known = 0
+    /// The canvas may still show ink that isn't there any more.
+    private var stained = false
+    private var cleaning: DispatchWorkItem?
     /// How light it is under the ink, where something is printed or a picture lies.
     private(set) var tone: Tone?
     /// Some of the ink is the highlighter's, and some would get lost if it were multiplied with what lies under it. As
@@ -495,11 +498,40 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         quiet = true
         let strokes = drawing.strokes
         save(strokes.suffix(max(strokes.count - known, 0)))
+        stained = stained || known > 0 || !strokes.isEmpty
+        // From one empty page to the next the canvas would see no change, and draw nothing anew.
+        if strokes.isEmpty, known == 0, stained { canvas.drawing = Self.dot }
         canvas.drawing = drawing
         (ink, known) = (drawing, strokes.count)
+        if strokes.isEmpty, stained { wipeSoon() }
         sift(soon)
         DispatchQueue.main.async { self.quiet = false }
     }
+
+    /// Zoomed before it has drawn that there is no ink, the canvas goes on showing what was there before. A dot that comes
+    /// and goes in the same moment has it drawn once more. That counts only if the page rests until it is done.
+    private func wipeSoon(wiped: Bool = false) {
+        cleaning?.cancel()
+        let near = canvas.zoomScale
+        let work = DispatchWorkItem { [weak self] in
+            // A page that was put away draws nothing.
+            guard let self, self.window != nil, self.known == 0, self.canvas.drawing.strokes.isEmpty else { return }
+            if self.busy || self.canvas.zoomScale != near { return self.wipeSoon() }
+            if wiped { return self.stained = false }
+            self.quiet = true
+            self.canvas.drawing = Self.dot
+            self.canvas.drawing = PKDrawing()
+            DispatchQueue.main.async { self.quiet = false }
+            self.wipeSoon(wiped: true)
+        }
+        cleaning = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25, execute: work)
+    }
+
+    /// Nothing that could be seen.
+    private static let dot = PKDrawing(strokes: [PKStroke(ink: PKInk(.pen, color: .clear), path: PKStrokePath(controlPoints: [CGPoint(x: 1, y: 1), CGPoint(x: 2, y: 1)].map {
+        PKStrokePoint(location: $0, timeOffset: 0, size: CGSize(width: 3, height: 3), opacity: 1, force: 1, azimuth: 0, altitude: 1)
+    }, creationDate: .distantPast))])
 
     // MARK: The highlighter under the words
 
