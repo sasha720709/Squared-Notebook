@@ -440,6 +440,37 @@ final class UseTests: HandsCase {
         shot("marked", wait: 1.5); any("tool-pen").tap(); word(0.2, 0.2, 0.3); shot("and-pen", wait: 1.5); touch([[(0.5, 0.2), (0.5, 0.05)], [(0.5, 0.25), (0.5, 0.5)]], seconds: 0.6); shot("near", wait: 1.5); again(); shot("home", wait: 3); open("Homework 3"); shot("again", wait: 2)
         tap("Undo"); shot("undone", wait: 1); here("the highlighter")
     }
+    /// An empty page never shows the ink of a page that was seen before it, also when it is zoomed right after it came.
+    func testEmptyPagesStayEmpty() {
+        func dark() -> Int {
+            guard let image = app.screenshot().image.cgImage else { return -1 }
+            let wide = 200, high = 270; var bytes = [UInt8](repeating: 255, count: wide * high)
+            guard let paper = CGContext(data: &bytes, width: wide, height: high, bitsPerComponent: 8, bytesPerRow: wide, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: 0) else { return -1 }
+            paper.draw(image, in: CGRect(x: 0, y: 0, width: wide, height: high))
+            // Without the bar, what lies at the edges and the plus below the last page.
+            return (50..<235).reduce(0) { sum, y in sum + (24..<176).filter { bytes[y * wide + $0] < 130 }.count }
+        }
+        func page() -> Int { let one = any("count"); return one.exists ? Int("\(one.label) \(one.value ?? "")".components(separatedBy: " of").first?.split(separator: " ").last ?? "") ?? 0 : 0 }
+        var bad: [String] = []
+        for down in [false, true] {
+            begin(); make("Notebook", down ? "Empty down" : "Empty aside", down ? ["Downwards"] : []); any("tool-marker").tap(); any("tool-pen").tap(); Thread.sleep(forTimeInterval: 0.4)
+            func write() { for y in stride(from: 0.2, to: 0.8, by: 0.06) { touch([(0...10).map { (0.1 + 0.08 * Double($0), y + ($0 % 2 == 0 ? 0.02 : -0.02)) }], seconds: 0.4) } }
+            write(); shot(down ? "down-ink" : "aside-ink"); note("ink: \(dark())"); tap("Page"); tap("Add after"); Thread.sleep(forTimeInterval: 1.4); write()
+            for _ in 0..<8 { tap("Page"); tap("Add after"); Thread.sleep(forTimeInterval: 1.2) }; note("empty: \(dark())")
+            func turn(_ on: Bool) { down ? touch([[(0.45, on ? 0.8 : 0.3), (0.45, on ? 0.3 : 0.8)], [(0.6, on ? 0.8 : 0.3), (0.6, on ? 0.3 : 0.8)]], seconds: 0.15) : touch([[(on ? 0.8 : 0.25, 0.6), (on ? 0.25 : 0.8, 0.6)], [(on ? 0.8 : 0.25, 0.7), (on ? 0.25 : 0.8, 0.7)]], seconds: 0.15) }
+            for round in 0..<8 {
+                for _ in 0..<(down ? 9 : 10) { turn(false) }; Thread.sleep(forTimeInterval: 0.8); let first = page()
+                for _ in 0..<((down ? 4 : 2) + round % 4) { turn(true) }
+                let near = round % 2 == 0
+                touch([[(0.5, near ? 0.4 : 0.25), (0.5, near ? 0.25 : 0.42)], [(0.5, near ? 0.5 : 0.65), (0.5, near ? 0.65 : 0.48)]], seconds: 0.3)
+                Thread.sleep(forTimeInterval: 0.3); let here = page(); Thread.sleep(forTimeInterval: 1); let seen = dark(), what = "\(down ? "down" : "aside") \(round): from page \(first) to \(here), \(near ? "nearer" : "further"), dark \(seen)"; note(what)
+                shot("\(down ? "down" : "aside")-\(round)")
+                if here >= (down ? 5 : 3), seen > 12 { bad.append(what) }
+                if near { touch([[(0.5, 0.2), (0.5, 0.42)], [(0.5, 0.7), (0.5, 0.48)]], seconds: 0.3); Thread.sleep(forTimeInterval: 0.6) }
+            }
+        }
+        XCTAssertEqual(bad, [])
+    }
     /// Two fingers always zoom, whatever tool is chosen and wherever they land, where fingers write too.
     func testTwoFingersWithEveryTool() {
         for (n, tool) in ["pen", "marker", "lasso", "eraser", "shape", "note", "text"].enumerated() {
