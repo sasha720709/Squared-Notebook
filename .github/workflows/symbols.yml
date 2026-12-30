@@ -28,6 +28,7 @@ jobs:
             mkdir -p Sheet.app/Contents/Resources
             xcrun actool Assets.xcassets --compile Sheet.app/Contents/Resources --platform macosx --ui-framework-family uikit --target-device mac --minimum-deployment-target 15.0 --output-partial-info-plist /tmp/part.plist > actool.txt 2>&1 || tail -5 actool.txt | sed 's/^/Z L /'
           fi
+          mkdir -p Sheet.app/Contents/Resources && xcrun xcstringstool compile Localizable.xcstrings --output-directory Sheet.app/Contents/Resources 2>&1 | tail -3 | sed 's/^/Z L /'
           codesign --force --sign - Sheet.app
           (sleep 420; echo "Z W stopped after 420 s"; pkill -x Sheet) &
           while read -r what; do
