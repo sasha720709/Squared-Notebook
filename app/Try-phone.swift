@@ -1,6 +1,23 @@
 import SwiftUI
 import UIKit
 
+/// The home screen with folders and a notebook on top of it.
+private struct Way: View {
+    @State var path: [Route]
+    var body: some View {
+        NavigationStack(path: $path) {
+            FolderView(id: nil, path: $path)
+                .navigationDestination(for: Route.self) { route in
+                    switch route {
+                    case .folder(let id): FolderView(id: id, path: $path)
+                    case .notebook(let id): NotebookView(id: id, path: $path).id(id)
+                    }
+                }
+        }
+        .onChange(of: path) { say("the way is now \(path.count) long") }
+    }
+}
+
 extension Try {
     /// The app as on an iPhone: its welcome, its home screen, and whether the sign of the AI jumps in a notebook.
     func phone() async {
@@ -91,6 +108,35 @@ extension Try {
         }
         first.begin(store)
         check(!first.open, "the welcome lies over notebooks that are there already")
+        if CommandLine.arguments.contains("back") {
+            // Going back by swiping: who decides about it, and is the bar there only in a notebook?
+            let book = store.recent[0].id
+            for (name, path) in [("home", []), ("a folder in a folder", [.folder(term.id), .folder(lab.id)]), ("a notebook", [.folder(term.id), .folder(lab.id), .notebook(book)])] as [(String, [Route])] {
+                let host = put(Way(path: path), usual)
+                await wait(1.5)
+                func stacks(_ one: UIViewController) -> [UINavigationController] { ((one as? UINavigationController).map { [$0] } ?? []) + one.children.flatMap(stacks) }
+                guard let stack = stacks(host).first else { check(false, name + ": no stack"); away(host); continue }
+                func state() -> String {
+                    let swipe = stack.interactivePopGestureRecognizer
+                    var more = ""
+                    if #available(iOS 26, *) { let other = stack.interactiveContentPopGestureRecognizer; more = ", from anywhere: \(other.map { "\($0.isEnabled) \($0.delegate.map { String(describing: type(of: $0)) } ?? "nobody")" } ?? "none")" }
+                    return "\(stack.viewControllers.count) pages, bar hidden \(stack.isNavigationBarHidden), swipe from the edge \(swipe?.isEnabled == true) asks \(swipe?.delegate.map { String(describing: type(of: $0)) } ?? "nobody") which says \(swipe.flatMap { $0.delegate?.gestureRecognizerShouldBegin?($0) }.map(String.init) ?? "nothing")" + more
+                }
+                say("\(name): " + state())
+                check(stack.viewControllers.count == path.count + 1, name + ": wrong number of pages")
+                check(stack.interactivePopGestureRecognizer.flatMap { $0.delegate?.gestureRecognizerShouldBegin?($0) } == !path.isEmpty, name + ": the swipe back is wrong")
+                while stack.viewControllers.count > 1 {
+                    stack.popViewController(animated: true)
+                    await wait(1.2)
+                    say("\(name), one back: " + state())
+                }
+                shots.append((name + ", back at home", shot(host)))
+                away(host)
+            }
+            say("phone: \(wrong) things wrong")
+            high = true
+            return
+        }
         let home = put(LibraryView(), usual)
         var early: [UIImage] = []
         for _ in 0..<4 { await wait(0.12); early.append(shot(home)) }

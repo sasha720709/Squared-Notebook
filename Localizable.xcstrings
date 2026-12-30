@@ -99,6 +99,190 @@
         }
       }
     },
+    "If you have a lot of notes" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Если заметок много"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "אם יש הרבה סיכומים"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إذا كانت لديك ملاحظات كثيرة"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn du viele Notizen hast"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si vous avez beaucoup de notes"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si tienes muchas notas"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se hai molte note"
+          }
+        }
+      }
+    },
+    "In Notability's settings, open Connectors and turn on the backup to Google Drive or Dropbox. Choose PDF, and turn on Paper to keep the lines." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В настройках Notability откройте Connectors и включите резервное копирование в Google Drive или Dropbox. Выберите PDF и включите Paper, чтобы сохранить линии."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "בהגדרות של Notability פותחים את Connectors ומפעילים גיבוי ל-Google Drive או ל-Dropbox. בוחרים PDF, ומפעילים את Paper כדי לשמור על השורות."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "في إعدادات Notability، افتح Connectors وفعّل النسخ الاحتياطي إلى Google Drive أو Dropbox. اختر PDF، وفعّل Paper للاحتفاظ بالخطوط."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffne in den Einstellungen von Notability Connectors und schalte das Backup zu Google Drive oder Dropbox ein. Wähle PDF und schalte Paper ein, damit die Linien bleiben."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans les réglages de Notability, ouvrez Connectors et activez la sauvegarde vers Google Drive ou Dropbox. Choisissez PDF et activez Paper pour garder les lignes."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En los ajustes de Notability, abre Connectors y activa la copia en Google Drive o Dropbox. Elige PDF y activa Paper para conservar las líneas."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nelle impostazioni di Notability apri Connectors e attiva il backup su Google Drive o Dropbox. Scegli PDF e attiva Paper per mantenere le righe."
+          }
+        }
+      }
+    },
+    "In Notability, open the menu in the library, tap Select Notes and select your notes." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В Notability откройте меню в библиотеке, нажмите Select Notes и выберите свои заметки."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ב-Notability, פותחים את התפריט בספרייה, נוגעים ב-Select Notes ובוחרים את הסיכומים."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "في Notability، افتح القائمة في المكتبة، واضغط على Select Notes، وحدّد ملاحظاتك."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffne in Notability das Menü in der Bibliothek, tippe auf Select Notes und wähle deine Notizen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans Notability, ouvrez le menu de la bibliothèque, touchez Select Notes et sélectionnez vos notes."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En Notability, abre el menú de la biblioteca, toca Select Notes y elige tus notas."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Notability apri il menu nella libreria, tocca Select Notes e seleziona le tue note."
+          }
+        }
+      }
+    },
+    "In Settings, the steps for Notability are now next to those for GoodNotes." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В настройках шаги для Notability теперь рядом с шагами для GoodNotes."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "בהגדרות, השלבים ל-Notability נמצאים עכשיו ליד אלה של GoodNotes."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "في الإعدادات، أصبحت خطوات Notability بجانب خطوات GoodNotes."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In den Einstellungen stehen die Schritte für Notability jetzt neben denen für GoodNotes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans les réglages, les étapes pour Notability sont maintenant à côté de celles pour GoodNotes."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En los ajustes, los pasos para Notability están ahora junto a los de GoodNotes."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nelle impostazioni, i passaggi per Notability sono ora accanto a quelli per GoodNotes."
+          }
+        }
+      }
+    },
     "Back" : {
       "localizations" : {
         "ar" : {
@@ -14327,6 +14511,98 @@
         }
       }
     },
+    "Move from GoodNotes or Notability" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перенести из GoodNotes или Notability"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מעבר מ-GoodNotes או מ-Notability"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الانتقال من GoodNotes أو Notability"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Von GoodNotes oder Notability umziehen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Venir de GoodNotes ou Notability"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Venir de GoodNotes o Notability"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passa da GoodNotes o Notability"
+          }
+        }
+      }
+    },
+    "Move from Notability too" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перенос и из Notability"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מעבר גם מ-Notability"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الانتقال من Notability أيضًا"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auch von Notability umziehen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Venir aussi de Notability"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Venir también de Notability"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passa anche da Notability"
+          }
+        }
+      }
+    },
     "Move the tools" : {
       "localizations" : {
         "ru" : {
@@ -14415,6 +14691,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sposta in…"
+          }
+        }
+      }
+    },
+    "Move your notes here" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перенос заметок"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "העברת הסיכומים לכאן"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "نقل ملاحظاتك إلى هنا"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notizen hierher holen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apporter vos notes ici"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trae tus notas aquí"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porta qui le tue note"
           }
         }
       }
@@ -19899,6 +20221,52 @@
         }
       }
     },
+    "Save them to Files, then choose them here. You can choose several at once." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сохраните их в «Файлы», затем выберите здесь. Можно выбрать сразу несколько."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "שומרים אותם ב״קבצים״ ואז בוחרים אותם כאן. אפשר לבחור כמה בבת אחת."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "احفظها في تطبيق الملفات، ثم اخترها هنا. يمكنك اختيار عدة ملفات معًا."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sichere sie in der App „Dateien“ und wähle sie dann hier. Du kannst mehrere auf einmal wählen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrez-les dans l'app Fichiers, puis choisissez-les ici. Vous pouvez en choisir plusieurs à la fois."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guárdalas en la app Archivos y elígelas aquí. Puedes elegir varias a la vez."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salvale nell'app File, poi sceglile qui. Puoi sceglierne più d'una alla volta."
+          }
+        }
+      }
+    },
     "Save to iCloud" : {
       "localizations" : {
         "ru" : {
@@ -21844,48 +22212,48 @@
         }
       }
     },
-    "Some are GoodNotes documents, which only GoodNotes can open. Export those again and choose PDF." : {
+    "Some files open only in the app they come from. Export those again and choose PDF." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Среди файлов есть документы GoodNotes, их открывает только GoodNotes. Экспортируйте их снова и выберите PDF."
+            "value" : "Некоторые файлы открываются только в своём приложении. Экспортируйте их снова и выберите PDF."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "חלקם מסמכי GoodNotes, ורק GoodNotes פותח אותם. ייצאו אותם שוב ובחרו PDF."
+            "value" : "חלק מהקבצים נפתחים רק באפליקציה שממנה הגיעו. ייצאו אותם שוב ובחרו PDF."
           }
         },
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "بعضها مستندات GoodNotes، ولا يفتحها إلا GoodNotes. صدّرها مجددًا واختر PDF."
+            "value" : "بعض الملفات لا تُفتح إلا في التطبيق الذي جاءت منه. صدّرها مجددًا واختر PDF."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Einige sind GoodNotes-Dokumente, die nur GoodNotes öffnen kann. Exportiere sie noch einmal und wähle PDF."
+            "value" : "Einige Dateien öffnet nur die App, aus der sie kommen. Exportiere sie noch einmal und wähle PDF."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Certains sont des documents GoodNotes, que seule l'app GoodNotes peut ouvrir. Exportez-les de nouveau et choisissez PDF."
+            "value" : "Certains fichiers ne s'ouvrent que dans l'app d'où ils viennent. Exportez-les de nouveau et choisissez PDF."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Algunos son documentos de GoodNotes, que solo GoodNotes puede abrir. Expórtalos de nuevo y elige PDF."
+            "value" : "Algunos archivos solo se abren en la app de la que vienen. Expórtalos de nuevo y elige PDF."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Alcuni sono documenti di GoodNotes, che solo GoodNotes può aprire. Esportali di nuovo e scegli PDF."
+            "value" : "Alcuni file si aprono solo nell'app da cui vengono. Esportali di nuovo e scegli PDF."
           }
         }
       }
@@ -22347,6 +22715,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Scatta foto"
+          }
+        }
+      }
+    },
+    "Tap Export and choose PDF." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нажмите Export и выберите PDF."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "נוגעים ב-Export ובוחרים PDF."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اضغط على Export واختر PDF."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippe auf Export und wähle PDF."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez Export, puis choisissez PDF."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca Export y elige PDF."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tocca Export e scegli PDF."
           }
         }
       }
@@ -24467,48 +24881,48 @@
         }
       }
     },
-    "These are GoodNotes documents, which only GoodNotes can open. Export them again and choose PDF." : {
+    "These files open only in the app they come from. Export them again and choose PDF." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Это документы GoodNotes, их открывает только GoodNotes. Экспортируйте их снова и выберите PDF."
+            "value" : "Эти файлы открываются только в своём приложении. Экспортируйте их снова и выберите PDF."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "אלה מסמכי GoodNotes, ורק GoodNotes פותח אותם. ייצאו אותם שוב ובחרו PDF."
+            "value" : "הקבצים האלה נפתחים רק באפליקציה שממנה הגיעו. ייצאו אותם שוב ובחרו PDF."
           }
         },
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "هذه مستندات GoodNotes، ولا يفتحها إلا GoodNotes. صدّرها مجددًا واختر PDF."
+            "value" : "لا تُفتح هذه الملفات إلا في التطبيق الذي جاءت منه. صدّرها مجددًا واختر PDF."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Das sind GoodNotes-Dokumente, die nur GoodNotes öffnen kann. Exportiere sie noch einmal und wähle PDF."
+            "value" : "Diese Dateien öffnet nur die App, aus der sie kommen. Exportiere sie noch einmal und wähle PDF."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ce sont des documents GoodNotes, que seule l'app GoodNotes peut ouvrir. Exportez-les de nouveau et choisissez PDF."
+            "value" : "Ces fichiers ne s'ouvrent que dans l'app d'où ils viennent. Exportez-les de nouveau et choisissez PDF."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Son documentos de GoodNotes, que solo GoodNotes puede abrir. Expórtalos de nuevo y elige PDF."
+            "value" : "Estos archivos solo se abren en la app de la que vienen. Expórtalos de nuevo y elige PDF."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sono documenti di GoodNotes, che solo GoodNotes può aprire. Esportali di nuovo e scegli PDF."
+            "value" : "Questi file si aprono solo nell'app da cui vengono. Esportali di nuovo e scegli PDF."
           }
         }
       }
@@ -27137,6 +27551,52 @@
         }
       }
     },
+    "When everything is uploaded, download the folder Notability from there as a zip, and choose it here." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Когда всё загрузится, скачайте оттуда папку Notability как zip и выберите его здесь."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "כשהכול עלה, מורידים משם את התיקייה Notability כקובץ zip ובוחרים אותו כאן."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "عندما يكتمل الرفع، نزّل مجلد Notability من هناك كملف zip، واختره هنا."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn alles hochgeladen ist, lade den Ordner Notability dort als Zip herunter und wähle es hier."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quand tout est envoyé, téléchargez-y le dossier Notability en zip et choisissez-le ici."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuando todo esté subido, descarga desde allí la carpeta Notability como zip y elígelo aquí."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quando tutto è caricato, scarica da lì la cartella Notability come zip e sceglilo qui."
+          }
+        }
+      }
+    },
     "While “Organize quick notes by itself” is on, a note without a name gets one from the AI when you close it." : {
       "localizations" : {
         "ru" : {
@@ -28191,6 +28651,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Accesso non effettuato"
+          }
+        }
+      }
+    },
+    "You can write on the pages. Your old handwriting is part of the page: it looks the same, but can't be erased or moved. Recordings stay in Notability." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На страницах можно писать. Старые записи становятся частью страницы: они выглядят так же, но стереть или передвинуть их нельзя. Аудиозаписи остаются в Notability."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "אפשר לכתוב על הדפים. כתב היד הישן הוא חלק מהדף: הוא נראה אותו דבר, אבל אי אפשר למחוק או להזיז אותו. ההקלטות נשארות ב-Notability."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يمكنك الكتابة على الصفحات. خط يدك القديم جزء من الصفحة: يبدو كما كان، لكن لا يمكن مسحه أو تحريكه. تبقى التسجيلات في Notability."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du kannst auf den Seiten schreiben. Deine alte Handschrift gehört dann zur Seite: Sie sieht aus wie vorher, lässt sich aber nicht radieren oder verschieben. Aufnahmen bleiben in Notability."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous pouvez écrire sur les pages. Votre ancienne écriture fait partie de la page : elle garde son aspect, mais ne peut être ni effacée ni déplacée. Les enregistrements restent dans Notability."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puedes escribir en las páginas. Tu letra antigua es parte de la página: se ve como antes, pero no se puede borrar ni mover. Las grabaciones se quedan en Notability."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puoi scrivere sulle pagine. La tua vecchia scrittura fa parte della pagina: ha l'aspetto di prima, ma non si può cancellare né spostare. Le registrazioni restano in Notability."
           }
         }
       }
