@@ -8,7 +8,7 @@ private typealias One = @convention(c) (AnyObject, Selector, AnyObject?) -> Void
 private typealias Number = @convention(c) (AnyObject, Selector, Int) -> Void
 private typealias Flag = @convention(c) (AnyObject, Selector, Bool) -> Void
 private typealias Time = @convention(c) (AnyObject, Selector, Double) -> Void
-private typealias Place = @convention(c) (AnyObject, Selector, CGPoint, Bool) -> Void
+private typealias Spotted = @convention(c) (AnyObject, Selector, CGPoint, Bool) -> Void
 private typealias Add = @convention(c) (AnyObject, Selector, AnyObject, Bool) -> Void
 private typealias Raw = @convention(c) (AnyObject, Selector, UnsafeRawPointer?) -> Void
 private typealias Nothing = @convention(c) (AnyObject, Selector) -> Void
@@ -60,7 +60,7 @@ final class Finger {
         let under = window.hitTest(at, with: nil)
         call(touch, "setWindow:", One.self) { $0(touch, $1, window) }
         call(touch, "setTapCount:", Number.self) { $0(touch, $1, 1) }
-        call(touch, "_setLocationInWindow:resetPrevious:", Place.self) { $0(touch, $1, at, true) }
+        call(touch, "_setLocationInWindow:resetPrevious:", Spotted.self) { $0(touch, $1, at, true) }
         call(touch, "setView:", One.self) { $0(touch, $1, under) }
         call(touch, "setPhase:", Number.self) { $0(touch, $1, UITouch.Phase.began.rawValue) }
         call(touch, "_setIsTapToClick:", Flag.self) { $0(touch, $1, false) }
@@ -78,7 +78,7 @@ final class Finger {
         call(touch, "setTimestamp:", Time.self) { $0(touch, $1, ProcessInfo.processInfo.systemUptime) }
         if let new {
             at = new
-            call(touch, "_setLocationInWindow:resetPrevious:", Place.self) { $0(touch, $1, new, false) }
+            call(touch, "_setLocationInWindow:resetPrevious:", Spotted.self) { $0(touch, $1, new, false) }
         }
         call(touch, "setPhase:", Number.self) { $0(touch, $1, phase.rawValue) }
     }
