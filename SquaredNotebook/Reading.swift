@@ -108,10 +108,10 @@ final class Reading {
         let smart = Self.on && Job.reading.ready && (notebook.moved != true || notebook.seen != nil)
         let known = (texts[id] ?? [:]).mapValues(\.ink)
         await withTaskGroup(of: (page: UUID, text: PageText?, fine: Bool).self) { group in
-            var rest = notebook.pages[...]
+            var rest = notebook.pages[...], aside = false
             // A few at a time: a book has hundreds.
             func next() {
-                guard fine, hurry == nil || hurry == id, let page = rest.popFirst() else { return }
+                guard fine, !aside, let page = rest.popFirst() else { return }
                 if smart, Job.reading.local, !LocalAI.quiet(changed, note: notebook.quick == true) {
                     // Later: when the app is opened or a notebook is closed.
                     fine = false
@@ -129,6 +129,8 @@ final class Reading {
                     if changed % 12 == 0 { keep(id) }
                 }
                 if !result.fine { fine = false }
+                // A quick note is waiting: this one goes on after it.
+                if let hurry, hurry != id { aside = true }
                 next()
             }
         }
