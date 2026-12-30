@@ -99,7 +99,8 @@ struct NotebookView: View {
         .persistentSystemOverlays(desk.still ? .hidden : .automatic)
         .toolbar { header }
         .sheet(isPresented: Binding(get: { !wide && desk.overview }, set: { if !$0, desk.overview { desk.toggleOverview() } })) {
-            Overview(id: id, desk: desk).presentationDetents([.medium, .large])
+            // The first time, a sheet asks for its content before it has passed the store on to it.
+            Overview(id: id, desk: desk).environment(store).presentationDetents([.medium, .large])
         }
         .sheet(isPresented: $copying) { CopyView(id: id).presentationSizing(.page) }
         .alert("Delete this page?", isPresented: $removing) {

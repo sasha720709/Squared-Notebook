@@ -4710,48 +4710,48 @@
         }
       }
     },
-    "Blank, dots, squares or lines, in gray or blue, right from the top of the page." : {
+    "Blank, dots, squares or lines, in gray or blue. It is in the menu of the page button." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Чистая, в точку, в клетку или в линейку, серая или синяя, прямо сверху страницы."
+            "value" : "Чистая, в точку, в клетку или в линейку, серая или синяя. Она в меню кнопки страницы."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "חלק, נקודות, משבצות או שורות, באפור או בכחול, ישר מראש הדף."
+            "value" : "חלק, נקודות, משבצות או שורות, באפור או בכחול. הוא בתפריט של כפתור הדף."
           }
         },
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "فارغ أو منقّط أو مربّعات أو مسطّر، بالرمادي أو الأزرق، من أعلى الصفحة مباشرة."
+            "value" : "فارغ أو منقّط أو مربّعات أو مسطّر، بالرمادي أو الأزرق. تجده في قائمة زر الصفحة."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Blanko, Punkte, Karos oder Linien, in Grau oder Blau, direkt oben auf der Seite."
+            "value" : "Blanko, Punkte, Karos oder Linien, in Grau oder Blau. Es ist im Menü der Seitentaste."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vierge, pointillé, quadrillé ou ligné, en gris ou en bleu, directement en haut de la page."
+            "value" : "Vierge, pointillé, quadrillé ou ligné, en gris ou en bleu. Il est dans le menu du bouton de page."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Liso, de puntos, cuadriculado o rayado, en gris o azul, desde la parte de arriba de la página."
+            "value" : "Liso, de puntos, cuadriculado o rayado, en gris o azul. Está en el menú del botón de página."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bianca, a punti, a quadretti o a righe, in grigio o blu, direttamente in cima alla pagina."
+            "value" : "Bianca, a punti, a quadretti o a righe, in grigio o blu. È nel menu del pulsante della pagina."
           }
         }
       }
@@ -7931,48 +7931,48 @@
         }
       }
     },
-    "Drag the buttons to where you want them: to the top, below it, or to the bottom of the page. What is over the page goes away while you write. In a notebook, drag the tools by their handle to any side." : {
+    "Drag the buttons to where you want them: to the top, below it, or to the bottom of the page. Swipe one out of the bar to put it away. What is over the page goes away while you write. In a notebook, drag the tools by their handle to any side." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Перетащите кнопки туда, где они вам нужны: наверх, под панель или вниз страницы. То, что лежит поверх страницы, исчезает, пока вы пишете. В блокноте инструменты можно перетащить за ручку на любую сторону."
+            "value" : "Перетащите кнопки туда, где они вам нужны: наверх, под панель или вниз страницы. Смахните кнопку с панели, чтобы убрать её. То, что лежит поверх страницы, исчезает, пока вы пишете. В блокноте инструменты можно перетащить за ручку на любую сторону."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "גררו את הכפתורים לאן שתרצו: למעלה, מתחת לסרגל או לתחתית הדף. מה שמעל הדף נעלם בזמן הכתיבה. בתוך מחברת, גוררים את הכלים מהידית לכל צד."
+            "value" : "גררו את הכפתורים לאן שתרצו: למעלה, מתחת לסרגל או לתחתית הדף. החליקו כפתור אל מחוץ לסרגל כדי להסיר אותו. מה שמעל הדף נעלם בזמן הכתיבה. בתוך מחברת, גוררים את הכלים מהידית לכל צד."
           }
         },
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "اسحب الأزرار إلى حيث تريدها: إلى الأعلى أو تحت الشريط أو أسفل الصفحة. ما يطفو فوق الصفحة يختفي وأنت تكتب. داخل الدفتر، اسحب الأدوات من مقبضها إلى أي جهة."
+            "value" : "اسحب الأزرار إلى حيث تريدها: إلى الأعلى أو تحت الشريط أو أسفل الصفحة. مرّر زرًا إلى خارج الشريط لإزالته. ما يطفو فوق الصفحة يختفي وأنت تكتب. داخل الدفتر، اسحب الأدوات من مقبضها إلى أي جهة."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zieh die Tasten dorthin, wo du sie haben willst: nach oben, unter die Leiste oder unten auf die Seite. Was über der Seite schwebt, verschwindet, während du schreibst. Im Notizbuch ziehst du die Werkzeuge am Griff an jede Seite."
+            "value" : "Zieh die Tasten dorthin, wo du sie haben willst: nach oben, unter die Leiste oder unten auf die Seite. Wisch eine Taste aus der Leiste, um sie zu entfernen. Was über der Seite schwebt, verschwindet, während du schreibst. Im Notizbuch ziehst du die Werkzeuge am Griff an jede Seite."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Faites glisser les boutons où vous les voulez : en haut, sous la barre ou en bas de la page. Ce qui flotte au-dessus de la page disparaît pendant que vous écrivez. Dans un carnet, tirez les outils par leur poignée vers n'importe quel côté."
+            "value" : "Faites glisser les boutons où vous les voulez : en haut, sous la barre ou en bas de la page. Balayez un bouton hors de la barre pour le retirer. Ce qui flotte au-dessus de la page disparaît pendant que vous écrivez. Dans un carnet, tirez les outils par leur poignée vers n'importe quel côté."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Arrastra los botones adonde los quieras: arriba, bajo la barra o abajo en la página. Lo que flota sobre la página desaparece mientras escribes. En un cuaderno, arrastra las herramientas por el asa a cualquier lado."
+            "value" : "Arrastra los botones adonde los quieras: arriba, bajo la barra o abajo en la página. Desliza un botón fuera de la barra para quitarlo. Lo que flota sobre la página desaparece mientras escribes. En un cuaderno, arrastra las herramientas por el asa a cualquier lado."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Trascina i pulsanti dove li vuoi: in alto, sotto la barra o in basso nella pagina. Ciò che fluttua sopra la pagina sparisce mentre scrivi. In un quaderno, trascina gli strumenti per la maniglia su ogni lato."
+            "value" : "Trascina i pulsanti dove li vuoi: in alto, sotto la barra o in basso nella pagina. Fai scorrere un pulsante fuori dalla barra per toglierlo. Ciò che fluttua sopra la pagina sparisce mentre scrivi. In un quaderno, trascina gli strumenti per la maniglia su ogni lato."
           }
         }
       }
@@ -31461,6 +31461,190 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "L'IA trascrive le tue pagine, come PDF o file .tex."
+          }
+        }
+      }
+    },
+    "Swipe buttons out of the bar" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Смахивайте кнопки с панели"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מחליקים כפתורים אל מחוץ לסרגל"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مرّر الأزرار إلى خارج الشريط"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tasten aus der Leiste wischen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Balayer les boutons hors de la barre"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desliza los botones fuera de la barra"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Via i pulsanti dalla barra con un gesto"
+          }
+        }
+      }
+    },
+    "In Appearance, under “Arrange the buttons”. Swipe one down, or let go of it over the page, and it is put away. Swipe it up, and it is back." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В разделе «Оформление», под «Расставить кнопки». Смахните кнопку вниз или отпустите её над страницей, и она уберётся. Смахните её вверх, и она вернётся."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ב״מראה״, תחת ״סידור הכפתורים״. החליקו כפתור למטה, או שחררו אותו מעל הדף, והוא יוסר. החליקו אותו למעלה, והוא יחזור."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "في «المظهر»، ضمن «ترتيب الأزرار». مرّر زرًا إلى الأسفل، أو اتركه فوق الصفحة، فيُزال. مرّره إلى الأعلى فيعود."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In „Aussehen“ unter „Tasten anordnen“. Wisch eine Taste nach unten oder lass sie über der Seite los, und sie ist weg. Wisch sie nach oben, und sie ist wieder da."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans « Apparence », sous « Disposer les boutons ». Balayez un bouton vers le bas ou lâchez-le au-dessus de la page, et il est retiré. Balayez-le vers le haut, et il revient."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En «Aspecto», en «Colocar los botones». Desliza un botón hacia abajo o suéltalo sobre la página, y se quita. Deslízalo hacia arriba, y vuelve."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In «Aspetto», sotto «Disponi i pulsanti». Fai scorrere un pulsante verso il basso o lascialo sopra la pagina, e viene tolto. Fallo scorrere verso l'alto, e torna."
+          }
+        }
+      }
+    },
+    "Paper is in the page menu" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Бумага теперь в меню страницы"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הנייר עכשיו בתפריט הדף"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الورق الآن في قائمة الصفحة"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Papier ist jetzt im Seitenmenü"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le papier est dans le menu de la page"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El papel está en el menú de la página"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La carta è nel menu della pagina"
+          }
+        }
+      }
+    },
+    "Tap the page button, then Paper. The bar you start with has no button of its own for it any more, but you can put one there." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Коснитесь кнопки страницы, затем «Бумага». На исходной панели отдельной кнопки для неё больше нет, но её можно поставить."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "נוגעים בכפתור הדף ואז ב״נייר״. בסרגל ההתחלתי אין לו יותר כפתור משלו, אבל אפשר להוסיף אותו."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اضغط على زر الصفحة ثم على «الورق». لم يعد له زر خاص في الشريط الأصلي، لكن يمكنك وضعه هناك."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippe auf die Seitentaste und dann auf „Papier“. In der ursprünglichen Leiste hat es keine eigene Taste mehr, aber du kannst sie dort hinlegen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez le bouton de page, puis « Papier ». Dans la barre d'origine, il n'a plus de bouton à lui, mais vous pouvez l'y remettre."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca el botón de página y luego «Papel». En la barra inicial ya no tiene botón propio, pero puedes ponerlo."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tocca il pulsante della pagina, poi «Carta». Nella barra iniziale non ha più un pulsante suo, ma puoi rimetterlo."
           }
         }
       }
