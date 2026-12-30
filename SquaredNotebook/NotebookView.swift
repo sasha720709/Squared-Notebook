@@ -50,7 +50,7 @@ struct NotebookView: View {
     /// How much what is below them takes of each side.
     private var under: [Dock: Double] { [.left: bar[.below].isEmpty ? 0 : TopBar.low, .right: bar[.belowRight].isEmpty ? 0 : TopBar.low] }
     /// On an iPhone the pages are only read.
-    private var writes: Bool { !Cloud.reads }
+    private var writes: Bool { !Phone.here }
     /// On a wide screen the answers float over the page; on a phone they come from below.
     private var wide: Bool { width != .compact }
 

@@ -18,3 +18,8 @@ enum Kit {
         return window.map { $0.bounds.width > $0.bounds.height } ?? false
     }
 }
+
+/// On an iPhone notebooks are read and asked about, sorted, scanned and imported. They are written on an iPad.
+@MainActor enum Phone {
+    static let here = UIDevice.current.userInterfaceIdiom == .phone
+}

@@ -102,18 +102,27 @@ enum Organizer {
     @discardableResult static func apply(_ changes: [Change], _ store: Store) -> () -> Void {
         var made: [UUID] = []
         let before = changes.map { ($0, store.name($0.item), store.parent($0.item), store.pinned($0.item)) }
+        // New names of folders come first. The way to a folder may be told with its old name or its new one.
+        var was: [UUID: String] = [:]
+        for change in changes {
+            guard case .folder(let id) = change.item, let name = change.name else { continue }
+            was[id] = change.old
+            store.rename(change.item, to: name)
+        }
         for change in changes {
             if let folder = change.folder {
                 var place: UUID?
                 for name in folder {
-                    if let there = store.folders(in: place).first(where: { $0.name.localizedCaseInsensitiveCompare(name) == .orderedSame }) { place = there.id } else {
+                    let here = store.folders(in: place)
+                    func same(_ one: String?) -> Bool { one?.localizedCaseInsensitiveCompare(name) == .orderedSame }
+                    if let there = here.first(where: { same($0.name) }) ?? here.first(where: { same(was[$0.id]) }) { place = there.id } else {
                         place = store.addFolder(name, in: place).id
                         if let place { made.append(place) }
                     }
                 }
                 store.move(change.item, to: place)
             }
-            if let name = change.name { store.rename(change.item, to: name) }
+            if let name = change.name, store.name(change.item) != name { store.rename(change.item, to: name) }
             if let pin = change.pin { store.pin(change.item, pin) }
         }
         let after = changes.map { (store.name($0.item), store.parent($0.item), store.pinned($0.item)) }
@@ -138,7 +147,7 @@ enum Organizer {
     /// Names the quick notes and scans that have been read, and puts them where they belong. What the user
     /// has named or put somewhere is left alone.
     static func tidy(_ store: Store, _ reading: Reading) async {
-        guard on, !Cloud.reads else { return }
+        guard on, !Phone.here else { return }
         missed(store)
         // A note that was closed in the meantime gets its turn too.
         guard !busy else { return again = true }
