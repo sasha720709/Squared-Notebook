@@ -109,14 +109,50 @@ struct Glide {
     var cancelled = false
 }
 
+/// Writes down what the gestures decide.
+final class Ear: NSObject {
+    var told: [String] = []
+    var begun = CACurrentMediaTime()
+    private var heard: Set<ObjectIdentifier> = []
+
+    func listen(to view: UIView) {
+        for gesture in view.gestureRecognizers ?? [] where heard.insert(ObjectIdentifier(gesture)).inserted { gesture.addTarget(self, action: #selector(seen)) }
+        view.subviews.forEach(listen)
+    }
+
+    @objc private func seen(_ gesture: UIGestureRecognizer) {
+        if "\(type(of: gesture))".contains("WK") { return }
+        let state = ["possible", "began", "changed", "ended", "cancelled", "failed"][gesture.state.rawValue]
+        if state == "changed", told.last?.contains("\(name(gesture)) changed") == true { return }
+        if state != "changed", let pan = gesture as? UIPanGestureRecognizer, let rail = gesture.view as? UIScrollView {
+            return tell("\(name(gesture)) \(state) at \(Int(rail.contentOffset.x)), speed \(Int(pan.velocity(in: rail.superview).x))")
+        }
+        tell("\(name(gesture)) \(state) (\(gesture.numberOfTouches))")
+    }
+
+    func name(_ gesture: UIGestureRecognizer) -> String {
+        let on = gesture.view.map { "\(type(of: $0))".replacingOccurrences(of: "(unknown context at", with: "") } ?? "nothing"
+        return "\(type(of: gesture))[\(on)]"
+    }
+
+    func tell(_ text: String) { told.append(String(format: "%.0f ", (CACurrentMediaTime() - begun) * 1000) + text) }
+}
+
 extension Try {
     func touches() async {}
 
+    /// Who hears of a finger, and what is under it.
+    func hearing(_ finger: Finger, _ ear: Ear) -> String {
+        (finger.touch.gestureRecognizers ?? []).map { "\(ear.name($0))\($0.isEnabled ? "" : " off") \(["possible", "began", "changed", "ended", "cancelled", "failed"][$0.state.rawValue])" }.joined(separator: ", ")
+    }
+
     /// Fingers that go their ways at once.
-    func play(_ ways: [Glide], half: ((Double) -> Void)? = nil) async {
+    func play(_ ways: [Glide], _ ear: Ear? = nil, half: ((Double) -> Void)? = nil) async {
         guard let window = view.window else { return }
         var fingers: [Finger?] = ways.map { _ in nil }, left = Set<Int>()
         let begun = CACurrentMediaTime()
+        ear?.begun = begun
+        var asked = false
         while left.count < ways.count {
             let now = CACurrentMediaTime() - begun
             var changed = false, gone: [Int] = []
@@ -143,6 +179,10 @@ extension Try {
                 }
             }
             if changed { Finger.send(fingers.compactMap { $0 }) }
+            if !asked, let ear, now > (ways.map { $0.start + $0.long * 0.6 }.max() ?? 0) {
+                asked = true
+                for finger in fingers.compactMap({ $0 }) { ear.tell("finger \(finger.number) at \(finger.at) on \(finger.touch.view.map { "\(type(of: $0))" } ?? "nothing") is heard by \(hearing(finger, ear))") }
+            }
             half?(now)
             for index in gone {
                 left.insert(index)

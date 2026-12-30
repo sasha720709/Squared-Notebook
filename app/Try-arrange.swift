@@ -85,6 +85,21 @@ extension Try {
             await wait(0.9)
             judge(name, item, want, before: before)
         }
+        if true {
+            // Does a finger of this program reach the gestures of SwiftUI at all?
+            let ear = Ear(), from = at(.liner)
+            var part = Finger.under(from, view.window!)
+            while let one = part {
+                say("under \(type(of: one)) \(one.frame) touches \(one.isUserInteractionEnabled) listens \((one.gestureRecognizers ?? []).map { "\(type(of: $0))\($0.isEnabled ? "" : " off")" })")
+                part = one.superview
+            }
+            ear.listen(to: view.window!)
+            await play([Glide(from: from, to: CGPoint(x: from.x + 30, y: from.y + 300), start: 0.1, long: 0.8, lift: 0.4)], ear)
+            for line in ear.told { say("  " + line) }
+            say("app \(UIApplication.shared.applicationState.rawValue), scene \(view.window?.windowScene?.activationState.rawValue ?? -9), key \(view.window?.isKeyWindow == true)")
+            say("a finger: liner \(place(.liner))")
+            await wait(1)
+        }
         await go("thrown down", .liner, by: CGPoint(x: 10, y: 70), long: 0.07, rest: 0, want: "away", film: true)
         await go("thrown down, short", .pen, by: CGPoint(x: -4, y: 34), long: 0.05, rest: 0, want: "away")
         await go("thrown aslant", .laser, by: CGPoint(x: 60, y: 60), long: 0.08, rest: 0, want: "away")

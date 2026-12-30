@@ -668,7 +668,7 @@ final class Delegate: UIResponder, UIApplicationDelegate {
 for one in [SIGTRAP, SIGABRT, SIGSEGV, SIGBUS, SIGILL] {
     signal(one) { which in
         print("Z S stopped by \(which)")
-        for line in Thread.callStackSymbols.prefix(60) { print("Z S " + line) }
+        for line in Thread.callStackSymbols.dropFirst(14).prefix(200) where !line.contains("AttributeGraph") { print("Z L S " + line.dropFirst(4).prefix(200)) }
         fflush(stdout)
         _exit(1)
     }

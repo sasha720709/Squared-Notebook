@@ -18,6 +18,22 @@ private struct Way: View {
     }
 }
 
+/// Whether what comes up as a sheet knows what the page below it knows.
+private struct Probe: View {
+    @Environment(Store.self) private var store: Store?
+    @State private var open = false
+    let name: String
+    var body: some View {
+        Color.yellow.onAppear { say("\(name): the page knows the store: \(store != nil)"); open = true }
+            .sheet(isPresented: $open) { Inner(name: name).presentationDetents([.medium, .large]) }
+    }
+    struct Inner: View {
+        @Environment(Store.self) private var store: Store?
+        let name: String
+        var body: some View { Color.green.onAppear { say("\(name): the sheet knows the store: \(store != nil)") } }
+    }
+}
+
 extension Try {
     /// The app as on an iPhone: its welcome, its home screen, and whether the sign of the AI jumps in a notebook.
     func phone() async {
@@ -121,6 +137,14 @@ extension Try {
                 let window = view.window!
                 return UIGraphicsImageRenderer(size: window.bounds.size, format: format).image { _ in window.drawHierarchy(in: window.bounds, afterScreenUpdates: false) }
             }
+            for (name, one) in [("plain", AnyView(Probe(name: "plain"))), ("in a stack", AnyView(NavigationStack { Probe(name: "in a stack") }))] {
+                let page = put(one, usual)
+                await wait(1.5)
+                say("\(name): over it \(String(describing: page.presentedViewController.map { type(of: $0) }))")
+                page.dismiss(animated: false)
+                await wait(0.5)
+                away(page)
+            }
             for (size, dark) in [(usual, false), (small, true)] {
                 let open = put(NavigationStack { NotebookView(id: book, path: .constant([.notebook(book)])).id(book) }, size, dark: dark)
                 await wait(1.5)
@@ -132,7 +156,9 @@ extension Try {
                 say("asked")
                 Desk.last?.togglePanel()
                 await wait(0.6)
+                say("answers closed")
                 Desk.last?.toggleOverview()
+                say("opening the pages")
                 await wait(1.5)
                 say("overview, over it \(String(describing: open.presentedViewController.map { type(of: $0) }))")
                 let whole = window()
