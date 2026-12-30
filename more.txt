@@ -1,0 +1,3 @@
+On the first start on an iPad, the app makes a five-page notebook, "Welcome to Open Write", that shows how it works. With iCloud on, this can take about 20 seconds. It can be deleted, and Settings > "Show the welcome again" brings it back. Its last page names three ideas for later versions, marked as plans, not promises. They are not part of this version, and nothing is sold there. That page also has one tiny joke line at the bottom left, readable only when zoomed in. It does nothing.
+
+With several notebooks open on the iPad, they appear as tabs at the top. A PDF or PowerPoint file can also be sent to Open Write from the share menu of another app. It becomes a notebook when Open Write is opened next.
