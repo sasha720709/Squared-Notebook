@@ -708,6 +708,30 @@ final class UseTests: HandsCase {
         tap("Reset"); tap("Done"); here("after arranging")
     }
 
+    /// Everything else in there: carrying a button slowly, the size of one, the slider, both choices, and that it holds in a notebook.
+    func testEverythingInTheBarEditor() {
+        func middle(_ id: String) -> CGPoint { let one = any(id).frame; return CGPoint(x: one.midX, y: one.midY) }
+        func carry(_ id: String, _ x: Double, _ y: Double) { any(id).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 0.3, thenDragTo: at(x, y), withVelocity: .slow, thenHoldForDuration: 0.3); Thread.sleep(forTimeInterval: 1.2) }
+        begin(); appearance(); open("Arrange the buttons"); Thread.sleep(forTimeInterval: 1); let pen = any("bar-pen"), marker = any("bar-marker"); guard pen.waitForExistence(timeout: 4) else { return XCTFail("no pen in the bar") }
+        // Along the bar, onto the marker and beyond.
+        let old = (middle("bar-pen"), middle("bar-marker")), wide = app.windows.firstMatch.frame.width, tall = app.windows.firstMatch.frame.height
+        carry("bar-pen", (old.1.x + 14) / wide, old.1.y / tall); shot("along"); XCTAssertGreaterThan(middle("bar-pen").x, middle("bar-marker").x, "the pen doesn't go past the marker")
+        tap("Reset"); Thread.sleep(forTimeInterval: 1); XCTAssertLessThan(middle("bar-pen").x, middle("bar-marker").x, "Reset doesn't bring the order back")
+        // Away and back up, slowly.
+        carry("bar-marker", 0.5, 0.93); shot("away"); XCTAssertGreaterThan(middle("bar-marker").y, tall * 0.6, "a button can't be carried away")
+        carry("bar-marker", 0.5, old.1.y / tall); shot("back"); XCTAssertLessThan(middle("bar-marker").y, tall * 0.2, "a button can't be carried back")
+        tap("Reset"); Thread.sleep(forTimeInterval: 1)
+        // A tap chooses one, and the slider is for that one only.
+        let before = (pen.frame.width, marker.frame.width); marker.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap(); XCTAssertTrue(says("Size of “", 3), "a tap doesn't choose a button"); shot("chosen")
+        let slider = app.sliders.firstMatch; if slider.waitForExistence(timeout: 3) { slider.adjust(toNormalizedSliderPosition: 1) } else { XCTFail("no slider") }; Thread.sleep(forTimeInterval: 1); shot("large")
+        note("pen \(before.0) to \(pen.frame.width), marker \(before.1) to \(marker.frame.width)"); XCTAssertGreaterThan(marker.frame.width, pen.frame.width + 2, "the slider doesn't make the chosen button larger")
+        at(0.5, 0.45).tap(); XCTAssertTrue(says("Size of all buttons", 3), "a tap beside the buttons keeps the choice")
+        for name in ["Without a bar", "With a bar", "Without a bar"] { tap(name); Thread.sleep(forTimeInterval: 0.6); XCTAssertTrue(app.buttons[name].firstMatch.isSelected, "\(name) can't be chosen") }; shot("without")
+        let kinds = app.segmentedControls.element(boundBy: 1).buttons; for n in [1, 2, 0] where kinds.count == 3 { kinds.element(boundBy: n).tap(); Thread.sleep(forTimeInterval: 0.8); shot("kind\(n)"); XCTAssertTrue(kinds.element(boundBy: n).isSelected, "kind \(n) can't be chosen") }
+        tap("With a bar"); carry("bar-marker", 0.5, 0.93); tap("Done"); Thread.sleep(forTimeInterval: 1); XCTAssertFalse(any("bar-size").exists, "Done doesn't close it"); again()
+        make("Notebook", "Bar"); Thread.sleep(forTimeInterval: 1); shot("notebook"); XCTAssertTrue(app.buttons["Pen"].firstMatch.exists); XCTAssertFalse(app.buttons["Highlighter"].firstMatch.exists, "what was put away is still in the notebook"); here("the bar")
+    }
+
     // MARK: Google Drive, with a stand-in
 
 

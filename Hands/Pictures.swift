@@ -285,7 +285,7 @@ final class Pictures: HandsCase {
         if ask.waitForExistence(timeout: 6) { ask.tap() } else { XCTFail("no button for the AI") }
         Thread.sleep(forTimeInterval: 2)
         // The panel opens low. Pulled up at its grip, it shows the answer.
-        at(0.5, 0.883).press(forDuration: 0.1, thenDragTo: at(0.5, 0.42))
+        at(0.5, 0.834).press(forDuration: 0.1, thenDragTo: at(0.5, 0.42))
         save("phone-answer", wait: 4)
     }
 
