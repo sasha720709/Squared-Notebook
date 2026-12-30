@@ -64,15 +64,14 @@ for a,b in (('action: { places[item] = $0 }','action: { places[item] = $0; Spots
     assert s.count(a)==1,a; s=s.replace(a,b)
 open(p,'w').write(s)
 
-# The pages of a notebook on an iPhone: do they know the store?
-p='app/Overview.swift'; s=open(p).read()
-a='    let desk: Desk\n    @Environment(Store.self) private var store\n    /// Only pages with a bookmark.\n'
+# What the editor does when a finger moves or leaves gets movements straight from the check: SwiftUI hears no made-up fingers.
+import re
+p='app/TopBar.swift'; s=open(p).read()
+one=re.search(r'            \.onChanged \{ drag in\n(.*?)\n            \}\n            \.onEnded \{ drag in\n(.*?)\n            \}\n    \}\n',s,re.S)
+assert one
+s=s[:one.start()]+'            .onChanged { follow(Pull($0)) }\n            .onEnded { letGo(Pull($0)) }\n    }\n    private func follow(_ drag: Pull) {\n'+one.group(1)+'\n    }\n    private func letGo(_ drag: Pull) {\n'+one.group(2)+'\n    }\n'+s[one.end():]
+assert s.count('DragGesture.Value')>=2; s=s.replace('DragGesture.Value','Pull')
+a='        .sensoryFeedback(.selection, trigger: held)\n    }\n\n    /// What isn\'t in its place now.'
 assert s.count(a)==1
-s=s.replace(a,'    let desk: Desk\n    @Environment(Store.self) private var known: Store?\n    @Environment(Cloud.self) private var cloudKnown: Cloud?\n    @Environment(\\.layoutDirection) private var way\n    @Environment(\\.horizontalSizeClass) private var wideness\n    private var store: Store { known ?? theStore }\n    /// Only pages with a bookmark.\n')
-a='        let marks = Set(store[id]?.marks ?? [])'
-assert s.count(a)==1
-s=s.replace(a,'        let _ = say("the pages are asked for their body: store \\(known != nil), cloud \\(cloudKnown != nil), \\(way), \\(String(describing: wideness))")\n'+a)
-a='    let whole: Bool\n    @Environment(Store.self) private var store\n'
-assert s.count(a)==1
-s=s.replace(a,'    let whole: Bool\n    @Environment(Store.self) private var known: Store?\n    private var store: Store { known ?? theStore }\n')
+s=s.replace(a,'        .sensoryFeedback(.selection, trigger: held)\n        .onAppear { (Spots.follow, Spots.letGo, Spots.lost) = ({ follow($0) }, { letGo($0) }, { if let held { land(held) } }) }\n    }\n\n    /// What isn\'t in its place now.')
 open(p,'w').write(s)

@@ -6,16 +6,11 @@ struct Overview: View {
     static let width = 316.0
     let id: UUID
     let desk: Desk
-    @Environment(Store.self) private var known: Store?
-    @Environment(Cloud.self) private var cloudKnown: Cloud?
-    @Environment(\.layoutDirection) private var way
-    @Environment(\.horizontalSizeClass) private var wideness
-    private var store: Store { known ?? theStore }
+    @Environment(Store.self) private var store
     /// Only pages with a bookmark.
     @State private var marked = false
 
     var body: some View {
-        let _ = say("the pages are asked for their body: store \(known != nil), cloud \(cloudKnown != nil), \(way), \(String(describing: wideness))")
         let marks = Set(store[id]?.marks ?? []), some = marked && !marks.isEmpty
         Shelves(id: id, desk: desk, pages: (store[id]?.pages ?? []).filter { !some || marks.contains($0) }, whole: !some)
             .overlay(alignment: .bottom) {
@@ -50,8 +45,7 @@ private struct Shelves: UIViewRepresentable {
     let pages: [UUID]
     /// All of them are there, so that they can change places.
     let whole: Bool
-    @Environment(Store.self) private var known: Store?
-    private var store: Store { known ?? theStore }
+    @Environment(Store.self) private var store
 
     func makeCoordinator() -> Shelf { Shelf(id, desk, store) }
     func makeUIView(context: Context) -> UICollectionView { context.coordinator.view }
@@ -167,7 +161,7 @@ private struct Tile: View {
                             Button { desk.mark(page) } label: {
                                 Image(systemName: marked ? "bookmark.fill" : "bookmark")
                                     .font(.system(size: 17))
-                                    .foregroundStyle(marked ? AnyShapeStyle(.red) : AnyShapeStyle(.black.opacity(0.28)))
+                                    .foregroundStyle(marked ? AnyShapeStyle(.red) : AnyShapeStyle((notebook.dark(page) ? Color.white : .black).opacity(0.28)))
                                     .frame(width: 40, height: 40).contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
@@ -196,7 +190,7 @@ private struct Thumb: View {
 
     var body: some View {
         let size = notebook.area(page).size
-        Color.white
+        Color((notebook.dark(page) ? Tint.dark : .blue).ground)
             .aspectRatio(size.width / size.height, contentMode: .fit)
             .overlay { if let picture { Image(uiImage: picture).resizable() } }
             .clipShape(RoundedRectangle(cornerRadius: 7))

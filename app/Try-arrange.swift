@@ -5,6 +5,19 @@ import UIKit
 @MainActor enum Spots {
     static var signs: [BarItem: CGRect] = [:]
     static var zones: [String: CGRect] = [:]
+    static var follow: (Pull) -> Void = { _ in }, letGo: (Pull) -> Void = { _ in }, lost: () -> Void = {}
+}
+
+/// What SwiftUI tells about a finger that drags something.
+struct Pull {
+    var startLocation: CGPoint
+    var location: CGPoint
+    var velocity: CGSize
+    var translation: CGSize { CGSize(width: location.x - startLocation.x, height: location.y - startLocation.y) }
+    var predictedEndLocation: CGPoint { CGPoint(x: location.x + velocity.width / 4, y: location.y + velocity.height / 4) }
+
+    init(_ from: CGPoint, _ at: CGPoint, _ velocity: CGSize) { (startLocation, location, self.velocity) = (from, at, velocity) }
+    init(_ drag: DragGesture.Value) { self.init(drag.startLocation, drag.location, drag.velocity) }
 }
 
 extension Try {
@@ -55,8 +68,8 @@ extension Try {
                 for one in some { one.draw(at: CGPoint(x: x, y: 0)); x += one.size.width + 12 }
             }))
         }
-        func at(_ item: BarItem) -> CGPoint { let box = Spots.signs[item] ?? .zero; return CGPoint(x: box.midX + zero.x, y: box.midY + zero.y) }
-        func at(_ zone: TopBar.Zone) -> CGPoint { let box = Spots.zones[zone.rawValue] ?? .zero; return CGPoint(x: box.midX + zero.x, y: box.midY + zero.y) }
+        func at(_ item: BarItem) -> CGPoint { let box = Spots.signs[item] ?? .zero; return CGPoint(x: box.midX, y: box.midY) }
+        func at(_ zone: TopBar.Zone) -> CGPoint { let box = Spots.zones[zone.rawValue] ?? .zero; return CGPoint(x: box.midX, y: box.midY) }
         var kind = TopBar.Kind.book
         func bar() -> TopBar { TopBar(UserDefaults.standard.data(forKey: kind.key) ?? Data(), kind) }
         func place(_ item: BarItem) -> String { bar().place(of: item).map { "\($0.zone.rawValue) \($0.index)" } ?? "away" }
@@ -67,12 +80,26 @@ extension Try {
             check(others.isEmpty, "\(name): \(others.map(\.rawValue)) went too")
             say("\(name): \(item.rawValue) \(now)")
         }
+        /// One finger: where it goes and how fast, and how long it rests before it leaves.
+        func drag(_ from: CGPoint, _ to: CGPoint, long: Double, rest: Double, lost: Bool = false, half: () -> Void = {}) async {
+            let begun = CACurrentMediaTime(), speed = CGSize(width: (to.x - from.x) / max(long, 0.001), height: (to.y - from.y) / max(long, 0.001))
+            var last = from, halfway = false
+            while true {
+                let part = min((CACurrentMediaTime() - begun) / max(long, 0.001), 1)
+                let now = CGPoint(x: from.x + (to.x - from.x) * part, y: from.y + (to.y - from.y) * part)
+                if now != last { Spots.follow(Pull(from, now, speed)) }
+                last = now
+                if part > 0.7, !halfway { halfway = true; half() }
+                if part >= 1 { break }
+                try? await Task.sleep(for: .milliseconds(8))
+            }
+            if rest > 0 { try? await Task.sleep(for: .seconds(rest)) }
+            if lost { Spots.lost() } else { Spots.letGo(Pull(from, to, rest > 0.05 ? .zero : speed)) }
+        }
         func go(_ name: String, _ item: BarItem, by: CGPoint = .zero, to: CGPoint? = nil, long: Double, rest: Double, want: String, film: Bool = false, cancelled: Bool = false) async {
             let from = at(item), before = bar(), to = to ?? CGPoint(x: from.x + by.x, y: from.y + by.y)
             var some: [UIImage] = film ? [shot()] : [], times: [Int] = []
-            await play([Glide(from: from, to: to, start: 0.03, long: long, lift: rest, cancelled: cancelled)]) { now in
-                if film, now > 0.03 + long * 0.7, some.count < 2 { some.append(shot()) }
-            }
+            await drag(from, to, long: long, rest: rest, lost: cancelled) { if film { some.append(shot()) } }
             if film {
                 let begun = CACurrentMediaTime()
                 for ms in [15, 90, 170, 260, 420, 800] {
@@ -85,22 +112,9 @@ extension Try {
             await wait(0.9)
             judge(name, item, want, before: before)
         }
-        if true {
-            // Does a finger of this program reach the gestures of SwiftUI at all?
-            let ear = Ear(), from = at(.liner)
-            var part = Finger.under(from, view.window!)
-            while let one = part {
-                say("under \(type(of: one)) \(one.frame) touches \(one.isUserInteractionEnabled) listens \((one.gestureRecognizers ?? []).map { "\(type(of: $0))\($0.isEnabled ? "" : " off")" })")
-                part = one.superview
-            }
-            say("answers there: \(Finger.responder(from, view.window!).map { String("\(type(of: $0))".prefix(120)) } ?? "nothing")")
-            ear.listen(to: view.window!)
-            await play([Glide(from: from, to: CGPoint(x: from.x + 30, y: from.y + 300), start: 0.1, long: 0.8, lift: 0.4)], ear)
-            for line in ear.told { say("  " + line) }
-            say("app \(UIApplication.shared.applicationState.rawValue), scene \(view.window?.windowScene?.activationState.rawValue ?? -9), key \(view.window?.isKeyWindow == true)")
-            say("a finger: liner \(place(.liner))")
-            await wait(1)
-        }
+        // First the bar one starts with, and its editor.
+        shots.append(("the editor", shot()))
+        check(bar().looks(like: TopBar.usual), "the editor doesn't begin with the usual bar")
         await go("thrown down", .liner, by: CGPoint(x: 10, y: 70), long: 0.07, rest: 0, want: "away", film: true)
         await go("thrown down, short", .pen, by: CGPoint(x: -4, y: 34), long: 0.05, rest: 0, want: "away")
         await go("thrown aslant", .laser, by: CGPoint(x: 60, y: 60), long: 0.08, rest: 0, want: "away")
@@ -119,14 +133,14 @@ extension Try {
         await go("and the next one", .page, by: CGPoint(x: 0, y: 70), long: 0.07, rest: 0, want: "away")
         // Two at once, one right after the other.
         var before = bar()
-        await play([Glide(from: at(.eraser), to: CGPoint(x: at(.eraser).x, y: at(.eraser).y + 70), start: 0.02, long: 0.06, lift: 0), ])
-        await play([Glide(from: at(.share), to: CGPoint(x: at(.share).x, y: at(.share).y + 70), start: 0.02, long: 0.06, lift: 0)])
+        await drag(at(.eraser), CGPoint(x: at(.eraser).x, y: at(.eraser).y + 70), long: 0.06, rest: 0)
+        await drag(at(.share), CGPoint(x: at(.share).x, y: at(.share).y + 70), long: 0.06, rest: 0)
         await wait(1)
         check(bar().place(of: .eraser) == nil && bar().place(of: .share) == nil, "one after the other: \(place(.eraser)), \(place(.share))")
         say("one after the other: \(place(.eraser)), \(place(.share))")
         // A tap still only marks it.
         before = bar()
-        await play([Glide(from: at(.lasso), to: at(.lasso), start: 0.02, long: 0, lift: 0.05)])
+        await drag(at(.lasso), at(.lasso), long: 0, rest: 0.05)
         await wait(0.5)
         check(bar() == before, "a tap has moved something")
         var others = [shot()]
