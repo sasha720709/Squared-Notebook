@@ -3,7 +3,7 @@ name: TestFlight
 # Every push to main that changes the app builds it on a Mac and sends it to
 # TestFlight. The secrets are in the repository's settings, never here.
 #
-# A push to `store` makes the version for the App Store instead: 1.0, for the iPad, without
+# A push to `store` makes the version for the App Store instead: 1.0, for iPad and iPhone, without
 # Google Drive. TestFlight's own builds have a higher version, so testers stay on those.
 # It is uploaded like the others; only a person submits it, in App Store Connect.
 
@@ -32,17 +32,17 @@ jobs:
       - name: Build
         # Unsigned: the upload signs it with a certificate that Apple keeps.
         env:
-          # Says which app asks for Google Drive. Without it the app works on this device only.
+          # Says which app asks Google, to bring over what older builds kept on Drive.
           GOOGLE_CLIENT_ID: ${{ github.ref_name != 'store' && (secrets.GOOGLE_CLIENT_ID || vars.GOOGLE_CLIENT_ID) || '' }}
           STORE: ${{ github.ref_name == 'store' }}
         run: |
           only=()
           if [ "$STORE" = true ]; then
-            only=(MARKETING_VERSION=1.0 TARGETED_DEVICE_FAMILY=2)
+            only=(MARKETING_VERSION=1.0)
             # The signs of Claude, Gemini and Qwen stay out: that version shows the app's own.
             rm -r SquaredNotebook/Assets.xcassets/{Mark,Gemini,Qwen}.imageset
           fi
-          [ "$STORE" = true ] || [ -n "$GOOGLE_CLIENT_ID" ] || echo "::warning::This build has no Google Drive: the secret GOOGLE_CLIENT_ID is missing."
+          [ "$STORE" = true ] || [ -n "$GOOGLE_CLIENT_ID" ] || echo "::warning::This build can't bring files over from Google Drive: the secret GOOGLE_CLIENT_ID is missing."
           pod install --silent
           xcodebuild archive -quiet -workspace SquaredNotebook.xcworkspace -scheme SquaredNotebook \
             -configuration Release -destination generic/platform=iOS \
@@ -52,7 +52,7 @@ jobs:
           app="$RUNNER_TEMP/app.xcarchive/Products/Applications/SquaredNotebook.app"
           if [ "$STORE" = true ]; then
             say() { /usr/libexec/PlistBuddy -c "Print :$1" "$app/Info.plist"; }
-            [ -z "$(say GoogleClientID)" ] && [ "$(say CFBundleShortVersionString)" = 1.0 ] && [ "$(say UIDeviceFamily | tr -dc 0-9)" = 2 ] ||
+            [ -z "$(say GoogleClientID)" ] && [ "$(say CFBundleShortVersionString)" = 1.0 ] && [ "$(say UIDeviceFamily | tr -dc 0-9)" = 12 ] ||
               { echo "::error::This isn't the version for the App Store."; exit 1; }
           fi
           find "$app/Frameworks" -maxdepth 1 \( -name '*.framework' -o -name '*.dylib' \) -exec codesign --force --sign - {} \; 2>/dev/null || true

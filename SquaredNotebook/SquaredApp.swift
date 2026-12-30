@@ -10,10 +10,12 @@ struct SquaredApp: App {
 
     init() {
         Steps.start()
+        URLSession.tidy()
         AppSign.follow()
         _ = LocalAI.shared
         let store = Store(), cloud = Cloud(store), icloud = ICloud(store), reading = Reading(store)
-        cloud.fetched = { reading.load() }
+        First.shared.begin(store)
+        cloud.leaving.fetched = { reading.load() }
         icloud.fetched = { reading.load() }
         cloud.also = { icloud.sync() }
         _store = State(initialValue: store)
@@ -32,15 +34,32 @@ struct SquaredApp: App {
                 Look.use()
                 cloud.sync()
                 Task {
+                    // A note that waits for its name doesn't wait for the whole library.
+                    Task { await Organizer.tidy(store, reading) }
                     await reading.read()
-                    await Organizer.tidy(store, reading)
                 }
             case .background:
-                cloud.finish()
                 icloud.finish()
             default:
                 break
             }
         }
+    }
+}
+
+extension URLSession {
+    /// For everything the user is signed in to. It keeps nothing on the disk.
+    static let own: URLSession = {
+        let way = URLSessionConfiguration.ephemeral
+        way.urlCache = nil
+        way.requestCachePolicy = .reloadIgnoringLocalCacheData
+        return URLSession(configuration: way)
+    }()
+
+    /// Takes away what earlier versions kept. Before anything is loaded, while nothing has these files open.
+    static func tidy() {
+        guard let id = Bundle.main.bundleIdentifier else { return }
+        let folder = URL.cachesDirectory.appending(path: id)
+        for name in ["Cache.db", "Cache.db-wal", "Cache.db-shm", "fsCachedData"] { try? FileManager.default.removeItem(at: folder.appending(path: name)) }
     }
 }

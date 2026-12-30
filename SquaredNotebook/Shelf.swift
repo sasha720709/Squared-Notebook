@@ -42,11 +42,11 @@ struct Shelf {
         var (names, course) = cloud.knowledge(id)
         var texts = course.isEmpty ? [] : [course]
         if let list = Shelf(store: store, cloud: cloud, reading: reading, id: id).list {
-            names.append("your other notebooks")
+            names.append(String(localized: "your other notebooks"))
             texts.append(list)
         }
         if let rest = reading.rest(of: id, without: page, for: question) {
-            names.append("the rest of this notebook")
+            names.append(String(localized: "the rest of this notebook"))
             texts.append(rest)
         }
         return (names, texts)
@@ -86,7 +86,7 @@ struct Shelf {
     }
 
     /// What is being done, to be shown.
-    func title(_ input: [String: Any]) -> String { "Reading “\(thing(input)?.name ?? "")”…" }
+    func title(_ input: [String: Any]) -> String { String(localized: "Reading “\(thing(input)?.name ?? "")”…") }
 
     func look(_ tool: String, _ input: [String: Any]) async -> [[String: Any]] {
         func say(_ text: String) -> [[String: Any]] { [["type": "text", "text": text]] }
@@ -101,7 +101,7 @@ struct Shelf {
                 }
                 return say(await text(notebook, number("from"), number("to")))
             case .document(let document):
-                let file = try await cloud.file(document), pdf = try await Papers.read(file).pdf
+                let file = try cloud.file(document), pdf = try await Papers.read(file).pdf
                 guard let pages = PDFDocument(data: pdf), pages.pageCount > 0 else { return say("It can't be opened.") }
                 if tool == "look" {
                     guard let page = number("page"), let one = pages.page(at: page - 1) else { return say("It has pages 1 to \(pages.pageCount).") }
@@ -116,7 +116,7 @@ struct Shelf {
 
     private func text(_ notebook: Notebook, _ from: Int?, _ to: Int?) async -> String {
         // Slides that have only just come in are read first.
-        if Reading.on, !Cloud.reads, notebook.pages.contains(where: { reading.texts[notebook.id]?[$0.uuidString] == nil }) {
+        if Reading.on, !Phone.here, notebook.pages.contains(where: { reading.texts[notebook.id]?[$0.uuidString] == nil }) {
             Task { await reading.read(notebook.id) }
             for _ in 0..<60 {
                 try? await Task.sleep(for: .seconds(0.5))

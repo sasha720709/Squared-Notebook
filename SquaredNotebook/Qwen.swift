@@ -122,7 +122,7 @@ actor Qwen {
     private static func wait(_ behind: Bool) throws {
         let now = around.withLock { $0 }
         guard now.active else { throw away }
-        if behind, now.open || now.asked > 0 { throw Trouble(text: "Later.") }
+        if behind, now.open || now.asked > 0 { throw Trouble(said: "Later.") }
     }
 
     /// The words of the model as numbers, and back.
@@ -150,7 +150,8 @@ enum Job: String, CaseIterable, Identifiable {
     case reading, naming, finding, answers, organizing, typing
     var id: String { rawValue }
 
-    var title: String {
+    var title: String { String(localized: label) }
+    private var label: LocalizedStringResource {
         switch self {
         case .reading: "Reading pages"
         case .naming: "Naming quick notes"
@@ -165,20 +166,20 @@ enum Job: String, CaseIterable, Identifiable {
     var fit: String {
         guard LocalAI.large else {
             return switch self {
-            case .reading: "Weak. It misreads much handwriting, above all in Hebrew."
-            case .naming: "Fair."
-            case .finding: "Fair in a small library."
-            case .answers: "Weak. Fine for short questions about words, often wrong in maths."
-            case .organizing, .typing: "Not good enough."
+            case .reading: String(localized: "Weak. It misreads much handwriting, above all in Hebrew.")
+            case .naming: String(localized: "Fair.")
+            case .finding: String(localized: "Fair in a small library.")
+            case .answers: String(localized: "Weak. Fine for short questions about words, often wrong in maths.")
+            case .organizing, .typing: String(localized: "Not good enough.")
             }
         }
         return switch self {
-        case .reading: "Good for clear handwriting. Hebrew in cursive may go wrong."
-        case .naming: "Good."
-        case .finding: "Good in a small library."
-        case .answers: "Basic. It can be wrong in maths and sound sure."
-        case .organizing: "Weak. Look at what it has changed; you can undo it."
-        case .typing: "Weak. Expect mistakes in formulas."
+        case .reading: String(localized: "Good for clear handwriting. Hebrew in cursive may go wrong.")
+        case .naming: String(localized: "Good.")
+        case .finding: String(localized: "Good in a small library.")
+        case .answers: String(localized: "Basic. It can be wrong in maths and sound sure.")
+        case .organizing: String(localized: "Weak. Look at what it has changed; you can undo it.")
+        case .typing: String(localized: "Weak. Expect mistakes in formulas.")
         }
     }
 
@@ -245,8 +246,9 @@ enum Helper: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var name: String { rawValue.capitalized }
     /// The picture of its sign.
-    /// In the App Store it is the app's own for every AI: the companies' signs need their permission.
-    var sign: String { Google.ready ? ["claude": "Mark", "gemini": "Gemini"][rawValue] ?? "Qwen" : "Own" }
+    /// The App Store's version is built without the companies' signs, which need their permission. It has the app's own.
+    var sign: String { Self.signs ? ["claude": "Mark", "gemini": "Gemini"][rawValue] ?? "Qwen" : "Own" }
+    private static let signs = UIImage(named: "Mark") != nil
 
     /// Whose model it is.
     static func of(_ model: String) -> Helper { model == Model.qwen.id ? .qwen : model.hasPrefix("claude") ? .claude : .gemini }
@@ -324,6 +326,23 @@ final class LocalAI {
         let size: Int64
         let lfs: Large?
     }
+    /// How ModelScope names the same things.
+    private struct Listing: Decodable {
+        struct Inside: Decodable { let Files: [One] }
+        struct One: Decodable { let Path: String, Size: Int64, Sha256: String? }
+        let Data: Inside
+    }
+
+    /// Where Qwen comes from: Hugging Face, and ModelScope when that doesn't work, as often in Russia.
+    private enum Place: CaseIterable { case huggingFace, modelScope }
+    private struct Full: Error {}
+    /// Notices sooner than usual that nothing comes any more.
+    nonisolated private static let line: URLSession = {
+        let kind = URLSessionConfiguration.default
+        kind.timeoutIntervalForRequest = 30
+        kind.urlCache = nil
+        return URLSession(configuration: kind)
+    }()
 
     private init() {
         let center = NotificationCenter.default
@@ -347,10 +366,11 @@ final class LocalAI {
         Qwen.around.withLock { $0.charging = on }
     }
 
-    /// Whether pages may be read now. Many of them only while the device is charging.
-    nonisolated static func quiet(_ pages: Int) -> Bool {
+    /// Whether pages may be read now. Many of them only while the device is charging. A quick note that waits for its
+    /// name is one page or two: that is worth it also in Low Power Mode.
+    nonisolated static func quiet(_ pages: Int, note: Bool = false) -> Bool {
         let now = Qwen.around.withLock { $0 }, info = ProcessInfo.processInfo
-        guard now.active, !now.open, now.asked == 0, !info.isLowPowerModeEnabled, info.thermalState.rawValue < ProcessInfo.ThermalState.serious.rawValue else { return false }
+        guard now.active, !now.open, now.asked == 0, note || !info.isLowPowerModeEnabled, info.thermalState.rawValue < ProcessInfo.ThermalState.serious.rawValue else { return false }
         return pages <= 20 || now.charging
     }
 
@@ -367,7 +387,7 @@ final class LocalAI {
                 AppSign.follow()
             } catch {
                 state = .away
-                if !Task.isCancelled { trouble = (error as? Trouble)?.text ?? "The download stopped. Try again: it goes on where it was." }
+                if !Task.isCancelled { trouble = (error as? Trouble)?.text ?? String(localized: "The download stopped. Try again: it goes on where it was.") }
             }
             UIApplication.shared.isIdleTimerDisabled = false
             work = nil
@@ -389,20 +409,62 @@ final class LocalAI {
         var values = URLResourceValues()
         values.isExcludedFromBackup = true
         try? folder.setResourceValues(values)
-        let whole: Whole = try await ask("https://huggingface.co/api/models/\(Self.place)")
-        let list: [File] = try await ask("https://huggingface.co/api/models/\(Self.place)/tree/\(whole.sha)")
+        var known: [File]?, first: Error?
+        for place in Place.allCases {
+            do {
+                try await fetch(from: place, &known, into: folder)
+                for name in (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [] where name.hasSuffix(".part") {
+                    try? FileManager.default.removeItem(at: folder.appending(path: name))
+                }
+                return
+            } catch is Full {
+                throw Trouble(text: "There isn't enough free storage. Qwen needs about \(Self.large ? 3 : 2) GB.")
+            } catch {
+                try Task.checkCancellation()
+                if first == nil { first = error }
+            }
+        }
+        throw first ?? URLError(.unknown)
+    }
+
+    /// `known` is what Hugging Face says the files are, if it could be asked. Another place has to have the very same.
+    private func fetch(from place: Place, _ known: inout [File]?, into folder: URL) async throws {
+        let base: String, list: [File]
+        switch place {
+        case .huggingFace:
+            let whole: Whole = try await ask("https://huggingface.co/api/models/\(Self.place)")
+            list = try await ask("https://huggingface.co/api/models/\(Self.place)/tree/\(whole.sha)")
+            base = "https://huggingface.co/\(Self.place)/resolve/\(whole.sha)/"
+        case .modelScope:
+            let models = "https://www.modelscope.cn/api/v1/models/\(Self.place)/repo"
+            if let known { list = known } else {
+                let listing: Listing = try await ask(models + "/files?Revision=master&Recursive=false")
+                list = listing.Data.Files.map { File(path: $0.Path, size: $0.Size, lfs: $0.Path.hasSuffix(".safetensors") ? $0.Sha256.map(File.Large.init) : nil) }
+            }
+            base = models + "?Revision=master&FilePath="
+        }
         let files = list.filter { file in !file.path.contains("/") && [".json", ".safetensors", ".jinja", ".txt"].contains { file.path.hasSuffix($0) } }
         guard files.contains(where: { $0.path.hasSuffix(".safetensors") }) else { throw Trouble(text: "Qwen isn't where it should be. Try again later.") }
+        if place == .huggingFace { known = list }
         let total = files.reduce(0) { $0 + $1.size }
-        if let free = try? folder.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]).volumeAvailableCapacityForImportantUsage, free < total + 1_000_000_000 {
-            throw Trouble(text: "There isn't enough free storage. Qwen needs about \(Self.large ? 3 : 2) GB.")
-        }
+        if let free = try? folder.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]).volumeAvailableCapacityForImportantUsage, free < total + 1_000_000_000 { throw Full() }
         var done: Int64 = 0
         for file in files {
             let here = folder.appending(path: file.path), size = (try? FileManager.default.attributesOfItem(atPath: here.path))?[.size] as? Int64
             if size != file.size {
-                let before = done
-                let new = try await load(URL(string: "https://huggingface.co/\(Self.place)/resolve/\(whole.sha)/\(file.path)")!) { self.state = .coming(Double(before + $0) / Double(max(total, 1))) }
+                let before = done, from = URL(string: base + file.path)!, new: URL
+                switch place {
+                case .huggingFace:
+                    new = try await load(from) { self.state = .coming(Double(before + $0) / Double(max(total, 1))) }
+                case .modelScope:
+                    new = folder.appending(path: file.path + ".part")
+                    try await Pieces.load(from, size: file.size, into: new, session: Self.line) { far in
+                        Task { @MainActor in
+                            // A late word from a piece must not bring the bar back once it is over.
+                            if case .coming = self.state { self.state = .coming(Double(before + far) / Double(max(total, 1))) }
+                        }
+                    }
+                }
                 if let sum = file.lfs?.oid {
                     state = .checking
                     guard await Task.detached(operation: { Self.sum(new) }).value == sum else {
@@ -419,7 +481,7 @@ final class LocalAI {
     }
 
     private func ask<Answer: Decodable>(_ address: String) async throws -> Answer {
-        let (data, reply) = try await URLSession.shared.data(from: URL(string: address)!)
+        let (data, reply) = try await Self.line.data(from: URL(string: address)!)
         guard (reply as? HTTPURLResponse)?.statusCode == 200 else { throw Trouble(text: "The place Qwen comes from doesn't answer. Try again later.") }
         return try JSONDecoder().decode(Answer.self, from: data)
     }
@@ -429,11 +491,12 @@ final class LocalAI {
 
     /// Brings one file. When the connection is lost, it goes on from there.
     private func load(_ from: URL, _ far: @escaping (Int64) -> Void) async throws -> URL {
-        for turn in 0..<6 {
-            let watch = Watch(), rest = part?.0 == from ? part?.1 : nil
+        var dry = 0, turn = 0
+        while true {
+            let watch = Pieces.Watch(), rest = part?.0 == from ? part?.1 : nil
             part = nil
             let task = Task { () throws -> URL in
-                let (file, reply) = if let rest { try await URLSession.shared.download(resumeFrom: rest, delegate: watch) } else { try await URLSession.shared.download(from: from, delegate: watch) }
+                let (file, reply) = if let rest { try await Self.line.download(resumeFrom: rest, delegate: watch) } else { try await Self.line.download(from: from, delegate: watch) }
                 guard [200, 206].contains((reply as? HTTPURLResponse)?.statusCode ?? 0) else { throw Trouble(text: "The place Qwen comes from doesn't answer. Try again later.") }
                 // The system takes its own file away.
                 let mine = URL.temporaryDirectory.appending(path: UUID().uuidString)
@@ -447,17 +510,13 @@ final class LocalAI {
             } catch let error as URLError {
                 if let data = error.downloadTaskResumeData { part = (from, data) }
                 try Task.checkCancellation()
-                if turn == 5 { throw error }
-                try await Task.sleep(for: .seconds(Double(turn) * 2 + 1))
+                // As long as something comes, it goes on. Twice nothing in half a minute, and another place is tried.
+                dry = watch.received > 1_000_000 ? 0 : dry + (error.code == .timedOut ? 3 : 1)
+                if dry >= 6 { throw error }
+                try await Task.sleep(for: .seconds(Double(min(turn, 5)) * 2 + 1))
+                turn += 1
             }
         }
-        throw URLError(.networkConnectionLost)
-    }
-
-    private final class Watch: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
-        private let task = OSAllocatedUnfairLock<URLSessionTask?>(uncheckedState: nil)
-        var received: Int64 { task.withLockUnchecked { $0?.countOfBytesReceived ?? 0 } }
-        func urlSession(_ session: URLSession, didCreateTask task: URLSessionTask) { self.task.withLockUnchecked { $0 = task } }
     }
 
     nonisolated private static func sum(_ file: URL) -> String {
@@ -482,7 +541,7 @@ struct LocalSettings: View {
     private var device: String { LocalAI.device }
 
     var body: some View {
-        Form {
+        Sheeted {
             Section {
                 switch local.state {
                 case .away:
@@ -501,9 +560,9 @@ struct LocalSettings: View {
                 }
                 if let trouble = local.trouble { Text(trouble).foregroundStyle(.red) }
             } footer: {
-                Text(!LocalAI.fits ? "This \(device) doesn't have enough memory for it."
-                    : "A small AI that works on your \(device) itself: free, without a key, and also offline. Your pages don't leave the \(device). Keep the app open while it downloads."
-                    + (LocalAI.large ? "" : "\n\nThis \(device) has 4 GB of memory, so it gets the smaller Qwen. It makes more mistakes than the one for newer devices, above all with handwriting and in Hebrew."))
+                Text(!LocalAI.fits ? String(localized: "This \(device) doesn't have enough memory for it.")
+                    : String(localized: "A small AI that works on your \(device) itself: free, without a key, and also offline. Your pages don't leave the \(device). Keep the app open while it downloads.")
+                    + (LocalAI.large ? "" : "\n\n" + String(localized: "This \(device) has 4 GB of memory, so it gets the smaller Qwen. It makes more mistakes than the one for newer devices, above all with handwriting and in Hebrew.")))
             }
             Section {
                 ForEach(Job.allCases) { job in
@@ -513,8 +572,8 @@ struct LocalSettings: View {
                     }
                 }
             } header: { Text("What it is good and bad at") } footer: {
-                Text((Key.saved == nil ? "Claude and Gemini do all of this better. You can add a key for one of them at any time, and then choose who does what. " : "\(Provider.current.name) does all of this better, and costs money. Who does what is chosen under AI. ")
-                    + "To save the battery, Qwen reads pages only when no notebook is open, and more than 20 at once only while the \(device) is charging.\n\n\(LocalAI.name) by Alibaba Cloud, under the Apache 2.0 licence.")
+                Text((Key.saved == nil ? String(localized: "Claude and Gemini do all of this better. You can add a key for one of them at any time, and then choose who does what.") : String(localized: "\(Provider.current.name) does all of this better, and costs money. Who does what is chosen under AI."))
+                    + " " + String(localized: "To save the battery, Qwen reads pages only when no notebook is open, and more than 20 at once only while the \(device) is charging.") + "\n\n" + String(localized: "\(LocalAI.name) by Alibaba Cloud, under the Apache 2.0 licence.") + " " + String(localized: "It is downloaded from Hugging Face, or from ModelScope if that doesn't work."))
             }
         }
         .navigationTitle("AI on this \(device)").navigationBarTitleDisplayMode(.inline)

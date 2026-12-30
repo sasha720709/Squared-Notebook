@@ -1,7 +1,7 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Brings in what another app has exported: a zip with PDFs in folders, as GoodNotes makes it.
+/// Brings in what another app has exported: a zip with PDFs in folders, as GoodNotes makes it, or many PDFs from Notability.
 /// Each PDF becomes a notebook, in the same folders. It goes on while the user does something else.
 @MainActor @Observable
 final class Mover {
@@ -9,20 +9,23 @@ final class Mover {
     var trouble: String?
     @ObservationIgnored private var work: Task<Void, Never>?
 
+    /// What GoodNotes and Notability keep for themselves.
+    private static let native: Set<String> = ["goodnotes", "note", "ntb"]
+
     /// Whether there is anything in a zip that can become a notebook.
     static func fits(_ url: URL) async -> Bool {
         guard url.pathExtension.lowercased() == "zip" else { return false }
         return await Studio.make {
             let held = url.startAccessingSecurityScopedResource()
             defer { if held { url.stopAccessingSecurityScopedResource() } }
-            return (try? Zip(url))?.entries.contains { Papers.fits(URL(filePath: $0.name)) || $0.ending == "goodnotes" } ?? false
+            return (try? Zip(url))?.entries.contains { Papers.fits(URL(filePath: $0.name)) || native.contains($0.ending) } ?? false
         }
     }
 
     /// Takes in zips and single PDFs. `then` is called when the files aren't needed any more.
     func start(_ files: [URL], in folder: UUID?, _ store: Store, then: @escaping () -> Void = {}) {
         guard work == nil else {
-            trouble = "Notebooks are still coming in. Try again when they are here."
+            trouble = String(localized: "Notebooks are still coming in. Try again when they are here.")
             return then()
         }
         work = Task {
@@ -59,7 +62,7 @@ final class Mover {
                 continue
             }
             for entry in zip.entries {
-                if Papers.fits(URL(filePath: entry.name)) { loads.append((zip, entry, file)) } else if entry.ending == "goodnotes" { native = true } else { other += 1 }
+                if Papers.fits(URL(filePath: entry.name)) { loads.append((zip, entry, file)) } else if Self.native.contains(entry.ending) { native = true } else { other += 1 }
             }
         }
 
@@ -91,20 +94,20 @@ final class Mover {
             } catch { left.append(name) }
         }
 
-        let count = books.count == 1 ? "1 notebook is" : "\(books.count) notebooks are"
+        let count = books.count == 1 ? String(localized: "1 notebook is here.") : String(localized: "\(books.count) notebooks are here.")
         if books.isEmpty { Home.shared.word = nil } else {
-            Home.shared.say(Task.isCancelled ? "Stopped. \(count) here." : "\(count) here.") {
+            Home.shared.say(plain: Task.isCancelled ? String(localized: "Stopped.") + " " + count : count) {
                 for book in books { store.delete(.notebook(book)) }
                 // The deepest first. A folder that something else was put into stays.
                 for one in made.reversed() where !store.hasNotebooks(in: one) && store.documents(in: one).isEmpty && store.folders(in: one).isEmpty { store.delete(.folder(one)) }
             }
         }
         var lines: [String] = []
-        if native { lines.append(loads.isEmpty ? "These are GoodNotes documents, which only GoodNotes can open. Export them again and choose PDF." : "Some are GoodNotes documents, which only GoodNotes can open. Export those again and choose PDF.") }
-        if loads.isEmpty, !native, left.isEmpty { lines.append("There is no PDF in it.") }
-        if !left.isEmpty { lines.append("Couldn't be opened: " + left.prefix(12).joined(separator: ", ") + (left.count > 12 ? " and \(left.count - 12) more." : ".")) }
-        if twins > 0 { lines.append(twins == 1 ? "One was here already." : "\(twins) were here already.") }
-        if other > 0, !loads.isEmpty { lines.append(other == 1 ? "One file that isn't a PDF, slides or a picture was left out." : "\(other) files that aren't PDFs, slides or pictures were left out.") }
+        if native { lines.append(loads.isEmpty ? String(localized: "These files open only in the app they come from. Export them again and choose PDF.") : String(localized: "Some files open only in the app they come from. Export those again and choose PDF.")) }
+        if loads.isEmpty, !native, left.isEmpty { lines.append(String(localized: "There is no PDF in it.")) }
+        if !left.isEmpty { lines.append(String(localized: "Couldn't be opened: \((left.prefix(12) + (left.count > 12 ? ["…"] : [])).joined(separator: ", "))")) }
+        if twins > 0 { lines.append(twins == 1 ? String(localized: "One was here already.") : String(localized: "\(twins) were here already.")) }
+        if other > 0, !loads.isEmpty { lines.append(other == 1 ? String(localized: "One file that isn't a PDF, slides or a picture was left out.") : String(localized: "\(other) files that aren't PDFs, slides or pictures were left out.")) }
         if !lines.isEmpty { trouble = lines.joined(separator: "\n\n") }
     }
 
@@ -135,24 +138,42 @@ struct Moved: ViewModifier {
     }
 }
 
-/// How to get everything out of GoodNotes, and the button that brings it in here.
-struct GoodNotesPage: View {
+/// How to get everything out of another app, and the button that brings it in here.
+struct MovePage: View {
     /// Closes the settings, so that the notebooks can be seen coming in.
     let leave: () -> Void
+    private enum From: String, CaseIterable { case goodnotes = "GoodNotes", notability = "Notability" }
     @Environment(Store.self) private var store
+    @State private var from = From.goodnotes
     @State private var choosing = false
     @State private var trouble: String?
 
     var body: some View {
-        Form {
+        Sheeted {
             Section {
-                step(1, "In GoodNotes, tap the checkmark at the top and select your folders and notebooks.")
-                step(2, "Tap Export, and choose PDF and Flattened.")
-                step(3, "Save the file to Files, then choose it here.")
-            } footer: { Text("Every notebook comes in with its folder, and you can write on its pages. Your old handwriting is part of the page: it looks the same, but can't be erased or moved.") }
+                Picker(selection: $from) { ForEach(From.allCases, id: \.self) { Text(verbatim: $0.rawValue).tag($0) } } label: { EmptyView() }.pickerStyle(.segmented).labelsHidden()
+            }
+            switch from {
+            case .goodnotes:
+                Section {
+                    step(1, "In GoodNotes, tap the checkmark at the top and select your folders and notebooks.")
+                    step(2, "Tap Export, and choose PDF and Flattened.")
+                    step(3, "Save the file to Files, then choose it here.")
+                } footer: { Text("Every notebook comes in with its folder, and you can write on its pages. Your old handwriting is part of the page: it looks the same, but can't be erased or moved.") }
+            case .notability:
+                Section {
+                    step(1, "In Notability, open the menu in the library, tap Select Notes and select your notes.")
+                    step(2, "Tap Export and choose PDF.")
+                    step(3, "Save them to Files, then choose them here. You can choose several at once.")
+                } footer: { Text("You can write on the pages. Your old handwriting is part of the page: it looks the same, but can't be erased or moved. Recordings stay in Notability.") }
+                Section("If you have a lot of notes") {
+                    step(1, "In Notability's settings, open Connectors and turn on the backup to Google Drive or Dropbox. Choose PDF, and turn on Paper to keep the lines.")
+                    step(2, "When everything is uploaded, download the folder Notability from there as a zip, and choose it here.")
+                }
+            }
             Section { Button("Choose the file", systemImage: "folder") { choosing = true } }
         }
-        .navigationTitle("Move from GoodNotes").navigationBarTitleDisplayMode(.inline)
+        .navigationTitle("Move your notes here").navigationBarTitleDisplayMode(.inline)
         .fileImporter(isPresented: $choosing, allowedContentTypes: [.zip, .pdf], allowsMultipleSelection: true) { result in
             switch result {
             case .success(let files):
@@ -167,7 +188,7 @@ struct GoodNotesPage: View {
         } message: { Text(trouble ?? "") }
     }
 
-    private func step(_ number: Int, _ text: String) -> some View {
+    private func step(_ number: Int, _ text: LocalizedStringKey) -> some View {
         Label { Text(text) } icon: { Image(systemName: "\(number).circle") }
     }
 }

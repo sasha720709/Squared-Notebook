@@ -15,10 +15,8 @@ final class Home {
     var foldersOpen: Bool { didSet { keep(foldersOpen, "menu.folders") } }
     var unfolded: Set<UUID> { didSet { keep(unfolded.map(\.uuidString).sorted().joined(separator: " "), "menu.unfolded") } }
 
-    /// The page was moved up, so its header is small.
-    var low = false
-    /// The search was opened out of its button.
-    var seeking = false
+    /// The header of the page beside the menu.
+    let top = Top()
     /// What was done a moment ago and can be taken back.
     var word: Word?
 
@@ -48,11 +46,21 @@ final class Home {
         withAnimation(.glide) { if narrow { over.toggle() } else { open.toggle() } }
     }
 
-    func say(_ text: String, undo: (() -> Void)? = nil) { withAnimation(.glide) { word = Word(text: text, undo: undo) } }
+    func say(_ text: LocalizedStringResource, undo: (() -> Void)? = nil) { say(plain: String(localized: text), undo: undo) }
+    func say(plain text: String, undo: (() -> Void)? = nil) { withAnimation(.glide) { word = Word(text: text, undo: undo) } }
 
     /// Something goes on until it is done or stopped. Not one function with the other: Swift would take a closure
     /// behind `say` for the last of two, and what was done would seem to go on for ever.
-    func working(_ text: String, stop: @escaping () -> Void) { withAnimation(.glide) { word = Word(text: text, stop: stop) } }
+    func working(_ text: LocalizedStringResource, stop: @escaping () -> Void) { withAnimation(.glide) { word = Word(text: String(localized: text), stop: stop) } }
+}
+
+/// How the header of a page is right now. On an iPhone every page has its own.
+@MainActor @Observable
+final class Top {
+    /// The page was moved up, so its header is small.
+    var low = false
+    /// The search was opened out of its button.
+    var seeking = false
 }
 
 extension EnvironmentValues {
@@ -77,6 +85,9 @@ struct Split<Side: View, Main: View>: View {
     let least: Double
     let side: Side
     let main: Main
+    /// In Hebrew and Arabic the menu is on the right. A finger moves as it moves, whatever the language.
+    @Environment(\.layoutDirection) private var way
+    private var sign: Double { way == .rightToLeft ? -1 : 1 }
     /// How wide the menu was when the pull began.
     @State private var before: Double?
     @State private var near = false
@@ -118,14 +129,14 @@ struct Split<Side: View, Main: View>: View {
                     let start = before ?? max(home.width, least)
                     if before == nil { before = start }
                     withAnimation(.interactiveSpring(response: 0.18, dampingFraction: 0.95)) {
-                        home.width = min(max(start + Double(drag.translation.width), least), max(least, 460))
+                        home.width = min(max(start + sign * Double(drag.translation.width), least), max(least, 460))
                     }
                 }
                 .onEnded { drag in
                     let start = before ?? home.width
                     before = nil
                     // Far beyond the smallest width: it is meant to go.
-                    if start + Double(drag.translation.width) < least - 110 {
+                    if start + sign * Double(drag.translation.width) < least - 110 {
                         home.toggle(narrow)
                         home.width = start
                     }
@@ -139,7 +150,7 @@ struct Split<Side: View, Main: View>: View {
 /// A round button of the header.
 struct Round: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label.frame(width: 44, height: 44).contentShape(Circle())
+        configuration.label.foregroundStyle(Color.sign).frame(width: 44, height: 44).contentShape(Circle())
             .scaleEffect(configuration.isPressed ? 0.86 : 1)
             .animation(.spring(duration: 0.35, bounce: 0.5), value: configuration.isPressed)
             .modifier(Near(lift: 1.12))
@@ -154,7 +165,7 @@ struct Reach: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .foregroundStyle(configuration.role == .destructive ? Color.red : Color.accentColor)
+            .foregroundStyle(configuration.role == .destructive ? Color.red : Color.vivid)
             .lineLimit(1).fixedSize()
             .padding(.horizontal, 11).frame(minWidth: 48, minHeight: high)
             .opacity(!enabled ? 0.35 : configuration.isPressed ? 0.5 : 1)
@@ -181,6 +192,8 @@ struct Lever: View {
     var body: some View {
         Button(home.isOpen(narrow) ? "Close the menu" : "Open the menu", systemImage: "sidebar.left") { home.toggle(narrow) }
             .labelStyle(.iconOnly).font(.system(size: 18, weight: .medium)).buttonStyle(Round())
+            // While the menu is closed, what jumps in it can't be seen.
+            .modifier(Hopping(clues: [.settings, .customize], hidden: home.isOpen(narrow)))
     }
 }
 
@@ -188,7 +201,11 @@ struct Lever: View {
 /// buttons, and the search becomes a button too. It is a view of its own, so that nothing else is made anew then.
 struct HeaderBar<Field: View, More: View>: View {
     let home: Home
+    let top: Top
     let narrow: Bool
+    /// On an iPhone there is no menu, and in a folder a way back in its place.
+    var phone = false
+    var back: (() -> Void)?
     let title: String
     let symbol: String
     /// Something stands in the search.
@@ -196,12 +213,23 @@ struct HeaderBar<Field: View, More: View>: View {
     let typing: FocusState<Bool>.Binding
     let field: Field
     let more: More
+    /// How wide all of it is, and the buttons behind the search. Only asked on an iPhone.
+    @State private var whole = 350.0
+    @State private var last = 100.0
+    /// How much the system takes above it. On an iPhone that is far more than on an iPad.
+    @State private var above = 0.0
 
     var body: some View {
-        let low = home.low, seeking = home.seeking || typing.wrappedValue || asked, short = low && !seeking, leading = !home.isOpen(narrow) || narrow
+        let low = top.low, seeking = top.seeking || typing.wrappedValue || asked, short = low && !seeking, leading = phone ? back != nil : !home.isOpen(narrow) || narrow
+        // What is left for the name between the buttons, where it is smaller.
+        let free = max(60, whole - (leading ? 58 : 6) - 44 - 12 - last - 12) / 0.6
         ZStack(alignment: .topLeading) {
             HStack(spacing: 12) {
-                if leading {
+                if let back {
+                    Button("Back", systemImage: "chevron.backward", action: back)
+                        .labelStyle(.iconOnly).font(.system(size: 18, weight: .medium)).buttonStyle(Round())
+                        .modifier(Glass(shape: Circle(), lively: true)).modifier(Near.round)
+                } else if leading {
                     Lever(home: home, narrow: narrow).modifier(Glass(shape: Circle(), lively: true)).modifier(Near.round).besideWindowButtons()
                         .transition(.scale(scale: 0.6).combined(with: .opacity))
                 }
@@ -211,26 +239,31 @@ struct HeaderBar<Field: View, More: View>: View {
                     // All of it moves, as a file does. While it is typed in, it stays still.
                     .modifier(short ? Near.round : Near(lift: typing.wrappedValue ? 1 : 1.025, most: 5))
                     .frame(maxWidth: .infinity, alignment: .trailing)
-                more
+                HStack(spacing: 12) { more }
+                    .onGeometryChange(for: Double.self) { $0.size.width } action: { if phone { last = $0 } }
             }
             HStack(spacing: 12) {
-                Image(systemName: symbol).font(.system(size: 24, weight: .medium))
-                Text(title).font(.largeTitle.bold()).lineLimit(1)
+                Image(systemName: symbol).font(.system(size: 24, weight: .medium)).foregroundStyle(Color.sign)
+                Text(title).font(.largeTitle.bold()).lineLimit(1).minimumScaleFactor(phone ? 0.5 : 1)
                 Spacer(minLength: 0)
             }
             .frame(height: 44)
+            .frame(maxWidth: phone && low ? CGFloat(free) : .infinity, alignment: .leading)
             .scaleEffect(low ? 0.6 : 1, anchor: .leading)
             .offset(x: low && leading ? 58 : 6, y: low ? 0 : 56)
             .opacity(low && seeking ? 0 : 1)
             .allowsHitTesting(false)
             .accessibilityAddTraits(.isHeader)
         }
+        .onGeometryChange(for: Double.self) { $0.size.width } action: { if phone { whole = $0 } }
         .padding(.horizontal, 20).padding(.vertical, 8)
+        .onGeometryChange(for: Double.self) { $0.safeAreaInsets.top } action: { above = $0 }
         .modifier(Beside())
         .background(alignment: .top) {
-            // What is moved up fades away under it.
-            LinearGradient(stops: [.init(color: .desk, location: 0), .init(color: .desk.opacity(0.92), location: 0.6), .init(color: .desk.opacity(0), location: 1)], startPoint: .top, endPoint: .bottom)
-                .frame(height: low ? 84 : 128)
+            // What is moved up fades away under it, but only below the name, so that this can be read on any cover.
+            let high = above + (low ? 64 : 104)
+            LinearGradient(stops: [.init(color: .desk, location: 0), .init(color: .desk.opacity(0.92), location: (above + 36) / high), .init(color: .desk.opacity(0), location: 1)], startPoint: .top, endPoint: .bottom)
+                .frame(height: high)
                 .ignoresSafeArea(edges: .top)
                 .allowsHitTesting(false)
         }
@@ -240,7 +273,7 @@ struct HeaderBar<Field: View, More: View>: View {
     @ViewBuilder private func search(_ short: Bool) -> some View {
         if short {
             Button("Search", systemImage: "magnifyingglass") {
-                withAnimation(.glide) { home.seeking = true }
+                withAnimation(.glide) { top.seeking = true }
                 // The field has to be there before it can be typed in.
                 Task { typing.wrappedValue = true }
             }
@@ -249,8 +282,33 @@ struct HeaderBar<Field: View, More: View>: View {
         } else {
             field
                 .focused(typing)
-                .onChange(of: typing.wrappedValue) { if !typing.wrappedValue { withAnimation(.glide) { home.seeking = false } } }
+                .onChange(of: typing.wrappedValue) { if !typing.wrappedValue { withAnimation(.glide) { top.seeking = false } } }
                 .transition(.opacity)
+        }
+    }
+}
+
+/// Without the bar of iOS at the top, iOS also takes away the swipe from the edge that goes back. This keeps it.
+struct SwipesBack: UIViewControllerRepresentable {
+    func makeUIViewController(context: Context) -> UIViewController { Finder() }
+    func updateUIViewController(_ controller: UIViewController, context: Context) {}
+
+    private final class Finder: UIViewController {
+        override func viewWillAppear(_ animated: Bool) {
+            super.viewWillAppear(animated)
+            guard let stack = navigationController else { return }
+            Gate.shared.stack = stack
+            stack.interactivePopGestureRecognizer?.delegate = Gate.shared
+        }
+    }
+
+    private final class Gate: NSObject, UIGestureRecognizerDelegate {
+        static let shared = Gate()
+        weak var stack: UINavigationController?
+        func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
+            guard let stack else { return false }
+            // Not on the first page, and not while another page is still coming.
+            return stack.viewControllers.count > 1 && stack.transitionCoordinator == nil
         }
     }
 }

@@ -6,7 +6,7 @@ struct Scanner: UIViewControllerRepresentable {
     let done: (Result<URL, Error>) -> Void
     @Environment(\.dismiss) private var dismiss
 
-    nonisolated static let name = "Scan"
+    nonisolated static let name = String(localized: "Scan")
     static var works: Bool { VNDocumentCameraViewController.isSupported }
 
     func makeCoordinator() -> Eye { Eye(self) }
@@ -41,7 +41,7 @@ struct Scanner: UIViewControllerRepresentable {
         }
     }
 
-    /// Every sheet as a page, as wide as A4. Sharp enough to read, and small enough for Drive.
+    /// Every sheet as a page, as wide as A4. Sharp enough to read, and small enough for iCloud.
     nonisolated private static func pdf(_ scan: VNDocumentCameraScan) throws -> URL {
         let data = UIGraphicsPDFRenderer(bounds: Export.sheet).pdfData { context in
             for number in 0..<scan.pageCount {

@@ -47,9 +47,10 @@ function rich(el,t){el.replaceChildren();
       const m=/^\s*(?:([-*•])|(\d+)[.)])\s+(.*)/.exec(line);
       if(m){const T=m[1]?'UL':'OL';if(!list||list.tagName!==T){list=document.createElement(T);if(m[2])list.start=+m[2];list.dir='auto';el.append(list)}list.append(inline(document.createElement('li'),m[3]))}
       else{list=null;const p=document.createElement('p');p.dir='auto';inline(p,line.replace(/^#+\s*(.*)/,'**$1**'));el.append(p)}}})}
+let whole='The whole page';function speak(words){whole=words}
 function question(id,text,part,hand){const q=document.createElement('div');q.className='q';
   for(const x of [part,hand])if(x){const i=new Image();i.src='data:image/jpeg;base64,'+x;i.onload=()=>end();q.append(i)}
-  if(text){const p=document.createElement('div');p.dir='auto';inline(p,text);q.append(p)}else if(!q.children.length)q.textContent='The whole page';
+  if(text){const p=document.createElement('div');p.dir='auto';inline(p,text);q.append(p)}else if(!q.children.length)q.textContent=whole;
   const a=document.createElement('div');a.dir='auto';log.append(q,a);boxes[id]=a;veil();end()}
 
 /* Answers come in lumps of any size. They are shown at an even pace, a little behind what has arrived. */

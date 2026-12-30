@@ -50,7 +50,7 @@ struct NotebookView: View {
     /// How much what is below them takes of each side.
     private var under: [Dock: Double] { [.left: bar[.below].isEmpty ? 0 : TopBar.low, .right: bar[.belowRight].isEmpty ? 0 : TopBar.low] }
     /// On an iPhone the pages are only read.
-    private var writes: Bool { !Cloud.reads }
+    private var writes: Bool { !Phone.here }
     /// On a wide screen the answers float over the page; on a phone they come from below.
     private var wide: Bool { width != .compact }
 
@@ -77,8 +77,8 @@ struct NotebookView: View {
             Qwen.around.withLock { $0.open = false }
             chat.answers.web.removeFromSuperview()
             Task {
+                Task { await Organizer.tidy(store, reading, closed: id) }
                 await reading.read(id)
-                Task { await Organizer.tidy(store, reading) }
                 cloud.sync()
             }
         }
@@ -87,7 +87,8 @@ struct NotebookView: View {
 
     /// The page with its sheets and questions.
     private var whole: some View {
-        layers
+        // The page and what lies around it have their places on the left or the right in every language.
+        layers.environment(\.layoutDirection, .leftToRight)
         .background((desk.still && isBoard ? Color.white : .desk).ignoresSafeArea())
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
@@ -300,7 +301,7 @@ struct NotebookView: View {
 
     private func menu(_ item: BarItem, _ size: Double, @ViewBuilder _ inside: () -> some View) -> some View {
         Menu(content: inside) { BarSign(item: item, size: size) }
-            .buttonStyle(.plain).accessibilityLabel(item == .home ? "Home and last notebooks" : item.name)
+            .buttonStyle(.plain).accessibilityLabel(item == .home ? String(localized: "Home and last notebooks") : item.name)
     }
 
     /// What can be put on the page.
@@ -399,7 +400,10 @@ struct NotebookView: View {
             .plain
             if #available(iOS 26, *) { ToolbarSpacer(.fixed, placement: .topBarTrailing) }
             ToolbarItem(placement: .topBarTrailing) {
-                Button { desk.togglePanel() } label: { Label { Text(Job.answers.name) } icon: { Mark(.answers) } }
+                Button {
+                    First.shared.found(.ask)
+                    desk.togglePanel()
+                } label: { Label { Text(Job.answers.name) } icon: { Mark(.answers).modifier(Hopping(clues: [.ask])) } }
             }
             .plain
         }
@@ -409,7 +413,7 @@ struct NotebookView: View {
     private func share(_ all: Bool) {
         desk.flush()
         guard var book = store[id] else { return }
-        let name = all ? book.name : "\(book.name), page \(desk.at + 1)"
+        let name = all ? book.name : String(localized: "\(book.name), page \(desk.at + 1)")
         if !all { book.pages = [book.pages[desk.at]] }
         Task { [book] in
             do { try await Share.pages(book, named: name) } catch { desk.trouble = error.localizedDescription }
@@ -578,7 +582,7 @@ private struct Adding: ViewModifier {
                 guard let item = chosen else { return }
                 chosen = nil
                 Task {
-                    if let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data) { desk.insert(image) } else { desk.trouble = "This photo can't be opened." }
+                    if let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data) { desk.insert(image) } else { desk.trouble = String(localized: "This photo can't be opened.") }
                 }
             }
     }

@@ -27,7 +27,7 @@ struct Overview: View {
             }
     }
 
-    private func round(_ symbol: String, _ name: String, _ color: Color = .primary, _ act: @escaping () -> Void) -> some View {
+    private func round(_ symbol: String, _ name: LocalizedStringKey, _ color: Color = .primary, _ act: @escaping () -> Void) -> some View {
         Button(action: act) {
             Image(systemName: symbol).font(.system(size: 18, weight: .medium)).foregroundStyle(color)
                 .frame(width: 46, height: 46)
@@ -155,7 +155,7 @@ private struct Tile: View {
             let open = index == desk.at, marked = notebook.marks?.contains(page) == true
             VStack(spacing: 6) {
                 Thumb(notebook: notebook, page: page, version: desk.versions[page] ?? 0)
-                    .overlay { RoundedRectangle(cornerRadius: 7).strokeBorder(Color.accentColor, lineWidth: open ? 3 : 0) }
+                    .overlay { RoundedRectangle(cornerRadius: 7).strokeBorder(Color.vivid, lineWidth: open ? 3 : 0) }
                     .overlay(alignment: .topTrailing) {
                         if marked || !desk.reading {
                             Button { desk.mark(page) } label: {

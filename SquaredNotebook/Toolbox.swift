@@ -6,6 +6,15 @@ enum Dock: String, CaseIterable {
     /// Beside the page they stand below each other.
     var upright: Bool { self == .left || self == .right }
 
+    var name: LocalizedStringKey {
+        switch self {
+        case .top: "At the top"
+        case .bottom: "At the bottom"
+        case .left: "On the left"
+        case .right: "On the right"
+        }
+    }
+
     static var kept: Dock {
         get { UserDefaults.standard.string(forKey: "dock").flatMap(Dock.init) ?? .top }
         set { UserDefaults.standard.set(newValue.rawValue, forKey: "dock") }
@@ -60,7 +69,7 @@ struct Toolbox<Tools: View>: View {
                 }
                 box(dock, area)
                     .scaleEffect(finger == nil ? 1 : 1.06)
-                    .highPriorityGesture(carry(area))
+                    .highPriorityGesture(carry(area), including: rolls(desk.dock, area) ? .subviews : .all)
                     .offset(grip)
                     .position(finger ?? spot(desk.dock, area))
             }
@@ -74,22 +83,25 @@ struct Toolbox<Tools: View>: View {
 
     private func box(_ dock: Dock, _ area: CGSize) -> some View {
         let way = dock.upright ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
-        let fit = fit(dock, area), thick = bar.tall(fit), end = 6.0
+        let fit = fit(dock, area), thick = bar.tall(fit), end = 6.0, rolls = rolls(dock, area), long = rolls ? room(dock, area) : nil
         return way {
             Capsule().fill(.primary.opacity(0.22))
                 .frame(width: dock.upright ? 18 : 3.5, height: dock.upright ? 3.5 : 18)
                 .frame(width: dock.upright ? thick : TopBar.grip - end, height: dock.upright ? TopBar.grip - end : thick)
+                .contentShape(Rectangle())
+                // Where the row rolls under the finger, only this carries it.
+                .gesture(carry(area), including: self.rolls(desk.dock, area) ? .all : .subviews)
                 .accessibilityElement()
                 .accessibilityLabel("Move the tools")
                 .accessibilityIdentifier("toolbox")
                 .accessibilityActions {
-                    ForEach(Dock.allCases, id: \.self) { side in Button(side.rawValue.capitalized) { withAnimation(.spring(duration: 0.5, bounce: 0.2)) { desk.put(at: side) } } }
+                    ForEach(Dock.allCases, id: \.self) { side in Button(side.name) { withAnimation(.spring(duration: 0.5, bounce: 0.2)) { desk.put(at: side) } } }
                 }
-            tools(fit)
+            if rolls { Rolling(desk: desk, upright: dock.upright) { tools(fit) } } else { tools(fit) }
         }
         .environment(\.dock, dock)
         .padding(dock.upright ? .bottom : .trailing, end)
-        .frame(width: dock.upright ? thick : nil, height: dock.upright ? nil : thick)
+        .frame(width: dock.upright ? thick : long, height: dock.upright ? long : thick)
         .modifier(Pill(bare: solid && dock == .top && finger == nil))
         .contentShape(Capsule())
         .covers(desk, "tools")
@@ -130,17 +142,22 @@ struct Toolbox<Tools: View>: View {
 
     // MARK: Its places
 
-    private func fit(_ dock: Dock, _ area: CGSize) -> Double {
-        let room = switch dock {
+    private func room(_ dock: Dock, _ area: CGSize) -> CGFloat {
+        switch dock {
         case .top: area.width - left - right - 16
         case .bottom: area.width - beside - 24
         case .left, .right: area.height - head - (under[dock] ?? 0) - 24
         }
-        return min(1, max(0.4, (room - TopBar.grip) / max(bar.long(.middle, upright: dock.upright), 1)))
     }
 
+    /// How much smaller they have to be for all of them to be in sight.
+    private func squeezed(_ dock: Dock, _ area: CGSize) -> Double { min(1, max(0.4, (room(dock, area) - TopBar.grip) / max(bar.long(.middle, upright: dock.upright), 1))) }
+    private func rolls(_ dock: Dock, _ area: CGSize) -> Bool { squeezed(dock, area) < TopBar.least }
+    private func fit(_ dock: Dock, _ area: CGSize) -> Double { rolls(dock, area) ? 1 : squeezed(dock, area) }
+
     private func size(_ dock: Dock, _ area: CGSize) -> CGSize {
-        let fit = fit(dock, area), long = bar.long(.middle, upright: dock.upright) * fit + TopBar.grip, thick = bar.tall(fit)
+        let fit = fit(dock, area), thick = bar.tall(fit)
+        let long: CGFloat = rolls(dock, area) ? room(dock, area) : bar.long(.middle, upright: dock.upright) * fit + TopBar.grip
         return dock.upright ? CGSize(width: thick, height: long) : CGSize(width: long, height: thick)
     }
 
@@ -163,5 +180,33 @@ struct Toolbox<Tools: View>: View {
             return hypot((point.x - spot.x) / max(area.width, 1), (point.y - spot.y) / max(area.height, 1))
         }
         return Dock.allCases.min { away($0) < away($1) } ?? .top
+    }
+}
+
+/// More tools than there is room for: they pass under the finger. The one in use is in sight.
+private struct Rolling<Tools: View>: View {
+    let desk: Desk
+    let upright: Bool
+    @ViewBuilder let tools: Tools
+
+    var body: some View {
+        let way = upright ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
+        ScrollViewReader { reader in
+            ScrollView(upright ? .vertical : .horizontal) { way { tools } }
+                .scrollIndicators(.never)
+                .contentMargins(upright ? .vertical : .horizontal, 6, for: .scrollContent)
+                // What goes on at an end fades there.
+                .mask {
+                    let shade = Gradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.04), .init(color: .black, location: 0.94), .init(color: .clear, location: 1)])
+                    LinearGradient(gradient: shade, startPoint: upright ? .top : .leading, endPoint: upright ? .bottom : .trailing)
+                }
+                .onScrollPhaseChange { _, new in
+                    if new != .idle, desk.hanging { withAnimation(.snappy(duration: 0.2)) { desk.closeMenu() } }
+                    if desk.rolling != (new != .idle) { desk.rolling = new != .idle }
+                }
+                .onAppear { reader.scrollTo(desk.tool.item, anchor: .center) }
+                .onChange(of: desk.tool) { withAnimation(.snappy(duration: 0.25)) { reader.scrollTo(desk.tool.item) } }
+                .onDisappear { desk.rolling = false }
+        }
     }
 }

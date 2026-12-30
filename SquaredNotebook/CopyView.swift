@@ -26,7 +26,6 @@ struct CopyView: View {
     let id: UUID
     @Environment(Store.self) private var store
     @Environment(Reading.self) private var reading
-    @Environment(Cloud.self) private var cloud
     @Environment(\.dismiss) private var dismiss
     @State private var copy = Copy()
     @State private var first = 1
@@ -85,7 +84,7 @@ struct CopyView: View {
     }
 
     private var form: some View {
-        Form {
+        Sheeted {
             Section {
                 TextField("Your instructions. Without any, everything is typed as you wrote it.", text: $copy.wishes, axis: .vertical).lineLimit(3...8).accessibilityIdentifier("wishes")
                 if let count = store[id]?.pages.count, count > 1 {
@@ -246,7 +245,7 @@ struct CopyView: View {
 
     /// Puts the PDF together.
     private func compose(_ notebook: Notebook) async throws {
-        progress = "Making the PDF"
+        progress = String(localized: "Making the PDF")
         let setter = Typeset(), whole = PDFDocument()
         defer { setter.close() }
         func add(_ part: PDFDocument?) { for page in 0..<(part?.pageCount ?? 0) { if let page = part?.page(at: page) { whole.insert(page, at: whole.pageCount) } } }
@@ -276,13 +275,6 @@ struct CopyView: View {
     /// Into the notebook's folder, instead of one with the same name that is there already.
     private func save(_ url: URL) {
         let folder = store[id]?.folder
-        if Cloud.reads {
-            progress = "Saving it on Drive"
-            return run {
-                try await cloud.send(url, into: folder)
-                dismiss()
-            }
-        }
         for old in store.documents(in: folder) where old.name == url.lastPathComponent { store.delete(.document(old.id)) }
         do {
             try store.take([url], into: folder)
@@ -296,7 +288,7 @@ struct CopyView: View {
         let bad = CharacterSet(charactersIn: "/\\:*?\"<>|").union(.controlCharacters).union(.newlines)
         let clean = name.components(separatedBy: bad).joined(separator: " ").trimmingCharacters(in: .whitespaces)
         let bare = clean.lowercased().hasSuffix(".pdf") ? String(clean.dropLast(4)) : clean
-        return bare.isEmpty ? "Notes" : String(bare.prefix(120))
+        return bare.isEmpty ? String(localized: "Notes") : String(bare.prefix(120))
     }
 
     /// Changes when one of the pages does.

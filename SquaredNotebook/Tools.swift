@@ -119,7 +119,7 @@ enum Eraser: String {
         set { UserDefaults.standard.set(newValue.rawValue, forKey: Kit.key("eraser.kind")) }
     }
     static let widths = [10.0, 32, 70]
-    static let names = ["Small eraser", "Medium eraser", "Large eraser"]
+    static let names: [LocalizedStringKey] = ["Small eraser", "Medium eraser", "Large eraser"]
     static let dots = [8.0, 14, 21]
 }
 
@@ -169,10 +169,10 @@ struct Pane<Outline: InsettableShape>: View {
     }
 }
 
-/// What is in use or open, in a neutral gray.
+/// What is in use or open: a neutral gray, or a touch of the theme.
 struct Lit: ViewModifier {
     let on: Bool
-    func body(content: Content) -> some View { content.background(.primary.opacity(on ? 0.13 : 0), in: Circle()) }
+    func body(content: Content) -> some View { content.background(Color.lit.opacity(on ? 0.13 : 0), in: Circle()) }
 }
 
 /// The sign of a tool. The tip of what writes has the colour it writes in.
@@ -186,7 +186,7 @@ struct ToolSign: View {
         if let sketch = Sketch.all[symbol] {
             Drawn(sketch: sketch, ink: color.map { Color(Ink.color($0)) } ?? .primary, size: size)
         } else {
-            Image(systemName: symbol).foregroundStyle(.primary.opacity(0.85)).font(.system(size: size, weight: .medium))
+            Image(systemName: symbol).foregroundStyle(Color.sign.opacity(0.85)).font(.system(size: size, weight: .medium))
         }
     }
 }
@@ -202,7 +202,7 @@ private struct Drawn: View {
         let part = size / 116, way = CGAffineTransform(scaleX: part, y: part), line = StrokeStyle(lineWidth: 11.2 * part, lineCap: .round, lineJoin: .round)
         ZStack {
             sketch.ink.applying(way).fill(ink, style: FillStyle(eoFill: true))
-            sketch.lines.applying(way).stroke(.primary.opacity(0.85), style: line)
+            sketch.lines.applying(way).stroke(Color.sign.opacity(0.85), style: line)
             sketch.tip.applying(way).fill(ink)
             sketch.tip.applying(way).stroke(ink, style: line)
         }
@@ -313,7 +313,7 @@ struct ToolButton: View {
     @Environment(\.dock) private var dock
 
     var body: some View {
-        let on = desk.tool == tool
+        let on = desk.tool == tool, rolling = desk.rolling
         Button {
             // It opens from there, and doesn't come flying from another side.
             if desk.hangs != dock { desk.hangs = dock }
@@ -323,7 +323,7 @@ struct ToolButton: View {
             .accessibilityLabel(tool.item.name)
             .accessibilityAddTraits(on ? .isSelected : [])
             .accessibilityIdentifier("tool-\(tool.rawValue)")
-            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { desk.places[tool] = $0 }
+            .onGeometryChange(for: CGRect?.self) { rolling ? nil : $0.frame(in: .global) } action: { if let place = $0 { desk.places[tool] = place } }
     }
 
     private var symbol: String {
@@ -444,15 +444,15 @@ private struct Choices: View {
             HStack(spacing: 2) {
                 Widths(desk: desk, size: CGSize(width: 42, height: 52)) {}
                 Capsule().fill(.primary.opacity(0.15)).frame(width: 1.5, height: 28).padding(.horizontal, 6)
-                kind("circle.dotted", "What it touches", on: desk.erases == .part) { desk.erase(.part) }
-                kind("scribble", "Whole strokes", on: desk.erases == .stroke) { desk.erase(.stroke) }
-                kind("highlighter", "Highlighter only", on: desk.erases == .light) { desk.erase(.light) }
+                kind("circle.dotted", String(localized: "What it touches"), on: desk.erases == .part) { desk.erase(.part) }
+                kind("scribble", String(localized: "Whole strokes"), on: desk.erases == .stroke) { desk.erase(.stroke) }
+                kind("highlighter", String(localized: "Highlighter only"), on: desk.erases == .light) { desk.erase(.light) }
             }
             .padding(6)
         case .lasso:
             HStack(spacing: 2) {
-                kind("rectangle.dashed", "Rectangle", on: !desk.free) { close { desk.lasso(free: false) } }
-                kind("lasso", "Freehand", on: desk.free) { close { desk.lasso(free: true) } }
+                kind("rectangle.dashed", String(localized: "Rectangle"), on: !desk.free) { close { desk.lasso(free: false) } }
+                kind("lasso", String(localized: "Freehand"), on: desk.free) { close { desk.lasso(free: true) } }
             }
             .padding(6)
         case .shape:
@@ -479,7 +479,7 @@ private struct Choices: View {
             }
             .padding(.horizontal, 8)
             .frame(minWidth: 56, minHeight: 52)
-            .background(.primary.opacity(on ? 0.12 : 0), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .background(Color.lit.opacity(on ? 0.12 : 0), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             .contentShape(Rectangle())
         }
         .accessibilityLabel(name)
@@ -496,8 +496,8 @@ private struct PenChoices: View {
     var body: some View {
         VStack(spacing: 6) {
             Palette(desk: desk, tool: .pen)
-            Dial(name: "Width", value: thick($width, Pen.widths(.pen))) { Capsule().fill(Color(Ink.color(desk.color))).frame(width: 24, height: width) }
-            Dial(name: "Pressure", value: Binding { feels ? touch : 0 } set: { new in
+            Dial(name: String(localized: "Width"), value: thick($width, Pen.widths(.pen))) { Capsule().fill(Color(Ink.color(desk.color))).frame(width: 24, height: width) }
+            Dial(name: String(localized: "Pressure"), value: Binding { feels ? touch : 0 } set: { new in
                 if feels != (new > 0.03) { feels.toggle() }
                 if feels { touch = new }
             }) { Squeezed(much: feels ? touch : 0).fill(Color(Ink.color(desk.color))).frame(width: 24, height: 12) }
@@ -521,7 +521,7 @@ private struct InkChoices: View {
     var body: some View {
         VStack(spacing: 6) {
             Palette(desk: desk, tool: tool)
-            Dial(name: "Width", value: thick($width, Pen.widths(tool))) {
+            Dial(name: String(localized: "Width"), value: thick($width, Pen.widths(tool))) {
                 RoundedRectangle(cornerRadius: tool == .marker ? 0 : width / 2).fill(Color(Ink.color(desk.ink(of: tool)))).frame(width: 24, height: min(width, 32))
             }
         }
@@ -573,7 +573,7 @@ private struct Palette: View {
                         }
                         .frame(width: Self.step, height: Self.step).contentShape(Rectangle())
                 }
-                .accessibilityLabel("\(taking ? "Remove colour" : light ? "Highlighter" : "Colour") \((all.firstIndex(of: hex) ?? 0) + 1)")
+                .accessibilityLabel(taking ? "Remove colour \((all.firstIndex(of: hex) ?? 0) + 1)" : light ? "Highlighter \((all.firstIndex(of: hex) ?? 0) + 1)" : "Colour \((all.firstIndex(of: hex) ?? 0) + 1)")
                 .transition(.scale.combined(with: .opacity))
             }
             Button {
@@ -620,7 +620,7 @@ private struct Dial<Sample: View>: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Text(name).font(.footnote.weight(.medium)).foregroundStyle(.secondary).frame(width: 56, alignment: .leading)
+            Text(name).font(.footnote.weight(.medium)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7).frame(width: 56, alignment: .leading)
             Slide(name: name, value: $value)
             sample.frame(width: 34, height: 34)
                 .background(.white, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
@@ -778,7 +778,7 @@ struct SqueezeMenu: View {
                         widths = true
                     }
                 } label: {
-                    Image(systemName: "eraser").font(.system(size: 19, weight: .medium)).foregroundStyle(.primary.opacity(0.85))
+                    Image(systemName: "eraser").font(.system(size: 19, weight: .medium)).foregroundStyle(Color.sign.opacity(0.85))
                         .frame(width: 38, height: 38)
                         .modifier(Lit(on: desk.tool == .eraser))
                         .frame(width: Self.button, height: Self.button)
@@ -795,7 +795,7 @@ struct SqueezeMenu: View {
                         desk.closeMenu()
                         desk.paste(at: spot)
                     } label: {
-                        Image(systemName: "doc.on.clipboard").font(.system(size: 18, weight: .medium)).foregroundStyle(.primary.opacity(0.85))
+                        Image(systemName: "doc.on.clipboard").font(.system(size: 18, weight: .medium)).foregroundStyle(Color.sign.opacity(0.85))
                             .frame(width: Self.button, height: Self.button).contentShape(Rectangle())
                     }
                     .accessibilityLabel("Paste")

@@ -90,6 +90,17 @@ enum Papers {
         }
     }
 
+    /// How light it is under the ink of a page.
+    static func tone(_ notebook: UUID, _ print: Print?, _ pictures: [Picture], _ size: CGSize) -> Tone? {
+        func small(_ print: Print) -> UIImage? {
+            guard let page = page(notebook, print) else { return nil }
+            let shown = shown(page)
+            return shown.width > 0 ? image(page, CGSize(width: 192, height: 192 * shown.height / shown.width)) : nil
+        }
+        let all = [(print, CGRect(origin: .zero, size: size))] + pictures.map { ($0.print, $0.box) }
+        return Tone(size, all.compactMap { one, box in one.flatMap(small).map { ($0, box) } })
+    }
+
     /// Draws a page so that it fills `size`, with the origin at the top left.
     static func draw(_ page: CGPDFPage, filling size: CGSize, in context: CGContext) {
         let shown = shown(page)

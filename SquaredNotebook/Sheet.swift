@@ -8,7 +8,8 @@ enum Sheet: String, Codable, CaseIterable, Identifiable {
     /// One that only a newer version knows is squared here.
     init(from decoder: Decoder) throws { self = Sheet(rawValue: try decoder.singleValueContainer().decode(String.self)) ?? .squares }
 
-    var name: String {
+    var name: String { String(localized: label) }
+    private var label: LocalizedStringResource {
         switch self {
         case .squares: "Squares"
         case .lines: "Lines"
@@ -118,6 +119,7 @@ struct SheetPicker: View {
         .buttonStyle(Springy(depth: 0.94, lift: 1))
         .padding(20)
         .frame(width: 386)
+        .asRead()
         .sensoryFeedback(.selection, trigger: [desk.sheet.rawValue, String(desk.gray)])
     }
 
@@ -129,7 +131,7 @@ struct SheetPicker: View {
                 Text(gray ? "Gray" : "Blue").font(.subheadline)
             }
             .padding(.horizontal, 12).frame(minHeight: 36)
-            .background(.primary.opacity(on ? 0.12 : 0), in: Capsule())
+            .background(Color.lit.opacity(on ? 0.12 : 0), in: Capsule())
             .contentShape(Capsule())
         }
         .accessibilityAddTraits(on ? .isSelected : [])
@@ -150,7 +152,7 @@ private struct SheetTile: View {
             .aspectRatio(Paper.size.width / Paper.size.height, contentMode: .fit)
             .background(.white)
             .clipShape(shape)
-            .overlay { shape.strokeBorder(on ? Color.accentColor : Color.primary.opacity(0.12), lineWidth: on ? 3 : 1) }
+            .overlay { shape.strokeBorder(on ? Color.vivid : Color.primary.opacity(0.12), lineWidth: on ? 3 : 1) }
             Text(sheet.name).font(.caption.weight(on ? .semibold : .regular)).lineLimit(1)
         }
         .contentShape(Rectangle())

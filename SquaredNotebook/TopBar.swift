@@ -6,7 +6,8 @@ enum BarItem: String, Codable, CaseIterable, Identifiable {
     case fountain, liner, brush, pencil, laser, number, zoom, closer, away, ruler
     var id: String { rawValue }
 
-    var name: String {
+    var name: String { String(localized: label) }
+    private var label: LocalizedStringResource {
         switch self {
         case .home: "Home"
         case .pages: "Pages"
@@ -17,7 +18,7 @@ enum BarItem: String, Codable, CaseIterable, Identifiable {
         case .lasso: "Lasso"
         case .page: "Page"
         case .share: "Share"
-        case .ai: Job.answers.name
+        case .ai: "\(Job.answers.name)"
         case .undo: "Undo"
         case .redo: "Redo"
         case .photo: "Insert"
@@ -114,7 +115,8 @@ struct TopBar: Codable, Equatable {
     enum Kind: CaseIterable {
         case book, board, canvas
 
-        var name: String {
+        var name: String { String(localized: label) }
+        private var label: LocalizedStringResource {
             switch self {
             case .book: "Notebooks"
             case .board: "Whiteboards"
@@ -260,8 +262,14 @@ struct TopBar: Codable, Equatable {
         !self[.middle].isEmpty && !(self[.left] + self[.right]).isEmpty && fit(width, Zone.row, solid: solid) < 0.85
     }
 
-    /// How much smaller the tools have to be in a row of their own.
-    func alone(_ width: Double) -> Double { min(1, max(0.4, (width - 16 - Self.grip) / max(long(.middle), 1))) }
+    /// Any smaller, and a finger misses the button.
+    static let least = 0.8
+
+    /// How much smaller the tools have to be in a row of their own. If that is too small they keep their size, and the row
+    /// rolls.
+    func alone(_ width: Double) -> Double { squeezed(width) < Self.least ? 1 : squeezed(width) }
+    /// The same if all of them have to be in sight.
+    func squeezed(_ width: Double) -> Double { min(1, max(0.4, (width - 16 - Self.grip) / max(long(.middle), 1))) }
 
     /// How high a row of these is.
     func tall(_ fit: Double, _ zones: [Zone] = Zone.row) -> Double { max(40, 44 * fit * (zones.flatMap { self[$0].map(\.size) }.max() ?? 1)) }
@@ -297,8 +305,8 @@ struct BarSign: View {
 
     var body: some View {
         Group {
-            if item == .ai { Mark(.answers, size: 24 * size) } else if item.counts {
-                Text(text ?? (item == .number ? "3/12" : "100%")).font(.system(size: 14 * size, weight: .semibold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.5).foregroundStyle(.primary.opacity(0.85))
+            if item == .ai { Mark(.answers, size: 24 * size).foregroundStyle(Color.sign) } else if item.counts {
+                Text(text ?? (item == .number ? "3/12" : "100%")).font(.system(size: 14 * size, weight: .semibold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.5).foregroundStyle(Color.sign.opacity(0.85))
             } else { ToolSign(symbol: symbol ?? item.symbol, color: color, size: 17 * size).opacity(on ? 1 : 0.3) }
         }
         .frame(width: (item.counts && !dock.upright ? item.long : 36) * size, height: 36 * size)
@@ -318,7 +326,7 @@ extension View {
 
     /// Beside the buttons of a window that doesn't fill the screen.
     @ViewBuilder func besideWindowButtons() -> some View {
-        if #available(iOS 26, *) { containerCornerOffset(.leading, sizeToFit: true) } else { self }
+        if #available(iOS 26, *) { containerCornerOffset(Tongue.backwards ? .all : .leading, sizeToFit: true) } else { self }
     }
 }
 
@@ -386,6 +394,8 @@ struct BarEditor: View {
             }
         }
         .background(Color.desk.ignoresSafeArea())
+        // As in a notebook: left is left in every language.
+        .environment(\.layoutDirection, .leftToRight)
         .onChange(of: kind, initial: true) {
             picked = nil
             bar = TopBar(kept.wrappedValue, kind)
@@ -448,7 +458,7 @@ struct BarEditor: View {
             .padding(.horizontal, 12)
             .besideWindowButtons()
             .frame(height: bar.tall(fit, some) + (stacked && solid ? 4 : solid ? 6 : 8))
-            if stacked { zone(.middle, bar.alone(width), glass: !solid).frame(height: bar.tall(bar.alone(width), [.middle]) + (solid ? 4 : 8)) }
+            if stacked { zone(.middle, bar.squeezed(width), glass: !solid).frame(height: bar.tall(bar.squeezed(width), [.middle]) + (solid ? 4 : 8)) }
         }
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { zones["bar"] = $0 }
         if solid { rows.barGround() } else { rows }
@@ -503,7 +513,7 @@ struct BarEditor: View {
                     picked = nil
                     withAnimation(.snappy) { bar = kind.usual }
                 }
-                Button("Done") { dismiss() }.buttonStyle(.borderedProminent)
+                Button { dismiss() } label: { Text("Done").modifier(OnAccent()) }.buttonStyle(.borderedProminent)
             }
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 84))], spacing: 8) {
                 ForEach(bar.unused.filter { !kind.without.contains($0) }) { item in
@@ -517,6 +527,7 @@ struct BarEditor: View {
             .allowsHitTesting(false)
         }
         .padding(20)
+        .asRead()
         .background { Color.card.ignoresSafeArea(edges: .bottom).allowsHitTesting(false) }
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { zones["tray"] = $0 }
     }

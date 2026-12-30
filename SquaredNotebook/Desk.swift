@@ -120,6 +120,8 @@ final class Desk {
     var hangs = Dock.top
     /// Where the tools are in the window.
     var places: [Tool: CGRect] = [:]
+    /// The row of the tools is moving under the finger. Where they are matters once it rests.
+    var rolling = false
     var circled: Circled? { didSet { if circled == nil { strip.page?.deselect() } } }
     var trouble: String?
     /// Slides are being turned into pages.
@@ -387,10 +389,10 @@ final class Desk {
         } else if let images = board.images, !images.isEmpty { for image in images { insert(image, at: spot) } }
         else if board.hasImages || board.contains(pasteboardTypes: [UTType.fileURL.identifier]) {
             // A photo that is still in its file, or one that iPadOS doesn't hand over.
-            take(board.itemProviders, at: spot, else: "iPadOS didn't hand over the picture. Allow it in the Settings of the iPad: Apps, Open Write, Paste from Other Apps. Or drag the photo onto the page.")
+            take(board.itemProviders, at: spot, else: String(localized: "iPadOS didn't hand over the picture. Allow it in the Settings of the iPad: Apps, Open Write, Paste from Other Apps. Or drag the photo onto the page."))
         }
         else if !Self.clip.isEmpty { strip.page?.paste(at: spot) }
-        else { trouble = "There is nothing to paste. Copy a page, a picture or something you circled first." }
+        else { trouble = String(localized: "There is nothing to paste. Copy a page, a picture or something you circled first.") }
     }
 
     /// Lays down the pictures that were dropped or copied somewhere else.
@@ -723,7 +725,7 @@ final class Desk {
         store?.touch(book.id)
         quiet?.cancel()
         quiet = Task { [weak self] in
-            // The list of notebooks and Drive hear of it once nothing was written for a while.
+            // The list of notebooks and iCloud hear of it once nothing was written for a while.
             try? await Task.sleep(for: .seconds(8))
             if !Task.isCancelled { self?.store?.settle() }
         }
@@ -814,6 +816,12 @@ final class Desk {
         }
     }
 
+    /// What a finger had begun was never meant.
+    func wroteNothing() {
+        pause?.cancel()
+        if writing { withAnimation(.easeOut(duration: 0.15)) { writing = false } }
+    }
+
     private static let slide = Animation.spring(duration: 0.42, bounce: 0.14)
     /// The same as the page has when it makes room.
     static let glide = Animation.smooth(duration: StripView.glide)
@@ -838,17 +846,16 @@ final class Desk {
 
     private func draw(_ part: CGRect, _ scale: CGFloat, ring: CGPath?) -> Task<Data, Never> {
         let page = strip.page, drawing = page?.drawing ?? PKDrawing(), print = page?.printed, size = page?.size ?? Paper.size
-        let pictures = page?.pictures ?? [], things = page?.things ?? [], id = id
+        let pictures = page?.pictures ?? [], things = page?.things ?? [], id = id, tone = page?.tone
         return Task {
             await Studio.ask {
-                let ink = Export.ink(drawing, part, scale)
-                return Self.render(CGSize(width: part.width * scale, height: part.height * scale)) { context in
+                Self.render(CGSize(width: part.width * scale, height: part.height * scale)) { context in
                     context.scaleBy(x: scale, y: scale)
                     context.translateBy(x: -part.minX, y: -part.minY)
                     if let print { Papers.draw(print, filling: size, in: context) }
                     if let id { Picture.draw(pictures, id, in: context) }
                     Thing.draw(things, in: context)
-                    ink.draw(in: part)
+                    Export.lay(drawing, part, scale, on: tone)
                     guard let ring else { return }
                     context.setStrokeColor(UIColor.systemRed.cgColor)
                     context.setLineWidth(3)
@@ -864,7 +871,6 @@ final class Desk {
         let page = strip.page, format = UIGraphicsImageRendererFormat()
         format.scale = min(4, 3000 / max(part.width, part.height))
         format.opaque = true
-        let ink = Export.ink(page?.drawing ?? PKDrawing(), part, format.scale)
         return UIGraphicsImageRenderer(size: part.size, format: format).image { context in
             UIColor.white.setFill()
             context.fill(CGRect(origin: .zero, size: part.size))
@@ -872,7 +878,7 @@ final class Desk {
             if let page, let print = page.printed { Papers.draw(print, filling: page.size, in: context.cgContext) } else if !board { sheet.draw(page?.size ?? Paper.size, in: context.cgContext, gray: gray) }
             if let id { Picture.draw(page?.pictures ?? [], id, in: context.cgContext) }
             Thing.draw(page?.things ?? [], in: context.cgContext)
-            ink.draw(in: part)
+            Export.lay(page?.drawing ?? PKDrawing(), part, format.scale, on: page?.tone)
         }
     }
 

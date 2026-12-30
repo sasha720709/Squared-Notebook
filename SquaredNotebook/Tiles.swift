@@ -19,20 +19,26 @@ struct Tiles<Content: View>: View {
         // Two beside each other also on a small screen.
         let wide = min(Self.size, max(60, (width - Self.gap) / 2)), count = max(1, Int((width + Self.gap + 0.5) / (wide + Self.gap)))
         let high = wide / 0.88 + 12 + words, step = (width + Self.gap) / Double(count)
-        Group(subviews: content) { all in
-            let rows = (all.count + count - 1) / count
-            ZStack(alignment: .topLeading) {
-                ForEach(Array(all.enumerated()), id: \.element.id) { index, tile in
-                    let place = CGSize(width: Double(index % count) * step + (step - Self.gap - wide) / 2, height: Double(index / count) * (high + Self.line))
-                    tile
-                        .frame(width: wide, height: high, alignment: .top)
-                        .offset(place)
-                        .animation(.glide, value: place)
+        ZStack(alignment: .topLeading) {
+            // Before the room is known there are no tiles: they would fly in from a wrong place.
+            if width > 0 {
+                Group(subviews: content) { all in
+                    let rows = (all.count + count - 1) / count
+                    ZStack(alignment: .topLeading) {
+                        ForEach(Array(all.enumerated()), id: \.element.id) { index, tile in
+                            let place = CGSize(width: Double(index % count) * step + (step - Self.gap - wide) / 2, height: Double(index / count) * (high + Self.line))
+                            tile
+                                .frame(width: wide, height: high, alignment: .top)
+                                .offset(place)
+                                .animation(.glide, value: place)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .topLeading)
+                    .frame(height: max(0, Double(rows) * (high + Self.line) - Self.line), alignment: .topLeading)
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .topLeading)
-            .frame(height: max(0, Double(rows) * (high + Self.line) - Self.line), alignment: .topLeading)
         }
+        .frame(maxWidth: .infinity, alignment: .topLeading)
         .onGeometryChange(for: Double.self) { $0.size.width } action: { if room == nil { measured = $0 } }
     }
 }
@@ -118,7 +124,7 @@ private struct NameField: View {
             .textFieldStyle(.plain).submitLabel(.done).autocorrectionDisabled()
             .padding(.horizontal, 6).padding(.vertical, 4)
             .background(Color.card, in: RoundedRectangle(cornerRadius: 7))
-            .overlay { RoundedRectangle(cornerRadius: 7).strokeBorder(Color.accentColor, lineWidth: 1.5) }
+            .overlay { RoundedRectangle(cornerRadius: 7).strokeBorder(Color.vivid, lineWidth: 1.5) }
             .focused($typing)
             .onAppear {
                 text = name
@@ -139,7 +145,7 @@ private struct NameField: View {
     }
 }
 
-/// A folder, solid and without a loud colour.
+/// A folder, solid, in the colour of the theme.
 struct FolderTile: View {
     let folder: Folder
     @Environment(Store.self) private var store
@@ -147,7 +153,7 @@ struct FolderTile: View {
 
     var body: some View {
         let count = store.folders(in: folder.id).count + store.notebooks(in: folder.id).count + store.documents(in: folder.id).count
-        Stand(name: folder.name, detail: count == 0 ? "Empty" : count == 1 ? "1 item" : "\(count) items", ratio: 1.2, pinned: folder.pinned == true) {
+        Stand(name: folder.name, detail: count == 0 ? String(localized: "Empty") : count == 1 ? String(localized: "1 item") : String(localized: "\(count) items"), ratio: 1.2, pinned: folder.pinned == true) {
             ZStack {
                 FolderBack().fill(Color.folderBack)
                 // Something is in it.
@@ -157,7 +163,7 @@ struct FolderTile: View {
                             .position(x: box.size.width / 2, y: box.size.height * 0.31)
                     }
                 }
-                FolderFront().fill(over ? AnyShapeStyle(Color.accentColor.opacity(0.8)) : AnyShapeStyle(LinearGradient(colors: [Color.folder, Color.folder, Color.folderBack], startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 1.25))))
+                FolderFront().fill(over ? AnyShapeStyle(Color.vivid.opacity(0.8)) : AnyShapeStyle(LinearGradient(colors: [Color.folder, Color.folder, Color.folderBack], startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 1.25))))
                 FolderFront().stroke(.white.opacity(0.35), lineWidth: 1)
             }
             .padding(1)
@@ -169,7 +175,7 @@ struct FolderTile: View {
 }
 
 /// The whole of a folder, with its tab.
-private struct FolderBack: Shape {
+struct FolderBack: Shape {
     func path(in box: CGRect) -> Path {
         let round = box.width * 0.09, tab = box.minX + box.width * 0.4, bend = box.width * 0.07, top = box.minY + box.height * 0.09
         return Path { path in
@@ -189,7 +195,7 @@ private struct FolderBack: Shape {
 }
 
 /// Its front, which covers most of the back.
-private struct FolderFront: Shape {
+struct FolderFront: Shape {
     func path(in box: CGRect) -> Path {
         let round = box.width * 0.09, top = box.minY + box.height * 0.24
         return Path { path in
@@ -223,10 +229,10 @@ struct DocumentTile: View {
 
     var body: some View {
         // What becomes a notebook when it is opened is called like one.
-        Stand(name: document.type == "application/pdf" ? (document.name as NSString).deletingPathExtension : document.name, detail: document.waiting && Google.ready ? "Waiting for Drive" : "") {
+        Stand(name: document.type == "application/pdf" ? (document.name as NSString).deletingPathExtension : document.name, detail: document.waiting ? "" : String(localized: "On Google Drive")) {
             RoundedRectangle(cornerRadius: 8).fill(Color.card)
                 .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(.primary.opacity(0.1)) }
-                .overlay { if busy { ProgressView() } else { Image(systemName: symbol).font(.system(size: 34, weight: .light)).foregroundStyle(.secondary) } }
+                .overlay { if busy { ProgressView() } else { Image(systemName: symbol).font(.system(size: 34, weight: .light)).foregroundStyle(Color.sign.opacity(0.65)) } }
         }
     }
 }

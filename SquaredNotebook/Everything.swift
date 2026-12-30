@@ -71,7 +71,7 @@ final class Everything {
         for document in documents {
             try Task.checkCancellation()
             do {
-                let file = try await cloud.file(document)
+                let file = try cloud.file(document)
                 let new = free(file.deletingPathExtension().lastPathComponent, file.pathExtension, in: document.folder.flatMap { places[$0] } ?? top)
                 try FileManager.default.copyItem(at: file, to: new)
             } catch { missing.append(document.name) }
@@ -88,7 +88,7 @@ final class Everything {
     private static func clean(_ name: String) -> String {
         let good = name.components(separatedBy: CharacterSet(charactersIn: "/\\:*?\"<>|").union(.controlCharacters)).joined(separator: "-")
         let short = String(good.prefix(80)).trimmingCharacters(in: CharacterSet(charactersIn: ". "))
-        return short.isEmpty ? "Untitled" : short
+        return short.isEmpty ? String(localized: "Untitled") : short
     }
 
     /// iOS makes a zip of a folder that is about to be sent somewhere.
@@ -118,7 +118,7 @@ struct ExportSection: View {
                     .disabled(store.notebooks.isEmpty && store.documents.isEmpty)
             }
             if !everything.busy, !everything.missing.isEmpty {
-                Text("Not in the zip: " + everything.missing.joined(separator: ", ")).font(.footnote).foregroundStyle(.red)
+                Text("Not in the zip: \(everything.missing.joined(separator: ", "))").font(.footnote).foregroundStyle(.red)
             }
         } footer: { Text("A zip with every notebook as a PDF and your documents, in the same folders as here.") }
     }

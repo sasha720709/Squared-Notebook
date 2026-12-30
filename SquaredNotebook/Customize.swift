@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// Everything that people set up for themselves, for all notebooks at once. It has its own place in the menu.
+/// Everything that people set up for themselves, for all notebooks at once: the colours, the buttons and the pen. It has
+/// its own place in the menu, where it is called Appearance.
 struct Customize: View {
     @Environment(\.dismiss) private var dismiss
     @State private var arranging = false
@@ -13,7 +14,8 @@ struct Customize: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            Sheeted {
+                ThemeSettings()
                 Section {
                     Toggle("Bar at the top", isOn: $solid).accessibilityIdentifier("bar")
                     Button { arranging = true } label: { LabeledContent("Arrange the buttons") { Image(systemName: "slider.horizontal.below.rectangle") } }.foregroundStyle(.primary)
@@ -35,8 +37,9 @@ struct Customize: View {
                     Toggle("Open what I import", isOn: $opening)
                 } footer: { Text("A document, slides or a scan opens as soon as it is imported. Several at once stay closed.") }
             }
-            .navigationTitle("Customize").navigationBarTitleDisplayMode(.inline)
+            .navigationTitle("Appearance").navigationBarTitleDisplayMode(.inline)
             .toolbar { Button("Done") { dismiss() } }
+            .onAppear { First.shared.found(.customize) }
             .fullScreenCover(isPresented: $arranging) { BarEditor() }
         }
     }
@@ -61,7 +64,7 @@ private struct GlassSettings: View {
                 HStack(spacing: 14) {
                     Text("Solid")
                     Slider(value: Binding { clear ?? 0.3 } set: { clear = $0 < 0.02 ? 0 : $0 }, in: 0...1) { Text("Glass") }.accessibilityIdentifier("bar-glass")
-                    Text("Clear")
+                    Text("Clear, like glass")
                 }
                 .font(.subheadline).foregroundStyle(.secondary)
             }
@@ -88,7 +91,7 @@ private struct PenSettings: View {
         Section("Highlighter") { sample("Width", $marker, Pen.widths(.marker), 1, Color(Ink.color(Ink.lights[0]))) }
     }
 
-    private func sample(_ name: String, _ width: Binding<Double>, _ range: ClosedRange<Double>, _ step: Double, _ color: Color) -> some View {
+    private func sample(_ name: LocalizedStringKey, _ width: Binding<Double>, _ range: ClosedRange<Double>, _ step: Double, _ color: Color) -> some View {
         let length = Measurement(value: width.wrappedValue / 4, unit: UnitLength.millimeters)
         return VStack(alignment: .leading, spacing: 10) {
             LabeledContent(name, value: length.formatted(.measurement(width: .abbreviated, usage: .asProvided, numberFormatStyle: .number.precision(.fractionLength(1)))))

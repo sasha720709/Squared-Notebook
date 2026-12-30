@@ -51,7 +51,7 @@ struct Typist {
         // Two pages at a time, three times at once.
         let parts = stride(from: 0, to: pages.count, by: 2).map { Array(pages[$0..<min($0 + 2, pages.count)]) }
         let words = Words()
-        progress(pages.count == 1 ? "\(Job.typing.name) is reading your page" : "\(Job.typing.name) is reading your \(pages.count) pages")
+        progress(pages.count == 1 ? String(localized: "\(Job.typing.name) is reading your page") : String(localized: "\(Job.typing.name) is reading your \(pages.count) pages"))
         let pieces = try await withThrowingTaskGroup(of: (Int, String).self) { group in
             var all = [String](repeating: "", count: parts.count), next = 0
             func start() {
@@ -72,12 +72,12 @@ struct Typist {
 
     private func tell(_ words: Words) {
         let typed = words.typed.values.reduce(0, +), checked = words.checked.values.reduce(0, +)
-        progress(checked == 0 ? "\(Job.typing.name) is typing: \(typed) words" : "\(Job.typing.name) is comparing it with your pages: \(checked) of \(max(typed, checked)) words")
+        progress(checked == 0 ? String(localized: "\(Job.typing.name) is typing: \(typed) words") : String(localized: "\(Job.typing.name) is comparing it with your pages: \(checked) of \(max(typed, checked)) words"))
     }
 
     /// Changes what was typed, the way the user says.
     func change(_ body: String, _ wish: String) async throws -> String {
-        progress("\(Job.typing.name) is changing it")
+        progress(String(localized: "\(Job.typing.name) is changing it"))
         var content = pages.count <= 6 ? try await pictures(pages) : []
         content.append(["type": "text", "text": "This is what you typed\(content.isEmpty ? " from the student's pages" : " from these pages"):\n\n\(body)\n\nThe student wants a change: \(wish)\n\nMake this change and keep everything else exactly as it is. Reply with the whole LaTeX body."])
         return try await AI.patiently { Self.clean(try await AI.talk(Job.typing.model, system, [["role": "user", "content": content]], effort: "high", room: 32_000)) }
@@ -144,7 +144,7 @@ struct Typist {
                 Picture.draw(pictures, notebook.id, in: context)
                 Thing.draw(notebook.things(page), in: context)
                 let part = CGRect(x: 0, y: top, width: whole.width, height: high)
-                if !drawing.strokes.isEmpty { Export.ink(drawing, part, scale).draw(in: part) }
+                if !drawing.strokes.isEmpty { Export.lay(drawing, part, scale, on: Papers.tone(notebook.id, print, pictures, whole)) }
             }
         }
     }
