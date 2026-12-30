@@ -60,6 +60,17 @@ final class Finger {
         window.hitTest(at, with: UIApplication.shared.perform(NSSelectorFromString("_touchesEvent"))?.takeUnretainedValue() as? UIEvent)
     }
 
+    /// What answers to a finger there. SwiftUI's gestures aren't on a view, but on what this finds.
+    static func responder(_ at: CGPoint, _ window: UIWindow) -> AnyObject? {
+        typealias Make = @convention(c) (AnyClass, Selector, CGPoint, Double, AnyObject?) -> Unmanaged<AnyObject>?
+        typealias Hit = @convention(c) (AnyObject, Selector, AnyObject?) -> Unmanaged<AnyObject>?
+        let name = NSSelectorFromString("contextWithPoint:radius:event:"), hit = NSSelectorFromString("_hitTestWithContext:")
+        guard let kind = NSClassFromString("_UIHitTestContext"), let way = class_getClassMethod(kind, name), let code = window.method(for: hit) else { return nil }
+        let event = UIApplication.shared.perform(NSSelectorFromString("_touchesEvent"))?.takeUnretainedValue()
+        let context = unsafeBitCast(method_getImplementation(way), to: Make.self)(kind, name, at, 0, event)?.takeUnretainedValue()
+        return unsafeBitCast(code, to: Hit.self)(window, hit, context)?.takeUnretainedValue()
+    }
+
     init(_ at: CGPoint, _ window: UIWindow, _ number: Int) {
         (self.at, self.number) = (at, number)
         let under = Self.under(at, window)
@@ -67,6 +78,7 @@ final class Finger {
         call(touch, "setTapCount:", Number.self) { $0(touch, $1, 1) }
         call(touch, "_setLocationInWindow:resetPrevious:", Spotted.self) { $0(touch, $1, at, true) }
         call(touch, "setView:", One.self) { $0(touch, $1, under) }
+        if let one = Self.responder(at, window) { call(touch, "_setResponder:", One.self) { $0(touch, $1, one) } }
         call(touch, "setPhase:", Number.self) { $0(touch, $1, UITouch.Phase.began.rawValue) }
         if CommandLine.arguments.contains("pointer") { call(touch, "_setType:", Number.self) { $0(touch, $1, UITouch.TouchType.indirectPointer.rawValue) } }
         call(touch, "_setIsTapToClick:", Flag.self) { $0(touch, $1, false) }

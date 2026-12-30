@@ -63,3 +63,16 @@ for a,b in (('action: { places[item] = $0 }','action: { places[item] = $0; Spots
             ('action: { zones["bar"] = $0 }','action: { zones["bar"] = $0; Spots.zones["bar"] = $0 }'),('action: { zones["tray"] = $0 }','action: { zones["tray"] = $0; Spots.zones["tray"] = $0 }')):
     assert s.count(a)==1,a; s=s.replace(a,b)
 open(p,'w').write(s)
+
+# The pages of a notebook on an iPhone: do they know the store?
+p='app/Overview.swift'; s=open(p).read()
+a='    let desk: Desk\n    @Environment(Store.self) private var store\n    /// Only pages with a bookmark.\n'
+assert s.count(a)==1
+s=s.replace(a,'    let desk: Desk\n    @Environment(Store.self) private var known: Store?\n    @Environment(Cloud.self) private var cloudKnown: Cloud?\n    @Environment(\\.layoutDirection) private var way\n    @Environment(\\.horizontalSizeClass) private var wideness\n    private var store: Store { known ?? theStore }\n    /// Only pages with a bookmark.\n')
+a='        let marks = Set(store[id]?.marks ?? [])'
+assert s.count(a)==1
+s=s.replace(a,'        let _ = say("the pages are asked for their body: store \\(known != nil), cloud \\(cloudKnown != nil), \\(way), \\(String(describing: wideness))")\n'+a)
+a='    let whole: Bool\n    @Environment(Store.self) private var store\n'
+assert s.count(a)==1
+s=s.replace(a,'    let whole: Bool\n    @Environment(Store.self) private var known: Store?\n    private var store: Store { known ?? theStore }\n')
+open(p,'w').write(s)

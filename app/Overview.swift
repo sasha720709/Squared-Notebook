@@ -6,11 +6,16 @@ struct Overview: View {
     static let width = 316.0
     let id: UUID
     let desk: Desk
-    @Environment(Store.self) private var store
+    @Environment(Store.self) private var known: Store?
+    @Environment(Cloud.self) private var cloudKnown: Cloud?
+    @Environment(\.layoutDirection) private var way
+    @Environment(\.horizontalSizeClass) private var wideness
+    private var store: Store { known ?? theStore }
     /// Only pages with a bookmark.
     @State private var marked = false
 
     var body: some View {
+        let _ = say("the pages are asked for their body: store \(known != nil), cloud \(cloudKnown != nil), \(way), \(String(describing: wideness))")
         let marks = Set(store[id]?.marks ?? []), some = marked && !marks.isEmpty
         Shelves(id: id, desk: desk, pages: (store[id]?.pages ?? []).filter { !some || marks.contains($0) }, whole: !some)
             .overlay(alignment: .bottom) {
@@ -45,7 +50,8 @@ private struct Shelves: UIViewRepresentable {
     let pages: [UUID]
     /// All of them are there, so that they can change places.
     let whole: Bool
-    @Environment(Store.self) private var store
+    @Environment(Store.self) private var known: Store?
+    private var store: Store { known ?? theStore }
 
     func makeCoordinator() -> Shelf { Shelf(id, desk, store) }
     func makeUIView(context: Context) -> UICollectionView { context.coordinator.view }
