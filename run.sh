@@ -4,6 +4,12 @@ N=/tmp/night; mkdir -p $N/stub $N/out $N/shots; cp kit/seed.txt $N/; cp -R kit/f
 cp app/SquaredNotebook/Localizable.xcstrings $N/files/ 2>/dev/null
 (cd app && git rev-parse HEAD) > $N/out/version.txt; cp kit/seed.txt $N/out/
 python3 kit/static.py app > $N/out/static.txt 2>&1
+# Whether both places still have the model for the iPad, and give single pieces of it.
+[ "$PART" = random ] && for m in mlx-community/Qwen3.5-2B-MLX-4bit mlx-community/Qwen3.5-0.8B-MLX-4bit; do
+  for from in "https://huggingface.co/$m/resolve/main/config.json" "https://www.modelscope.cn/api/v1/models/$m/repo/files?Revision=master&Recursive=false" "https://www.modelscope.cn/api/v1/models/$m/repo?Revision=master&FilePath=config.json" "https://www.modelscope.cn/api/v1/models/$m/repo?Revision=master&FilePath=model.safetensors"; do
+    echo "== $from"; curl -sSL -m 60 -r 0-1999 -D - "$from" 2>&1 | head -c 4000 | strings | grep -iE "^HTTP|^content-(range|length)|safetensors|Sha256|curl:" | cut -c1-600
+  done
+done > $N/out/model.txt
 # Tests chosen in which.txt are dealt out to the four machines.
 case $PART in inside) n=0 ;; use) n=1 ;; random) n=2 ;; more) n=3 ;; esac
 mine=$([ -s kit/which.txt ] && awk -v n=$n 'NF && (NR - 1) % 4 == n { print "-only-testing:" $1 }' kit/which.txt)
