@@ -1,2 +1,2 @@
-touches brief
 touches refused
+mixed 14

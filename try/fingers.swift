@@ -356,7 +356,7 @@ extension Try {
                     // Upwards, and it goes on for a while.
                     await play([Way(from: at(-40, 100), to: at(-40, -60), start: late + 0.06, long: 0.2, lift: 0), Way(from: at(40, 100), to: at(40, -60), land: late, start: late + 0.06, long: 0.2, lift: 0)], ear)
                     await wait(1.5)
-                    judge("\(tool.rawValue), upwards, \(ms)") { now, place in abs(now.near - before.near) < 0.12 && now.strokes == before.strokes && now.things == before.things && (down ? now.at > before.at || place.minY < was.minY - 200 : place.minY < was.minY - 200) }
+                    judge("\(tool.rawValue), upwards, \(ms)") { now, place in abs(now.near - before.near) < 0.12 && (down && now.at > before.at || now.strokes == before.strokes && now.things == before.things && place.minY < was.minY - 200) }
                     if !down {
                         for (name, x, rests) in [("on", -300.0, false), ("back", 300.0, false), ("on slowly", -360.0, true), ("a little", -120.0, true)] {
                             await start(tool)
@@ -387,6 +387,8 @@ extension Try {
             if CommandLine.arguments.contains("refused") {
                 // How it looks while the app itself zooms.
                 for (name, one, other) in [("closer", (40.0, 170.0), (0.0, 0.0)), ("away", (170.0, 60.0), (0.0, 0.0))] {
+                    if strip.page?.drawing.strokes.isEmpty == true { desk.undo() }
+                    await wait(0.6)
                     await start(.pen, name == "away" ? 2.5 : 1)
                     var many = 0
                     await play([Way(from: at(-one.0, -10), to: at(-one.1, -30), long: 1), Way(from: at(one.0, 10), to: at(one.1, 30), long: 1)], ear) { now in

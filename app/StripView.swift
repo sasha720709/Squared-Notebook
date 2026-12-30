@@ -688,7 +688,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
     }
 
     func scrollViewDidScroll(_ scrollView: UIScrollView) {
-        guard !arranging, !down, laid != .zero else { return }
+        guard !arranging, bound == nil, !down, laid != .zero else { return }
         let index = min(max(Int((scroll.contentOffset.x / step).rounded()), 0), pages.count - 1)
         if index != at {
             page?.deselect()
@@ -995,13 +995,13 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
     /// The pages go on as fast as the fingers were, until this one is there, without swinging.
     private func slide(to index: Int, _ speed: CGFloat) {
         let end = step * CGFloat(index), far = scroll.contentOffset.x - end, stiff = 16.0
+        bound = end
         if index != at {
             page?.deselect()
             at = index
             if page == nil { tile() }
             desk?.turned(to: index)
         }
-        bound = end
         coast.go { [weak self] since, _ in
             let left = (far + (speed + stiff * far) * since) * exp(-stiff * since), goes = abs(left) > 0.3 || since < 0.1
             self?.put(goes ? end + left : end)
