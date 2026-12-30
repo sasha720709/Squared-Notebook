@@ -126,3 +126,14 @@ assert s.count(a)==1; open(p,'w').write(s.replace(a,'        BarSign(item: item,
 for p,a,b in (('app/Home.swift','Lever(home: home, narrow: narrow, beside: true).modifier(Glass(shape: Circle(), lively: true))','Lever(home: home, narrow: narrow, beside: true).background { Behind(name: "header") }.modifier(Glass(shape: Circle(), lively: true))'),
               ('app/LibraryView.swift','Lever(home: home, narrow: narrow).padding(.horizontal, 12)','Lever(home: home, narrow: narrow).background { Behind(name: "menu") }.padding(.horizontal, 12)')):
     s=open(p).read(); assert s.count(a)==1, a; open(p,'w').write(s.replace(a,b))
+
+# "squeeze": the header of a notebook tells whenever it measures itself, and the buttons of a window are played.
+if 'squeeze' in open('what.txt').read():
+    p='app/NotebookView.swift'; s=open(p).read()
+    a='action: { start = $0 }'; assert s.count(a)==2; s=s.replace(a,'action: { start = $0; Beat.starts.append($0) }')
+    a='.onGeometryChange(for: Double.self) { $0.size.width } action: { room = $0 }'; assert s.count(a)==1; s=s.replace(a,'.onGeometryChange(for: Double.self) { $0.size.width } action: { room = $0; Beat.rooms.append($0) }')
+    a='    var body: some View {\n        whole\n'; assert s.count(a)==1; s=s.replace(a,'    var body: some View {\n        let _ = (Beat.drawn += 1)\n        whole\n')
+    open(p,'w').write(s)
+    if 'squeeze corner' not in open('what.txt').read():
+        p='app/TopBar.swift'; s=open(p).read(); a='containerCornerOffset(Tongue.backwards ? .all : .leading, sizeToFit: true)'
+        assert s.count(a)==1; open(p,'w').write(s.replace(a,'modifier(Played())'))

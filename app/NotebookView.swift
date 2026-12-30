@@ -74,6 +74,7 @@ struct NotebookView: View {
     private var wide: Bool { width != .compact }
 
     var body: some View {
+        let _ = (Beat.drawn += 1)
         whole
         .onChange(of: head, initial: true) { desk.bar = writes ? head : 0 }
         .onChange(of: stands, initial: true) { desk.stands = stands }
@@ -158,7 +159,7 @@ struct NotebookView: View {
                     }
                     Spacer(minLength: 0)
                 }
-                .onGeometryChange(for: Double.self) { $0.size.width } action: { room = $0 }
+                .onGeometryChange(for: Double.self) { $0.size.width } action: { room = $0; Beat.rooms.append($0) }
                 toolbox
                 ZStack { floating }.frame(maxWidth: .infinity, maxHeight: .infinity).padding(.top, head)
                 TraceCanvas(desk: desk).ignoresSafeArea().allowsHitTesting(false)
@@ -233,7 +234,7 @@ struct NotebookView: View {
         return VStack(spacing: 0) {
             if !tabsLow { tabRow }
             HStack(spacing: 0) {
-                row(bar, .left, fit).onGeometryChange(for: Double.self) { $0.frame(in: .named(Self.space)).minX } action: { start = $0 }
+                row(bar, .left, fit).onGeometryChange(for: Double.self) { $0.frame(in: .named(Self.space)).minX } action: { start = $0; Beat.starts.append($0) }
                 Spacer(minLength: 0)
                 row(bar, .right, fit)
             }
@@ -285,7 +286,7 @@ struct NotebookView: View {
     private var pills: some View {
         let bar = bar, fit = fit
         return ZStack(alignment: .top) {
-            pill(bar, .left, fit).onGeometryChange(for: Double.self) { $0.frame(in: .named(Self.space)).minX } action: { start = $0 }
+            pill(bar, .left, fit).onGeometryChange(for: Double.self) { $0.frame(in: .named(Self.space)).minX } action: { start = $0; Beat.starts.append($0) }
                 .covers(desk, "left")
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.leading, 12)

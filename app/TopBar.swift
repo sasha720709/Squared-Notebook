@@ -353,7 +353,7 @@ extension View {
 
     /// Beside the buttons of a window that doesn't fill the screen.
     @ViewBuilder func besideWindowButtons() -> some View {
-        if #available(iOS 26, *) { containerCornerOffset(Tongue.backwards ? .all : .leading, sizeToFit: true) } else { self }
+        if #available(iOS 26, *) { modifier(Played()) } else { self }
     }
 }
 
