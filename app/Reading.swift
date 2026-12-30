@@ -218,7 +218,7 @@ struct Finder {
             all.append(("n\(all.count + 1)", Hit(kind: .notebook(notebook.id), title: notebook.name, detail: path), "", ""))
             for (index, page) in notebook.pages.enumerated() {
                 guard let text = reading.texts[notebook.id]?[page.uuidString], !text.about.isEmpty else { continue }
-                all.append(("p\(all.count + 1)", Hit(kind: .page(notebook.id, index), title: "\(notebook.name), page \(index + 1)", detail: text.about), text.text, text.found ?? ""))
+                all.append(("p\(all.count + 1)", Hit(kind: .page(notebook.id, index), title: String(localized: "\(notebook.name), page \(index + 1)"), detail: text.about), text.text, text.found ?? ""))
             }
         }
         for document in store.documents { all.append(("d\(all.count + 1)", Hit(kind: .document(document.id), title: document.name, detail: store.pathName(document.folder)), "", "")) }

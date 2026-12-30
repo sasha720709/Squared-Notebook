@@ -88,7 +88,7 @@ final class Everything {
     private static func clean(_ name: String) -> String {
         let good = name.components(separatedBy: CharacterSet(charactersIn: "/\\:*?\"<>|").union(.controlCharacters)).joined(separator: "-")
         let short = String(good.prefix(80)).trimmingCharacters(in: CharacterSet(charactersIn: ". "))
-        return short.isEmpty ? "Untitled" : short
+        return short.isEmpty ? String(localized: "Untitled") : short
     }
 
     /// iOS makes a zip of a folder that is about to be sent somewhere.
@@ -118,7 +118,7 @@ struct ExportSection: View {
                     .disabled(store.notebooks.isEmpty && store.documents.isEmpty)
             }
             if !everything.busy, !everything.missing.isEmpty {
-                Text("Not in the zip: " + everything.missing.joined(separator: ", ")).font(.footnote).foregroundStyle(.red)
+                Text("Not in the zip: \(everything.missing.joined(separator: ", "))").font(.footnote).foregroundStyle(.red)
             }
         } footer: { Text("A zip with every notebook as a PDF and your documents, in the same folders as here.") }
     }

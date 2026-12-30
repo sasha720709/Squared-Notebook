@@ -6,7 +6,7 @@ struct Scanner: UIViewControllerRepresentable {
     let done: (Result<URL, Error>) -> Void
     @Environment(\.dismiss) private var dismiss
 
-    nonisolated static let name = "Scan"
+    nonisolated static let name = String(localized: "Scan")
     static var works: Bool { VNDocumentCameraViewController.isSupported }
 
     func makeCoordinator() -> Eye { Eye(self) }

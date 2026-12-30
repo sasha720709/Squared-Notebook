@@ -13,7 +13,7 @@ actor Handwriting {
     /// The chosen languages in words.
     static func names(_ chosen: String) -> String {
         let all = chosen.split(separator: " ").map { Locale.current.localizedString(forLanguageCode: String($0))?.localizedCapitalized ?? String($0) }
-        return all.isEmpty ? "Not set up" : all.joined(separator: ", ")
+        return all.isEmpty ? String(localized: "Not set up") : all.joined(separator: ", ")
     }
 
     /// The languages that were chosen and are here.
@@ -169,7 +169,7 @@ struct HandwritingSection: View {
     private func name(_ language: String) -> String { Locale.current.localizedString(forLanguageCode: language)?.localizedCapitalized ?? language }
 
     /// One language, in a menu with the others. Nothing takes it away.
-    private func picker(_ title: String, _ language: String) -> some View {
+    private func picker(_ title: LocalizedStringKey, _ language: String) -> some View {
         Picker(selection: Binding { language } set: { new in
             guard new != language else { return }
             let place = list.firstIndex(of: language)

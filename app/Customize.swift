@@ -61,7 +61,7 @@ private struct GlassSettings: View {
                 HStack(spacing: 14) {
                     Text("Solid")
                     Slider(value: Binding { clear ?? 0.3 } set: { clear = $0 < 0.02 ? 0 : $0 }, in: 0...1) { Text("Glass") }.accessibilityIdentifier("bar-glass")
-                    Text("Clear")
+                    Text("Clear, like glass")
                 }
                 .font(.subheadline).foregroundStyle(.secondary)
             }
@@ -88,7 +88,7 @@ private struct PenSettings: View {
         Section("Highlighter") { sample("Width", $marker, Pen.widths(.marker), 1, Color(Ink.color(Ink.lights[0]))) }
     }
 
-    private func sample(_ name: String, _ width: Binding<Double>, _ range: ClosedRange<Double>, _ step: Double, _ color: Color) -> some View {
+    private func sample(_ name: LocalizedStringKey, _ width: Binding<Double>, _ range: ClosedRange<Double>, _ step: Double, _ color: Color) -> some View {
         let length = Measurement(value: width.wrappedValue / 4, unit: UnitLength.millimeters)
         return VStack(alignment: .leading, spacing: 10) {
             LabeledContent(name, value: length.formatted(.measurement(width: .abbreviated, usage: .asProvided, numberFormatStyle: .number.precision(.fractionLength(1)))))

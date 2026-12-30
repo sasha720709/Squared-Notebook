@@ -193,6 +193,7 @@ final class Try: UIViewController {
         if CommandLine.arguments.contains("bars") { return await bars() }
         if CommandLine.arguments.contains("kept") { return kept() }
         if CommandLine.arguments.contains("hands") { return await hands() }
+        if CommandLine.arguments.contains("soaks") { return await soaks() }
         if CommandLine.arguments.contains("mixed") {
             return await mixed()
         }
@@ -492,6 +493,84 @@ final class Try: UIViewController {
         await wait(0.7)
         say("reading \(pan.minimumNumberOfTouches)")
         for gesture in canvas.gestureRecognizers ?? [] { say("  \(type(of: gesture)) \(gesture.isEnabled)") }
+    }
+
+    /// The colour of a point of a picture.
+    func color(_ image: UIImage, _ at: CGPoint) -> [Int] {
+        var bytes = [UInt8](repeating: 0, count: 4)
+        let context = CGContext(data: &bytes, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        guard let picture = image.cgImage else { return [] }
+        let scale = Double(picture.width) / image.size.width
+        context.translateBy(x: -at.x * scale, y: at.y * scale - Double(picture.height) + 1)
+        context.draw(picture, in: CGRect(x: 0, y: 0, width: picture.width, height: picture.height))
+        return bytes.prefix(3).map(Int.init)
+    }
+
+    /// The highlighter over print: what is dark stays dark, and on a dark slide the highlighter is still seen.
+    func soaks() async {
+        let paper = CGRect(x: 0, y: 0, width: 595, height: 842), k = 840.0 / 595
+        let pdf = UIGraphicsPDFRenderer(bounds: paper).pdfData { context in
+            for dark in [false, true, false] {
+                context.beginPage()
+                (dark ? UIColor(red: 0.08, green: 0.1, blue: 0.25, alpha: 1) : .white).setFill()
+                context.fill(paper)
+                (dark ? UIColor.white : .black).setFill()
+                context.fill(CGRect(x: 60, y: 80, width: 200, height: 60))
+                (String(repeating: "What is printed has to stay dark under the highlighter. ", count: 8) as NSString).draw(in: CGRect(x: 60, y: 170, width: 470, height: 200), withAttributes: [.font: UIFont.systemFont(ofSize: 20), .foregroundColor: dark ? UIColor.white : .black])
+                UIColor(red: 0.75, green: 0.86, blue: 1, alpha: 1).setFill()
+                context.fill(CGRect(x: 60, y: 420, width: 200, height: 60))
+            }
+        }
+        let file = FileManager.default.temporaryDirectory.appending(path: "Print.pdf")
+        try! pdf.write(to: file)
+        let book = store.add("Print", in: nil).id
+        let new = try! await Papers.take(file, into: book)
+        store.update(book) {
+            $0.pages = new.map(\.page)
+            $0.prints = Dictionary(uniqueKeysWithValues: new.map { ($0.page.uuidString, $0.print) })
+        }
+        func line(_ ink: PKInk, _ from: CGPoint, _ to: CGPoint, _ wide: Double) -> PKStroke {
+            PKStroke(ink: ink, path: PKStrokePath(controlPoints: (0...30).map { step in
+                let part = Double(step) / 30
+                return PKStrokePoint(location: CGPoint(x: (from.x + (to.x - from.x) * part) * k, y: (from.y + (to.y - from.y) * part) * k), timeOffset: part, size: CGSize(width: wide, height: wide), opacity: 1, force: 1, azimuth: 0, altitude: 1)
+            }, creationDate: .now))
+        }
+        let light = PKInk(.marker, color: Ink.color(Ink.lights[0])), blue = PKInk(.pen, color: Ink.color("2338B8")), white = PKInk(.pen, color: .white)
+        let ink = [line(light, CGPoint(x: 40, y: 110), CGPoint(x: 320, y: 110), 36), line(light, CGPoint(x: 50, y: 206), CGPoint(x: 500, y: 206), 34), line(light, CGPoint(x: 40, y: 450), CGPoint(x: 320, y: 450), 36), line(blue, CGPoint(x: 220, y: 60), CGPoint(x: 220, y: 500), 8)]
+        for (index, page) in new.enumerated() {
+            try! Disk.write(PKDrawing(strokes: ink + (index == 2 ? [line(white, CGPoint(x: 70, y: 90), CGPoint(x: 250, y: 90), 10)] : [])).dataRepresentation(), to: Disk.ink(book, page.page))
+        }
+        let places = ["bar": CGPoint(x: 100, y: 110), "paper": CGPoint(x: 290, y: 110), "box": CGPoint(x: 100, y: 450), "pen on the bar": CGPoint(x: 220, y: 90), "pen on paper": CGPoint(x: 220, y: 390)]
+        for tool in [Tool.pen, .marker] {
+            open(book)
+            desk.pick(tool)
+            for index in new.indices {
+                desk.go(to: index)
+                await wait(1.4)
+                guard let page = strip.page, let one = alive().first(where: { $0.index == index }) else { continue }
+                let format = UIGraphicsImageRendererFormat()
+                format.scale = 2
+                let image = UIGraphicsImageRenderer(bounds: view.bounds, format: format).image { _ in view.drawHierarchy(in: view.bounds, afterScreenUpdates: false) }
+                let near = one.place.width / 595
+                say("\(tool.rawValue), page \(index): " + places.sorted { $0.key < $1.key }.map { "\($0.key) \(color(image, CGPoint(x: one.place.minX + $0.value.x * near, y: one.place.minY + $0.value.y * near)))" }.joined(separator: ", "))
+                say("    " + page.canvas.subviews.map { "\(type(of: $0)) \($0.layer.compositingFilter.map { "\($0)" } ?? "-") \(Int($0.frame.width))x\(Int($0.frame.height)) in it \($0.subviews.map { "\(type(of: $0))" })" }.joined(separator: " | "))
+                shots.append(("\(tool.rawValue), page \(index)", image))
+            }
+        }
+        guard let notebook = store[book] else { return }
+        for (index, page) in new.enumerated() {
+            let image = Export.picture(notebook, page.page, scale: 1), near = image.size.width / 595
+            say("saved, page \(index): " + places.sorted { $0.key < $1.key }.map { "\($0.key) \(color(image, CGPoint(x: $0.value.x * near, y: $0.value.y * near)))" }.joined(separator: ", "))
+            shots.append(("saved, page \(index)", image))
+        }
+        let whole = Export.pdf(notebook)
+        if let source = CGDataProvider(data: whole as CFData), let document = CGPDFDocument(source) {
+            for index in 1...document.numberOfPages {
+                guard let page = document.page(at: index) else { continue }
+                let image = Papers.image(page, CGSize(width: 840, height: 1188)), near = 840.0 / 595
+                say("PDF, page \(index - 1): " + places.sorted { $0.key < $1.key }.map { "\($0.key) \(color(image, CGPoint(x: $0.value.x * near, y: $0.value.y * near)))" }.joined(separator: ", "))
+            }
+        }
     }
 
     /// Bars that were saved by older builds: who never changed one gets the new one, and all others keep theirs.

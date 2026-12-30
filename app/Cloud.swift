@@ -131,7 +131,7 @@ final class Cloud {
                     UserDefaults.standard.set(last, forKey: "drive.last")
                 } catch is CancellationError {
                 } catch {
-                    trouble = Self.offline(error) ? "No connection to Google Drive. It will try again." : error.localizedDescription
+                    trouble = Self.offline(error) ? String(localized: "No connection to Google Drive. It will try again.") : error.localizedDescription
                     if error is Google.SignedOut { signedIn = false }
                 }
             } while again && trouble == nil && !Task.isCancelled
@@ -530,9 +530,9 @@ final class Cloud {
             parts.append("# " + title + "\n" + text.prefix(room))
             room -= text.count
         }
-        add("your instructions for this notebook", "The user's instructions for this notebook", notebook.course)
+        add(String(localized: "your instructions for this notebook"), "The user's instructions for this notebook", notebook.course)
         for folder in store.path(notebook.folder).reversed() {
-            add("your instructions for " + folder.name, "The user's instructions for the course “\(folder.name)”", folder.course)
+            add(String(localized: "your instructions for \(folder.name)"), "The user's instructions for the course “\(folder.name)”", folder.course)
             for document in store.documents(in: folder.id) where document.isText && !document.brief {
                 add(document.name, "Document “\(document.name)” in the folder “\(folder.name)”", words[document.id + document.version])
             }

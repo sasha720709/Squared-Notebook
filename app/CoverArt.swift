@@ -161,7 +161,7 @@ struct CoverPicker: View {
                             .overlay { if on { Circle().strokeBorder(Color.accentColor, lineWidth: 2.5).padding(-5) } }
                             .padding(5).contentShape(Circle())
                     }
-                    .accessibilityLabel(one.rawValue.capitalized)
+                    .accessibilityLabel(LocalizedStringKey(one.rawValue.capitalized))
                     .accessibilityAddTraits(on ? .isSelected : [])
                 }
             }
@@ -185,7 +185,7 @@ struct CoverPicker: View {
             .overlay { shape.strokeBorder(on ? Color.accentColor : Color.primary.opacity(0.15), lineWidth: on ? 3 : 1) }
             .contentShape(shape)
         }
-        .accessibilityLabel(pattern?.rawValue.capitalized ?? "None")
+        .accessibilityLabel(pattern.map { LocalizedStringKey($0.rawValue.capitalized) } ?? "None")
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 }
@@ -210,26 +210,17 @@ struct NewNotebook: View {
     @State private var wide = Usual.wide
     @State private var down = Usual.down
     @State private var art = CoverArt(Usual.cover)
-    @State private var tall = 440.0
 
     /// The notebook on the left, its name beside it at the same height, the covers below: all of it in view at once.
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
-            ZStack {
-                Text("New notebook").font(.headline)
-                HStack {
-                    Button("Cancel") { dismiss() }
-                    Spacer()
-                    Button("Create", action: create).fontWeight(.semibold)
-                }
-            }
+            PaneHead(title: "New notebook", action: "Create", close: { dismiss() }, act: create)
             HStack(alignment: .top, spacing: narrow ? 14 : 22) {
                 preview
                 VStack(alignment: .leading, spacing: 14) {
                     VStack(alignment: .leading, spacing: 7) {
                         TextField("Name", text: $name).submitLabel(.done).onSubmit(create).accessibilityIdentifier("new-name")
-                            .padding(.horizontal, 14).padding(.vertical, 11)
-                            .background(.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 12))
+                            .modifier(PaneField())
                         if let namer {
                             Text("Leave it empty, and \(namer) names it after you close it.").font(.caption).foregroundStyle(.secondary)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -242,12 +233,7 @@ struct NewNotebook: View {
             if narrow { choices }
             CoverPicker(art: $art, columns: narrow ? 5 : 9, width: narrow ? 46 : 50)
         }
-        .padding(22)
-        .frame(width: narrow ? nil : 590)
-        .fixedSize(horizontal: false, vertical: true)
-        .onGeometryChange(for: Double.self) { $0.size.height } action: { tall = $0 }
-        .presentationBackground(Color.card)
-        .modifier(Snug(tall: narrow ? tall : nil))
+        .modifier(SmallWindow(width: narrow ? nil : 590))
     }
 
     /// The same words and signs as in the menu of the page button.
@@ -259,7 +245,7 @@ struct NewNotebook: View {
     }
 
     /// A segment shows words or a sign, not both: the sign stands beside them, for what is chosen.
-    private func choice(_ title: String, _ on: Binding<Bool>, _ no: (name: String, sign: String), _ yes: (name: String, sign: String)) -> some View {
+    private func choice(_ title: LocalizedStringKey, _ on: Binding<Bool>, _ no: (name: LocalizedStringKey, sign: String), _ yes: (name: LocalizedStringKey, sign: String)) -> some View {
         HStack(spacing: 8) {
             Image(systemName: on.wrappedValue ? yes.sign : no.sign).foregroundStyle(.secondary).frame(width: 24)
             Text(title).font(.subheadline).lineLimit(1).minimumScaleFactor(0.8)
@@ -289,6 +275,7 @@ struct NewNotebook: View {
                 .overlay { shape.strokeBorder(.black.opacity(0.1)) }
                 .shadow(color: .black.opacity(0.15), radius: 6, y: 2)
         }
+        .environment(\.layoutDirection, .leftToRight)
         .frame(width: across, height: long + peek, alignment: .topLeading)
         .accessibilityHidden(true)
     }

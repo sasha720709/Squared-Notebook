@@ -8,7 +8,8 @@ enum Sheet: String, Codable, CaseIterable, Identifiable {
     /// One that only a newer version knows is squared here.
     init(from decoder: Decoder) throws { self = Sheet(rawValue: try decoder.singleValueContainer().decode(String.self)) ?? .squares }
 
-    var name: String {
+    var name: String { String(localized: label) }
+    private var label: LocalizedStringResource {
         switch self {
         case .squares: "Squares"
         case .lines: "Lines"
@@ -118,6 +119,7 @@ struct SheetPicker: View {
         .buttonStyle(Springy(depth: 0.94, lift: 1))
         .padding(20)
         .frame(width: 386)
+        .asRead()
         .sensoryFeedback(.selection, trigger: [desk.sheet.rawValue, String(desk.gray)])
     }
 

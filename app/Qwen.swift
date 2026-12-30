@@ -23,7 +23,8 @@ enum Job: String, CaseIterable, Identifiable {
     case reading, naming, finding, answers, organizing, typing
     var id: String { rawValue }
 
-    var title: String {
+    var title: String { String(localized: label) }
+    private var label: LocalizedStringResource {
         switch self {
         case .reading: "Reading pages"
         case .naming: "Naming quick notes"
@@ -38,20 +39,20 @@ enum Job: String, CaseIterable, Identifiable {
     var fit: String {
         guard LocalAI.large else {
             return switch self {
-            case .reading: "Weak. It misreads much handwriting, above all in Hebrew."
-            case .naming: "Fair."
-            case .finding: "Fair in a small library."
-            case .answers: "Weak. Fine for short questions about words, often wrong in maths."
-            case .organizing, .typing: "Not good enough."
+            case .reading: String(localized: "Weak. It misreads much handwriting, above all in Hebrew.")
+            case .naming: String(localized: "Fair.")
+            case .finding: String(localized: "Fair in a small library.")
+            case .answers: String(localized: "Weak. Fine for short questions about words, often wrong in maths.")
+            case .organizing, .typing: String(localized: "Not good enough.")
             }
         }
         return switch self {
-        case .reading: "Good for clear handwriting. Hebrew in cursive may go wrong."
-        case .naming: "Good."
-        case .finding: "Good in a small library."
-        case .answers: "Basic. It can be wrong in maths and sound sure."
-        case .organizing: "Weak. Look at what it has changed; you can undo it."
-        case .typing: "Weak. Expect mistakes in formulas."
+        case .reading: String(localized: "Good for clear handwriting. Hebrew in cursive may go wrong.")
+        case .naming: String(localized: "Good.")
+        case .finding: String(localized: "Good in a small library.")
+        case .answers: String(localized: "Basic. It can be wrong in maths and sound sure.")
+        case .organizing: String(localized: "Weak. Look at what it has changed; you can undo it.")
+        case .typing: String(localized: "Weak. Expect mistakes in formulas.")
         }
     }
 
@@ -240,7 +241,7 @@ final class LocalAI {
                 AppSign.follow()
             } catch {
                 state = .away
-                if !Task.isCancelled { trouble = (error as? Trouble)?.text ?? "The download stopped. Try again: it goes on where it was." }
+                if !Task.isCancelled { trouble = (error as? Trouble)?.text ?? String(localized: "The download stopped. Try again: it goes on where it was.") }
             }
             UIApplication.shared.isIdleTimerDisabled = false
             work = nil
@@ -374,9 +375,9 @@ struct LocalSettings: View {
                 }
                 if let trouble = local.trouble { Text(trouble).foregroundStyle(.red) }
             } footer: {
-                Text(!LocalAI.fits ? "This \(device) doesn't have enough memory for it."
-                    : "A small AI that works on your \(device) itself: free, without a key, and also offline. Your pages don't leave the \(device). Keep the app open while it downloads."
-                    + (LocalAI.large ? "" : "\n\nThis \(device) has 4 GB of memory, so it gets the smaller Qwen. It makes more mistakes than the one for newer devices, above all with handwriting and in Hebrew."))
+                Text(!LocalAI.fits ? String(localized: "This \(device) doesn't have enough memory for it.")
+                    : String(localized: "A small AI that works on your \(device) itself: free, without a key, and also offline. Your pages don't leave the \(device). Keep the app open while it downloads.")
+                    + (LocalAI.large ? "" : "\n\n" + String(localized: "This \(device) has 4 GB of memory, so it gets the smaller Qwen. It makes more mistakes than the one for newer devices, above all with handwriting and in Hebrew.")))
             }
             Section {
                 ForEach(Job.allCases) { job in
@@ -386,8 +387,8 @@ struct LocalSettings: View {
                     }
                 }
             } header: { Text("What it is good and bad at") } footer: {
-                Text((Key.saved == nil ? "Claude and Gemini do all of this better. You can add a key for one of them at any time, and then choose who does what. " : "\(Provider.current.name) does all of this better, and costs money. Who does what is chosen under AI. ")
-                    + "To save the battery, Qwen reads pages only when no notebook is open, and more than 20 at once only while the \(device) is charging.\n\n\(LocalAI.name) by Alibaba Cloud, under the Apache 2.0 licence.")
+                Text((Key.saved == nil ? String(localized: "Claude and Gemini do all of this better. You can add a key for one of them at any time, and then choose who does what.") : String(localized: "\(Provider.current.name) does all of this better, and costs money. Who does what is chosen under AI."))
+                    + " " + String(localized: "To save the battery, Qwen reads pages only when no notebook is open, and more than 20 at once only while the \(device) is charging.") + "\n\n" + String(localized: "\(LocalAI.name) by Alibaba Cloud, under the Apache 2.0 licence."))
             }
         }
         .navigationTitle("AI on this \(device)").navigationBarTitleDisplayMode(.inline)

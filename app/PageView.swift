@@ -15,6 +15,14 @@ final class Canvas: PKCanvasView {
     /// Taps with three fingers are the app's own.
     override var editingInteractionConfiguration: UIEditingInteractionConfiguration { .none }
 
+    /// Whether fingers can move and zoom the page now.
+    var moves: () -> Bool = { true }
+
+    override func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
+        if gesture === panGestureRecognizer || gesture === pinchGestureRecognizer, !moves() { return false }
+        return super.gestureRecognizerShouldBegin(gesture)
+    }
+
     /// A Pencil in the air isn't noticed here, so PencilKit draws no shadow of the tool under it.
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
         event?.type == .hover ? nil : super.hitTest(point, with: event)
@@ -129,6 +137,14 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     /// The ink before the last change, and how many strokes it had.
     private var ink = PKDrawing()
     private var known = 0
+    /// Whether what is printed here is light like paper, and what was found out about other pages.
+    private var lit = false
+    private static var tones: [Print: Bool] = [:]
+    /// Some of the ink is the highlighter's, and some is so light that it only shows on something dark.
+    private var lights = false
+    private var pale = false
+    private var soaked = false
+    private var sifting = false
     /// How often a tool has touched the page, how many of these touches PencilKit has handed over, which it does
     /// a little later, and which of them erased something last.
     private var touches = 0
@@ -262,6 +278,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         addSubview(canvas)
         if #available(iOS 26, *) { canvas.topEdgeEffect.isHidden = true }
 
+        canvas.moves = { [weak self] in self.map { $0.strip?.moves($0) != false } ?? true }
         loop.isEnabled = false
         loop.accepts = { [weak self] touch in
             guard let self else { return false }
@@ -279,6 +296,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             if let self, let thing = self.things.first(where: { $0.id == self.held }) { self.write(thing) }
         }
         addGestureRecognizer(UIHoverGestureRecognizer(target: self, action: #selector(hovered)))
+        loop.crowded = { [weak self] in self?.strip?.pair == true }
         loop.addTarget(self, action: #selector(looped))
         canvas.addGestureRecognizer(loop)
         pull.accepts = { [weak self] touch in self.map { $0.chosen.grabs($0.spot(touch.location(in: $0.canvas))) } ?? false }
@@ -330,11 +348,19 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         self.print.show(printed, size)
         under.frame = CGRect(origin: .zero, size: size)
         under.image = nil
+        (lit, lights, pale) = (print.map { Self.tones[$0] ?? true } ?? false, false, false)
+        soak()
         if let printed {
             let size = size
             DispatchQueue.global(qos: .userInitiated).async {
-                let image = Papers.image(printed, size)
-                DispatchQueue.main.async { if self.id == id, self.printed === printed { self.under.image = image } }
+                let image = Papers.image(printed, size), lit = Papers.light(image)
+                DispatchQueue.main.async {
+                    if let print { Self.tones[print] = lit }
+                    guard self.id == id, self.printed === printed else { return }
+                    self.under.image = image
+                    self.lit = lit
+                    self.soak()
+                }
             }
         }
         if fitted != .zero { measure() }
@@ -342,7 +368,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         // The ink comes last. If the zoom changed after it, an empty page would go on showing the ink of the page that
         // was here before.
         defer {
-            set(drawing)
+            set(drawing, soon: 0)
             canvas.undo.removeAllActions()
         }
         if let place { return follow(place.near, place.offset) }
@@ -402,6 +428,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         ring.path = nil
         if tool != .lasso { deselect() }
         if held == nil { lend(tool == .lasso || rubs) }
+        soak()
     }
 
     /// The canvas takes its time to take a tool, right when something opens or closes: it isn't given the same again.
@@ -456,11 +483,40 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     }
 
     /// Changes the ink without taking it for writing.
-    private func set(_ drawing: PKDrawing) {
+    private func set(_ drawing: PKDrawing, soon: Double = 0.1) {
         quiet = true
         canvas.drawing = drawing
         (ink, known) = (drawing, drawing.strokes.count)
+        sift(soon)
         DispatchQueue.main.async { self.quiet = false }
+    }
+
+    /// On light print the highlighter lies under the words, as on paper: what is dark stays dark. Light ink would get
+    /// lost that way, so where there is some, everything stays as it is.
+    private func soak() {
+        let on = lit && (tool == .marker || lights) && !pale && !(tool?.isPen == true && Stroke.pale(color))
+        guard on != soaked else { return }
+        soaked = on
+        for part in canvas.subviews where part !== paper && part !== marks && part !== holder { part.layer.compositingFilter = on ? "multiplyBlendMode" : nil }
+    }
+
+    /// Looks through the ink once it rests, beside the main thread: there can be very much of it.
+    private func sift(_ soon: Double = 0.1) {
+        guard lit, !sifting else { return }
+        sifting = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + soon) { [weak self] in
+            guard let self else { return }
+            let id = id, drawing = canvas.drawing
+            sifting = false
+            DispatchQueue.global(qos: .userInitiated).async {
+                let inks = drawing.strokes.map(\.ink), lights = inks.contains { $0.inkType == .marker }, pale = inks.contains { $0.inkType != .marker && Stroke.pale($0.color) }
+                DispatchQueue.main.async {
+                    guard self.id == id else { return }
+                    (self.lights, self.pale) = (lights, pale)
+                    self.soak()
+                }
+            }
+        }
     }
 
     /// Changes the ink so that undo brings the old one back.
@@ -682,7 +738,16 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         strip?.desk?.changed(self)
     }
 
-    /// Two fingers landed on two pages at once: they zoom, and what each has begun was never meant.
+    /// The tool of one finger is at work.
+    var works: Bool { [.began, .changed].contains(loop.state) }
+
+    /// Whether the page can't go any further when fingers go this way sideways.
+    func ends(_ way: Double) -> Bool {
+        let now = canvas.contentOffset
+        return abs(within(CGPoint(x: now.x - way, y: now.y)).x - within(now).x) < 1
+    }
+
+    /// Two fingers landed together, and what one of them has begun was never meant.
     func giveUp() {
         let writes = canvas.drawingGestureRecognizer.isEnabled
         eye.drop()
@@ -692,7 +757,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             one.isEnabled = true
         }
         guard writes else { return }
-        (stopped, way, looks) = (eye.isEnabled, [], looks + 1)
+        (using, stopped, way, looks) = (false, eye.isEnabled, [], looks + 1)
         dries()
     }
 
@@ -1193,7 +1258,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
                 if kind == .note { write(new) }
             }
         default:
-            strip?.hold(false)
+            strip?.hold(false, meant: !loop.parted)
             sketch.removeFromSuperview()
         }
     }
@@ -1279,9 +1344,9 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         }
         let palette = UIMenu(options: [.displayInline, .displayAsPalette], children: colours)
         var rest: [UIMenuElement] = []
-        if !thing.kind.thin { rest.append(UIAction(title: "Write in it", image: UIImage(systemName: "character.cursor.ibeam")) { [weak self] _ in if let self, let thing = self.things.first(where: { $0.id == id }) { self.write(thing) } }) }
-        rest.append(UIAction(title: "Duplicate", image: UIImage(systemName: "plus.square.on.square")) { [weak self] _ in self?.double(id) })
-        rest.append(UIAction(title: "To the back", image: UIImage(systemName: "square.3.layers.3d.bottom.filled")) { [weak self] _ in
+        if !thing.kind.thin { rest.append(UIAction(title: String(localized: "Write in it"), image: UIImage(systemName: "character.cursor.ibeam")) { [weak self] _ in if let self, let thing = self.things.first(where: { $0.id == id }) { self.write(thing) } }) }
+        rest.append(UIAction(title: String(localized: "Duplicate"), image: UIImage(systemName: "plus.square.on.square")) { [weak self] _ in self?.double(id) })
+        rest.append(UIAction(title: String(localized: "To the back"), image: UIImage(systemName: "square.3.layers.3d.bottom.filled")) { [weak self] _ in
             guard let self, let thing = self.things.first(where: { $0.id == id }) else { return }
             self.set([thing] + self.things.filter { $0.id != id })
         })
@@ -1403,6 +1468,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             }
         }
         (ink, known) = (new, strokes.count)
+        sift()
         if tool?.writes == true, more > 0 {
             written(more)
         } else if erased != touches, more != 0 || new != old {
@@ -1469,7 +1535,9 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     private func dries() {
         let last = touches
         DispatchQueue.main.async { [weak self] in
-            if let self, self.touches == last, self.strip?.pair == true { self.dry = last }
+            guard let self, self.touches == last, self.strip?.pair == true else { return }
+            self.dry = last
+            self.strip?.desk?.wroteNothing()
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
             guard let self, self.touches == last, self.dry < last else { return }
@@ -1489,7 +1557,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             deselect()
         case .changed: break
         default:
-            strip?.hold(false)
+            strip?.hold(false, meant: !loop.parted)
             ring.path = nil
             if let rubbed, cut { if loop.parted { set(rubbed) } else { put(canvas.drawing, over: rubbed) } }
             (rubbed, cut, left) = (nil, false, [])
@@ -1601,7 +1669,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
                 select(path)
             }
         default:
-            strip?.hold(false)
+            strip?.hold(false, meant: !loop.parted)
             deselect()
         }
     }
@@ -1818,26 +1886,26 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
 
     func editMenuInteraction(_ interaction: UIEditMenuInteraction, menuFor configuration: UIEditMenuConfiguration, suggestedActions: [UIMenuElement]) -> UIMenu? {
         if configuration.identifier as? String == "paste" {
-            return UIMenu(children: [UIAction(title: "Paste") { [weak self] _ in if let self { self.strip?.desk?.paste(at: self.pastePoint) } }])
+            return UIMenu(children: [UIAction(title: String(localized: "Paste")) { [weak self] _ in if let self { self.strip?.desk?.paste(at: self.pastePoint) } }])
         }
         let words = configuration.identifier as? String == "words"
-        let ask = UIAction(title: "Ask \(Job.answers.name)", image: UIImage(named: Job.answers.sign)) { [weak self] _ in if words { self?.askWords() } else { self?.ask() } }
+        let ask = UIAction(title: String(localized: "Ask \(Job.answers.name)"), image: UIImage(named: Job.answers.sign)) { [weak self] _ in if words { self?.askWords() } else { self?.ask() } }
         if words {
-            return UIMenu(children: [UIAction(title: "Copy") { [weak self] _ in
+            return UIMenu(children: [UIAction(title: String(localized: "Copy")) { [weak self] _ in
                 UIPasteboard.general.string = self?.chosen.text
                 self?.chosen.drop()
             }, ask])
         }
-        let shoot = UIAction(title: "Screenshot") { [weak self] _ in self?.shoot() }
+        let shoot = UIAction(title: String(localized: "Screenshot")) { [weak self] _ in self?.shoot() }
         if picked?.strokes.isEmpty ?? true { return UIMenu(children: [ask, shoot]) }
         return UIMenu(children: [
             ask,
-            UIAction(title: "Copy") { [weak self] _ in self?.copyPicked() },
-            UIAction(title: "Cut") { [weak self] _ in
+            UIAction(title: String(localized: "Copy")) { [weak self] _ in self?.copyPicked() },
+            UIAction(title: String(localized: "Cut")) { [weak self] _ in
                 self?.copyPicked()
                 self?.erasePicked()
             },
-            UIAction(title: "Delete", attributes: .destructive) { [weak self] _ in self?.erasePicked() },
+            UIAction(title: String(localized: "Delete"), attributes: .destructive) { [weak self] _ in self?.erasePicked() },
             shoot,
         ])
     }
@@ -1941,6 +2009,13 @@ private final class PrintView: UIView {
 
 /// What a single stroke looks like, apart from its ink.
 enum Stroke {
+    /// Whether a colour is so light that it only shows on something darker.
+    static func pale(_ color: UIColor) -> Bool {
+        var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
+        color.getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+        return 0.3 * red + 0.59 * green + 0.11 * blue > 0.75
+    }
+
     private static func points(_ stroke: PKStroke, every distance: CGFloat) -> [CGPoint] {
         stroke.path.interpolatedPoints(by: .distance(distance)).map { $0.location.applying(stroke.transform) }
     }
@@ -2058,10 +2133,13 @@ final class LoopGesture: UIGestureRecognizer {
     var accepts: (UITouch) -> Bool = { _ in true }
     /// Where fingers use the tools, two of them move and zoom the page.
     var pairs = false
+    /// Whether several fingers are on the pages already.
+    var crowded: () -> Bool = { false }
     /// It ended because there were two of them: nothing of it was meant.
     var parted = false
     private(set) var points: [CGPoint] = []
     private var touch: UITouch?
+    private var since = 0.0
 
     override func canPrevent(_ other: UIGestureRecognizer) -> Bool {
         if pairs, touch?.type != .pencil, other is UIPinchGestureRecognizer || (other as? UIPanGestureRecognizer)?.minimumNumberOfTouches == 2 { return false }
@@ -2070,22 +2148,17 @@ final class LoopGesture: UIGestureRecognizer {
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
         for new in touches {
-            let second = pairs && new.type != .pencil && others(than: new, event)
-            if touch == nil, !second, accepts(new) {
-                (touch, parted) = (new, false)
+            let finger = pairs && new.type != .pencil
+            if touch == nil, !finger || !crowded(), accepts(new) {
+                (touch, since, parted) = (new, new.timestamp, false)
                 points = [new.location(in: view)]
                 state = .began
             } else {
                 ignore(new, for: event)
-                if second, let touch, touch.type != .pencil { (parted, state) = (true, .cancelled) }
+                // One that lands later is only a hand that rests.
+                if finger, let touch, touch.type != .pencil, new.timestamp - since < StripView.together { (parted, state) = (true, .cancelled) }
             }
         }
-    }
-
-    /// Whether other fingers are on the page.
-    private func others(than new: UITouch, _ event: UIEvent) -> Bool {
-        guard let view else { return false }
-        return event.allTouches?.contains { $0 !== new && $0.type != .pencil && $0.phase != .ended && $0.phase != .cancelled && $0.view?.isDescendant(of: view) == true } == true
     }
 
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
