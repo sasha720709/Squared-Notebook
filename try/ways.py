@@ -114,3 +114,5 @@ p='app/Customize.swift'; s=open(p).read(); a='            .onAppear { First.shar
 assert s.count(a)==1; open(p,'w').write(s.replace(a,a+'            .task { if CommandLine.arguments.contains("over") { try? await Task.sleep(for: .seconds(1.5)); arranging = true } }\n'))
 p='app/TopBar.swift'; s=open(p).read(); a='        BarSign(item: item, size: size)\n            .background { if picked == item'
 assert s.count(a)==1; open(p,'w').write(s.replace(a,'        BarSign(item: item, size: size)\n            .background { Truth(item: item) }\n            .background { if picked == item'))
+p='app/TopBar.swift'; s=open(p).read(); a='    private func item(at point: CGPoint) -> BarItem? {\n'
+assert s.count(a)==1; open(p,'w').write(s.replace(a,a+'        Spots.state = places\n'))

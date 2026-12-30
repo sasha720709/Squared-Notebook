@@ -614,6 +614,7 @@ struct BarEditor: View {
 
     /// The nearest button there. A finger may miss it by a little.
     private func item(at point: CGPoint) -> BarItem? {
+        Spots.state = places
         let near = places.filter { (bar.place(of: $0.key) != nil || !kind.without.contains($0.key)) && $0.value.insetBy(dx: -6, dy: -6).contains(point) }
         return near.min { hypot($0.value.midX - point.x, $0.value.midY - point.y) < hypot($1.value.midX - point.x, $1.value.midY - point.y) }?.key
     }

@@ -12,6 +12,8 @@ extension Spots {
     final class Held { weak var view: UIView?; init(_ view: UIView) { self.view = view } }
     static var views: [BarItem: Held] = [:]
     static var log: [String] = []
+    /// What the editor itself believes, written down when it looks for a button.
+    static var state: [BarItem: CGRect] = [:]
     static var begun = CACurrentMediaTime()
 
     static func note(_ item: BarItem, _ box: CGRect) {
@@ -52,6 +54,11 @@ extension Try {
             say("\(Spots.views.count) signs, \(off.count) not where they were measured")
             for line in off.prefix(12) { say("  \(line)") }
             check(off.isEmpty, "signs aren't where they were measured")
+            _ = pad.point(inside: CGPoint(x: 1, y: 1), with: nil)
+            let lost = Spots.state.filter { Spots.signs[$0.key] != $0.value }.sorted { $0.key.rawValue < $1.key.rawValue }
+            say("the editor knows \(Spots.state.count) signs, \(lost.count) of them wrong")
+            for (item, box) in lost.prefix(12) { say("  \(item.rawValue): believes \(Int(box.midX)),\(Int(box.midY)), was told \(Int(Spots.signs[item]?.midX ?? 0)),\(Int(Spots.signs[item]?.midY ?? 0))") }
+            check(lost.isEmpty, "the editor has forgotten where signs are")
             shots.append(("over the sheet, \(solid ? "with" : "without") a bar", UIGraphicsImageRenderer(size: window.bounds.size).image { _ in window.drawHierarchy(in: window.bounds, afterScreenUpdates: false) }))
             func place(_ item: BarItem) -> String { TopBar(UserDefaults.standard.data(forKey: "bar") ?? Data(), .book).place(of: item).map { "\($0.zone.rawValue) \($0.index)" } ?? "away" }
             // Away with one from each place, by a finger where it really is.
