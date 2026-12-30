@@ -114,6 +114,9 @@ struct News: View {
         [
             Change(sign: "square.and.arrow.up", title: "In the share menu for PDFs", text: "In another app, tap Share, then Open Write, and the PDF or the slides are saved. They become a notebook as soon as you open the app."),
         ],
+        [
+            Change(sign: "rectangle.topthird.inset.filled", title: "Tabs in the shape of tabs", text: "The open one now runs into the bar. The home button stands in the same row while there are tabs. If you want it back among the buttons, switch that off in Appearance."),
+        ],
     ]
 
     /// How many of the updates are known already.

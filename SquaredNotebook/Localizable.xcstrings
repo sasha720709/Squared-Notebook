@@ -34864,6 +34864,144 @@
         }
       }
     },
+    "Home button beside the tabs" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кнопка «Главная» рядом с вкладками"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "כפתור הבית ליד הלשוניות"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "زر الرئيسية بجانب علامات التبويب"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start-Taste neben den Tabs"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bouton Accueil à côté des onglets"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Botón Inicio junto a las pestañas"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pulsante Principale accanto alle schede"
+          }
+        }
+      }
+    },
+    "Tabs in the shape of tabs" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Новая форма вкладок"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "צורה חדשה ללשוניות"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "شكل جديد لعلامات التبويب"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Form für die Tabs"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouvelle forme pour les onglets"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nueva forma para las pestañas"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuova forma per le schede"
+          }
+        }
+      }
+    },
+    "The open one now runs into the bar. The home button stands in the same row while there are tabs. If you want it back among the buttons, switch that off in Appearance." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открытая вкладка теперь переходит в панель. Пока есть вкладки, кнопка «Главная» стоит в том же ряду. Чтобы вернуть её к остальным кнопкам, выключите это в разделе «Оформление»."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הלשונית הפתוחה מתחברת עכשיו לסרגל. כל עוד יש לשוניות, כפתור הבית עומד באותה שורה. כדי להחזיר אותו אל שאר הכפתורים, כבו את זה ב״מראה״."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تتصل علامة التبويب المفتوحة الآن بالشريط. ما دامت هناك علامات تبويب، يقف زر الرئيسية في الصف نفسه. لإعادته بين الأزرار، أوقف ذلك في «المظهر»."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der offene Tab geht jetzt in die Leiste über. Solange es Tabs gibt, steht die Start-Taste in derselben Reihe. Willst du sie wieder bei den Tasten haben, schalte das in „Aussehen“ aus."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'onglet ouvert se fond maintenant dans la barre. Tant qu'il y a des onglets, le bouton Accueil est sur la même rangée. Pour le remettre parmi les boutons, désactivez-le dans « Apparence »."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La pestaña abierta ahora se une a la barra. Mientras haya pestañas, el botón Inicio está en la misma fila. Para devolverlo con los demás botones, desactívalo en «Aspecto»."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La scheda aperta ora si fonde con la barra. Finché ci sono schede, il pulsante Principale sta nella stessa fila. Per rimetterlo tra i pulsanti, disattivalo in «Aspetto»."
+          }
+        }
+      }
+    },
     "Switch on Dictation in the Settings app, under General, Keyboard. Without it nothing can be written down." : {
       "localizations" : {
         "ru" : {
