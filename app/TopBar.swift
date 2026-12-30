@@ -404,7 +404,6 @@ struct BarEditor: View {
     @State private var landing: BarItem?
     @State private var small: Double?
     @State private var finger = CGPoint.zero
-    @GestureState private var touching = false
     @State private var places: [BarItem: CGRect] = [:]
     @State private var zones: [String: CGRect] = [:]
     private static let space = "editor"
@@ -412,9 +411,11 @@ struct BarEditor: View {
     var body: some View {
         GeometryReader { proxy in
             ZStack {
-                // Behind everything else: around the switches and the slider, it would take their touches from them.
-                Color.clear.contentShape(Rectangle()).gesture(drag)
+                // A tap beside the buttons.
+                Color.clear.contentShape(Rectangle()).onTapGesture { withAnimation(.snappy(duration: 0.2)) { picked = nil } }
                 all(proxy.size.width)
+                // One for the whole screen: a button that changes its place would lose a gesture of its own.
+                Grip(finds: { item(at: $0) != nil }, moves: follow, leaves: letGo, lost: { if let held { land(held) } })
             }
             .coordinateSpace(.named(Self.space))
             .overlay(alignment: .topLeading) {
@@ -442,12 +443,9 @@ struct BarEditor: View {
             let new = TopBar(kept.wrappedValue, kind)
             if held == nil, !new.looks(like: bar) { withAnimation(.snappy) { bar = new } }
         }
-        // If the system takes the finger away, the gesture doesn't say that it has ended.
-        .onChange(of: touching) { if !touching { Task { if !touching, let held { land(held) } } } }
         // Down from the top is how a button is thrown out of the bar.
         .defersSystemGestures(on: .top)
         .sensoryFeedback(.selection, trigger: held)
-        .onAppear { (Spots.follow, Spots.letGo, Spots.lost) = ({ follow($0) }, { letGo($0) }, { if let held { land(held) } }) }
     }
 
     /// What isn't in its place now.
@@ -462,7 +460,7 @@ struct BarEditor: View {
         }
     }
 
-    /// What is dragged lets every touch through to the one gesture behind it.
+    /// What is dragged is only looked at: the finger is heard by one view in front of everything.
     private func all(_ width: Double) -> some View {
         VStack(spacing: 0) {
             Group {
@@ -579,43 +577,37 @@ struct BarEditor: View {
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { zones["tray"] = $0; Spots.zones["tray"] = $0 }
     }
 
-    /// One for the whole screen: a button that changes its place would lose a gesture of its own.
-    private var drag: some Gesture {
-        DragGesture(minimumDistance: 0, coordinateSpace: .named(Self.space))
-            .updating($touching) { _, touching, _ in touching = true }
-            .onChanged { follow(Pull($0)) }
-            .onEnded { letGo(Pull($0)) }
+    private func follow(_ pull: Pull) {
+        guard take(pull), let held else { return }
+        finger = pull.at
+        bring(held, to: pull.at)
     }
-    private func follow(_ drag: Pull) {
-                guard take(drag), let held else { return }
-                finger = drag.location
-                bring(held, to: drag.location)
-    }
-    private func letGo(_ drag: Pull) {
-                if take(drag), let held {
-                    bring(held, to: drag.location)
-                    if thrown(held, drag) { change { $0.move(held, to: nil) } } else if start == nil, bar.place(of: held) == nil, quick(-drag.velocity.height, drag) {
-                        // Thrown up from what is not in use, it goes back to where it is at first, or else to the bar above.
-                        if kind.usual.place(of: held) != nil { change { $0.restore(held, from: kind.usual) } } else {
-                            bring(held, to: CGPoint(x: drag.predictedEndLocation.x, y: zones["bar"]?.midY ?? 0))
-                        }
-                    }
-                    land(held)
-                } else if hypot(drag.translation.width, drag.translation.height) <= Self.still {
-                    let hit = item(at: drag.location)
-                    withAnimation(.snappy(duration: 0.2)) { picked = hit == picked || hit.map { bar.size(of: $0) == nil } == true ? nil : hit }
+
+    private func letGo(_ pull: Pull) {
+        if take(pull), let held {
+            bring(held, to: pull.at)
+            if thrown(held, pull) { change { $0.move(held, to: nil) } } else if start == nil, bar.place(of: held) == nil, quick(-pull.speed.dy, pull) {
+                // Thrown up from what is not in use, it goes back to where it is at first, or else to the bar above.
+                if kind.usual.place(of: held) != nil { change { $0.restore(held, from: kind.usual) } } else {
+                    bring(held, to: CGPoint(x: pull.at.x + pull.speed.dx / 4, y: zones["bar"]?.midY ?? 0))
                 }
-                if let one = picked, bar.size(of: one) == nil { picked = nil }
+            }
+            land(held)
+        } else if pull.way <= Self.still {
+            let hit = item(at: pull.at)
+            withAnimation(.snappy(duration: 0.2)) { picked = hit == picked || hit.map { bar.size(of: $0) == nil } == true ? nil : hit }
+        }
+        if let one = picked, bar.size(of: one) == nil { picked = nil }
     }
     /// A finger that moves less than this only taps.
     private static let still = 6.0
 
     /// Whether the finger has a button. It takes the one it came down on as soon as it moves.
-    private func take(_ drag: Pull) -> Bool {
+    private func take(_ pull: Pull) -> Bool {
         if held != nil { return true }
-        guard hypot(drag.translation.width, drag.translation.height) > Self.still, let one = item(at: drag.startLocation) else { return false }
+        guard pull.way > Self.still, let one = item(at: pull.from) else { return false }
         start = bar.place(of: one).map { ($0.zone, $0.index, bar[$0.zone][$0.index].size) }
-        (held, landing, small, finger) = (one, nil, nil, drag.location)
+        (held, landing, small, finger) = (one, nil, nil, pull.at)
         return true
     }
 
@@ -658,13 +650,13 @@ struct BarEditor: View {
     }
 
     /// Fast enough that way, and not mainly sideways.
-    private func quick(_ speed: Double, _ drag: Pull) -> Bool { speed > 350 && speed > abs(drag.velocity.width) / 2 }
+    private func quick(_ speed: Double, _ pull: Pull) -> Bool { speed > 350 && speed > abs(pull.speed.dx) / 2 }
 
     /// Whether it was thrown out of the place it was taken from: down from the top, and either way from the bottom of the page.
-    private func thrown(_ item: BarItem, _ drag: Pull) -> Bool {
+    private func thrown(_ item: BarItem, _ pull: Pull) -> Bool {
         guard let start, let now = bar.place(of: item)?.zone else { return false }
-        if TopBar.Zone.feet.contains(now) { return TopBar.Zone.feet.contains(start.zone) && quick(abs(drag.velocity.height), drag) }
-        return quick(drag.velocity.height, drag)
+        if TopBar.Zone.feet.contains(now) { return TopBar.Zone.feet.contains(start.zone) && quick(abs(pull.speed.dy), pull) }
+        return quick(pull.speed.dy, pull)
     }
 
     /// From the finger to its place. Where that is, is known only after the others have made room.
@@ -689,5 +681,57 @@ struct BarEditor: View {
 
     private func index(of item: BarItem, in zone: TopBar.Zone, _ x: Double) -> Int {
         bar[zone].filter { $0.item != item && (places[$0.item]?.midX ?? 0) < x }.count
+    }
+}
+
+/// A finger that drags something: where it came down, where it is now, and how fast it moves.
+struct Pull {
+    var from: CGPoint
+    var at: CGPoint
+    var speed = CGVector.zero
+    var way: Double { hypot(at.x - from.x, at.y - from.y) }
+}
+
+/// Hears one finger, but only where something to drag lies: everything else gets its touches as if this weren't there.
+/// On iPadOS 18, a gesture of SwiftUI behind the buttons heard nothing.
+private struct Grip: UIViewRepresentable {
+    var finds: @MainActor (CGPoint) -> Bool
+    var moves: @MainActor (Pull) -> Void
+    var leaves: @MainActor (Pull) -> Void
+    /// The system took it away.
+    var lost: @MainActor () -> Void
+
+    func makeUIView(context: Context) -> Pad { Pad() }
+    func updateUIView(_ pad: Pad, context: Context) { pad.grip = self }
+
+    final class Pad: UIView {
+        var grip: Grip?
+        private var from: CGPoint?
+        /// Where it was in the last moments.
+        private var trail: [(at: CGPoint, time: Double)] = []
+
+        override func point(inside point: CGPoint, with event: UIEvent?) -> Bool { grip?.finds(point) == true }
+
+        override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+            guard let touch = touches.first else { return }
+            (from, trail) = (touch.location(in: self), [(touch.location(in: self), touch.timestamp)])
+        }
+        override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) { if let pull = pull(touches) { grip?.moves(pull) } }
+        override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+            if let pull = pull(touches) { grip?.leaves(pull) }
+            from = nil
+        }
+        override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
+            from = nil
+            grip?.lost()
+        }
+
+        private func pull(_ touches: Set<UITouch>) -> Pull? {
+            guard let from, let touch = touches.first else { return nil }
+            let at = touch.location(in: self), now = touch.timestamp
+            trail = trail.filter { now - $0.time < 0.08 } + [(at, now)]
+            let old = trail[0], time = max(now - old.time, 0.001)
+            return Pull(from: from, at: at, speed: CGVector(dx: (at.x - old.at.x) / time, dy: (at.y - old.at.y) / time))
+        }
     }
 }

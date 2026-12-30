@@ -5,19 +5,6 @@ import UIKit
 @MainActor enum Spots {
     static var signs: [BarItem: CGRect] = [:]
     static var zones: [String: CGRect] = [:]
-    static var follow: (Pull) -> Void = { _ in }, letGo: (Pull) -> Void = { _ in }, lost: () -> Void = {}
-}
-
-/// What SwiftUI tells about a finger that drags something.
-struct Pull {
-    var startLocation: CGPoint
-    var location: CGPoint
-    var velocity: CGSize
-    var translation: CGSize { CGSize(width: location.x - startLocation.x, height: location.y - startLocation.y) }
-    var predictedEndLocation: CGPoint { CGPoint(x: location.x + velocity.width / 4, y: location.y + velocity.height / 4) }
-
-    init(_ from: CGPoint, _ at: CGPoint, _ velocity: CGSize) { (startLocation, location, self.velocity) = (from, at, velocity) }
-    init(_ drag: DragGesture.Value) { self.init(drag.startLocation, drag.location, drag.velocity) }
 }
 
 extension Try {
@@ -72,31 +59,41 @@ extension Try {
         }
         func at(_ item: BarItem) -> CGPoint { let box = Spots.signs[item] ?? .zero; return CGPoint(x: box.midX, y: box.midY) }
         func at(_ zone: TopBar.Zone) -> CGPoint { let box = Spots.zones[zone.rawValue] ?? .zero; return CGPoint(x: box.midX, y: box.midY) }
-        var kind = TopBar.Kind.book
+        var kind = TopBar.Kind.book, under = ""
         func bar() -> TopBar { TopBar(UserDefaults.standard.data(forKey: kind.key) ?? Data(), kind) }
         func place(_ item: BarItem) -> String { bar().place(of: item).map { "\($0.zone.rawValue) \($0.index)" } ?? "away" }
         /// What came of it, and whether all others are where they were.
         func judge(_ name: String, _ item: BarItem, _ want: String, before: TopBar) {
             let now = place(item), others = BarItem.allCases.filter { $0 != item && before.place(of: $0)?.zone != bar().place(of: $0)?.zone }
-            check(now.hasPrefix(want), "\(name): \(item.rawValue) is \(now) and not \(want)")
+            check(now.hasPrefix(want), "\(name): \(item.rawValue) is \(now) and not \(want), the finger was on \(under)")
             check(others.isEmpty, "\(name): \(others.map(\.rawValue)) went too")
             say("\(name): \(item.rawValue) \(now)")
         }
-        /// One finger: where it goes and how fast, and how long it rests before it leaves.
+        /// One finger on the screen: where it goes and how fast, and how long it rests before it leaves.
         func drag(_ from: CGPoint, _ to: CGPoint, long: Double, rest: Double, lost: Bool = false, half: () -> Void = {}) async {
-            let begun = CACurrentMediaTime(), speed = CGSize(width: (to.x - from.x) / max(long, 0.001), height: (to.y - from.y) / max(long, 0.001))
+            guard let window = view.window else { return check(false, "no window") }
+            func there(_ point: CGPoint) -> CGPoint { CGPoint(x: point.x + zero.x, y: point.y + zero.y) }
+            let finger = Finger(there(from), window, 0)
+            under = finger.touch.view.map { "\(type(of: $0))" } ?? "nothing"
+            Finger.send([finger])
+            try? await Task.sleep(for: .milliseconds(8))
+            let begun = CACurrentMediaTime()
             var last = from, halfway = false
             while true {
                 let part = min((CACurrentMediaTime() - begun) / max(long, 0.001), 1)
                 let now = CGPoint(x: from.x + (to.x - from.x) * part, y: from.y + (to.y - from.y) * part)
-                if now != last { Spots.follow(Pull(from, now, speed)) }
+                if now != last {
+                    finger.be(.moved, there(now))
+                    Finger.send([finger])
+                }
                 last = now
                 if part > 0.7, !halfway { halfway = true; half() }
                 if part >= 1 { break }
                 try? await Task.sleep(for: .milliseconds(8))
             }
             if rest > 0 { try? await Task.sleep(for: .seconds(rest)) }
-            if lost { Spots.lost() } else { Spots.letGo(Pull(from, to, rest > 0.05 ? .zero : speed)) }
+            finger.be(lost ? .cancelled : .ended)
+            Finger.send([finger])
         }
         func go(_ name: String, _ item: BarItem, by: CGPoint = .zero, to: CGPoint? = nil, long: Double, rest: Double, want: String, film: Bool = false, cancelled: Bool = false) async {
             let from = at(item), before = bar(), to = to ?? CGPoint(x: from.x + by.x, y: from.y + by.y)
@@ -173,6 +170,16 @@ extension Try {
             check(bar().place(of: .pages) == nil && bar().place(of: .read) == nil, "a button that means nothing there is in it")
         }
         sheet("a tap, whiteboards, and one put away there", others)
+        if let window = view.window {
+            func who(_ view: UIView) -> String {
+                let at = view.convert(CGPoint(x: view.bounds.midX, y: view.bounds.midY), to: nil), found = Finger.under(at, window)
+                return found.map { "\(type(of: $0))" } ?? "nothing"
+            }
+            let some = switches.map(who) + all(UISlider.self, in: host.view).map(who)
+            say("a finger on a switch or the slider is heard by \(some)")
+            check(!some.contains("Pad"), "the switches don't hear their fingers")
+            check(under == "Pad", "a button isn't heard by the pad but by \(under)")
+        }
         host.willMove(toParent: nil)
         host.view.removeFromSuperview()
         host.removeFromParent()

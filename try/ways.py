@@ -64,18 +64,6 @@ for a,b in (('action: { places[item] = $0 }','action: { places[item] = $0; Spots
     assert s.count(a)==1,a; s=s.replace(a,b)
 open(p,'w').write(s)
 
-# What the editor does when a finger moves or leaves gets movements straight from the check: SwiftUI hears no made-up fingers.
-import re
-p='app/TopBar.swift'; s=open(p).read()
-one=re.search(r'            \.onChanged \{ drag in\n(.*?)\n            \}\n            \.onEnded \{ drag in\n(.*?)\n            \}\n    \}\n',s,re.S)
-assert one
-s=s[:one.start()]+'            .onChanged { follow(Pull($0)) }\n            .onEnded { letGo(Pull($0)) }\n    }\n    private func follow(_ drag: Pull) {\n'+one.group(1)+'\n    }\n    private func letGo(_ drag: Pull) {\n'+one.group(2)+'\n    }\n'+s[one.end():]
-assert s.count('DragGesture.Value')>=2; s=s.replace('DragGesture.Value','Pull')
-a='        .sensoryFeedback(.selection, trigger: held)\n    }\n\n    /// What isn\'t in its place now.'
-assert s.count(a)==1
-s=s.replace(a,'        .sensoryFeedback(.selection, trigger: held)\n        .onAppear { (Spots.follow, Spots.letGo, Spots.lost) = ({ follow($0) }, { letGo($0) }, { if let held { land(held) } }) }\n    }\n\n    /// What isn\'t in its place now.')
-open(p,'w').write(s)
-
 # "models": this Mac may hold them all, and the check says how far a download is.
 p='app/Qwen.swift'; s=open(p).read()
 if 'struct LocalModel' in s:
