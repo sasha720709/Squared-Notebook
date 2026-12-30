@@ -509,12 +509,14 @@ final class ICloud {
             }
             if let mine, mark?.mine != print || print == nil {
                 // Changed on both sides. Only a name or a place is no reason for two notebooks, what was written is.
-                if mark == nil, !Guide.fresh(mine), mine.stamp > new.stamp || mine.changed > new.changed { return try await up(mine, print) }
-                if let base = mark?.changed, new.changed == base, mine.changed != base { return try await up(mine, print) }
+                // Every device makes the same welcome notebook by itself, so there both sides know how it was at first.
+                let base = mark?.changed ?? (id == Guide.id ? Guide.born : nil)
+                if mark == nil, base == nil, mine.stamp > new.stamp || mine.changed > new.changed { return try await up(mine, print) }
+                if let base, new.changed == base, mine.changed != base { return try await up(mine, print) }
                 // One that is just as it came here holds nothing that could get lost.
                 let safe = Guide.fresh(mine) || mine.saved == mine.stamp
                 if safe, mine.changed > new.changed { return try await up(mine, print) }
-                if !safe, mine.changed != new.changed, mark?.changed != mine.changed {
+                if !safe, mine.changed != new.changed, base != mine.changed {
                     let old = try await Self.off { try Export.pack(mine) }
                     try await double(old, of: id)
                 }
@@ -737,7 +739,7 @@ struct ICloudSection: View {
                 }
             }
         } header: { Text("iCloud") } footer: {
-            Text("Your folders, notebooks and files come back if you delete the app and install it again, and are on your other devices. They are in your own iCloud, not on a server of ours. What is in the trash doesn't come back.")
+            Text("Your folders, notebooks and files come back if you delete the app and install it again, and are on your other devices. They are in your own iCloud, not on a server of ours. Your colours and the way you arranged the buttons come back too, but not what is in the trash.")
         }
     }
 }

@@ -668,7 +668,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Привет, я тетрадь."
+            "value" : "Привет, я блокнот."
           }
         },
         "he" : {
@@ -13381,7 +13381,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Он разложит тетради по папкам и даст им названия."
+            "value" : "Он разложит блокноты по папкам и даст им названия."
           }
         },
         "he" : {
@@ -22009,7 +22009,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Открыть тетрадь другим и вживую видеть, как пишет каждый"
+            "value" : "Открыть блокнот другим и вживую видеть, как пишет каждый"
           }
         },
         "he" : {
@@ -29748,52 +29748,6 @@
         }
       }
     },
-    "Your folders, notebooks and files come back if you delete the app and install it again, and are on your other devices. They are in your own iCloud, not on a server of ours. What is in the trash doesn't come back." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Папки, блокноты и файлы вернутся, если удалить приложение и установить его снова, и они есть на других ваших устройствах. Они лежат в вашем собственном iCloud, а не на нашем сервере. То, что в корзине, не возвращается."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "התיקיות, המחברות והקבצים חוזרים אם מוחקים את האפליקציה ומתקינים אותה שוב, ונמצאים גם במכשירים האחרים שלכם. הם ב-iCloud שלכם, לא בשרת שלנו. מה שבפח לא חוזר."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "تعود مجلداتك ودفاترك وملفاتك إذا حذفت التطبيق وثبّته مجددًا، وتكون على أجهزتك الأخرى. وهي في iCloud الخاص بك، لا على خادم لنا. ما في سلة المهملات لا يعود."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deine Ordner, Notizbücher und Dateien kommen zurück, wenn du die App löschst und neu installierst, und sind auf deinen anderen Geräten. Sie liegen in deiner eigenen iCloud, nicht auf einem Server von uns. Was im Papierkorb ist, kommt nicht zurück."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vos dossiers, carnets et fichiers reviennent si vous supprimez l'app et la réinstallez, et ils sont sur vos autres appareils. Ils sont dans votre propre iCloud, pas sur un serveur à nous. Ce qui est dans la corbeille ne revient pas."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tus carpetas, cuadernos y archivos vuelven si eliminas la app y la instalas de nuevo, y están en tus otros dispositivos. Están en tu propio iCloud, no en un servidor nuestro. Lo que está en la papelera no vuelve."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le tue cartelle, i tuoi quaderni e i tuoi file tornano se elimini l'app e la installi di nuovo, e sono sugli altri tuoi dispositivi. Sono nel tuo iCloud, non su un nostro server. Ciò che è nel cestino non torna."
-          }
-        }
-      }
-    },
     "Your handwriting languages" : {
       "localizations" : {
         "ru" : {
@@ -33986,6 +33940,236 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quando chiudi un quaderno, %1$@ legge le pagine cambiate, con formule e disegni, così le ritrovi con parole tue. Con un modello piccolo come Haiku costa molto meno di un centesimo a pagina; con quello su questo %2$@, niente."
+          }
+        }
+      }
+    },
+    "Your buttons stay in place" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кнопки остаются на своих местах"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הכפתורים נשארים במקומם"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تبقى أزرارك في مكانها"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Tasten bleiben, wo sie sind"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos boutons restent en place"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus botones se quedan en su sitio"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I tuoi pulsanti restano al loro posto"
+          }
+        }
+      }
+    },
+    "How you arranged the buttons, and whatever else you set up in Appearance, is now saved to your iCloud too. If you delete the app and install it again, it comes back." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "То, как вы расставили кнопки, и всё остальное из раздела «Оформление» теперь тоже сохраняется в вашем iCloud. Если удалить приложение и установить снова, всё вернётся."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "סידור הכפתורים, וכל מה שהגדרתם ב״מראה״, נשמרים עכשיו גם הם ב-iCloud שלכם. אם מוחקים את האפליקציה ומתקינים שוב, הם חוזרים."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ترتيب الأزرار وكل ما ضبطته في «المظهر» يُحفظ الآن أيضًا في iCloud الخاص بك. إذا حذفت التطبيق وثبّته مجددًا، يعود."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wie du die Tasten angeordnet hast und was du sonst in „Aussehen“ eingestellt hast, wird jetzt auch in deiner iCloud gesichert. Lösch die App und installiere sie neu, und es kommt zurück."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La disposition de vos boutons et tout ce que vous avez réglé dans « Apparence » sont maintenant aussi enregistrés dans votre iCloud. Supprimez l'app, réinstallez-la, et tout revient."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La colocación de tus botones y todo lo que has ajustado en «Aspecto» se guardan ahora también en tu iCloud. Elimina la app, instálala de nuevo y todo vuelve."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La disposizione dei pulsanti e tutto ciò che hai impostato in «Aspetto» vengono ora salvati anche nel tuo iCloud. Elimina l'app, installala di nuovo, e tutto torna."
+          }
+        }
+      }
+    },
+    "A welcome notebook" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Приветственный блокнот"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מחברת היכרות"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "دفتر ترحيبي"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Notizbuch zur Begrüßung"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un carnet de bienvenue"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un cuaderno de bienvenida"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un quaderno di benvenuto"
+          }
+        }
+      }
+    },
+    "Five pages to try things out on, and what we plan to add. To get it, tap “Show the welcome again” in Settings, then “Start”." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пять страниц, чтобы всё попробовать, и то, что мы планируем добавить. Чтобы он появился, коснитесь «Показать приветствие ещё раз» в настройках, а затем «Начать»."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "חמישה עמודים שאפשר לנסות בהם הכול, ומה אנחנו מתכננים להוסיף. כדי לקבל אותה, הקישו בהגדרות על ״הצגת מסך הפתיחה שוב״, ואז על ״התחלה״."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "خمس صفحات لتجرّب فيها كل شيء، وما ننوي إضافته. للحصول عليه، اضغط على «عرض شاشة الترحيب مجددًا» في الإعدادات، ثم على «بدء»."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fünf Seiten zum Ausprobieren, und was wir noch vorhaben. Tippe in den Einstellungen auf „Begrüßung noch einmal zeigen“ und dann auf „Starten“, und es ist da."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cinq pages pour tout essayer, et ce que nous prévoyons d'ajouter. Pour l'avoir, touchez « Revoir l'écran de bienvenue » dans Réglages, puis « Commencer »."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cinco páginas para probarlo todo, y lo que pensamos añadir. Para tenerlo, toca «Volver a ver la bienvenida» en Ajustes y luego «Empezar»."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cinque pagine per provare tutto, e ciò che vogliamo aggiungere. Per averlo, tocca «Mostra di nuovo il benvenuto» in Impostazioni e poi «Avvia»."
+          }
+        }
+      }
+    },
+    "Your folders, notebooks and files come back if you delete the app and install it again, and are on your other devices. They are in your own iCloud, not on a server of ours. Your colours and the way you arranged the buttons come back too, but not what is in the trash." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Папки, блокноты и файлы вернутся, если удалить приложение и установить его снова, и они есть на других ваших устройствах. Они лежат в вашем собственном iCloud, а не на нашем сервере. Цвета и расстановка кнопок тоже вернутся, а содержимое корзины нет."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "התיקיות, המחברות והקבצים חוזרים אם מוחקים את האפליקציה ומתקינים אותה שוב, ונמצאים גם במכשירים האחרים שלכם. הם ב-iCloud שלכם, לא בשרת שלנו. גם הצבעים וסידור הכפתורים שלכם חוזרים, אבל לא מה שבפח."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تعود مجلداتك ودفاترك وملفاتك إذا حذفت التطبيق وثبّته مجددًا، وتكون على أجهزتك الأخرى. وهي في iCloud الخاص بك، لا على خادم لنا. وتعود أيضًا ألوانك وترتيب أزرارك، لكن لا يعود ما في سلة المهملات."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Ordner, Notizbücher und Dateien kommen zurück, wenn du die App löschst und neu installierst, und sind auf deinen anderen Geräten. Sie liegen in deiner eigenen iCloud, nicht auf einem Server von uns. Auch deine Farben und die Anordnung der Tasten kommen zurück, aber nicht, was im Papierkorb ist."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos dossiers, carnets et fichiers reviennent si vous supprimez l'app et la réinstallez, et ils sont sur vos autres appareils. Ils sont dans votre propre iCloud, pas sur un serveur à nous. Vos couleurs et la disposition des boutons reviennent aussi, mais pas ce qui est dans la corbeille."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus carpetas, cuadernos y archivos vuelven si eliminas la app y la instalas de nuevo, y están en tus otros dispositivos. Están en tu propio iCloud, no en un servidor nuestro. También vuelven tus colores y la colocación de los botones, pero no lo que está en la papelera."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le tue cartelle, i tuoi quaderni e i tuoi file tornano se elimini l'app e la installi di nuovo, e sono sugli altri tuoi dispositivi. Sono nel tuo iCloud, non su un nostro server. Tornano anche i tuoi colori e la disposizione dei pulsanti, ma non ciò che è nel cestino."
           }
         }
       }

@@ -36,7 +36,9 @@ extension Try {
         let few = TopBar.Piece.row(.pen, .marker, .eraser, .lasso), papered = TopBar.Piece.row(.photo, .template, .page, .share, .ai), plain = TopBar.Piece.row(.photo, .page, .share, .ai)
         check(TopBar.usual.place(of: .template) == nil, "paper is still in the bar one starts with")
         check(TopBar.usual.unused.contains(.template), "paper isn't among the unused ones")
-        for (name, bar) in [("all tools and paper", saved(TopBar.tools, papered)), ("few tools and paper", saved(few, papered)), ("few tools", saved(few, plain)), ("few tools and paper, before the number", saved(few, papered, known: false))] { check(bar.looks(like: .usual), "\(name): not the new bar") }
+        for (name, bar) in [("few tools and paper, before the number", saved(few, papered, known: false))] { check(bar.looks(like: .usual), "\(name): not the new bar") }
+        // Whatever was kept since then was arranged by somebody, also if it looks like an earlier one.
+        for (name, middle, right) in [("all tools and paper", TopBar.tools, papered), ("few tools and paper", few, papered), ("few tools", few, plain)] { check(saved(middle, right)[.middle] == middle && saved(middle, right)[.right] == right, "\(name): changed") }
         var mine = TopBar.usual
         mine[.right] = papered
         mine.move(.laser, to: nil)

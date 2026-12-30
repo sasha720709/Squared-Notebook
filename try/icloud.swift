@@ -38,7 +38,9 @@ final class Gadget {
             try? FileManager.default.moveItem(at: place.appending(path: file.lastPathComponent), to: file)
         }
         UserDefaults.standard.setPersistentDomain(kept, forName: Self.domain)
+        // A new start reads it, and writes nothing.
         Themes.shared.read()
+        if kept[Themes.key] == nil { UserDefaults.standard.removeObject(forKey: Themes.key) }
         store = Store()
         icloud = ICloud(store)
         Guide.begin(store, icloud)

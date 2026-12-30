@@ -1,3 +1,2 @@
 icloud
 arrange
-guide -AppleLanguages (he)
