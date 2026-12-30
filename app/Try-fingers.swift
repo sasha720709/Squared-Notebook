@@ -55,9 +55,21 @@ final class Finger {
     let touch = UITouch(), number: Int
     private(set) var at: CGPoint
 
+    /// What is under a finger. PencilKit wants to know what kind of event asks.
+    static func under(_ at: CGPoint, _ window: UIWindow) -> UIView? {
+        let event = UIApplication.shared.perform(NSSelectorFromString("_touchesEvent"))?.takeUnretainedValue() as? UIEvent
+        let plain = window.hitTest(at, with: nil), told = window.hitTest(at, with: event)
+        if !Finger.said {
+            Finger.said = true
+            say("under the finger: \(plain.map { "\(type(of: $0))" } ?? "nothing"), asked with an event of kind \(event?.type.rawValue ?? -1): \(told.map { "\(type(of: $0))" } ?? "nothing")")
+        }
+        return told
+    }
+    private static var said = false
+
     init(_ at: CGPoint, _ window: UIWindow, _ number: Int) {
         (self.at, self.number) = (at, number)
-        let under = window.hitTest(at, with: nil)
+        let under = Self.under(at, window)
         call(touch, "setWindow:", One.self) { $0(touch, $1, window) }
         call(touch, "setTapCount:", Number.self) { $0(touch, $1, 1) }
         call(touch, "_setLocationInWindow:resetPrevious:", Spotted.self) { $0(touch, $1, at, true) }
@@ -118,6 +130,9 @@ final class Ear: NSObject {
         if "\(type(of: gesture))".contains("WK") { return }
         let state = ["possible", "began", "changed", "ended", "cancelled", "failed"][gesture.state.rawValue]
         if state == "changed", told.last?.contains("\(name(gesture)) changed") == true { return }
+        if state != "changed", let pan = gesture as? UIPanGestureRecognizer, let rail = gesture.view as? UIScrollView {
+            return tell("\(name(gesture)) \(state) at \(Int(rail.contentOffset.x)), speed \(Int(pan.velocity(in: rail.superview).x))")
+        }
         tell("\(name(gesture)) \(state) (\(gesture.numberOfTouches))")
     }
 
@@ -139,6 +154,17 @@ struct Opened: View {
             Color.gray.onAppear { if path.isEmpty { path = [.notebook(id)] } }
                 .navigationDestination(for: Route.self) { route in if case .notebook(let id) = route { NotebookView(id: id, path: $path).id(id) } }
         }
+    }
+}
+
+extension StripView {
+    /// What the pages lie on, side by side.
+    var rail: UIScrollView? {
+        func first(_ view: UIView) -> UIScrollView? {
+            for part in view.subviews { if let one = part as? UIScrollView ?? first(part) { return one } }
+            return nil
+        }
+        return first(self)
     }
 }
 
@@ -185,6 +211,7 @@ extension Try {
             if !asked, now > (ways.map { $0.start + $0.long * 0.6 }.max() ?? 0), let ear {
                 asked = true
                 for finger in fingers.compactMap({ $0 }) { ear.tell("    finger \(finger.number) is heard by \(hearing(finger, ear))") }
+                if let rail = found(StripView.self, in: window)?.rail { ear.tell("    pages at \(Int(rail.contentOffset.x)), drags \(rail.isDragging), turns the page \(rail.isPagingEnabled), enabled \(rail.isScrollEnabled)") }
             }
             for index in gone {
                 left.insert(index)
@@ -263,7 +290,11 @@ extension Try {
                             await ready(tool)
                             before = state()
                             await play([Way(from: at(-x / 2 - 40, -40), to: at(x / 2 - 40, -40), start: late + 0.06, long: 0.2, lift: 0), Way(from: at(-x / 2 + 40, 40), to: at(x / 2 + 40, 40), land: late, start: late + 0.06, long: 0.2, lift: 0)], ear, asks: short)
-                            await wait(1)
+                            for _ in 0..<5 {
+                                await wait(0.1)
+                                if let rail = strip.rail { ear.tell("    pages at \(Int(rail.contentOffset.x)), slows down \(rail.isDecelerating)") }
+                            }
+                            await wait(0.6)
                             tell("\(tool.rawValue), two fingers go \(name), \(Int(late * 1000)) ms apart", before, long: short)
                         }
                     }
