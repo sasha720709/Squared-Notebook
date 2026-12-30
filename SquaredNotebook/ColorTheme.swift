@@ -80,7 +80,7 @@ struct Shades {
         .cyberpunk: Shades(desk: (0x0A0614, 0x0A0614), menu: (0x140A26, 0x140A26), card: 0x21133C, folder: (0xFF3DA5, 0xFF3DA5), back: (0x8B2BE2, 0x8B2BE2), sign: (0x4DF0FF, 0x4DF0FF), accent: (0xFF4DAE, 0xFF4DAE), onPaper: 0xD4147E),
     ]
 
-    private init() {}
+    init() {}
 
     /// Each for light and dark. What lies on the table is white when it is light.
     private init(desk: (Int, Int), menu: (Int, Int), card: Int, folder: (Int, Int), back: (Int, Int), sign: (Int, Int), accent: (Int, Int), onPaper: Int? = nil) {
