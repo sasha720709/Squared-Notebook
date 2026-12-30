@@ -5,7 +5,7 @@ final class MonkeyTests: HandsCase {
     private struct Rng: RandomNumberGenerator { var s: UInt64; mutating func next() -> UInt64 { s &+= 0x9E3779B97F4A7C15; var z = s; z = (z ^ (z >> 30)) &* 0xBF58476D1CE4E5B9; z = (z ^ (z >> 27)) &* 0x94D049BB133111EB; return z ^ (z >> 31) } }
 
     /// Buttons that lead out of the app. Other tests press them.
-    private let not = ["Sign in to Google Drive", "Take a photo", "Scan", "Get a key", "Privacy", "Print", "AirDrop"]
+    private let not = ["Sign in to Google Drive", "Sign in to Google and bring them", "I need nothing from there", "Take a photo", "Scan", "Get a key", "Privacy", "Print", "AirDrop"]
 
     private let words: [String] = ["abc", "שלום", "x^2 + 1", "🎉", "\n", String(repeating: "long ", count: 30), "<b>&amp;</b>", "' OR 1=1"]
     private func quick(_ fingers: Int, _ y: Double) -> [[(Double, Double)]] {

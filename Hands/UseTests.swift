@@ -273,11 +273,12 @@ final class UseTests: HandsCase {
         let made = books.map { "\($0.name)|\($0.pages.count)|\($0.bytes)" }.sorted()
         func same(_ when: String) {
             again(); XCTAssertEqual(books.map { "\($0.name)|\($0.pages.count)|\($0.bytes)" }.sorted(), made, "the notebooks changed: \(when)"); open("Algorithms"); shot("list-" + when.filter(\.isLetter), wait: 2)
-            for name in ["Homework", "Notes"] { XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).count, 1, "\(name): \(when)") }
+            // A file has two buttons, its picture and its name.
+            for name in ["Homework", "Notes"] { XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).count, 2, "\(name): \(when)") }
         }
         func says(_ text: String) -> Bool { app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch.waitForExistence(timeout: 5) }
         func below() { for _ in 0..<4 where !says("The app no longer uses Google Drive") { app.swipeUp() } }
-        drive("do=trash&name=Gone.pdf"); drive("do=who&to=stranger"); again(); Thread.sleep(forTimeInterval: 15); settings(); below(); shot("stranger")
+        drive("do=trash&name=Gone.pdf"); drive("do=who&to=stranger"); again(); Thread.sleep(forTimeInterval: 15); clear(); settings(); if !app.buttons["Done"].firstMatch.waitForExistence(timeout: 5) { settings() }; below(); shot("stranger")
         XCTAssertTrue(says("There is no folder"), "it doesn't say that the account is another one"); clear(); same("an account without the folder")
         drive("do=who&to=other&own=1"); settings(); below(); sign("Sign in to Google and bring them"); below(); shot("other")
         XCTAssertTrue(says("Some of your files"), "it doesn't say that files are missing"); clear(); same("an account with a folder of its own")
@@ -645,17 +646,6 @@ final class UseTests: HandsCase {
 
     // MARK: Google Drive, with a stand-in
 
-    func testDrive() {
-        begin(); make("Folder", "Algorithms"); open("Algorithms"); make("Notebook", "Lecture 4"); word(0.3, 0.3); home(); settings()
-        for _ in 0..<4 where !app.buttons["Sign in to Google Drive"].firstMatch.isHittable { app.swipeUp() }
-        tap("Sign in to Google Drive"); let go = board.buttons["Continue"].firstMatch
-        guard go.waitForExistence(timeout: 30) else { shot("no-sheet"); return XCTFail("Google's page didn't open") }
-        go.tap(); shot("signed-in", wait: 25); var tree = drive("do=tree"); note(tree)
-        XCTAssertTrue(tree.contains("Squared/Algorithms/Lecture 4.pdf"), "the notebook isn't on Drive"); XCTAssertTrue(tree.contains(".squared"), "the original isn't on Drive")
-        drive("do=doc&name=Notes&in=Algorithms&text=Hello"); drive("do=rename&name=Lecture 4.pdf&to=Lecture four.pdf"); tap("Sync now"); Thread.sleep(forTimeInterval: 15); shot("synced"); clear()
-        XCTAssertNotNil(book("Lecture four"), "a new name on Drive didn't come back"); open("Algorithms"); shot("folder"); XCTAssertTrue(button(from: "Notes").exists, "a document from Drive isn't here")
-        hold("Lecture four"); tap("Delete"); Thread.sleep(forTimeInterval: 30); tree = drive("do=tree"); XCTAssertTrue(tree.components(separatedBy: "\n").contains { $0.contains("Lecture four.pdf") && $0.contains("[bin]") }, "it was deleted here and is still on Drive")
-    }
 
     // MARK: Other eyes, other languages
 

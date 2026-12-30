@@ -26,3 +26,12 @@ The results are locked with `lock.pem` and pushed to `night-results-<part>`. `ba
 A run by day needs the words `by day` in the commit message: then only two Macs work at a time, because GitHub gives five at most and the builds of the app need one too.
 
 `ref.txt` can name a branch for each part, in the order inside, use, random, more. One name counts for all.
+
+## Fingers in the simulator
+
+- `touch` sends at most 30 places a second. With 60 or more, a movement collapses into about 10 ms, and gestures look broken that are not.
+- When a second finger lands later than the first, the simulator lifts one finger and lands it again. Such a test proves little. Both fingers at once are honest.
+- The sheet for a new notebook remembers what was chosen last, so `make` always chooses the direction.
+- A list tile has two buttons with the same name, its picture and its title.
+- A quick wavy line with the pen can count as scratching out. Use `line` to write near other ink.
+- One app over an older one: `before.txt` holds the older commit. `testMakeLibrary` and `testMakeDrive` run in the older app first, `testLibraryOfBefore` and `testLeavingDrive` in the newer one.
