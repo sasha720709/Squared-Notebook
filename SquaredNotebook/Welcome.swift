@@ -160,7 +160,7 @@ struct Welcome: View {
                     if Phone.here {
                         row("iphone", "Your notebooks on your iPhone", "What you write on your iPad comes here through your own iCloud.", 1)
                     } else {
-                        row("slider.horizontal.3", "Set it up your way", "Choose your pens and buttons, and where they go.", 1)
+                        row("paintbrush", "Set it up your way", "Choose your colours and pens, and where the buttons go.", 1)
                     }
                     row("sparkles", "Bring your own AI", LocalAI.fits ? "Add your own key, or download a private AI. Or write without one." : "Add your own key. Or write without an AI.", 2)
                 }

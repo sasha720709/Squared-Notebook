@@ -36,7 +36,8 @@ struct LibraryView: View {
             .modifier(Welcoming(away: (Self.pad ? open : path).contains { if case .notebook = $0 { true } else { false } }))
             .modifier(Moved())
             .onAppear { Look.use() }
-            .tint(Color.vivid)
+            // Classic leaves the switches green, as the system has them.
+            .tint(ColorTheme.now == .classic ? nil : Color.vivid)
             .onOpenURL { if $0.isFileURL { arrived = [$0] } }
             .modifier(Importing(files: $arrived, folder: Self.pad ? store.folder(folder)?.id : path.compactMap { if case .folder(let id) = $0 { id } else { nil } }.last, path: Self.pad ? way : $path))
     }

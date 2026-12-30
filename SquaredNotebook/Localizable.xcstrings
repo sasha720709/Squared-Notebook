@@ -5722,48 +5722,48 @@
         }
       }
     },
-    "Choose your pens and buttons, and where they go." : {
+    "Choose your colours and pens, and where the buttons go." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Выберите ручки и кнопки и поставьте их, куда удобно."
+            "value" : "Выберите цвета и ручки и поставьте кнопки, куда удобно."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "בוחרים עטים וכפתורים, ואיפה כל אחד יהיה."
+            "value" : "בוחרים צבעים ועטים, ואיפה כל כפתור יהיה."
           }
         },
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "اختر أقلامك وأزرارك ومكان كل منها."
+            "value" : "اختر ألوانك وأقلامك ومكان كل زر."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wähle Stifte und Knöpfe, und wo sie liegen."
+            "value" : "Wähle Farben und Stifte, und wo die Tasten liegen."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Choisissez vos stylos, vos boutons et leur place."
+            "value" : "Choisissez vos couleurs, vos stylos et la place des boutons."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Elige tus plumas y botones, y dónde van."
+            "value" : "Elige tus colores y bolígrafos, y dónde va cada botón."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Scegli penne e pulsanti, e dove metterli."
+            "value" : "Scegli colori e penne, e dove mettere i pulsanti."
           }
         }
       }
