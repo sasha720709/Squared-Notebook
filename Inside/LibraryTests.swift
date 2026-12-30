@@ -36,6 +36,23 @@ final class LibraryTests: NightCase {
         XCTAssertEqual(again.bin.map(\.id), [gone.id])
     }
 
+    /// The AI renames a folder and tells the way to it with either name.
+    func testAFolderThatGetsANewNameStaysOne() {
+        for told in ["Maths", "Mathematics"] {
+            for first in [true, false] {
+                empty()
+                let store = Store(), folder = store.addFolder("Maths", in: nil), book = store.add("Limits", in: nil)
+                let name = Organizer.Change(item: .folder(folder.id), old: "Maths", name: "Mathematics"), move = Organizer.Change(item: .notebook(book.id), old: "Limits", folder: [told])
+                let back = Organizer.apply(first ? [name, move] : [move, name], store)
+                XCTAssertEqual(store.folders.map(\.name), ["Mathematics"], told)
+                XCTAssertEqual(store[book.id]?.folder, folder.id, told)
+                back()
+                XCTAssertEqual(store.folders.map(\.name), ["Maths"], told)
+                XCTAssertNil(store[book.id]?.folder, told)
+            }
+        }
+    }
+
     func testAFolderNeverLiesInItself() {
         empty()
         let store = Store(), a = store.addFolder("A", in: nil), b = store.addFolder("B", in: a.id), c = store.addFolder("C", in: b.id)
