@@ -353,14 +353,7 @@ extension View {
 
     /// Beside the buttons of a window that doesn't fill the screen.
     @ViewBuilder func besideWindowButtons() -> some View {
-        if #available(iOS 26, *) { modifier(Played()) } else { self }
-    }
-
-    /// The same for a row whose buttons are as large as the room allows. The system looks at where something begins, and
-    /// takes room from it. Asked for the row itself, which begins a little lower the smaller its buttons are, the two would
-    /// chase each other without end. So it is asked for the strip with the signs, which is always at the same place.
-    func rowBesideWindowButtons() -> some View {
-        padding(.top, -12).frame(height: 20, alignment: .top).besideWindowButtons().padding(.top, 12)
+        if #available(iOS 26, *) { modifier(Played(tall: Beat.tall)) } else { self }
     }
 }
 

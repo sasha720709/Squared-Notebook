@@ -3,19 +3,36 @@ import UIKit
 
 /// What `ways.py` makes the header of a notebook tell: every time it measures itself, and every time it is drawn.
 @MainActor enum Beat {
-    static var starts: [Double] = [], rooms: [Double] = [], drawn = 0
+    static var starts: [Double] = [], rooms: [Double] = [], tops: [Double] = [], drawn = 0, last: [String] = []
     /// How far down the played buttons of a window end, and how wide they are.
     static var tall = 0.0
     static let wide = 70.0
-    static func again() { (starts, rooms, drawn) = ([], [], 0) }
+    /// The header was drawn again and again without a break. From then on it measures nothing, so that this ends.
+    static var stuck = false
+    static func again() { (starts, rooms, tops, drawn, last, stuck) = ([], [], [], 0, [], false) }
+
+    static func note(_ start: Double, _ room: Double, _ stacked: Bool, _ fit: Double, _ tabs: Double) {
+        drawn += 1
+        last = last.suffix(11) + ["\(short(start)) of \(short(room))\(stacked ? " two rows" : "") x \(String(format: "%.3f", fit)), row at \(tops.last.map(short) ?? "?")"]
+        if drawn == 150 {
+            stuck = true
+            say("  drawn 150 times without a break:")
+            for one in last { say("    " + one) }
+        }
+        if drawn == 450 {
+            say("  and it still goes on, whatever is measured")
+            exit(3)
+        }
+    }
 }
 
 /// The buttons of an iPad's window, played: what begins above their end goes beside them, as iPadOS does it.
 struct Played: ViewModifier {
+    let tall: Double
     @State private var top = 1000.0
     func body(content: Content) -> some View {
-        content.padding(.leading, top < Beat.tall ? Beat.wide : 0)
-            .onGeometryChange(for: Double.self) { $0.frame(in: .named("notebook")).minY } action: { top = $0 }
+        content.padding(.leading, top < tall ? Beat.wide : 0)
+            .onGeometryChange(for: Double.self) { $0.frame(in: .named("notebook")).minY } action: { if !Beat.stuck { top = $0 }; Beat.tops.append($0) }
     }
 }
 
@@ -43,16 +60,33 @@ extension Try {
         host.view.frame = CGRect(x: 0, y: 0, width: 1180, height: 820)
         view.addSubview(host.view)
         host.didMove(toParent: self)
+        var at = 0
+        func go(_ index: Int) {
+            at = index
+            withTransaction(Transaction(animation: nil)) { way.path = [.notebook(books[index])] }
+        }
         func pull(_ width: Double) {
             host.traitOverrides.horizontalSizeClass = width < 600 ? .compact : .regular
             host.view.frame.size = CGSize(width: width, height: 700)
             host.view.layoutIfNeeded()
         }
-        /// Pulls to this width, gives it time, and counts what still moves after that.
-        func rest(_ width: Double) async -> (moving: Int, drawn: Int, start: Double) {
+        /// Pulls to this width, gives it time, and says whether it came to rest, and where the row begins then.
+        func rest(_ width: Double) async -> (bad: String?, start: Double) {
             Beat.again()
             pull(width)
-            await wait(0.5)
+            await wait(0.4)
+            if Beat.stuck {
+                let start = Beat.starts.last ?? -1
+                // Begins anew where there is room, because what was measured last was not kept.
+                Beat.again()
+                pull(1180)
+                let back = at
+                way.path = []
+                await wait(0.3)
+                go(back)
+                await wait(0.6)
+                return ("\(Int(width))", start)
+            }
             var start = Beat.starts.last ?? -1
             Beat.again()
             await wait(0.3)
@@ -63,20 +97,20 @@ extension Try {
                 await wait(1)
             }
             start = Beat.starts.last ?? start
-            return (Beat.starts.count, Beat.drawn, start)
+            return (Beat.starts.count > 1 || Beat.drawn > 3 ? "\(Int(width)) slowly, \(Beat.drawn) times" : nil, start)
         }
         func look(_ name: String, _ widths: [Double]) async {
             var bad: [String] = [], starts: Set<Int> = []
             let begun = CACurrentMediaTime()
+            say("— \(name)")
             for width in widths {
                 let now = await rest(width)
-                starts.insert(Int(now.start))
-                if now.moving > 1 || now.drawn > 3 { bad.append("\(Int(width)) (\(now.moving) places, \(now.drawn) times drawn)") }
+                if now.start >= 0 { starts.insert(Int(now.start)) }
+                if let one = now.bad { bad.append(one) }
             }
             say("\(name): \(widths.count) widths in \(short(CACurrentMediaTime() - begun)) s, the row begins at \(starts.sorted().map(String.init).joined(separator: ", "))")
-            check(bad.isEmpty, "\(name): never comes to rest at \(bad.joined(separator: " | "))")
+            check(bad.isEmpty, "\(name): never comes to rest at \(bad.joined(separator: ", "))")
         }
-        func go(_ index: Int) { withTransaction(Transaction(animation: nil)) { way.path = [.notebook(books[index])] } }
         let some: [Double] = [1000, 838, 826, 814, 806, 798, 790, 700, 423, 352, 340, 328]
         go(0)
         await wait(1.2)
