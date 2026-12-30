@@ -400,7 +400,10 @@ struct NotebookView: View {
             .plain
             if #available(iOS 26, *) { ToolbarSpacer(.fixed, placement: .topBarTrailing) }
             ToolbarItem(placement: .topBarTrailing) {
-                Button { desk.togglePanel() } label: { Label { Text(Job.answers.name) } icon: { Mark(.answers) } }
+                Button {
+                    First.shared.found(.ask)
+                    desk.togglePanel()
+                } label: { Label { Text(Job.answers.name) } icon: { Mark(.answers).modifier(Hopping(clues: [.ask])) } }
             }
             .plain
         }
