@@ -32,7 +32,10 @@ jobs:
           codesign --force --sign - Sheet.app
           (sleep 1500; echo "Z W stopped after 1500 s"; pkill -x Sheet) &
           while read -r what; do
+            # What takes longer than this may hang: where is it?
+            (sleep 100; pgrep -x Sheet > /dev/null && sample Sheet 2 -file where.txt > /dev/null 2>&1 && sed -n '/Call graph/,/Total number/p' where.txt | head -90 | cut -c1-230 | sed 's/^/Z S /') & dog=$!
             echo "Z W ===== $what"; ./Sheet.app/Contents/MacOS/Sheet $what > out.txt 2>&1 || echo "Z W ended with $?"
+            kill $dog 2> /dev/null || true
             grep -E "^Z " out.txt || true
             grep -E "^P:" out.txt >> pictures.txt || true
             grep -vE "^Z |^P:" out.txt | tail -5 | cut -c1-280 | sed 's/^/Z L /'
