@@ -43,7 +43,7 @@ enum Export {
         Thing.draw(notebook.things(page), in: context)
         let drawing = Disk.queue.sync { Disk.drawing(notebook.id, page) }
         let box = drawing.bounds.intersection(CGRect(origin: .zero, size: size))
-        if !box.isNull, !box.isEmpty { ink(drawing, box, min(2.5, 6000 / max(box.width, box.height))).draw(in: box) }
+        if !box.isNull, !box.isEmpty { lay(drawing, box, min(2.5, 6000 / max(box.width, box.height)), on: Papers.tone(notebook.id, print, notebook.pictures(page), size)) }
         context.restoreGState()
     }
 
@@ -67,8 +67,18 @@ enum Export {
             context.cgContext.translateBy(x: -whole.minX, y: -whole.minY)
             Picture.draw(pictures, notebook.id, in: context.cgContext)
             Thing.draw(things, in: context.cgContext)
-            if !drawing.strokes.isEmpty { ink(drawing, whole, scale).draw(in: whole) }
+            if !drawing.strokes.isEmpty { lay(drawing, whole, scale, on: Papers.tone(notebook.id, print, pictures, notebook.size(page))) }
         }
+    }
+
+    /// Lays the ink over what was drawn before. Where that is light, the highlighter lies under the words, as on paper.
+    static func lay(_ drawing: PKDrawing, _ part: CGRect, _ scale: CGFloat, on tone: @autoclosure () -> Tone?) {
+        let strokes = drawing.strokes
+        guard strokes.contains(where: { $0.ink.inkType == .marker }), let tone = tone() else { return ink(drawing, part, scale).draw(in: part) }
+        var under: [PKStroke] = [], over: [PKStroke] = []
+        for stroke in strokes { if stroke.ink.inkType == .marker, !tone.sinks(stroke) { under.append(stroke) } else { over.append(stroke) } }
+        if !under.isEmpty { ink(PKDrawing(strokes: under), part, scale).draw(in: part, blendMode: .multiply, alpha: 1) }
+        if !over.isEmpty { ink(PKDrawing(strokes: over), part, scale).draw(in: part) }
     }
 
     /// The ink in its own colours, whatever the screen is set to.

@@ -90,7 +90,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         scroll.contentInsetAdjustmentBehavior = .never
         scroll.delaysContentTouches = false
         scroll.delegate = self
-        scroll.waits = { [weak self] in self?.fingers == true && self?.rests == true }
+        scroll.waits = { [weak self] in self.map { $0.fingers && ($0.rests || $0.spotter.many && !$0.turns) } ?? false }
         if #available(iOS 26, *) { scroll.topEdgeEffect.isHidden = true }
         scroll.panGestureRecognizer.allowedTouchTypes = [UITouch.TouchType.direct, .indirectPointer].map { NSNumber(value: $0.rawValue) }
         scroll.addSubview(ghost)
@@ -109,6 +109,11 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
             return one !== other
         }
         spotter.spans = { [weak self] in self?.zoom($0) }
+        spotter.paired = { [weak self] in
+            self?.paired()
+            // A gesture that hears of this finger only now takes it for the first one.
+            DispatchQueue.main.async { if self?.spotter.twins == true { self?.paired() } }
+        }
         spotter.lifted = { [weak self] in if self?.fingers == true { self?.wrote = .now } }
         spotter.touched = { [weak self] point, pencil in
             guard let self else { return }
@@ -154,6 +159,17 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
 
     required init?(coder: NSCoder) { fatalError("not from a storyboard") }
 
+    /// Going to the right turns a page back. It never leaves the notebook, except where that is only read.
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        guard window != nil, UIDevice.current.userInterfaceIdiom == .pad else { return }
+        var part = next
+        while let one = part, !(one is UINavigationController) { part = one.next }
+        guard let stack = part as? UINavigationController else { return }
+        stack.interactivePopGestureRecognizer?.require(toFail: scroll.panGestureRecognizer)
+        if #available(iOS 26, *) { stack.interactiveContentPopGestureRecognizer?.require(toFail: scroll.panGestureRecognizer) }
+    }
+
     /// From the first touch of a Pencil on, fingers no longer write: as soon as this first line is done.
     private func pencilOnly() {
         guard resting else { return useTool() }
@@ -189,6 +205,25 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
     private var rests: Bool { fingers ? spotter.pencil || Date.now.timeIntervalSince(wrote) < 0.7 : resting }
     /// Several fingers are on the page.
     var pair: Bool { fingers && spotter.many }
+    /// Fingers that land within this time belong together.
+    static let together = 0.25
+
+    /// Where fingers write, two that landed together move, zoom, turn or tap. What the first of them has begun was never
+    /// meant.
+    private func paired() {
+        guard fingers else { return }
+        for view in views.values { view.giveUp() }
+        hold(false, meant: false)
+    }
+
+    /// Two fingers go sideways together, and the page under them can't go any further that way: they turn it.
+    private var turns: Bool {
+        guard fingers, !down, !board, !gripped, spotter.twins, let way = spotter.way else { return false }
+        return abs(way.x) > abs(way.y) && abs(way.apart) < abs(way.x) / 2 && page?.ends(way.x) != false
+    }
+
+    /// Whether fingers can move or zoom a page now. Not while one of them is at work with a tool, nor when they turn it.
+    func moves(_ view: PageView) -> Bool { !fingers || !turns && !scroll.isDragging && (spotter.twins || !view.works) }
     static var gestures: Bool { UserDefaults.standard.object(forKey: "gestures") as? Bool ?? true }
     /// Once there is a Pencil, only it writes, and a hand can rest on the page. Turned off, fingers write too.
     static var palm: Bool { UserDefaults.standard.object(forKey: "palm") as? Bool ?? true }
@@ -309,6 +344,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         // Two fingers on a page zoom it; they don't slide it away.
         scroll.panGestureRecognizer.minimumNumberOfTouches = fingers ? 2 : 1
         scroll.panGestureRecognizer.maximumNumberOfTouches = fingers ? .max : 1
+        scroll.shares = fingers && !down && !board
         let movers: [UITouch.TouchType] = reading && desk?.points == false ? [.direct, .indirectPointer, .pencil] : [.direct, .indirectPointer]
         scroll.panGestureRecognizer.allowedTouchTypes = movers.map { NSNumber(value: $0.rawValue) }
         for view in down && places.count == pages.count ? sight(0).compactMap({ views[pages[$0]] }) : [page].compactMap({ $0 }) { hand(view) }
@@ -850,12 +886,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         }
         guard let start = span else {
             guard !rests, !gripped else { return }
-            span = now
-            if fingers {
-                for view in views.values { view.giveUp() }
-                hold(false, meant: false)
-            }
-            return
+            return span = now
         }
         guard let grip else {
             // The hand of someone who writes touches here and there. Only what moves is meant.
@@ -987,13 +1018,19 @@ private final class NewPageHint: UIView {
 }
 
 /// The pages beside each other.
-private final class Rail: UIScrollView {
-    /// Whether what touches it now may be the hand of someone who writes.
+private final class Rail: UIScrollView, UIGestureRecognizerDelegate {
+    /// Whether what touches it now may be the hand of someone who writes, or means something else.
     var waits: () -> Bool = { false }
+    /// Where fingers write, the line that the first of two begins doesn't keep them from turning the page.
+    var shares = false
 
     override func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
         if gesture === panGestureRecognizer, waits() { return false }
         return super.gestureRecognizerShouldBegin(gesture)
+    }
+
+    func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
+        shares && gesture === panGestureRecognizer
     }
 }
 
@@ -1008,14 +1045,31 @@ private final class Spotter: UIGestureRecognizer {
     var apart: (UIView?, UIView?) -> Bool = { _, _ in false }
     /// The middle between two fingers that are apart, and how far they are from each other. Nil once one is lifted.
     var spans: ((at: CGPoint, long: Double)?) -> Void = { _ in }
-    /// The fingers on the screen, in their order.
-    private var fingers: [UITouch] = []
+    /// A finger has landed right after another, or beside two that did.
+    var paired: () -> Void = {}
+    /// The fingers on the screen, in their order, and what each of them landed on. A touch that a gesture has taken
+    /// doesn't say that any more.
+    private var fingers: [(touch: UITouch, on: UIView?, since: TimeInterval)] = []
     private var pencils: Set<UITouch> = []
     private var wide = false
+    /// The first two landed together. They belong together until all have left the screen.
+    private(set) var twins = false
+    /// Where the first two were when they came together.
+    private var starts: [CGPoint] = []
     /// What the first of them touched.
-    var first: UIView? { fingers.first?.view }
+    var first: UIView? { fingers.first?.on }
     var pencil: Bool { !pencils.isEmpty }
     var many: Bool { fingers.count > 1 }
+
+    private var places: [CGPoint] { fingers.prefix(2).map { $0.touch.location(in: view) } }
+
+    /// How far the middle between the first two has gone since then, and how much further apart they are.
+    var way: (x: Double, y: Double, apart: Double)? {
+        let now = places
+        guard now.count == 2, starts.count == 2 else { return nil }
+        func long(_ two: [CGPoint]) -> Double { hypot(two[0].x - two[1].x, two[0].y - two[1].y) }
+        return ((now[0].x + now[1].x - starts[0].x - starts[1].x) / 2, (now[0].y + now[1].y - starts[0].y - starts[1].y) / 2, long(now) - long(starts))
+    }
 
     init() {
         super.init(target: nil, action: nil)
@@ -1030,11 +1084,16 @@ private final class Spotter: UIGestureRecognizer {
         for touch in touches {
             let pencil = touch.type == .pencil
             landed(touch.view, pencil)
-            if pencil { pencils.insert(touch) } else { fingers.append(touch) }
+            if pencil { pencils.insert(touch) } else { fingers.append((touch, touch.view, touch.timestamp)) }
             // The Pencil writes, whatever the hand does.
             if pencil, wide { end() }
         }
-        if !wide, pencils.isEmpty, fingers.count == 2, apart(fingers[0].view, fingers[1].view) {
+        if pencils.isEmpty, fingers.count > 1 {
+            if fingers[1].since - fingers[0].since < StripView.together { twins = true }
+            starts = places
+            if twins { paired() }
+        }
+        if !wide, pencils.isEmpty, fingers.count == 2, apart(fingers[0].on, fingers[1].on) {
             wide = true
             say()
         }
@@ -1048,13 +1107,15 @@ private final class Spotter: UIGestureRecognizer {
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) { lift(touches) }
 
     private func say() {
-        let one = fingers[0].location(in: view), other = fingers[1].location(in: view)
+        let one = places[0], other = places[1]
         spans((at: CGPoint(x: (one.x + other.x) / 2, y: (one.y + other.y) / 2), long: Double(hypot(one.x - other.x, one.y - other.y))))
     }
 
     private func lift(_ touches: Set<UITouch>) {
-        if wide, fingers.prefix(2).contains(where: touches.contains) { end() }
-        fingers.removeAll(where: touches.contains)
+        if wide, fingers.prefix(2).contains(where: { touches.contains($0.touch) }) { end() }
+        fingers.removeAll { touches.contains($0.touch) }
+        starts = places
+        if fingers.isEmpty { twins = false }
         if !pencils.isDisjoint(with: touches) { lifted() }
         pencils.subtract(touches)
         if fingers.isEmpty, pencils.isEmpty { state = .failed }
@@ -1068,7 +1129,7 @@ private final class Spotter: UIGestureRecognizer {
     override func reset() {
         super.reset()
         if wide { end() }
-        (fingers, pencils) = ([], [])
+        (fingers, pencils, twins, starts) = ([], [], false, [])
     }
 }
 
