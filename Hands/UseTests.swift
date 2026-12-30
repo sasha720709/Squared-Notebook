@@ -775,7 +775,10 @@ final class UseTests: HandsCase {
     // MARK: From another app
 
     /// Files are given to the app in the share menu of Files: each becomes one notebook, once.
-    func testShareMenu() throws {
+    func testShareMenu() throws { try sharing(quickly: false) }
+    /// The same as the first thing after installing, by somebody who leaves Files as soon as the window of Open Write is there.
+    func testShareQuickly() throws { try sharing(quickly: true) }
+    private func sharing(quickly: Bool) throws {
         let from = ["Homework 3", "Second", "שיעור 3", "Locked"], files = XCUIApplication(bundleIdentifier: "com.apple.DocumentsApp")
         begin(); here("the start"); XCUIDevice.shared.press(.home)
         // What lies in "On My iPad" is in a folder of the simulator that these tests can reach.
@@ -803,9 +806,18 @@ final class UseTests: HandsCase {
             Thread.sleep(forTimeInterval: 2); shot("sheet-" + name)
             let mine = [files.cells, files.buttons, files.staticTexts].map { $0["Open Write"].firstMatch }.first { $0.waitForExistence(timeout: 3) }
             guard let mine else { look("no-app"); XCTFail("Open Write is not in the share menu"); return false }
-            note("\(name): Open Write is \(mine.isHittable ? "" : "not ")in sight, at \(mine.frame)"); mine.tap(); Thread.sleep(forTimeInterval: 1.2); shot("saved-" + name); Thread.sleep(forTimeInterval: 2.5); return true
+            note("\(name): Open Write is \(mine.isHittable ? "" : "not ")in sight, at \(mine.frame)"); mine.tap(); if quickly { return true }; Thread.sleep(forTimeInterval: 1.2); shot("saved-" + name); Thread.sleep(forTimeInterval: 2.5); return true
         }
         func into() { app.activate(); XCTAssertTrue(app.wait(for: .runningForeground, timeout: 20)); Thread.sleep(forTimeInterval: 4) }
+        if quickly {
+            for (n, name) in from.prefix(3).enumerated() {
+                files.activate(); Thread.sleep(forTimeInterval: 2); guard share(name) else { return }
+                let tapped = Date.now; app.activate(); let left = Date.now; shot("left-\(n)", wait: 0.2); for _ in 0..<60 where books.count <= n { Thread.sleep(forTimeInterval: 0.5) }
+                let came = books.count > n; note("\(name): left Files \(left.timeIntervalSince(tapped)) s after the tap, \(came ? "there after \(Date.now.timeIntervalSince(left)) s" : "not there after 30 s")"); shot("came-\(n)"); XCTAssertTrue(came, "\(name) doesn't come while the app is open")
+                if !came { files.activate(); Thread.sleep(forTimeInterval: 5); app.activate(); Thread.sleep(forTimeInterval: 5); note("after going back to Files once: \(books.map(\.name))"); again(); Thread.sleep(forTimeInterval: 5); note("after the next start: \(books.map(\.name))"); if books.count <= n { return } }
+            }
+            return here("sharing quickly")
+        }
         // The app is still running: one, then the app.
         guard share(from[0]) else { return }
         into(); let since = Date.now; for _ in 0..<30 where books.isEmpty { Thread.sleep(forTimeInterval: 1) }; note("the first one is there \(4 + Date.now.timeIntervalSince(since)) s after the app was opened"); shot("one"); XCTAssertEqual(books.filter { $0.name == from[0] }.count, 1, "\(books.map(\.name))"); XCTAssertEqual(book(from[0])?.pages.count, 3, "not all pages"); again(); Thread.sleep(forTimeInterval: 2); XCTAssertEqual(books.count, 1, "it comes twice"); shot("again")
