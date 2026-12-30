@@ -248,7 +248,7 @@ final class Pictures: HandsCase {
     /// as it is on an iPad where somebody has done that. Nothing in this test uses it.
     func testPictureOfEachJob() throws {
         try prepare("AIza-demo")
-        again(["-reading", "NO", "-withkey", "sk-ant-demo", "-qwen.ready", "YES",
+        again(["-reading", "NO", "-withkey", "sk-ant-demo", "-qwen.ready", "YES", "-organize", "YES",
                "-job.reading", "gemini-3.8-flash", "-job.naming", "qwen", "-job.finding", "qwen",
                "-job.organizing", "claude-sonnet-5-6", "-job.typing", "claude-opus-5-6"])
         settings("AI")
@@ -287,7 +287,7 @@ final class Pictures: HandsCase {
     }
 
     func testPhonePictureOfTheOwnAI() throws {
-        try preparePhone("AIza-demo", ["-withkey", "sk-ant-demo", "-qwen.ready", "YES", "-job.reading", "gemini-3.8-flash",
+        try preparePhone("AIza-demo", ["-withkey", "sk-ant-demo", "-qwen.ready", "YES", "-organize", "YES", "-job.reading", "gemini-3.8-flash",
                                        "-job.finding", "qwen", "-job.typing", "claude-opus-5-6"])
         settings("AI")
         save("phone-own-ai", wait: 3)
