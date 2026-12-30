@@ -46,10 +46,12 @@ case "$mine" in *testLibraryOfBefore*|*testLeavingDrive*)
 esac
 if [ -s ../kit/which.txt ]; then
   on=$pad; case "$mine" in
+    # Pictures for the App Store: the largest iPad, or an iPhone of 1206 x 2622, at 9:41 with a full battery. One Mac takes only one of the two.
+    *Hands/Pictures*) case "$mine" in *testPhone*) on=$(find_one "iPhone 17 Pro (") ;; *) on=$(find_one "iPad Pro 13") ;; esac
+      echo "pictures on $(xcrun simctl list devices available | grep "$on")" > $N/out/device.txt
+      xcrun simctl boot $on 2>/dev/null; xcrun simctl bootstatus $on > /dev/null
+      xcrun simctl status_bar $on override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4 ;;
     *testPhone*) on=$phone ;;
-    # Pictures for the App Store: the largest iPad, at 9:41 with a full battery.
-    *Hands/Pictures*) on=$(find_one "iPad Pro 13"); xcrun simctl boot $on 2>/dev/null; xcrun simctl bootstatus $on > /dev/null
-      xcrun simctl status_bar $on override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 ;;
   esac
   [ -z "$mine" ] || one $PART $on $mine
 else

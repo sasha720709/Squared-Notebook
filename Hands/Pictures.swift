@@ -248,4 +248,52 @@ final class Pictures: HandsCase {
         let each = app.collectionViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Choose for each job")).firstMatch
         if each.waitForExistence(timeout: 4) { each.tap(); save("own-ai-jobs", wait: 2) } else { XCTFail("no row for each job") }
     }
+
+    // MARK: The iPhone
+
+    /// Nothing is written on an iPhone, so a file is imported first: that makes the app's folders.
+    private func preparePhone(_ key: String?, _ more: [String] = []) throws {
+        try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "only on an iPhone")
+        begin(key)
+        again(["-import", "/tmp/night/files/Homework 3.pdf"])
+        Thread.sleep(forTimeInterval: 4)
+        app.terminate()
+        Thread.sleep(forTimeInterval: 1)
+        try fill()
+        again(["-reading", "NO"] + more)
+    }
+
+    func testPhonePictureOfHome() throws {
+        try preparePhone(nil)
+        save("phone-home", wait: 4)
+        open("Eigenvectors")
+        save("phone-page", wait: 3)
+    }
+
+    func testPhonePictureOfTheAnswer() throws {
+        try preparePhone("sk-ant-demo")
+        open("Eigenvectors")
+        let ask = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Ask' OR label == 'Claude'")).firstMatch
+        if ask.waitForExistence(timeout: 6) { ask.tap() } else { XCTFail("no button for the AI") }
+        save("phone-answer", wait: 4)
+    }
+
+    func testPhonePictureOfTheOwnAI() throws {
+        try preparePhone("AIza-demo", ["-withkey", "sk-ant-demo", "-qwen.ready", "YES", "-job.reading", "gemini-3.8-flash",
+                                       "-job.finding", "qwen", "-job.typing", "claude-opus-5-6"])
+        settings("AI")
+        save("phone-own-ai", wait: 3)
+        let each = app.collectionViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Choose for each job")).firstMatch
+        if each.waitForExistence(timeout: 4) { each.tap(); save("phone-own-ai-jobs", wait: 2) } else { XCTFail("no row for each job") }
+    }
+
+    func testPhonePictureOfTheTypedCopy() throws {
+        try preparePhone("sk-ant-demo")
+        hold("Integrals")
+        tap("Typed, in LaTeX")
+        tap("Type it")
+        tap("Keep the typed text", 10)
+        XCTAssertTrue(any("wish").waitForExistence(timeout: 40), "no typed copy")
+        save("phone-typed", wait: 4)
+    }
 }
