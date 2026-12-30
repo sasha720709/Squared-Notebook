@@ -148,7 +148,7 @@ struct ThemeSettings: View {
 
     var body: some View {
         Section {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 76, maximum: 130), spacing: 14)], spacing: 16) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 14), count: 4), spacing: 16) {
                 ForEach(ColorTheme.allCases) { theme in
                     let on = themes.now == theme
                     Button { withAnimation(.smooth(duration: 0.35)) { themes.now = theme } } label: { Swatch(theme: theme, on: on) }
