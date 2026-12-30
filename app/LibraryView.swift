@@ -298,8 +298,10 @@ struct FolderView: View {
                     } else { results }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 28).padding(.top, 122).padding(.bottom, 60)
+                .padding(.horizontal, 28).padding(.bottom, 60)
             }
+            // Below the header, and so is the sign that shows when it is pulled down.
+            .contentMargins(.top, 122, for: .scrollContent)
             .scrollDismissesKeyboard(.interactively)
             .refreshable { await cloud.sync()?.value }
             .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 18 } action: { _, low in
@@ -355,9 +357,11 @@ struct FolderView: View {
                     } else { results }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 26).padding(.top, 122).padding(.bottom, 80)
+                .padding(.horizontal, 26).padding(.bottom, 80)
                 .modifier(Beside())
             }
+            // Below the header, and so is the sign that shows when it is pulled down.
+            .contentMargins(.top, 122, for: .scrollContent)
             .scrollDismissesKeyboard(.interactively)
             .refreshable { await cloud.sync()?.value }
             .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 18 } action: { _, low in

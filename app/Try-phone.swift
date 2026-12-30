@@ -90,11 +90,15 @@ extension Try {
         }
         first.begin(store)
         check(!first.open, "the welcome lies over notebooks that are there already")
-        first.done()
         let home = put(LibraryView(), usual)
-        let start = CACurrentMediaTime()
-        await wait(1.4)
+        var early: [UIImage] = []
+        for _ in 0..<4 { await wait(0.12); early.append(shot(home)) }
+        sheet("the home screen as it comes", early)
+        await wait(1.5)
         var pages = [shot(home)]
+        first.done()
+        let start = CACurrentMediaTime()
+        await wait(1.8)
         var frames: [(Double, UIImage)] = []
         while CACurrentMediaTime() - start < 2.9 {
             let now = CACurrentMediaTime() - start
@@ -122,6 +126,17 @@ extension Try {
         pages.append(shot(home))
         scroll(home)?.setContentOffset(CGPoint(x: 0, y: -(scroll(home)?.adjustedContentInset.top ?? 0)), animated: true)
         await wait(1.2)
+        // Pulled down.
+        if let view = scroll(home) {
+            say("at rest: offset \(view.contentOffset.y), insets \(view.contentInset.top) and \(view.adjustedContentInset.top), a sign for pulling \(view.refreshControl != nil)")
+            view.refreshControl?.beginRefreshing()
+            view.setContentOffset(CGPoint(x: 0, y: -view.adjustedContentInset.top), animated: false)
+            await wait(0.8)
+            say("pulled: offset \(view.contentOffset.y), insets \(view.contentInset.top) and \(view.adjustedContentInset.top), the sign at \(view.refreshControl.map { $0.convert($0.bounds, to: home.view) } ?? .zero)")
+            pages.append(shot(home))
+            view.refreshControl?.endRefreshing()
+            await wait(0.8)
+        }
         // Searching.
         if let field = all(UITextField.self, in: home.view).first {
             _ = field.becomeFirstResponder()
@@ -131,7 +146,7 @@ extension Try {
             pages.append(shot(home))
         } else { check(false, "there is no search field") }
         away(home)
-        sheet("the home screen: at first, moved up, searching", pages)
+        sheet("the home screen: at first, moved up, pulled down, searching", pages)
 
         // A folder in a folder, and small and sideways.
         var others: [UIImage] = []
