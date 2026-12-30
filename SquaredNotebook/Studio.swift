@@ -14,7 +14,7 @@ enum Studio {
         let gone = OSAllocatedUnfairLock(initialState: false)
         return await withTaskCancellationHandler {
             await withCheckedContinuation { next in
-                small.async { next.resume(returning: gone.withLock { $0 } ? nil : autoreleasepool { Export.picture(notebook, page, scale: scale) }) }
+                small.async { next.resume(returning: gone.withLock { $0 } ? nil : autoreleasepool { Export.picture(notebook, page, scale: scale, shown: true) }) }
             }
         } onCancel: { gone.withLock { $0 = true } }
     }

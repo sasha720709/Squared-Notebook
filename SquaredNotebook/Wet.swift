@@ -168,9 +168,9 @@ final class Wet {
     private var whole = false
     private static let piece = 32
 
-    init(_ line: Line, _ ink: PKInk) {
+    init(_ line: Line, _ ink: PKInk, dark: Bool) {
         (self.line, self.ink) = (line, ink)
-        tip.fillColor = ink.color.cgColor
+        tip.fillColor = Ink.seen(ink.color, dark).cgColor
         layer.addSublayer(tip)
     }
 

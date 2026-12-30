@@ -95,6 +95,9 @@ struct News: View {
         [
             Change(sign: "square.and.arrow.down", title: "Move from Notability too", text: "In Settings, the steps for Notability are now next to those for GoodNotes."),
         ],
+        [
+            Change(sign: "moon", title: "Dark paper", text: "Next to gray and blue, for every kind of page. Black ink becomes white there, and black again on white paper."),
+        ],
     ]
 
     /// How many of the updates are known already.

@@ -285,10 +285,10 @@ struct NewNotebook: View {
             context.withCGContext { page in
                 let whole = wide ? Paper.wide : Paper.size, scale = size.width / whole.width * 2
                 page.scaleBy(x: scale, y: scale)
-                Sheet.usual.draw(whole, in: page, gray: Sheet.grayUsual, line: 0.6 / scale)
+                Sheet.usual.draw(whole, in: page, Tint.usual, line: 0.6 / scale)
             }
         }
-        .background(.white)
+        .background(Color(Tint.usual.ground))
     }
 
     private func create() {

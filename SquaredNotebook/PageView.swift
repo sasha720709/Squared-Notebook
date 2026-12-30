@@ -92,7 +92,9 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     private let marks = UIView()
     private let squares = CAShapeLayer(), filled = CAShapeLayer()
     private var sheet: Sheet?
-    private var gray = false
+    private var hue = Tint.blue
+    /// The paper is dark. The ink stays what it is, and only looks different.
+    private(set) var dark = false
     /// The size of the paper that its lines were drawn for.
     private var lined = CGSize.zero
     /// The pictures under the ink, and the one in the hand.
@@ -247,7 +249,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     init() {
         super.init(frame: .zero)
         clipsToBounds = true
-        // Paper stays white, and ink keeps its colours, also when the rest is dark.
+        // Paper keeps its colour, and ink too, also when the rest is dark.
         overrideUserInterfaceStyle = .light
         paper.backgroundColor = .white
         paper.layer.addSublayer(squares)
@@ -255,15 +257,14 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         paper.addSubview(under)
         paper.addSubview(print)
         squares.fillColor = nil
-        lay(.squares, gray: false)
+        lay(.squares, .blue)
         for view in [paper, marks] {
             view.isUserInteractionEnabled = false
             view.layer.anchorPoint = .zero
             view.center = .zero
         }
 
-        line.fillColor = UIColor(red: 0.137, green: 0.22, blue: 0.722, alpha: 0.06).cgColor
-        line.strokeColor = UIColor(red: 0.137, green: 0.22, blue: 0.722, alpha: 1).cgColor
+        (line.fillColor, line.strokeColor) = (Ink.mark(false).withAlphaComponent(0.06).cgColor, Ink.mark(false).cgColor)
         line.lineCap = .round
         line.lineJoin = .round
         ground.masksToBounds = true
@@ -336,7 +337,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     override func point(inside point: CGPoint, with event: UIEvent?) -> Bool { super.point(inside: point, with: event) && strip?.owns(self, point) != false }
 
     /// Shows another page, below each other at a place of the long sheet.
-    func load(_ id: UUID, _ drawing: PKDrawing, _ print: Print?, _ printed: CGPDFPage?, _ size: CGSize, _ sheet: Sheet, _ gray: Bool, _ pictures: [Picture], _ things: [Thing], board: Bool, at place: (near: Double, offset: CGPoint)?) {
+    func load(_ id: UUID, _ drawing: PKDrawing, _ print: Print?, _ printed: CGPDFPage?, _ size: CGSize, _ sheet: Sheet, _ tint: Tint, _ pictures: [Picture], _ things: [Thing], board: Bool, at place: (near: Double, offset: CGPoint)?) {
         letGo()
         (tone, lights, sunk, sinking) = (nil, false, true, false)
         tints += 1
@@ -352,13 +353,12 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         source = print
         chosen.forget()
         cut(to: size)
-        paper.backgroundColor = board ? .clear : .white
         dots.isHidden = !board
         canvas.alwaysBounceHorizontal = board
         // Its own bar would tell nothing about the whole sheet.
         canvas.showsVerticalScrollIndicator = !down
         (squares.isHidden, filled.isHidden, self.print.isHidden) = (print != nil || board, print != nil || board, print == nil)
-        lay(sheet, gray: gray)
+        lay(sheet, tint)
         show(pictures)
         show(things)
         self.print.show(printed, size)
@@ -546,7 +546,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     /// Looks at what lies under the ink, beside the main thread.
     private func tint() {
         tints += 1
-        guard !board, source != nil || !pictures.isEmpty else {
+        // On dark paper the highlighter lies over everything, or nothing of it would be seen.
+        guard !board, !dark, source != nil || !pictures.isEmpty else {
             tone = nil
             return soak()
         }
@@ -683,7 +684,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         strip?.hold(true, by: self)
         window?.endEditing(true)
         steady(true)
-        let wet = Wet(Line(Pen.feel(tool ?? .pen), zoom: canvas.zoomScale, lean: Pen.lean), PKInk(.pen, color: color))
+        let wet = Wet(Line(Pen.feel(tool ?? .pen), zoom: canvas.zoomScale, lean: Pen.lean), PKInk(.pen, color: color), dark: dark)
         ground.addSublayer(wet.layer)
         (now, figure) = (wet, nil)
         let first = moment(touch)
@@ -1162,18 +1163,34 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
 
     // MARK: Paper and pictures
 
-    func lay(_ sheet: Sheet, gray: Bool) {
+    func lay(_ sheet: Sheet, _ tint: Tint) {
+        // What is printed is white, and so is a whiteboard.
+        darken(tint == .dark && source == nil && !board)
         // Nothing of it is seen on a whiteboard or under a print.
         let size = squares.isHidden ? Paper.size : size
-        guard sheet != self.sheet || gray != self.gray || size != lined else { return }
-        (self.sheet, self.gray, lined) = (sheet, gray, size)
+        guard sheet != self.sheet || tint != hue || size != lined else { return }
+        (self.sheet, hue, lined) = (sheet, tint, size)
         let (thin, strong) = sheet.paths(size)
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         (squares.path, filled.path) = (thin, strong)
-        squares.strokeColor = (sheet == .music ? Sheet.strong(gray) : Sheet.thin(gray)).cgColor
-        filled.fillColor = Sheet.strong(gray).cgColor
+        squares.strokeColor = (sheet == .music ? tint.strong : tint.thin).cgColor
+        filled.fillColor = tint.strong.cgColor
         CATransaction.commit()
+    }
+
+    /// PencilKit shows ink in other colours where the canvas is dark. What the app draws itself goes along with it.
+    private func darken(_ on: Bool) {
+        paper.backgroundColor = board ? .clear : (on ? Tint.dark : .blue).ground
+        guard on != dark else { return }
+        merge()
+        bare()
+        dark = on
+        canvas.overrideUserInterfaceStyle = on ? .dark : .light
+        holder.dark = on
+        (line.fillColor, line.strokeColor) = (Ink.mark(on).withAlphaComponent(0.06).cgColor, Ink.mark(on).cgColor)
+        show(things)
+        self.tint()
     }
 
     /// The middle of what is seen of the page.
@@ -1213,7 +1230,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         UIView.transition(with: strip, duration: 0.3, options: .transitionCrossDissolve) {
             desk.shape(self.id, wide: wide)
             self.cut(to: wide ? Paper.wide : Paper.size)
-            if let sheet = self.sheet { self.lay(sheet, gray: self.gray) }
+            if let sheet = self.sheet { self.lay(sheet, self.hue) }
             self.show(pictures)
             self.show(things)
             self.loose = true
@@ -1310,7 +1327,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             thingViews[thing.id] = view
             // In their order, over the pictures.
             paper.addSubview(view)
-            view.show(thing)
+            view.show(thing, dark: dark)
         }
         things = new
     }
@@ -1348,7 +1365,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         case .changed:
             guard !still, kind != .text else { return }
             if sketch.superview == nil { paper.addSubview(sketch) }
-            sketch.show(Thing(kind, from: start, to: end, color: kind == .note ? desk.light : desk.shade, bare: desk.canvas))
+            sketch.show(Thing(kind, from: start, to: end, color: kind == .note ? desk.light : desk.shade, bare: desk.canvas), dark: dark)
         case .ended:
             strip?.hold(false)
             sketch.removeFromSuperview()
@@ -1382,8 +1399,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         guard writing == nil, !thing.kind.thin else { return }
         let field = UITextView()
         field.backgroundColor = .clear
-        field.textColor = thing.ink
-        field.tintColor = UIColor(red: 0.137, green: 0.22, blue: 0.722, alpha: 1)
+        field.textColor = thing.ink(dark)
+        field.tintColor = Ink.mark(dark && thing.kind != .note)
         field.textAlignment = thing.side
         field.textContainerInset = .zero
         field.textContainer.lineFragmentPadding = 0
@@ -1443,7 +1460,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         }
         let id = thing.id, hexes = (thing.kind == .note ? strip?.desk?.lights : strip?.desk?.inks) ?? Ink.first
         let colours = hexes.map { hex in
-            UIAction(title: "", image: UIImage(systemName: thing.color == hex ? "checkmark.circle.fill" : "circle.fill")?.withTintColor(Ink.color(hex), renderingMode: .alwaysOriginal)) { [weak self] _ in self?.change(id) { $0.color = hex } }
+            UIAction(title: "", image: UIImage(systemName: thing.color == hex ? "checkmark.circle.fill" : "circle.fill")?.withTintColor(Ink.color(hex, dark: dark && thing.kind != .note), renderingMode: .alwaysOriginal)) { [weak self] _ in self?.change(id) { $0.color = hex } }
         }
         let palette = UIMenu(options: [.displayInline, .displayAsPalette], children: colours)
         var rest: [UIMenuElement] = []
@@ -1527,7 +1544,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             // Words alone grow as a whole.
             if thing.kind == .text { thing.letters *= box.width / thing.box.width }
             thing.box = box
-            thingViews[thing.id]?.show(thing)
+            thingViews[thing.id]?.show(thing, dark: dark)
             if last { change(thing.id) { $0 = thing } }
         }
     }
@@ -1589,7 +1606,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         guard let first = touches.first, let tool, tool.writes else { return }
         wrote = .now
         if Pen.owns(tool) {
-            let wet = Wet(Line(Pen.feel(tool), zoom: canvas.zoomScale, lean: Pen.lean), PKInk(.pen, color: color))
+            let wet = Wet(Line(Pen.feel(tool), zoom: canvas.zoomScale, lean: Pen.lean), PKInk(.pen, color: color), dark: dark)
             wet.add(touches.map { touch in
                 var one = moment(touch)
                 one.number = nil
@@ -1867,7 +1884,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     /// Lets strokes that are being deleted fade away.
     private func fade(_ strokes: [PKStroke]) {
         let part = PKDrawing(strokes: strokes), box = part.bounds.insetBy(dx: -4, dy: -4), zoom = canvas.zoomScale
-        let image = UIImageView(image: Export.ink(part, box, min(zoom * traitCollection.displayScale, 4000 / max(box.width, box.height))))
+        let image = UIImageView(image: Export.ink(part, box, min(zoom * traitCollection.displayScale, 4000 / max(box.width, box.height)), dark: dark))
         image.frame = CGRect(x: box.minX * zoom, y: box.minY * zoom, width: box.width * zoom, height: box.height * zoom)
         canvas.addSubview(image)
         UIView.animate(withDuration: 0.28, delay: 0.05, options: .curveEaseOut) {
@@ -1897,7 +1914,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             let part = PKDrawing(strokes: picked.strokes.map { all[$0] })
             let box = part.bounds.insetBy(dx: -4, dy: -4), zoom = canvas.zoomScale
             let sharp = min(zoom * traitCollection.displayScale, 4000 / max(box.width, box.height))
-            let image = UIImageView(image: Export.ink(part, box, sharp))
+            let image = UIImageView(image: Export.ink(part, box, sharp, dark: dark))
             image.frame = CGRect(x: box.minX * zoom, y: box.minY * zoom, width: box.width * zoom, height: box.height * zoom)
             image.layer.shadowOpacity = 0.25
             image.layer.shadowRadius = 5
