@@ -285,7 +285,13 @@ final class Pictures: HandsCase {
         if ask.waitForExistence(timeout: 6) { ask.tap() } else { XCTFail("no button for the AI") }
         Thread.sleep(forTimeInterval: 2)
         // The panel opens low. Pulled up at its grip, it shows the answer.
-        at(0.5, 0.834).press(forDuration: 0.1, thenDragTo: at(0.5, 0.42))
+        // The grip lies just above the line for the question, wherever that is.
+        let line = app.descendants(matching: .any).matching(NSPredicate(format: "(elementType == 49 OR elementType == 52) AND (placeholderValue BEGINSWITH 'Type or' OR label BEGINSWITH 'Type or' OR value BEGINSWITH 'Type or')")).firstMatch
+        let grip = line.waitForExistence(timeout: 4) ? line.frame.minY - 22 : app.frame.height * 0.885; note("the line \(line.exists ? "\(line.frame)" : "isn't found"), the grip at \(grip)")
+        for y in [grip, app.frame.height * 0.885] {
+            app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: app.frame.width / 2, dy: y)).press(forDuration: 0.1, thenDragTo: at(0.5, 0.42)); Thread.sleep(forTimeInterval: 1.5)
+            if !line.exists || line.frame.minY < app.frame.height * 0.8 || app.keyboards.firstMatch.exists { break }
+        }
         save("phone-answer", wait: 4)
     }
 
