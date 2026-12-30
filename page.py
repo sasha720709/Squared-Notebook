@@ -116,7 +116,19 @@ def age():
         print("\nage answers other than no or none:", {k: v for k, v in a.items() if v not in (None, False, "NONE")})
 
 
+def notes():
+    """Puts in the notes for the reviewer, only where there are none. Notes that are there hold a key: they are never printed or replaced."""
+    version = [v for v in versions if v["attributes"].get("appStoreState") == "PREPARE_FOR_SUBMISSION"][0]["id"]
+    review = get(f"/v1/appStoreVersions/{version}/appStoreReviewDetail")["data"]
+    if review["attributes"].get("notes"): return print("notes are there already, left as they are")
+    text = open("notes.txt").read().strip()
+    call("PATCH", f'/v1/appStoreReviewDetails/{review["id"]}', {"data": {"type": "appStoreReviewDetails", "id": review["id"], "attributes": {"notes": text}}})
+    now = get(f"/v1/appStoreVersions/{version}/appStoreReviewDetail")["data"]["attributes"].get("notes")
+    print("notes put in, read back the same:", now == text)
+
+
 if MODE == "fill": fill()
+if MODE == "notes": notes()
 page()
 age()
 if MODE == "read": countries()

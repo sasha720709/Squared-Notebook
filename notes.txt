@@ -1,0 +1,13 @@
+Open Write is a handwriting notebook for iPad. On iPhone, people read the notebooks from their iPad, ask the AI about them, scan and import; writing by hand is only on iPad. Please review the main features on an iPad. There is no account and no sign-in, and nothing is sold in the app.
+
+To try it: tap the plus on the first screen, make a notebook and write with a finger or Apple Pencil. To import, choose a PDF or PowerPoint file.
+
+The AI is optional and there are two ways to try it:
+1. With this test key: [KEY]. Paste it in Settings > AI under "API keys". The app first asks for permission, names the company that receives the notes and says what is sent. The user can withdraw it by removing the key.
+2. Without any key: Settings > AI > "AI on this iPad", then download one of the small AIs (Qwen or Gemma, 0.6 to 3.6 GB; the app only offers those that fit the device's memory). It runs on the device, free and offline.
+Then open a notebook, write something, circle it and ask.
+
+People use their own API key with their own account at Anthropic or Google. The key does not unlock paid content of ours.
+
+Notebooks are saved to the user's private iCloud. This can be switched off in Settings > iCloud.
+The app is rated 18+ because of the age rule in the terms of the Gemini API.
