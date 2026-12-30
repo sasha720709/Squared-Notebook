@@ -158,7 +158,7 @@ struct CoverPicker: View {
                         art = CoverArt(pattern: art?.pattern ?? .plain, tone: one)
                     } label: {
                         Circle().fill(one.color).frame(width: 24, height: 24)
-                            .overlay { if on { Circle().strokeBorder(Color.accentColor, lineWidth: 2.5).padding(-5) } }
+                            .overlay { if on { Circle().strokeBorder(Color.vivid, lineWidth: 2.5).padding(-5) } }
                             .padding(5).contentShape(Circle())
                     }
                     .accessibilityLabel(LocalizedStringKey(one.rawValue.capitalized))
@@ -182,7 +182,7 @@ struct CoverPicker: View {
                 }
             }
             .frame(width: width, height: width * 1.4).clipShape(shape)
-            .overlay { shape.strokeBorder(on ? Color.accentColor : Color.primary.opacity(0.15), lineWidth: on ? 3 : 1) }
+            .overlay { shape.strokeBorder(on ? Color.vivid : Color.primary.opacity(0.15), lineWidth: on ? 3 : 1) }
             .contentShape(shape)
         }
         .accessibilityLabel(pattern.map { LocalizedStringKey($0.rawValue.capitalized) } ?? "None")
@@ -306,7 +306,7 @@ struct ChangeCover: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            Sheeted {
                 Section {
                     CoverPicker(art: Binding { CoverArt(store[id]?.cover) } set: { new in store.update(id, quietly: true) { $0.cover = new?.kept } }, width: narrow ? 44 : 62).padding(.vertical, 6)
                 } footer: { Text("Without a cover, you see the page that was open last.") }

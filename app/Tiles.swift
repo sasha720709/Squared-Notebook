@@ -118,7 +118,7 @@ private struct NameField: View {
             .textFieldStyle(.plain).submitLabel(.done).autocorrectionDisabled()
             .padding(.horizontal, 6).padding(.vertical, 4)
             .background(Color.card, in: RoundedRectangle(cornerRadius: 7))
-            .overlay { RoundedRectangle(cornerRadius: 7).strokeBorder(Color.accentColor, lineWidth: 1.5) }
+            .overlay { RoundedRectangle(cornerRadius: 7).strokeBorder(Color.vivid, lineWidth: 1.5) }
             .focused($typing)
             .onAppear {
                 text = name
@@ -139,7 +139,7 @@ private struct NameField: View {
     }
 }
 
-/// A folder, solid and without a loud colour.
+/// A folder, solid, in the colour of the theme.
 struct FolderTile: View {
     let folder: Folder
     @Environment(Store.self) private var store
@@ -157,7 +157,7 @@ struct FolderTile: View {
                             .position(x: box.size.width / 2, y: box.size.height * 0.31)
                     }
                 }
-                FolderFront().fill(over ? AnyShapeStyle(Color.accentColor.opacity(0.8)) : AnyShapeStyle(LinearGradient(colors: [Color.folder, Color.folder, Color.folderBack], startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 1.25))))
+                FolderFront().fill(over ? AnyShapeStyle(Color.vivid.opacity(0.8)) : AnyShapeStyle(LinearGradient(colors: [Color.folder, Color.folder, Color.folderBack], startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 1.25))))
                 FolderFront().stroke(.white.opacity(0.35), lineWidth: 1)
             }
             .padding(1)
@@ -169,7 +169,7 @@ struct FolderTile: View {
 }
 
 /// The whole of a folder, with its tab.
-private struct FolderBack: Shape {
+struct FolderBack: Shape {
     func path(in box: CGRect) -> Path {
         let round = box.width * 0.09, tab = box.minX + box.width * 0.4, bend = box.width * 0.07, top = box.minY + box.height * 0.09
         return Path { path in
@@ -189,7 +189,7 @@ private struct FolderBack: Shape {
 }
 
 /// Its front, which covers most of the back.
-private struct FolderFront: Shape {
+struct FolderFront: Shape {
     func path(in box: CGRect) -> Path {
         let round = box.width * 0.09, top = box.minY + box.height * 0.24
         return Path { path in
@@ -226,7 +226,7 @@ struct DocumentTile: View {
         Stand(name: document.type == "application/pdf" ? (document.name as NSString).deletingPathExtension : document.name, detail: document.waiting ? "" : String(localized: "On Google Drive")) {
             RoundedRectangle(cornerRadius: 8).fill(Color.card)
                 .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(.primary.opacity(0.1)) }
-                .overlay { if busy { ProgressView() } else { Image(systemName: symbol).font(.system(size: 34, weight: .light)).foregroundStyle(.secondary) } }
+                .overlay { if busy { ProgressView() } else { Image(systemName: symbol).font(.system(size: 34, weight: .light)).foregroundStyle(Color.sign.opacity(0.65)) } }
         }
     }
 }

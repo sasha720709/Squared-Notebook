@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// Everything that people set up for themselves, for all notebooks at once. It has its own place in the menu.
+/// Everything that people set up for themselves, for all notebooks at once: the colours, the buttons and the pen. It has
+/// its own place in the menu, where it is called Appearance.
 struct Customize: View {
     @Environment(\.dismiss) private var dismiss
     @State private var arranging = false
@@ -13,7 +14,8 @@ struct Customize: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            Sheeted {
+                ThemeSettings()
                 Section {
                     Toggle("Bar at the top", isOn: $solid).accessibilityIdentifier("bar")
                     Button { arranging = true } label: { LabeledContent("Arrange the buttons") { Image(systemName: "slider.horizontal.below.rectangle") } }.foregroundStyle(.primary)
@@ -35,7 +37,7 @@ struct Customize: View {
                     Toggle("Open what I import", isOn: $opening)
                 } footer: { Text("A document, slides or a scan opens as soon as it is imported. Several at once stay closed.") }
             }
-            .navigationTitle("Customize").navigationBarTitleDisplayMode(.inline)
+            .navigationTitle("Appearance").navigationBarTitleDisplayMode(.inline)
             .toolbar { Button("Done") { dismiss() } }
             .onAppear { First.shared.found(.customize) }
             .fullScreenCover(isPresented: $arranging) { BarEditor() }

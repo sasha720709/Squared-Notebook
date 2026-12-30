@@ -41,7 +41,7 @@ struct PaneHead: View {
                     .labelStyle(.iconOnly).font(.system(size: 17, weight: .medium)).buttonStyle(Round())
                     .modifier(Glass(shape: Circle(), lively: true))
                 Spacer()
-                Button(action: act) { Text(action).fontWeight(.semibold).padding(.horizontal, 6).frame(minHeight: 30) }
+                Button(action: act) { Text(action).fontWeight(.semibold).modifier(OnAccent()).padding(.horizontal, 6).frame(minHeight: 30) }
                     .modifier(Prominent()).disabled(!ready)
             }
         }

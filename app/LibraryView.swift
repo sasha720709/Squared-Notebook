@@ -36,6 +36,8 @@ struct LibraryView: View {
             .modifier(Welcoming(away: (Self.pad ? open : path).contains { if case .notebook = $0 { true } else { false } }))
             .modifier(Moved())
             .onAppear { Look.use() }
+            // Classic leaves the switches green, as the system has them.
+            .tint(ColorTheme.now == .classic ? nil : Color.vivid)
             .onOpenURL { if $0.isFileURL { arrived = [$0] } }
             .modifier(Importing(files: $arrived, folder: Self.pad ? store.folder(folder)?.id : path.compactMap { if case .folder(let id) = $0 { id } else { nil } }.last, path: Self.pad ? way : $path))
     }
@@ -225,7 +227,7 @@ struct FolderView: View {
             .sheet(isPresented: $customizing) { Customize() }
             .sheet(isPresented: $teaching, onDismiss: { ask() }) {
                 NavigationStack {
-                    Form { HandwritingSection() }.navigationTitle("Handwriting").navigationBarTitleDisplayMode(.inline).toolbar { Button("Done") { teaching = false } }
+                    Sheeted { HandwritingSection() }.navigationTitle("Handwriting").navigationBarTitleDisplayMode(.inline).toolbar { Button("Done") { teaching = false } }
                 }
             }
             .sheet(isPresented: $creating) {
@@ -314,7 +316,7 @@ struct FolderView: View {
             return 78 + Double(min(depth, 6)) * 16 + Double((name as NSString).size(withAttributes: [.font: font]).width.rounded(.up)) + more
         }
         // Behind a name: the arrow or its room, how many, and the plus.
-        var all = [line(String(localized: "Organize"), 0, 40), line(String(localized: "Customize"), 0, 40), line(String(localized: "Settings"), 0, 40), line(String(localized: "Pinned"), 0, 76), line(String(localized: "Folders"), 0, 112)]
+        var all = [line(String(localized: "Organize"), 0, 40), line(String(localized: "Appearance"), 0, 40), line(String(localized: "Settings"), 0, 40), line(String(localized: "Pinned"), 0, 76), line(String(localized: "Folders"), 0, 112)]
         if home.pinsOpen { all += pinnedFolders.map { line($0.name, 1, 40) } + pinnedNotebooks.map { line($0.name, 1, 40) } }
         if home.foldersOpen { all += tree.map { line($0.folder.name, $0.depth, 76) } }
         return min(max(all.max() ?? 0, 230), 400)
@@ -361,7 +363,7 @@ struct FolderView: View {
                 .transition(.scale(scale: 0.6).combined(with: .opacity))
         }
         Menu { adding } label: {
-            Image(systemName: "plus").font(.system(size: 19, weight: .medium)).frame(width: 44, height: 44).contentShape(Circle())
+            Image(systemName: "plus").font(.system(size: 19, weight: .medium)).foregroundStyle(Color.sign).frame(width: 44, height: 44).contentShape(Circle())
         }
         .buttonStyle(.plain).modifier(Glass(shape: Circle(), lively: true)).modifier(Near.round).accessibilityLabel("Add")
     }
@@ -420,7 +422,7 @@ struct FolderView: View {
         .overlay(alignment: .topLeading) {
             if let on {
                 Image(systemName: on ? "checkmark.circle.fill" : "circle").font(.system(size: 25, weight: .medium))
-                    .foregroundStyle(on ? Color.white : .secondary, Color.accentColor)
+                    .foregroundStyle(on ? Color.onAccent : .secondary, Color.vivid)
                     .background(Color.card, in: Circle())
                     .padding(4)
                     .transition(.scale.combined(with: .opacity))
@@ -538,7 +540,7 @@ struct FolderView: View {
             }
             VStack(spacing: 2) {
                 SideRow(name: String(localized: "Organize"), symbol: "", mark: .organizing) { organizing = true }
-                SideRow(name: String(localized: "Customize"), symbol: "slider.horizontal.3", clue: .customize) { customizing = true }
+                SideRow(name: String(localized: "Appearance"), symbol: "paintbrush", clue: .customize) { customizing = true }
                 SideRow(name: String(localized: "Settings"), symbol: "gearshape", clue: .settings) { settings = true }
             }
             .padding(.horizontal, 10).padding(.vertical, 6)
@@ -964,7 +966,7 @@ private struct Crumb: View {
         Button(name, action: go)
             .font(.subheadline.weight(.medium))
             .padding(.horizontal, 12).padding(.vertical, 7)
-            .background(over ? Color.accentColor.opacity(0.25) : .card, in: Capsule())
+            .background(over ? Color.vivid.opacity(0.25) : .card, in: Capsule())
             .modifier(Dropping(folder: folder, over: $over))
     }
 }
@@ -1000,7 +1002,7 @@ private struct SideRow: View {
         HStack(spacing: 0) {
             Button(action: go) {
                 HStack(spacing: 12) {
-                    Group { if let mark { Mark(mark, size: 22) } else { Image(systemName: symbol).font(.system(size: 18)) } }.frame(width: 26).modifier(Hopping(clues: clue.map { [$0] } ?? []))
+                    Group { if let mark { Mark(mark, size: 22) } else { Image(systemName: symbol).font(.system(size: 18)) } }.foregroundStyle(Color.sign).frame(width: 26).modifier(Hopping(clues: clue.map { [$0] } ?? []))
                     Text(name).font(.body.weight(depth == 0 ? .medium : .regular)).lineLimit(1).truncationMode(.tail)
                     Spacer(minLength: 0)
                     if count > 0 { Text("\(count)").font(.subheadline).monospacedDigit().foregroundStyle(.secondary).padding(.trailing, 6) }
@@ -1021,7 +1023,7 @@ private struct SideRow: View {
         }
         .buttonStyle(Springy(depth: 0.96, lift: 1))
         .padding(.leading, 12 + Double(min(depth, 6)) * 16)
-        .background(over ? Color.accentColor.opacity(0.3) : .primary.opacity(on ? 0.13 : near ? 0.07 : 0), in: Capsule())
+        .background(over ? Color.vivid.opacity(0.3) : Color.lit.opacity(on ? 0.13 : near ? 0.07 : 0), in: Capsule())
         .contentShape(Capsule())
         .scaleEffect(near ? 1.02 : 1)
         .animation(.spring(duration: 0.28), value: near)
@@ -1043,7 +1045,7 @@ private struct HitRow: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            Image(systemName: symbol).frame(width: 30)
+            Image(systemName: symbol).foregroundStyle(Color.sign).frame(width: 30)
             VStack(alignment: .leading, spacing: 2) {
                 Text(hit.title).font(.body.weight(.medium))
                 // Behind the bar are words for finding it.
@@ -1093,7 +1095,7 @@ struct MoveView: View {
                     dismiss()
                 } label: {
                     HStack(spacing: 10) {
-                        Image(systemName: row.folder == nil ? "house" : "folder").foregroundStyle(.primary)
+                        Image(systemName: row.folder == nil ? "house" : "folder").foregroundStyle(Color.sign)
                         Text(row.folder?.name ?? String(localized: "Main")).foregroundStyle(.primary)
                         Spacer()
                         if here { Text(items.count == 1 ? "It is here" : "They are here").font(.caption).foregroundStyle(.secondary) }
