@@ -846,7 +846,7 @@ final class Desk {
 
     private func draw(_ part: CGRect, _ scale: CGFloat, ring: CGPath?) -> Task<Data, Never> {
         let page = strip.page, drawing = page?.drawing ?? PKDrawing(), print = page?.printed, size = page?.size ?? Paper.size
-        let pictures = page?.pictures ?? [], things = page?.things ?? [], id = id
+        let pictures = page?.pictures ?? [], things = page?.things ?? [], id = id, light = page?.lit == true
         return Task {
             await Studio.ask {
                 Self.render(CGSize(width: part.width * scale, height: part.height * scale)) { context in
@@ -855,7 +855,7 @@ final class Desk {
                     if let print { Papers.draw(print, filling: size, in: context) }
                     if let id { Picture.draw(pictures, id, in: context) }
                     Thing.draw(things, in: context)
-                    Export.lay(drawing, part, scale, on: print)
+                    Export.lay(drawing, part, scale, light: light)
                     guard let ring else { return }
                     context.setStrokeColor(UIColor.systemRed.cgColor)
                     context.setLineWidth(3)
@@ -878,7 +878,7 @@ final class Desk {
             if let page, let print = page.printed { Papers.draw(print, filling: page.size, in: context.cgContext) } else if !board { sheet.draw(page?.size ?? Paper.size, in: context.cgContext, gray: gray) }
             if let id { Picture.draw(page?.pictures ?? [], id, in: context.cgContext) }
             Thing.draw(page?.things ?? [], in: context.cgContext)
-            Export.lay(page?.drawing ?? PKDrawing(), part, format.scale, on: page?.printed)
+            Export.lay(page?.drawing ?? PKDrawing(), part, format.scale, light: page?.lit == true)
         }
     }
 

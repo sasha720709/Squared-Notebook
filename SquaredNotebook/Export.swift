@@ -43,7 +43,7 @@ enum Export {
         Thing.draw(notebook.things(page), in: context)
         let drawing = Disk.queue.sync { Disk.drawing(notebook.id, page) }
         let box = drawing.bounds.intersection(CGRect(origin: .zero, size: size))
-        if !box.isNull, !box.isEmpty { lay(drawing, box, min(2.5, 6000 / max(box.width, box.height)), on: Papers.page(notebook.id, print)) }
+        if !box.isNull, !box.isEmpty { lay(drawing, box, min(2.5, 6000 / max(box.width, box.height)), light: Papers.light(notebook.id, print, notebook.pictures(page))) }
         context.restoreGState()
     }
 
@@ -67,15 +67,15 @@ enum Export {
             context.cgContext.translateBy(x: -whole.minX, y: -whole.minY)
             Picture.draw(pictures, notebook.id, in: context.cgContext)
             Thing.draw(things, in: context.cgContext)
-            if !drawing.strokes.isEmpty { lay(drawing, whole, scale, on: printed) }
+            if !drawing.strokes.isEmpty { lay(drawing, whole, scale, light: Papers.light(notebook.id, print, pictures)) }
         }
     }
 
-    /// Lays the ink over what was drawn before. On light print the highlighter lies under the words, as on paper: what is
-    /// dark stays dark.
-    static func lay(_ drawing: PKDrawing, _ part: CGRect, _ scale: CGFloat, on print: CGPDFPage?) {
-        let lights = print == nil ? [] : drawing.strokes.filter { $0.ink.inkType == .marker }
-        guard let print, !lights.isEmpty, Papers.light(print) else { return ink(drawing, part, scale).draw(in: part) }
+    /// Lays the ink over what was drawn before. Where print and pictures are light, the highlighter lies under the words,
+    /// as on paper: what is dark stays dark.
+    static func lay(_ drawing: PKDrawing, _ part: CGRect, _ scale: CGFloat, light: @autoclosure () -> Bool) {
+        let lights = drawing.strokes.filter { $0.ink.inkType == .marker }
+        guard !lights.isEmpty, light() else { return ink(drawing, part, scale).draw(in: part) }
         ink(PKDrawing(strokes: lights), part, scale).draw(in: part, blendMode: .multiply, alpha: 1)
         ink(PKDrawing(strokes: drawing.strokes.filter { $0.ink.inkType != .marker }), part, scale).draw(in: part)
     }

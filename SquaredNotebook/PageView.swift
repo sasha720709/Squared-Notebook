@@ -137,9 +137,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     /// The ink before the last change, and how many strokes it had.
     private var ink = PKDrawing()
     private var known = 0
-    /// Whether what is printed here is light like paper, and what was found out about other pages.
-    private var lit = false
-    private static var tones: [Print: Bool] = [:]
+    /// Whether print and pictures lie under the ink, and all of them are light like paper.
+    private(set) var lit = false
     /// Some of the ink is the highlighter's, and some is so light that it only shows on something dark.
     private var lights = false
     private var pale = false
@@ -326,6 +325,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     /// Shows another page, below each other at a place of the long sheet.
     func load(_ id: UUID, _ drawing: PKDrawing, _ print: Print?, _ printed: CGPDFPage?, _ size: CGSize, _ sheet: Sheet, _ gray: Bool, _ pictures: [Picture], _ things: [Thing], board: Bool, at place: (near: Double, offset: CGPoint)?) {
         letGo()
+        (lights, pale) = (false, false)
         (steps, dry) = ([], touches)
         (now, figure, fresh, drying) = (nil, nil, [], [])
         (exact, way, looks) = (nil, [], looks + 1)
@@ -348,18 +348,15 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         self.print.show(printed, size)
         under.frame = CGRect(origin: .zero, size: size)
         under.image = nil
-        (lit, lights, pale) = (print.map { Self.tones[$0] ?? true } ?? false, false, false)
-        soak()
         if let printed {
             let size = size
             DispatchQueue.global(qos: .userInitiated).async {
-                let image = Papers.image(printed, size), lit = Papers.light(image)
+                let image = Papers.image(printed, size)
+                if let print { Papers.light(print, image) }
                 DispatchQueue.main.async {
-                    if let print { Self.tones[print] = lit }
                     guard self.id == id, self.printed === printed else { return }
                     self.under.image = image
-                    self.lit = lit
-                    self.soak()
+                    self.tone()
                 }
             }
         }
@@ -489,6 +486,13 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         (ink, known) = (drawing, drawing.strokes.count)
         sift(soon)
         DispatchQueue.main.async { self.quiet = false }
+    }
+
+    /// Looks at what lies under the ink. Until that is known, it is taken for light.
+    private func tone() {
+        lit = (source != nil || !pictures.isEmpty) && source.flatMap { Papers.light($0) } != false && pictures.allSatisfy { Papers.light($0.print, shown[$0.id]?.image) }
+        soak()
+        sift(0)
     }
 
     /// On light print the highlighter lies under the words, as on paper: what is dark stays dark. Light ink would get
@@ -1156,6 +1160,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             view.frame = picture.box
         }
         pictures = new
+        tone()
     }
 
     /// Changes the pictures so that undo brings the old ones back.
