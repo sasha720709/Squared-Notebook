@@ -10,6 +10,7 @@ struct SquaredApp: App {
 
     init() {
         Steps.start()
+        Handed.listen()
         URLSession.tidy()
         AppSign.follow()
         _ = LocalAI.shared

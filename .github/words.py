@@ -1,7 +1,8 @@
 """Finds words of the app that have no translation. After a build: python3 .github/words.py <derived data>"""
 import json, pathlib, sys
 
-catalog = json.load(open("SquaredNotebook/Localizable.xcstrings"))["strings"]
+catalog = {}
+for place in "ShareMenu", "SquaredNotebook": catalog |= json.load(open(place + "/Localizable.xcstrings"))["strings"]
 languages = {"ru", "he", "ar", "de", "fr", "es", "it"}
 missing, seen = {}, 0
 for file in pathlib.Path(sys.argv[1]).rglob("*.stringsdata"):
