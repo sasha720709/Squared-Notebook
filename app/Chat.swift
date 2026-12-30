@@ -160,26 +160,44 @@ struct Turn: Codable, Identifiable {
 final class Chat {
     private(set) var turns: [Turn] = []
     private(set) var busy = false
-    /// Where they are shown.
-    @ObservationIgnored lazy var answers = Answers()
+    /// Where they are shown. The page for them is made when it is needed for the first time.
+    var answers: Answers {
+        if let made { return made }
+        let new = Answers()
+        made = new
+        return new
+    }
+    @ObservationIgnored private var made: Answers?
     /// What is being looked up for the answer.
     private(set) var doing: String?
     /// What goes along with a question besides the page, by name.
     var knows: [String] = []
-    /// What is typed and not asked yet.
-    @ObservationIgnored var draft = ""
+    /// What is typed and not asked yet. It stays when the notebook is closed.
+    @ObservationIgnored var draft = "" { didSet { if let notebook { Self.drafts[notebook] = draft.isEmpty ? nil : draft } } }
+    @ObservationIgnored private static var drafts: [UUID: String] = [:]
     /// What has arrived of the answer and isn't shown yet.
     @ObservationIgnored private var rest = ""
     @ObservationIgnored private var showing: Task<Void, Never>?
     @ObservationIgnored private var task: Task<Void, Never>?
-    @ObservationIgnored private var file: URL?
+    @ObservationIgnored private var notebook: UUID?
+    /// Where the notebook was opened last.
+    @ObservationIgnored private weak var desk: Desk?
+    /// Those whose answer is still coming. It goes on when the notebook is closed, and is there when it is opened again.
+    @ObservationIgnored private static var going: [UUID: Chat] = [:]
 
-    func open(_ notebook: UUID) {
-        guard file == nil else { return }
+    static func of(_ notebook: UUID) -> Chat { going[notebook] ?? Chat() }
+
+    func open(_ notebook: UUID, on desk: Desk? = nil) {
+        self.desk = desk
+        guard self.notebook == nil else { return }
+        self.notebook = notebook
+        draft = Self.drafts[notebook] ?? ""
         let file = Disk.folder(notebook).appending(path: "chat.json")
-        self.file = file
         if let data = Disk.queue.sync(execute: { try? Data(contentsOf: file) }) { turns = (try? JSONDecoder().decode([Turn].self, from: data)) ?? [] }
     }
+
+    /// The notebook was closed there. It may be open somewhere else already.
+    func close(_ desk: Desk) { if self.desk === desk { made?.leave() } }
 
     func stop() { task?.cancel() }
 
@@ -197,6 +215,7 @@ final class Chat {
         }
         turns.append(turn)
         busy = true
+        if let notebook { Self.going[notebook] = self }
         let id = turn.id
         task = Task {
             do {
@@ -210,6 +229,7 @@ final class Chat {
             if Task.isCancelled { change(id) { if $0.answer.isEmpty { $0.trouble = String(localized: "Stopped.") } } }
             (busy, doing) = (false, nil)
             save()
+            if let notebook, Self.going[notebook] === self { Self.going[notebook] = nil }
         }
     }
 
@@ -236,8 +256,12 @@ final class Chat {
     }
 
     private func save() {
-        guard let file, let data = try? JSONEncoder().encode(Array(turns.suffix(40))) else { return }
-        Disk.queue.async { try? Disk.write(data, to: file) }
+        guard let notebook, let data = try? JSONEncoder().encode(Array(turns.suffix(40))) else { return }
+        Disk.queue.async {
+            // While the answer came, it may have been deleted. A folder made anew would be in the way of the one in the bin.
+            let folder = Disk.folder(notebook)
+            if FileManager.default.fileExists(atPath: folder.path) { try? Disk.write(data, to: folder.appending(path: "chat.json")) }
+        }
     }
 
     private static func content(_ turn: Turn, page: Data?) -> [[String: Any]] {

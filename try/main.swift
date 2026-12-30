@@ -192,6 +192,7 @@ final class Try: UIViewController {
         if CommandLine.arguments.contains("shelf") { return await shelf() }
         if CommandLine.arguments.contains("move") { return await move() }
         if CommandLine.arguments.contains("arrange") { return await arrange() }
+        if CommandLine.arguments.contains("tabs") { return await tabs() }
         if CommandLine.arguments.contains("models") { return await models() }
         if CommandLine.arguments.contains("guide") { return await guide() }
         if CommandLine.arguments.contains("icloud") { return await icloud() }
@@ -661,7 +662,7 @@ final class Try: UIViewController {
 final class Delegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
     func application(_ application: UIApplication, didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: CommandLine.arguments.contains("bars") ? 1180 : 840, height: 900))
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: CommandLine.arguments.contains("bars") || CommandLine.arguments.contains("tabs") ? 1180 : 840, height: 900))
         window.rootViewController = Try()
         window.makeKeyAndVisible()
         self.window = window

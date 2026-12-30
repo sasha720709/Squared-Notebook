@@ -39,6 +39,8 @@ struct Toolbox<Tools: View>: View {
     let above: Double
     /// How much the buttons take of the top and those below them of a side, and how wide the overview of the pages is.
     let head: Double
+    /// How much of that is below the bar.
+    let below: Double
     let under: [Dock: Double]
     let beside: Double
     /// How much of the right side the answers take.
@@ -168,7 +170,7 @@ struct Toolbox<Tools: View>: View {
         case .top:
             // In the middle, for as long as the others leave it there.
             let first = left + 8 + half.width, last = area.width - right - 8 - half.width
-            return CGPoint(x: first < last ? min(max(area.width / 2, first), last) : (first + last) / 2, y: solid ? (above + head) / 2 : above + 2 + half.height)
+            return CGPoint(x: first < last ? min(max(area.width / 2, first), last) : (first + last) / 2, y: solid ? (above + head - below) / 2 : above + 2 + half.height)
         case .bottom: return CGPoint(x: (area.width + beside) / 2, y: area.height - half.height - 10)
         case .left, .right: return CGPoint(x: dock == .left ? beside + 12 + half.width : area.width - 12 - half.width, y: max(area.height / 2, head + (under[dock] ?? 0) + half.height + 8))
         }

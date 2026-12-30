@@ -17,6 +17,8 @@ struct LibraryView: View {
     @State private var folder: UUID?
     @State private var open: [Route] = []
     @State private var arrived: [URL] = []
+    /// What is open in this window.
+    @State private var tabs = Tabs()
     static let pad = !CommandLine.arguments.contains("iphone")
 
     /// Both as one way, for everything that goes somewhere.
@@ -35,7 +37,11 @@ struct LibraryView: View {
             .modifier(Announcing())
             .modifier(Welcoming(away: (Self.pad ? open : path).contains { if case .notebook = $0 { true } else { false } }))
             .modifier(Moved())
-            .onAppear { Look.use() }
+            .environment(tabs)
+            .onAppear {
+                tabs.begin()
+                Look.use()
+            }
             // Classic leaves the switches green, as the system has them.
             .tint(ColorTheme.now == .classic ? nil : Color.vivid)
             .onOpenURL { if $0.isFileURL { arrived = [$0] } }

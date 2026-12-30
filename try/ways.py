@@ -17,7 +17,7 @@ p='app/PageView.swift'; s=open(p).read()
 for a,b in (('(_ canvasView: PKCanvasView) { vanish(after: 0.15) }','(_ canvasView: PKCanvasView) { Leaf.note(self, "drawn"); vanish(after: 0.15) }'),
             ('        canvas.drawing = drawing\n        (ink, known)','        Leaf.note(self, "set \\(drawing.strokes.count)")\n        canvas.drawing = drawing\n        (ink, known)'),
             ('        stained = stained || known > 0 || many > 0\n','        stained = Leaf.mode > 0 && (stained || known > 0 || many > 0)\n'),
-            ('at place: (near: Double, offset: CGPoint)?) {\n        letGo()','at place: (near: Double, offset: CGPoint)?) {\n        Leaf.note(self, "load")\n        letGo()'),
+            ('as left: StripView.Look? = nil) {\n        letGo()','as left: StripView.Look? = nil) {\n        Leaf.note(self, "load")\n        letGo()'),
             ('    func scrollViewDidZoom(_ scrollView: UIScrollView) {\n','    func scrollViewDidZoom(_ scrollView: UIScrollView) {\n        if Leaf.mode == 2, stained, known == 0 {\n            let begun = CACurrentMediaTime()\n            quiet = true\n            canvas.drawing = Self.dot\n            canvas.drawing = PKDrawing()\n            DispatchQueue.main.async { self.quiet = false }\n            (Leaf.times, Leaf.spent) = (Leaf.times + 1, Leaf.spent + CACurrentMediaTime() - begun)\n        }\n'),
             ('    func finish() {\n','    func finish() {\n        Leaf.note(self, "away")\n')):
     print(s.count(a), a[:40].strip()); s=s.replace(a,b)
@@ -51,11 +51,14 @@ p='app/Chat.swift'; s=open(p).read(); a='    static func kept(_ provider: Provid
 assert s.count(a)==1; open(p,'w').write(s.replace(a,a+'        if CommandLine.arguments.contains("key") { return provider == .claude ? "sk-ant-none" : nil }\n'))
 p='app/AskPanel.swift'; s=open(p).read()
 for a,b in (('@State private var open = false\n    @State private var tall = false\n','@State private var open = CommandLine.arguments.contains("earlier")\n    @State private var tall = CommandLine.arguments.contains("earlier")\n'),
-            ('chat.answers.only(from: form == .low ? chat.turns.count : 0)','chat.answers.only(from: form == .low && !CommandLine.arguments.contains("earlier") ? chat.turns.count : 0)')):
-    assert s.count(a)==1; s=s.replace(a,b)
+            ('chat.answers.only(from: form == .low ? chat.turns.count - (coming ? 1 : 0) : 0)','chat.answers.only(from: form == .low && !CommandLine.arguments.contains("earlier") ? chat.turns.count - (coming ? 1 : 0) : 0)')):
+    assert s.count(a)==1,a; s=s.replace(a,b)
 open(p,'w').write(s)
-p='app/Desk.swift'; s=open(p).read(); a='private static weak var last: Desk?'
-assert s.count(a)==1; open(p,'w').write(s.replace(a,'static weak var last: Desk?'))
+# "tabs": which window a strip is in can be made up (try/tabs.swift).
+p='app/Desk.swift'; s=open(p).read()
+for a,b in (('let here = strip.window?.windowScene','let here = strip.pane'),('let there = other.strip.window?.windowScene','let there = other.strip.pane')):
+    assert s.count(a)==1,a; s=s.replace(a,b)
+open(p,'w').write(s)
 
 # Where the signs and the places are while the buttons are arranged.
 p='app/TopBar.swift'; s=open(p).read()

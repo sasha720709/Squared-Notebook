@@ -337,7 +337,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     override func point(inside point: CGPoint, with event: UIEvent?) -> Bool { super.point(inside: point, with: event) && strip?.owns(self, point) != false }
 
     /// Shows another page, below each other at a place of the long sheet.
-    func load(_ id: UUID, _ drawing: PKDrawing, _ print: Print?, _ printed: CGPDFPage?, _ size: CGSize, _ sheet: Sheet, _ tint: Tint, _ pictures: [Picture], _ things: [Thing], board: Bool, at place: (near: Double, offset: CGPoint)?) {
+    func load(_ id: UUID, _ drawing: PKDrawing, _ print: Print?, _ printed: CGPDFPage?, _ size: CGSize, _ sheet: Sheet, _ tint: Tint, _ pictures: [Picture], _ things: [Thing], board: Bool, at place: (near: Double, offset: CGPoint)?, as left: StripView.Look? = nil) {
         Leaf.note(self, "load")
         letGo()
         (tone, lights, sunk, sinking) = (nil, false, true, false)
@@ -387,7 +387,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         canvas.zoomScale = fit
         settle()
         canvas.contentOffset = CGPoint(x: -canvas.contentInset.left, y: -canvas.contentInset.top)
-        if board { look(at: Board.area(drawing.bounds, pictures, things)) }
+        if let left { look(left) } else if board { look(at: Board.area(drawing.bounds, pictures, things)) }
     }
 
     private func cut(to size: CGSize) {
@@ -407,6 +407,20 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         let zoom = canvas.zoomScale
         canvas.contentOffset = within(CGPoint(x: part.midX * zoom - bounds.width / 2, y: part.midY * zoom - (bounds.height + head) / 2))
         dots.follow(canvas.contentOffset, zoom)
+    }
+
+    /// Which of its points is at the upper left, below the header.
+    var corner: CGPoint { spot(from: self, CGPoint(x: 0, y: head)) }
+
+    /// Shows it as it was left.
+    func look(_ left: StripView.Look) {
+        layoutIfNeeded()
+        guard fitted != .zero, !down else { return }
+        canvas.zoomScale = min(max(left.near * fit, canvas.minimumZoomScale), canvas.maximumZoomScale)
+        settle()
+        let zoom = canvas.zoomScale
+        canvas.contentOffset = within(CGPoint(x: left.corner.x * zoom, y: left.corner.y * zoom - head))
+        if board { dots.follow(canvas.contentOffset, zoom) }
     }
 
     /// The whole page, or of a whiteboard the part with something on it.
