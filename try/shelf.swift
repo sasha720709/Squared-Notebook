@@ -8,7 +8,10 @@ extension Try {
         UserDefaults.standard.set(true, forKey: "welcomed")
         UserDefaults.standard.set(News.updates.count, forKey: "news")
         func put(_ all: some View, _ size: CGSize, dark: Bool = false) -> UIViewController {
-            let host = UIHostingController(rootView: AnyView(all.environment(store).environment(cloud).environment(icloud).environment(reading)))
+            // "right": as in Hebrew and Arabic.
+            let way = CommandLine.arguments.contains("right") ? LayoutDirection.rightToLeft : .leftToRight
+            let host = UIHostingController(rootView: AnyView(all.environment(store).environment(cloud).environment(icloud).environment(reading).environment(\.layoutDirection, way)))
+            host.traitOverrides.layoutDirection = way == .rightToLeft ? .rightToLeft : .leftToRight
             host.traitOverrides.activeAppearance = .active
             host.traitOverrides.horizontalSizeClass = size.width < 600 ? .compact : .regular
             host.traitOverrides.userInterfaceStyle = dark ? .dark : .light

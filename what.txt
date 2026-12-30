@@ -1,5 +1,2 @@
-far
-shelf
-shelf -AppleLanguages (he)
-arrange over
-arrange
+shelf right -AppleLanguages (he)
+hello
