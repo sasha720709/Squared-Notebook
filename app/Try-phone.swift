@@ -125,17 +125,21 @@ extension Try {
                 let open = put(NavigationStack { NotebookView(id: book, path: .constant([.notebook(book)])).id(book) }, size, dark: dark)
                 await wait(1.5)
                 var some = [shot(open)]
+                say("opened")
                 Desk.last?.togglePanel()
                 await wait(2.5)
                 some.append(shot(open))
+                say("asked")
                 Desk.last?.togglePanel()
                 await wait(0.6)
                 Desk.last?.toggleOverview()
                 await wait(1.5)
+                say("overview, over it \(String(describing: open.presentedViewController.map { type(of: $0) }))")
                 let whole = window()
                 some.append(whole)
                 Desk.last?.toggleOverview()
                 await wait(1.5)
+                say("overview closed")
                 Desk.last?.toggleStill()
                 await wait(1)
                 some.append(shot(open))
@@ -144,7 +148,8 @@ extension Try {
                 sheet("a notebook, asking, its pages, reading \(Int(size.width))", some)
             }
             var others: [UIImage] = []
-            for one in [AnyView(CopyView(id: book)), AnyView(SettingsView()), AnyView(AISheet())] {
+            for (one, name) in [(AnyView(CopyView(id: book)), "typing"), (AnyView(SettingsView()), "settings"), (AnyView(AISheet()), "the AI")] {
+                say(name)
                 let page = put(one, usual)
                 await wait(1.2)
                 others.append(shot(page))
