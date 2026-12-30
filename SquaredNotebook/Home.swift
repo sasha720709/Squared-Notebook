@@ -216,6 +216,8 @@ struct HeaderBar<Field: View, More: View>: View {
     /// How wide all of it is, and the buttons behind the search. Only asked on an iPhone.
     @State private var whole = 350.0
     @State private var last = 100.0
+    /// How much the system takes above it. On an iPhone that is far more than on an iPad.
+    @State private var above = 0.0
 
     var body: some View {
         let low = top.low, seeking = top.seeking || typing.wrappedValue || asked, short = low && !seeking, leading = phone ? back != nil : !home.isOpen(narrow) || narrow
@@ -255,11 +257,13 @@ struct HeaderBar<Field: View, More: View>: View {
         }
         .onGeometryChange(for: Double.self) { $0.size.width } action: { if phone { whole = $0 } }
         .padding(.horizontal, 20).padding(.vertical, 8)
+        .onGeometryChange(for: Double.self) { $0.safeAreaInsets.top } action: { above = $0 }
         .modifier(Beside())
         .background(alignment: .top) {
-            // What is moved up fades away under it.
-            LinearGradient(stops: [.init(color: .desk, location: 0), .init(color: .desk.opacity(0.92), location: 0.6), .init(color: .desk.opacity(0), location: 1)], startPoint: .top, endPoint: .bottom)
-                .frame(height: low ? 84 : 128)
+            // What is moved up fades away under it, but only below the name, so that this can be read on any cover.
+            let high = above + (low ? 64 : 104)
+            LinearGradient(stops: [.init(color: .desk, location: 0), .init(color: .desk.opacity(0.92), location: (above + 36) / high), .init(color: .desk.opacity(0), location: 1)], startPoint: .top, endPoint: .bottom)
+                .frame(height: high)
                 .ignoresSafeArea(edges: .top)
                 .allowsHitTesting(false)
         }
