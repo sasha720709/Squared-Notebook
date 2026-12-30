@@ -1,0 +1,73 @@
+import json, os, sys, time, urllib.error, urllib.request
+
+import jwt
+
+MODE = sys.argv[1].strip()
+token = jwt.encode({"iss": os.environ["ISSUER_ID"], "iat": int(time.time()), "exp": int(time.time()) + 900, "aud": "appstoreconnect-v1"},
+                   os.environ["PRIVATE_KEY"], algorithm="ES256", headers={"kid": os.environ["KEY_ID"], "typ": "JWT"})
+
+
+def call(method, path, body=None):
+    request = urllib.request.Request("https://api.appstoreconnect.apple.com" + path, method=method,
+                                     data=json.dumps(body).encode() if body else None,
+                                     headers={"Authorization": "Bearer " + token, "Content-Type": "application/json"})
+    try:
+        answer = urllib.request.urlopen(request, timeout=60).read()
+        return json.loads(answer) if answer else {}
+    except urllib.error.HTTPError as error:
+        try:
+            why = "; ".join(e.get("code", "") + ": " + e.get("detail", "") for e in json.loads(error.read())["errors"])
+        except Exception:
+            why = "no reason given"
+        print("REFUSED", method, path.split("?")[0].rsplit("/", 1)[-1], error.code, why)
+        return None
+
+
+def get(path): return call("GET", path)
+
+
+def related(one, name):
+    return ((one.get("relationships", {}).get(name) or {}).get("data") or {}).get("id")
+
+
+apps = (get("/v1/apps?fields[apps]=name,primaryLocale,contentRightsDeclaration&limit=20") or {"data": []})["data"]
+print("apps", len(apps))
+if len(apps) != 1: sys.exit("expected one app")
+app = apps[0]
+print("app", app["attributes"])
+
+infos = get(f'/v1/apps/{app["id"]}/appInfos?include=primaryCategory,secondaryCategory&limit=5')["data"]
+versions = get(f'/v1/apps/{app["id"]}/appStoreVersions?limit=5')["data"]
+
+
+def page():
+    for info in infos:
+        print("\ninfo", info["attributes"].get("state"), info["attributes"].get("appStoreAgeRating"), related(info, "primaryCategory"), related(info, "secondaryCategory"))
+        for one in get(f'/v1/appInfos/{info["id"]}/appInfoLocalizations?limit=50')["data"]:
+            a = one["attributes"]
+            print("  ", a["locale"], "|", a.get("name"), "|", a.get("subtitle"), "|", a.get("privacyPolicyUrl"))
+    for version in versions:
+        a = version["attributes"]
+        print("\nversion", a.get("platform"), a.get("versionString"), a.get("appStoreState"), a.get("releaseType"), "copyright", bool(a.get("copyright")))
+        for one in get(f'/v1/appStoreVersions/{version["id"]}/appStoreVersionLocalizations?limit=50')["data"]:
+            a = one["attributes"]
+            print("  ", a["locale"], "description", len(a.get("description") or ""), "promo", len(a.get("promotionalText") or ""), "|", a.get("keywords"), "|", a.get("supportUrl"))
+        review = get(f'/v1/appStoreVersions/{version["id"]}/appStoreReviewDetail')
+        if review and review.get("data"):
+            a = review["data"]["attributes"]
+            print("   review contact filled in:", {k: bool(a.get(k)) for k in ("contactFirstName", "contactLastName", "contactPhone", "contactEmail", "notes")}, "sign-in required:", a.get("demoAccountRequired"))
+
+
+def countries():
+    where = get(f'/v1/apps/{app["id"]}/appAvailabilityV2')
+    if not where: return
+    print("\nnew countries by themselves:", where["data"]["attributes"].get("availableInNewTerritories"))
+    found = get(f'/v2/appAvailabilities/{where["data"]["id"]}/territoryAvailabilities?limit=200&include=territory')
+    if not found: return
+    on = sorted(related(t, "territory") for t in found["data"] if t["attributes"].get("available"))
+    off = sorted(related(t, "territory") for t in found["data"] if not t["attributes"].get("available"))
+    print("countries on", len(on), "off", len(off), off)
+
+
+page()
+if MODE == "read": countries()
