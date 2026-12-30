@@ -121,3 +121,8 @@ p='app/Customize.swift'; s=open(p).read(); a='            .onAppear { First.shar
 assert s.count(a)==1; open(p,'w').write(s.replace(a,a+'            .task { if CommandLine.arguments.contains("over") { try? await Task.sleep(for: .seconds(1.5)); arranging = true } }\n'))
 p='app/TopBar.swift'; s=open(p).read(); a='        BarSign(item: item, size: size)\n            .background { if picked == item'
 assert s.count(a)==1; open(p,'w').write(s.replace(a,'        BarSign(item: item, size: size)\n            .background { Truth(item: item) }\n            .background { if picked == item'))
+
+# "lever": behind both buttons of the left menu is a view that says whether they are still there.
+for p,a,b in (('app/Home.swift','Lever(home: home, narrow: narrow).modifier(Glass(shape: Circle(), lively: true))','Lever(home: home, narrow: narrow).background { Behind(name: "header") }.modifier(Glass(shape: Circle(), lively: true))'),
+              ('app/LibraryView.swift','Lever(home: home, narrow: narrow).padding(.horizontal, 12)','Lever(home: home, narrow: narrow).background { Behind(name: "menu") }.padding(.horizontal, 12)')):
+    s=open(p).read(); assert s.count(a)==1, a; open(p,'w').write(s.replace(a,b))

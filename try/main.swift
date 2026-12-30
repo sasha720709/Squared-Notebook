@@ -190,6 +190,7 @@ final class Try: UIViewController {
         await wait(0.5)
         if CommandLine.arguments.contains("iphone") { return await phone() }
         if CommandLine.arguments.contains("shelf") { return await shelf() }
+        if CommandLine.arguments.contains("lever") { return await lever() }
         if CommandLine.arguments.contains("move") { return await move() }
         if CommandLine.arguments.contains("over") { return await over() }
         if CommandLine.arguments.contains("far") { return await far() }

@@ -576,7 +576,7 @@ struct FolderView: View {
     /// The main page, what is pinned, all folders, and the settings below.
     private var side: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Lever(home: home, narrow: narrow).padding(.horizontal, 12).padding(.vertical, 8).besideWindowButtons()
+            Lever(home: home, narrow: narrow).background { Behind(name: "menu") }.padding(.horizontal, 12).padding(.vertical, 8).besideWindowButtons()
             ScrollView {
                 VStack(spacing: 2) {
                     SideRow(name: String(localized: "Main"), symbol: "house", on: id == nil, folder: nil, drops: true) { go([]) }
