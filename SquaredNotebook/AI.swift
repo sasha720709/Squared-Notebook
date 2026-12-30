@@ -152,8 +152,8 @@ enum Claude {
             if effort == "low" { body["thinking"] = ["type": "disabled"] }
         case .kimi:
             body["max_tokens"] = max(room, 16_000)
-            // The larger one always thinks.
-            if effort == "low", model.id.contains("flash") { body["output_config"] = ["effort": "low"] }
+            // Left to itself it thinks as long as it can, and the answer takes minutes.
+            body["output_config"] = ["effort": effort ?? "high"]
         default: if let effort { body["output_config"] = ["effort": effort] }
         }
         if !tools.isEmpty { body["tools"] = tools }
