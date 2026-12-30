@@ -285,13 +285,9 @@ final class Pictures: HandsCase {
         if ask.waitForExistence(timeout: 6) { ask.tap() } else { XCTFail("no button for the AI") }
         Thread.sleep(forTimeInterval: 2)
         // The panel opens low. Pulled up at its grip, it shows the answer.
-        // The grip lies just above the line for the question, wherever that is.
-        let line = app.descendants(matching: .any).matching(NSPredicate(format: "(elementType == 49 OR elementType == 52) AND (placeholderValue BEGINSWITH 'Type or' OR label BEGINSWITH 'Type or' OR value BEGINSWITH 'Type or')")).firstMatch
-        let grip = line.waitForExistence(timeout: 4) ? line.frame.minY - 22 : app.frame.height * 0.885; note("the line \(line.exists ? "\(line.frame)" : "isn't found"), the grip at \(grip)")
-        for y in [grip, app.frame.height * 0.885] {
-            app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: app.frame.width / 2, dy: y)).press(forDuration: 0.1, thenDragTo: at(0.5, 0.42)); Thread.sleep(forTimeInterval: 1.5)
-            if !line.exists || line.frame.minY < app.frame.height * 0.8 || app.keyboards.firstMatch.exists { break }
-        }
+        let grip = any("grip"); XCTAssertTrue(grip.waitForExistence(timeout: 5), "no grip"); let low = grip.frame.minY
+        for speed in [XCUIGestureVelocity.default, .fast] where grip.frame.minY > low - 60 { grip.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 0.1, thenDragTo: at(0.5, 0.42), withVelocity: speed, thenHoldForDuration: 0); Thread.sleep(forTimeInterval: 1.5); note("the grip went from \(low) to \(grip.frame.minY)") }
+        XCTAssertLessThan(grip.frame.minY, low - 60, "the answer doesn't come up")
         save("phone-answer", wait: 4)
     }
 
