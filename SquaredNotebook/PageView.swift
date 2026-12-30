@@ -15,6 +15,14 @@ final class Canvas: PKCanvasView {
     /// Taps with three fingers are the app's own.
     override var editingInteractionConfiguration: UIEditingInteractionConfiguration { .none }
 
+    /// Whether fingers can move and zoom the page now.
+    var moves: () -> Bool = { true }
+
+    override func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
+        if gesture === panGestureRecognizer || gesture === pinchGestureRecognizer, !moves() { return false }
+        return super.gestureRecognizerShouldBegin(gesture)
+    }
+
     /// A Pencil in the air isn't noticed here, so PencilKit draws no shadow of the tool under it.
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
         event?.type == .hover ? nil : super.hitTest(point, with: event)
@@ -262,6 +270,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         addSubview(canvas)
         if #available(iOS 26, *) { canvas.topEdgeEffect.isHidden = true }
 
+        canvas.moves = { [weak self] in self.map { $0.strip?.moves($0) != false } ?? true }
         loop.isEnabled = false
         loop.accepts = { [weak self] touch in
             guard let self else { return false }
@@ -279,6 +288,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             if let self, let thing = self.things.first(where: { $0.id == self.held }) { self.write(thing) }
         }
         addGestureRecognizer(UIHoverGestureRecognizer(target: self, action: #selector(hovered)))
+        loop.crowded = { [weak self] in self?.strip?.pair == true }
         loop.addTarget(self, action: #selector(looped))
         canvas.addGestureRecognizer(loop)
         pull.accepts = { [weak self] touch in self.map { $0.chosen.grabs($0.spot(touch.location(in: $0.canvas))) } ?? false }
@@ -682,7 +692,16 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         strip?.desk?.changed(self)
     }
 
-    /// Two fingers landed on two pages at once: they zoom, and what each has begun was never meant.
+    /// The tool of one finger is at work.
+    var works: Bool { [.began, .changed].contains(loop.state) }
+
+    /// Whether the page can't go any further when fingers go this way sideways.
+    func ends(_ way: Double) -> Bool {
+        let now = canvas.contentOffset
+        return abs(within(CGPoint(x: now.x - way, y: now.y)).x - within(now).x) < 1
+    }
+
+    /// Two fingers landed together, and what one of them has begun was never meant.
     func giveUp() {
         let writes = canvas.drawingGestureRecognizer.isEnabled
         eye.drop()
@@ -692,7 +711,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             one.isEnabled = true
         }
         guard writes else { return }
-        (stopped, way, looks) = (eye.isEnabled, [], looks + 1)
+        (using, stopped, way, looks) = (false, eye.isEnabled, [], looks + 1)
         dries()
     }
 
@@ -2060,10 +2079,13 @@ final class LoopGesture: UIGestureRecognizer {
     var accepts: (UITouch) -> Bool = { _ in true }
     /// Where fingers use the tools, two of them move and zoom the page.
     var pairs = false
+    /// Whether several fingers are on the pages already.
+    var crowded: () -> Bool = { false }
     /// It ended because there were two of them: nothing of it was meant.
     var parted = false
     private(set) var points: [CGPoint] = []
     private var touch: UITouch?
+    private var since = 0.0
 
     override func canPrevent(_ other: UIGestureRecognizer) -> Bool {
         if pairs, touch?.type != .pencil, other is UIPinchGestureRecognizer || (other as? UIPanGestureRecognizer)?.minimumNumberOfTouches == 2 { return false }
@@ -2072,22 +2094,17 @@ final class LoopGesture: UIGestureRecognizer {
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
         for new in touches {
-            let second = pairs && new.type != .pencil && others(than: new, event)
-            if touch == nil, !second, accepts(new) {
-                (touch, parted) = (new, false)
+            let finger = pairs && new.type != .pencil
+            if touch == nil, !finger || !crowded(), accepts(new) {
+                (touch, since, parted) = (new, new.timestamp, false)
                 points = [new.location(in: view)]
                 state = .began
             } else {
                 ignore(new, for: event)
-                if second, let touch, touch.type != .pencil { (parted, state) = (true, .cancelled) }
+                // One that lands later is only a hand that rests.
+                if finger, let touch, touch.type != .pencil, new.timestamp - since < StripView.together { (parted, state) = (true, .cancelled) }
             }
         }
-    }
-
-    /// Whether other fingers are on the page.
-    private func others(than new: UITouch, _ event: UIEvent) -> Bool {
-        guard let view else { return false }
-        return event.allTouches?.contains { $0 !== new && $0.type != .pencil && $0.phase != .ended && $0.phase != .cancelled && $0.view?.isDescendant(of: view) == true } == true
     }
 
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
