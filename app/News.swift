@@ -84,6 +84,10 @@ struct News: View {
         [
             Change(sign: "globe", title: "Open Write in your language", text: "It is now in English, Russian, Hebrew, Arabic, German, French, Spanish and Italian, and follows your iPad. You can choose another one in Settings."),
         ],
+        [
+            Change(sign: "iphone", title: "Your notebooks on your iPhone", text: "Through your own iCloud, without another sign-in. On the iPhone you read them, ask about them, scan and import."),
+            Change(sign: "icloud", title: "No more Google Drive", text: "Everything is kept on this device and in your iCloud. If you used Drive, what is only there is brought over, and nothing on your Drive is changed."),
+        ],
     ]
 
     /// How many of the updates are known already.
@@ -155,7 +159,7 @@ struct Announcing: ViewModifier {
     }
 
     private func news() async {
-        guard !Cloud.reads, known < News.updates.count else { return }
+        guard !Phone.here, known < News.updates.count else { return }
         try? await Task.sleep(for: .seconds(0.8))
         open = true
     }

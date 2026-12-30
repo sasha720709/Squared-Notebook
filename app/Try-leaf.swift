@@ -42,7 +42,7 @@ extension Try {
             func load(_ ink: PKDrawing, _ near: Double) { page.load(id, ink, nil, nil, Paper.size, .squares, false, [], [], board: false, at: down ? (near, place) : nil); if !down { page.canvas.zoomScale *= near } }
             if CommandLine.arguments.contains("later") {
                 // How long after the page has come can a zoom bring the old ink back?
-                for mode in [0, 1, 2] {
+                for mode in CommandLine.arguments.contains("final") ? [1] : [0, 1, 2] {
                     for pause in [0.0, 0.3, 1.5] {
                         var during = 0, soon = 0, late = 0, again = 0
                         for _ in 0..<6 {
@@ -67,7 +67,7 @@ extension Try {
                 }
                 continue
             }
-            for mode in [0, 1] {
+            for mode in CommandLine.arguments.contains("final") ? [1] : [0, 1] {
                 for way in ["another empty page at once", "after 10 ms", "after 25 ms", "after 60 ms", "zoomed by fingers", "zoomed a little later"] {
                     var soon = 0, late = 0
                     for _ in 0..<10 {

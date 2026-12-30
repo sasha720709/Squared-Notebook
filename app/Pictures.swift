@@ -4,7 +4,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 /// A picture that lies on a page, under the ink. Its file is a PDF beside the notebook, just
-/// like the PDFs that whole pages came from, so it goes to Drive with them.
+/// like the PDFs that whole pages came from, so it goes to iCloud with them.
 struct Picture: Codable, Identifiable, Hashable {
     var id = UUID()
     var file: String
@@ -22,7 +22,8 @@ struct Picture: Codable, Identifiable, Hashable {
         }
     }
 
-    func page(_ notebook: UUID) -> CGPDFPage? { Papers.page(notebook, Print(file: file, page: 0, tall: 1)) }
+    var print: Print { Print(file: file, page: 0, tall: 1) }
+    func page(_ notebook: UUID) -> CGPDFPage? { Papers.page(notebook, print) }
 
     /// The picture alone, sharp enough to be looked at from close by.
     func image(_ notebook: UUID) -> UIImage? {

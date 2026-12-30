@@ -119,8 +119,9 @@ enum Helper: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var name: String { rawValue.capitalized }
     /// The picture of its sign.
-    /// In the App Store it is the app's own for every AI: the companies' signs need their permission.
-    var sign: String { Google.ready ? ["claude": "Mark", "gemini": "Gemini"][rawValue] ?? "Qwen" : "Own" }
+    /// The App Store's version is built without the companies' signs, which need their permission. It has the app's own.
+    var sign: String { Self.signs ? ["claude": "Mark", "gemini": "Gemini"][rawValue] ?? "Qwen" : "Own" }
+    private static let signs = UIImage(named: "Mark") != nil
 
     /// Whose model it is.
     static func of(_ model: String) -> Helper { model == Model.qwen.id ? .qwen : model.hasPrefix("claude") ? .claude : .gemini }

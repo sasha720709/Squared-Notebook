@@ -13,7 +13,7 @@ struct SquaredApp: App {
         AppSign.follow()
         _ = LocalAI.shared
         let store = Store(), cloud = Cloud(store), icloud = ICloud(store), reading = Reading(store)
-        cloud.fetched = { reading.load() }
+        cloud.leaving.fetched = { reading.load() }
         icloud.fetched = { reading.load() }
         cloud.also = { icloud.sync() }
         _store = State(initialValue: store)
@@ -36,7 +36,6 @@ struct SquaredApp: App {
                     await Organizer.tidy(store, reading)
                 }
             case .background:
-                cloud.finish()
                 icloud.finish()
             default:
                 break

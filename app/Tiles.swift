@@ -223,7 +223,7 @@ struct DocumentTile: View {
 
     var body: some View {
         // What becomes a notebook when it is opened is called like one.
-        Stand(name: document.type == "application/pdf" ? (document.name as NSString).deletingPathExtension : document.name, detail: document.waiting && Google.ready ? String(localized: "Waiting for Drive") : "") {
+        Stand(name: document.type == "application/pdf" ? (document.name as NSString).deletingPathExtension : document.name, detail: document.waiting ? "" : String(localized: "On Google Drive")) {
             RoundedRectangle(cornerRadius: 8).fill(Color.card)
                 .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(.primary.opacity(0.1)) }
                 .overlay { if busy { ProgressView() } else { Image(systemName: symbol).font(.system(size: 34, weight: .light)).foregroundStyle(.secondary) } }

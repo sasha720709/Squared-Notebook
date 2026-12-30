@@ -15,11 +15,11 @@ final class Canvas: PKCanvasView {
     /// Taps with three fingers are the app's own.
     override var editingInteractionConfiguration: UIEditingInteractionConfiguration { .none }
 
-    /// Whether fingers can move and zoom the page now. A mouse wheel or a trackpad always can.
-    var scrolls: () -> Bool = { true }
+    /// Whether fingers can move and zoom the page now.
+    var moves: () -> Bool = { true }
 
     override func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
-        if gesture === panGestureRecognizer || gesture === pinchGestureRecognizer, gesture.numberOfTouches > 0, !scrolls() { return false }
+        if gesture === panGestureRecognizer || gesture === pinchGestureRecognizer, !moves() { return false }
         return super.gestureRecognizerShouldBegin(gesture)
     }
 
@@ -140,6 +140,21 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     /// The canvas may still show ink that isn't there any more.
     private var stained = false
     private var cleaning: DispatchWorkItem?
+    /// How light it is under the ink, where something is printed or a picture lies.
+    private(set) var tone: Tone?
+    /// Some of the ink is the highlighter's, and some would get lost if it were multiplied with what lies under it. As
+    /// long as nobody has looked, that may be.
+    private var lights = false
+    private(set) var sunk = true
+    /// The same for the line that is being written, and at how many points of it something dark lies under it.
+    private var sinking = false
+    var trail = (dark: 0, all: 0)
+    /// Whether the ink is multiplied now.
+    private(set) var soaked = false
+    /// How often it was looked at what lies under the ink, and at the ink.
+    private var tints = 0
+    private var sifts = 0
+    private var sifting = false
     /// How often a tool has touched the page, how many of these touches PencilKit has handed over, which it does
     /// a little later, and which of them erased something last.
     private var touches = 0
@@ -273,7 +288,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         addSubview(canvas)
         if #available(iOS 26, *) { canvas.topEdgeEffect.isHidden = true }
 
-        canvas.scrolls = { [weak self] in self?.strip?.scrolls != false }
+        canvas.moves = { [weak self] in self.map { $0.strip?.moves($0) != false } ?? true }
         loop.isEnabled = false
         loop.accepts = { [weak self] touch in
             guard let self else { return false }
@@ -322,6 +337,10 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     func load(_ id: UUID, _ drawing: PKDrawing, _ print: Print?, _ printed: CGPDFPage?, _ size: CGSize, _ sheet: Sheet, _ gray: Bool, _ pictures: [Picture], _ things: [Thing], board: Bool, at place: (near: Double, offset: CGPoint)?) {
         Leaf.note(self, "load")
         letGo()
+        (tone, lights, sunk, sinking) = (nil, false, true, false)
+        tints += 1
+        soak()
+        under.image = nil
         (steps, dry) = ([], touches)
         (now, figure, fresh, drying) = (nil, nil, [], [])
         (exact, way, looks) = (nil, [], looks + 1)
@@ -343,12 +362,15 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         show(things)
         self.print.show(printed, size)
         under.frame = CGRect(origin: .zero, size: size)
-        under.image = nil
         if let printed {
             let size = size
             DispatchQueue.global(qos: .userInitiated).async {
                 let image = Papers.image(printed, size)
-                DispatchQueue.main.async { if self.id == id, self.printed === printed { self.under.image = image } }
+                DispatchQueue.main.async {
+                    guard self.id == id, self.printed === printed else { return }
+                    self.under.image = image
+                    self.tint()
+                }
             }
         }
         if fitted != .zero { measure() }
@@ -356,7 +378,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         // The ink comes last. If the zoom changed after it, an empty page would go on showing the ink of the page that
         // was here before.
         defer {
-            set(drawing)
+            set(drawing, soon: 0)
             canvas.undo.removeAllActions()
         }
         if let place { return follow(place.near, place.offset) }
@@ -394,7 +416,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
 
     /// Without a tool the page is only read.
     func use(_ tool: Tool?, color: UIColor, eraser: CGFloat, ruled: Bool = false) {
-        if tool != self.tool { merge() }
+        let other = tool != self.tool
+        if other { merge() }
         (self.tool, self.color) = (tool, color)
         if canvas.isRulerActive != ruled { canvas.isRulerActive = ruled }
         let policy: PKCanvasViewDrawingPolicy = strip?.fingers == true ? .anyInput : .pencilOnly
@@ -416,6 +439,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         ring.path = nil
         if tool != .lasso { deselect() }
         if held == nil { lend(tool == .lasso || rubs) }
+        soak()
+        if other, tool == .marker { sift(0) }
     }
 
     /// The canvas takes its time to take a tool, right when something opens or closes: it isn't given the same again.
@@ -470,43 +495,127 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     }
 
     /// Changes the ink without taking it for writing.
-    private func set(_ drawing: PKDrawing) {
-        let many = drawing.strokes.count
+    private func set(_ drawing: PKDrawing, soon: Double = 0.1) {
         quiet = true
-        stained = Leaf.mode > 0 && (stained || known > 0 || many > 0)
+        let strokes = drawing.strokes
+        save(strokes.suffix(max(strokes.count - known, 0)))
+        stained = stained || known > 0 || !strokes.isEmpty
         // From one empty page to the next the canvas would see no change, and draw nothing anew.
-        if many == 0, known == 0, stained { canvas.drawing = Self.dot }
+        if strokes.isEmpty, known == 0, stained { canvas.drawing = Self.dot }
         Leaf.note(self, "set \(drawing.strokes.count)")
         canvas.drawing = drawing
-        (ink, known) = (drawing, many)
-        if many == 0, stained { wipeSoon() }
+        (ink, known) = (drawing, strokes.count)
+        if strokes.isEmpty, stained { wipeSoon() }
+        sift(soon)
         DispatchQueue.main.async { self.quiet = false }
     }
 
-    /// Zoomed before it has drawn that there is no ink, the canvas goes on showing what was there before. A dot that comes
-    /// and goes in the same moment has it drawn once more. That counts only if the page rests until it is done.
+    /// Where there is no ink any more, a zoom makes the canvas show what was there before, until it was drawn anew. That
+    /// counts only if the page rests until it is done.
     private func wipeSoon(wiped: Bool = false) {
         cleaning?.cancel()
         let near = canvas.zoomScale
         let work = DispatchWorkItem { [weak self] in
             // A page that was put away draws nothing.
-            guard let self, self.window != nil, self.known == 0, self.canvas.drawing.strokes.isEmpty else { return }
+            guard let self, self.window != nil, self.known == 0 else { return }
             if self.busy || self.canvas.zoomScale != near { return self.wipeSoon() }
             if wiped { return self.stained = false }
-            self.quiet = true
-            self.canvas.drawing = Self.dot
-            self.canvas.drawing = PKDrawing()
-            DispatchQueue.main.async { self.quiet = false }
+            self.redraw()
             self.wipeSoon(wiped: true)
         }
         cleaning = work
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.25, execute: work)
     }
 
+    /// Has an empty canvas drawn anew, with a dot that comes and goes in the same moment.
+    private func redraw() {
+        guard canvas.drawing.strokes.isEmpty else { return }
+        quiet = true
+        canvas.drawing = Self.dot
+        canvas.drawing = PKDrawing()
+        DispatchQueue.main.async { self.quiet = false }
+    }
+
     /// Nothing that could be seen.
     private static let dot = PKDrawing(strokes: [PKStroke(ink: PKInk(.pen, color: .clear), path: PKStrokePath(controlPoints: [CGPoint(x: 1, y: 1), CGPoint(x: 2, y: 1)].map {
         PKStrokePoint(location: $0, timeOffset: 0, size: CGSize(width: 3, height: 3), opacity: 1, force: 1, azimuth: 0, altitude: 1)
     }, creationDate: .distantPast))])
+
+    // MARK: The highlighter under the words
+
+    /// Looks at what lies under the ink, beside the main thread.
+    private func tint() {
+        tints += 1
+        guard !board, source != nil || !pictures.isEmpty else {
+            tone = nil
+            return soak()
+        }
+        // The print takes a moment.
+        guard source == nil || under.image != nil else { return }
+        let mine = tints, size = size
+        let all = (source == nil ? [] : [(under.image, CGRect(origin: .zero, size: size))]) + pictures.map { (shown[$0.id]?.image, $0.box) }
+        DispatchQueue.global(qos: .userInitiated).async {
+            let tone = Tone(size, all.compactMap { image, box in image.map { ($0, box) } })
+            DispatchQueue.main.async {
+                guard self.tints == mine else { return }
+                self.tone = tone
+                self.soak()
+                self.sift(0)
+            }
+        }
+    }
+
+    /// Multiplies the ink with what lies under it, or doesn't.
+    private func soak() {
+        let on = tone != nil && (tool == .marker || lights) && !sunk && !sinking
+        guard on != soaked else { return }
+        soaked = on
+        for part in canvas.subviews where part !== paper && part !== marks && part !== holder { part.layer.compositingFilter = on ? "multiplyBlendMode" : nil }
+    }
+
+    /// Looks at the ink once it rests, beside the main thread: there can be very much of it.
+    private func sift(_ soon: Double = 0.1) {
+        guard tone != nil, !sifting else { return }
+        sifting = true
+        sifts += 1
+        let mine = sifts
+        DispatchQueue.main.asyncAfter(deadline: .now() + soon) { [weak self] in
+            guard let self else { return }
+            sifting = false
+            guard let tone else { return }
+            let page = tints, drawing = canvas.drawing, marker = tool == .marker
+            DispatchQueue.global(qos: .userInitiated).async {
+                let strokes = drawing.strokes, lights = strokes.contains { $0.ink.inkType == .marker }
+                // Without a highlighter it doesn't matter.
+                let sunk = !lights && !marker || strokes.contains(where: tone.sinks)
+                DispatchQueue.main.async {
+                    // The next look is on its way if something has changed meanwhile.
+                    guard self.tints == page, self.sifts == mine else { return }
+                    (self.lights, self.sunk) = (lights, sunk)
+                    if !self.using { self.sinking = false }
+                    self.soak()
+                }
+            }
+        }
+    }
+
+    /// Ink that has just come must not get lost, not even for a moment.
+    private func save(_ new: ArraySlice<PKStroke>) {
+        guard soaked, let tone, new.contains(where: tone.sinks) else { return }
+        sunk = true
+        soak()
+    }
+
+    /// The canvas writes its line over these points.
+    func wade(_ points: [CGPoint]) {
+        guard let tone, let tool, tool.writes, tool == .marker || lights else { return }
+        trail.all += points.count
+        trail.dark += points.filter(tone.dark).count
+        let lost = Tone.sinks(trail.dark, of: trail.all, color, tool == .marker)
+        guard lost != sinking else { return }
+        sinking = lost
+        soak()
+    }
 
     /// Changes the ink so that undo brings the old one back.
     private func put(_ new: PKDrawing, over old: PKDrawing) {
@@ -542,10 +651,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     }
 
     /// Something is being written or isn't handed over yet, or two fingers zoom: the ink can't be changed now.
-    private var busy: Bool { works || strip?.zooms == true }
-    private var works: Bool {
-        now != nil || exact != nil || dry < touches || canvas.isZooming || canvas.isZoomBouncing || [.began, .changed].contains(canvas.drawingGestureRecognizer.state)
-    }
+    private var busy: Bool { pending || canvas.isZooming || canvas.isZoomBouncing }
+    private var pending: Bool { now != nil || exact != nil || dry < touches || [.began, .changed].contains(canvas.drawingGestureRecognizer.state) }
 
     /// Undo or redo, as soon as the page rests.
     func go(back: Bool) {
@@ -672,16 +779,20 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     private func eyeDown(_ touch: Touched) {
         if tool == .laser { return point(touch) }
         (stopped, way, looks) = (false, [], looks + 1)
-        guard Figure.on, !canvas.isRulerActive else { return }
         let first = moment(touch)
+        trail = (0, 0)
+        wade([first.at])
+        guard Figure.on, !canvas.isRulerActive else { return }
         (way, still) = ([first.at], (first.at, first.time))
         look(looks, touch)
     }
 
     private func eyeGoes(_ touches: [Touched]) {
-        if pointing { waves(touches) }
-        guard !way.isEmpty, !touches.isEmpty else { return }
+        if pointing { return waves(touches) }
+        guard !touches.isEmpty else { return }
         let points = touches.map { spot(canvas.convert($0.at, from: nil)) }
+        wade(points)
+        guard !way.isEmpty else { return }
         if let exact { return show(exact, points[points.count - 1]) }
         way += points
         // A finger is never quite still.
@@ -728,6 +839,9 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         strip?.desk?.changed(self)
     }
 
+    /// The tool of one finger is at work.
+    var works: Bool { [.began, .changed].contains(loop.state) }
+
     /// Whether the page can't go any further when fingers go this way sideways.
     func ends(_ way: Double) -> Bool {
         let now = canvas.contentOffset
@@ -747,9 +861,6 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         (using, stopped, way, looks) = (false, eye.isEnabled, [], looks + 1)
         dries()
     }
-
-    /// Fingers move or zoom it.
-    var slidesNow: Bool { [canvas.panGestureRecognizer, canvas.pinchGestureRecognizer].contains { $0?.state == .began || $0?.state == .changed } }
 
     /// Whether the page can be moved and zoomed.
     func slides(_ on: Bool) {
@@ -949,29 +1060,13 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         if canvas.contentOffset != offset { canvas.contentOffset = offset }
     }
 
-    /// Two fingers hold this place of the page between them.
-    func pinch(_ on: CGPoint, at point: CGPoint, near: Double) {
-        let zoom = min(max(near * fit, canvas.minimumZoomScale), canvas.maximumZoomScale)
-        aim = (on, point)
-        if abs(zoom - canvas.zoomScale) > 0.0001 { canvas.zoomScale = zoom }
-        canvas.contentOffset = within(CGPoint(x: on.x * zoom - point.x, y: on.y * zoom - point.y))
-        aim = nil
-    }
-
-    /// Goes on a little. False if it can't.
-    func push(_ way: CGPoint) -> Bool {
-        let now = canvas.contentOffset
-        canvas.contentOffset = within(CGPoint(x: now.x - way.x, y: now.y - way.y))
-        return abs(canvas.contentOffset.x - now.x) + abs(canvas.contentOffset.y - now.y) > 0.01
-    }
-
     /// It stops moving by itself.
     func stop(within: Bool) {
         if canvas.isDecelerating { canvas.setContentOffset(within ? self.within(canvas.contentOffset) : canvas.contentOffset, animated: false) }
     }
 
     /// Something of it is touched or in the hand: it can't be put away.
-    var clings: Bool { works || pointing || held != nil || writing != nil || lifted != nil || canvas.isTracking || canvas.isDragging }
+    var clings: Bool { busy || pointing || held != nil || writing != nil || lifted != nil || canvas.isTracking || canvas.isDragging }
 
     /// Something of it is circled, selected or in the hand.
     var keeps: Bool { picked != nil || chosen.range != nil || held != nil || writing != nil }
@@ -1022,6 +1117,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             DispatchQueue.main.async { self.quiet = false }
             (Leaf.times, Leaf.spent) = (Leaf.times + 1, Leaf.spent + CACurrentMediaTime() - begun)
         }
+        if stained, known == 0, !pending { redraw() }
         settle()
         // On the way there, so that the page takes one way and not two.
         if let aim { canvas.contentOffset = within(CGPoint(x: aim.on.x * canvas.zoomScale - aim.at.x, y: aim.on.y * canvas.zoomScale - aim.at.y)) }
@@ -1171,6 +1267,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             view.frame = picture.box
         }
         pictures = new
+        tint()
     }
 
     /// Changes the pictures so that undo brings the old ones back.
@@ -1482,7 +1579,9 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
                 self.strip?.desk?.changed(self)
             }
         }
+        save(strokes.suffix(max(more, 0)))
         (ink, known) = (new, strokes.count)
+        sift()
         if tool?.writes == true, more > 0 {
             written(more)
         } else if erased != touches, more != 0 || new != old {
