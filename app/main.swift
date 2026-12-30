@@ -537,7 +537,7 @@ final class Try: UIViewController {
             return UIGraphicsImageRenderer(bounds: view.bounds, format: format).image { _ in view.drawHierarchy(in: view.bounds, afterScreenUpdates: false) }
         }
         let over = line(blue, CGPoint(x: 220, y: 60), CGPoint(x: 220, y: 500), 8), beside = line(blue, CGPoint(x: 330, y: 60), CGPoint(x: 330, y: 500), 8)
-        let marks = [line(light, CGPoint(x: 40, y: 110), CGPoint(x: 310, y: 110), 36), line(light, CGPoint(x: 50, y: 206), CGPoint(x: 500, y: 206), 34), line(light, CGPoint(x: 40, y: 450), CGPoint(x: 310, y: 450), 36)]
+        let marks = [line(light, CGPoint(x: 40, y: 110), CGPoint(x: 560, y: 110), 36), line(light, CGPoint(x: 50, y: 206), CGPoint(x: 500, y: 206), 34), line(light, CGPoint(x: 40, y: 450), CGPoint(x: 310, y: 450), 36)]
         // When the ink is seen after a notebook has been opened: first without a highlighter, then with one, each twice.
         for (name, ink) in [("without a highlighter", [over]), ("with one", [beside] + marks), ("without a highlighter, again", [over]), ("with one, again", [beside] + marks)] {
             let book = store.add(name, in: nil).id
