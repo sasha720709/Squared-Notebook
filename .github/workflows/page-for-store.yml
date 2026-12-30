@@ -2,11 +2,11 @@ name: Store page
 # Reads or fills in the drafts of the App Store page. Never submits anything and never prints contact details.
 on:
   push:
-    branches: [store-page]
+    branches: [page-for-store]
 permissions:
   contents: read
 concurrency:
-  group: store-page
+  group: page-for-store
 jobs:
   page:
     runs-on: ubuntu-latest
