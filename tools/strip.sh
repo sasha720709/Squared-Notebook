@@ -1,5 +1,6 @@
 # Puts the app's own code beside a small program that opens notebooks and moves their pages, on the branch "symbols".
 R=${R:-/home/claude/squared-notebook/SquaredNotebook}; cd /tmp/sym && rm -rf app && mkdir app && cp $R/*.swift $R/Slides/*.swift app/ && rm -f app/Scanner.swift.bak
+cp $R/Localizable.xcstrings /tmp/sym/
 python3 - <<'P'
 import re
 p='app/Qwen.swift'; s=open(p).read()
