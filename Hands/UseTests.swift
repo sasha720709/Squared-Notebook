@@ -155,6 +155,14 @@ final class UseTests: HandsCase {
         touch([[(0.45, 0.6), (0.45, 0.6)], [(0.55, 0.6), (0.55, 0.6)]], seconds: 0.05); Thread.sleep(forTimeInterval: 1)
         XCTAssertFalse(undo.isEnabled, "a tap with two fingers takes nothing back any more"); shot("tapped")
     }
+    /// One large pinch at once, as in `testWhiteboard`, where the simulator stood still afterwards: on a page, on a board with a word, and with things.
+    func testPinchFast() {
+        func away(_ what: String) { for n in 1...2 { note("\(what), pinch \(n) begins"); pinch(0.5, 0.5, from: 0.3, to: 0.03); let start = Date.now; let there = any("home").exists; note("\(what), pinch \(n): \(there) after \(Date.now.timeIntervalSince(start)) s"); let next = Date.now; shot("\(what)\(n)", wait: 1); note("\(what), pinch \(n): drawn after \(Date.now.timeIntervalSince(next)) s") } }
+        begin(); make("Notebook", "Page"); word(0.3, 0.3); away("page"); home()
+        make("Whiteboard", "Word"); word(0.3, 0.3); away("word"); home()
+        make("Whiteboard", "Shape"); any("tool-shape").tap(); line((0.3, 0.45), (0.55, 0.55), .slow); at(0.85, 0.2).tap(); Thread.sleep(forTimeInterval: 0.5); away("shape"); home()
+        make("Whiteboard", "Words"); any("tool-text").tap(); line((0.3, 0.45), (0.55, 0.55), .slow); if app.keyboards.firstMatch.waitForExistence(timeout: 2) { app.typeText("Hello") }; at(0.85, 0.2).tap(); Thread.sleep(forTimeInterval: 0.5); tap("Show all"); away("text"); here("far away at once")
+    }
     /// Farther and farther away from a whiteboard: how long it takes until it is drawn, with a word and with things on it.
     func testFarWhiteboard() {
         begin(); make("Whiteboard", "Far"); word(0.3, 0.3)
