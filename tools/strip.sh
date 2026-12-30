@@ -1,5 +1,6 @@
 # Puts the app's own code beside a small program that opens notebooks and moves their pages, on the branch "symbols".
 R=${R:-/home/claude/squared-notebook/SquaredNotebook}; cd /tmp/sym && rm -rf app && mkdir app && cp $R/*.swift $R/Slides/*.swift app/ && rm -f app/Scanner.swift.bak
+[ -d "$R/../Handover" ] && cp "$R"/../Handover/*.swift /tmp/sym/app/
 cp $R/Localizable.xcstrings $R/answers.html $R/Guide.json /tmp/sym/
 python3 - <<'P'
 import re
