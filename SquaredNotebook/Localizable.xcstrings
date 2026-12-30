@@ -99,6 +99,52 @@
         }
       }
     },
+    "It is downloaded from Hugging Face, or from ModelScope if that doesn't work." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Загружается с Hugging Face, а если не получается, то с ModelScope."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏ההורדה היא מ-Hugging Face, ואם זה לא עובד, מ-ModelScope."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏يُنزَّل من Hugging Face، أو من ModelScope إذا تعذّر ذلك."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Download kommt von Hugging Face oder, wenn das nicht klappt, von ModelScope."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le téléchargement vient de Hugging Face, ou de ModelScope si cela ne fonctionne pas."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se descarga de Hugging Face o, si no funciona, de ModelScope."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si scarica da Hugging Face o, se non funziona, da ModelScope."
+          }
+        }
+      }
+    },
     "%@ by Alibaba Cloud, under the Apache 2.0 licence." : {
       "localizations" : {
         "ru" : {
