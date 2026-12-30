@@ -6,6 +6,7 @@ enum Leaf {
     static var on = false
     /// With 0 the repair does nothing.
     static var mode = 1
+    static var times = 0, spent = 0.0
     static var notes: [(at: Double, view: ObjectIdentifier, what: String)] = []
     static func note(_ view: AnyObject, _ what: String) { if on { notes.append((CACurrentMediaTime(), ObjectIdentifier(view), what)) } }
 }
@@ -41,8 +42,8 @@ extension Try {
             func load(_ ink: PKDrawing, _ near: Double) { page.load(id, ink, nil, nil, Paper.size, .squares, false, [], [], board: false, at: down ? (near, place) : nil); if !down { page.canvas.zoomScale *= near } }
             if CommandLine.arguments.contains("later") {
                 // How long after the page has come can a zoom bring the old ink back?
-                for mode in [0, 1] {
-                    for pause in [0.3, 1.0, 2.5] {
+                for mode in [0, 1, 2] {
+                    for pause in [0.0, 0.3, 1.5] {
                         var during = 0, soon = 0, late = 0, again = 0
                         for _ in 0..<6 {
                             Leaf.mode = mode
@@ -60,7 +61,8 @@ extension Try {
                             await zoom()
                             if !haunted().isEmpty { again += 1 }
                         }
-                        say("\(down ? "down" : "side"), \(mode == 0 ? "without" : "with") the repair, zoomed \(pause) s after the page came: ghosts of 6: right after the zoom \(during), 0.3 s later \(soon), 0.9 s later \(late), zoomed once more \(again)")
+                        say("\(down ? "down" : "side"), \(["without the repair", "with the repair", "also at each step of the zoom"][mode]), zoomed \(pause) s after the page came: ghosts of 6: right after the zoom \(during), 0.3 s later \(soon), 0.9 s later \(late), zoomed once more \(again)\(Leaf.times > 0 ? ", \(Leaf.times) times drawn anew, \(short(Leaf.spent * 1000 / Double(Leaf.times))) ms each" : "")")
+                        (Leaf.times, Leaf.spent) = (0, 0)
                     }
                 }
                 continue

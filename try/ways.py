@@ -17,6 +17,7 @@ for a,b in (('(_ canvasView: PKCanvasView) { vanish(after: 0.15) }','(_ canvasVi
             ('        canvas.drawing = drawing\n        (ink, known)','        Leaf.note(self, "set \\(drawing.strokes.count)")\n        canvas.drawing = drawing\n        (ink, known)'),
             ('        stained = stained || known > 0 || many > 0\n','        stained = Leaf.mode > 0 && (stained || known > 0 || many > 0)\n'),
             ('at place: (near: Double, offset: CGPoint)?) {\n        letGo()','at place: (near: Double, offset: CGPoint)?) {\n        Leaf.note(self, "load")\n        letGo()'),
+            ('    func scrollViewDidZoom(_ scrollView: UIScrollView) {\n','    func scrollViewDidZoom(_ scrollView: UIScrollView) {\n        if Leaf.mode == 2, stained, known == 0 {\n            let begun = CACurrentMediaTime()\n            quiet = true\n            canvas.drawing = Self.dot\n            canvas.drawing = PKDrawing()\n            DispatchQueue.main.async { self.quiet = false }\n            (Leaf.times, Leaf.spent) = (Leaf.times + 1, Leaf.spent + CACurrentMediaTime() - begun)\n        }\n'),
             ('    func finish() {\n','    func finish() {\n        Leaf.note(self, "away")\n')):
     print(s.count(a), a[:40].strip()); s=s.replace(a,b)
 open(p,'w').write(s)

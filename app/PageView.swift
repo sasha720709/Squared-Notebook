@@ -1014,6 +1014,14 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     }
 
     func scrollViewDidZoom(_ scrollView: UIScrollView) {
+        if Leaf.mode == 2, stained, known == 0 {
+            let begun = CACurrentMediaTime()
+            quiet = true
+            canvas.drawing = Self.dot
+            canvas.drawing = PKDrawing()
+            DispatchQueue.main.async { self.quiet = false }
+            (Leaf.times, Leaf.spent) = (Leaf.times + 1, Leaf.spent + CACurrentMediaTime() - begun)
+        }
         settle()
         // On the way there, so that the page takes one way and not two.
         if let aim { canvas.contentOffset = within(CGPoint(x: aim.on.x * canvas.zoomScale - aim.at.x, y: aim.on.y * canvas.zoomScale - aim.at.y)) }
