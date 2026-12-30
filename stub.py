@@ -4,11 +4,11 @@ from http.server import *
 from urllib.parse import *
 OUT='/tmp/night/stub';lock=threading.RLock();log=open(OUT+'/calls.txt','a',1)
 FOLDER='application/vnd.google-apps.folder';DOC='application/vnd.google-apps.document'
-files={};data={};born={};sessions={};challenge={};tokens=set();state={'n':0,'pages':0,'refused':False}
+files={};data={};born={};sessions={};challenge={};tokens=set();state={'n':0,'pages':0,'refused':False,'who':'me'}
 LAG=float(os.environ.get('LAG','4'))   # new files take this long to show up in lists
 def now(): return time.strftime('%Y-%m-%dT%H:%M:%S',time.gmtime())+'.%03dZ'%(time.time()%1*1000)
 def new(name,kind,parents,props=None,body=None,id=None):
-    id=id or 'f'+uuid.uuid4().hex[:20];f={'id':id,'name':name,'mimeType':kind,'modifiedTime':now(),'parents':parents,'trashed':False}
+    id=id or 'f'+uuid.uuid4().hex[:20];f={'id':id,'name':name,'mimeType':kind,'modifiedTime':now(),'parents':parents,'trashed':False,'who':state['who']}
     if props:f['appProperties']=props
     files[id]=f;born[id]=time.time();store(id,body);return f
 def store(id,body):
@@ -20,7 +20,7 @@ def gone(id):
     f=files.get(id);return f is not None and (f['trashed'] or any(gone(p) for p in f['parents']))
 def path(id): f=files[id];return '/'.join([path(p) for p in f['parents'] if p in files]+[f['name']])
 def shown(f): return dict(f,trashed=gone(f['id']))
-def named(n): return next((f for f in files.values() if f['name']==n and not gone(f['id'])),None)
+def named(n): return next((f for f in files.values() if f['name']==n and not gone(f['id']) and f['who']==state['who']),None)
 if os.path.exists('seed.json') and os.environ.get('SEED','1')=='1':
     for x in json.load(open('seed.json')):new(x['name'],x['mimeType'],x['parents'],x['props'],x['data'] and base64.b64decode(x['data']),x['id']);born[x['id']]=0
 READ=['Breadth-first search: the queue, layers and distances | BFS, breadth-first search, queue, shortest path, graph, layers\nBFS(G, s)\nput $s$ in the queue, $d[s]=0$\nevery vertex once: $O(V+E)$',
@@ -80,12 +80,13 @@ class H(BaseHTTPRequestHandler):
                 if p=='/drive/v3/files' and m=='POST':return s.send(200,shown(new(about['name'],about['mimeType'],about.get('parents') or ['root'],about.get('appProperties'))))
                 if p=='/drive/v3/files':
                     want=q['q'];assert 'trashed = false' in want;par=re.findall(r"'([^']+)' in parents",want);prop=re.findall(r"key='([^']+)' and value='([^']+)'",want)
-                    all=[f for f in files.values() if not gone(f['id']) and time.time()-born[f['id']]>LAG and (not par or set(par)&set(f['parents'])) and all_(f,prop)]
+                    all=[f for f in files.values() if f['who']==state['who'] and not gone(f['id']) and time.time()-born[f['id']]>LAG and (not par or set(par)&set(f['parents'])) and all_(f,prop)]
                     at=int(q.get('pageToken') or 0);r={'files':[shown(f) for f in all[at:at+4]]}
                     if at+4<len(all):r['nextPageToken']=str(at+4)
                     return s.send(200,r)
                 id,_,what=p[len('/drive/v3/files/'):].partition('/')
-                if id not in files:return s.no(404,'notFound','File not found: '+id)
+                # What belongs to another account can't be seen.
+                if id not in files or files[id]['who']!=state['who']:return s.no(404,'notFound','File not found: '+id)
                 f=files[id]
                 if m=='PATCH':
                     if 'name' in about:f['name']=about['name']
@@ -101,6 +102,9 @@ class H(BaseHTTPRequestHandler):
     def control(s,q):
         do=q['do'];f=named(q.get('name',''))
         if do=='rename':f['name']=q['to'];f['modifiedTime']=now()
+        if do=='who':
+            state['who']=q['to']
+            if q.get('own') and not named('Squared'):new('Squared',FOLDER,['root'],{'squared':'root'});new('Foreign.pdf','application/pdf',[named('Squared')['id']],body=PDF)
         if do=='move':f['parents']=[named(q['to'])['id']]
         if do=='trash':f['trashed']=True
         if do=='doc':new(q['name'],DOC,[named(q['in'])['id']],body=q['text'].encode());

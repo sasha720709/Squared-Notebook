@@ -253,6 +253,41 @@ final class UseTests: HandsCase {
         again(); shot("made", wait: 2); open("Physics"); shot("made-folder", wait: 1)
         try? books.map { "\($0.name)|\($0.pages.count)|\($0.bytes)" }.sorted().joined(separator: "\n").write(to: Self.folder.appending(path: "library.txt"), atomically: true, encoding: .utf8); note("made: \(books)")
     }
+    /// The older app keeps everything on Drive.
+    func testMakeDrive() throws {
+        try XCTSkipUnless(FileManager.default.fileExists(atPath: Self.folder.appending(path: "over").path), "only when one app is put over another")
+        begin(); make("Folder", "Algorithms"); open("Algorithms"); make("Notebook", "Lecture 4"); word(0.3, 0.3); home(); settings(); sign("Sign in to Google Drive"); shot("signed-in")
+        drive("do=pdf&name=Homework.pdf&in=Algorithms"); drive("do=doc&name=Notes&in=Algorithms&text=Hello"); drive("do=pdf&name=Gone.pdf&in=Algorithms"); tap("Sync now"); Thread.sleep(forTimeInterval: 20); shot("synced")
+        note(drive("do=tree")); again(); open("Algorithms"); shot("made", wait: 2)
+        for name in ["Homework", "Notes", "Gone"] { XCTAssertTrue(button(from: name).exists, "\(name) isn't in the list of the older app") }
+    }
+    /// The app without Drive brings everything over once. What it can't see, because another account is signed in, stays in the list.
+    func testLeavingDrive() throws {
+        try XCTSkipUnless(FileManager.default.fileExists(atPath: Self.folder.appending(path: "over").path), "only when one app is put over another")
+        let made = books.map { "\($0.name)|\($0.pages.count)|\($0.bytes)" }.sorted()
+        func same(_ when: String) {
+            again(); XCTAssertEqual(books.map { "\($0.name)|\($0.pages.count)|\($0.bytes)" }.sorted(), made, "the notebooks changed: \(when)"); open("Algorithms"); shot("list-" + when.filter(\.isLetter), wait: 2)
+            for name in ["Homework", "Notes"] { XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).count, 1, "\(name): \(when)") }
+        }
+        func says(_ text: String) -> Bool { app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch.waitForExistence(timeout: 5) }
+        func below() { for _ in 0..<4 where !says("The app no longer uses Google Drive") { app.swipeUp() } }
+        drive("do=trash&name=Gone.pdf"); drive("do=who&to=stranger"); again(); Thread.sleep(forTimeInterval: 15); settings(); below(); shot("stranger")
+        XCTAssertTrue(says("There is no folder"), "it doesn't say that the account is another one"); clear(); same("an account without the folder")
+        drive("do=who&to=other&own=1"); settings(); below(); sign("Sign in to Google and bring them"); below(); shot("other")
+        XCTAssertTrue(says("Some of your files"), "it doesn't say that files are missing"); clear(); same("an account with a folder of its own")
+        drive("do=who&to=me"); settings(); below(); sign("Sign in to Google and bring them"); shot("mine"); clear()
+        same("everything brought"); XCTAssertFalse(button(from: "Gone").exists, "what was in Drive's bin is still in the list"); same("once more")
+        button(from: "Homework").tap(); shot("homework", wait: 4); again(); settings(); app.swipeUp(); app.swipeUp(); shot("settings"); XCTAssertFalse(says("The app no longer uses Google Drive"), "the section stays")
+        let calls = ((try? String(contentsOf: Self.folder.appending(path: "stub/calls.txt"), encoding: .utf8)) ?? "").components(separatedBy: "do=who&to=stranger").last ?? ""
+        let wrote = calls.split(separator: "\n").filter { $0.contains("/drive/v3/") && !$0.hasPrefix("GET") }; XCTAssertEqual(wrote, [], "something was changed on Drive"); XCTAssertFalse(calls.contains("/revoke"), "other devices are signed out"); note(String(calls.suffix(4000)))
+    }
+    /// Signs in to the stand-in for Google.
+    private func sign(_ word: String) {
+        for _ in 0..<4 where !app.buttons[word].firstMatch.isHittable { app.swipeUp() }
+        tap(word); let go = board.buttons["Continue"].firstMatch
+        guard go.waitForExistence(timeout: 30) else { shot("no-sheet"); return XCTFail("Google's page didn't open") }
+        go.tap(); Thread.sleep(forTimeInterval: 25)
+    }
     /// The same library, with the newer app over the old one.
     func testLibraryOfBefore() throws {
         try XCTSkipUnless(FileManager.default.fileExists(atPath: Self.folder.appending(path: "over").path), "only when one app is put over another")

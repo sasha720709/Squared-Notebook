@@ -29,12 +29,13 @@ one() { # name, device, what to run
 }
 M=-only-testing:Hands/MonkeyTests
 # An older app (before.txt) makes a library first, and the one that is tested is put over it.
-case "$mine" in *testLibraryOfBefore*)
+case "$mine" in *testLibraryOfBefore*|*testLeavingDrive*)
+  make=testMakeLibrary; case "$mine" in *testLeavingDrive*) make=testMakeDrive ;; esac
   touch $N/over
   git clone -q https://github.com/sasha720709/Squared-Notebook /tmp/old && git -C /tmp/old checkout -q $(cat ../kit/before.txt) && python3 ../kit/prepare.py /tmp/old ../kit > /dev/null 2>&1
   (cd /tmp/old && xcodebuild build-for-testing -quiet -project SquaredNotebook.xcodeproj -scheme SquaredNotebook -destination "id=$pad" -derivedDataPath /tmp/dd-old ENABLE_USER_SCRIPT_SANDBOXING=NO > /tmp/old.log 2>&1 || grep -E "error:" /tmp/old.log | sort -u > $N/out/old-failed.txt
    xcrun simctl boot $pad 2>/dev/null; xcrun simctl bootstatus $pad > /dev/null
-   xcodebuild test-without-building -project SquaredNotebook.xcodeproj -scheme SquaredNotebook -destination "id=$pad" -derivedDataPath /tmp/dd-old -parallel-testing-enabled NO -only-testing:Hands/UseTests/testMakeLibrary > /tmp/made.log 2>&1
+   xcodebuild test-without-building -project SquaredNotebook.xcodeproj -scheme SquaredNotebook -destination "id=$pad" -derivedDataPath /tmp/dd-old -parallel-testing-enabled NO -only-testing:Hands/UseTests/$make > /tmp/made.log 2>&1
    grep -E "^Test Case .*(passed|failed)|error: |TEST EXECUTE" /tmp/made.log > $N/out/made.txt) ;;
 esac
 if [ -s ../kit/which.txt ]; then
