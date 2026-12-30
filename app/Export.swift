@@ -90,6 +90,7 @@ enum Export {
     /// The ink in its own colours, or in those it has on dark paper, whatever the screen is set to.
     static func ink(_ drawing: PKDrawing, _ box: CGRect, _ scale: CGFloat, dark: Bool = false) -> UIImage {
         var image = UIImage()
+        let drawing = Ink.fit(drawing, dark: dark)
         UITraitCollection(userInterfaceStyle: dark ? .dark : .light).performAsCurrent { image = drawing.image(from: box, scale: scale) }
         return image
     }
@@ -164,6 +165,7 @@ enum Export {
             throw Trouble(text: "“\(pack.notebook.name)” is damaged.")
         }
         pack.notebook.open = min(max(pack.notebook.open, 0), pack.notebook.pages.count - 1)
+        pack.notebook.writers = nil
         let place = Disk.folder(pack.notebook.id)
         // The PDFs behind its pages come by themselves.
         for paper in pack.notebook.papers where !FileManager.default.fileExists(atPath: Papers.file(pack.notebook.id, paper).path) {

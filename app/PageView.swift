@@ -257,7 +257,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         paper.addSubview(under)
         paper.addSubview(print)
         squares.fillColor = nil
-        lay(.squares, .blue)
+        lay(.squares, .blue, fresh: true)
         for view in [paper, marks] {
             view.isUserInteractionEnabled = false
             view.layer.anchorPoint = .zero
@@ -359,7 +359,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         // Its own bar would tell nothing about the whole sheet.
         canvas.showsVerticalScrollIndicator = !down
         (squares.isHidden, filled.isHidden, self.print.isHidden) = (print != nil || board, print != nil || board, print == nil)
-        lay(sheet, tint)
+        lay(sheet, tint, fresh: true)
         show(pictures)
         show(things)
         self.print.show(printed, size)
@@ -433,7 +433,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             pan.allowedTouchTypes = old
             movers = nil
         }
-        if let tool, tool.writes, !owns || strip?.fingers == true { give(Pen.tool(tool, color)) }
+        if let tool, tool.writes, !owns || strip?.fingers == true { give(Pen.tool(tool, tool == .marker && dark ? Ink.marker(color) : color)) }
         if tool == .eraser, !rubs {
             let widths = PKEraserTool.EraserType.fixedWidthBitmap.validWidthRange, wide = min(max(eraser, widths.lowerBound), widths.upperBound)
             give("eraser", .clear, wide) { PKEraserTool(.fixedWidthBitmap, width: wide) }
@@ -499,7 +499,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     /// Changes the ink without taking it for writing.
     private func set(_ drawing: PKDrawing, soon: Double = 0.1) {
         quiet = true
-        let strokes = drawing.strokes
+        // It may come from other paper, also by undo or from a page that was copied.
+        let drawing = Ink.fit(drawing, dark: dark), strokes = drawing.strokes
         save(strokes.suffix(max(strokes.count - known, 0)))
         stained = stained || known > 0 || !strokes.isEmpty || !canvas.drawing.strokes.isEmpty
         // From one empty page to the next the canvas would see no change, and draw nothing anew.
@@ -1174,9 +1175,10 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
 
     // MARK: Paper and pictures
 
-    func lay(_ sheet: Sheet, _ tint: Tint) {
+    /// - Parameter fresh: other ink comes right after it.
+    func lay(_ sheet: Sheet, _ tint: Tint, fresh: Bool = false) {
         // What is printed is white, and so is a whiteboard.
-        darken(tint == .dark && source == nil && !board)
+        darken(tint == .dark && source == nil && !board, fresh)
         // Nothing of it is seen on a whiteboard or under a print.
         let size = squares.isHidden ? Paper.size : size
         guard sheet != self.sheet || tint != hue || size != lined else { return }
@@ -1191,7 +1193,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     }
 
     /// PencilKit shows ink in other colours where the canvas is dark. What the app draws itself goes along with it.
-    private func darken(_ on: Bool) {
+    private func darken(_ on: Bool, _ fresh: Bool) {
         paper.backgroundColor = board ? .clear : (on ? Tint.dark : .blue).ground
         guard on != dark else { return }
         merge()
@@ -1202,6 +1204,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         (line.fillColor, line.strokeColor) = (Ink.mark(on).withAlphaComponent(0.06).cgColor, Ink.mark(on).cgColor)
         show(things)
         self.tint()
+        if !fresh, known > 0 { set(canvas.drawing) }
     }
 
     /// The middle of what is seen of the page.

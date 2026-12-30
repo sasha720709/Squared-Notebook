@@ -186,7 +186,7 @@ struct ToolSign: View {
 
     var body: some View {
         if let sketch = Sketch.all[symbol] {
-            Drawn(sketch: sketch, ink: color.map { Color(Ink.color($0, dark: dusk && symbol != "laser")) } ?? .primary, size: size)
+            Drawn(sketch: sketch, ink: color.map { Color(Ink.color($0, dark: dusk && symbol != "laser" && symbol != "highlighter")) } ?? .primary, size: size)
         } else {
             Image(systemName: symbol).foregroundStyle(Color.sign.opacity(0.85)).font(.system(size: size, weight: .medium))
         }
@@ -528,11 +528,17 @@ private struct InkChoices: View {
         _width = AppStorage(wrappedValue: Pen.usual(tool), Pen.key(tool))
     }
 
+    private var sample: UIColor {
+        let color = Ink.color(desk.ink(of: tool))
+        guard tool == .marker, desk.dark else { return Ink.seen(color, desk.dark) }
+        return Ink.seen(Ink.marker(color), true)
+    }
+
     var body: some View {
         VStack(spacing: 6) {
             Palette(desk: desk, tool: tool)
             Dial(name: String(localized: "Width"), value: thick($width, Pen.widths(tool))) {
-                RoundedRectangle(cornerRadius: tool == .marker ? 0 : width / 2).fill(Color(Ink.color(desk.ink(of: tool), dark: desk.dark))).frame(width: 24, height: min(width, 32))
+                RoundedRectangle(cornerRadius: tool == .marker ? 0 : width / 2).fill(Color(sample)).frame(width: 24, height: min(width, 32))
             }
         }
         .padding(12)
@@ -574,7 +580,7 @@ private struct Palette: View {
                         if taking { desk.remove(hex, light: light) } else { desk.paint(hex, tool) }
                     }
                 } label: {
-                    Dot(color: Color(Ink.color(hex, dark: desk.dark)), on: hex == now && !taking)
+                    Dot(color: Color(Ink.color(hex, dark: desk.dark && !light)), on: hex == now && !taking)
                         .overlay(alignment: .topTrailing) {
                             if taking, all.count > 1 {
                                 Image(systemName: "xmark.circle.fill").symbolRenderingMode(.palette).foregroundStyle(.white, .red).font(.system(size: 15, weight: .bold)).offset(x: 5, y: -5)
@@ -589,7 +595,7 @@ private struct Palette: View {
             Button {
                 if taking { return withAnimation(.snappy(duration: 0.25)) { desk.restore(light: light) } }
                 var last: String?
-                let dark = desk.dark
+                let dark = desk.dark && !light
                 Colours.ask(from: Ink.color(now, dark: dark), at: plus.box) { new in withAnimation(.snappy(duration: 0.25)) { last = desk.add(Ink.hex(Ink.kept(new, dark: dark)), for: last, tool) } }
             } label: { sign(taking ? "arrow.counterclockwise" : "plus") }
                 .accessibilityLabel(taking ? "Bring back the first colours" : "Add a colour")

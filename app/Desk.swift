@@ -719,7 +719,8 @@ final class Desk {
             let drawing = page.drawing, file = Disk.ink(book.id, id)
             Disk.queue.async { [weak self] in
                 do {
-                    try Disk.write(drawing.dataRepresentation(), to: file)
+                    // It is kept as it looks on white.
+                    try Disk.write(Ink.fit(drawing, dark: false).dataRepresentation(), to: file)
                 } catch {
                     let text = error.localizedDescription
                     Task { @MainActor in self?.trouble = text }

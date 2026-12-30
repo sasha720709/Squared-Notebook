@@ -16,9 +16,19 @@ enum Sky {
         var isResolved = false
         init(_ url: URL) { self.url = url }
     }
+    /// Without a connection, a device knows nothing of other versions.
+    nonisolated(unsafe) static var online = true
+    /// As the app was before a notebook said who had written in it.
+    nonisolated(unsafe) static var blind = false
     static func versions(_ url: URL) -> [Version] {
+        guard online else { return [] }
         let place = others.appending(path: url.lastPathComponent)
         return ((try? FileManager.default.contentsOfDirectory(at: place, includingPropertiesForKeys: nil)) ?? []).map(Version.init)
+    }
+    static func beside(_ data: Data, _ name: String) {
+        let there = others.appending(path: name)
+        try! FileManager.default.createDirectory(at: there, withIntermediateDirectories: true)
+        try! data.write(to: there.appending(path: UUID().uuidString))
     }
     static func forget(_ url: URL) { try? FileManager.default.removeItem(at: others.appending(path: url.lastPathComponent)) }
 
@@ -33,13 +43,64 @@ enum Sky {
             let new = one == old ? two : two == old ? one : newer
             try! new?.write(to: place.appending(path: name))
             guard one != two, one != old, two != old, let older else { continue }
-            let there = others.appending(path: name)
-            try! FileManager.default.createDirectory(at: there, withIntermediateDirectories: true)
-            try! older.write(to: there.appending(path: "older"))
+            beside(older, name)
         }
     }
     static var files: [String] { ((try? FileManager.default.contentsOfDirectory(atPath: place.path)) ?? []).filter { !$0.hasPrefix(".") }.sorted() }
     static func date(_ name: String) -> Date { (try? FileManager.default.attributesOfItem(atPath: place.appending(path: name).path))?[.modificationDate] as? Date ?? .distantPast }
+}
+
+/// iCloud as it really is: a device works in a copy of its own, and the copies meet when it has a connection.
+enum Wire {
+    private static let server = URL(fileURLWithPath: "/tmp/sky-server")
+    private static func own(_ name: String) -> URL { URL(fileURLWithPath: "/tmp/sky-own").appending(path: name) }
+    private static func was(_ name: String) -> URL { URL(fileURLWithPath: "/tmp/sky-was").appending(path: name) }
+    nonisolated(unsafe) static var clashes = 0
+
+    static func clear() {
+        clashes = 0
+        for old in ["/tmp/sky-server", "/tmp/sky-own", "/tmp/sky-was", "/tmp/sky-versions"] { try? FileManager.default.removeItem(atPath: old) }
+    }
+    static func forget(_ name: String) { for place in [own(name), was(name)] { try? FileManager.default.removeItem(at: place) } }
+    static func enter(_ name: String) {
+        Sky.place = own(name)
+        try! FileManager.default.createDirectory(at: Sky.place, withIntermediateDirectories: true)
+    }
+
+    static func meet(_ name: String) {
+        let files = FileManager.default, mine = own(name), before = was(name)
+        for place in [server, mine, before] { try! files.createDirectory(at: place, withIntermediateDirectories: true) }
+        func data(_ place: URL, _ file: String) -> Data? { try? Data(contentsOf: place.appending(path: file)) }
+        func date(_ place: URL, _ file: String) -> Date { (try? files.attributesOfItem(atPath: place.appending(path: file).path))?[.modificationDate] as? Date ?? .distantPast }
+        // With its date, or not at all where it isn't there.
+        func copy(_ file: String, _ from: URL, _ to: URL) {
+            try? files.removeItem(at: to.appending(path: file))
+            try? files.copyItem(at: from.appending(path: file), to: to.appending(path: file))
+        }
+        for file in Set([server, mine, before].flatMap { (try? files.contentsOfDirectory(atPath: $0.path)) ?? [] }).sorted() {
+            let here = data(mine, file), there = data(server, file), old = data(before, file)
+            if here != there {
+                if here == old || here == nil { copy(file, server, mine) } else if there == old || there == nil { copy(file, mine, server) } else {
+                    let won = date(mine, file) > date(server, file)
+                    Sky.beside(won ? there! : here!, file)
+                    clashes += 1
+                    if won { copy(file, mine, server) } else { copy(file, server, mine) }
+                }
+            }
+            copy(file, server, before)
+        }
+    }
+}
+
+struct Dice: RandomNumberGenerator {
+    var state: UInt64
+    mutating func next() -> UInt64 {
+        state = state &* 6364136223846793005 &+ 1442695040888963407
+        var x = state ^ (state >> 33)
+        x = x &* 0xff51afd7ed558ccd
+        return x ^ (x >> 33)
+    }
+    mutating func one(in many: Int) -> Bool { Int.random(in: 0..<many, using: &self) == 0 }
 }
 
 /// A device. One of them is in the hand: its files and settings are where the app looks for them.
@@ -111,6 +172,12 @@ final class Gadget {
     }
     func strokes(_ id: UUID) -> Int { store[id].flatMap { $0.pages.first }.map { Disk.drawing(id, $0).strokes.count } ?? -1 }
     var names: [String] { store.notebooks.map(\.name).sorted() }
+    /// Which strokes are in it, by where they begin.
+    func marks(_ id: UUID) -> Set<Int> { Set(store[id].flatMap { $0.pages.first }.map { Disk.drawing(id, $0).strokes.compactMap { $0.path.first.map { Int($0.location.x.rounded()) } } } ?? []) }
+    func ask(_ id: UUID) {
+        let file = Disk.folder(id).appending(path: "chat.json"), old = (try? Data(contentsOf: file)).flatMap { try? JSONDecoder().decode([Turn].self, from: $0) } ?? []
+        try! Disk.write(JSONEncoder().encode(old + [Turn(text: "Why?", answer: "Because.")]), to: file)
+    }
 }
 
 extension Try {
@@ -121,6 +188,7 @@ extension Try {
         await guides()
         await books()
         await clashes()
+        await storms()
         say("icloud: \(wrong) things wrong")
     }
 
@@ -242,6 +310,20 @@ extension Try {
         check(!Sky.files.contains("Setup~iPad"), "filled again too early")
         await pad.sync()
         check(Sky.files.contains("Setup~iPad"), "not filled again: \(Sky.files)")
+        // The app is updated on an iPad that has been in iCloud for long: its setup is safe at once.
+        try? FileManager.default.removeItem(at: Sky.place)
+        let old = Gadget("long there").take()
+        old.write(old.store.add("Old", in: nil).id, 100)
+        await old.sync()
+        check(!Sky.files.contains("Setup~iPad"), "a setup without anything in it")
+        Gadget("another").take()
+        old.take()
+        kept.set(mine.data, forKey: TopBar.key)
+        await old.sync(1)
+        check(Sky.files.contains("Setup~iPad"), "not saved right after the update")
+        old.wipe()
+        await old.sync(1)
+        check(TopBar.kept(.book).looks(like: mine), "after the update, deleting and installing: \(items(TopBar.kept(.book)))")
         say("setups: \(wrong) things wrong, in iCloud \(Sky.files.count) files")
     }
 
@@ -425,5 +507,85 @@ extension Try {
             }
         } }
         say("written without a connection: \(wrong) things wrong")
+    }
+    /// Several devices write, rename and ask, with and without a connection, in whatever order. In the end every
+    /// stroke is still there on every device, and there is no notebook that holds only what another one has too.
+    private func storms() async {
+        Sky.blind = true
+        var before = 0
+        for seed in 1...4 { before += await storm(UInt64(seed), loud: false) }
+        Sky.blind = false
+        say("storms with the old rules: \(before) things wrong")
+        let start = Date.now, old = wrong
+        var many = 0
+        for seed in 1...24 where start.timeIntervalSinceNow > -150 { (many, _) = (many + 1, await storm(UInt64(seed), loud: true)) }
+        say("\(many) storms: \(wrong - old) things wrong")
+        Sky.place = URL(fileURLWithPath: "/tmp/sky")
+        Sky.online = true
+    }
+
+    private func storm(_ seed: UInt64, loud: Bool) async -> Int {
+        var dice = Dice(state: seed &* 7919), faults: [String] = []
+        Wire.clear()
+        let run = loud ? "storm" : "old storm"
+        let all = (0..<(seed % 2 == 0 ? 2 : 3)).map { Gadget("\(run) \(seed) \($0)") }
+        var online = Array(repeating: true, count: all.count), next = 1, written: Set<Int> = []
+        // In every third one the last device only reads.
+        let reader = seed % 3 == 0 ? all.count - 1 : -1
+        func turn(_ index: Int, _ work: (Gadget) -> Void = { _ in }) async {
+            let gadget = all[index].take()
+            Wire.enter(gadget.name)
+            Sky.online = online[index]
+            if online[index] { Wire.meet(gadget.name) }
+            work(gadget)
+            await gadget.sync()
+            if online[index] { Wire.meet(gadget.name) }
+        }
+        func write(_ gadget: Gadget, _ id: UUID) {
+            gadget.write(id, Double(next))
+            written.insert(next)
+            next += 1
+        }
+        await turn(0) { write($0, $0.store.add("Physics", in: nil).id) }
+        for index in all.indices { await turn(index) }
+        for _ in 0..<50 {
+            let index = Int.random(in: 0..<all.count, using: &dice)
+            if dice.one(in: 4) { online[index].toggle() }
+            // Opened with what is new there, or used before anything has come.
+            if dice.one(in: 2) { await turn(index) }
+            await turn(index) { gadget in
+                for _ in 0..<Int.random(in: 0...2, using: &dice) {
+                    guard let book = gadget.store.notebooks.sorted(by: { $0.id.uuidString < $1.id.uuidString }).randomElement(using: &dice) else { return }
+                    switch Int.random(in: 0..<6, using: &dice) {
+                    case 0: gadget.store.update(book.id) { $0.name = "Name \(next)" }
+                    case 1: gadget.ask(book.id)
+                    default: if index != reader { write(gadget, book.id) }
+                    }
+                }
+            }
+            // Deleted and installed again, once everything of it is in iCloud.
+            if online[index], dice.one(in: 20) {
+                await turn(index)
+                Wire.forget(all[index].name)
+                all[index].wipe()
+            }
+        }
+        online = online.map { _ in true }
+        for _ in 0..<4 { for index in all.indices { await turn(index) } }
+        var shelves: [[UUID: Set<Int>]] = []
+        for index in all.indices {
+            await turn(index)
+            let gadget = all[index], shelf = Dictionary(uniqueKeysWithValues: gadget.store.notebooks.map { ($0.id, gadget.marks($0.id)) })
+            shelves.append(shelf)
+            let lost = written.subtracting(shelf.values.reduce(into: []) { $0.formUnion($1) })
+            if !lost.isEmpty { faults.append("device \(index) has lost \(lost.sorted()) of \(written.count) strokes") }
+            for (id, marks) in shelf where shelf.contains(where: { $0.key != id && marks.isSubset(of: $0.value) }) { faults.append("device \(index) has a needless copy with \(marks.count) strokes, “\(gadget.store[id]?.name ?? "")”") }
+        }
+        if Set(shelves).count > 1 { faults.append("the devices don't have the same: \(shelves.map(\.count))") }
+        if loud {
+            for fault in faults { check(false, "storm \(seed): \(fault)") }
+            say("storm \(seed): \(all.count) devices, \(written.count) strokes, \(Wire.clashes) clashes, \(shelves[0].count) notebooks\(faults.isEmpty ? "" : ", WRONG")")
+        }
+        return faults.count
     }
 }
