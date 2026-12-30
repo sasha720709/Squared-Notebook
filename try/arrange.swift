@@ -93,6 +93,27 @@ extension Try {
                 say("under \(type(of: one)) \(one.frame) touches \(one.isUserInteractionEnabled) listens \((one.gestureRecognizers ?? []).map { "\(type(of: $0))\($0.isEnabled ? "" : " off")" })")
                 part = one.superview
             }
+            func names(_ kind: AnyClass?, _ word: String, _ whole: Bool = false) -> [String] {
+                var many: UInt32 = 0
+                guard let kind, let list = class_copyMethodList(kind, &many) else { return ["none"] }
+                defer { free(list) }
+                return (0..<Int(many)).map { NSStringFromSelector(method_getName(list[$0])) + " " + String(cString: method_getTypeEncoding(list[$0])!) }.filter { whole || $0.lowercased().contains(word) }.sorted()
+            }
+            say("UITouch: " + names(UITouch.self, "respond").joined(separator: " | "))
+            say("UITouch: " + names(UITouch.self, "gesture").joined(separator: " | "))
+            say("UITouch: " + names(UITouch.self, "container").joined(separator: " | "))
+            say("UIView: " + names(UIView.self, "hittest").joined(separator: " | "))
+            say("UIWindow: " + names(UIWindow.self, "hittest").joined(separator: " | "))
+            say("UIResponder: " + names(UIResponder.self, "gesture").joined(separator: " | "))
+            for name in ["_UIHitTestContext", "UIHitTestContext", "_UIHitTestResult"] {
+                let kind: AnyClass? = NSClassFromString(name)
+                say("\(name): " + names(kind, "", true).joined(separator: " | ") + " CLASS " + names(kind.flatMap { object_getClass($0) }, "", true).joined(separator: " | "))
+            }
+            var chain: AnyClass? = object_getClass(host.view)
+            while let one = chain, one != UIView.self {
+                say("\(NSStringFromClass(one).prefix(60)): " + names(one, "", true).filter { let low = $0.lowercased(); return low.contains("hittest") || low.contains("gesture") || low.contains("touch") }.joined(separator: " | "))
+                chain = class_getSuperclass(one)
+            }
             ear.listen(to: view.window!)
             await play([Glide(from: from, to: CGPoint(x: from.x + 30, y: from.y + 300), start: 0.1, long: 0.8, lift: 0.4)], ear)
             for line in ear.told { say("  " + line) }

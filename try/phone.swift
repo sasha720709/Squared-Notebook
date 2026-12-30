@@ -18,19 +18,23 @@ private struct Way: View {
     }
 }
 
-/// Whether what comes up as a sheet knows what the page below it knows.
+/// Whether what comes up as a sheet knows what the page below it knows, and from the start.
 private struct Probe: View {
     @Environment(Store.self) private var store: Store?
     @State private var open = false
     let name: String
+    var low = true
     var body: some View {
-        Color.yellow.onAppear { say("\(name): the page knows the store: \(store != nil)"); open = true }
-            .sheet(isPresented: $open) { Inner(name: name).presentationDetents([.medium, .large]) }
+        Color.yellow.onAppear { open = true }
+            .sheet(isPresented: $open) { if low { Inner(name: name).presentationDetents([.medium, .large]) } else { Inner(name: name) } }
     }
     struct Inner: View {
         @Environment(Store.self) private var store: Store?
         let name: String
-        var body: some View { Color.green.onAppear { say("\(name): the sheet knows the store: \(store != nil)") } }
+        var body: some View {
+            let _ = say("\(name): asked for its body, knows the store: \(store != nil)")
+            Color.green
+        }
     }
 }
 
@@ -137,14 +141,22 @@ extension Try {
                 let window = view.window!
                 return UIGraphicsImageRenderer(size: window.bounds.size, format: format).image { _ in window.drawHierarchy(in: window.bounds, afterScreenUpdates: false) }
             }
-            for (name, one) in [("plain", AnyView(Probe(name: "plain"))), ("in a stack", AnyView(NavigationStack { Probe(name: "in a stack") }))] {
-                let page = put(one, usual)
+            for (name, one, overrides) in [("nothing set, low", AnyView(Probe(name: "nothing set, low")), 0), ("nothing set, whole", AnyView(Probe(name: "nothing set, whole", low: false)), 0), ("narrow", AnyView(Probe(name: "narrow")), 1), ("light", AnyView(Probe(name: "light")), 2), ("active", AnyView(Probe(name: "active")), 3), ("in a stack", AnyView(NavigationStack { Probe(name: "in a stack") }), 0)] {
+                let page = UIHostingController(rootView: AnyView(one.environment(store).environment(cloud).environment(icloud).environment(reading)))
+                if overrides == 1 { page.traitOverrides.horizontalSizeClass = .compact }
+                if overrides == 2 { page.traitOverrides.userInterfaceStyle = .light }
+                if overrides == 3 { page.traitOverrides.activeAppearance = .active }
+                addChild(page)
+                page.view.frame = CGRect(origin: .zero, size: usual)
+                view.addSubview(page.view)
+                page.didMove(toParent: self)
                 await wait(1.5)
                 say("\(name): over it \(String(describing: page.presentedViewController.map { type(of: $0) }))")
                 page.dismiss(animated: false)
                 await wait(0.5)
                 away(page)
             }
+            say("system \(ProcessInfo.processInfo.operatingSystemVersionString)")
             for (size, dark) in [(usual, false), (small, true)] {
                 let open = put(NavigationStack { NotebookView(id: book, path: .constant([.notebook(book)])).id(book) }, size, dark: dark)
                 await wait(1.5)
