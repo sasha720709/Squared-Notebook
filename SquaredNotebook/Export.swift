@@ -164,6 +164,7 @@ enum Export {
             throw Trouble(text: "“\(pack.notebook.name)” is damaged.")
         }
         pack.notebook.open = min(max(pack.notebook.open, 0), pack.notebook.pages.count - 1)
+        pack.notebook.writers = nil
         let place = Disk.folder(pack.notebook.id)
         // The PDFs behind its pages come by themselves.
         for paper in pack.notebook.papers where !FileManager.default.fileExists(atPath: Papers.file(pack.notebook.id, paper).path) {

@@ -10,6 +10,7 @@ import UIKit
 /// Papers~<id>~<name>: a PDF behind its pages, never changed
 /// Folders~<id>: a folder
 /// Files~<id> and Data~<id>: what another file is called, and the file itself
+/// Setup~iPad and Setup~iPhone: how the app is set up there
 /// Gone~<kind>~<id>: it was deleted. Nothing else ever counts as deleted: what is only missing is not.
 @MainActor @Observable
 final class ICloud {
@@ -43,6 +44,8 @@ final class ICloud {
     /// What was just done there, until the list of iCloud says so too: a file, or none.
     @ObservationIgnored private var done: [String: Spot?] = [:]
     @ObservationIgnored private var state = State.load()
+    /// This device and iCloud knew each other already when the app was opened.
+    @ObservationIgnored private var known = false
     /// When a notebook that is open was saved last.
     @ObservationIgnored private var saved: [UUID: Date] = [:]
 
@@ -76,6 +79,9 @@ final class ICloud {
         /// When notebooks had been changed last, each time both sides agreed. A version with one of these dates is
         /// only an older one: nothing was written in it that isn't in the newer.
         var past: [String: [Date]]?
+        /// When each device wrote last in the version that is here. Of two versions, one came out of the other if it
+        /// has everything that was written in that one.
+        var writers: [String: [String: Date]]?
 
         static let file = URL.applicationSupportDirectory.appending(path: "icloud.json")
         static func load() -> State { (try? Data(contentsOf: file)).flatMap { try? JSONDecoder().decode(State.self, from: $0) } ?? State() }
@@ -87,6 +93,7 @@ final class ICloud {
 
     init(_ store: Store) {
         self.store = store
+        known = !state.marks.isEmpty
         let before = store.changed
         store.changed = { [weak self] in
             before()
@@ -206,7 +213,7 @@ final class ICloud {
         reachable = true
         if !Self.same(state.account, token) {
             // Another iCloud: what was agreed with the last one means nothing there.
-            if state.account != nil { state = State() }
+            if state.account != nil { (state, known) = (State(), false) }
             state.account = account
             state.keep()
         }
@@ -242,6 +249,7 @@ final class ICloud {
         try await tellGone()
         let marks = await prints()
         try await hearGone(marks)
+        try await each { try await self.setup() }
         for folder in Set(store.folders.map(\.id)).union(ids("Folders")) { try await each { try await self.folder(folder) } }
         // The last used first: after a new start, that is what is looked for.
         let here = store.recent.map(\.id), there = ids("Notebooks").subtracting(here)
@@ -297,6 +305,33 @@ final class ICloud {
     }
 
     private func knew(_ key: String, _ date: Date) -> Bool { state.marks[key]?.changed == date || state.past?[key]?.contains(date) == true }
+
+    /// This device, as it signs what is written on it. After it was installed again it is another one.
+    private static let me = String(Data((UIDevice.current.identifierForVendor ?? UUID()).uuidString.utf8).sum.prefix(8))
+
+    /// Who has written in the version that is here, and when. How a notebook was at first, on every device or before
+    /// they signed, is nobody's.
+    private func writers(of book: Notebook) -> [String: Date] {
+        let key = "Notebooks/" + book.id.uuidString
+        var all = state.writers?[key] ?? (state.marks[key]?.changed ?? (book.id == Guide.id ? Guide.born : nil)).map { ["": $0] } ?? [:]
+        if !all.values.contains(book.changed) { all[Self.me] = book.changed }
+        return all
+    }
+
+    private func sign(_ key: String, _ writers: [String: Date]?) {
+        var all = state.writers ?? [:]
+        all[key] = writers
+        state.writers = all
+    }
+
+    private static func holds(_ new: [String: Date], _ old: [String: Date]) -> Bool { old.allSatisfy { new[$0.key] ?? .distantPast >= $0.value } }
+
+    /// Everything that was written in the old version is in the new one too.
+    private func holds(_ key: String, _ new: Notebook, _ old: Notebook) -> Bool {
+        if new.changed == old.changed { return true }
+        if let news = new.writers, let olds = old.writers, !knew(key, new.changed) || !knew(key, old.changed) { return Self.holds(news, olds) }
+        return new.changed > old.changed && knew(key, old.changed)
+    }
 
     // MARK: Deleted
 
@@ -399,6 +434,28 @@ final class ICloud {
         return true
     }
 
+    /// How the app is set up. It comes back once, to where that wasn't done yet. A device that has its own keeps it.
+    private func setup() async throws {
+        let key = Setup.place, mark = state.marks[key]
+        var there = ""
+        if mark == nil {
+            if let spot = list[key] {
+                guard spot.here else { return try FileManager.default.startDownloadingUbiquitousItem(at: spot.url) }
+                let all = Setup.unpack(try await read(spot.url))
+                there = Setup.print(all)
+                Setup.take(all)
+            } else if Setup.here.isEmpty { return } else if !known, since.timeIntervalSinceNow > -60 {
+                // On a new device the list may only not be complete yet, and what is there would be lost.
+                return later(65)
+            }
+        }
+        let mine = Setup.here, print = Setup.print(mine)
+        guard mark?.mine != print || list[key] == nil, !unsure(key) else { return }
+        if print != there || list[key] == nil { try await write(try Setup.pack(mine), key) }
+        state.marks[key] = Mark(mine: print, bytes: "")
+        state.keep()
+    }
+
     private func folder(_ id: UUID) async throws {
         let key = "Folders/" + id.uuidString, mine = store.folder(id), print = mine.map { Self.print($0) }
         guard ask(key, mine != nil) else { return }
@@ -470,14 +527,21 @@ final class ICloud {
                 try await Self.off { try Export.takeChat(data) }
                 return try await up(mine, print)
             }
-            if let mine, mark?.mine != print || print == nil {
-                // Changed on both sides. Only a name or a place is no reason for two notebooks, what was written is.
-                if mark == nil, !Guide.fresh(mine), mine.stamp > new.stamp || mine.changed > new.changed { return try await up(mine, print) }
-                if let base = mark?.changed, new.changed == base, mine.changed != base { return try await up(mine, print) }
-                // One that is just as it came here holds nothing that could get lost.
-                let safe = Guide.fresh(mine) || mine.saved == mine.stamp
-                if safe, mine.changed > new.changed { return try await up(mine, print) }
-                if !safe, mine.changed != new.changed, mark?.changed != mine.changed {
+            if let mine {
+                // What was written here last, and saved, may not be in the other: then both had no connection.
+                var lost = if let olds = state.writers?[key], let news = new.writers { !Self.holds(news, olds) } else { false }
+                if mark?.mine != print || print == nil {
+                    // Changed on both sides. Only a name or a place is no reason for two notebooks, what was written is.
+                    // Every device makes the same welcome notebook by itself, so there both sides know how it was at first.
+                    let base = mark?.changed ?? (id == Guide.id ? Guide.born : nil)
+                    if mark == nil, base == nil, mine.stamp > new.stamp || mine.changed > new.changed { return try await up(mine, print) }
+                    if let base, new.changed == base, mine.changed != base { return try await up(mine, print) }
+                    // One that is just as it came here holds nothing that could get lost.
+                    let safe = Guide.fresh(mine) || mine.saved == mine.stamp
+                    if safe, mine.changed > new.changed { return try await up(mine, print) }
+                    lost = lost || !safe && base != mine.changed
+                }
+                if lost, mine.changed != new.changed {
                     let old = try await Self.off { try Export.pack(mine) }
                     try await double(old, of: id)
                 }
@@ -486,10 +550,12 @@ final class ICloud {
             try await Self.off { _ = try Export.unpack(data) }
             // What was on Drive is a matter of this device.
             var book = new
+            book.writers = nil
             (book.drive, book.original, book.saved, book.taken) = (mine?.drive, mine?.original, mine == nil ? new.stamp : mine?.saved, mine?.taken)
             book.seen = [mine?.seen, new.seen].compactMap { $0 }.max()
             book.open = min(mine?.open ?? new.open, max(new.pages.count - 1, 0))
             store.adopt(book)
+            sign(key, new.writers)
             agree(key, Mark(mine: try await Self.off { [book] in Self.print(book) }, bytes: bytes, theirs: list[key]?.date, changed: book.changed))
             state.keep()
             return true
@@ -512,11 +578,12 @@ final class ICloud {
             try await write(try await Self.off { try Data(contentsOf: Papers.file(book.id, paper), options: .mappedIfSafe) }, "Papers/\(book.id.uuidString)/\(paper)")
         }
         var bare = Self.bare(book)
-        (bare.open, bare.seen) = (book.open, book.seen)
+        (bare.open, bare.seen, bare.writers) = (book.open, book.seen, writers(of: book))
         let data = try await Self.off { [bare] in try Export.pack(bare) }
         let key = "Notebooks/" + book.id.uuidString
         try await write(data, key)
         saved[book.id] = .now
+        sign(key, bare.writers)
         agree(key, Mark(mine: print, bytes: data.sum, changed: book.changed))
         state.keep()
         return false
@@ -546,11 +613,11 @@ final class ICloud {
             let data = try await read(version.url)
             let now = try await read(url)
             let (other, chosen) = try await Self.off { (try Export.notebook(in: data), try Export.notebook(in: now)) }
-            if knew(key, other.changed), chosen.changed > other.changed {
+            if holds(key, chosen, other) {
                 if store[id] != nil, !store.inUse.contains(id) { try await Self.off { try Export.takeChat(data) } }
-            } else if knew(key, chosen.changed), other.changed > chosen.changed {
+            } else if holds(key, other, chosen) {
                 try await write(data, key)
-            } else if other.changed != chosen.changed {
+            } else {
                 guard try await papers(of: other) else { return }
                 try await double(data, of: id)
             }
@@ -565,8 +632,9 @@ final class ICloud {
         let changed = try await Self.off { try Export.notebook(in: data) }.changed
         let bytes = Array(Insecure.MD5.hash(data: Data("\(id.uuidString) \(changed.timeIntervalSinceReferenceDate)".utf8)))
         let new = UUID(uuid: (bytes[0], bytes[1], bytes[2], bytes[3], bytes[4], bytes[5], bytes[6], bytes[7], bytes[8], bytes[9], bytes[10], bytes[11], bytes[12], bytes[13], bytes[14], bytes[15]))
-        guard store[new] == nil, !store.bin.contains(where: { $0.id == new }) else { return }
+        guard store[new] == nil, !buried(new), !store.bin.contains(where: { $0.id == new }) else { return }
         store.adopt(try await Self.off { try Export.double(data, as: new) })
+        sign("Notebooks/" + new.uuidString, ["": changed])
         fetched()
     }
 
@@ -584,7 +652,7 @@ final class ICloud {
     /// Without what matters on this device only.
     nonisolated private static func bare(_ book: Notebook) -> Notebook {
         var bare = book
-        (bare.open, bare.seen, bare.drive, bare.original, bare.saved, bare.taken) = (0, nil, nil, nil, nil, nil)
+        (bare.open, bare.seen, bare.drive, bare.original, bare.saved, bare.taken, bare.writers) = (0, nil, nil, nil, nil, nil, nil)
         return bare
     }
 
@@ -700,7 +768,7 @@ struct ICloudSection: View {
                 }
             }
         } header: { Text("iCloud") } footer: {
-            Text("Your folders, notebooks and files come back if you delete the app and install it again, and are on your other devices. They are in your own iCloud, not on a server of ours. What is in the trash doesn't come back.")
+            Text("Your folders, notebooks and files come back if you delete the app and install it again, and are on your other devices. They are in your own iCloud, not on a server of ours. Your colours and the way you arranged the buttons come back too, but not what is in the trash.")
         }
     }
 }

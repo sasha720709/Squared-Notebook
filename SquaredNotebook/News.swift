@@ -103,6 +103,10 @@ struct News: View {
         [
             Change(sign: "cpu", title: "Choose your private AI", text: "In Settings, under AI, there is now a larger Qwen that reads handwriting better, and Gemma by Google. Both need 8 GB of memory. Keep several and choose which one works."),
         ],
+        [
+            Change(sign: "slider.horizontal.below.rectangle", title: "Your buttons stay in place", text: "How you arranged the buttons, and whatever else you set up in Appearance, is now saved to your iCloud too. If you delete the app and install it again, it comes back."),
+            Change(sign: "hand.wave", title: "A welcome notebook", text: "Five pages to try things out on, and what we plan to add. To get it, tap “Show the welcome again” in Settings, then “Start”."),
+        ],
     ]
 
     /// How many of the updates are known already.

@@ -226,7 +226,7 @@ struct FolderView: View {
             .overlay(alignment: .bottom) { if chosen != nil { selection } else { taken } }
             .sheet(isPresented: $settings) { SettingsView() }
             .sheet(isPresented: $organizing) { OrganizeView(narrow: narrow) }
-            .sheet(isPresented: $customizing) { Customize() }
+            .sheet(isPresented: $customizing, onDismiss: { icloud.sync() }) { Customize() }
             .sheet(isPresented: $teaching, onDismiss: { ask() }) {
                 NavigationStack {
                     Sheeted { HandwritingSection() }.navigationTitle("Handwriting").navigationBarTitleDisplayMode(.inline).toolbar { Button("Done") { teaching = false } }

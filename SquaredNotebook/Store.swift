@@ -82,6 +82,8 @@ struct Notebook: Codable, Identifiable, Hashable {
     var saved: Date?
     /// When it was made out of a PDF on Drive. Until something changes, that file is left alone.
     var taken: Date?
+    /// Only in the file for iCloud: when each of the user's devices wrote in it last.
+    var writers: [String: Date]?
 
     var stamp: Date { max(changed, read ?? .distantPast) }
     func print(_ page: UUID) -> Print? { prints?[page.uuidString] }
