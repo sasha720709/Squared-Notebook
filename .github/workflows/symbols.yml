@@ -34,7 +34,7 @@ jobs:
           while read -r what; do
             echo "Z W ===== $what"; ./Sheet.app/Contents/MacOS/Sheet $what > out.txt 2>&1 || echo "Z W ended with $?"
             grep -E "^Z " out.txt || true
-            grep -E "^P:" out.txt > pictures.txt || true
+            grep -E "^P:" out.txt >> pictures.txt || true
             grep -vE "^Z |^P:" out.txt | tail -5 | cut -c1-280 | sed 's/^/Z L /'
           done < <(cat what.txt)
           cat pictures.txt

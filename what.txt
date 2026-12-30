@@ -1,10 +1,5 @@
-arrange over
+far
 shelf
 shelf -AppleLanguages (he)
-hello
-visit
-haunt
-iphone home
-bars picture
-icloud
-tabs
+arrange over
+arrange
