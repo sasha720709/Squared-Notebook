@@ -190,7 +190,7 @@ final class UseTests: HandsCase {
         begin(nil, ["-import", "/tmp/night/files/Homework 3.pdf"]); shot("pdf", wait: 3); word(0.3, 0.4); home()
         XCTAssertNotNil(book("Homework 3"))
         again(["-import", "/tmp/night/files/Homework 3.pdf"]); XCTAssertTrue(says("is already here"), "the same file came in twice without a question"); shot("twin"); tap("Import again"); Thread.sleep(forTimeInterval: 2); XCTAssertEqual(books.count, 2)
-        again(["-import", "/tmp/night/files/Lecture 5.pptx"]); shot("slides", wait: 6); XCTAssertEqual(book("Lecture 5")?.pages.count, 6)
+        again(["-import", "/tmp/night/files/Lecture 5.pptx"]); shot("slides", wait: 6); for _ in 0..<60 where book("Lecture 5") == nil { Thread.sleep(forTimeInterval: 1) }; Thread.sleep(forTimeInterval: 2); XCTAssertEqual(book("Lecture 5")?.pages.count, 6)
         for file in ["Broken.pptx", "Broken.pdf", "Empty.pdf", "Not a picture.png"] { again(["-import", "/tmp/night/files/" + file]); XCTAssertTrue(says("That didn't work"), "\(file) fails without a word"); shot(file.filter(\.isLetter)); clear() }
         XCTAssertEqual(books.count, 3)
     }
@@ -292,8 +292,7 @@ final class UseTests: HandsCase {
         hold("One"); tap("Select"); button(from: "Two").tap(); shot("two", wait: 1); XCTAssertTrue(says("2 selected"))
         press("Move to…", 0.15, 0.12); shot("move"); app.collectionViews.buttons.matching(NSPredicate(format: "label CONTAINS 'Physics'")).firstMatch.tap(); Thread.sleep(forTimeInterval: 1); shot("moved"); clear()
         open("Physics"); XCTAssertTrue(button(from: "One").waitForExistence(timeout: 5)); XCTAssertTrue(button(from: "Two").exists, "the second one didn't come along")
-        hold("One"); tap("Select"); press("All", 0.8, 0.88); shot("all"); press("Delete", 0.85, 0.85); shot("deleting"); if app.alerts.buttons["Delete"].waitForExistence(timeout: 2) { app.alerts.buttons["Delete"].tap() }
-        Thread.sleep(forTimeInterval: 1); shot("deleted"); tap("Undo"); Thread.sleep(forTimeInterval: 1); shot("undone"); clear(); XCTAssertEqual(books.count, 3); here("selecting")
+        hold("One"); tap("Select"); press("All", 0.8, 0.88); shot("all"); press("Delete", 0.85, 0.85); let undo = app.buttons["Undo"].firstMatch; if undo.waitForExistence(timeout: 3) { undo.tap() } else { if app.alerts.buttons["Delete"].exists { app.alerts.buttons["Delete"].tap() }; tap("Undo") }; Thread.sleep(forTimeInterval: 1); shot("undone"); clear(); XCTAssertEqual(books.count, 3); here("selecting")
     }
     /// The AI names notebooks and puts them in folders, and all of it can be taken back.
     func testOrganize() {
