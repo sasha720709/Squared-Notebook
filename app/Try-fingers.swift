@@ -180,7 +180,7 @@ extension Try {
         (finger.touch.gestureRecognizers ?? []).map { "\(ear.name($0))\($0.isEnabled ? "" : " off") \(["possible", "began", "changed", "ended", "cancelled", "failed"][$0.state.rawValue])" }.joined(separator: ", ")
     }
 
-    func play(_ ways: [Way], _ ear: Ear? = nil, asks: Bool = false) async {
+    func play(_ ways: [Way], _ ear: Ear? = nil, asks: Bool = false, half: ((Double) -> Void)? = nil) async {
         guard let window = view.window else { return }
         var asked = !asks
         var fingers: [Finger?] = ways.map { _ in nil }, left = Set<Int>()
@@ -221,6 +221,7 @@ extension Try {
                 Finger.send(fingers.compactMap { $0 })
                 if CACurrentMediaTime() - sent > 0.015 { ear?.tell("    that took \(Int((CACurrentMediaTime() - sent) * 1000)) ms") }
             }
+            half?(now)
             if !asked, now > (ways.map { $0.start + $0.long * 0.6 }.max() ?? 0), let ear {
                 asked = true
                 for finger in fingers.compactMap({ $0 }) { ear.tell("    finger \(finger.number) is heard by \(hearing(finger, ear))") }
@@ -308,64 +309,85 @@ extension Try {
             }
             let middle = CGPoint(x: 420, y: 520)
             func at(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: middle.x + x, y: middle.y + y) }
-            await ready(.pen)
-            Finger.said = false
-            var before = state()
-            if let draws = strip.page?.canvas.drawingGestureRecognizer { say("  PencilKit writes: \(draws.isEnabled), \(draws.allowedTouchTypes), on \(draws.view.map { "\(type(of: $0))" } ?? "nothing"), policy \(strip.page?.canvas.drawingPolicy.rawValue ?? 9)") }
+            func place() -> CGRect { strip.page?.whole(in: view) ?? .zero }
+            var before = state(), was = place()
+            func start(_ tool: Tool, _ near: Double = 1) async {
+                await ready(tool)
+                if near != 1 {
+                    strip.page?.zoom(by: near)
+                    await wait(0.6)
+                }
+                (before, was) = (state(), place())
+                ear.told = []
+            }
+            /// What came of it, and all that was heard if it isn't what it should be.
+            func judge(_ name: String, _ right: ((strokes: Int, near: Double, at: Int, things: Int), CGRect) -> Bool) {
+                let now = state(), is_ = place(), good = right(now, is_)
+                if !good { wrong += 1 }
+                say("\(good ? "right" : "WRONG") \(name): zoom \(String(format: "%.2f", before.near)) to \(String(format: "%.2f", now.near)), page \(before.at) to \(now.at), strokes \(before.strokes) to \(now.strokes), things \(before.things) to \(now.things), page at \(Int(was.minX)),\(Int(was.minY)) then \(Int(is_.minX)),\(Int(is_.minY)), zooms \(strip.zooms)")
+                if !good || !short { return good ? () : ear.told.prefix(24).forEach { say("      " + $0) } }
+                for line in ear.told { say("      " + line) }
+            }
+            func shoot(_ name: String) {
+                let format = UIGraphicsImageRendererFormat()
+                format.scale = 1
+                shots.append((name, UIGraphicsImageRenderer(bounds: view.bounds, format: format).image { _ in view.drawHierarchy(in: view.bounds, afterScreenUpdates: false) }))
+            }
+            await start(.pen)
             await play([Way(from: at(-100, 0), to: at(100, 30))], ear, asks: true)
             await wait(1.2)
-            tell("one finger writes", before, long: true)
+            judge("one finger writes") { now, place in now.at == before.at && abs(now.near - before.near) < 0.01 && abs(place.minX - was.minX) < 1 && abs(place.minY - was.minY) < 1 }
             let tools: [Tool] = short ? [.pen] : [.pen, .marker, .lasso, .eraser, .shape]
             for tool in tools {
-                for late in short ? [0, 0.04] : [0, 0.02, 0.04, 0.09] {
-                    await ready(tool)
-                    before = state()
-                    await play([Way(from: at(-40, 0), to: at(-160, 0), start: late + 0.06), Way(from: at(40, 0), to: at(160, 0), land: late, start: late + 0.06)], ear, asks: short)
-                    await wait(0.9)
-                    tell("\(tool.rawValue), two fingers spread, \(Int(late * 1000)) ms apart", before, long: short)
-                }
-                if !down {
-                    for (name, x) in [("on", -300.0), ("back", 300.0)] {
-                        for late in short ? [0, 0.04] : [0, 0.02, 0.06] {
-                            await ready(tool)
-                            before = state()
-                            await play([Way(from: at(-x / 2 - 40, -40), to: at(x / 2 - 40, -40), start: late + 0.06, long: 0.2, lift: 0), Way(from: at(-x / 2 + 40, 40), to: at(x / 2 + 40, 40), land: late, start: late + 0.06, long: 0.2, lift: 0)], ear, asks: short)
-                            for _ in 0..<5 {
-                                await wait(0.1)
-                                if let rail = strip.rail { ear.tell("    pages at \(Int(rail.contentOffset.x)), slows down \(rail.isDecelerating)") }
-                            }
-                            await wait(0.6)
-                            tell("\(tool.rawValue), two fingers go \(name), \(Int(late * 1000)) ms apart", before, long: short)
+                for late in short ? [0, 0.04] : [0, 0.02, 0.05, 0.09, 0.3] {
+                    let ms = "\(Int(late * 1000)) ms apart"
+                    await start(tool)
+                    var many = 0
+                    await play([Way(from: at(-40, -10), to: at(-160, -30), start: late + 0.06), Way(from: at(40, 10), to: at(160, 30), land: late, start: late + 0.06)], ear, asks: short) { now in
+                        if tool == .pen, late == 0, now > 0.12 + Double(many) * 0.1, many < 3 {
+                            many += 1
+                            shoot("\(down ? "down" : "side"), \(Int(now * 1000)) ms, near \(String(format: "%.2f", strip.page?.near ?? 0))")
                         }
                     }
-                }
-                for late in short ? [0, 0.04] : [0, 0.02, 0.04, 0.08] {
-                    await ready(tool)
-                    // Something to take back.
-                    if strip.page?.drawing.strokes.isEmpty == false { strip.page?.wipe() }
-                    await wait(0.8)
-                    before = state()
-                    ear.told = []
-                    await play([Way(from: at(-40, 0), to: at(-40, 0), start: 0.07, long: 0), Way(from: at(40, 0), to: at(40, 0), land: late, start: 0.07 + late, long: 0)], ear)
-                    await wait(1.4)
-                    tell("\(tool.rawValue), two fingers tap, \(Int(late * 1000)) ms apart", before, long: short)
-                }
-            }
-            if !down {
-                UserDefaults.standard.set(true, forKey: "pencil")
-                strip.useTool()
-                for (name, x) in [("on", -300.0), ("back", 300.0)] {
-                    await ready(.pen)
-                    before = state()
-                    await play([Way(from: at(-x / 2, 0), to: at(x / 2, 0), start: 0.06, long: 0.2, lift: 0)], ear, asks: true)
-                    for _ in 0..<5 {
-                        await wait(0.1)
-                        if let rail = strip.rail { ear.tell("    pages at \(Int(rail.contentOffset.x)), slows down \(rail.isDecelerating)") }
+                    await wait(0.9)
+                    if tool == .pen, late == 0 { shoot("\(down ? "down" : "side"), at rest") }
+                    judge("\(tool.rawValue), spread, \(ms)") { now, _ in now.near > before.near * 2.2 && now.strokes == before.strokes && now.things == before.things && now.at == before.at }
+                    await start(tool, 2.5)
+                    await play([Way(from: at(-160, 0), to: at(-70, 0), start: late + 0.06), Way(from: at(160, 0), to: at(70, 0), land: late, start: late + 0.06)], ear)
+                    await wait(0.9)
+                    judge("\(tool.rawValue), together, \(ms)") { now, _ in now.near < before.near * 0.6 && now.strokes == before.strokes && now.things == before.things && now.at == before.at }
+                    await start(tool)
+                    // Upwards, and it goes on for a while.
+                    await play([Way(from: at(-40, 120), to: at(-40, -120), start: late + 0.06, long: 0.2, lift: 0), Way(from: at(40, 120), to: at(40, -120), land: late, start: late + 0.06, long: 0.2, lift: 0)], ear)
+                    await wait(1.8)
+                    judge("\(tool.rawValue), upwards, \(ms)") { now, place in abs(now.near - before.near) < 0.12 && now.strokes == before.strokes && now.things == before.things && (down ? now.at > before.at || place.minY < was.minY - 200 : place.minY < was.minY - 200) }
+                    if !down {
+                        for (name, x, rests) in [("on", -300.0, false), ("back", 300.0, false), ("on slowly", -360.0, true), ("a little", -120.0, true)] {
+                            await start(tool)
+                            await play([Way(from: at(-x / 2 - 40, -40), to: at(x / 2 - 40, -40), start: late + 0.06, long: 0.2, lift: rests ? 0.2 : 0), Way(from: at(-x / 2 + 40, 40), to: at(x / 2 + 40, 40), land: late, start: late + 0.06, long: 0.2, lift: rests ? 0.2 : 0)], ear)
+                            await wait(1.1)
+                            let to = before.at + (name == "a little" ? 0 : x < 0 ? 1 : -1)
+                            judge("\(tool.rawValue), \(name), \(ms)") { now, place in now.at == to && abs(now.near - before.near) < 0.01 && abs(place.minX - was.minX) < 1 }
+                        }
                     }
-                    await wait(0.6)
-                    tell("with a Pencil known, one finger goes \(name)", before, long: true)
+                    for fingers in [2, 3] {
+                        await start(tool)
+                        // Something to take back, and to bring again.
+                        if strip.page?.drawing.strokes.isEmpty == false { strip.page?.wipe() }
+                        await wait(0.8)
+                        if fingers == 3 { desk.undo() }
+                        await wait(0.4)
+                        (before, was) = (state(), place())
+                        ear.told = []
+                        await play((0..<fingers).map { index in
+                            let from = at(Double(index) * 80 - 60, Double(index % 2) * 40), land = index == 0 ? 0 : late / Double(fingers - index), start = min(land + 0.07, 0.42)
+                            return Way(from: from, to: from, land: land, start: max(start, land + 0.03), long: 0)
+                        }, ear)
+                        await wait(1.4)
+                        // Fingers that come one after the other for longer than that are no tap.
+                        judge("\(tool.rawValue), \(fingers) fingers tap, \(ms)") { now, _ in (fingers == 2 ? now.strokes > before.strokes : now.strokes < before.strokes) && now.at == before.at && abs(now.near - before.near) < 0.01 && now.things == before.things }
+                    }
                 }
-                UserDefaults.standard.set(false, forKey: "pencil")
             }
             host.willMove(toParent: nil)
             host.view.removeFromSuperview()
