@@ -34863,6 +34863,98 @@
           }
         }
       }
+    },
+    "Switch on Dictation in the Settings app, under General, Keyboard. Without it nothing can be written down." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Включите диктовку в приложении «Настройки»: «Основные», «Клавиатура». Без неё речь не записывается."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הפעילו הכתבה באפליקציית ההגדרות, תחת כללי, מקלדת. בלעדיה אי אפשר לכתוב את מה שנאמר."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "فعّل الإملاء في تطبيق الإعدادات، ضمن عام ثم لوحة المفاتيح. لا يمكن تدوين الكلام بدونه."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schalte in der App „Einstellungen“ unter „Allgemein“, „Tastatur“ die Diktierfunktion ein. Ohne sie kann nichts mitgeschrieben werden."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activez Dictée dans l'app Réglages, sous Général, Clavier. Sans elle, rien ne peut être transcrit."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activa Dictado en la app Ajustes, en General, Teclado. Sin él no se puede transcribir nada."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attiva Dettatura nell'app Impostazioni, in Generali, Tastiera. Senza, non si può trascrivere nulla."
+          }
+        }
+      }
+    },
+    "Apple's speech recognition doesn't answer. Check the connection and try again." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Распознавание речи Apple не отвечает. Проверьте соединение и попробуйте ещё раз."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "זיהוי הדיבור של Apple לא עונה. בדקו את החיבור ונסו שוב."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "التعرّف على الكلام من Apple لا يستجيب. تحقّق من الاتصال وحاول مجددًا."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apples Spracherkennung antwortet nicht. Prüf die Verbindung und versuch es noch einmal."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La reconnaissance vocale d'Apple ne répond pas. Vérifiez la connexion et réessayez."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El reconocimiento de voz de Apple no responde. Comprueba la conexión e inténtalo de nuevo."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il riconoscimento vocale di Apple non risponde. Controlla la connessione e riprova."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
