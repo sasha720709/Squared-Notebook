@@ -194,12 +194,16 @@ struct Below: ViewModifier {
 struct Lever: View {
     let home: Home
     let narrow: Bool
+    /// It stands in the header, while the menu has one of its own.
+    var beside = false
 
     var body: some View {
         Button(home.isOpen(narrow) ? "Close the menu" : "Open the menu", systemImage: "sidebar.left") { home.toggle(narrow) }
             .labelStyle(.iconOnly).font(.system(size: 18, weight: .medium)).buttonStyle(Round())
             // While the menu is closed, what jumps in it can't be seen.
             .modifier(Hopping(clues: [.settings, .customize], hidden: home.isOpen(narrow)))
+            // The one in the header goes a little later than the menu comes. Until then it is only in the way of VoiceOver.
+            .accessibilityHidden(beside && home.isOpen(narrow))
     }
 }
 
@@ -236,7 +240,7 @@ struct HeaderBar<Field: View, More: View>: View {
                         .labelStyle(.iconOnly).font(.system(size: 18, weight: .medium)).buttonStyle(Round())
                         .modifier(Glass(shape: Circle(), lively: true)).modifier(Near.round)
                 } else if leading {
-                    Lever(home: home, narrow: narrow).modifier(Glass(shape: Circle(), lively: true)).modifier(Near.round).besideWindowButtons()
+                    Lever(home: home, narrow: narrow, beside: true).modifier(Glass(shape: Circle(), lively: true)).modifier(Near.round).besideWindowButtons()
                         .transition(.scale(scale: 0.6).combined(with: .opacity))
                 }
                 search(short)
