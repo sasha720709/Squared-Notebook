@@ -82,7 +82,7 @@ extension Try {
             Beat.again()
         }
         func look(_ name: String, _ widths: [Double], each: () -> Void = {}) async {
-            var bad: [Double] = [], most = 0
+            var bad: [Double] = [], most = 0, blind = 0
             let begun = CACurrentMediaTime()
             Beat.told = 0
             for width in widths {
@@ -90,9 +90,12 @@ extension Try {
                 pull(width)
                 await wait(0.01)
                 if Beat.stuck { bad.append(width); await anew() } else { most = max(most, Beat.drawn) }
+                // Every other width draws it anew. If it wasn't, the notebook isn't there.
+                if Beat.drawn == 0, width != widths.first { blind += 1 }
             }
             loops += bad.count
             say("\(name): \(widths.count) widths in \(short(CACurrentMediaTime() - begun)) s, drawn at most \(most) times")
+            check(blind < widths.count / 4, "\(name): not drawn at \(blind) widths, the notebook isn't open")
             check(bad.isEmpty, "\(name): never comes to rest at \(bad.map { $0 == $0.rounded() ? "\(Int($0))" : "\($0)" }.joined(separator: ", "))")
         }
         func every(_ from: Double, _ to: Double, _ step: Double = 1) -> [Double] { Array(stride(from: from, through: to, by: -step)) }
