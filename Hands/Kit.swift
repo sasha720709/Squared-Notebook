@@ -136,9 +136,9 @@ class HandsCase: XCTestCase {
     func pinch(_ x: Double, _ y: Double, from a: Double, to b: Double) { touch([[(x, y - a), (x, y - b)], [(x, y + a), (x, y + b)]], rest: 0.3) }
 
     /// Any number of fingers along any path, which the public calls can't do.
-    /// `rate` is how many places a second are given; 0 gives only the corners, and the system finds the way between them.
+    /// `rate` is how many places a second are given; 0 gives only the corners, and the system finds the way between them. With 60 or more, all of them arrive at once.
     /// `late` is how much later each finger lands than the one before.
-    func touch(_ fingers: [[(Double, Double)]], seconds: Double = 0.7, rest: Double = 0, late: Double = 0, rate: Double = 0) {
+    func touch(_ fingers: [[(Double, Double)]], seconds: Double = 0.7, rest: Double = 0, late: Double = 0, rate: Double = 30) {
         typealias Start = @convention(c) (AnyObject, Selector, CGPoint, Double) -> AnyObject
         typealias Move = @convention(c) (AnyObject, Selector, CGPoint, Double) -> Void
         typealias Lift = @convention(c) (AnyObject, Selector, Double) -> Void
