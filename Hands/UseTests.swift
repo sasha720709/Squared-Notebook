@@ -312,22 +312,28 @@ final class UseTests: HandsCase {
     }
     /// Two fingers always zoom, whatever tool is chosen and wherever they land, where fingers write too.
     func testTwoFingersWithEveryTool() {
-        begin(); make("Notebook", "Two", ["Downwards"]); for y in [0.25, 0.35, 0.45] { word(0.2, y, 0.6) }
-        Thread.sleep(forTimeInterval: 1.5); let before = book("Two")?.bytes ?? 0, undo = app.buttons["Undo"].firstMatch
-        func same(_ what: String) { Thread.sleep(forTimeInterval: 1.6); here(what); XCTAssertEqual(book("Two")?.bytes, before, "two fingers changed what is on the page: \(what)") }
-        for tool in ["pen", "marker", "lasso", "eraser", "shape", "note", "text"] {
+        for (n, tool) in ["pen", "marker", "lasso", "eraser", "shape", "note", "text"].enumerated() {
+            begin(); let name = "Two \(n)"; make("Notebook", name, ["Downwards"]); for y in [0.25, 0.35, 0.45] { word(0.2, y, 0.6) }
+            Thread.sleep(forTimeInterval: 1.6); let before = book(name)?.bytes ?? 0
             let one = any("tool-" + tool); guard one.waitForExistence(timeout: 4) else { XCTFail("no \(tool)"); continue }
-            one.tap(); Thread.sleep(forTimeInterval: 0.5)
-            pinch(0.5, 0.35, from: 0.05, to: 0.2); shot(tool + "-near", wait: 0.6); pinch(0.5, 0.35, from: 0.2, to: 0.05); shot(tool + "-far", wait: 0.6); same("zooming with the \(tool)")
-            for late in [0.04, 0.09] { touch([[(0.5, 0.3), (0.5, 0.22)], [(0.5, 0.4), (0.5, 0.55)]], seconds: 0.5, rest: 0.2, late: late); pinch(0.5, 0.35, from: 0.2, to: 0.04); same("the second finger \(late) s later with the \(tool)") }
+            one.tap(); Thread.sleep(forTimeInterval: 0.5); shot(tool + "-0before", wait: 0.3)
+            for (k, late) in [0, 0.04, 0.09].enumerated() {
+                touch([[(0.5, 0.3), (0.5, 0.15)], [(0.5, 0.4), (0.5, 0.6)]], seconds: 0.5, rest: 0.2, late: late); shot("\(tool)-\(k + 1)near", wait: 0.5)
+                touch([[(0.5, 0.15), (0.5, 0.33)], [(0.5, 0.6), (0.5, 0.38)]], seconds: 0.5, rest: 0.2, late: late); shot("\(tool)-\(k + 1)far", wait: 1.6)
+                here(tool); let now = book(name)?.bytes ?? 0; if now != before { XCTFail("two fingers with the \(tool), the second \(late) s late, changed the page from \(before) to \(now)"); break }
+            }
         }
-        any("tool-pen").tap()
-        // One after the other, two fingers that tap take back the last word.
+    }
+    /// Two fingers that tap take back the last line, and three bring it again, though they never land together.
+    func testTapsWithSeveralFingers() {
+        begin(); make("Notebook", "Taps"); word(0.2, 0.25, 0.4)
+        func tapped(_ xs: [Double], _ late: Double) { touch(xs.map { [($0, 0.75), ($0, 0.75)] }, seconds: 0.06, late: late); Thread.sleep(forTimeInterval: 1.6) }
         for late in [0, 0.02, 0.04, 0.08] {
-            word(0.2, 0.6, 0.4); Thread.sleep(forTimeInterval: 1.6); let full = book("Two")?.bytes ?? 0
-            touch([[(0.4, 0.75), (0.4, 0.75)], [(0.55, 0.75), (0.55, 0.75)]], seconds: 0.06, late: late); Thread.sleep(forTimeInterval: 1.6)
-            let left = book("Two")?.bytes ?? 0; shot("tapped\(Int(late * 1000))"); XCTAssertLessThan(left, full, "a tap with two fingers, the second \(late) s later, took nothing back")
-            if left >= full, undo.isEnabled { undo.tap() }
+            word(0.2, 0.5, 0.4); Thread.sleep(forTimeInterval: 1.6); let full = book("Taps")?.bytes ?? 0
+            tapped([0.4, 0.55], late); let less = book("Taps")?.bytes ?? 0; shot("back\(Int(late * 1000))", wait: 0.1); XCTAssertLessThan(less, full, "two fingers, \(late) s apart, took nothing back")
+            guard less < full else { continue }
+            tapped([0.35, 0.5, 0.65], late); XCTAssertEqual(book("Taps")?.bytes ?? 0, full, "three fingers, \(late) s apart, brought nothing again"); shot("again\(Int(late * 1000))", wait: 0.1)
+            if app.buttons["Undo"].firstMatch.isEnabled { tap("Undo"); Thread.sleep(forTimeInterval: 0.6) }
         }
     }
     /// Real fingers never land together. Two that swipe turn the page all the same, and write nothing.

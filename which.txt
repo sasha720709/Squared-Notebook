@@ -1,0 +1,10 @@
+Hands/UseTests/testTwoFingersWithEveryTool
+Hands/UseTests/testTapsWithSeveralFingers
+
+
+
+Hands/UseTests/testTurnWithLateFingers
+
+
+
+Hands/UseTests/testTwoFingersOnTwoPages
