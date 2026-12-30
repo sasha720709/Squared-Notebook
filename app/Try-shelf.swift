@@ -42,6 +42,17 @@ extension Try {
             await wait(0.25)
             shots.append((name + " as it comes", shot(host)))
             await wait(1.2)
+            // The menu goes away and comes back.
+            if size.width > 1000 {
+                Home.shared.toggle(false)
+                await wait(0.15)
+                shots.append((name + ", the menu on its way", shot(host)))
+                await wait(1)
+                shots.append((name + ", menu closed", shot(host)))
+                Home.shared.toggle(false)
+                await wait(1.2)
+                shots.append((name + ", menu open again", shot(host)))
+            }
             guard let pages = all(UIScrollView.self, in: host.view).filter({ $0.refreshControl != nil }).max(by: { $0.bounds.width < $1.bounds.width }) else { check(false, name + ": nothing to scroll"); away(host); continue }
             say("\(name) at rest: offset \(pages.contentOffset.y), insets \(pages.contentInset.top) and \(pages.adjustedContentInset.top), high \(pages.contentSize.height) in \(pages.bounds.height)")
             pages.setContentOffset(CGPoint(x: 0, y: -pages.adjustedContentInset.top + 90), animated: true)

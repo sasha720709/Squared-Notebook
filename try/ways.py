@@ -62,7 +62,7 @@ open(p,'w').write(s)
 
 # Where the signs and the places are while the buttons are arranged.
 p='app/TopBar.swift'; s=open(p).read()
-for a,b in (('action: { places[item] = $0 }','action: { places[item] = $0; Spots.signs[item] = $0 }'),('action: { zones[zone.rawValue] = $0 }','action: { zones[zone.rawValue] = $0; Spots.zones[zone.rawValue] = $0 }'),
+for a,b in (('action: { places[item] = $0 }','action: { places[item] = $0; Spots.note(item, $0) }'),('action: { zones[zone.rawValue] = $0 }','action: { zones[zone.rawValue] = $0; Spots.zones[zone.rawValue] = $0 }'),
             ('action: { zones["bar"] = $0 }','action: { zones["bar"] = $0; Spots.zones["bar"] = $0 }'),('action: { zones["tray"] = $0 }','action: { zones["tray"] = $0; Spots.zones["tray"] = $0 }')):
     assert s.count(a)==1,a; s=s.replace(a,b)
 open(p,'w').write(s)
@@ -108,3 +108,9 @@ for a,b in (('        if new.changed < last { new.changed = Self.later(new.chang
             ('book.changed = Self.later(.now, than: max(book.changed, touched[id] ?? .distantPast))','book.changed = Sky.naive ? .now + Sky.clock : Self.later(.now + Sky.clock, than: max(book.changed, touched[id] ?? .distantPast))')):
     assert s.count(a)==1, a; s=s.replace(a,b)
 open(p,'w').write(s)
+
+# "arrange over": the sheet "Appearance" opens the editor by itself, and behind every sign is a view that knows where it is.
+p='app/Customize.swift'; s=open(p).read(); a='            .onAppear { First.shared.found(.customize) }\n'
+assert s.count(a)==1; open(p,'w').write(s.replace(a,a+'            .task { if CommandLine.arguments.contains("over") { try? await Task.sleep(for: .seconds(1.5)); arranging = true } }\n'))
+p='app/TopBar.swift'; s=open(p).read(); a='        BarSign(item: item, size: size)\n            .background { if picked == item'
+assert s.count(a)==1; open(p,'w').write(s.replace(a,'        BarSign(item: item, size: size)\n            .background { Truth(item: item) }\n            .background { if picked == item'))

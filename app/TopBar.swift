@@ -524,9 +524,10 @@ struct BarEditor: View {
 
     private func sign(_ item: BarItem, _ size: Double) -> some View {
         BarSign(item: item, size: size)
+            .background { Truth(item: item) }
             .background { if picked == item { RoundedRectangle(cornerRadius: 10).strokeBorder(.tint, lineWidth: 2) } }
             .opacity(loose == item ? 0.2 : 1)
-            .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { places[item] = $0; Spots.signs[item] = $0 }
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { places[item] = $0; Spots.note(item, $0) }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(item.name)
             .accessibilityIdentifier("bar-" + item.rawValue)

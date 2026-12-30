@@ -2,9 +2,12 @@ import SwiftUI
 
 /// As many beside each other as there is room for. Each has a place that is worked out from the room alone, and
 /// an animation of its own that takes it there: when there is room for fewer in a row, they move down one by one.
+/// While they move, nothing is laid out: they lie over the whole width, and the menu is only a part of their place.
 struct Tiles<Content: View>: View {
     @ViewBuilder let content: Content
     @Environment(\.room) private var room
+    @Environment(\.lead) private var lead
+    @State private var sight = Sight()
     /// Where nobody says how much room there is.
     @State private var measured = 0.0
     /// The name in two lines, and what is below it.
@@ -12,6 +15,18 @@ struct Tiles<Content: View>: View {
     private static var size: Double { 156 }
     private static var gap: Double { 16 }
     private static var line: Double { 18 }
+
+    /// What can be seen of them, and how they stood before. Nothing is made anew when this changes.
+    private final class Sight {
+        var span: ClosedRange<Double>?
+        var count = 0
+        var tall = 0.0
+        /// Whether something that goes from one height to another passes what can be seen.
+        func meets(_ one: Double, _ other: Double, _ more: Double) -> Bool {
+            guard let span else { return true }
+            return max(one, other) + more > span.lowerBound && min(one, other) - more < span.upperBound
+        }
+    }
 
     var body: some View {
         // Without the margins of the page.
@@ -23,23 +38,29 @@ struct Tiles<Content: View>: View {
             // Before the room is known there are no tiles: they would fly in from a wrong place.
             if width > 0 {
                 Group(subviews: content) { all in
-                    let rows = (all.count + count - 1) / count
+                    let rows = (all.count + count - 1) / count, tall = max(0, Double(rows) * (high + Self.line) - Self.line), before = sight.count > 0 ? sight.count : count
                     ZStack(alignment: .topLeading) {
                         ForEach(Array(all.enumerated()), id: \.element.id) { index, tile in
-                            let place = CGSize(width: Double(index % count) * step + (step - Self.gap - wide) / 2, height: Double(index / count) * (high + Self.line))
+                            let place = CGSize(width: lead + Double(index % count) * step + (step - Self.gap - wide) / 2, height: Double(index / count) * (high + Self.line))
                             tile
                                 .frame(width: wide, height: high, alignment: .top)
                                 .offset(place)
-                                .animation(.glide, value: place)
+                                // One that can't be seen, neither before nor after, is there at once: every one that
+                                // moves costs time in every picture.
+                                .animation(sight.meets(Double(index / before) * (high + Self.line), place.height, 2 * high) ? .glide : nil, value: place)
                         }
                     }
-                    .frame(maxWidth: .infinity, alignment: .topLeading)
-                    .frame(height: max(0, Double(rows) * (high + Self.line) - Self.line), alignment: .topLeading)
+                    // Whatever the height does, they aren't measured again.
+                    .fixedSize()
+                    .animation(sight.meets(sight.tall, tall, high) ? .glide : nil) { $0.frame(height: tall, alignment: .topLeading) }
+                    .onChange(of: count, initial: true) { sight.count = count }
+                    .onChange(of: tall, initial: true) { sight.tall = tall }
                 }
             }
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .onGeometryChange(for: Double.self) { $0.size.width } action: { if room == nil { measured = $0 } }
+        .onGeometryChange(for: CGRect?.self) { $0.bounds(of: .scrollView) } action: { seen in sight.span = seen.map { Double($0.minY)...Double(max($0.minY, $0.maxY)) } }
     }
 }
 

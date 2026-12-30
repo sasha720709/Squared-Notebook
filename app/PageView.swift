@@ -108,6 +108,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     /// The one that is being drawn, and the one whose words are being written.
     private let sketch = ThingView()
     private var writing: (thing: Thing, field: UITextView)?
+    /// How much further the page can be moved up while words are typed near its end, which the keyboard would hide.
+    private var lifts = 0.0
     private let holder = Holder()
     private var held: UUID?
     private let print = PrintView()
@@ -1040,7 +1042,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         canvas.contentSize = size
         // In the middle, if it is narrower than the screen. Its end can be pulled up a little.
         // What is lower than the room below the header, like a slide, is in the middle of the height too.
-        canvas.contentInset = UIEdgeInsets(top: head + half + over, left: side, bottom: (below < 0 && head > 0 ? StripView.foot : half) + under, right: side)
+        canvas.contentInset = UIEdgeInsets(top: head + half + over, left: side, bottom: (below < 0 && head > 0 ? StripView.foot : half) + under + lifts, right: side)
     }
 
     /// The nearest place where the page may rest.
@@ -1439,7 +1441,11 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         thingViews[thing.id]?.writes = true
         // The keyboard takes the lower half of the screen: the words go above it.
         let zoom = canvas.zoomScale, low = place(of: thing.box).maxY, room = head + (bounds.height - head) * 0.42
-        if low > room { canvas.contentOffset.y += min(low - room, max(0, thing.box.minY * zoom - canvas.contentOffset.y - head - 60)) }
+        if low > room {
+            lifts = bounds.height - room
+            settle()
+            canvas.contentOffset.y += min(low - room, max(0, thing.box.minY * zoom - canvas.contentOffset.y - head - 60))
+        }
         addSubview(field)
         layField()
         field.becomeFirstResponder()
@@ -1476,6 +1482,12 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         guard let (thing, _) = writing else { return }
         writing = nil
         field.removeFromSuperview()
+        if lifts > 0 {
+            lifts = 0
+            settle()
+            let rest = within(canvas.contentOffset)
+            if rest != canvas.contentOffset { canvas.setContentOffset(rest, animated: true) }
+        }
         thingViews[thing.id]?.writes = false
         if thing.kind == .text, thing.words.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             if held == thing.id { letGo() }
