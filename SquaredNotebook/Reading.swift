@@ -105,7 +105,7 @@ final class Reading {
         guard let notebook = store[id] else { return true }
         var fine = true, changed = 0
         // Without an AI the words are still found.
-        let smart = Self.on && Job.reading.ready && (notebook.moved != true || notebook.seen != nil)
+        let smart = Self.on && Job.reading.ready && (notebook.moved != true || notebook.seen != nil) && !Guide.fresh(notebook)
         let known = (texts[id] ?? [:]).mapValues(\.ink)
         await withTaskGroup(of: (page: UUID, text: PageText?, fine: Bool).self) { group in
             var rest = notebook.pages[...], aside = false

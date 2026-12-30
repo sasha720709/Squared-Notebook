@@ -302,6 +302,9 @@ final class ICloud {
 
     private static func grave(_ key: String) -> String { "Gone/" + key }
 
+    /// A notebook that was deleted, here or on another device.
+    func buried(_ id: UUID) -> Bool { list[Self.grave("Notebooks/" + id.uuidString)] != nil }
+
     private func tellGone() async throws {
         for key in state.gone {
             let id = String(key.split(separator: "/").last ?? "")
@@ -332,7 +335,7 @@ final class ICloud {
             // What an older build only had from Drive, and iCloud never heard of, doesn't bring back what was deleted
             // on another device since.
             if key.hasPrefix("Notebooks/"), let id = UUID(uuidString: id), let book = store[id] {
-                (here, same) = (true, agreed == nil ? book.original != nil && book.saved == book.stamp : agreed == marks[id])
+                (here, same) = (true, agreed == nil ? Guide.fresh(book) || book.original != nil && book.saved == book.stamp : agreed == marks[id])
                 if same, store.inUse.contains(id) { continue }
                 if same { store.delete(.notebook(id)) }
             } else if key.hasPrefix("Folders/"), let folder = store.folder(UUID(uuidString: id)) {
@@ -469,10 +472,10 @@ final class ICloud {
             }
             if let mine, mark?.mine != print || print == nil {
                 // Changed on both sides. Only a name or a place is no reason for two notebooks, what was written is.
-                if mark == nil, mine.stamp > new.stamp || mine.changed > new.changed { return try await up(mine, print) }
+                if mark == nil, !Guide.fresh(mine), mine.stamp > new.stamp || mine.changed > new.changed { return try await up(mine, print) }
                 if let base = mark?.changed, new.changed == base, mine.changed != base { return try await up(mine, print) }
                 // One that is just as it came here holds nothing that could get lost.
-                let safe = mine.saved == mine.stamp
+                let safe = Guide.fresh(mine) || mine.saved == mine.stamp
                 if safe, mine.changed > new.changed { return try await up(mine, print) }
                 if !safe, mine.changed != new.changed, mark?.changed != mine.changed {
                     let old = try await Self.off { try Export.pack(mine) }

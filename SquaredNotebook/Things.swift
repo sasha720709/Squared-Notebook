@@ -106,6 +106,14 @@ struct Thing: Codable, Identifiable, Hashable {
         box.size = CGSize(width: max(ceil(size.width) + 4, 40), height: max(ceil(size.height) + 2, letters * 1.3))
     }
 
+    /// Words of a length that nobody knew, such as in another language, get smaller until they fit into the box, and the
+    /// box ends where they do.
+    mutating func fit() {
+        guard kind == .text else { return }
+        while letters > 4, high(letters) > box.height { letters *= 0.95 }
+        box.size.height = ceil(high(letters)) + 2
+    }
+
     // MARK: Drawing
 
     static func draw(_ things: [Thing], in context: CGContext, dark: Bool = false) { for thing in things { thing.draw(in: context, dark: dark) } }

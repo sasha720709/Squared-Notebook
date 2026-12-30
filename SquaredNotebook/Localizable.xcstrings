@@ -99,6 +99,617 @@
         }
       }
     },
+    "And what would you add? Tell us: Settings, Support" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "А что добавили бы вы? Напишите нам: Настройки, Поддержка"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ומה אתם הייתם מוסיפים? ספרו לנו: הגדרות, תמיכה"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "وماذا تضيف أنت؟ أخبرنا: الإعدادات، الدعم"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Und was würdest du hinzufügen? Sag es uns: Einstellungen, Support"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Et vous, qu'ajouteriez-vous ? Dites-le-nous : Réglages, Assistance"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Y tú qué añadirías? Cuéntanoslo: Ajustes, Soporte"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "E tu che cosa aggiungeresti? Scrivici: Impostazioni, Assistenza"
+          }
+        }
+      },
+      "extractionState" : "manual"
+    },
+    "Ask about anything" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Спросите о чём угодно"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "שאלו על כל דבר"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اسأل عن أي شيء"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frag, was du willst"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posez vos questions"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pregunta lo que quieras"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiedi quello che vuoi"
+          }
+        }
+      },
+      "extractionState" : "manual"
+    },
+    "Ask the AI on your computer about the page that is open here" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Спросить ИИ на компьютере о странице, открытой здесь"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "לשאול את ה‑AI במחשב על העמוד שפתוח כאן"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "سؤال الذكاء الاصطناعي على حاسوبك عن الصفحة المفتوحة هنا"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die KI auf deinem Computer nach der Seite fragen, die hier offen ist"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interroger l'IA de votre ordinateur sur la page ouverte ici"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preguntar a la IA de tu ordenador por la página abierta aquí"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiedere all'IA sul tuo computer della pagina aperta qui"
+          }
+        }
+      },
+      "extractionState" : "manual"
+    },
+    "Bring your things" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Принесите свои файлы"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הביאו את החומרים שלכם"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أحضر ملفاتك"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bring deine Sachen mit"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apportez vos documents"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trae tus cosas"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porta le tue cose"
+          }
+        }
+      },
+      "extractionState" : "manual"
+    },
+    "Choose the language you write in: Settings, Handwriting." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выберите язык, на котором пишете: Настройки, Рукописный текст."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "בחרו את השפה שבה אתם כותבים: הגדרות, כתב יד."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اختر اللغة التي تكتب بها: الإعدادات، خط اليد."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle die Sprache, in der du schreibst: Einstellungen, Handschrift."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez la langue dans laquelle vous écrivez : Réglages, Écriture manuscrite."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige el idioma en el que escribes: Ajustes, Escritura a mano."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli la lingua in cui scrivi: Impostazioni, Scrittura a mano."
+          }
+        }
+      },
+      "extractionState" : "manual"
+    },
+    "Draw a circle and keep the pen still at the end. It becomes a perfect one." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нарисуйте круг и в конце задержите ручку. Он станет идеально ровным."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ציירו עיגול והשאירו את העט במקום בסוף. הוא יהפוך לעיגול מושלם."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ارسم دائرة وأبقِ القلم ثابتًا في النهاية، فتصبح دائرة مثالية."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeichne einen Kreis und halte den Stift am Ende still. Er wird perfekt rund."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dessinez un cercle et gardez le stylo immobile à la fin. Il devient parfait."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dibuja un círculo y deja quieto el bolígrafo al final. Se vuelve perfecto."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disegna un cerchio e alla fine tieni ferma la penna. Diventa perfetto."
+          }
+        }
+      },
+      "extractionState" : "manual"
+    },
+    "Draw a circle around this with the pen, then tap your circle and ask how to solve it." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Обведите это ручкой, коснитесь обводки и спросите, как это решить."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הקיפו את זה בעט, הקישו על העיגול ושאלו איך פותרים."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ارسم دائرة حول هذا بالقلم، ثم انقر على دائرتك واسأل عن طريقة الحل."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kreise das mit dem Stift ein, tippe auf deinen Kreis und frag, wie man es löst."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entourez ceci avec le stylo, touchez votre cercle et demandez comment le résoudre."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rodea esto con el bolígrafo, toca tu círculo y pregunta cómo se resuelve."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerchia questo con la penna, poi tocca il cerchio e chiedi come si risolve."
+          }
+        }
+      },
+      "extractionState" : "manual"
+    },
+    "Everything is saved in your own iCloud, and you can read it on your iPhone." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Всё сохраняется в вашем iCloud, и это можно читать на iPhone."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הכול נשמר ב‑iCloud שלכם, ואפשר לקרוא את זה ב‑iPhone."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يُحفظ كل شيء في iCloud الخاص بك، ويمكنك قراءته على الـ iPhone."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alles wird in deiner eigenen iCloud gesichert, und du kannst es auf dem iPhone lesen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tout est enregistré dans votre propre iCloud, et vous pouvez le lire sur votre iPhone."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todo se guarda en tu propio iCloud, y puedes leerlo en tu iPhone."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tutto è salvato nel tuo iCloud, e puoi leggerlo sul tuo iPhone."
+          }
+        }
+      },
+      "extractionState" : "manual"
+    },
+    "Find your handwriting" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Поиск по рукописному тексту"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מצאו את כתב היד שלכם"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ابحث في خط يدك"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finde deine Handschrift"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retrouvez votre écriture"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encuentra lo que escribiste"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ritrova la tua scrittura"
+          }
+        }
+      },
+      "extractionState" : "manual"
+    },
+    "Five pages, that's all." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Всего пять страниц."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "חמישה עמודים, וזהו."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "خمس صفحات فقط."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fünf Seiten, mehr nicht."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cinq pages, c'est tout."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cinco páginas, nada más."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cinque pagine, tutto qui."
+          }
+        }
+      },
+      "extractionState" : "manual"
+    },
+    "For that I need an AI: your own key from an AI company, or a private one that you download to this iPad. You set it up once, in Settings, under AI." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для этого мне нужен ИИ: ваш ключ от компании, которая его делает, или приватный ИИ, который вы скачаете на этот iPad. Настроить его нужно один раз: Настройки, ИИ."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "בשביל זה אני צריכה AI: מפתח משלכם מחברת AI, או AI פרטי שמורידים ל‑iPad הזה. מגדירים פעם אחת, בהגדרות, תחת AI."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لهذا أحتاج إلى ذكاء اصطناعي: مفتاحك الخاص من شركة ذكاء اصطناعي، أو نموذج خاص تنزّله على هذا الـ iPad. تُعدّه مرة واحدة، في الإعدادات، تحت الذكاء الاصطناعي."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dafür brauche ich eine KI: deinen eigenen Schlüssel von einem KI-Anbieter oder eine private, die du auf dieses iPad lädst. Du richtest sie einmal ein, in den Einstellungen unter KI."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour cela, il me faut une IA : votre propre clé d'une entreprise d'IA, ou une IA privée à télécharger sur cet iPad. Vous la configurez une seule fois, dans Réglages, sous IA."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para eso necesito una IA: tu propia clave de una empresa de IA, o una privada que descargas en este iPad. Se configura una sola vez, en Ajustes, en IA."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per questo mi serve un'IA: la tua chiave di un'azienda di IA, o una privata che scarichi su questo iPad. La configuri una volta sola, in Impostazioni, sotto IA."
+          }
+        }
+      },
+      "extractionState" : "manual"
+    },
+    "For that I need an AI: your own key from an AI company. You set it up once, in Settings, under AI." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для этого мне нужен ИИ: ваш ключ от компании, которая его делает. Настроить его нужно один раз: Настройки, ИИ."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "בשביל זה אני צריכה AI: מפתח משלכם מחברת AI. מגדירים פעם אחת, בהגדרות, תחת AI."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لهذا أحتاج إلى ذكاء اصطناعي: مفتاحك الخاص من شركة ذكاء اصطناعي. تُعدّه مرة واحدة، في الإعدادات، تحت الذكاء الاصطناعي."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dafür brauche ich eine KI: deinen eigenen Schlüssel von einem KI-Anbieter. Du richtest sie einmal ein, in den Einstellungen unter KI."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour cela, il me faut une IA : votre propre clé d'une entreprise d'IA. Vous la configurez une seule fois, dans Réglages, sous IA."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para eso necesito una IA: tu propia clave de una empresa de IA. Se configura una sola vez, en Ajustes, en IA."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per questo mi serve un'IA: la tua chiave di un'azienda di IA. La configuri una volta sola, in Impostazioni, sotto IA."
+          }
+        }
+      },
+      "extractionState" : "manual"
+    },
+    "Hi, I'm a notebook." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Привет, я тетрадь."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "היי, אני מחברת."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مرحبًا، أنا دفتر."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hallo, ich bin ein Notizbuch."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bonjour, je suis un carnet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hola, soy un cuaderno."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ciao, sono un quaderno."
+          }
+        }
+      },
+      "extractionState" : "manual"
+    },
     "If you have a lot of notes" : {
       "localizations" : {
         "ru" : {
@@ -328,6 +939,100 @@
           }
         }
       }
+    },
+    "In the menu, under Appearance. Put every button where you want it." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В меню, раздел «Оформление». Каждую кнопку можно поставить куда угодно."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "בתפריט, תחת ״מראה״. אפשר לשים כל כפתור איפה שרוצים."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "في القائمة، تحت «المظهر». ضع كل زر حيث تريد."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im Menü unter „Aussehen“. Leg jeden Knopf dorthin, wo du ihn willst."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans le menu, sous « Apparence ». Placez chaque bouton où vous voulez."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En el menú, en «Aspecto». Pon cada botón donde quieras."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nel menu, sotto “Aspetto”. Metti ogni pulsante dove vuoi."
+          }
+        }
+      },
+      "extractionState" : "manual"
+    },
+    "It finds a page when you say what it was about." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Он найдёт страницу, если сказать, о чём она."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הוא מוצא עמוד כשאומרים על מה הוא היה."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يجد الصفحة عندما تقول عمّ كانت."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sie findet eine Seite, wenn du sagst, worum es ging."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elle trouve une page quand vous dites de quoi elle parlait."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encuentra una página si dices de qué trataba."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trova una pagina se dici di che cosa parlava."
+          }
+        }
+      },
+      "extractionState" : "manual"
     },
     "It is downloaded from Hugging Face, or from ModelScope if that doesn't work." : {
       "localizations" : {
@@ -12671,6 +13376,53 @@
         }
       }
     },
+    "It puts your notebooks in folders and names them." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Он разложит тетради по папкам и даст им названия."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הוא מסדר את המחברות בתיקיות ונותן להן שמות."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يرتّب دفاترك في مجلدات ويسمّيها."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sie ordnet deine Notizbücher in Ordner und benennt sie."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elle range vos carnets dans des dossiers et les nomme."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordena tus cuadernos en carpetas y les pone nombre."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mette i quaderni in cartelle e dà loro un nome."
+          }
+        }
+      },
+      "extractionState" : "manual"
+    },
     "It stays in the trash, in Settings, for 30 days." : {
       "localizations" : {
         "ru" : {
@@ -12716,6 +13468,53 @@
           }
         }
       }
+    },
+    "It types your handwriting in LaTeX, as a PDF." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Он наберёт ваши записи в LaTeX и сделает PDF."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הוא מקליד את כתב היד שלכם ב‑LaTeX, כ‑PDF."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يكتب خط يدك بصيغة LaTeX، كملف PDF."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sie tippt deine Handschrift in LaTeX ab, als PDF."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elle tape votre écriture en LaTeX, en PDF."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pasa tu letra a LaTeX, en PDF."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trascrive la tua scrittura in LaTeX, come PDF."
+          }
+        }
+      },
+      "extractionState" : "manual"
     },
     "It will be gone for good." : {
       "localizations" : {
@@ -13866,6 +14665,53 @@
           }
         }
       }
+    },
+    "Make yourself at home" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чувствуйте себя как дома"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הרגישו בבית"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "البيت بيتك"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mach es dir gemütlich"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Faites comme chez vous"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Como en tu casa"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fai come a casa tua"
+          }
+        }
+      },
+      "extractionState" : "manual"
     },
     "Making the PDF" : {
       "localizations" : {
@@ -15018,6 +15864,53 @@
         }
       }
     },
+    "No AI? No problem. Writing, importing and saving all work without one." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Без ИИ? Не беда. Писать, импортировать и сохранять можно и без него."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "בלי AI? אין בעיה. כתיבה, ייבוא ושמירה עובדים גם בלעדיו."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "بلا ذكاء اصطناعي؟ لا مشكلة. الكتابة والاستيراد والحفظ تعمل كلها من دونه."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine KI? Kein Problem. Schreiben, Importieren und Speichern gehen auch ohne."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas d'IA ? Pas de problème. Écrire, importer et enregistrer marchent sans elle."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Sin IA? No pasa nada. Escribir, importar y guardar funcionan sin ella."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niente IA? Nessun problema. Scrivere, importare e salvare funzionano anche senza."
+          }
+        }
+      },
+      "extractionState" : "manual"
+    },
     "No answer came back. Try again." : {
       "localizations" : {
         "ru" : {
@@ -16029,6 +16922,53 @@
           }
         }
       }
+    },
+    "Now you know everything. You can throw me away. Or keep me, I'm good company." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Теперь вы знаете всё. Можете меня выбросить. Или оставьте, со мной не скучно."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "עכשיו אתם יודעים הכול. אפשר לזרוק אותי. או להשאיר, אני חברה טובה."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الآن تعرف كل شيء. يمكنك أن ترميني، أو أن تحتفظ بي، فأنا رفيق طيّب."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jetzt weißt du alles. Du kannst mich wegwerfen. Oder behalte mich, ich bin gute Gesellschaft."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous savez tout. Vous pouvez me jeter. Ou me garder, je suis de bonne compagnie."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ya lo sabes todo. Puedes tirarme. O quédate conmigo, soy buena compañía."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ora sai tutto. Puoi buttarmi via. Oppure tienimi, sono di buona compagnia."
+          }
+        }
+      },
+      "extractionState" : "manual"
     },
     "OK" : {
       "localizations" : {
@@ -18516,6 +19456,53 @@
         }
       }
     },
+    "Psst. You found me! Nobody zooms in this far." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тсс. Вы меня нашли! Так сильно никто не приближает."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "פססט. מצאתם אותי! אף אחד לא מגדיל עד לכאן."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "بسسس. وجدتني! لا أحد يكبّر إلى هذا الحد."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Psst. Du hast mich gefunden! So weit zoomt sonst niemand."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Psst. Vous m'avez trouvé ! Personne ne zoome autant."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Psst. ¡Me has encontrado! Nadie amplía tanto."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Psst. Mi hai trovato! Nessuno ingrandisce così tanto."
+          }
+        }
+      },
+      "extractionState" : "manual"
+    },
     "Pull past the last page and let go." : {
       "localizations" : {
         "ru" : {
@@ -19529,6 +20516,53 @@
         }
       }
     },
+    "Safe, and on your iPhone too" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Надёжно, и на iPhone тоже"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "שמור, וגם ב‑iPhone"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "في أمان، وعلى الـ iPhone أيضًا"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sicher, und auch auf dem iPhone"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En sécurité, et aussi sur l'iPhone"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A salvo, y también en tu iPhone"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al sicuro, e anche su iPhone"
+          }
+        }
+      },
+      "extractionState" : "manual"
+    },
     "Sage" : {
       "localizations" : {
         "ru" : {
@@ -20036,6 +21070,53 @@
           }
         }
       }
+    },
+    "Scribble over this star with the pen, and it's gone." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зачеркайте эту звезду ручкой, и она исчезнет."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "שרבטו על הכוכב הזה בעט, והוא ייעלם."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "خربش بالقلم فوق هذه النجمة، فتختفي."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kritzle mit dem Stift über diesen Stern, und er ist weg."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gribouillez sur cette étoile avec le stylo, et elle disparaît."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Garabatea con el bolígrafo sobre esta estrella y desaparece."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scarabocchia con la penna su questa stella, e sparisce."
+          }
+        }
+      },
+      "extractionState" : "manual"
     },
     "Scroll sideways or downwards" : {
       "localizations" : {
@@ -20922,6 +22003,53 @@
           }
         }
       }
+    },
+    "Share a notebook and see each other write, live" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открыть тетрадь другим и вживую видеть, как пишет каждый"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "לשתף מחברת ולראות זה את זה כותבים, בזמן אמת"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مشاركة دفتر ورؤية بعضكم بعضًا أثناء الكتابة، مباشرة"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Notizbuch teilen und einander live beim Schreiben zusehen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partager un carnet et se voir écrire, en direct"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compartir un cuaderno y veros escribir, en directo"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Condividere un quaderno e vedersi scrivere, dal vivo"
+          }
+        }
+      },
+      "extractionState" : "manual"
     },
     "Shorter settings" : {
       "localizations" : {
@@ -22121,6 +23249,52 @@
       },
       "extractionState" : "manual"
     },
+    "Support" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Поддержка"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "תמיכה"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الدعم"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Support"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Assistance"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soporte"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Assistenza"
+          }
+        }
+      }
+    },
     "Switch on the Google Drive API for your Google project, then try again." : {
       "localizations" : {
         "ru" : {
@@ -22489,6 +23663,53 @@
         }
       }
     },
+    "Tap the pen a second time for its colour and width." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Коснитесь ручки ещё раз, чтобы выбрать цвет и толщину."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הקישו על העט פעם שנייה כדי לבחור צבע ועובי."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "انقر على القلم مرة ثانية لاختيار لونه وسُمكه."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippe ein zweites Mal auf den Stift für Farbe und Breite."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez le stylo une deuxième fois pour sa couleur et son épaisseur."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca el bolígrafo otra vez para elegir su color y su grosor."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tocca la penna una seconda volta per colore e spessore."
+          }
+        }
+      },
+      "extractionState" : "manual"
+    },
     "Tap the pen or the highlighter again: set the width, add colours with the plus, take them away with the minus." : {
       "localizations" : {
         "ru" : {
@@ -22672,6 +23893,53 @@
           }
         }
       }
+    },
+    "Tap with two fingers to undo, and with three to redo." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Коснитесь двумя пальцами, чтобы отменить, и тремя, чтобы вернуть."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הקישו בשתי אצבעות כדי לבטל, ובשלוש כדי לבצע שוב."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "انقر بإصبعين للتراجع، وبثلاثة للإعادة."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippe mit zwei Fingern zum Widerrufen und mit drei zum Wiederholen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez avec deux doigts pour annuler, et avec trois pour rétablir."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca con dos dedos para deshacer y con tres para rehacer."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tocca con due dita per annullare e con tre per ripristinare."
+          }
+        }
+      },
+      "extractionState" : "manual"
     },
     "Tap with two fingers to undo, with three to redo, and twice with one to fit the page to the screen. If you write with a Pencil, hold one finger on the page for colours, the eraser and Paste." : {
       "localizations" : {
@@ -23639,6 +24907,53 @@
         }
       }
     },
+    "The plus takes in PDFs, slides and scans. You write right on them." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Плюс добавляет PDF, слайды и сканы. Пишите прямо на них."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הפלוס מוסיף קובצי PDF, מצגות וסריקות. כותבים ישר עליהם."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "زر الزائد يضيف ملفات PDF والشرائح والمستندات الممسوحة، وتكتب عليها مباشرة."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Plus holt PDFs, Folien und Scans herein. Du schreibst direkt darauf."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le plus ajoute des PDF, des diapositives et des scans. Vous écrivez directement dessus."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El signo más añade PDF, diapositivas y escaneos. Escribes directamente encima."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il più aggiunge PDF, diapositive e scansioni. Ci scrivi direttamente sopra."
+          }
+        }
+      },
+      "extractionState" : "manual"
+    },
     "The questions and answers of this notebook are deleted." : {
       "localizations" : {
         "ru" : {
@@ -24191,6 +25506,53 @@
         }
       }
     },
+    "These are plans, not promises. They can change, and some will take a while." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Это планы, а не обещания. Они могут измениться, и кое-что займёт время."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "אלה תוכניות, לא הבטחות. הן יכולות להשתנות, וחלקן ייקחו זמן."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "هذه خطط لا وعود. قد تتغيّر، وبعضها سيستغرق وقتًا."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das sind Pläne, keine Versprechen. Sie können sich ändern, und manches wird dauern."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce sont des projets, pas des promesses. Ils peuvent changer, et certains prendront du temps."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son planes, no promesas. Pueden cambiar, y algunos tardarán."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sono progetti, non promesse. Possono cambiare, e per alcuni ci vorrà tempo."
+          }
+        }
+      },
+      "extractionState" : "manual"
+    },
     "These files open only in the app they come from. Export them again and choose PDF." : {
       "localizations" : {
         "ru" : {
@@ -24374,6 +25736,100 @@
           }
         }
       }
+    },
+    "This is what we'd like to add to Open Write:" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вот что мы хотели бы добавить в Open Write:"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "זה מה שהיינו רוצים להוסיף ל‑Open Write:"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "هذا ما نودّ إضافته إلى Open Write:"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das möchten wir Open Write noch hinzufügen:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voici ce que nous aimerions ajouter à Open Write :"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esto es lo que nos gustaría añadir a Open Write:"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ecco che cosa vorremmo aggiungere a Open Write:"
+          }
+        }
+      },
+      "extractionState" : "manual"
+    },
+    "This is your space. Go on, write something!" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Это место для вас. Напишите что-нибудь!"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "המקום הזה שלכם. קדימה, כתבו משהו!"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "هذه مساحتك. هيا، اكتب شيئًا!"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hier ist Platz für dich. Los, schreib etwas!"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet espace est à vous. Allez, écrivez quelque chose !"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este espacio es tuyo. ¡Venga, escribe algo!"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo spazio è tuo. Dai, scrivi qualcosa!"
+          }
+        }
+      },
+      "extractionState" : "manual"
     },
     "This page" : {
       "localizations" : {
@@ -25199,6 +26655,100 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Triangoli"
+          }
+        }
+      },
+      "extractionState" : "manual"
+    },
+    "Try it right here" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Попробуйте прямо здесь"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "נסו ממש כאן"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "جرّب هنا مباشرة"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Probier es gleich hier"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Essayez ici même"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pruébalo aquí mismo"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Provalo proprio qui"
+          }
+        }
+      },
+      "extractionState" : "manual"
+    },
+    "Try the AI: a few questions, with nothing to set up" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Попробовать ИИ: несколько вопросов без всякой настройки"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "לנסות את ה‑AI: כמה שאלות, בלי להגדיר כלום"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تجربة الذكاء الاصطناعي: بضعة أسئلة من دون أي إعداد"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die KI ausprobieren: ein paar Fragen, ganz ohne Einrichten"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Essayer l'IA : quelques questions, sans rien configurer"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Probar la IA: unas preguntas, sin configurar nada"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Provare l'IA: qualche domanda, senza configurare nulla"
           }
         }
       },
@@ -26354,6 +27904,99 @@
           }
         }
       }
+    },
+    "Welcome to Open Write" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добро пожаловать в Open Write"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ברוכים הבאים ל‑Open Write"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مرحبًا بك في Open Write"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Willkommen bei Open Write"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bienvenue dans Open Write"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Te damos la bienvenida a Open Write"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Benvenuto in Open Write"
+          }
+        }
+      }
+    },
+    "What comes next" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Что будет дальше"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מה הלאה"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ما القادم"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wie es weitergeht"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Et ensuite"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo que viene"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Che cosa viene dopo"
+          }
+        }
+      },
+      "extractionState" : "manual"
     },
     "What it has read stays. You can download it again." : {
       "localizations" : {
@@ -27735,6 +29378,53 @@
         }
       }
     },
+    "Write on me, scribble over me, or throw me away. I'm here to show you around." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пишите на мне, черкайте или выбросьте меня. Я здесь, чтобы всё вам показать."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "אפשר לכתוב עליי, לשרבט עליי או לזרוק אותי. אני כאן כדי לערוך לכם סיור."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اكتب عليّ، أو خربش فوقي، أو ارمني. أنا هنا لأعرّفك على المكان."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schreib auf mir, kritzle auf mir herum oder wirf mich weg. Ich bin hier, um dir alles zu zeigen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Écrivez sur moi, gribouillez, ou jetez-moi. Je suis là pour vous faire visiter."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escribe en mí, garabatea encima o tírame. Estoy aquí para enseñártelo todo."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scrivi su di me, scarabocchia o buttami via. Sono qui per farti vedere tutto."
+          }
+        }
+      },
+      "extractionState" : "manual"
+    },
     "Writing it down…" : {
       "localizations" : {
         "ru" : {
@@ -27872,6 +29562,53 @@
           }
         }
       }
+    },
+    "Your colours, your buttons" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ваши цвета, ваши кнопки"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הצבעים שלכם, הכפתורים שלכם"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ألوانك وأزرارك"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Farben, deine Knöpfe"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos couleurs, vos boutons"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus colores, tus botones"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I tuoi colori, i tuoi pulsanti"
+          }
+        }
+      },
+      "extractionState" : "manual"
     },
     "Your Google Drive is full." : {
       "localizations" : {
