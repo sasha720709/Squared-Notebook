@@ -109,7 +109,7 @@ final class UseTests: HandsCase {
                 shot(tool + "-typed"); if field.exists, keys.exists { XCTAssertLessThan(field.frame.minY + 20, keys.frame.minY, "the keyboard hides the words") }; at(0.5, 0.3).tap(); Thread.sleep(forTimeInterval: 1); any("tool-pen").tap(); shot(tool + "-done", wait: 1); XCTAssertFalse(keys.exists, "the keyboard stays") }
         }
         any("tool-pen").tap(); Thread.sleep(forTimeInterval: 0.4); any("tool-pen").tap(); shot("choices", wait: 0.8); at(0.5, 0.95).tap(); Thread.sleep(forTimeInterval: 0.6)
-        app.buttons["Claude"].firstMatch.tap(); shot("ai", wait: 1.5); app.buttons["Claude"].firstMatch.tap(); Thread.sleep(forTimeInterval: 1)
+        app.buttons["Claude"].firstMatch.tap(); shot("ai", wait: 1.5); tap("Close"); Thread.sleep(forTimeInterval: 1)
         tap("Page"); tap("Add after"); Thread.sleep(forTimeInterval: 1.4); shot("next"); tap("Pages"); shot("pages", wait: 1); tap("Pages"); here("dark paper")
         home(); shot("home", wait: 1); let all = book("Night")?.bytes, things = book("Night")?.things; again(); open("Night"); shot("restarted", wait: 1.5); XCTAssertEqual(book("Night")?.bytes, all); XCTAssertEqual(book("Night")?.things, things)
         _ = colour("blue"); shot("white-again"); XCTAssertEqual(book("Night")?.bytes, all, "back to white changes the ink"); XCTAssertGreaterThan(bright(), 0.6, "the page doesn't get white again"); here("back on white")
@@ -682,6 +682,18 @@ final class UseTests: HandsCase {
         begin(); appearance(); let bar = app.switches["bar"].firstMatch
         if bar.waitForExistence(timeout: 4) { bar.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap() } else { XCTFail("no switch for the bar") }
         shot("switched", wait: 1); tap("Done"); make("Notebook", "Free"); word(0.3, 0.4); shot("free", wait: 1); any("tool-marker").tap(); line((0.2, 0.5), (0.7, 0.5)); shot("marked", wait: 1); home()
+    }
+    /// Only for the branch night-probe: how a finger on the bar is seen, with several ways of listening to it.
+    func testProbeArranging() {
+        begin()
+        for variant in [0, 1, 2, 3, 5] {
+            again(["-variant", "\(variant)"]); appearance(); open("Arrange the buttons"); Thread.sleep(forTimeInterval: 1)
+            func say(_ what: String) { note("variant \(variant), \(what): \(any("probe").label), pen \(any("bar-pen").frame), marker \(any("bar-marker").frame), paste \(any("bar-paste").frame)") }
+            say("start"); any("bar-pen").tap(); Thread.sleep(forTimeInterval: 1); say("tapped"); shot("tapped-\(variant)")
+            let pen = any("bar-pen").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)); pen.press(forDuration: 0.1, thenDragTo: at(0.5, 0.5), withVelocity: .slow, thenHoldForDuration: 0.3); Thread.sleep(forTimeInterval: 1); say("pen to the middle"); shot("carried-\(variant)")
+            let paste = any("bar-paste").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)); paste.press(forDuration: 0.1, thenDragTo: at(0.5, 0.09), withVelocity: .slow, thenHoldForDuration: 0.3); Thread.sleep(forTimeInterval: 1); say("paste up"); shot("brought-\(variant)")
+            at(0.5, 0.55).press(forDuration: 0.1, thenDragTo: at(0.5, 0.65)); say("empty place"); tap("Reset"); tap("Done")
+        }
     }
     func testArrangeTheButtons() {
         begin(); appearance(); open("Arrange the buttons"); shot("editor", wait: 1); here("arranging")
