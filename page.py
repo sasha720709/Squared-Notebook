@@ -30,7 +30,8 @@ def related(one, name):
     return ((one.get("relationships", {}).get(name) or {}).get("data") or {}).get("id")
 
 
-apps = (get("/v1/apps?fields[apps]=name,primaryLocale,contentRightsDeclaration&limit=20") or {"data": []})["data"]
+apps = (get("/v1/apps?filter[bundleId]=com.sasha.squarednotebook&fields[apps]=name,bundleId,primaryLocale,contentRightsDeclaration&limit=20") or {"data": []})["data"]
+apps = [a for a in apps if a["attributes"]["bundleId"] == "com.sasha.squarednotebook"]
 print("apps", len(apps))
 if len(apps) != 1: sys.exit("expected one app")
 app = apps[0]
