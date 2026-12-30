@@ -1,0 +1,41 @@
+# The newest system: built with the Xcode that also builds the app for the store, and run on a Mac with the next one.
+name: Newest
+on: { push: { branches: [night-e] } }
+permissions: { contents: write }
+concurrency: { group: "${{ github.ref_name }}", cancel-in-progress: true }
+env: { PART: random }
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 40
+    env: { STEP: build }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { path: kit, persist-credentials: false }
+      - { id: which, run: 'set -- $(cat kit/ref.txt); echo "ref=${3:-$1}" >> "$GITHUB_OUTPUT"' }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { path: app, ref: "${{ steps.which.outputs.ref }}", persist-credentials: false }
+      - run: bash kit/run.sh > /tmp/run.log 2>&1 || true
+      - if: always()
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: '[ -f /tmp/built.tgz ] || bash kit/seal.sh > /dev/null 2>&1; echo finished'
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with: { name: built, path: /tmp/built.tgz, retention-days: 1, compression-level: 0, if-no-files-found: error }
+  newest:
+    needs: build
+    runs-on: xcode-27
+    timeout-minutes: 120
+    env: { STEP: run }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { path: kit, persist-credentials: false }
+      - { id: which, run: 'set -- $(cat kit/ref.txt); echo "ref=${3:-$1}" >> "$GITHUB_OUTPUT"' }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { path: app, ref: "${{ steps.which.outputs.ref }}", persist-credentials: false }
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with: { name: built, path: /tmp/built }
+      - run: bash kit/run.sh > /tmp/run.log 2>&1 || true
+        timeout-minutes: 100
+      - if: always()
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: bash kit/seal.sh > /dev/null 2>&1; echo finished

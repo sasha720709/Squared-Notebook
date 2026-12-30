@@ -35,11 +35,19 @@ if [ -n "$old" ]; then
   pad=$(made "iPad (7th generation)" "iPad (8th generation)" "iPad (9th generation)" "iPad (10th generation)"); phone=$(made "iPhone SE (2nd generation)" "iPhone SE (3rd generation)" "iPhone 16")
   xcrun simctl list devices | grep -E "$pad|$phone" > $N/out/device.txt; [ -n "$pad" ] || exit 1
 fi
+what="-project SquaredNotebook.xcodeproj -scheme SquaredNotebook -derivedDataPath /tmp/dd"
+# For the newest system (newest.yml) one Mac builds and another one runs what was built.
+if [ "$STEP" = run ]; then
+  mkdir -p /tmp/dd/Build && tar xzf /tmp/built/built.tgz -C /tmp/dd/Build; what="-xctestrun $(ls /tmp/dd/Build/Products/*.xctestrun | head -1)"
+  { sw_vers; xcodebuild -version; echo "$what"; xcrun simctl list devices available; } > $N/out/device.txt 2>&1
+else
 xcodebuild build-for-testing -quiet -project SquaredNotebook.xcodeproj -scheme SquaredNotebook -destination "id=$pad" -derivedDataPath /tmp/dd ENABLE_USER_SCRIPT_SANDBOXING=NO -IDEBuildingContinueBuildingAfterErrors=YES > /tmp/build.log 2>&1 || { grep -E "error:" /tmp/build.log | sort -u | head -80 > $N/out/build-failed.txt; tail -5 /tmp/build.log >> $N/out/build-failed.txt; exit 1; }
+fi
+[ "$STEP" = build ] && { tar czf /tmp/built.tgz -C /tmp/dd/Build Products; exit 0; }
 one() { # name, device, what to run
   name=$1; on=$2; shift 2
   xcrun simctl boot $on 2>/dev/null; xcrun simctl bootstatus $on > /dev/null
-  xcodebuild test-without-building -project SquaredNotebook.xcodeproj -scheme SquaredNotebook -destination "id=$on" -derivedDataPath /tmp/dd -resultBundlePath /tmp/$name.xcresult -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 600 "$@" > /tmp/$name.log 2>&1
+  xcodebuild test-without-building $what -destination "id=$on" -resultBundlePath /tmp/$name.xcresult -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 600 "$@" > /tmp/$name.log 2>&1
   xcrun xcresulttool get test-results summary --path /tmp/$name.xcresult > $N/out/$name.json 2>&1
   grep -E "^Test Case .*(passed|failed)|error: |Restarting after|TEST EXECUTE" /tmp/$name.log | sed -E "s#/Users/runner/work/[^ ]*/app/##" > $N/out/$name.txt
   tail -c 3000000 /tmp/$name.log | gzip > $N/out/$name.log.gz
@@ -55,7 +63,10 @@ case "$mine" in *testLibraryOfBefore*|*testLeavingDrive*)
    xcodebuild test-without-building -project SquaredNotebook.xcodeproj -scheme SquaredNotebook -destination "id=$pad" -derivedDataPath /tmp/dd-old -parallel-testing-enabled NO -only-testing:Hands/UseTests/$make > /tmp/made.log 2>&1
    grep -E "^Test Case .*(passed|failed)|error: |TEST EXECUTE" /tmp/made.log > $N/out/made.txt) ;;
 esac
-if [ -s ../kit/which.txt ]; then
+if [ "$STEP" = run ]; then
+  pads=$(echo "$mine" | grep -v testPhone); phones=$(echo "$mine" | grep testPhone)
+  [ -z "$pads" ] || one $PART $pad $pads; [ -z "$phones" ] || one phone $phone $phones
+elif [ -s ../kit/which.txt ]; then
   on=$pad; case "$mine" in
     # Pictures for the App Store: the largest iPad, or an iPhone of 1206 x 2622, at 9:41 with a full battery. One Mac takes only one of the two.
     *Hands/Pictures*) case "$mine" in *testPhone*) on=$(find_one "iPhone 17 Pro (") ;; *) on=$(find_one "iPad Pro 13") ;; esac
