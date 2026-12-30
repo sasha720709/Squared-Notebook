@@ -36,7 +36,7 @@ enum AI {
             let model = Job.answers.model, last = step == 6
             if last { messages.append(["role": "user", "content": [["type": "text", "text": "Answer now with what you have seen."]]]) }
             var fresh = said
-            let reply = try await run(model, system, messages, tools: shelf == nil || model == .qwen ? [] : Shelf.tools) { text in
+            let reply = try await run(model, system, messages, tools: shelf == nil || model.here ? [] : Shelf.tools) { text in
                 // What was said before looking something up is a paragraph of its own.
                 if fresh { piece("\n\n") }
                 (fresh, said) = (false, true)
@@ -92,7 +92,7 @@ enum AI {
     }
 
     private static func run(_ model: Model, _ system: [[String: Any]], _ messages: [[String: Any]], effort: String? = nil, room: Int = 16000, tools: [[String: Any]] = [], _ piece: (String) async -> Void) async throws -> Reply {
-        if model == .qwen { return try await Qwen.run(system, messages, room: room, piece) }
+        if model.here { return try await Qwen.run(system, messages, room: room, piece) }
         let provider: Provider = model.id.hasPrefix("claude") ? .claude : .gemini
         guard let key = Key.saved(provider) else { throw Trouble(text: "Add an API key in Settings first, under AI.") }
         return try await provider == .claude

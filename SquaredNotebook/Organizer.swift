@@ -219,7 +219,7 @@ enum Organizer {
         guard !tried.contains(id), !store.inUse.contains(id), let notebook = store[id], notebook.quick == true else { return }
         if Job.naming.local, !LocalAI.quiet(1, note: true) {
             if heard, ProcessInfo.processInfo.thermalState.rawValue >= ProcessInfo.ThermalState.serious.rawValue {
-                home.say("A quick note wasn't named. \(String(localized: "Your \(LocalAI.device) is too warm for Qwen right now."))")
+                home.say("A quick note wasn't named. \(String(localized: "Your \(LocalAI.device) is too warm for \(LocalAI.chosen.family) right now."))")
             }
             return
         }

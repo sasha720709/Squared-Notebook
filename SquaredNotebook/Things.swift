@@ -76,7 +76,11 @@ struct Thing: Codable, Identifiable, Hashable {
 
     /// A note is as light on dark paper as on white.
     func ink(_ dark: Bool) -> UIColor { kind == .note ? UIColor(white: 0.12, alpha: 1) : Ink.color(color, dark: dark) }
-    var side: NSTextAlignment { kind == .text ? .natural : .center }
+    /// Hebrew and Arabic begin on the right, whatever language the app is in.
+    var side: NSTextAlignment {
+        guard kind == .text else { return .center }
+        return words.unicodeScalars.first(where: \.properties.isAlphabetic).map(Letters.backwards) == true ? .right : .left
+    }
 
     /// Where the words may stand.
     var room: CGRect { kind == .text ? box : box.insetBy(dx: min(Self.edge, box.width / 5), dy: min(Self.edge, box.height / 5)) }
@@ -104,6 +108,14 @@ struct Thing: Codable, Identifiable, Hashable {
         guard kind == .text else { return }
         let size = text(letters).boundingRect(with: CGSize(width: 640 * max(letters / 24, 1), height: .greatestFiniteMagnitude), options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil).size
         box.size = CGSize(width: max(ceil(size.width) + 4, 40), height: max(ceil(size.height) + 2, letters * 1.3))
+    }
+
+    /// Words of a length that nobody knew, such as in another language, get smaller until they fit into the box, and the
+    /// box ends where they do.
+    mutating func fit() {
+        guard kind == .text else { return }
+        while letters > 4, high(letters) > box.height { letters *= 0.95 }
+        box.size.height = ceil(high(letters)) + 2
     }
 
     // MARK: Drawing

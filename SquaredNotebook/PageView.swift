@@ -1422,8 +1422,12 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         let zoom = canvas.zoomScale
         field.font = .systemFont(ofSize: thing.fitting * zoom, weight: thing.kind == .text ? .regular : .medium)
         var place = place(of: thing.room)
-        // Words alone may still get longer.
-        if thing.kind == .text { place.size = CGSize(width: max(place.width, 640 * max(thing.letters / 24, 1) * zoom), height: place.height + 40 * zoom) }
+        // Words alone may still get longer. They stand where they will be afterwards.
+        if thing.kind == .text {
+            let wide = max(place.width, 640 * max(thing.letters / 24, 1) * zoom)
+            place = CGRect(x: thing.side == .right ? place.maxX - wide : place.minX, y: place.minY, width: wide, height: place.height + 40 * zoom)
+        }
+        if field.textAlignment != thing.side { field.textAlignment = thing.side }
         field.frame = place
         guard thing.kind != .text else { return }
         let high = field.sizeThatFits(CGSize(width: place.width, height: .greatestFiniteMagnitude)).height

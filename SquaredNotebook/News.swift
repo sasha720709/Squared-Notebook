@@ -100,6 +100,13 @@ struct News: View {
             Change(sign: "squareshape.split.3x3", title: "Paper is in the page menu", text: "Tap the page button, then Paper. The bar you start with has no button of its own for it any more, but you can put one there."),
             Change(sign: "menubar.arrow.down.rectangle", title: "Swipe buttons out of the bar", text: "In Appearance, under “Arrange the buttons”. Swipe one down, or let go of it over the page, and it is put away. Swipe it up, and it is back."),
         ],
+        [
+            Change(sign: "cpu", title: "Choose your private AI", text: "In Settings, under AI, there is now a larger Qwen that reads handwriting better, and Gemma by Google. Both need 8 GB of memory. Keep several and choose which one works."),
+        ],
+        [
+            Change(sign: "slider.horizontal.below.rectangle", title: "Your buttons stay in place", text: "How you arranged the buttons, and whatever else you set up in Appearance, is now saved to your iCloud too. If you delete the app and install it again, it comes back."),
+            Change(sign: "hand.wave", title: "A welcome notebook", text: "Five pages to try things out on, and what we plan to add. To get it, tap “Show the welcome again” in Settings, then “Start”."),
+        ],
     ]
 
     /// How many of the updates are known already.

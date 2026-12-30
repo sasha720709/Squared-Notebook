@@ -99,6 +99,617 @@
         }
       }
     },
+    "And what would you add? Tell us: Settings, Support" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "А что добавили бы вы? Напишите нам: Настройки, Поддержка"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ומה אתם הייתם מוסיפים? ספרו לנו: הגדרות, תמיכה"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "وماذا تضيف أنت؟ أخبرنا: الإعدادات، الدعم"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Und was würdest du hinzufügen? Sag es uns: Einstellungen, Support"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Et vous, qu'ajouteriez-vous ? Dites-le-nous : Réglages, Assistance"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Y tú qué añadirías? Cuéntanoslo: Ajustes, Soporte"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "E tu che cosa aggiungeresti? Scrivici: Impostazioni, Assistenza"
+          }
+        }
+      },
+      "extractionState" : "manual"
+    },
+    "Ask about anything" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Спросите о чём угодно"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "שאלו על כל דבר"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اسأل عن أي شيء"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frag, was du willst"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posez vos questions"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pregunta lo que quieras"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiedi quello che vuoi"
+          }
+        }
+      },
+      "extractionState" : "manual"
+    },
+    "Ask the AI on your computer about the page that is open here" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Спросить ИИ на компьютере о странице, открытой здесь"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "לשאול את ה‑AI במחשב על העמוד שפתוח כאן"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "سؤال الذكاء الاصطناعي على حاسوبك عن الصفحة المفتوحة هنا"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die KI auf deinem Computer nach der Seite fragen, die hier offen ist"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interroger l'IA de votre ordinateur sur la page ouverte ici"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preguntar a la IA de tu ordenador por la página abierta aquí"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiedere all'IA sul tuo computer della pagina aperta qui"
+          }
+        }
+      },
+      "extractionState" : "manual"
+    },
+    "Bring your things" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Принесите свои файлы"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הביאו את החומרים שלכם"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أحضر ملفاتك"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bring deine Sachen mit"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apportez vos documents"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trae tus cosas"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porta le tue cose"
+          }
+        }
+      },
+      "extractionState" : "manual"
+    },
+    "Choose the language you write in: Settings, Handwriting." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выберите язык, на котором пишете: Настройки, Рукописный текст."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "בחרו את השפה שבה אתם כותבים: הגדרות, כתב יד."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اختر اللغة التي تكتب بها: الإعدادات، خط اليد."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle die Sprache, in der du schreibst: Einstellungen, Handschrift."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez la langue dans laquelle vous écrivez : Réglages, Écriture manuscrite."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige el idioma en el que escribes: Ajustes, Escritura a mano."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli la lingua in cui scrivi: Impostazioni, Scrittura a mano."
+          }
+        }
+      },
+      "extractionState" : "manual"
+    },
+    "Draw a circle and keep the pen still at the end. It becomes a perfect one." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нарисуйте круг и в конце задержите ручку. Он станет идеально ровным."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ציירו עיגול והשאירו את העט במקום בסוף. הוא יהפוך לעיגול מושלם."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ارسم دائرة وأبقِ القلم ثابتًا في النهاية، فتصبح دائرة مثالية."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeichne einen Kreis und halte den Stift am Ende still. Er wird perfekt rund."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dessinez un cercle et gardez le stylo immobile à la fin. Il devient parfait."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dibuja un círculo y deja quieto el bolígrafo al final. Se vuelve perfecto."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disegna un cerchio e alla fine tieni ferma la penna. Diventa perfetto."
+          }
+        }
+      },
+      "extractionState" : "manual"
+    },
+    "Draw a circle around this with the pen, then tap your circle and ask how to solve it." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Обведите это ручкой, коснитесь обводки и спросите, как это решить."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הקיפו את זה בעט, הקישו על העיגול ושאלו איך פותרים."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ارسم دائرة حول هذا بالقلم، ثم انقر على دائرتك واسأل عن طريقة الحل."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kreise das mit dem Stift ein, tippe auf deinen Kreis und frag, wie man es löst."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entourez ceci avec le stylo, touchez votre cercle et demandez comment le résoudre."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rodea esto con el bolígrafo, toca tu círculo y pregunta cómo se resuelve."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerchia questo con la penna, poi tocca il cerchio e chiedi come si risolve."
+          }
+        }
+      },
+      "extractionState" : "manual"
+    },
+    "Everything is saved in your own iCloud, and you can read it on your iPhone." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Всё сохраняется в вашем iCloud, и это можно читать на iPhone."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הכול נשמר ב‑iCloud שלכם, ואפשר לקרוא את זה ב‑iPhone."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يُحفظ كل شيء في iCloud الخاص بك، ويمكنك قراءته على الـ iPhone."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alles wird in deiner eigenen iCloud gesichert, und du kannst es auf dem iPhone lesen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tout est enregistré dans votre propre iCloud, et vous pouvez le lire sur votre iPhone."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todo se guarda en tu propio iCloud, y puedes leerlo en tu iPhone."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tutto è salvato nel tuo iCloud, e puoi leggerlo sul tuo iPhone."
+          }
+        }
+      },
+      "extractionState" : "manual"
+    },
+    "Find your handwriting" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Поиск по рукописному тексту"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מצאו את כתב היד שלכם"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ابحث في خط يدك"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finde deine Handschrift"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retrouvez votre écriture"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encuentra lo que escribiste"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ritrova la tua scrittura"
+          }
+        }
+      },
+      "extractionState" : "manual"
+    },
+    "Five pages, that's all." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Всего пять страниц."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "חמישה עמודים, וזהו."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "خمس صفحات فقط."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fünf Seiten, mehr nicht."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cinq pages, c'est tout."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cinco páginas, nada más."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cinque pagine, tutto qui."
+          }
+        }
+      },
+      "extractionState" : "manual"
+    },
+    "For that I need an AI: your own key from an AI company, or a private one that you download to this iPad. You set it up once, in Settings, under AI." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для этого мне нужен ИИ: ваш ключ от компании, которая его делает, или приватный ИИ, который вы скачаете на этот iPad. Настроить его нужно один раз: Настройки, ИИ."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "בשביל זה אני צריכה AI: מפתח משלכם מחברת AI, או AI פרטי שמורידים ל‑iPad הזה. מגדירים פעם אחת, בהגדרות, תחת AI."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لهذا أحتاج إلى ذكاء اصطناعي: مفتاحك الخاص من شركة ذكاء اصطناعي، أو نموذج خاص تنزّله على هذا الـ iPad. تُعدّه مرة واحدة، في الإعدادات، تحت الذكاء الاصطناعي."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dafür brauche ich eine KI: deinen eigenen Schlüssel von einem KI-Anbieter oder eine private, die du auf dieses iPad lädst. Du richtest sie einmal ein, in den Einstellungen unter KI."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour cela, il me faut une IA : votre propre clé d'une entreprise d'IA, ou une IA privée à télécharger sur cet iPad. Vous la configurez une seule fois, dans Réglages, sous IA."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para eso necesito una IA: tu propia clave de una empresa de IA, o una privada que descargas en este iPad. Se configura una sola vez, en Ajustes, en IA."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per questo mi serve un'IA: la tua chiave di un'azienda di IA, o una privata che scarichi su questo iPad. La configuri una volta sola, in Impostazioni, sotto IA."
+          }
+        }
+      },
+      "extractionState" : "manual"
+    },
+    "For that I need an AI: your own key from an AI company. You set it up once, in Settings, under AI." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для этого мне нужен ИИ: ваш ключ от компании, которая его делает. Настроить его нужно один раз: Настройки, ИИ."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "בשביל זה אני צריכה AI: מפתח משלכם מחברת AI. מגדירים פעם אחת, בהגדרות, תחת AI."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لهذا أحتاج إلى ذكاء اصطناعي: مفتاحك الخاص من شركة ذكاء اصطناعي. تُعدّه مرة واحدة، في الإعدادات، تحت الذكاء الاصطناعي."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dafür brauche ich eine KI: deinen eigenen Schlüssel von einem KI-Anbieter. Du richtest sie einmal ein, in den Einstellungen unter KI."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour cela, il me faut une IA : votre propre clé d'une entreprise d'IA. Vous la configurez une seule fois, dans Réglages, sous IA."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para eso necesito una IA: tu propia clave de una empresa de IA. Se configura una sola vez, en Ajustes, en IA."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per questo mi serve un'IA: la tua chiave di un'azienda di IA. La configuri una volta sola, in Impostazioni, sotto IA."
+          }
+        }
+      },
+      "extractionState" : "manual"
+    },
+    "Hi, I'm a notebook." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Привет, я блокнот."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "היי, אני מחברת."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مرحبًا، أنا دفتر."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hallo, ich bin ein Notizbuch."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bonjour, je suis un carnet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hola, soy un cuaderno."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ciao, sono un quaderno."
+          }
+        }
+      },
+      "extractionState" : "manual"
+    },
     "If you have a lot of notes" : {
       "localizations" : {
         "ru" : {
@@ -329,6 +940,100 @@
         }
       }
     },
+    "In the menu, under Appearance. Put every button where you want it." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В меню, раздел «Оформление». Каждую кнопку можно поставить куда угодно."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "בתפריט, תחת ״מראה״. אפשר לשים כל כפתור איפה שרוצים."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "في القائمة، تحت «المظهر». ضع كل زر حيث تريد."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im Menü unter „Aussehen“. Leg jeden Knopf dorthin, wo du ihn willst."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans le menu, sous « Apparence ». Placez chaque bouton où vous voulez."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En el menú, en «Aspecto». Pon cada botón donde quieras."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nel menu, sotto “Aspetto”. Metti ogni pulsante dove vuoi."
+          }
+        }
+      },
+      "extractionState" : "manual"
+    },
+    "It finds a page when you say what it was about." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Он найдёт страницу, если сказать, о чём она."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הוא מוצא עמוד כשאומרים על מה הוא היה."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يجد الصفحة عندما تقول عمّ كانت."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sie findet eine Seite, wenn du sagst, worum es ging."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elle trouve une page quand vous dites de quoi elle parlait."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encuentra una página si dices de qué trataba."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trova una pagina se dici di che cosa parlava."
+          }
+        }
+      },
+      "extractionState" : "manual"
+    },
     "It is downloaded from Hugging Face, or from ModelScope if that doesn't work." : {
       "localizations" : {
         "ru" : {
@@ -371,52 +1076,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Si scarica da Hugging Face o, se non funziona, da ModelScope."
-          }
-        }
-      }
-    },
-    "%@ by Alibaba Cloud, under the Apache 2.0 licence." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ от Alibaba Cloud, по лицензии Apache 2.0."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "‏%@ מבית Alibaba Cloud, ברישיון Apache 2.0."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "‏%@ من Alibaba Cloud، بموجب رخصة Apache 2.0."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ von Alibaba Cloud, unter der Apache-Lizenz 2.0."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ par Alibaba Cloud, sous licence Apache 2.0."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ de Alibaba Cloud, con la licencia Apache 2.0."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ di Alibaba Cloud, con licenza Apache 2.0."
           }
         }
       }
@@ -3187,52 +3846,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aggiungi la tua chiave. Oppure scrivi senza IA."
-          }
-        }
-      }
-    },
-    "After you close a notebook, %@ reads the pages that have changed, formulas and drawings too, so that you can find them in your own words. With a small model such as Haiku that costs far less than a cent a page, with Qwen nothing." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Когда вы закрываете блокнот, %@ читает изменившиеся страницы, в том числе формулы и рисунки, чтобы вы могли находить их своими словами. С небольшой моделью, такой как Haiku, это стоит гораздо меньше цента за страницу, а с Qwen бесплатно."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "אחרי שסוגרים מחברת, %@ קורא את הדפים שהשתנו, גם נוסחאות וציורים, כדי שתוכלו למצוא אותם במילים שלכם. עם מודל קטן כמו Haiku זה עולה הרבה פחות מסנט לדף, ועם Qwen זה חינם."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "بعد أن تغلق دفترًا، يقرأ %@ الصفحات التي تغيّرت، بما فيها المعادلات والرسوم، لتتمكن من العثور عليها بكلماتك. مع نموذج صغير مثل Haiku يكلّف ذلك أقل بكثير من سنت للصفحة، ومع Qwen لا يكلّف شيئًا."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wenn du ein Notizbuch geschlossen hast, liest %@ die geänderten Seiten mit Formeln und Zeichnungen, damit du sie mit deinen eigenen Worten findest. Mit einem kleinen Modell wie Haiku kostet das weit unter einem Cent pro Seite, mit Qwen nichts."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quand vous avez fermé un carnet, %@ lit les pages modifiées, formules et dessins compris, pour que vous les retrouviez avec vos propres mots. Avec un petit modèle comme Haiku, cela coûte bien moins d'un centime par page ; avec Qwen, rien."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cuando cierras un cuaderno, %@ lee las páginas que cambiaron, con fórmulas y dibujos, para que las encuentres con tus propias palabras. Con un modelo pequeño como Haiku cuesta mucho menos de un céntimo por página; con Qwen, nada."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quando chiudi un quaderno, %@ legge le pagine cambiate, con formule e disegni, così le ritrovi con parole tue. Con un modello piccolo come Haiku costa molto meno di un centesimo a pagina; con Qwen, niente."
           }
         }
       }
@@ -7240,52 +7853,6 @@
         }
       }
     },
-    "Delete Qwen?" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Удалить Qwen?"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "למחוק את Qwen?"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "هل تريد حذف Qwen؟"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Qwen löschen?"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Supprimer Qwen ?"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "¿Eliminar Qwen?"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eliminare Qwen?"
-          }
-        }
-      }
-    },
     "Delete it" : {
       "localizations" : {
         "ru" : {
@@ -7328,52 +7895,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Elimina"
-          }
-        }
-      }
-    },
-    "Delete it from this %@" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Удалить с этого %@"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "מחיקה מה-%@ הזה"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "حذفه من هذا الـ %@"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Von diesem %@ löschen"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Supprimer de cet %@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eliminar de este %@"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Elimina da questo %@"
           }
         }
       }
@@ -7835,52 +8356,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Scarica Qwen in Impostazioni. Funziona senza internet e non costa niente."
-          }
-        }
-      }
-    },
-    "Download Qwen, %@ GB" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Загрузить Qwen, %@ ГБ"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "הורדת Qwen, ‏%@GB"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "تنزيل Qwen، ‏%@ غ.ب"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Qwen laden, %@ GB"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Télécharger Qwen, %@ Go"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Descargar Qwen, %@ GB"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scarica Qwen, %@ GB"
           }
         }
       }
@@ -12901,6 +13376,53 @@
         }
       }
     },
+    "It puts your notebooks in folders and names them." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Он разложит блокноты по папкам и даст им названия."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הוא מסדר את המחברות בתיקיות ונותן להן שמות."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يرتّب دفاترك في مجلدات ويسمّيها."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sie ordnet deine Notizbücher in Ordner und benennt sie."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elle range vos carnets dans des dossiers et les nomme."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordena tus cuadernos en carpetas y les pone nombre."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mette i quaderni in cartelle e dà loro un nome."
+          }
+        }
+      },
+      "extractionState" : "manual"
+    },
     "It stays in the trash, in Settings, for 30 days." : {
       "localizations" : {
         "ru" : {
@@ -12946,6 +13468,53 @@
           }
         }
       }
+    },
+    "It types your handwriting in LaTeX, as a PDF." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Он наберёт ваши записи в LaTeX и сделает PDF."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הוא מקליד את כתב היד שלכם ב‑LaTeX, כ‑PDF."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يكتب خط يدك بصيغة LaTeX، كملف PDF."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sie tippt deine Handschrift in LaTeX ab, als PDF."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elle tape votre écriture en LaTeX, en PDF."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pasa tu letra a LaTeX, en PDF."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trascrive la tua scrittura in LaTeX, come PDF."
+          }
+        }
+      },
+      "extractionState" : "manual"
     },
     "It will be gone for good." : {
       "localizations" : {
@@ -14096,6 +14665,53 @@
           }
         }
       }
+    },
+    "Make yourself at home" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чувствуйте себя как дома"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הרגישו בבית"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "البيت بيتك"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mach es dir gemütlich"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Faites comme chez vous"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Como en tu casa"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fai come a casa tua"
+          }
+        }
+      },
+      "extractionState" : "manual"
     },
     "Making the PDF" : {
       "localizations" : {
@@ -15248,6 +15864,53 @@
         }
       }
     },
+    "No AI? No problem. Writing, importing and saving all work without one." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Без ИИ? Не беда. Писать, импортировать и сохранять можно и без него."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "בלי AI? אין בעיה. כתיבה, ייבוא ושמירה עובדים גם בלעדיו."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "بلا ذكاء اصطناعي؟ لا مشكلة. الكتابة والاستيراد والحفظ تعمل كلها من دونه."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine KI? Kein Problem. Schreiben, Importieren und Speichern gehen auch ohne."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas d'IA ? Pas de problème. Écrire, importer et enregistrer marchent sans elle."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Sin IA? No pasa nada. Escribir, importar y guardar funcionan sin ella."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niente IA? Nessun problema. Scrivere, importare e salvare funzionano anche senza."
+          }
+        }
+      },
+      "extractionState" : "manual"
+    },
     "No answer came back. Try again." : {
       "localizations" : {
         "ru" : {
@@ -16259,6 +16922,53 @@
           }
         }
       }
+    },
+    "Now you know everything. You can throw me away. Or keep me, I'm good company." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Теперь вы знаете всё. Можете меня выбросить. Или оставьте, со мной не скучно."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "עכשיו אתם יודעים הכול. אפשר לזרוק אותי. או להשאיר, אני חברה טובה."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الآن تعرف كل شيء. يمكنك أن ترميني، أو أن تحتفظ بي، فأنا رفيق طيّب."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jetzt weißt du alles. Du kannst mich wegwerfen. Oder behalte mich, ich bin gute Gesellschaft."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous savez tout. Vous pouvez me jeter. Ou me garder, je suis de bonne compagnie."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ya lo sabes todo. Puedes tirarme. O quédate conmigo, soy buena compañía."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ora sai tutto. Puoi buttarmi via. Oppure tienimi, sono di buona compagnia."
+          }
+        }
+      },
+      "extractionState" : "manual"
     },
     "OK" : {
       "localizations" : {
@@ -18746,6 +19456,53 @@
         }
       }
     },
+    "Psst. You found me! Nobody zooms in this far." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тсс. Вы меня нашли! Так сильно никто не приближает."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "פססט. מצאתם אותי! אף אחד לא מגדיל עד לכאן."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "بسسس. وجدتني! لا أحد يكبّر إلى هذا الحد."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Psst. Du hast mich gefunden! So weit zoomt sonst niemand."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Psst. Vous m'avez trouvé ! Personne ne zoome autant."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Psst. ¡Me has encontrado! Nadie amplía tanto."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Psst. Mi hai trovato! Nessuno ingrandisce così tanto."
+          }
+        }
+      },
+      "extractionState" : "manual"
+    },
     "Pull past the last page and let go." : {
       "localizations" : {
         "ru" : {
@@ -18976,144 +19733,6 @@
         }
       }
     },
-    "Qwen" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Qwen"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Qwen"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Qwen"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Qwen"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Qwen"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Qwen"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Qwen"
-          }
-        }
-      }
-    },
-    "Qwen is a small AI that is free and works offline. Download it, and choose above what it does." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Qwen — небольшой ИИ, бесплатный и работающий без интернета. Загрузите его и выберите выше, что он делает."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "‏Qwen הוא AI קטן, חינמי, שעובד בלי אינטרנט. הורידו אותו ובחרו למעלה מה הוא עושה."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "‏Qwen ذكاء اصطناعي صغير ومجاني يعمل دون إنترنت. نزّله واختر في الأعلى ما يفعله."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Qwen ist eine kleine, kostenlose KI, die ohne Internet arbeitet. Lade sie und wähle oben, was sie macht."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Qwen est une petite IA gratuite qui fonctionne sans internet. Téléchargez-la et choisissez plus haut ce qu'elle fait."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Qwen es una IA pequeña y gratuita que funciona sin internet. Descárgala y elige arriba qué hace."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Qwen è una piccola IA gratuita che funziona senza internet. Scaricala e scegli sopra che cosa fa."
-          }
-        }
-      }
-    },
-    "Qwen isn't where it should be. Try again later." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Qwen нет на обычном месте. Попробуйте позже."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "‏Qwen לא נמצא במקום שלו. נסו שוב מאוחר יותר."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "‏Qwen ليس في مكانه المعتاد. حاول لاحقًا."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Qwen ist nicht dort, wo es sein sollte. Versuch es später noch einmal."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Qwen n'est pas à sa place habituelle. Réessayez plus tard."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Qwen no está donde debería. Inténtalo más tarde."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Qwen non è dove dovrebbe essere. Riprova più tardi."
-          }
-        }
-      }
-    },
     "Qwen on more iPads" : {
       "localizations" : {
         "ru" : {
@@ -19156,98 +19775,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Qwen su più iPad"
-          }
-        }
-      }
-    },
-    "Qwen works only while the app is open. Ask again." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Qwen работает, только пока приложение открыто. Спросите ещё раз."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "‏Qwen עובד רק כשהאפליקציה פתוחה. שאלו שוב."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "لا يعمل Qwen إلا والتطبيق مفتوح. اسأل مجددًا."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Qwen arbeitet nur, solange die App offen ist. Frag noch einmal."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Qwen ne travaille que lorsque l'app est ouverte. Posez de nouveau la question."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Qwen solo trabaja mientras la app está abierta. Vuelve a preguntar."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Qwen lavora solo mentre l'app è aperta. Chiedi di nuovo."
-          }
-        }
-      }
-    },
-    "Qwen, free on this %@" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Qwen, бесплатно на этом %@"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "‏Qwen, חינם על ה-%@ הזה"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "‏Qwen، مجاني على هذا الـ %@"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Qwen, kostenlos auf diesem %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Qwen, gratuite sur cet %@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Qwen, gratis en este %@"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Qwen, gratis su questo %@"
           }
         }
       }
@@ -19989,6 +20516,53 @@
         }
       }
     },
+    "Safe, and on your iPhone too" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Надёжно, и на iPhone тоже"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "שמור, וגם ב‑iPhone"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "في أمان، وعلى الـ iPhone أيضًا"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sicher, und auch auf dem iPhone"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En sécurité, et aussi sur l'iPhone"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A salvo, y también en tu iPhone"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al sicuro, e anche su iPhone"
+          }
+        }
+      },
+      "extractionState" : "manual"
+    },
     "Sage" : {
       "localizations" : {
         "ru" : {
@@ -20496,6 +21070,53 @@
           }
         }
       }
+    },
+    "Scribble over this star with the pen, and it's gone." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зачеркайте эту звезду ручкой, и она исчезнет."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "שרבטו על הכוכב הזה בעט, והוא ייעלם."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "خربش بالقلم فوق هذه النجمة، فتختفي."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kritzle mit dem Stift über diesen Stern, und er ist weg."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gribouillez sur cette étoile avec le stylo, et elle disparaît."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Garabatea con el bolígrafo sobre esta estrella y desaparece."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scarabocchia con la penna su questa stella, e sparisce."
+          }
+        }
+      },
+      "extractionState" : "manual"
     },
     "Scroll sideways or downwards" : {
       "localizations" : {
@@ -21382,6 +22003,53 @@
           }
         }
       }
+    },
+    "Share a notebook and see each other write, live" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открыть блокнот другим и вживую видеть, как пишет каждый"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "לשתף מחברת ולראות זה את זה כותבים, בזמן אמת"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مشاركة دفتر ورؤية بعضكم بعضًا أثناء الكتابة، مباشرة"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Notizbuch teilen und einander live beim Schreiben zusehen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partager un carnet et se voir écrire, en direct"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compartir un cuaderno y veros escribir, en directo"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Condividere un quaderno e vedersi scrivere, dal vivo"
+          }
+        }
+      },
+      "extractionState" : "manual"
     },
     "Shorter settings" : {
       "localizations" : {
@@ -22581,6 +23249,52 @@
       },
       "extractionState" : "manual"
     },
+    "Support" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Поддержка"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "תמיכה"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الدعم"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Support"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Assistance"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soporte"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Assistenza"
+          }
+        }
+      }
+    },
     "Switch on the Google Drive API for your Google project, then try again." : {
       "localizations" : {
         "ru" : {
@@ -22949,6 +23663,53 @@
         }
       }
     },
+    "Tap the pen a second time for its colour and width." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Коснитесь ручки ещё раз, чтобы выбрать цвет и толщину."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הקישו על העט פעם שנייה כדי לבחור צבע ועובי."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "انقر على القلم مرة ثانية لاختيار لونه وسُمكه."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippe ein zweites Mal auf den Stift für Farbe und Breite."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez le stylo une deuxième fois pour sa couleur et son épaisseur."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca el bolígrafo otra vez para elegir su color y su grosor."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tocca la penna una seconda volta per colore e spessore."
+          }
+        }
+      },
+      "extractionState" : "manual"
+    },
     "Tap the pen or the highlighter again: set the width, add colours with the plus, take them away with the minus." : {
       "localizations" : {
         "ru" : {
@@ -23132,6 +23893,53 @@
           }
         }
       }
+    },
+    "Tap with two fingers to undo, and with three to redo." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Коснитесь двумя пальцами, чтобы отменить, и тремя, чтобы вернуть."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הקישו בשתי אצבעות כדי לבטל, ובשלוש כדי לבצע שוב."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "انقر بإصبعين للتراجع، وبثلاثة للإعادة."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippe mit zwei Fingern zum Widerrufen und mit drei zum Wiederholen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez avec deux doigts pour annuler, et avec trois pour rétablir."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca con dos dedos para deshacer y con tres para rehacer."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tocca con due dita per annullare e con tre per ripristinare."
+          }
+        }
+      },
+      "extractionState" : "manual"
     },
     "Tap with two fingers to undo, with three to redo, and twice with one to fit the page to the screen. If you write with a Pencil, hold one finger on the page for colours, the eraser and Paste." : {
       "localizations" : {
@@ -23405,52 +24213,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Non ha funzionato. Prova a dirlo in un altro modo."
-          }
-        }
-      }
-    },
-    "That is too much at once for Qwen on this device. Take fewer pages, or choose another AI for this in Settings, under AI." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Для Qwen на этом устройстве это слишком много сразу. Возьмите меньше страниц или выберите для этого другой ИИ в настройках, в разделе «ИИ»."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "זה יותר מדי בבת אחת ל-Qwen על המכשיר הזה. קחו פחות דפים, או בחרו לזה AI אחר בהגדרות, תחת AI."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "هذا كثير دفعة واحدة على Qwen في هذا الجهاز. اختر صفحات أقل، أو اختر لذلك ذكاءً اصطناعيًا آخر في الإعدادات، ضمن الذكاء الاصطناعي."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Das ist zu viel auf einmal für Qwen auf diesem Gerät. Nimm weniger Seiten oder wähle dafür in den Einstellungen unter KI eine andere KI."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "C'est trop à la fois pour Qwen sur cet appareil. Prenez moins de pages, ou choisissez une autre IA pour cela dans Réglages, sous IA."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eso es demasiado de una vez para Qwen en este dispositivo. Usa menos páginas o elige otra IA para esto en Ajustes, en IA."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "È troppo in una volta per Qwen su questo dispositivo. Usa meno pagine, oppure scegli per questo un'altra IA in Impostazioni, sotto IA."
           }
         }
       }
@@ -24099,52 +24861,6 @@
         }
       }
     },
-    "The place Qwen comes from doesn't answer. Try again later." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Сервер, откуда загружается Qwen, не отвечает. Попробуйте позже."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "השרת ש-Qwen יורד ממנו לא עונה. נסו שוב מאוחר יותר."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "الخادم الذي يأتي منه Qwen لا يستجيب. حاول لاحقًا."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Der Server, von dem Qwen kommt, antwortet nicht. Versuch es später noch einmal."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le serveur d'où vient Qwen ne répond pas. Réessayez plus tard."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El servidor del que viene Qwen no responde. Inténtalo más tarde."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il server da cui arriva Qwen non risponde. Riprova più tardi."
-          }
-        }
-      }
-    },
     "The plus makes your first notebook." : {
       "localizations" : {
         "ru" : {
@@ -24190,6 +24906,53 @@
           }
         }
       }
+    },
+    "The plus takes in PDFs, slides and scans. You write right on them." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Плюс добавляет PDF, слайды и сканы. Пишите прямо на них."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הפלוס מוסיף קובצי PDF, מצגות וסריקות. כותבים ישר עליהם."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "زر الزائد يضيف ملفات PDF والشرائح والمستندات الممسوحة، وتكتب عليها مباشرة."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Plus holt PDFs, Folien und Scans herein. Du schreibst direkt darauf."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le plus ajoute des PDF, des diapositives et des scans. Vous écrivez directement dessus."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El signo más añade PDF, diapositivas y escaneos. Escribes directamente encima."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il più aggiunge PDF, diapositive e scansioni. Ci scrivi direttamente sopra."
+          }
+        }
+      },
+      "extractionState" : "manual"
     },
     "The questions and answers of this notebook are deleted." : {
       "localizations" : {
@@ -24697,98 +25460,6 @@
         }
       }
     },
-    "There isn't enough free memory for Qwen right now. Close other apps and try again." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Сейчас не хватает свободной памяти для Qwen. Закройте другие приложения и попробуйте снова."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "אין כרגע מספיק זיכרון פנוי ל-Qwen. סגרו אפליקציות אחרות ונסו שוב."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "لا توجد ذاكرة كافية لـ Qwen الآن. أغلق التطبيقات الأخرى وحاول مجددًا."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Für Qwen ist gerade nicht genug Speicher frei. Schließ andere Apps und versuch es noch einmal."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il n'y a pas assez de mémoire libre pour Qwen en ce moment. Fermez d'autres apps et réessayez."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ahora mismo no hay bastante memoria libre para Qwen. Cierra otras apps e inténtalo de nuevo."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ora non c'è abbastanza memoria libera per Qwen. Chiudi altre app e riprova."
-          }
-        }
-      }
-    },
-    "There isn't enough free storage. Qwen needs about %lld GB." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Не хватает свободного места. Qwen нужно около %lld ГБ."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "אין מספיק אחסון פנוי. Qwen צריך בערך %lldGB."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "لا توجد مساحة تخزين كافية. يحتاج Qwen إلى نحو %lld غ.ب."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nicht genug freier Speicherplatz. Qwen braucht etwa %lld GB."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pas assez de stockage libre. Qwen a besoin d'environ %lld Go."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No hay bastante espacio libre. Qwen necesita unos %lld GB."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Spazio libero insufficiente. A Qwen servono circa %lld GB."
-          }
-        }
-      }
-    },
     "There isn't enough room for it." : {
       "localizations" : {
         "ru" : {
@@ -24834,6 +25505,53 @@
           }
         }
       }
+    },
+    "These are plans, not promises. They can change, and some will take a while." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Это планы, а не обещания. Они могут измениться, и кое-что займёт время."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "אלה תוכניות, לא הבטחות. הן יכולות להשתנות, וחלקן ייקחו זמן."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "هذه خطط لا وعود. قد تتغيّر، وبعضها سيستغرق وقتًا."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das sind Pläne, keine Versprechen. Sie können sich ändern, und manches wird dauern."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce sont des projets, pas des promesses. Ils peuvent changer, et certains prendront du temps."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son planes, no promesas. Pueden cambiar, y algunos tardarán."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sono progetti, non promesse. Possono cambiare, e per alcuni ci vorrà tempo."
+          }
+        }
+      },
+      "extractionState" : "manual"
     },
     "These files open only in the app they come from. Export them again and choose PDF." : {
       "localizations" : {
@@ -25019,51 +25737,99 @@
         }
       }
     },
-    "This %@ has 4 GB of memory, so it gets the smaller Qwen. It makes more mistakes than the one for newer devices, above all with handwriting and in Hebrew." : {
+    "This is what we'd like to add to Open Write:" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "На этом %@ 4 ГБ памяти, поэтому на нём работает уменьшенный Qwen. Он ошибается чаще, чем версия для новых устройств, особенно с почерком и ивритом."
+            "value" : "Вот что мы хотели бы добавить в Open Write:"
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ל-%@ הזה יש 4GB זיכרון, ולכן הוא מקבל את Qwen הקטן יותר. הוא טועה יותר מזה של מכשירים חדשים, בעיקר בכתב יד ובעברית."
+            "value" : "זה מה שהיינו רוצים להוסיף ל‑Open Write:"
           }
         },
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ذاكرة هذا الـ %@ هي 4 غ.ب، لذلك يحصل على Qwen الأصغر. وهو يخطئ أكثر من نسخة الأجهزة الأحدث، خصوصًا في خط اليد وبالعبرية."
+            "value" : "هذا ما نودّ إضافته إلى Open Write:"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dieses %@ hat 4 GB Arbeitsspeicher und bekommt deshalb das kleinere Qwen. Es macht mehr Fehler als das für neuere Geräte, vor allem bei Handschrift und Hebräisch."
+            "value" : "Das möchten wir Open Write noch hinzufügen:"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cet %@ a 4 Go de mémoire et reçoit donc la plus petite version de Qwen. Elle fait plus d'erreurs que celle des appareils plus récents, surtout avec l'écriture manuscrite et en hébreu."
+            "value" : "Voici ce que nous aimerions ajouter à Open Write :"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Este %@ tiene 4 GB de memoria, así que recibe el Qwen más pequeño. Comete más errores que el de los dispositivos más nuevos, sobre todo con la letra manuscrita y en hebreo."
+            "value" : "Esto es lo que nos gustaría añadir a Open Write:"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Questo %@ ha 4 GB di memoria, quindi riceve il Qwen più piccolo. Fa più errori di quello per i dispositivi più recenti, soprattutto con la scrittura a mano e in ebraico."
+            "value" : "Ecco che cosa vorremmo aggiungere a Open Write:"
           }
         }
-      }
+      },
+      "extractionState" : "manual"
+    },
+    "This is your space. Go on, write something!" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Это место для вас. Напишите что-нибудь!"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "המקום הזה שלכם. קדימה, כתבו משהו!"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "هذه مساحتك. هيا، اكتب شيئًا!"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hier ist Platz für dich. Los, schreib etwas!"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet espace est à vous. Allez, écrivez quelque chose !"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este espacio es tuyo. ¡Venga, escribe algo!"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo spazio è tuo. Dai, scrivi qualcosa!"
+          }
+        }
+      },
+      "extractionState" : "manual"
     },
     "This page" : {
       "localizations" : {
@@ -25571,52 +26337,6 @@
         }
       }
     },
-    "To save the battery, Qwen reads pages only when no notebook is open, and more than 20 at once only while the %@ is charging." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Чтобы беречь батарею, Qwen читает страницы, только когда блокноты закрыты, а больше 20 за раз — только пока %@ заряжается."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "כדי לחסוך בסוללה, Qwen קורא דפים רק כשאין מחברת פתוחה, ויותר מ-20 בבת אחת רק כשה-%@ נטען."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "لتوفير البطارية، لا يقرأ Qwen الصفحات إلا عندما لا يكون أي دفتر مفتوحًا، ولا يقرأ أكثر من 20 دفعة واحدة إلا أثناء شحن الـ %@."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Um den Akku zu schonen, liest Qwen Seiten nur, wenn kein Notizbuch offen ist, und mehr als 20 auf einmal nur, wenn das %@ geladen wird."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pour ménager la batterie, Qwen ne lit les pages que si aucun carnet n'est ouvert, et plus de 20 à la fois seulement pendant que l'%@ se recharge."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Para cuidar la batería, Qwen solo lee páginas cuando no hay ningún cuaderno abierto, y más de 20 a la vez solo mientras el %@ se carga."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Per risparmiare batteria, Qwen legge le pagine solo quando nessun quaderno è aperto, e più di 20 alla volta solo mentre %@ è in carica."
-          }
-        }
-      }
-    },
     "To the back" : {
       "localizations" : {
         "ru" : {
@@ -25935,6 +26655,100 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Triangoli"
+          }
+        }
+      },
+      "extractionState" : "manual"
+    },
+    "Try it right here" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Попробуйте прямо здесь"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "נסו ממש כאן"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "جرّب هنا مباشرة"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Probier es gleich hier"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Essayez ici même"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pruébalo aquí mismo"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Provalo proprio qui"
+          }
+        }
+      },
+      "extractionState" : "manual"
+    },
+    "Try the AI: a few questions, with nothing to set up" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Попробовать ИИ: несколько вопросов без всякой настройки"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "לנסות את ה‑AI: כמה שאלות, בלי להגדיר כלום"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تجربة الذكاء الاصطناعي: بضعة أسئلة من دون أي إعداد"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die KI ausprobieren: ein paar Fragen, ganz ohne Einrichten"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Essayer l'IA : quelques questions, sans rien configurer"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Probar la IA: unas preguntas, sin configurar nada"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Provare l'IA: qualche domanda, senza configurare nulla"
           }
         }
       },
@@ -27091,6 +27905,99 @@
         }
       }
     },
+    "Welcome to Open Write" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добро пожаловать в Open Write"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ברוכים הבאים ל‑Open Write"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مرحبًا بك في Open Write"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Willkommen bei Open Write"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bienvenue dans Open Write"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Te damos la bienvenida a Open Write"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Benvenuto in Open Write"
+          }
+        }
+      }
+    },
+    "What comes next" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Что будет дальше"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מה הלאה"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ما القادم"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wie es weitergeht"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Et ensuite"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo que viene"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Che cosa viene dopo"
+          }
+        }
+      },
+      "extractionState" : "manual"
+    },
     "What it has read stays. You can download it again." : {
       "localizations" : {
         "ru" : {
@@ -27133,52 +28040,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ciò che ha letto resta. Puoi scaricarla di nuovo."
-          }
-        }
-      }
-    },
-    "What it is good and bad at" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Что у него получается, а что нет"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "במה הוא טוב ובמה לא"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ما يجيده وما لا يجيده"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Was es gut kann und was nicht"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ce qu'elle fait bien ou non"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Qué se le da bien y qué no"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In che cosa riesce e in che cosa no"
           }
         }
       }
@@ -28517,6 +29378,53 @@
         }
       }
     },
+    "Write on me, scribble over me, or throw me away. I'm here to show you around." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пишите на мне, черкайте или выбросьте меня. Я здесь, чтобы всё вам показать."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "אפשר לכתוב עליי, לשרבט עליי או לזרוק אותי. אני כאן כדי לערוך לכם סיור."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اكتب عليّ، أو خربش فوقي، أو ارمني. أنا هنا لأعرّفك على المكان."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schreib auf mir, kritzle auf mir herum oder wirf mich weg. Ich bin hier, um dir alles zu zeigen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Écrivez sur moi, gribouillez, ou jetez-moi. Je suis là pour vous faire visiter."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escribe en mí, garabatea encima o tírame. Estoy aquí para enseñártelo todo."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scrivi su di me, scarabocchia o buttami via. Sono qui per farti vedere tutto."
+          }
+        }
+      },
+      "extractionState" : "manual"
+    },
     "Writing it down…" : {
       "localizations" : {
         "ru" : {
@@ -28655,6 +29563,53 @@
         }
       }
     },
+    "Your colours, your buttons" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ваши цвета, ваши кнопки"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הצבעים שלכם, הכפתורים שלכם"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ألوانك وأزرارك"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Farben, deine Knöpfe"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos couleurs, vos boutons"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus colores, tus botones"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I tuoi colori, i tuoi pulsanti"
+          }
+        }
+      },
+      "extractionState" : "manual"
+    },
     "Your Google Drive is full." : {
       "localizations" : {
         "ru" : {
@@ -28789,52 +29744,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "I tuoi file di Google Drive ora sono qui. Rimasti lì perché si aprono solo in Google: %lld."
-          }
-        }
-      }
-    },
-    "Your folders, notebooks and files come back if you delete the app and install it again, and are on your other devices. They are in your own iCloud, not on a server of ours. What is in the trash doesn't come back." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Папки, блокноты и файлы вернутся, если удалить приложение и установить его снова, и они есть на других ваших устройствах. Они лежат в вашем собственном iCloud, а не на нашем сервере. То, что в корзине, не возвращается."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "התיקיות, המחברות והקבצים חוזרים אם מוחקים את האפליקציה ומתקינים אותה שוב, ונמצאים גם במכשירים האחרים שלכם. הם ב-iCloud שלכם, לא בשרת שלנו. מה שבפח לא חוזר."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "تعود مجلداتك ودفاترك وملفاتك إذا حذفت التطبيق وثبّته مجددًا، وتكون على أجهزتك الأخرى. وهي في iCloud الخاص بك، لا على خادم لنا. ما في سلة المهملات لا يعود."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deine Ordner, Notizbücher und Dateien kommen zurück, wenn du die App löschst und neu installierst, und sind auf deinen anderen Geräten. Sie liegen in deiner eigenen iCloud, nicht auf einem Server von uns. Was im Papierkorb ist, kommt nicht zurück."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vos dossiers, carnets et fichiers reviennent si vous supprimez l'app et la réinstallez, et ils sont sur vos autres appareils. Ils sont dans votre propre iCloud, pas sur un serveur à nous. Ce qui est dans la corbeille ne revient pas."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tus carpetas, cuadernos y archivos vuelven si eliminas la app y la instalas de nuevo, y están en tus otros dispositivos. Están en tu propio iCloud, no en un servidor nuestro. Lo que está en la papelera no vuelve."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le tue cartelle, i tuoi quaderni e i tuoi file tornano se elimini l'app e la installi di nuovo, e sono sugli altri tuoi dispositivi. Sono nel tuo iCloud, non su un nostro server. Ciò che è nel cestino non torna."
           }
         }
       }
@@ -31465,52 +32374,6 @@
         }
       }
     },
-    "Your %@ is too warm for Qwen right now." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ваш %@ сейчас слишком нагрелся для Qwen."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ה־%@ שלכם חם מדי עכשיו בשביל Qwen."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "جهاز %@ ساخن جدًا الآن لتشغيل Qwen."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dein %@ ist gerade zu warm für Qwen."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Votre %@ est trop chaud pour Qwen en ce moment."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tu %@ está demasiado caliente para Qwen en este momento."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il tuo %@ è troppo caldo per Qwen in questo momento."
-          }
-        }
-      }
-    },
     "Quick notes are not named right now. Turn on “Organize quick notes by itself” under AI." : {
       "localizations" : {
         "ru" : {
@@ -31881,6 +32744,1432 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tocca il pulsante della pagina, poi «Carta». Nella barra iniziale non ha più un pulsante suo, ma puoi rimetterlo."
+          }
+        }
+      }
+    },
+    "Delete %@?" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалить %@?"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "למחוק את %@?"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "هل تريد حذف %@؟"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ löschen?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer %@ ?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Eliminar %@?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminare %@?"
+          }
+        }
+      }
+    },
+    "Download" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Загрузить"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הורדה"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تنزيل"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laden"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Télécharger"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Descargar"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scarica"
+          }
+        }
+      }
+    },
+    "Fair. The large Qwen reads handwriting better." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Средне. Большой Qwen читает почерк лучше."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "סביר. Qwen הגדול קורא כתב יד טוב יותר."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مقبول. Qwen الكبير يقرأ خط اليد أفضل."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mittelmäßig. Das große Qwen liest Handschrift besser."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moyen. Le grand Qwen lit mieux l'écriture manuscrite."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regular. El Qwen grande lee mejor la letra manuscrita."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discreto. Il Qwen grande legge meglio la scrittura a mano."
+          }
+        }
+      }
+    },
+    "The lightest. It makes the most mistakes, above all with handwriting and in Hebrew." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Самая лёгкая. Ошибается чаще всех, особенно с почерком и ивритом."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הקל ביותר. טועה יותר מכולם, בעיקר בכתב יד ובעברית."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الأخف. وهو الأكثر خطأً، خصوصًا في خط اليد وبالعبرية."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die leichteste. Sie macht die meisten Fehler, vor allem bei Handschrift und Hebräisch."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La plus légère. C'est elle qui fait le plus d'erreurs, surtout avec l'écriture manuscrite et en hébreu."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La más ligera. Es la que más errores comete, sobre todo con la letra manuscrita y en hebreo."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La più leggera. È quella che sbaglia di più, soprattutto con la scrittura a mano e in ebraico."
+          }
+        }
+      }
+    },
+    "Use" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выбрать"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "בחירה"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "استخدام"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verwenden"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utiliser"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa"
+          }
+        }
+      }
+    },
+    "Small AIs such as Qwen and Gemma are free and work offline. Download one, and choose above what it does." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Небольшие ИИ, такие как Qwen и Gemma, бесплатны и работают без интернета. Загрузите один из них и выберите выше, что он делает."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מודלי AI קטנים כמו Qwen ו-Gemma הם חינמיים ועובדים בלי אינטרנט. הורידו אחד מהם ובחרו למעלה מה הוא עושה."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "نماذج الذكاء الاصطناعي الصغيرة مثل Qwen وGemma مجانية وتعمل دون إنترنت. نزّل واحدًا منها واختر في الأعلى ما يفعله."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kleine KIs wie Qwen und Gemma sind kostenlos und arbeiten ohne Internet. Lade eine davon und wähle oben, was sie macht."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les petites IA comme Qwen et Gemma sont gratuites et fonctionnent sans internet. Téléchargez-en une et choisissez plus haut ce qu'elle fait."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las IA pequeñas como Qwen y Gemma son gratuitas y funcionan sin internet. Descarga una y elige arriba qué hace."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le piccole IA come Qwen e Gemma sono gratuite e funzionano senza internet. Scaricane una e scegli sopra che cosa fa."
+          }
+        }
+      }
+    },
+    "For questions and texts in many languages. Weaker at reading pages than the large Qwen." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для вопросов и текстов на многих языках. Страницы читает хуже, чем большой Qwen."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "לשאלות ולטקסטים בשפות רבות. קורא דפים פחות טוב מ-Qwen הגדול."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "للأسئلة والنصوص بلغات كثيرة. أضعف في قراءة الصفحات من Qwen الكبير."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für Fragen und Texte in vielen Sprachen. Liest Seiten schlechter als das große Qwen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour les questions et les textes en plusieurs langues. Lit moins bien les pages que le grand Qwen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para preguntas y textos en muchos idiomas. Lee las páginas peor que el Qwen grande."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per domande e testi in molte lingue. Legge le pagine peggio del Qwen grande."
+          }
+        }
+      }
+    },
+    "In Settings, under AI, there is now a larger Qwen that reads handwriting better, and Gemma by Google. Both need 8 GB of memory. Keep several and choose which one works." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В настройках, в разделе «ИИ», теперь есть Qwen побольше, который лучше читает почерк, и Gemma от Google. Обоим нужно 8 ГБ памяти. Можно хранить несколько и выбирать, кто работает."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "בהגדרות, תחת AI, יש עכשיו Qwen גדול יותר שקורא כתב יד טוב יותר, ו-Gemma של Google. שניהם צריכים 8GB זיכרון. אפשר לשמור כמה מהם ולבחור מי עובד."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "في الإعدادات، ضمن الذكاء الاصطناعي، يوجد الآن Qwen أكبر يقرأ خط اليد أفضل، وGemma من Google. يحتاج كلاهما إلى ذاكرة 8 غ.ب. احتفظ بأكثر من واحد واختر أيها يعمل."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In den Einstellungen unter KI gibt es jetzt ein größeres Qwen, das Handschrift besser liest, und Gemma von Google. Beide brauchen 8 GB Arbeitsspeicher. Behalte mehrere und wähle, welche arbeitet."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans Réglages, sous IA, il y a maintenant un Qwen plus grand qui lit mieux l'écriture manuscrite, et Gemma de Google. Les deux demandent 8 Go de mémoire. Gardez-en plusieurs et choisissez celle qui travaille."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En Ajustes, en IA, ahora hay un Qwen más grande que lee mejor la letra manuscrita, y Gemma de Google. Ambos necesitan 8 GB de memoria. Guarda varios y elige cuál trabaja."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Impostazioni, sotto IA, ora ci sono un Qwen più grande che legge meglio la scrittura a mano, e Gemma di Google. Entrambi richiedono 8 GB di memoria. Tienine più di uno e scegli quale lavora."
+          }
+        }
+      }
+    },
+    "Reads handwriting better than the smaller ones. Slower, and uses more battery." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Читает почерк лучше, чем модели поменьше. Медленнее и сильнее расходует батарею."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "קורא כתב יד טוב יותר מהקטנים. איטי יותר וצורך יותר סוללה."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يقرأ خط اليد أفضل من النماذج الأصغر. أبطأ، ويستهلك البطارية أكثر."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liest Handschrift besser als die kleineren. Langsamer und braucht mehr Akku."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lit mieux l'écriture manuscrite que les plus petites. Plus lente, et consomme plus de batterie."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lee la letra manuscrita mejor que las más pequeñas. Es más lenta y gasta más batería."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legge la scrittura a mano meglio di quelle più piccole. Più lenta, e consuma più batteria."
+          }
+        }
+      }
+    },
+    "%@ works only while the app is open. Ask again." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ работает, только пока приложение открыто. Спросите ещё раз."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏%@ עובד רק כשהאפליקציה פתוחה. שאלו שוב."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا يعمل %@ إلا والتطبيق مفتوح. اسأل مجددًا."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ arbeitet nur, solange die App offen ist. Frag noch einmal."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ne travaille que lorsque l'app est ouverte. Posez de nouveau la question."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ solo trabaja mientras la app está abierta. Vuelve a preguntar."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ lavora solo mentre l'app è aperta. Chiedi di nuovo."
+          }
+        }
+      }
+    },
+    "The place %@ comes from doesn't answer. Try again later." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сервер, откуда загружается %@, не отвечает. Попробуйте позже."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "השרת ש-%@ יורד ממנו לא עונה. נסו שוב מאוחר יותר."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الخادم الذي يأتي منه %@ لا يستجيب. حاول لاحقًا."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Server, von dem %@ kommt, antwortet nicht. Versuch es später noch einmal."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le serveur d'où vient %@ ne répond pas. Réessayez plus tard."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El servidor del que viene %@ no responde. Inténtalo más tarde."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il server da cui arriva %@ non risponde. Riprova più tardi."
+          }
+        }
+      }
+    },
+    "Your %@ is too warm for %@ right now." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ваш %1$@ сейчас слишком нагрелся для %2$@."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ה־%1$@ שלכם חם מדי עכשיו בשביל %2$@."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "جهاز %1$@ ساخن جدًا الآن لتشغيل %2$@."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein %1$@ ist gerade zu warm für %2$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre %1$@ est trop chaud pour %2$@ en ce moment."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu %1$@ está demasiado caliente para %2$@ en este momento."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il tuo %1$@ è troppo caldo per %2$@ in questo momento."
+          }
+        }
+      }
+    },
+    "Choose your private AI" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выберите свой личный ИИ"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "בוחרים את ה-AI הפרטי שלכם"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اختر ذكاءك الاصطناعي الخاص"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle deine private KI"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez votre IA privée"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige tu IA privada"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli la tua IA privata"
+          }
+        }
+      }
+    },
+    "%@, free on this %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, бесплатно на этом %2$@"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏%1$@, חינם על ה-%2$@ הזה"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏%1$@، مجاني على هذا الـ %2$@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, kostenlos auf diesem %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, gratuite sur cet %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, gratis en este %2$@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, gratis su questo %2$@"
+          }
+        }
+      }
+    },
+    "To save the battery, %@ reads pages only when no notebook is open, and more than 20 at once only while the %@ is charging." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чтобы беречь батарею, %1$@ читает страницы, только когда блокноты закрыты, а больше 20 за раз — только пока %2$@ заряжается."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "כדי לחסוך בסוללה, %1$@ קורא דפים רק כשאין מחברת פתוחה, ויותר מ-20 בבת אחת רק כשה-%2$@ נטען."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لتوفير البطارية، لا يقرأ %1$@ الصفحات إلا عندما لا يكون أي دفتر مفتوحًا، ولا يقرأ أكثر من 20 دفعة واحدة إلا أثناء شحن الـ %2$@."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um den Akku zu schonen, liest %1$@ Seiten nur, wenn kein Notizbuch offen ist, und mehr als 20 auf einmal nur, wenn das %2$@ geladen wird."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour ménager la batterie, %1$@ ne lit les pages que si aucun carnet n'est ouvert, et plus de 20 à la fois seulement pendant que l'%2$@ se recharge."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para cuidar la batería, %1$@ solo lee páginas cuando no hay ningún cuaderno abierto, y más de 20 a la vez solo mientras el %2$@ se carga."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per risparmiare batteria, %1$@ legge le pagine solo quando nessun quaderno è aperto, e più di 20 alla volta solo mentre %2$@ è in carica."
+          }
+        }
+      }
+    },
+    "Delete %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалить %@"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מחיקת %@"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "حذف %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ löschen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminar %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elimina %@"
+          }
+        }
+      }
+    },
+    "A good balance of size and quality." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Хороший баланс размера и качества."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "איזון טוב בין גודל לאיכות."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "توازن جيد بين الحجم والجودة."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein guter Mittelweg zwischen Größe und Qualität."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un bon équilibre entre taille et qualité."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un buen equilibrio entre tamaño y calidad."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un buon equilibrio tra dimensioni e qualità."
+          }
+        }
+      }
+    },
+    "What %@ is good and bad at" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Что у %@ получается, а что нет"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "במה %@ טוב ובמה לא"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ما يجيده %@ وما لا يجيده"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was %@ gut kann und was nicht"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce que %@ fait bien ou non"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qué se le da bien a %@ y qué no"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In che cosa %@ riesce e in che cosa no"
+          }
+        }
+      }
+    },
+    "There isn't enough free memory for %@ right now. Close other apps and try again." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сейчас не хватает свободной памяти для %@. Закройте другие приложения и попробуйте снова."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "אין כרגע מספיק זיכרון פנוי ל-%@. סגרו אפליקציות אחרות ונסו שוב."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا توجد ذاكرة كافية لـ %@ الآن. أغلق التطبيقات الأخرى وحاول مجددًا."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für %@ ist gerade nicht genug Speicher frei. Schließ andere Apps und versuch es noch einmal."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il n'y a pas assez de mémoire libre pour %@ en ce moment. Fermez d'autres apps et réessayez."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ahora mismo no hay bastante memoria libre para %@. Cierra otras apps e inténtalo de nuevo."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ora non c'è abbastanza memoria libera per %@. Chiudi altre app e riprova."
+          }
+        }
+      }
+    },
+    "That is too much at once for %@ on this device. Take fewer pages, or choose another AI for this in Settings, under AI." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для %@ на этом устройстве это слишком много сразу. Возьмите меньше страниц или выберите для этого другой ИИ в настройках, в разделе «ИИ»."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "זה יותר מדי בבת אחת ל-%@ על המכשיר הזה. קחו פחות דפים, או בחרו לזה AI אחר בהגדרות, תחת AI."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "هذا كثير دفعة واحدة على %@ في هذا الجهاز. اختر صفحات أقل، أو اختر لذلك ذكاءً اصطناعيًا آخر في الإعدادات، ضمن الذكاء الاصطناعي."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das ist zu viel auf einmal für %@ auf diesem Gerät. Nimm weniger Seiten oder wähle dafür in den Einstellungen unter KI eine andere KI."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "C'est trop à la fois pour %@ sur cet appareil. Prenez moins de pages, ou choisissez une autre IA pour cela dans Réglages, sous IA."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eso es demasiado de una vez para %@ en este dispositivo. Usa menos páginas o elige otra IA para esto en Ajustes, en IA."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "È troppo in una volta per %@ su questo dispositivo. Usa meno pagine, oppure scegli per questo un'altra IA in Impostazioni, sotto IA."
+          }
+        }
+      }
+    },
+    "Larger ones need more memory than this %@ has." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для моделей побольше у этого %@ не хватает памяти."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "למודלים גדולים יותר אין מספיק זיכרון ב-%@ הזה."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تحتاج النماذج الأكبر إلى ذاكرة أكثر مما في هذا الـ %@."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Größere brauchen mehr Arbeitsspeicher, als dieses %@ hat."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les plus grandes demandent plus de mémoire que n'en a cet %@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las más grandes necesitan más memoria de la que tiene este %@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quelle più grandi richiedono più memoria di quella di questo %@."
+          }
+        }
+      }
+    },
+    "%@ by %@, under the Apache 2.0 licence." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ от %2$@, по лицензии Apache 2.0."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏%1$@ מבית %2$@, ברישיון Apache 2.0."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏%1$@ من %2$@، بموجب رخصة Apache 2.0."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ von %2$@, unter der Apache-Lizenz 2.0."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ par %2$@, sous licence Apache 2.0."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ de %2$@, con la licencia Apache 2.0."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ di %2$@, con licenza Apache 2.0."
+          }
+        }
+      }
+    },
+    "There isn't enough free storage. %@ needs about %lld GB." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не хватает свободного места. %1$@ нужно около %2$lld ГБ."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "אין מספיק אחסון פנוי. %1$@ צריך בערך %2$lldGB."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا توجد مساحة تخزين كافية. يحتاج %1$@ إلى نحو %2$lld غ.ب."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht genug freier Speicherplatz. %1$@ braucht etwa %2$lld GB."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas assez de stockage libre. %1$@ a besoin d'environ %2$lld Go."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay bastante espacio libre. %1$@ necesita unos %2$lld GB."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spazio libero insufficiente. A %1$@ servono circa %2$lld GB."
+          }
+        }
+      }
+    },
+    "In use" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Используется"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "בשימוש"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "قيد الاستخدام"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Verwendung"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utilisée"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En uso"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In uso"
+          }
+        }
+      }
+    },
+    "%@ isn't where it should be. Try again later." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ нет на обычном месте. Попробуйте позже."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏%@ לא נמצא במקום שלו. נסו שוב מאוחר יותר."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏%@ ليس في مكانه المعتاد. حاول لاحقًا."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ist nicht dort, wo es sein sollte. Versuch es später noch einmal."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ n'est pas à sa place habituelle. Réessayez plus tard."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ no está donde debería. Inténtalo más tarde."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ non è dove dovrebbe essere. Riprova più tardi."
+          }
+        }
+      }
+    },
+    "After you close a notebook, %@ reads the pages that have changed, formulas and drawings too, so that you can find them in your own words. With a small model such as Haiku that costs far less than a cent a page, with the one on this %@ nothing." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Когда вы закрываете блокнот, %1$@ читает изменившиеся страницы, в том числе формулы и рисунки, чтобы вы могли находить их своими словами. С небольшой моделью, такой как Haiku, это стоит гораздо меньше цента за страницу, а с тем, что на этом %2$@, бесплатно."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "אחרי שסוגרים מחברת, %1$@ קורא את הדפים שהשתנו, גם נוסחאות וציורים, כדי שתוכלו למצוא אותם במילים שלכם. עם מודל קטן כמו Haiku זה עולה הרבה פחות מסנט לדף, ועם זה שעל ה-%2$@ הזה זה חינם."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "بعد أن تغلق دفترًا، يقرأ %1$@ الصفحات التي تغيّرت، بما فيها المعادلات والرسوم، لتتمكن من العثور عليها بكلماتك. مع نموذج صغير مثل Haiku يكلّف ذلك أقل بكثير من سنت للصفحة، ومع النموذج الموجود على هذا الـ %2$@ لا يكلّف شيئًا."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn du ein Notizbuch geschlossen hast, liest %1$@ die geänderten Seiten mit Formeln und Zeichnungen, damit du sie mit deinen eigenen Worten findest. Mit einem kleinen Modell wie Haiku kostet das weit unter einem Cent pro Seite, mit dem auf diesem %2$@ nichts."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quand vous avez fermé un carnet, %1$@ lit les pages modifiées, formules et dessins compris, pour que vous les retrouviez avec vos propres mots. Avec un petit modèle comme Haiku, cela coûte bien moins d'un centime par page ; avec celui de cet %2$@, rien."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuando cierras un cuaderno, %1$@ lee las páginas que cambiaron, con fórmulas y dibujos, para que las encuentres con tus propias palabras. Con un modelo pequeño como Haiku cuesta mucho menos de un céntimo por página; con el de este %2$@, nada."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quando chiudi un quaderno, %1$@ legge le pagine cambiate, con formule e disegni, così le ritrovi con parole tue. Con un modello piccolo come Haiku costa molto meno di un centesimo a pagina; con quello su questo %2$@, niente."
+          }
+        }
+      }
+    },
+    "Your buttons stay in place" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кнопки остаются на своих местах"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הכפתורים נשארים במקומם"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تبقى أزرارك في مكانها"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Tasten bleiben, wo sie sind"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos boutons restent en place"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus botones se quedan en su sitio"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I tuoi pulsanti restano al loro posto"
+          }
+        }
+      }
+    },
+    "How you arranged the buttons, and whatever else you set up in Appearance, is now saved to your iCloud too. If you delete the app and install it again, it comes back." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "То, как вы расставили кнопки, и всё остальное из раздела «Оформление» теперь тоже сохраняется в вашем iCloud. Если удалить приложение и установить снова, всё вернётся."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "סידור הכפתורים, וכל מה שהגדרתם ב״מראה״, נשמרים עכשיו גם הם ב-iCloud שלכם. אם מוחקים את האפליקציה ומתקינים שוב, הם חוזרים."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ترتيب الأزرار وكل ما ضبطته في «المظهر» يُحفظ الآن أيضًا في iCloud الخاص بك. إذا حذفت التطبيق وثبّته مجددًا، يعود."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wie du die Tasten angeordnet hast und was du sonst in „Aussehen“ eingestellt hast, wird jetzt auch in deiner iCloud gesichert. Lösch die App und installiere sie neu, und es kommt zurück."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La disposition de vos boutons et tout ce que vous avez réglé dans « Apparence » sont maintenant aussi enregistrés dans votre iCloud. Supprimez l'app, réinstallez-la, et tout revient."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La colocación de tus botones y todo lo que has ajustado en «Aspecto» se guardan ahora también en tu iCloud. Elimina la app, instálala de nuevo y todo vuelve."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La disposizione dei pulsanti e tutto ciò che hai impostato in «Aspetto» vengono ora salvati anche nel tuo iCloud. Elimina l'app, installala di nuovo, e tutto torna."
+          }
+        }
+      }
+    },
+    "A welcome notebook" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Приветственный блокнот"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מחברת היכרות"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "دفتر ترحيبي"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Notizbuch zur Begrüßung"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un carnet de bienvenue"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un cuaderno de bienvenida"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un quaderno di benvenuto"
+          }
+        }
+      }
+    },
+    "Five pages to try things out on, and what we plan to add. To get it, tap “Show the welcome again” in Settings, then “Start”." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пять страниц, чтобы всё попробовать, и то, что мы планируем добавить. Чтобы он появился, коснитесь «Показать приветствие ещё раз» в настройках, а затем «Начать»."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "חמישה עמודים שאפשר לנסות בהם הכול, ומה אנחנו מתכננים להוסיף. כדי לקבל אותה, הקישו בהגדרות על ״הצגת מסך הפתיחה שוב״, ואז על ״התחלה״."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "خمس صفحات لتجرّب فيها كل شيء، وما ننوي إضافته. للحصول عليه، اضغط على «عرض شاشة الترحيب مجددًا» في الإعدادات، ثم على «بدء»."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fünf Seiten zum Ausprobieren, und was wir noch vorhaben. Tippe in den Einstellungen auf „Begrüßung noch einmal zeigen“ und dann auf „Starten“, und es ist da."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cinq pages pour tout essayer, et ce que nous prévoyons d'ajouter. Pour l'avoir, touchez « Revoir l'écran de bienvenue » dans Réglages, puis « Commencer »."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cinco páginas para probarlo todo, y lo que pensamos añadir. Para tenerlo, toca «Volver a ver la bienvenida» en Ajustes y luego «Empezar»."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cinque pagine per provare tutto, e ciò che vogliamo aggiungere. Per averlo, tocca «Mostra di nuovo il benvenuto» in Impostazioni e poi «Avvia»."
+          }
+        }
+      }
+    },
+    "Your folders, notebooks and files come back if you delete the app and install it again, and are on your other devices. They are in your own iCloud, not on a server of ours. Your colours and the way you arranged the buttons come back too, but not what is in the trash." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Папки, блокноты и файлы вернутся, если удалить приложение и установить его снова, и они есть на других ваших устройствах. Они лежат в вашем собственном iCloud, а не на нашем сервере. Цвета и расстановка кнопок тоже вернутся, а содержимое корзины нет."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "התיקיות, המחברות והקבצים חוזרים אם מוחקים את האפליקציה ומתקינים אותה שוב, ונמצאים גם במכשירים האחרים שלכם. הם ב-iCloud שלכם, לא בשרת שלנו. גם הצבעים וסידור הכפתורים שלכם חוזרים, אבל לא מה שבפח."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تعود مجلداتك ودفاترك وملفاتك إذا حذفت التطبيق وثبّته مجددًا، وتكون على أجهزتك الأخرى. وهي في iCloud الخاص بك، لا على خادم لنا. وتعود أيضًا ألوانك وترتيب أزرارك، لكن لا يعود ما في سلة المهملات."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Ordner, Notizbücher und Dateien kommen zurück, wenn du die App löschst und neu installierst, und sind auf deinen anderen Geräten. Sie liegen in deiner eigenen iCloud, nicht auf einem Server von uns. Auch deine Farben und die Anordnung der Tasten kommen zurück, aber nicht, was im Papierkorb ist."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos dossiers, carnets et fichiers reviennent si vous supprimez l'app et la réinstallez, et ils sont sur vos autres appareils. Ils sont dans votre propre iCloud, pas sur un serveur à nous. Vos couleurs et la disposition des boutons reviennent aussi, mais pas ce qui est dans la corbeille."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus carpetas, cuadernos y archivos vuelven si eliminas la app y la instalas de nuevo, y están en tus otros dispositivos. Están en tu propio iCloud, no en un servidor nuestro. También vuelven tus colores y la colocación de los botones, pero no lo que está en la papelera."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le tue cartelle, i tuoi quaderni e i tuoi file tornano se elimini l'app e la installi di nuovo, e sono sugli altri tuoi dispositivi. Sono nel tuo iCloud, non su un nostro server. Tornano anche i tuoi colori e la disposizione dei pulsanti, ma non ciò che è nel cestino."
           }
         }
       }

@@ -16,6 +16,8 @@ final class First {
 
     /// The welcome lies over everything.
     private(set) var open = false
+    /// It was asked for in the settings.
+    @ObservationIgnored private var asked = false
     /// How often each has jumped.
     private(set) var jumps: [Clue: Int] = [:]
     /// Those that haven't been shown yet.
@@ -35,6 +37,7 @@ final class First {
     /// Once more, from the settings.
     func again() {
         work?.cancel()
+        asked = true
         withAnimation(.glide) { open = true }
     }
 
@@ -45,6 +48,7 @@ final class First {
         // On an iPhone notebooks are read and asked about, and there are no tools to set up.
         waiting = Phone.here ? [.settings, .ai, .ask] : [.settings, .ai, .customize]
         withAnimation(.smooth(duration: 0.6)) { open = false }
+        if asked { Guide.again() } else { Guide.welcome() }
         home()
     }
 

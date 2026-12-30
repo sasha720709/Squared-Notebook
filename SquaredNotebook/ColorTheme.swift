@@ -40,7 +40,11 @@ final class Themes {
         }
     }
 
-    private init() { now = UserDefaults.standard.string(forKey: Self.key).flatMap(ColorTheme.init) ?? .classic }
+    private init() { now = Self.kept }
+    private static var kept: ColorTheme { UserDefaults.standard.string(forKey: key).flatMap(ColorTheme.init) ?? .classic }
+
+    /// It was changed elsewhere than here.
+    func read() { if now != Self.kept { now = Self.kept } }
 }
 
 /// What a theme colours. Without anything, these are the quiet grays that the app has always had.

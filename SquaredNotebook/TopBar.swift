@@ -138,22 +138,17 @@ struct TopBar: Codable, Equatable {
             case .canvas: .canvas
             }
         }
-        /// What it was in earlier builds, until it was set up differently.
-        var past: [TopBar] {
-            // Only a few tools.
+        /// What it was in the first builds, with only a few tools.
+        fileprivate var past: TopBar {
             var few = usual
-            few[.middle] = switch self {
-            case .book: Piece.row(.pen, .marker, .eraser, .lasso)
-            case .board: Piece.row(.pen, .marker, .eraser, .lasso, .shape, .note, .text)
-            case .canvas: Piece.row(.pencil, .brush, .fountain, .shape, .eraser)
+            switch self {
+            case .book:
+                few[.middle] = Piece.row(.pen, .marker, .eraser, .lasso)
+                few[.right] = Piece.row(.photo, .template, .page, .share, .ai)
+            case .board: few[.middle] = Piece.row(.pen, .marker, .eraser, .lasso, .shape, .note, .text)
+            case .canvas: few[.middle] = Piece.row(.pencil, .brush, .fountain, .shape, .eraser)
             }
-            guard self == .book else { return [few] }
-            // And a button for the paper, which is in the menu of the page too.
-            return [few] + [few, usual].map {
-                var old = $0
-                old[.right] = Piece.row(.photo, .template, .page, .share, .ai)
-                return old
-            }
+            return few
         }
         /// What means nothing there. A canvas is always plain white.
         var without: Set<BarItem> {
@@ -186,6 +181,9 @@ struct TopBar: Codable, Equatable {
     private var groups: [String: [Piece]]
     /// Whether the number of the page was known when it was set up.
     private var numbers: Bool?
+    /// Only the builds before 203 kept this.
+    private var paper: Bool?
+    private enum CodingKeys: String, CodingKey { case groups, numbers, paper }
 
     subscript(_ zone: Zone) -> [Piece] {
         get { groups[zone.rawValue] ?? [] }
@@ -193,6 +191,18 @@ struct TopBar: Codable, Equatable {
     }
 
     init(groups: [String: [Piece]]) { (self.groups, numbers) = (groups, true) }
+
+    /// A button that this version doesn't know is left out. All others stay where they were put.
+    init(from decoder: Decoder) throws {
+        struct Some: Decodable {
+            let piece: Piece?
+            init(from decoder: Decoder) throws { piece = try? Piece(from: decoder) }
+        }
+        let kept = try decoder.container(keyedBy: CodingKeys.self)
+        groups = try kept.decode([String: [Some]].self, forKey: .groups).mapValues { $0.compactMap(\.piece) }
+        numbers = try kept.decodeIfPresent(Bool.self, forKey: .numbers)
+        paper = try kept.decodeIfPresent(Bool.self, forKey: .paper)
+    }
 
     /// The last ones that were read. They are asked for again and again while something moves, and hardly ever change.
     @MainActor private static var known: [Kind: (data: Data, bar: TopBar)] = [:]
@@ -212,11 +222,13 @@ struct TopBar: Codable, Equatable {
 
     init(_ data: Data, _ kind: Kind = .book) {
         self = (try? JSONDecoder().decode(TopBar.self, from: data)) ?? kind.usual
+        let old = numbers != true || paper != nil
         // A bar from before gets it once. Put away again, it stays away.
         if numbers != true, kind == .book, place(of: .number) == nil { move(.number, to: .footRight) }
-        numbers = true
-        // Who never changed it gets the new one.
-        if kind.past.contains(where: { looks(like: $0) }) { self = kind.usual }
+        (numbers, paper) = (true, nil)
+        // The first builds also kept it when it was the usual one. Whoever never changed it gets the new one. Since then
+        // whatever is kept was set up by somebody, and stays as it is.
+        if old, looks(like: kind.past) { self = kind.usual }
     }
     var data: Data { (try? JSONEncoder().encode(self)) ?? Data() }
 
@@ -233,10 +245,20 @@ struct TopBar: Codable, Equatable {
     /// Puts a button somewhere else, or away. The way home can't be put away.
     mutating func move(_ item: BarItem, to zone: Zone?, at index: Int = 0) {
         guard zone != nil || item != .home else { return }
-        var piece = Piece(item: item)
+        var piece = Piece(item: item, size: common)
         if let old = place(of: item) { piece = self[old.zone].remove(at: old.index) }
         if let zone { self[zone].insert(piece, at: min(max(index, 0), self[zone].count)) }
     }
+
+    /// Puts a button back to where it is at first, after those that come before it there.
+    mutating func restore(_ item: BarItem, from usual: TopBar) {
+        guard let place = usual.place(of: item) else { return }
+        let before = usual[place.zone].prefix(place.index).map(\.item)
+        move(item, to: place.zone, at: (self[place.zone].lastIndex { before.contains($0.item) } ?? -1) + 1)
+    }
+
+    /// How large the buttons are. One that comes back is no smaller or larger than the others.
+    var common: Double { self[.middle].first?.size ?? self[.left].first?.size ?? 1 }
 
     func size(of item: BarItem) -> Double? { place(of: item).map { self[$0.zone][$0.index].size } }
 
@@ -377,7 +399,7 @@ struct BarEditor: View {
     @State private var held: BarItem?
     @State private var picked: BarItem?
     /// Where the finger took it from, and how large it was there. nil if it was put away.
-    @State private var start: (zone: TopBar.Zone, size: Double)?
+    @State private var start: (zone: TopBar.Zone, index: Int, size: Double)?
     /// The one that was let go and is on its way to its place, and how large it is there.
     @State private var landing: BarItem?
     @State private var small: Double?
@@ -415,6 +437,11 @@ struct BarEditor: View {
         }
         // As long as it is the usual one, it goes along when that changes.
         .onChange(of: bar) { kept.wrappedValue = bar.looks(like: kind.usual) ? Data() : bar.data }
+        // It may come back from iCloud just now.
+        .onChange(of: kept.wrappedValue) {
+            let new = TopBar(kept.wrappedValue, kind)
+            if held == nil, !new.looks(like: bar) { withAnimation(.snappy) { bar = new } }
+        }
         // If the system takes the finger away, the gesture doesn't say that it has ended.
         .onChange(of: touching) { if !touching { Task { if !touching, let held { land(held) } } } }
         // Down from the top is how a button is thrown out of the bar.
@@ -509,7 +536,7 @@ struct BarEditor: View {
 
     /// For the button that was tapped, or for all of them.
     private var sizes: some View {
-        let size = Binding { picked.flatMap { bar.size(of: $0) } ?? bar[.middle].first?.size ?? bar[.left].first?.size ?? 1 } set: { bar.resize(picked, to: $0) }
+        let size = Binding { picked.flatMap { bar.size(of: $0) } ?? bar.common } set: { bar.resize(picked, to: $0) }
         return VStack(spacing: 6) {
             Text(picked.map { "Size of “\($0.name)”" } ?? "Size of all buttons").font(.footnote.weight(.semibold))
             HStack(spacing: 14) {
@@ -564,8 +591,10 @@ struct BarEditor: View {
                 if take(drag), let held {
                     bring(held, to: drag.location)
                     if thrown(held, drag) { change { $0.move(held, to: nil) } } else if start == nil, bar.place(of: held) == nil, quick(-drag.velocity.height, drag) {
-                        // Thrown up from what is not in use, it goes to the bar.
-                        bring(held, to: CGPoint(x: drag.predictedEndLocation.x, y: zones["bar"]?.midY ?? 0))
+                        // Thrown up from what is not in use, it goes back to where it is at first, or else to the bar above.
+                        if kind.usual.place(of: held) != nil { change { $0.restore(held, from: kind.usual) } } else {
+                            bring(held, to: CGPoint(x: drag.predictedEndLocation.x, y: zones["bar"]?.midY ?? 0))
+                        }
                     }
                     land(held)
                 } else if hypot(drag.translation.width, drag.translation.height) <= Self.still {
@@ -582,7 +611,7 @@ struct BarEditor: View {
     private func take(_ drag: DragGesture.Value) -> Bool {
         if held != nil { return true }
         guard hypot(drag.translation.width, drag.translation.height) > Self.still, let one = item(at: drag.startLocation) else { return false }
-        start = bar.place(of: one).map { ($0.zone, bar[$0.zone][$0.index].size) }
+        start = bar.place(of: one).map { ($0.zone, $0.index, bar[$0.zone][$0.index].size) }
         (held, landing, small, finger) = (one, nil, nil, drag.location)
         return true
     }
@@ -605,8 +634,11 @@ struct BarEditor: View {
         let place = spot(for: item, at: point)
         change {
             $0.move(item, to: place, at: place.map { index(of: item, in: $0, point.x) } ?? 0)
+            guard let start else { return }
+            // The way home can't be put away: it goes back.
+            if place == nil, $0.place(of: item) != nil { $0.move(item, to: start.zone, at: start.index) }
             // On its way it may have been nowhere, where it has no size.
-            if let start { $0.resize(item, to: start.size) }
+            $0.resize(item, to: start.size)
         }
     }
 
