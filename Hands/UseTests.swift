@@ -501,6 +501,22 @@ final class UseTests: HandsCase {
         }
         XCTAssertEqual(bad, [])
     }
+    /// A line on an empty page that was just zoomed stays, can be taken back and is there again after a restart.
+    func testWriteOnAZoomedEmptyPage() {
+        for down in [false, true] {
+            let name = down ? "Line down" : "Line aside", way = down ? "down" : "aside"
+            begin(); make("Notebook", name, down ? ["Downwards"] : []); for y in [0.25, 0.4, 0.55] { word(0.1, y, 0.8) }; Thread.sleep(forTimeInterval: 1.5)
+            for round in 0..<3 {
+                tap("Page"); tap("Add after"); Thread.sleep(forTimeInterval: 1); let before = book(name)?.bytes ?? 0
+                touch([[(0.5, 0.4), (0.5, 0.25)], [(0.5, 0.5), (0.5, 0.65)]], seconds: 0.3); touch([(0...10).map { (0.2 + 0.06 * Double($0), 0.5 + ($0 % 2 == 0 ? 0.02 : -0.02)) }], seconds: 0.6)
+                shot("\(way)-\(round)-line", wait: 0.2); Thread.sleep(forTimeInterval: 1.6); let after = book(name)?.bytes ?? 0; XCTAssertGreaterThan(after, before, "the line isn't kept, \(way) \(round)")
+                tap("Undo"); Thread.sleep(forTimeInterval: 1.6); shot("\(way)-\(round)-undone"); XCTAssertLessThan(book(name)?.bytes ?? 0, after, "undo took nothing back, \(way) \(round)")
+                tap("Redo"); Thread.sleep(forTimeInterval: 1.6); shot("\(way)-\(round)-again"); XCTAssertEqual(book(name)?.bytes ?? 0, after, "redo, \(way) \(round)")
+                touch([[(0.5, 0.2), (0.5, 0.42)], [(0.5, 0.7), (0.5, 0.48)]], seconds: 0.3); Thread.sleep(forTimeInterval: 0.8); shot("\(way)-\(round)-far")
+            }
+            let all = book(name)?.bytes; again(); XCTAssertEqual(book(name)?.bytes, all); open(name); shot("\(way)-restart", wait: 2); here(name)
+        }
+    }
     /// Two fingers always zoom, whatever tool is chosen and wherever they land, where fingers write too.
     func testTwoFingersWithEveryTool() {
         for (n, tool) in ["pen", "marker", "lasso", "eraser", "shape", "note", "text"].enumerated() {
