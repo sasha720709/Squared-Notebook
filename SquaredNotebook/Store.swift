@@ -51,6 +51,8 @@ struct Notebook: Codable, Identifiable, Hashable {
     var sheets: [String: Sheet]?
     /// Pages whose lines are gray and not blue.
     var grays: Set<String>?
+    /// Dark pages.
+    var darks: Set<String>?
     /// Pages that lie on their long side. One that is printed has the shape of its print.
     var wides: Set<String>?
     /// Its pages follow each other downwards, for writing as for reading. Without it they are side by side.
@@ -86,7 +88,6 @@ struct Notebook: Codable, Identifiable, Hashable {
     /// The PDFs that its pages and pictures came from.
     var papers: Set<String> { Set((prints ?? [:]).values.map(\.file) + (pictures ?? [:]).values.joined().map(\.file)) }
     func sheet(_ page: UUID) -> Sheet { isCanvas ? .blank : sheets?[page.uuidString] ?? .squares }
-    func gray(_ page: UUID) -> Bool { grays?.contains(page.uuidString) == true }
     func wide(_ page: UUID) -> Bool { wides?.contains(page.uuidString) == true && print(page) == nil }
     func pictures(_ page: UUID) -> [Picture] { pictures?[page.uuidString] ?? [] }
 }
@@ -288,7 +289,7 @@ final class Store {
         if board { (notebook.board, notebook.endless) = (true, true) } else {
             let page = notebook.pages[0].uuidString
             if Sheet.usual != .squares { notebook.sheets = [page: Sheet.usual] }
-            if Sheet.grayUsual { notebook.grays = [page] }
+            notebook.lay(Tint.usual, on: page)
             if Usual.wide { notebook.wides = [page] }
             if Usual.down { notebook.down = true }
             notebook.cover = cover

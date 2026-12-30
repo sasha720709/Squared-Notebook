@@ -88,7 +88,7 @@ struct NotebookView: View {
     /// The page with its sheets and questions.
     private var whole: some View {
         // The page and what lies around it have their places on the left or the right in every language.
-        layers.environment(\.layoutDirection, .leftToRight)
+        layers.environment(\.layoutDirection, .leftToRight).environment(\.dusk, desk.dark)
         .background((desk.still && isBoard ? Color.white : .desk).ignoresSafeArea())
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
