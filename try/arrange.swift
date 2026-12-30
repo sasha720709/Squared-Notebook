@@ -171,9 +171,22 @@ extension Try {
             check(bar().place(of: .pages) == nil && bar().place(of: .read) == nil, "a button that means nothing there is in it")
         }
         sheet("a tap, whiteboards, and one put away there", others)
-        say("arrange: \(wrong) things wrong")
         host.willMove(toParent: nil)
         host.view.removeFromSuperview()
         host.removeFromParent()
+        // What is told about it after the update.
+        for change in News.updates.joined() { check(UIImage(systemName: change.sign) != nil, "no sign \(change.sign)") }
+        let news = UIHostingController(rootView: News(known: News.updates.count - 1))
+        news.traitOverrides.activeAppearance = .active
+        addChild(news)
+        news.view.frame = CGRect(x: 0, y: 0, width: 600, height: 640)
+        view.addSubview(news.view)
+        news.didMove(toParent: self)
+        await wait(1.5)
+        shots.append(("what is new", UIGraphicsImageRenderer(size: news.view.bounds.size).image { _ in news.view.drawHierarchy(in: news.view.bounds, afterScreenUpdates: true) }))
+        news.willMove(toParent: nil)
+        news.view.removeFromSuperview()
+        news.removeFromParent()
+        say("arrange: \(wrong) things wrong")
     }
 }
