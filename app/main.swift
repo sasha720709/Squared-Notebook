@@ -189,6 +189,7 @@ final class Try: UIViewController {
         await wait(0.5)
         if CommandLine.arguments.contains("ghosts") { return await ghosts() }
         if CommandLine.arguments.contains("leaf") { return await leaf() }
+        if CommandLine.arguments.contains("visit") { return await visit() }
         if CommandLine.arguments.contains("haunt") { return await haunt() }
         if CommandLine.arguments.contains("smooth") { return await smooth() }
         if CommandLine.arguments.contains("boards") { return await boards() }

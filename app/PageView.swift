@@ -136,9 +136,11 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     private var using = false
     /// The ink before the last change, and how many strokes it had.
     private var ink = PKDrawing()
-    private var known = 0
+    private var known = 0 { didSet { inked = inked || known > 0 } }
     /// The canvas may still show ink that isn't there any more.
-    private var stained = false
+    private var stained = false { didSet { inked = inked || stained } }
+    /// The canvas has had ink.
+    private(set) var inked = false
     private var cleaning: DispatchWorkItem?
     /// How light it is under the ink, where something is printed or a picture lies.
     private(set) var tone: Tone?
@@ -499,7 +501,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         quiet = true
         let strokes = drawing.strokes
         save(strokes.suffix(max(strokes.count - known, 0)))
-        stained = stained || known > 0 || !strokes.isEmpty
+        stained = stained || known > 0 || !strokes.isEmpty || !canvas.drawing.strokes.isEmpty
         // From one empty page to the next the canvas would see no change, and draw nothing anew.
         if strokes.isEmpty, known == 0, stained { canvas.drawing = Self.dot }
         Leaf.note(self, "set \(drawing.strokes.count)")

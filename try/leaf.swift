@@ -6,7 +6,7 @@ enum Leaf {
     static var on = false
     /// With 0 the repair does nothing.
     static var mode = 1
-    static var times = 0, spent = 0.0
+    static var times = 0, spent = 0.0, made = 0, making = 0.0
     static var notes: [(at: Double, view: ObjectIdentifier, what: String)] = []
     static func note(_ view: AnyObject, _ what: String) { if on { notes.append((CACurrentMediaTime(), ObjectIdentifier(view), what)) } }
 }
@@ -29,6 +29,44 @@ extension Try {
             for row in Int(part.minY) + 1..<Int(part.maxY) - 1 { for column in Int(part.minX) + 1..<Int(part.maxX) - 1 where bytes[(row * wide + column) * 4] < 90 && bytes[(row * wide + column) * 4 + 2] < 90 { many += 1 } }
             return many > 0 ? (one.index, one.view, many) : nil
         }
+    }
+
+    /// Goes to an empty page of a real notebook and zooms it at once or a little later. With 0 as the app was before.
+    func visit() async {
+        for down in [true, false] {
+            let book = make(12, down: down)
+            for (index, page) in (store[book]?.pages ?? []).enumerated() where index % 2 == 1 { try! Disk.write(PKDrawing().dataRepresentation(), to: Disk.ink(book, page)) }
+            for mode in [0, 1] {
+                Leaf.mode = mode
+                open(book)
+                await wait(1.2)
+                for pause in [0.0, 0.05, 0.3, 1.5] {
+                    var during = 0, soon = 0, late = 0, again = 0, tried = 0
+                    (Leaf.times, Leaf.spent, Leaf.made, Leaf.making) = (0, 0, 0, 0)
+                    for round in 0..<10 {
+                        // From a page with ink, a near one or one far away.
+                        desk.go(to: [0, 6, 2, 8, 4][round % 5])
+                        await wait(0.7)
+                        desk.go(to: [1, 9, 5, 3, 11][round % 5])
+                        // To a neighbour it glides.
+                        await wait(pause)
+                        func zoom() async { for step in 0..<20 { strip.page?.canvas.zoomScale *= step < 10 ? 0.97 : 1.02; await wait(0.012) } }
+                        await zoom()
+                        tried += 1
+                        if !haunted().isEmpty { during += 1 }
+                        await wait(0.3)
+                        if !haunted().isEmpty { soon += 1 }
+                        await wait(0.6)
+                        if !haunted().isEmpty { late += 1 }
+                        await zoom()
+                        if !haunted().isEmpty { again += 1 }
+                    }
+                    say("\(down ? "down" : "side"), \(mode == 0 ? "any canvas" : "a canvas without ink"), zoomed \(pause) s after the page came: ghosts of \(tried): right after the zoom \(during), 0.3 s later \(soon), 0.9 s later \(late), zoomed once more \(again); \(Leaf.made) new, \(short(Leaf.making * 1000 / Double(max(Leaf.made, 1)))) ms each, \(Leaf.times) pages brought, \(short(Leaf.spent * 1000 / Double(max(Leaf.times, 1)))) ms each")
+                }
+            }
+        }
+        fflush(stdout)
+        exit(0)
     }
 
     /// One canvas goes from a page with ink to an empty one, and is zoomed at once: by the next empty page, or by fingers.

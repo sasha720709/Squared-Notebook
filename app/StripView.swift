@@ -517,7 +517,11 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
     }
 
     private func wake(_ id: UUID, _ index: Int) {
-        let view = spare.popLast() ?? PageView()
+        let begun = CACurrentMediaTime()
+        defer { (Leaf.times, Leaf.spent) = (Leaf.times + 1, Leaf.spent + CACurrentMediaTime() - begun) }
+        let print = desk?.print(id), ink = ready.removeValue(forKey: id) ?? Disk.queue.sync { Disk.drawing(book, id) }
+        fetching.remove(id)
+        let view = canvas(for: ink)
         view.strip = self
         view.alpha = 1
         view.transform = .identity
@@ -526,8 +530,6 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         view.lie(above: down ? places[index].minY : 0, beyond: down ? sheet - places[index].maxY : 0)
         scroll.addSubview(view)
         view.layoutIfNeeded()
-        let print = desk?.print(id), ink = ready.removeValue(forKey: id) ?? Disk.queue.sync { Disk.drawing(book, id) }
-        fetching.remove(id)
         if down { arranging = true }
         view.load(id, ink, print, Papers.page(book, print), desk?.size(id) ?? Paper.size, desk?.sheet(id) ?? .squares, desk?.gray(id) == true, desk?.pictures(id) ?? [], desk?.things(id) ?? [], board: board, at: down ? (near, offset(index)) : nil)
         if down { arranging = false }
@@ -537,13 +539,35 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         zoomed(view)
     }
 
+    /// An empty page gets a canvas that never had ink. Any other one could show what was written on it before.
+    private func canvas(for ink: PKDrawing) -> PageView {
+        if Leaf.mode == 0 { return spare.popLast() ?? made() }
+        let empty = ink.strokes.isEmpty
+        if let index = spare.lastIndex(where: { $0.inked != empty }) { return spare.remove(at: index) }
+        return empty ? made() : spare.popLast() ?? made()
+    }
+
+    private func made() -> PageView {
+        let begun = CACurrentMediaTime()
+        defer { (Leaf.made, Leaf.making) = (Leaf.made + 1, Leaf.making + CACurrentMediaTime() - begun) }
+        return PageView()
+    }
+
+    /// The next page needs no new canvas in the middle of a movement, also if it is empty.
+    private func prepare() {
+        DispatchQueue.main.async {
+            guard self.lead == nil, !self.scroll.isDragging, !self.scroll.isDecelerating, !self.spare.contains(where: { !$0.inked }) else { return }
+            self.spare.append(PageView())
+        }
+    }
+
     private func retire(_ view: PageView) {
         if view === written { written = nil }
         view.finish()
         desk?.save()
         view.removeFromSuperview()
         if down { ready[view.id] = view.canvas.drawing }
-        if spare.count < (down ? 4 : 2) { spare.append(view) }
+        if spare.filter({ $0.inked == view.inked }).count < (down ? 4 : 2) { spare.append(view) }
     }
 
     // MARK: Adding and removing
@@ -685,6 +709,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
 
     private func rest() {
         tile()
+        prepare()
         desk?.rested()
     }
 
@@ -839,8 +864,6 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         (lead, goal) = (nil, nil)
         rest()
         desk?.undoChanged()
-        // The next page to come needs no new canvas in the middle of a movement.
-        if spare.isEmpty { DispatchQueue.main.async { if self.down, self.spare.isEmpty, self.lead == nil { self.spare.append(PageView()) } } }
     }
 
     /// They stop moving by themselves, right where they are.

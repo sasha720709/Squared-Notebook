@@ -21,3 +21,11 @@ for a,b in (('(_ canvasView: PKCanvasView) { vanish(after: 0.15) }','(_ canvasVi
             ('    func finish() {\n','    func finish() {\n        Leaf.note(self, "away")\n')):
     print(s.count(a), a[:40].strip()); s=s.replace(a,b)
 open(p,'w').write(s)
+
+# With mode 0 any canvas is taken again, as before. And how long a new one takes.
+p='app/StripView.swift'; s=open(p).read()
+for a,b in (('        let empty = ink.strokes.isEmpty\n        if let index','        if Leaf.mode == 0 { return spare.popLast() ?? made() }\n        let empty = ink.strokes.isEmpty\n        if let index'),
+            ('        return empty ? PageView() : spare.popLast() ?? PageView()\n    }\n','        return empty ? made() : spare.popLast() ?? made()\n    }\n\n    private func made() -> PageView {\n        let begun = CACurrentMediaTime()\n        defer { (Leaf.made, Leaf.making) = (Leaf.made + 1, Leaf.making + CACurrentMediaTime() - begun) }\n        return PageView()\n    }\n'),
+            ('    private func wake(_ id: UUID, _ index: Int) {\n','    private func wake(_ id: UUID, _ index: Int) {\n        let begun = CACurrentMediaTime()\n        defer { (Leaf.times, Leaf.spent) = (Leaf.times + 1, Leaf.spent + CACurrentMediaTime() - begun) }\n')):
+    print(s.count(a), a[:50].strip()); s=s.replace(a,b)
+open(p,'w').write(s)
