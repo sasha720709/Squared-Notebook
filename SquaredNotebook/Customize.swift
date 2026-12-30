@@ -21,6 +21,7 @@ struct Customize: View {
                     Button { arranging = true } label: { LabeledContent("Arrange the buttons") { Image(systemName: "slider.horizontal.below.rectangle") } }.foregroundStyle(.primary)
                     Toggle("Always show the page number", isOn: $stays)
                 } header: { Text("Buttons") } footer: { Text("Without a bar, the buttons lie in glass over the page. Put each one where you want it, take away what you don't need, and add more, like zoom buttons or a bookmark.") }
+                TabSettings()
                 GlassSettings()
                 PenSettings()
                 HoldSettings()

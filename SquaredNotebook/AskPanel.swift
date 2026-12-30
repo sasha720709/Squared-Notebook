@@ -56,7 +56,12 @@ struct AskPanel: View {
             Button("Clear", role: .destructive) { chat.clear() }
             Button("Cancel", role: .cancel) {}
         } message: { Text("The questions and answers of this notebook are deleted.") }
-        .onAppear { chat.answers.only(from: form == .low ? chat.turns.count : 0) }
+        .onAppear {
+            // On a phone only what is asked from now on is out, or the answer that is still coming.
+            let coming = form == .low && chat.busy
+            chat.answers.only(from: form == .low ? chat.turns.count - (coming ? 1 : 0) : 0)
+            if coming { open = true }
+        }
     }
 
     private func learn() { chat.knows = Shelf.along(id, at: desk.at, store, cloud, reading).names }
@@ -575,8 +580,9 @@ final class Answers: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
     /// What the page has got of each answer: how much of it, and what else is said about it.
     @ObservationIgnored private var sent: [UUID: Sent] = [:]
     private struct Sent: Equatable { var length = -1, waiting = false, trouble: String?, doing: String? }
-    /// Lets the pen write through the window.
+    /// Lets the pen write through the window, onto the pages below it.
     @ObservationIgnored private let follower = Follower()
+    @ObservationIgnored private weak var below: Desk?
     @ObservationIgnored private var touched: [Touched] = []
     @ObservationIgnored private var wrote = Date.distantPast
     /// So many of the first questions are put away.
@@ -595,10 +601,13 @@ final class Answers: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
         load()
     }
 
+    /// The notebook was closed. The web page is taken out of the window, where it may lie by itself.
+    func leave() { web.removeFromSuperview() }
+
     /// Over the page, the pen writes through the answers onto what is below them. Its line is seen as a trace.
     func write(on desk: Desk?) {
-        guard follower.isEnabled != (desk != nil) else { return }
-        follower.isEnabled = desk != nil
+        guard follower.isEnabled != (desk != nil) || below !== desk else { return }
+        (follower.isEnabled, below) = (desk != nil, desk)
         // Then it doesn't scroll them.
         let types: [UITouch.TouchType] = desk == nil ? [.direct, .indirectPointer, .pencil] : [.direct, .indirectPointer]
         web.scrollView.panGestureRecognizer.allowedTouchTypes = types.map { NSNumber(value: $0.rawValue) }

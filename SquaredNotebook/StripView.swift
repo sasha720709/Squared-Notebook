@@ -33,8 +33,9 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
     private var arranging = false
     private var release: DispatchWorkItem?
     private var others: DispatchWorkItem?
-    /// How much of the right side the answers take. The page makes room for them.
-    var side = 0.0 { didSet { if side != oldValue, laid != .zero { makeRoom() } } }
+    /// How much of the right side the answers take. The page makes room for them. Where they are there from the start, it
+    /// needn't glide.
+    var side = 0.0 { didSet { if side != oldValue, laid != .zero { if wanted == nil { makeRoom() } else { setNeedsLayout() } } } }
     /// What is left for a page.
     var room: CGSize { CGSize(width: max(bounds.width - side, 1), height: bounds.height) }
     /// While the page glides, its neighbours sleep.
@@ -65,6 +66,17 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
     private var grip: (on: CGPoint, near: Double)?
     /// When a touch last stopped the pages. It was no tap.
     private var caught = Date.distantPast
+    /// How a notebook was left: its open page, how near that was, and which point of it was at the upper left of what is
+    /// seen, below the header.
+    struct Look {
+        var page: UUID
+        var near: Double
+        var corner: CGPoint
+    }
+    var look: Look? { laid == .zero ? wanted : page.map { Look(page: $0.id, near: down ? near : $0.near, corner: $0.corner) } }
+    /// It is to be seen like this again. The header and the answers get their sizes a moment later: until then it counts,
+    /// unless the page is touched before.
+    var wanted: Look?
     /// Ink that will be needed soon. It is read beside the main thread.
     private var ready: [UUID: PKDrawing] = [:]
     private var fetching: Set<UUID> = []
@@ -163,6 +175,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
     override func didMoveToWindow() {
         super.didMoveToWindow()
         guard window != nil, UIDevice.current.userInterfaceIdiom == .pad else { return }
+        desk?.shown()
         var part = next
         while let one = part, !(one is UINavigationController) { part = one.next }
         guard let stack = part as? UINavigationController else { return }
@@ -327,10 +340,23 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         scroll.isScrollEnabled = !board && !down
         ghost.below = down
         useTool()
+        if wanted != nil { DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in self?.wanted = nil } }
         if laid != .zero {
             place()
+            comeBack()
             tile()
         }
+    }
+
+    /// Shows the open page as it was left, if it is that one.
+    private func comeBack() {
+        guard let wanted, laid != .zero, pages.indices.contains(at), pages[at] == wanted.page else { return }
+        guard down else { return page?.look(wanted) ?? () }
+        guard places.indices.contains(at), let size = desk?.size(wanted.page) else { return }
+        near = min(max(wanted.near, least), Self.most)
+        let zoom = places[at].width / size.width * near
+        top = CGPoint(x: wanted.corner.x * zoom, y: places[at].minY * near + wanted.corner.y * zoom)
+        spread()
     }
 
     // MARK: Tools
@@ -427,6 +453,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         scroll.frame = CGRect(x: -Self.gap / 2, y: 0, width: step, height: bounds.height)
         arranging = false
         place()
+        comeBack()
         tile()
     }
 
@@ -485,6 +512,9 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         for view in views.values { view.head = head }
         arranging = false
         if down { spread() }
+        guard wanted != nil else { return }
+        comeBack()
+        tile()
     }
 
     /// Below each other, all of them are where the window is.
@@ -529,7 +559,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         scroll.addSubview(view)
         view.layoutIfNeeded()
         if down { arranging = true }
-        view.load(id, ink, print, Papers.page(book, print), desk?.size(id) ?? Paper.size, desk?.sheet(id) ?? .squares, desk?.tint(id) ?? .blue, desk?.pictures(id) ?? [], desk?.things(id) ?? [], board: board, at: down ? (near, offset(index)) : nil)
+        view.load(id, ink, print, Papers.page(book, print), desk?.size(id) ?? Paper.size, desk?.sheet(id) ?? .squares, desk?.tint(id) ?? .blue, desk?.pictures(id) ?? [], desk?.things(id) ?? [], board: board, at: down ? (near, offset(index)) : nil, as: id == wanted?.page ? wanted : nil)
         if down { arranging = false }
         view.slides(true)
         views[id] = view
@@ -645,6 +675,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
 
     /// Slides to a neighbour. To a page further away it fades.
     func go(to index: Int) {
+        wanted = nil
         guard pages.indices.contains(index), index != at else { return }
         page?.deselect()
         if abs(index - at) == 1 { return glide(to: index) }
@@ -867,6 +898,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
 
     /// A touch stops the pages, also when it is on another one than the one that takes them along.
     private func landed(on part: UIView?, pencil: Bool) {
+        wanted = nil
         guard down else { return }
         let page = home(part), moves = goal != nil || views.values.contains { $0.canvas.isDecelerating }
         // The page under the finger stops by itself.

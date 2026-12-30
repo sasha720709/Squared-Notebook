@@ -186,8 +186,8 @@ final class Store {
     /// What was deleted here and may still be on Drive, so that it isn't brought back from there: files, and notebooks.
     private(set) var goneFiles: [String] = []
     private(set) var goneBooks: [UUID] = []
-    /// Notebooks that are open right now.
-    @ObservationIgnored var inUse: Set<UUID> = []
+    /// Notebooks that are open right now, in any window.
+    var inUse: Set<UUID> { Set(Desk.opened.compactMap(\.notebook)) }
     /// Called after every change that iCloud has to hear about.
     @ObservationIgnored var changed: () -> Void = {}
     /// Called with what is no longer here: deleted, or, for a file, because a notebook has it now.
@@ -390,7 +390,9 @@ final class Store {
         let old = notebooks[index]
         var new = old
         if let date = touched.removeValue(forKey: id) { new.changed = max(new.changed, date) }
+        let last = new.changed
         change(&new)
+        if new.changed < last { new.changed = Self.later(new.changed, than: last) }
         guard new != old else { return }
         notebooks[index] = new
         if new.changed != old.changed { sort() }
@@ -402,10 +404,14 @@ final class Store {
     /// word, with its cover, while the pen goes on: it hears of it once the notebook rests.
     func touch(_ id: UUID) {
         guard var book = self[id] else { return }
-        book.changed = .now
+        book.changed = Self.later(.now, than: max(book.changed, touched[id] ?? .distantPast))
         touched[id] = book.changed
         Disk.save(book)
     }
+
+    /// Whatever is written comes after what was there, also when the clock of the device was set back in the meantime:
+    /// by their dates, iCloud sees which version came out of which. No two devices end up with the same date.
+    private static func later(_ date: Date, than last: Date) -> Date { date > last ? date : last + .random(in: 0.001...1) }
 
     func settle() {
         for id in touched.keys { update(id) { _ in } }
@@ -595,6 +601,8 @@ final class Store {
     }
 
     private func throwAway(_ id: UUID) {
+        // It may be open in another window.
+        for desk in Desk.opened where desk.notebook == id { desk.leave() }
         guard let notebook = self[id] else { return }
         notebooks.removeAll { $0.id == id }
         tell("Notebooks/", [id.uuidString])
