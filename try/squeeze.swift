@@ -84,7 +84,7 @@ extension Try {
         await look("one notebook, to 44", [838, 798, 340])
         go(1)
         await wait(1.2)
-        for tall in corner ? [0.0] : [0, 42.6, 43.4, 44, 46, 52] {
+        for tall in corner ? [0.0] : [0, 42.6, 43.4, 44, 46, 50, 56] {
             Beat.tall = tall
             await look("two tabs, to \(short(tall))", some)
         }
