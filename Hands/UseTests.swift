@@ -923,7 +923,9 @@ final class UseTests: HandsCase {
     func testWindowWidthsNarrow() throws { try widths(tabs: true, wide: false) }
     /// One notebook without tabs: the header must come to rest at every width too.
     func testWindowWidthsAlone() throws { try widths(tabs: false, wide: true) }
-    private func widths(tabs: Bool, wide: Bool) throws {
+    /// The widths around 839, where the answer came late once, six times.
+    func testWindowWidthsAgain() throws { try widths(tabs: true, wide: true, again: 6) }
+    private func widths(tabs: Bool, wide: Bool, again: Int = 0) throws {
         executionTimeAllowance = 1500
         begin(); for name in tabs ? ["One", "Two"] : ["One"] { make("Notebook", name); home() }; open("One"); XCTAssertEqual(any("tabs").waitForExistence(timeout: 4), tabs)
         XCUIDevice.shared.orientation = .landscapeLeft; Thread.sleep(forTimeInterval: 3)
@@ -933,18 +935,22 @@ final class UseTests: HandsCase {
             let before = now; all.withOffset(CGVector(dx: now.maxX - 5, dy: now.maxY - 5)).press(forDuration: 0.2, thenDragTo: all.withOffset(CGVector(dx: now.maxX - 5 + x, dy: now.maxY - 5 + y)), withVelocity: .slow, thenHoldForDuration: 0.2)
             if Date.now.timeIntervalSince(last) > 30 { note("at \(before.width), pulled by \(x)"); last = .now }
             try? Data().write(to: asking); let since = Date.now; now = app.windows.firstMatch.frame; let took = Date.now.timeIntervalSince(since); try? FileManager.default.removeItem(at: asking)
-            seen.append(Int(now.width)); slowest = max(slowest, took); if took > 3 { note("\(before.width) to \(now.width): answered after \(took) s") }; return took < 8
+            seen.append(Int(now.width)); slowest = max(slowest, took); if took > 3 { note("\(before.width) to \(now.width): answered after \(took) s") }; return took < 60
         }
         func through(_ from: Double, _ to: Double) {
             for step in [-60.0, -30, -15] { for _ in 0..<12 where now.width > from + (step == -60 ? 125 : step == -30 ? 62 : 32) { if !pull(step, step == -60 && wide ? -60 : 0) { return XCTFail("stands still at \(now.width)") } } }
-            seen = []; shot("from-\(Int(now.width))"); let since = Date.now
+            seen = []; if again == 0 { shot("from-\(Int(now.width))") }; let since = Date.now
             var step = 5.0
             // Too short a pull does nothing, and a longer one skips widths.
             for n in 0..<260 where now.width > to && Date.now.timeIntervalSince(since) < 1000 { let was = now.width; defer { let went = was - now.width; if went < 0.5 { step = min(step + 0.5, 14) } else if went > 3 { step = max(step - 0.5, 4) } }; if !pull(-step) { shot("still"); return XCTFail("stands still at \(now.width)") }; if n % 20 == 0 { shot("at-\(Int(now.width))", wait: 0) } }
             note("\(seen.count) steps in \(Int(Date.now.timeIntervalSince(since))) s, the slowest answer took \(slowest) s, widths: \(seen.map(String.init).joined(separator: " "))"); let first = app.buttons["Pages"].firstMatch.frame; note("home \(any("home").frame.minX - now.minX) from the left, the row below \(first.minX - now.minX), \(first.minY - now.minY) down"); shot("to-\(Int(now.width))")
         }
-        if wide { through(890, 770) } else { through(400, 330) }
-        XCUIDevice.shared.orientation = .portrait; here("many widths")
+        if again > 0 {
+            through(850, 828)
+            for n in 1..<again { for _ in 0..<6 where now.width < 850 { if !pull(12) { note("late on the way back, at \(now.width)") } }; note("round \(n + 1) from \(now.width)"); through(850, 828) }
+            XCTAssertLessThan(slowest, 5, "an answer took \(slowest) s")
+        } else if wide { through(890, 770) } else { through(400, 330) }
+        XCTAssertLessThan(slowest, 8, "an answer took \(slowest) s"); XCUIDevice.shared.orientation = .portrait; here("many widths")
     }
 
     /// The left menu, opened and closed again and again: every tap counts, also after the windows of the settings.

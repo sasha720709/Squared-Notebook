@@ -52,6 +52,10 @@ one() { # name, device, what to run
   grep -E "^Test Case .*(passed|failed)|error: |Restarting after|TEST EXECUTE" /tmp/$name.log | sed -E "s#/Users/runner/work/[^ ]*/app/##" > $N/out/$name.txt
   tail -c 3000000 /tmp/$name.log | gzip > $N/out/$name.log.gz
 }
+# And while a question to it (the file "asking", made by a test) has no answer yet.
+(while sleep 1; do [ -f $N/asking ] && [ $(($(date +%s) - $(stat -f %m $N/asking))) -ge 3 ] && [ $(ls $N/out/asked-* 2>/dev/null | wc -l) -lt 12 ] || continue
+  at=$(date +%H%M%S); for one in SquaredNotebook SpringBoard; do p=$(pgrep -x $one | tail -1); [ -z "$p" ] || { ps -o pcpu= -p $p > $N/out/asked-$at-$one.cpu; sample $p 2 -file $N/out/asked-$at-$one.txt; }; done; uptime >> $N/out/asked-load.txt
+done) > /dev/null 2>&1 &
 # Tests on several iPhones, one after the other: a line in phones.txt for each, "random iPhone 16".
 phones() {
   awk -v p=$PART '$1 == p { $1 = ""; print substr($0, 2) }' ../kit/phones.txt | while read -r kind; do
@@ -66,7 +70,6 @@ phones() {
 # Where the app is, whenever it has used a whole processor for some time.
 (while sleep 20; do set -- $(ps -Ao pid,pcpu,comm | grep 'SquaredNotebook.app/SquaredNotebook$' | sort -k2 -n | tail -1); [ -n "$1" ] || continue
   if [ "${2%%.*}" -ge 80 ]; then busy=$((busy + 1)); else busy=0; fi
-  [ -f $N/asking ] && [ $(($(date +%s) - $(stat -f %m $N/asking))) -gt 20 ] && busy=9
   [ $busy -ge 2 ] && [ $(ls $N/out/busy-* 2>/dev/null | wc -l) -lt 8 ] && { sample $1 3 -file $N/out/busy-$(date +%H%M%S).txt; busy=0; }
 done) > /dev/null 2>&1 &
 M=-only-testing:Hands/MonkeyTests
