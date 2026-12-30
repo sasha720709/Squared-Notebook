@@ -263,6 +263,33 @@ extension Try {
                 if #available(iOS 26, *) { say("  content \(stack.interactiveContentPopGestureRecognizer.map { "\($0.isEnabled)" } ?? "none")") }
             }
             let ear = Ear()
+            if CommandLine.arguments.contains("ruler") {
+                desk.pick(.pen)
+                desk.go(to: 2)
+                await wait(0.8)
+                desk.ruled = true
+                strip.useTool()
+                await wait(1.5)
+                say("ruler on: \(strip.page?.canvas.isRulerActive == true)")
+                func chain(_ view: UIView?) -> String {
+                    var names: [String] = [], part = view
+                    while let one = part { names.append("\(type(of: one))\((one.gestureRecognizers ?? []).isEmpty ? "" : " [" + one.gestureRecognizers!.map { "\(type(of: $0))" }.joined(separator: ", ") + "]")"); part = one.superview }
+                    return names.joined(separator: " < ")
+                }
+                func rulers(_ view: UIView) {
+                    if "\(type(of: view))".contains("Ruler") { say("  \(view.convert(view.bounds, to: nil)) \(chain(view))") }
+                    view.subviews.forEach(rulers)
+                }
+                if let window = view.window { rulers(window) }
+                ear.listen(to: view.window!)
+                for at in [CGPoint(x: 420, y: 480), CGPoint(x: 300, y: 480), CGPoint(x: 420, y: 700)] {
+                    say("  at \(at): \(chain(Finger.under(at, view.window!)).prefix(300))")
+                }
+                host.willMove(toParent: nil)
+                host.view.removeFromSuperview()
+                host.removeFromParent()
+                continue
+            }
             func ready(_ tool: Tool) async {
                 desk.pick(tool)
                 desk.go(to: 2)
