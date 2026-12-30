@@ -4,6 +4,8 @@ import UIKit
 /// What happened to the ink of each canvas, and when.
 enum Leaf {
     static var on = false
+    /// With 0 the repair does nothing.
+    static var mode = 1
     static var notes: [(at: Double, view: ObjectIdentifier, what: String)] = []
     static func note(_ view: AnyObject, _ what: String) { if on { notes.append((CACurrentMediaTime(), ObjectIdentifier(view), what)) } }
 }
@@ -26,6 +28,49 @@ extension Try {
             for row in Int(part.minY) + 1..<Int(part.maxY) - 1 { for column in Int(part.minX) + 1..<Int(part.maxX) - 1 where bytes[(row * wide + column) * 4] < 90 && bytes[(row * wide + column) * 4 + 2] < 90 { many += 1 } }
             return many > 0 ? (one.index, one.view, many) : nil
         }
+    }
+
+    /// One canvas goes from a page with ink to an empty one, and is zoomed at once: by the next empty page, or by fingers.
+    func haunt() async {
+        for down in [true, false] {
+            let book = make(3, down: down)
+            open(book)
+            await wait(1.2)
+            guard let page = strip.page else { return }
+            let id = page.id, place = page.canvas.contentOffset
+            func load(_ ink: PKDrawing, _ near: Double) { page.load(id, ink, nil, nil, Paper.size, .squares, false, [], [], board: false, at: down ? (near, place) : nil); if !down { page.canvas.zoomScale *= near } }
+            for mode in [0, 1] {
+                for way in ["another empty page at once", "after 10 ms", "after 25 ms", "after 60 ms", "zoomed by fingers", "zoomed a little later"] {
+                    var soon = 0, late = 0
+                    for _ in 0..<10 {
+                        Leaf.mode = mode
+                        load(grid, 1)
+                        await wait(0.3)
+                        load(PKDrawing(), 1.6)
+                        switch way {
+                        case "after 10 ms": await wait(0.01)
+                        case "after 25 ms": await wait(0.025)
+                        case "after 60 ms": await wait(0.06)
+                        case "zoomed a little later": await wait(0.05)
+                        default: break
+                        }
+                        if way.hasPrefix("zoomed") {
+                            for step in 0..<20 {
+                                page.canvas.zoomScale *= step < 10 ? 0.97 : 1.02
+                                await wait(0.012)
+                            }
+                        } else { load(PKDrawing(), 1) }
+                        await wait(0.2)
+                        if !haunted().isEmpty { soon += 1 }
+                        await wait(0.7)
+                        if !haunted().isEmpty { late += 1 }
+                    }
+                    say("\(down ? "down" : "side"), \(mode == 0 ? "without" : "with") the repair, \(way): ghosts \(soon) of 10 at first, \(late) of 10 a little later")
+                }
+            }
+        }
+        fflush(stdout)
+        exit(0)
     }
 
     /// Leafs through pages too fast for their ink to be drawn, and tries what takes away ink that stays behind.

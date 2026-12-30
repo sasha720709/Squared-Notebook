@@ -137,6 +137,9 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     /// The ink before the last change, and how many strokes it had.
     private var ink = PKDrawing()
     private var known = 0
+    /// The canvas may still show ink that isn't there any more.
+    private var stained = false
+    private var cleaning: DispatchWorkItem?
     /// How often a tool has touched the page, how many of these touches PencilKit has handed over, which it does
     /// a little later, and which of them erased something last.
     private var touches = 0
@@ -468,12 +471,41 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
 
     /// Changes the ink without taking it for writing.
     private func set(_ drawing: PKDrawing) {
+        let many = drawing.strokes.count
         quiet = true
+        stained = Leaf.mode > 0 && (stained || known > 0 || many > 0)
+        // From one empty page to the next the canvas would see no change, and draw nothing anew.
+        if many == 0, known == 0, stained { canvas.drawing = Self.dot }
         Leaf.note(self, "set \(drawing.strokes.count)")
         canvas.drawing = drawing
-        (ink, known) = (drawing, drawing.strokes.count)
+        (ink, known) = (drawing, many)
+        if many == 0, stained { wipeSoon() }
         DispatchQueue.main.async { self.quiet = false }
     }
+
+    /// Zoomed before it has drawn that there is no ink, the canvas goes on showing what was there before. A dot that comes
+    /// and goes in the same moment has it drawn once more. That counts only if the page rests until it is done.
+    private func wipeSoon(wiped: Bool = false) {
+        cleaning?.cancel()
+        let near = canvas.zoomScale
+        let work = DispatchWorkItem { [weak self] in
+            guard let self, self.known == 0, self.canvas.drawing.strokes.isEmpty else { return }
+            if self.busy || self.canvas.zoomScale != near { return self.wipeSoon() }
+            if wiped { return self.stained = false }
+            self.quiet = true
+            self.canvas.drawing = Self.dot
+            self.canvas.drawing = PKDrawing()
+            DispatchQueue.main.async { self.quiet = false }
+            self.wipeSoon(wiped: true)
+        }
+        cleaning = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25, execute: work)
+    }
+
+    /// Nothing that could be seen.
+    private static let dot = PKDrawing(strokes: [PKStroke(ink: PKInk(.pen, color: .clear), path: PKStrokePath(controlPoints: [CGPoint(x: 1, y: 1), CGPoint(x: 2, y: 1)].map {
+        PKStrokePoint(location: $0, timeOffset: 0, size: CGSize(width: 3, height: 3), opacity: 1, force: 1, azimuth: 0, altitude: 1)
+    }, creationDate: .distantPast))])
 
     /// Changes the ink so that undo brings the old one back.
     private func put(_ new: PKDrawing, over old: PKDrawing) {

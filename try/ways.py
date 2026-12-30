@@ -15,6 +15,7 @@ open(p,'w').write(s)
 p='app/PageView.swift'; s=open(p).read()
 for a,b in (('(_ canvasView: PKCanvasView) { vanish(after: 0.15) }','(_ canvasView: PKCanvasView) { Leaf.note(self, "drawn"); vanish(after: 0.15) }'),
             ('        canvas.drawing = drawing\n        (ink, known)','        Leaf.note(self, "set \\(drawing.strokes.count)")\n        canvas.drawing = drawing\n        (ink, known)'),
+            ('        stained = stained || known > 0 || many > 0\n','        stained = Leaf.mode > 0 && (stained || known > 0 || many > 0)\n'),
             ('at place: (near: Double, offset: CGPoint)?) {\n        letGo()','at place: (near: Double, offset: CGPoint)?) {\n        Leaf.note(self, "load")\n        letGo()'),
             ('    func finish() {\n','    func finish() {\n        Leaf.note(self, "away")\n')):
     print(s.count(a), a[:40].strip()); s=s.replace(a,b)
