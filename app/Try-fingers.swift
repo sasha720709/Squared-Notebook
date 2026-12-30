@@ -62,10 +62,16 @@ final class Finger {
         if !Finger.said {
             Finger.said = true
             say("under the finger: \(plain.map { "\(type(of: $0))" } ?? "nothing"), asked with an event of kind \(event?.type.rawValue ?? -1): \(told.map { "\(type(of: $0))" } ?? "nothing")")
+            var part = told
+            while let one = part, !(one is StripView) {
+                say("  \(type(of: one)) \(one.frame), touches \(one.isUserInteractionEnabled), listens \((one.gestureRecognizers ?? []).map { "\(type(of: $0))\($0.isEnabled ? "" : " off")" })")
+                if one is PKCanvasView { for sub in one.subviews { say("    has \(type(of: sub)) \(sub.frame), touches \(sub.isUserInteractionEnabled), hidden \(sub.isHidden), holds \(sub.subviews.map { "\(type(of: $0)) \($0.frame) \($0.isUserInteractionEnabled)" })") } }
+                part = one.superview
+            }
         }
         return told
     }
-    private static var said = false
+    static var said = false
 
     init(_ at: CGPoint, _ window: UIWindow, _ number: Int) {
         (self.at, self.number) = (at, number)
@@ -180,8 +186,11 @@ extension Try {
         var fingers: [Finger?] = ways.map { _ in nil }, left = Set<Int>()
         let begun = CACurrentMediaTime()
         ear?.begun = begun
+        var round = begun
         while left.count < ways.count {
             let now = CACurrentMediaTime() - begun
+            if CACurrentMediaTime() - round > 0.03 { ear?.tell("    held up for \(Int((CACurrentMediaTime() - round) * 1000)) ms") }
+            round = CACurrentMediaTime()
             var changed = false, gone: [Int] = []
             for (index, way) in ways.enumerated() where !left.contains(index) {
                 guard let finger = fingers[index] else {
@@ -207,7 +216,11 @@ extension Try {
                     finger.be(.stationary)
                 }
             }
-            if changed { Finger.send(fingers.compactMap { $0 }) }
+            if changed {
+                let sent = CACurrentMediaTime()
+                Finger.send(fingers.compactMap { $0 })
+                if CACurrentMediaTime() - sent > 0.015 { ear?.tell("    that took \(Int((CACurrentMediaTime() - sent) * 1000)) ms") }
+            }
             if !asked, now > (ways.map { $0.start + $0.long * 0.6 }.max() ?? 0), let ear {
                 asked = true
                 for finger in fingers.compactMap({ $0 }) { ear.tell("    finger \(finger.number) is heard by \(hearing(finger, ear))") }
@@ -270,6 +283,7 @@ extension Try {
             let middle = CGPoint(x: 420, y: 520)
             func at(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: middle.x + x, y: middle.y + y) }
             await ready(.pen)
+            Finger.said = false
             var before = state()
             if let draws = strip.page?.canvas.drawingGestureRecognizer { say("  PencilKit writes: \(draws.isEnabled), \(draws.allowedTouchTypes), on \(draws.view.map { "\(type(of: $0))" } ?? "nothing"), policy \(strip.page?.canvas.drawingPolicy.rawValue ?? 9)") }
             await play([Way(from: at(-100, 0), to: at(100, 30))], ear, asks: true)
@@ -310,6 +324,22 @@ extension Try {
                     await wait(1.4)
                     tell("\(tool.rawValue), two fingers tap, \(Int(late * 1000)) ms apart", before, long: short)
                 }
+            }
+            if !down {
+                UserDefaults.standard.set(true, forKey: "pencil")
+                strip.useTool()
+                for (name, x) in [("on", -300.0), ("back", 300.0)] {
+                    await ready(.pen)
+                    before = state()
+                    await play([Way(from: at(-x / 2, 0), to: at(x / 2, 0), start: 0.06, long: 0.2, lift: 0)], ear, asks: true)
+                    for _ in 0..<5 {
+                        await wait(0.1)
+                        if let rail = strip.rail { ear.tell("    pages at \(Int(rail.contentOffset.x)), slows down \(rail.isDecelerating)") }
+                    }
+                    await wait(0.6)
+                    tell("with a Pencil known, one finger goes \(name)", before, long: true)
+                }
+                UserDefaults.standard.set(false, forKey: "pencil")
             }
             host.willMove(toParent: nil)
             host.view.removeFromSuperview()
