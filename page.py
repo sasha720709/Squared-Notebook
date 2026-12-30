@@ -256,6 +256,13 @@ def amend():
     print("paragraph added, the rest unchanged:", get(f"/v1/appStoreVersions/{draft()}/appStoreReviewDetail")["data"]["attributes"].get("notes") == new)
 
 
+def release(how):
+    """MANUAL: an approved version waits until somebody releases it. AFTER_APPROVAL: it goes out by itself."""
+    call("PATCH", f"/v1/appStoreVersions/{draft()}", {"data": {"type": "appStoreVersions", "id": draft(), "attributes": {"releaseType": how}}})
+    print("release now:", get(f"/v1/appStoreVersions/{draft()}")["data"]["attributes"]["releaseType"])
+
+
+if MODE.split()[0] == "release": release(MODE.split()[1])
 if MODE == "key": key()
 if MODE == "amend": amend()
 if MODE == "notes": notes()
