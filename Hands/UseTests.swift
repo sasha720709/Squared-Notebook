@@ -735,7 +735,14 @@ final class UseTests: HandsCase {
         let before = (pen.frame.width, marker.frame.width); marker.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap(); XCTAssertTrue(says("Size of “", 3), "a tap doesn't choose a button"); shot("chosen")
         let slider = app.sliders.firstMatch; if slider.waitForExistence(timeout: 3) { slider.adjust(toNormalizedSliderPosition: 1) } else { XCTFail("no slider") }; Thread.sleep(forTimeInterval: 1); shot("large")
         note("pen \(before.0) to \(pen.frame.width), marker \(before.1) to \(marker.frame.width)"); XCTAssertGreaterThan(marker.frame.width, pen.frame.width + 2, "the slider doesn't make the chosen button larger")
-        at(0.5, 0.45).tap(); XCTAssertTrue(says("Size of all buttons", 3), "a tap beside the buttons keeps the choice")
+        at(0.5, 0.2).tap(); XCTAssertTrue(says("Size of all buttons", 3), "a tap beside the buttons keeps the choice")
+        // Large, the tools have a row of their own when the iPad stands, and none when it lies. They are found in both.
+        if slider.exists { slider.adjust(toNormalizedSliderPosition: 0.75) }; Thread.sleep(forTimeInterval: 1); shot("two-rows")
+        for (name, side) in [("lying", UIDeviceOrientation.landscapeLeft), ("standing", .portrait)] {
+            XCUIDevice.shared.orientation = side; Thread.sleep(forTimeInterval: 2); let place = middle("bar-marker"); shot(name)
+            carry("bar-marker", 0.5, 0.93); XCTAssertGreaterThan(middle("bar-marker").y, place.y + 100, "a button can't be carried away, \(name)"); carry("bar-marker", 0.5, place.y / app.windows.firstMatch.frame.height); shot(name + "-back"); XCTAssertEqual(middle("bar-marker").y, place.y, accuracy: 60, "a button can't be carried back, \(name)")
+        }
+        tap("Reset"); Thread.sleep(forTimeInterval: 1)
         for name in ["Without a bar", "With a bar", "Without a bar"] { tap(name); Thread.sleep(forTimeInterval: 0.6); XCTAssertTrue(app.buttons[name].firstMatch.isSelected, "\(name) can't be chosen") }; shot("without")
         let kinds = app.segmentedControls.element(boundBy: 1).buttons; for n in [1, 2, 0] where kinds.count == 3 { kinds.element(boundBy: n).tap(); Thread.sleep(forTimeInterval: 0.8); shot("kind\(n)"); XCTAssertTrue(kinds.element(boundBy: n).isSelected, "kind \(n) can't be chosen") }
         tap("With a bar"); carry("bar-marker", 0.5, 0.93); tap("Done"); Thread.sleep(forTimeInterval: 1); XCTAssertFalse(any("bar-size").exists, "Done doesn't close it"); again()
