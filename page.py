@@ -240,7 +240,9 @@ def whole():
 
 if MODE == "fill": fill()
 if MODE == "try": pictures("try", False)
-if MODE == "pictures": pictures("pictures", True)
+if MODE == "pictures":
+    pictures("pictures", True)
+    builds("")
 if MODE.split()[0] == "build": builds((MODE.split() + [""])[1])
 def amend():
     """Adds the paragraph in more.txt to the notes for the reviewer. The rest, with the key, stays as it is and is never printed."""
