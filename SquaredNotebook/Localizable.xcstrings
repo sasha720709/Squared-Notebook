@@ -5883,7 +5883,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Löschen"
+            "value" : "Leeren"
           }
         },
         "fr" : {
@@ -5929,7 +5929,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Unterhaltung löschen"
+            "value" : "Chat leeren"
           }
         },
         "fr" : {
@@ -5975,7 +5975,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Unterhaltung löschen?"
+            "value" : "Chat leeren?"
           }
         },
         "fr" : {
