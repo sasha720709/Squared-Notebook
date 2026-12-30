@@ -2192,6 +2192,9 @@ enum Stroke {
             return turns
         }.max()!
         guard turns >= 6 else { return nil }
+        // It goes over its place again and again. A wavy line, drawn under or through words, only passes it once.
+        let wide = points.map(\.x).max()! - points.map(\.x).min()!, high = points.map(\.y).max()! - points.map(\.y).min()!
+        guard 3 * CGFloat(points.count) > 1.6 * max(wide, high) else { return nil }
         // And leave little white between its lines, or it is a drawing.
         let patch = hull(points)
         return patch.area < 13 * 3 * CGFloat(points.count) ? patch.path : nil

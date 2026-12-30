@@ -33,6 +33,7 @@ struct LibraryView: View {
         Group { if Self.pad { desktop } else { phone } }
             // Files that another app hands over go into the folder that is open.
             .modifier(Announcing())
+            .modifier(Welcoming(away: (Self.pad ? open : path).contains { if case .notebook = $0 { true } else { false } }))
             .modifier(Moved())
             .onAppear { Look.use() }
             .onOpenURL { if $0.isFileURL { arrived = [$0] } }
@@ -189,6 +190,9 @@ struct FolderView: View {
     @State private var copying: Item?
     @State private var organizing = false
     @State private var customizing = false
+    /// The languages of the handwriting are being chosen.
+    @State private var teaching = false
+    @AppStorage("handwriting") private var languages = ""
     @State private var creating = false
     /// The notebook that gets another cover.
     @State private var covering: Item?
@@ -219,6 +223,11 @@ struct FolderView: View {
             .sheet(isPresented: $settings) { SettingsView() }
             .sheet(isPresented: $organizing) { OrganizeView(narrow: narrow) }
             .sheet(isPresented: $customizing) { Customize() }
+            .sheet(isPresented: $teaching, onDismiss: { ask() }) {
+                NavigationStack {
+                    Form { HandwritingSection() }.navigationTitle("Handwriting").navigationBarTitleDisplayMode(.inline).toolbar { Button("Done") { teaching = false } }
+                }
+            }
             .sheet(isPresented: $creating) {
                 NewNotebook(namer: tidies && namer.ready ? namer.name : nil, narrow: narrow) { name, cover in
                     creating = false
@@ -529,8 +538,8 @@ struct FolderView: View {
             }
             VStack(spacing: 2) {
                 SideRow(name: String(localized: "Organize"), symbol: "", mark: .organizing) { organizing = true }
-                SideRow(name: String(localized: "Customize"), symbol: "slider.horizontal.3") { customizing = true }
-                SideRow(name: String(localized: "Settings"), symbol: "gearshape") { settings = true }
+                SideRow(name: String(localized: "Customize"), symbol: "slider.horizontal.3", clue: .customize) { customizing = true }
+                SideRow(name: String(localized: "Settings"), symbol: "gearshape", clue: .settings) { settings = true }
             }
             .padding(.horizontal, 10).padding(.vertical, 6)
         }
@@ -721,7 +730,10 @@ struct FolderView: View {
     @ViewBuilder private var results: some View {
         if let found {
             VStack(alignment: .leading, spacing: 0) {
-                if found.isEmpty { Text("Nothing like that in your notebooks.").foregroundStyle(.secondary) }
+                if found.isEmpty {
+                    Text("Nothing like that in your notebooks.").foregroundStyle(.secondary)
+                    if unread { unlock }
+                }
                 ForEach(found) { hit in
                     Button { open(hit) } label: { HitRow(hit: hit) }.buttonStyle(.plain)
                     if hit != found.last { Divider().padding(.leading, 46) }
@@ -733,11 +745,22 @@ struct FolderView: View {
         }
     }
 
+    /// Without an AI and without a language, what is written by hand can't be found.
+    private var unread: Bool { !Phone.here && !Job.finding.ready && languages.isEmpty && !store.notebooks.isEmpty }
+
+    private var unlock: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Choose the language you write in, and search finds your handwriting too.").foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            Button("Handwriting language") { teaching = true }
+        }
+        .padding(.top, 12)
+    }
+
     @ToolbarContentBuilder private var tools: some ToolbarContent {
         ToolbarItemGroup(placement: .topBarTrailing) {
             if id != nil { Button("Instructions for \(Job.answers.name)", systemImage: "list.clipboard") { course = true } }
             Menu { adding } label: { Label("Add", systemImage: "plus") }
-            Button("Settings", systemImage: "gearshape") { settings = true }
+            Button("Settings", systemImage: "gearshape") { settings = true }.symbolEffect(.bounce, value: First.shared.jumps[.settings] ?? 0)
         }
     }
 
@@ -962,6 +985,8 @@ private struct SideRow: View {
     var add: (() -> Void)?
     /// The sign is that of whoever does this.
     var mark: Job?
+    /// Its sign jumps when it is time to look here.
+    var clue: First.Clue?
     let go: () -> Void
     @Environment(\.layoutDirection) private var way
     @State private var over = false
@@ -975,7 +1000,7 @@ private struct SideRow: View {
         HStack(spacing: 0) {
             Button(action: go) {
                 HStack(spacing: 12) {
-                    Group { if let mark { Mark(mark, size: 22) } else { Image(systemName: symbol).font(.system(size: 18)) } }.frame(width: 26)
+                    Group { if let mark { Mark(mark, size: 22) } else { Image(systemName: symbol).font(.system(size: 18)) } }.frame(width: 26).modifier(Hopping(clues: clue.map { [$0] } ?? []))
                     Text(name).font(.body.weight(depth == 0 ? .medium : .regular)).lineLimit(1).truncationMode(.tail)
                     Spacer(minLength: 0)
                     if count > 0 { Text("\(count)").font(.subheadline).monospacedDigit().foregroundStyle(.secondary).padding(.trailing, 6) }

@@ -37,6 +37,7 @@ struct Customize: View {
             }
             .navigationTitle("Customize").navigationBarTitleDisplayMode(.inline)
             .toolbar { Button("Done") { dismiss() } }
+            .onAppear { First.shared.found(.customize) }
             .fullScreenCover(isPresented: $arranging) { BarEditor() }
         }
     }

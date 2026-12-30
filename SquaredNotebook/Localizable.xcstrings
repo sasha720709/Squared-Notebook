@@ -99,6 +99,52 @@
         }
       }
     },
+    "It is downloaded from Hugging Face, or from ModelScope if that doesn't work." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Загружается с Hugging Face, а если не получается, то с ModelScope."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏ההורדה היא מ-Hugging Face, ואם זה לא עובד, מ-ModelScope."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏يُنزَّل من Hugging Face، أو من ModelScope إذا تعذّر ذلك."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Download kommt von Hugging Face oder, wenn das nicht klappt, von ModelScope."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le téléchargement vient de Hugging Face, ou de ModelScope si cela ne fonctionne pas."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se descarga de Hugging Face o, si no funciona, de ModelScope."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si scarica da Hugging Face o, se non funziona, da ModelScope."
+          }
+        }
+      }
+    },
     "%@ by Alibaba Cloud, under the Apache 2.0 licence." : {
       "localizations" : {
         "ru" : {
@@ -2639,52 +2685,6 @@
         }
       }
     },
-    "Add an API key or download an AI in Settings first, under AI." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Сначала добавьте ключ API или загрузите ИИ в настройках, в разделе «ИИ»."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "קודם מוסיפים מפתח API או מורידים AI בהגדרות, תחת AI."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "أضف أولًا مفتاح API أو نزّل ذكاءً اصطناعيًا في الإعدادات، ضمن الذكاء الاصطناعي."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Füge zuerst in den Einstellungen unter KI einen API-Schlüssel hinzu oder lade eine KI."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ajoutez d'abord une clé API ou téléchargez une IA dans Réglages, sous IA."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Primero añade una clave de API o descarga una IA en Ajustes, en IA."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prima aggiungi una chiave API o scarica un'IA in Impostazioni, sotto IA."
-          }
-        }
-      }
-    },
     "Add another language" : {
       "localizations" : {
         "ru" : {
@@ -2865,6 +2865,98 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aggiungere pagine dalla panoramica"
+          }
+        }
+      }
+    },
+    "Add your own key, or download a private AI. Or write without one." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добавьте свой ключ или загрузите приватный ИИ. Или пишите без него."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מוסיפים מפתח משלכם, או מורידים AI פרטי. ואפשר גם לכתוב בלי AI."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أضف مفتاحك، أو نزّل ذكاءً اصطناعيًا خاصًا. أو اكتب بدونه."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Füge deinen eigenen Schlüssel hinzu oder lade eine private KI. Oder schreib ohne."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajoutez votre propre clé ou téléchargez une IA privée. Ou écrivez sans IA."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añade tu propia clave o descarga una IA privada. O escribe sin ella."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiungi la tua chiave o scarica un'IA privata. Oppure scrivi senza."
+          }
+        }
+      }
+    },
+    "Add your own key. Or write without an AI." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добавьте свой ключ. Или пишите без ИИ."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מוסיפים מפתח משלכם. ואפשר גם לכתוב בלי AI."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أضف مفتاحك. أو اكتب بدون ذكاء اصطناعي."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Füge deinen eigenen Schlüssel hinzu. Oder schreib ohne KI."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajoutez votre propre clé. Ou écrivez sans IA."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añade tu propia clave. O escribe sin IA."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiungi la tua chiave. Oppure scrivi senza IA."
           }
         }
       }
@@ -4756,6 +4848,52 @@
         }
       }
     },
+    "Bring your own AI" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выберите свой ИИ"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מביאים AI משלכם"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "استخدم ذكاءك الاصطناعي الخاص"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bring deine eigene KI mit"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apportez votre propre IA"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trae tu propia IA"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porta la tua IA"
+          }
+        }
+      }
+    },
     "Bringing in %lld of %lld…" : {
       "localizations" : {
         "ru" : {
@@ -5492,6 +5630,52 @@
         }
       }
     },
+    "Choose the language you write in, and search finds your handwriting too." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выберите язык, на котором пишете, и поиск найдёт и рукописный текст."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "בוחרים את השפה שבה כותבים, והחיפוש ימצא גם כתב יד."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اختر اللغة التي تكتب بها، وسيجد البحث خط يدك أيضًا."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle die Sprache, in der du schreibst, dann findet die Suche auch deine Handschrift."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez la langue dans laquelle vous écrivez, et la recherche trouvera aussi votre écriture."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige el idioma en el que escribes y la búsqueda encontrará también tu letra."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli la lingua in cui scrivi, e la ricerca troverà anche la tua scrittura."
+          }
+        }
+      }
+    },
     "Choose the paper" : {
       "localizations" : {
         "ru" : {
@@ -5580,6 +5764,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Scegliere chi risponde, proprio lì"
+          }
+        }
+      }
+    },
+    "Choose your pens and buttons, and where they go." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выберите ручки и кнопки и поставьте их, куда удобно."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "בוחרים עטים וכפתורים, ואיפה כל אחד יהיה."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اختر أقلامك وأزرارك ومكان كل منها."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle Stifte und Knöpfe, und wo sie liegen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez vos stylos, vos boutons et leur place."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige tus plumas y botones, y dónde van."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli penne e pulsanti, e dove metterli."
           }
         }
       }
@@ -20831,6 +21061,52 @@
         }
       }
     },
+    "Set it up your way" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Настройте всё под себя"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מסדרים הכול כמו שרוצים"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "رتّب كل شيء كما تريد"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Richte es dir ein"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réglez tout à votre goût"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configúralo a tu manera"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Organizzalo come vuoi tu"
+          }
+        }
+      }
+    },
     "Settings" : {
       "localizations" : {
         "ru" : {
@@ -21057,6 +21333,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mostra tutto"
+          }
+        }
+      }
+    },
+    "Show the welcome again" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показать приветствие ещё раз"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הצגת מסך הפתיחה שוב"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "عرض شاشة الترحيب مجددًا"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Begrüßung noch einmal zeigen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revoir l'écran de bienvenue"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volver a ver la bienvenida"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra di nuovo il benvenuto"
           }
         }
       }
@@ -26999,6 +27321,52 @@
         }
       }
     },
+    "What you write on your iPad comes here through your own iCloud." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "То, что вы пишете на iPad, появляется здесь через ваш iCloud."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מה שכותבים ב-iPad מגיע לכאן דרך ה-iCloud שלכם."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ما تكتبه على iPad يصل إلى هنا عبر iCloud الخاص بك."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was du auf deinem iPad schreibst, kommt über deine eigene iCloud hierher."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce que vous écrivez sur votre iPad arrive ici par votre propre iCloud."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo que escribes en tu iPad llega aquí por tu propio iCloud."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quello che scrivi su iPad arriva qui tramite il tuo iCloud."
+          }
+        }
+      }
+    },
     "What's new" : {
       "localizations" : {
         "ru" : {
@@ -27593,6 +27961,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Con una chiave gratuita, Google può usare ciò che viene inviato per migliorare i suoi prodotti, e delle persone possono leggerlo. Nello Spazio economico europeo, in Svizzera e nel Regno Unito serve una chiave a pagamento."
+          }
+        }
+      }
+    },
+    "With an AI, your notebooks get names and folders by themselves. One tap undoes it." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "С ИИ блокноты сами получают названия и папки. Одно касание отменяет это."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "עם AI, המחברות מקבלות שמות ותיקיות לבד. נגיעה אחת מבטלת."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مع الذكاء الاصطناعي تحصل دفاترك على أسماء ومجلدات تلقائيًا. لمسة واحدة تتراجع عن ذلك."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit einer KI bekommen deine Notizbücher von selbst Namen und Ordner. Ein Tipp macht es rückgängig."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avec une IA, vos carnets reçoivent d'eux-mêmes un nom et un dossier. Un toucher annule tout."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con una IA, tus cuadernos reciben nombre y carpeta por sí solos. Un toque lo deshace."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con un'IA, i tuoi quaderni ricevono da soli nomi e cartelle. Un tocco annulla tutto."
           }
         }
       }

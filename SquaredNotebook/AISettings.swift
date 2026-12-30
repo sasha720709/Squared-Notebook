@@ -5,7 +5,7 @@ struct AIRow: View {
     @Doer(.answers) private var doer
 
     var body: some View {
-        LabeledContent { Text(doer.ready ? doer.name : String(localized: "Not set up")) } label: { Label { Text("AI") } icon: { Mark(.answers, size: 22) } }
+        LabeledContent { Text(doer.ready ? doer.name : String(localized: "Not set up")) } label: { Label { Text("AI") } icon: { Mark(.answers, size: 22).modifier(Hopping(clues: [.ai])) } }
     }
 }
 

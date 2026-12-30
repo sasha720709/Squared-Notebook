@@ -282,10 +282,13 @@ struct OrganizeView: View {
     /// In a narrow window it comes from below. Otherwise it stands in the middle.
     var narrow = false
     @State private var wish = ""
+    /// The page about the AI is open.
+    @State private var connecting = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            PaneHead(title: "Organize", action: "Start", ready: doer.ready && organizing.work == nil, close: { dismiss() }) {
+            PaneHead(title: "Organize", action: doer.ready ? "Start" : "Set it up", ready: organizing.work == nil, close: { dismiss() }) {
+                guard doer.ready else { return connecting = true }
                 organizing.start(wish.trimmingCharacters(in: .whitespacesAndNewlines), store, reading)
                 dismiss()
             }
@@ -297,6 +300,13 @@ struct OrganizeView: View {
                     Button("Stop", role: .destructive) { organizing.stop() }
                 }
                 .frame(minHeight: 48)
+            } else if !doer.ready {
+                // Without an AI: what it would do.
+                HStack(alignment: .top, spacing: 14) {
+                    Mark(.organizing, size: 26).accessibilityHidden(true)
+                    Text("With an AI, your notebooks get names and folders by themselves. One tap undoes it.").fixedSize(horizontal: false, vertical: true)
+                }
+                .foregroundStyle(.secondary)
             } else {
                 HStack(alignment: .top, spacing: 10) {
                     // Left empty, the AI decides.
@@ -304,9 +314,6 @@ struct OrganizeView: View {
                     Mark(.organizing, size: 22).accessibilityHidden(true)
                 }
                 .modifier(PaneField())
-                if !doer.ready {
-                    Text("Add an API key or download an AI in Settings first, under AI.").font(.footnote).foregroundStyle(.secondary)
-                }
             }
             if let last = organizing.last, organizing.work == nil {
                 Divider()
@@ -320,6 +327,7 @@ struct OrganizeView: View {
             }
         }
         .modifier(SmallWindow(width: narrow ? nil : 460))
+        .sheet(isPresented: $connecting) { AISheet() }
     }
 
     private func list(_ last: Organizing.Done) -> some View {

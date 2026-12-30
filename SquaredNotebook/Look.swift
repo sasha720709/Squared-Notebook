@@ -42,6 +42,8 @@ extension Color {
 
     /// The table the paper lies on.
     static let desk = pair(UIColor(white: 0.965, alpha: 1), .black)
+    /// The ground of the welcome: the light skin of the icon, or the night of the pictures in the App Store.
+    static let welcome = pair(UIColor(red: 0.969, green: 0.914, blue: 0.863, alpha: 1), UIColor(red: 0.102, green: 0.094, blue: 0.082, alpha: 1))
     /// The menu beside it.
     static let menu = pair(UIColor(white: 0.925, alpha: 1), UIColor(white: 0.09, alpha: 1))
     /// What lies on the table and isn't paper.
