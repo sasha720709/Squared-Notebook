@@ -51,7 +51,7 @@ extension Try {
             for state in ["at first", "closed", "open again", "closed again", "open once more"] {
                 if state != "at first" { home.toggle(false) }
                 await wait(2.6)
-                let all = Voices.of(host.view), mine = all.filter { $0.name.hasSuffix("the menu") }
+                let all = Voices.of(host.view), mine = all.filter { ["Open the menu", "Close the menu"].contains($0.name) }
                 say("\(state), menu \(home.open ? "open" : "closed"): \(all.count) things to hear, " + mine.map { "“\($0.name)” \(Int($0.box.minX)),\(Int($0.box.minY)) \(Int($0.box.width))x\(Int($0.box.height))" }.joined(separator: ", "))
                 if state == "at first" || state == "open again" { for one in all.prefix(14) { say("    \(one.name) \(Int(one.box.minX)),\(Int(one.box.minY)) \(Int(one.box.width))x\(Int(one.box.height))") } }
                 check(!mine.isEmpty, "\(state): VoiceOver finds no button for the menu")
