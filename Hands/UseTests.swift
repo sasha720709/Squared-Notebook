@@ -749,6 +749,57 @@ final class UseTests: HandsCase {
         make("Notebook", "Bar"); Thread.sleep(forTimeInterval: 1); shot("notebook"); XCTAssertTrue(app.buttons["Pen"].firstMatch.exists); XCTAssertFalse(app.buttons["Highlighter"].firstMatch.exists, "what was put away is still in the notebook"); here("the bar")
     }
 
+    // MARK: Tabs
+
+    func tab(_ name: String) -> XCUIElement { app.buttons.matching(NSPredicate(format: "identifier == 'tab' AND label == %@", name)).firstMatch }
+    var names: [String] { app.buttons.matching(identifier: "tab").allElementsBoundByIndex.map(\.label) }
+
+    /// Writes in three notebooks in turn and changes to the next one at once each time. Then all have the same words.
+    func testTabsLoseNothing() throws {
+        begin(); for name in ["One", "Two", "Three"] { make("Notebook", name); word(0.15, 0.25, 0.3); home() }
+        open("One"); guard tab("Two").waitForExistence(timeout: 4) else { throw XCTSkip("this version has no tabs") }
+        shot("row", wait: 1); XCTAssertEqual(names, ["One", "Two", "Three"])
+        for round in 1...5 { for name in ["Two", "Three", "One"] { tab(name).tap(); Thread.sleep(forTimeInterval: 0.6); word(0.15, 0.25 + 0.09 * Double(round), 0.3) } }
+        Thread.sleep(forTimeInterval: 3); let bytes = ["One", "Two", "Three"].map { book($0)?.bytes ?? 0 }; note("bytes after five rounds: \(bytes)")
+        XCTAssertLessThan(Double(bytes.max()!), Double(bytes.min()!) * 1.12, "one of the notebooks has fewer words")
+        for name in ["Two", "Three", "One"] { tab(name).tap(); shot(name, wait: 1.2) }
+        // Back and forth faster than anything is drawn, then a word right before the app is closed.
+        for _ in 1...10 { for name in ["Two", "Three", "One"] { tab(name).tap() } }; here("many quick changes"); shot("after-many", wait: 1.5)
+        word(0.55, 0.25, 0.3); tab("Two").tap(); Thread.sleep(forTimeInterval: 0.3); app.terminate(); let after = book("One")?.bytes ?? 0; note("One: \(bytes[0]) and \(after) bytes"); XCTAssertGreaterThan(after, bytes[0] + 40, "the last word before the change is lost")
+        again(); open("Two"); shot("again", wait: 1.5); XCTAssertEqual(names, ["One", "Two", "Three"], "the tabs are not there after a restart"); tab("One").tap(); shot("one-again", wait: 1.5)
+    }
+
+    /// How a notebook was left, closing tabs, deleting a notebook that has one, the folder behind the button, and where the row lies.
+    func testTabsComeAndGo() throws {
+        begin("sk-ant-demo"); make("Folder", "Physics"); make("Notebook", "Waves"); word(0.2, 0.3, 0.3); home(); shot("folder", wait: 1); XCTAssertFalse(app.buttons["Organize"].firstMatch.exists && !says("Waves", 3), "one tap doesn't lead to the folder")
+        again(); make("Notebook", "Tides"); shot("two", wait: 1)
+        guard tab("Waves").waitForExistence(timeout: 3) || any("tabs").exists else { return XCTFail("Waves was open and has no tab: \(names)") }
+        // Zoomed in, with the window of the AI, away and back.
+        word(0.3, 0.4, 0.3); pinch(0.45, 0.45, from: 0.05, to: 0.12); let ask = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Ask' OR label == 'Claude'")).firstMatch; ask.tap(); shot("left", wait: 1.5)
+        XCTAssertTrue(app.buttons["Say it"].firstMatch.waitForExistence(timeout: 4), "the AI didn't open"); tab("Waves").tap(); shot("away", wait: 1.2); XCTAssertFalse(app.buttons["Say it"].firstMatch.exists, "the window of the AI goes along to another notebook")
+        tab("Tides").tap(); shot("back", wait: 1.2); XCTAssertTrue(app.buttons["Say it"].firstMatch.exists, "the window of the AI doesn't come back"); tap("Close")
+        // Closing the one beside it, and the one that is open.
+        home(); make("Notebook", "Sand"); XCTAssertEqual(names.count, 3, "\(names)"); app.buttons["Close “Waves”"].firstMatch.tap(); Thread.sleep(forTimeInterval: 0.8); XCTAssertEqual(names, ["Tides", "Sand"]); shot("closed-one")
+        app.buttons["Close “Sand”"].firstMatch.tap(); Thread.sleep(forTimeInterval: 1.2); shot("closed-open"); XCTAssertFalse(any("tabs").exists, "a single notebook has a tab"); here("closing tabs"); word(0.3, 0.7, 0.3); shot("written")
+        // Deleted while it has a tab.
+        home(); open("Sand"); XCTAssertEqual(names.count, 2); home(); hold("Tides"); tap("Delete"); Thread.sleep(forTimeInterval: 1); open("Sand"); shot("deleted", wait: 1); XCTAssertFalse(any("tabs").exists, "a deleted notebook has a tab"); here("deleting")
+    }
+
+    /// More tabs than there is room for, all the ways the row can lie, turned, and closing all others.
+    func testManyTabs() throws {
+        begin(); let all = (1...9).map { "Number \($0)" }; for name in all { make("Notebook", name); home() }
+        open("Number 1"); guard any("tabs").waitForExistence(timeout: 3) else { throw XCTSkip("this version has no tabs") }
+        shot("first", wait: 1); let row = any("tabs"); row.swipeLeft(); shot("swiped", wait: 1); tab("Number 9").tap(); shot("ninth", wait: 1.2); XCTAssertTrue(tab("Number 9").isSelected && tab("Number 9").isHittable, "the open one can't be seen")
+        for tool in ["marker", "laser"] { any("tool-" + tool).tap(); any("tool-" + tool).tap(); shot("choices-" + tool, wait: 1); at(0.5, 0.75).tap(); Thread.sleep(forTimeInterval: 0.5) }
+        XCUIDevice.shared.orientation = .landscapeLeft; shot("lying", wait: 2); any("tool-pen").tap(); any("tool-marker").tap(); any("tool-marker").tap(); shot("lying-choices", wait: 1); XCUIDevice.shared.orientation = .portrait; Thread.sleep(forTimeInterval: 2)
+        for (name, words) in [("low", ["-tabs.low", "YES"]), ("large", ["-tabs.size", "1.2"]), ("small-low", ["-tabs.low", "YES", "-tabs.size", "0.85"]), ("bare", ["-bar.solid", "NO"]), ("bare-low", ["-bar.solid", "NO", "-tabs.low", "YES"]), ("dark", ["-look", "dark"]), ("off", ["-tabs", "NO"])] {
+            again(words); open("Number 2"); shot(name, wait: 1.5); any("tool-marker").tap(); any("tool-marker").tap(); shot(name + "-choices", wait: 1); if name == "off" { XCTAssertFalse(any("tabs").exists, "tabs, although they are turned off") }
+        }
+        again(); open("Number 3"); tab("Number 3").press(forDuration: 1.2); shot("held"); tap("Close the others"); Thread.sleep(forTimeInterval: 1); shot("alone"); XCTAssertFalse(any("tabs").exists, "the others are still open"); here("closing the others")
+        home(); appearance(); for _ in 0..<4 where !any("tabs-on").exists { app.swipeUp(velocity: .slow) }; shot("settings"); XCTAssertTrue(any("tabs-on").exists, "no way to turn the tabs off"); tap("Done")
+        for n in 1...4 { tap(n % 2 == 1 ? "Close the menu" : "Open the menu"); shot("menu\(n)", wait: 0.3) }; here("the menu")
+    }
+
     // MARK: Google Drive, with a stand-in
 
 
