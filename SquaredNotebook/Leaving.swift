@@ -9,8 +9,8 @@ private struct Tree {
     private(set) var files: [DriveFile] = []
     private var known: Set<String> = []
 
-    init(_ root: String?) async throws {
-        var level = [root].compactMap { $0 }
+    init(_ root: String) async throws {
+        var level = [root]
         while !level.isEmpty {
             var next: [String] = []
             for start in stride(from: 0, to: level.count, by: 40) {
@@ -55,6 +55,16 @@ final class Leaving {
     @ObservationIgnored private var stays = 0
     @ObservationIgnored private var tree: Tree!
 
+    /// What was kept on Drive can't be seen with this sign-in: it is most likely in another Google account. That must
+    /// never count as brought, or as deleted.
+    private struct Elsewhere: LocalizedError {
+        var all: Bool
+        var errorDescription: String? {
+            all ? String(localized: "There is no folder “Squared” in this Google account. Sign in with the one you used before.")
+                : String(localized: "Some of your files aren't in this Google account. Sign in with the one you used before.")
+        }
+    }
+
     init(_ store: Store) { self.store = store }
 
     func signedInNow() {
@@ -75,6 +85,11 @@ final class Leaving {
             } catch {
                 trouble = error is URLError ? String(localized: "No connection to Google Drive. It will try again.") : error.localizedDescription
                 if error is Google.SignedOut { signedIn = false }
+                if error is Elsewhere {
+                    // Another account can be chosen. The list stays as it is.
+                    signedIn = false
+                    await Google.shared.forget()
+                }
             }
             (busy, run) = (false, nil)
             if brought > 0 {
@@ -120,14 +135,18 @@ final class Leaving {
     // MARK: Bringing it
 
     private func bring() async throws {
-        var root = UserDefaults.standard.string(forKey: "drive.root")
-        if try await Drive.look(root) == nil { root = try await Drive.list("appProperties has { key='squared' and value='root' }").first?.id }
-        tree = try await Tree(root)
+        let before = UserDefaults.standard.string(forKey: "drive.root"), there = try await Drive.look(before)?.id
+        var root = there
+        if root == nil { root = try await Drive.list("appProperties has { key='squared' and value='root' }").first?.id }
+        guard let top = root else { throw Elsewhere(all: true) }
+        tree = try await Tree(top)
         try await each(tree.files.filter { $0.kind == "ink" }) { try await self.notebook($0) }
         // Notebooks that are here, but without all of the PDFs behind their pages.
         try await each(store.notebooks) { try await self.papers(of: $0.papers, $0.id) }
         try await each(tree.files.filter { $0.kind == "brief" }) { try await self.brief($0) }
         try await documents()
+        // It has a folder “Squared”, but not the one that this device knew.
+        if before != nil, there == nil, problem == nil { problem = Elsewhere(all: false) }
     }
 
     /// Our folder for one on Drive. It is made when something comes into it.
@@ -208,9 +227,14 @@ final class Leaving {
             guard kind == "pdf", let id = file.book else { return false }
             return store[id] == nil && !store.bin.contains { $0.id == id } && !store.goneBooks.contains(id) && tree.first("ink", id) == nil
         }
-        // Some that were in the list may have been taken out of the folder, or been deleted there.
-        for old in store.documents where !old.waiting && tree[old.id] == nil {
-            if let file = try await Drive.look(old.id) { files.append(file) } else { store.setDocuments(store.documents.filter { $0.id != old.id }) }
+        // Some that were in the list may have been taken out of the folder. One in Drive's bin was deleted there. One
+        // that can't be seen at all stays in the list.
+        try await each(store.documents.filter { !$0.waiting && !$0.brief && self.tree[$0.id] == nil }) { old in
+            switch try await Drive.find(old.id) {
+            case nil: throw Elsewhere(all: false)
+            case let file? where file.trashed == true: self.store.setDocuments(self.store.documents.filter { $0.id != old.id })
+            case let file?: files.append(file)
+            }
         }
         try await each(files) { try await self.document($0) }
     }

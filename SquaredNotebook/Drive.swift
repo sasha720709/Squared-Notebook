@@ -67,10 +67,14 @@ enum Drive {
     /// The file if it still exists outside the bin. A new file can take a moment to show up
     /// in lists, so nothing counts as gone before it was asked for by its id.
     static func look(_ id: String?) async throws -> DriveFile? {
-        guard let id else { return nil }
+        guard let id, let file = try await find(id), file.trashed != true else { return nil }
+        return file
+    }
+
+    /// The same, in the bin too. Nil if this account can't see it: it is gone for good, or in another account.
+    static func find(_ id: String) async throws -> DriveFile? {
         do {
-            let file = try JSONDecoder().decode(DriveFile.self, from: await call(files + "/" + id, ["fields": DriveFile.fields]))
-            return file.trashed == true ? nil : file
+            return try JSONDecoder().decode(DriveFile.self, from: await call(files + "/" + id, ["fields": DriveFile.fields]))
         } catch let error as Refused where error.status == 404 {
             return nil
         }

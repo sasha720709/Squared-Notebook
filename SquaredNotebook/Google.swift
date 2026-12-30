@@ -37,6 +37,8 @@ actor Google {
             URLQueryItem(name: "code_challenge", value: base64(Data(SHA256.hash(data: Data(verifier.utf8))))),
             URLQueryItem(name: "code_challenge_method", value: "S256"),
             URLQueryItem(name: "state", value: state),
+            // Who has several accounts chooses each time: the files are in only one of them.
+            URLQueryItem(name: "prompt", value: "select_account"),
         ]
         return Start(url: parts.url!, verifier: verifier, state: state)
     }

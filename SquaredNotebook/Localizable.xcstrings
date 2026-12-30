@@ -21752,6 +21752,52 @@
         }
       }
     },
+    "Some of your files aren't in this Google account. Sign in with the one you used before." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Некоторых ваших файлов нет в этом аккаунте Google. Войдите в тот, которым пользовались раньше."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "חלק מהקבצים שלכם לא נמצאים בחשבון Google הזה. התחברו לחשבון שבו השתמשתם קודם."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "بعض ملفاتك ليست في حساب Google هذا. سجّل الدخول بالحساب الذي استخدمته من قبل."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einige deiner Dateien sind nicht in diesem Google-Konto. Melde dich mit dem Konto an, das du vorher benutzt hast."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Certains de vos fichiers ne sont pas dans ce compte Google. Connectez-vous avec celui que vous utilisiez avant."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Algunos de tus archivos no están en esta cuenta de Google. Inicia sesión con la que usabas antes."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alcuni dei tuoi file non sono in questo account Google. Accedi con quello che usavi prima."
+          }
+        }
+      }
+    },
     "Squares" : {
       "localizations" : {
         "ru" : {
@@ -24095,6 +24141,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Non contiene nessun PDF."
+          }
+        }
+      }
+    },
+    "There is no folder “Squared” in this Google account. Sign in with the one you used before." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В этом аккаунте Google нет папки «Squared». Войдите в тот, которым пользовались раньше."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "אין תיקייה בשם ״Squared״ בחשבון Google הזה. התחברו לחשבון שבו השתמשתם קודם."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا يوجد مجلد «Squared» في حساب Google هذا. سجّل الدخول بالحساب الذي استخدمته من قبل."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In diesem Google-Konto gibt es keinen Ordner „Squared“. Melde dich mit dem Konto an, das du vorher benutzt hast."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il n’y a pas de dossier « Squared » dans ce compte Google. Connectez-vous avec celui que vous utilisiez avant."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay ninguna carpeta «Squared» en esta cuenta de Google. Inicia sesión con la que usabas antes."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In questo account Google non c’è una cartella «Squared». Accedi con quello che usavi prima."
           }
         }
       }
