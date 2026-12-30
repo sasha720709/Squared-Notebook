@@ -1,1 +1,5 @@
 tabs
+all 0
+boards 0
+hands 0
+kept 0

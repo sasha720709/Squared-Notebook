@@ -111,6 +111,8 @@ extension Try {
             check(!first.gone && !second.gone, "in the same window one of them left")
             away(first)
             check(store.inUse == [book], "after the first one closed, \(store.inUse.count) are open")
+            // A page that was shown a moment ago is still taking its ink.
+            await wait(0.3)
             write(second, CGPoint(x: 100, y: 1040))
             away(second)
             check(store.inUse.isEmpty, "after both closed, \(store.inUse.count) are open")
@@ -129,6 +131,7 @@ extension Try {
             check(!second.gone && !beside.gone, "the wrong one left")
             check(second.strip.page?.drawing.strokes.count == spots.count + 3, "the second window: \(second.strip.page?.drawing.strokes.count ?? -1) lines")
             // What still comes there counts no more.
+            await wait(0.3)
             write(first, CGPoint(x: 300, y: 1040))
             write(second, CGPoint(x: 300, y: 1080))
             await wait(1.2)
