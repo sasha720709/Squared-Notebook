@@ -14,8 +14,7 @@ enum Kit {
 
     /// A canvas lies the way the iPad is held when it is made.
     @MainActor static var lies: Bool {
-        let window = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first
-        return window.map { $0.bounds.width > $0.bounds.height } ?? false
+        Front.window.map { $0.bounds.width > $0.bounds.height } ?? false
     }
 }
 

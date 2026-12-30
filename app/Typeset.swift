@@ -15,7 +15,7 @@ final class Typeset: NSObject, WKNavigationDelegate {
         // What is printed is dark on white.
         web.overrideUserInterfaceStyle = .light
         // WebKit lays out only what is on a screen.
-        if let window = UIApplication.shared.connectedScenes.compactMap({ ($0 as? UIWindowScene)?.keyWindow }).first {
+        if let window = Front.window {
             web.alpha = 0.01
             web.isUserInteractionEnabled = false
             window.insertSubview(web, at: 0)

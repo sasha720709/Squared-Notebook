@@ -663,7 +663,7 @@ final class Answers: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
 
     /// The first time a web page is shown takes a while. It happens here, out of sight, before anything is asked.
     func warm() {
-        guard web.superview == nil, let window = UIApplication.shared.connectedScenes.compactMap({ ($0 as? UIWindowScene)?.keyWindow }).first else { return }
+        guard web.superview == nil, let window = Front.window else { return }
         web.frame = CGRect(x: 0, y: 0, width: 340, height: 200)
         web.alpha = 0.01
         web.isUserInteractionEnabled = false
