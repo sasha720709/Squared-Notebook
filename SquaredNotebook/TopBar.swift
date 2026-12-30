@@ -588,8 +588,10 @@ struct BarEditor: View {
     private func letGo(_ pull: Pull) {
         if take(pull), let held {
             bring(held, to: pull.at)
-            if thrown(held, pull) { change { $0.move(held, to: nil) } } else if start == nil, bar.place(of: held) == nil, quick(-pull.speed.dy, pull) {
-                // Thrown up from what is not in use, it goes back to where it is at first, or else to the bar above.
+            let low = bar.place(of: held).map { TopBar.Zone.feet.contains($0.zone) }
+            if thrown(held, pull) { change { $0.move(held, to: nil) } } else if start == nil, low ?? true, quick(-pull.speed.dy, pull) {
+                // Thrown up from what is not in use, it goes back to where it is at first, or else to the bar above. On
+                // its way it may just pass the bottom of the page.
                 if kind.usual.place(of: held) != nil { change { $0.restore(held, from: kind.usual) } } else {
                     bring(held, to: CGPoint(x: pull.at.x + pull.speed.dx / 4, y: map.boxes[.bar]?.midY ?? 0))
                 }
