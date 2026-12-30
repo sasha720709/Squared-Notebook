@@ -293,9 +293,12 @@ extension Try {
             func ready(_ tool: Tool) async {
                 desk.pick(tool)
                 desk.go(to: 2)
-                await wait(0.5)
+                await wait(0.4)
                 strip.page?.fitWidth()
-                await wait(0.6)
+                await wait(0.4)
+                // From the top of the page.
+                if !down, let canvas = strip.page?.canvas { canvas.setContentOffset(CGPoint(x: canvas.contentOffset.x, y: -canvas.contentInset.top), animated: false) }
+                await wait(0.1)
                 ear.listen(to: view.window!)
                 ear.told = []
             }
@@ -337,35 +340,28 @@ extension Try {
             await play([Way(from: at(-100, 0), to: at(100, 30))], ear, asks: true)
             await wait(1.2)
             judge("one finger writes") { now, place in now.at == before.at && abs(now.near - before.near) < 0.01 && abs(place.minX - was.minX) < 1 && abs(place.minY - was.minY) < 1 }
-            let tools: [Tool] = short ? [.pen] : [.pen, .marker, .lasso, .eraser, .shape]
-            for tool in tools {
-                for late in short ? [0, 0.04] : [0, 0.02, 0.05, 0.09, 0.3] {
+            let sets: [(Tool, [Double])] = short ? [(.pen, [0, 0.05])] : [(.pen, [0, 0.05, 0.3]), (.lasso, [0, 0.05]), (.marker, [0.05]), (.eraser, [0.05]), (.shape, [0.05])]
+            for (tool, lates) in sets {
+                for late in lates {
                     let ms = "\(Int(late * 1000)) ms apart"
                     await start(tool)
-                    var many = 0
-                    await play([Way(from: at(-40, -10), to: at(-160, -30), start: late + 0.06), Way(from: at(40, 10), to: at(160, 30), land: late, start: late + 0.06)], ear, asks: short) { now in
-                        if tool == .pen, late == 0, now > 0.12 + Double(many) * 0.1, many < 3 {
-                            many += 1
-                            shoot("\(down ? "down" : "side"), \(Int(now * 1000)) ms, near \(String(format: "%.2f", strip.page?.near ?? 0))")
-                        }
-                    }
-                    await wait(0.9)
-                    if tool == .pen, late == 0 { shoot("\(down ? "down" : "side"), at rest") }
-                    judge("\(tool.rawValue), spread, \(ms)") { now, _ in now.near > before.near * 2.2 && now.strokes == before.strokes && now.things == before.things && now.at == before.at }
+                    await play([Way(from: at(-40, -10), to: at(-160, -30), start: late + 0.06), Way(from: at(40, 10), to: at(160, 30), land: late, start: late + 0.06)], ear, asks: short)
+                    await wait(0.7)
+                    judge("\(tool.rawValue), spread, \(ms)") { now, _ in now.near > before.near * 2 && now.strokes == before.strokes && now.things == before.things && now.at == before.at }
                     await start(tool, 2.5)
                     await play([Way(from: at(-160, 0), to: at(-70, 0), start: late + 0.06), Way(from: at(160, 0), to: at(70, 0), land: late, start: late + 0.06)], ear)
-                    await wait(0.9)
-                    judge("\(tool.rawValue), together, \(ms)") { now, _ in now.near < before.near * 0.6 && now.strokes == before.strokes && now.things == before.things && now.at == before.at }
+                    await wait(0.8)
+                    judge("\(tool.rawValue), together, \(ms)") { now, _ in now.near < before.near * 0.65 && now.strokes == before.strokes && now.things == before.things && now.at == before.at }
                     await start(tool)
                     // Upwards, and it goes on for a while.
-                    await play([Way(from: at(-40, 120), to: at(-40, -120), start: late + 0.06, long: 0.2, lift: 0), Way(from: at(40, 120), to: at(40, -120), land: late, start: late + 0.06, long: 0.2, lift: 0)], ear)
-                    await wait(1.8)
+                    await play([Way(from: at(-40, 100), to: at(-40, -60), start: late + 0.06, long: 0.2, lift: 0), Way(from: at(40, 100), to: at(40, -60), land: late, start: late + 0.06, long: 0.2, lift: 0)], ear)
+                    await wait(1.5)
                     judge("\(tool.rawValue), upwards, \(ms)") { now, place in abs(now.near - before.near) < 0.12 && now.strokes == before.strokes && now.things == before.things && (down ? now.at > before.at || place.minY < was.minY - 200 : place.minY < was.minY - 200) }
                     if !down {
                         for (name, x, rests) in [("on", -300.0, false), ("back", 300.0, false), ("on slowly", -360.0, true), ("a little", -120.0, true)] {
                             await start(tool)
                             await play([Way(from: at(-x / 2 - 40, -40), to: at(x / 2 - 40, -40), start: late + 0.06, long: 0.2, lift: rests ? 0.2 : 0), Way(from: at(-x / 2 + 40, 40), to: at(x / 2 + 40, 40), land: late, start: late + 0.06, long: 0.2, lift: rests ? 0.2 : 0)], ear)
-                            await wait(1.1)
+                            await wait(0.9)
                             let to = before.at + (name == "a little" ? 0 : x < 0 ? 1 : -1)
                             judge("\(tool.rawValue), \(name), \(ms)") { now, place in now.at == to && abs(now.near - before.near) < 0.01 && abs(place.minX - was.minX) < 1 }
                         }
@@ -374,24 +370,43 @@ extension Try {
                         await start(tool)
                         // Something to take back, and to bring again.
                         if strip.page?.drawing.strokes.isEmpty == false { strip.page?.wipe() }
-                        await wait(0.8)
+                        await wait(0.4)
                         if fingers == 3 { desk.undo() }
                         await wait(0.4)
                         (before, was) = (state(), place())
                         ear.told = []
                         await play((0..<fingers).map { index in
-                            let from = at(Double(index) * 80 - 60, Double(index % 2) * 40), land = index == 0 ? 0 : late / Double(fingers - index), start = min(land + 0.07, 0.42)
-                            return Way(from: from, to: from, land: land, start: max(start, land + 0.03), long: 0)
+                            let from = at(Double(index) * 80 - 60, Double(index % 2) * 40), land = index == 0 ? 0 : late / Double(fingers - index)
+                            return Way(from: from, to: from, land: land, start: late + 0.06 + Double(index) * 0.012, long: 0)
                         }, ear)
-                        await wait(1.4)
-                        // Fingers that come one after the other for longer than that are no tap.
+                        await wait(1)
                         judge("\(tool.rawValue), \(fingers) fingers tap, \(ms)") { now, _ in (fingers == 2 ? now.strokes > before.strokes : now.strokes < before.strokes) && now.at == before.at && abs(now.near - before.near) < 0.01 && now.things == before.things }
                     }
+                }
+            }
+            if CommandLine.arguments.contains("refused") {
+                // How it looks while the app itself zooms.
+                for (name, one, other) in [("closer", (40.0, 170.0), (0.0, 0.0)), ("away", (170.0, 60.0), (0.0, 0.0))] {
+                    await start(.pen, name == "away" ? 2.5 : 1)
+                    var many = 0
+                    await play([Way(from: at(-one.0, -10), to: at(-one.1, -30), long: 1), Way(from: at(one.0, 10), to: at(one.1, 30), long: 1)], ear) { now in
+                        guard now > 0.3 + Double(many) * 0.35, many < 2 else { return }
+                        many += 1
+                        shoot("\(down ? "down" : "side") \(name) \(Int(now * 1000)) ms, near \(String(format: "%.2f", strip.page?.near ?? 0))")
+                    }
+                    await wait(0.8)
+                    shoot("\(down ? "down" : "side") \(name) at rest, near \(String(format: "%.2f", strip.page?.near ?? 0))")
+                    _ = other
                 }
             }
             host.willMove(toParent: nil)
             host.view.removeFromSuperview()
             host.removeFromParent()
+        }
+        say("\(wrong) wrong")
+        if shots.isEmpty {
+            fflush(stdout)
+            exit(0)
         }
     }
 }

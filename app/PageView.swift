@@ -15,7 +15,7 @@ final class Canvas: PKCanvasView {
     /// Taps with three fingers are the app's own.
     override var editingInteractionConfiguration: UIEditingInteractionConfiguration { .none }
 
-    /// Whether the page moves and zooms by itself under fingers. A mouse wheel or a trackpad always moves it.
+    /// Whether fingers can move and zoom the page now. A mouse wheel or a trackpad always can.
     var scrolls: () -> Bool = { true }
 
     override func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
@@ -712,6 +712,9 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         (using, stopped, way, looks) = (false, eye.isEnabled, [], looks + 1)
         dries()
     }
+
+    /// Fingers move or zoom it.
+    var slidesNow: Bool { [canvas.panGestureRecognizer, canvas.pinchGestureRecognizer].contains { $0?.state == .began || $0?.state == .changed } }
 
     /// Whether the page can be moved and zoomed.
     func slides(_ on: Bool) {
@@ -2100,6 +2103,11 @@ final class LoopGesture: UIGestureRecognizer {
     private(set) var points: [CGPoint] = []
     private var touch: UITouch?
     private var since = 0.0
+
+    override func canPrevent(_ other: UIGestureRecognizer) -> Bool {
+        if pairs, touch?.type != .pencil, other is UIPinchGestureRecognizer || (other as? UIPanGestureRecognizer)?.minimumNumberOfTouches == 2 { return false }
+        return super.canPrevent(other)
+    }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
         for new in touches {
