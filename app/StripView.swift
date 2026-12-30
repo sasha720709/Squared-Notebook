@@ -112,7 +112,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         spotter.writes = { [weak self] in self?.fingers == true }
         spotter.rules = { [weak self] part in self?.desk?.ruled == true && part.map { "\(type(of: $0))".contains("Ruler") } == true }
         spotter.spans = { [weak self] in self?.follow($0) }
-        spotter.tapped = { [weak self] in self?.tapped(with: $0) }
+        spotter.tapped = { [weak self] in self?.tappedTogether($0) }
         spotter.paired = { [weak self] in
             self?.paired()
             // A gesture that hears of this finger only now takes it for the first one.
@@ -235,10 +235,10 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
     /// Pulling past the last page adds one.
     static var pulls: Bool { UserDefaults.standard.object(forKey: "pull.adds") as? Bool ?? true }
 
-    @objc private func tappedWithMore(_ tap: UITapGestureRecognizer) { if !fingers { tapped(with: tap.numberOfTouchesRequired) } }
+    @objc private func tappedWithMore(_ tap: UITapGestureRecognizer) { if !fingers { tappedTogether(tap.numberOfTouchesRequired) } }
 
     /// Two fingers take back, three bring again.
-    private func tapped(with count: Int) {
+    private func tappedTogether(_ count: Int) {
         guard Self.gestures, !rests, let desk, !desk.reading, !desk.still else { return }
         if count == 2 { desk.undo() } else if count == 3 { desk.redo() }
     }
