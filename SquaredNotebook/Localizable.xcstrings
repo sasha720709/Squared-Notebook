@@ -35691,6 +35691,190 @@
           }
         }
       }
+    },
+    "Getting ready to share…" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подготовка к отправке…"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מתכונן לשיתוף…"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "جارٍ التحضير للمشاركة…"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird zum Teilen vorbereitet…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Préparation du partage…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparando para compartir…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparazione alla condivisione…"
+          }
+        }
+      }
+    },
+    "“%@” is not completely on this device yet. Try again in a moment." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» ещё не полностью на этом устройстве. Повторите чуть позже."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "״%@״ עדיין לא נמצא במלואו במכשיר הזה. נסו שוב בעוד רגע."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» ليس كاملًا على هذا الجهاز بعد. حاول مرة أخرى بعد قليل."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ ist noch nicht vollständig auf diesem Gerät. Versuche es gleich noch einmal."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %@ » n'est pas encore entièrement sur cet appareil. Réessayez dans un instant."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» todavía no está completo en este dispositivo. Inténtalo de nuevo en un momento."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» non è ancora completo su questo dispositivo. Riprova tra un attimo."
+          }
+        }
+      }
+    },
+    "Share from the home screen" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Поделиться с главного экрана"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "שיתוף ממסך הבית"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "المشاركة من الشاشة الرئيسية"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teilen von der Startseite aus"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partager depuis l'accueil"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compartir desde el inicio"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Condividere dalla schermata iniziale"
+          }
+        }
+      }
+    },
+    "Hold a notebook, a file or a folder and tap Share. Notebooks go out as PDFs, to Telegram or any other app. Select several to send them together." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удерживайте блокнот, файл или папку и нажмите «Поделиться». Блокноты отправляются как PDF, в Telegram или любое другое приложение. Выберите несколько, чтобы отправить их вместе."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "לחצו לחיצה ארוכה על מחברת, קובץ או תיקייה והקישו על ״שיתוף״. מחברות נשלחות כ-PDF, לטלגרם או לכל אפליקציה אחרת. בחרו כמה כדי לשלוח אותן יחד."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اضغط مطولًا على دفتر أو ملف أو مجلد ثم اضغط على «مشاركة». تُرسل الدفاتر بصيغة PDF إلى تيليجرام أو أي تطبيق آخر. حدّد عدة عناصر لإرسالها معًا."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Halte ein Notizbuch, eine Datei oder einen Ordner gedrückt und tippe auf „Teilen“. Notizbücher gehen als PDF hinaus, an Telegram oder jede andere App. Wähle mehrere aus, um sie zusammen zu senden."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maintenez un carnet, un fichier ou un dossier, puis touchez « Partager ». Les carnets partent en PDF, vers Telegram ou toute autre app. Sélectionnez-en plusieurs pour les envoyer ensemble."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantén pulsado un cuaderno, un archivo o una carpeta y toca «Compartir». Los cuadernos salen como PDF, a Telegram o a cualquier otra app. Selecciona varios para enviarlos juntos."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tieni premuto un quaderno, un file o una cartella e tocca «Condividi». I quaderni escono come PDF, verso Telegram o qualsiasi altra app. Selezionane diversi per inviarli insieme."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
