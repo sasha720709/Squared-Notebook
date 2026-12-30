@@ -71,7 +71,7 @@ final class Everything {
         for document in documents {
             try Task.checkCancellation()
             do {
-                let file = try cloud.file(document)
+                let file = try await cloud.file(document)
                 let new = free(file.deletingPathExtension().lastPathComponent, file.pathExtension, in: document.folder.flatMap { places[$0] } ?? top)
                 try FileManager.default.copyItem(at: file, to: new)
             } catch { missing.append(document.name) }

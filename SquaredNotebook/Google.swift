@@ -49,15 +49,19 @@ actor Google {
         }
         let answer = try await exchange(["code": code, "code_verifier": start.verifier, "redirect_uri": Self.scheme + ":/signedin", "grant_type": "authorization_code"])
         guard answer.scope?.contains(Self.scope) ?? true else {
-            throw Trouble(text: "Sign in again and tick the box for Google Drive: without it the app can't see your files there.")
+            throw Trouble(text: "Sign in again and tick the box for Google Drive: without it the app can't store anything there.")
         }
         guard let ticket = answer.refresh_token, Self.ticket.save(ticket) else { throw Trouble(text: "The sign-in couldn't be kept on this device. Try again.") }
         access = (answer.access_token, .now.addingTimeInterval(Double(answer.expires_in) - 120))
     }
 
-    /// Forgets the sign-in on this device. It isn't revoked at Google: that would sign out the user's other devices
-    /// too, which may still be bringing their files over.
-    func forget() {
+    func signOut() {
+        if let ticket = Self.ticket.saved, let body = Self.form(["token": ticket]) {
+            var request = URLRequest(url: URL(string: "https://oauth2.googleapis.com/revoke")!)
+            request.httpMethod = "POST"
+            request.httpBody = body
+            URLSession.own.dataTask(with: request).resume()
+        }
         Self.ticket.save(nil)
         access = nil
     }

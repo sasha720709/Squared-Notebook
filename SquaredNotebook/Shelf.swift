@@ -101,7 +101,7 @@ struct Shelf {
                 }
                 return say(await text(notebook, number("from"), number("to")))
             case .document(let document):
-                let file = try cloud.file(document), pdf = try await Papers.read(file).pdf
+                let file = try await cloud.file(document), pdf = try await Papers.read(file).pdf
                 guard let pages = PDFDocument(data: pdf), pages.pageCount > 0 else { return say("It can't be opened.") }
                 if tool == "look" {
                     guard let page = number("page"), let one = pages.page(at: page - 1) else { return say("It has pages 1 to \(pages.pageCount).") }
@@ -116,7 +116,7 @@ struct Shelf {
 
     private func text(_ notebook: Notebook, _ from: Int?, _ to: Int?) async -> String {
         // Slides that have only just come in are read first.
-        if Reading.on, !Phone.here, notebook.pages.contains(where: { reading.texts[notebook.id]?[$0.uuidString] == nil }) {
+        if Reading.on, !Cloud.reads, notebook.pages.contains(where: { reading.texts[notebook.id]?[$0.uuidString] == nil }) {
             Task { await reading.read(notebook.id) }
             for _ in 0..<60 {
                 try? await Task.sleep(for: .seconds(0.5))

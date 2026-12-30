@@ -104,7 +104,7 @@ struct AskPanel: View {
             Mark(.answers, size: 38).foregroundStyle(.secondary)
             Text("Ask about this page").font(.title3.weight(.semibold))
             Text("To ask about one part, draw a circle around it with the pen and tap the circle.").font(.subheadline).foregroundStyle(.secondary)
-            Button("Add instructions") { course = true }.font(.subheadline).padding(.top, 4)
+            if !Cloud.reads { Button("Add instructions") { course = true }.font(.subheadline).padding(.top, 4) }
         }
         .multilineTextAlignment(.center)
         .frame(maxWidth: 270)
@@ -307,7 +307,7 @@ struct AskPanel: View {
             .pickerStyle(.inline)
         }
         Section {
-            Button("Instructions", systemImage: "list.clipboard") { course = true }
+            if !Cloud.reads { Button("Instructions", systemImage: "list.clipboard") { course = true } }
             Button("AI settings", systemImage: "gearshape") { settings = true }
         }
         if !chat.turns.isEmpty { Section { Button("Clear the chat", systemImage: "trash", role: .destructive) { clearing = true } } }

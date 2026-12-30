@@ -5,6 +5,7 @@ import SwiftUI
 /// for the course does: apps can't look into projects, so it is asked for it.
 struct CourseView: View {
     @Environment(Store.self) private var store
+    @Environment(Cloud.self) private var cloud
     @Environment(\.dismiss) private var dismiss
     /// Set when it was opened from a notebook.
     private let notebook: UUID?
@@ -23,9 +24,10 @@ struct CourseView: View {
     private var chain: [Folder] { store.path(notebook.flatMap { store[$0]?.folder } ?? folder) }
     private var name: String { store.folder(folder)?.name ?? notebook.flatMap { store[$0]?.name } ?? "" }
     private var saved: String { store.folder(folder)?.course ?? (folder == nil ? notebook.flatMap { store[$0]?.course } : nil) ?? "" }
+    private var link: URL? { cloud.signedIn ? store.folder(folder)?.drive.flatMap { URL(string: "https://drive.google.com/drive/folders/" + $0.file) } : nil }
 
     private var request: String {
-        """
+        let start = """
         I solve problems for this course in my own handwriting app and ask Claude about them there. That Claude can't see this project, so write instructions for it.
         Read this project's instructions and files, and anything else you know here about the course. Then write, at most 15,000 characters:
         - how I want to be helped, and the rules for assignments;
@@ -34,7 +36,12 @@ struct CourseView: View {
         - where the course is now.
         Put formulas in $...$. Leave out what you aren't sure of.
 
-        Answer with the instructions alone, in one code block, so that I can copy them.
+        """
+        guard let link else { return start + "Answer with the instructions alone, in one code block, so that I can copy them." }
+        return start + """
+        Save them as a Google Doc named “Instructions for Claude” in this folder on my Google Drive: \(link.absoluteString)
+        My app reads them from there. If there is already one that you wrote, update it. My handwritten notebooks for the course are in the same folder as PDFs, so you can look at them too.
+        If you can't reach my Google Drive, answer with the instructions alone, in one code block, so that I can copy them.
         """
     }
 
@@ -62,9 +69,11 @@ struct CourseView: View {
                         copied = true
                     }
                     Button("Open Claude", systemImage: "arrow.up.forward") { Self.openClaude() }
-                    Button("Paste the answer", systemImage: "clipboard") { if let new = UIPasteboard.general.string { text = Self.clean(new) } }
+                    if link == nil { Button("Paste the answer", systemImage: "clipboard") { if let new = UIPasteboard.general.string { text = Self.clean(new) } } }
                 } header: { Text("Or let your Claude project write it") } footer: {
-                    Text("Your project for the course knows most of this already. Send it the request in a new chat, copy its answer and paste it here.")
+                    Text(link == nil
+                        ? "Your project for the course knows most of this already. Send it the request in a new chat, copy its answer and paste it here."
+                        : "Your project for the course knows most of this already. Send it the request in a new chat. It saves the instructions in this folder on your Drive, and the app finds them there.")
                 }
                 if let folder {
                     let along = store.documents(in: folder).filter { $0.isText && !$0.brief }

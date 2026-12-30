@@ -34,7 +34,7 @@ final class Reading {
         load()
     }
 
-    /// Takes what is on the disk, for notebooks that came from iCloud too.
+    /// Takes what is on the disk, for notebooks that came from Drive too.
     func load() {
         let ids = store.notebooks.map(\.id)
         Task {
@@ -53,7 +53,7 @@ final class Reading {
 
     /// Reads what has changed in a notebook, or in all of them. Returns when that is done.
     func read(_ id: UUID? = nil) async {
-        guard !Phone.here else { return }
+        guard !Cloud.reads else { return }
         if let id {
             // The one that was just closed comes next, before the rest of the library.
             if queue.first != id || !busy {
