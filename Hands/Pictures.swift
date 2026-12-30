@@ -195,10 +195,22 @@ final class Pictures: HandsCase {
     /// Setting the app up: the page with all choices, and arranging the buttons.
     func testPictureOfCustomize() throws {
         try prepare(nil)
-        appearance()
-        save("customize", wait: 2)
+        tap("Appearance")
+        save("appearance", wait: 2)
         open("Arrange the buttons")
         save("arrange", wait: 2)
+    }
+
+    /// The main page in every colour theme, and the page where they are chosen in one of them.
+    func testPictureOfTheThemes() throws {
+        try prepare(nil)
+        for theme in ["classic", "mint", "blue", "purple", "orange", "rose", "sand", "cyberpunk"] {
+            again(["-reading", "NO", "-theme", theme])
+            save("home-" + theme, wait: 4)
+        }
+        again(["-reading", "NO", "-theme", "purple"])
+        tap("Appearance")
+        save("appearance-purple", wait: 2)
     }
 
     /// The AI names three notes and puts them in folders. The stand-in answers with what stub-organize.py says.
