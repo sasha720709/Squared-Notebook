@@ -686,7 +686,7 @@ final class UseTests: HandsCase {
     /// Only for the branch night-probe: how a finger on the bar is seen, with several ways of listening to it.
     func testProbeArranging() {
         begin()
-        for variant in [0, 1, 2, 3, 5] {
+        for variant in [0, 1, 2, 3] {
             again(["-variant", "\(variant)"]); appearance(); open("Arrange the buttons"); Thread.sleep(forTimeInterval: 1)
             func say(_ what: String) { note("variant \(variant), \(what): \(any("probe").label), pen \(any("bar-pen").frame), marker \(any("bar-marker").frame), paste \(any("bar-paste").frame)") }
             say("start"); any("bar-pen").tap(); Thread.sleep(forTimeInterval: 1); say("tapped"); shot("tapped-\(variant)")
