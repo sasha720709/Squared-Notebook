@@ -1,3 +1,2 @@
-visit
-leaf
-all 0
+mixed 14
+soaks
