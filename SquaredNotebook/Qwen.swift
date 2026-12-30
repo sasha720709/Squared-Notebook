@@ -540,7 +540,7 @@ struct LocalSettings: View {
     private var device: String { LocalAI.device }
 
     var body: some View {
-        Form {
+        Sheeted {
             Section {
                 switch local.state {
                 case .away:

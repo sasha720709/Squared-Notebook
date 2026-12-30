@@ -131,7 +131,7 @@ struct SheetPicker: View {
                 Text(gray ? "Gray" : "Blue").font(.subheadline)
             }
             .padding(.horizontal, 12).frame(minHeight: 36)
-            .background(.primary.opacity(on ? 0.12 : 0), in: Capsule())
+            .background(Color.lit.opacity(on ? 0.12 : 0), in: Capsule())
             .contentShape(Capsule())
         }
         .accessibilityAddTraits(on ? .isSelected : [])
@@ -152,7 +152,7 @@ private struct SheetTile: View {
             .aspectRatio(Paper.size.width / Paper.size.height, contentMode: .fit)
             .background(.white)
             .clipShape(shape)
-            .overlay { shape.strokeBorder(on ? Color.accentColor : Color.primary.opacity(0.12), lineWidth: on ? 3 : 1) }
+            .overlay { shape.strokeBorder(on ? Color.vivid : Color.primary.opacity(0.12), lineWidth: on ? 3 : 1) }
             Text(sheet.name).font(.caption.weight(on ? .semibold : .regular)).lineLimit(1)
         }
         .contentShape(Rectangle())
