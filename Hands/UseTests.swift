@@ -896,7 +896,7 @@ final class UseTests: HandsCase {
 
     /// A window that doesn't fill the screen, step by step: the home page, one notebook, then tabs. Says where the app stops answering.
     func testWindow() throws {
-        begin(); for name in ["One", "Two", "Three"] { make("Notebook", name); word(0.2, 0.4, 0.3); home() }
+        begin("sk-ant-demo"); for name in ["One", "Two", "Three"] { make("Notebook", name); word(0.2, 0.4, 0.3); home() }
         let whole = app.windows.firstMatch.frame, all = board.coordinate(withNormalizedOffset: .zero)
         var small = whole
         func pull(_ x: Double, _ y: Double) { all.withOffset(CGVector(dx: small.maxX - 5, dy: small.maxY - 5)).press(forDuration: 0.4, thenDragTo: all.withOffset(CGVector(dx: x, dy: y)), withVelocity: .slow, thenHoldForDuration: 0.3); Thread.sleep(forTimeInterval: 2) }
@@ -905,6 +905,16 @@ final class UseTests: HandsCase {
         pull(whole.width * 0.75, whole.height * 0.75); says("home page"); if small.width > whole.width - 40 { return XCTFail("the window can't be made smaller") }
         app.terminate(); app.launchArguments = ["-welcomed", "YES", "-tabs", "NO"]; app.launch(); Thread.sleep(forTimeInterval: 1.5); says("started small"); open("One"); says("one notebook"); pull(whole.width * 0.6, whole.height * 0.6); says("one notebook smaller"); pull(whole.width * 0.8, whole.height * 0.7); says("one notebook larger"); home()
         again(); open("One"); home(); open("Two"); says("two tabs"); note("home \(any("home").frame), \(names), pen \(any("tool-pen").frame)"); finger(tab("One")); says("a tab tapped"); XCTAssertTrue(tab("One").isSelected)
+        func buttons(_ what: String) {
+            func edge(_ name: String, _ y: Double) { let f = app.buttons[name].firstMatch.frame; all.withOffset(CGVector(dx: f.midX, dy: f.minY + f.height * y)).tap(); Thread.sleep(forTimeInterval: 1.2) }
+            for y in [0.15, 0.85] {
+                edge("Pages", y); shot("\(what)-pages"); XCTAssertTrue(any("overview-1").exists, "\(what): Pages at \(y)"); if any("overview-1").exists { edge("Pages", y); if any("overview-1").exists { all.withOffset(CGVector(dx: small.midX, dy: small.minY + 200)).tap(); Thread.sleep(forTimeInterval: 1) } }
+                edge("Share", y); shot("\(what)-share"); let whole = app.buttons["Whole notebook"].firstMatch; XCTAssertTrue(whole.exists, "\(what): Share at \(y)"); if whole.exists { all.withOffset(CGVector(dx: small.midX, dy: small.maxY - 60)).tap(); Thread.sleep(forTimeInterval: 1) }
+                any("tool-marker").tap(); any("tool-pen").tap()
+            }
+            let ask = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Ask' OR label == 'Claude'")).firstMatch, f = ask.frame; note("\(what): the AI's button at \(f)"); all.withOffset(CGVector(dx: f.midX, dy: f.midY)).tap(); shot("\(what)-ai", wait: 1.5); XCTAssertTrue(app.buttons["Say it"].firstMatch.exists || app.textFields.firstMatch.exists || app.textViews.firstMatch.exists, "\(what): the AI's button"); let close = app.buttons["Close"].firstMatch; if close.exists { close.tap() }; Thread.sleep(forTimeInterval: 1)
+        }
+        buttons("small")
         pull(whole.width * 0.6, whole.height * 0.6); says("two tabs smaller"); note("home \(any("home").frame)"); pull(whole.width * 0.8, whole.height * 0.8); says("two tabs larger"); finger(any("home")); says("home"); XCTAssertFalse(any("tool-pen").exists, "home in a small window doesn't lead home"); here("a small window")
     }
 
