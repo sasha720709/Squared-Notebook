@@ -135,6 +135,7 @@ struct NotebookView: View {
         } message: {
             Text(desk.trouble ?? "")
         }
+        .modifier(Going(id: id, desk: desk, chat: chat, go: go))
         .modifier(Adding(desk: desk, importing: $importing, shooting: $shooting, choosing: $choosing))
     }
 

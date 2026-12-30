@@ -27,16 +27,18 @@ enum AI {
     }
 
     /// The answer to a question, piece by piece as it is written. On the way the model may open other notebooks.
-    @MainActor static func answer(_ messages: [[String: Any]], along: [String], shelf: Shelf?, doing: (String?) -> Void, piece: @escaping @MainActor (String) -> Void) async throws {
-        var system: [[String: Any]] = [["type": "text", "text": rules]], messages = messages, said = false
+    @MainActor static func answer(_ messages: [[String: Any]], along: [String], shelf: Shelf?, doing: @escaping @MainActor (String?) -> Void, piece: @escaping @MainActor (String) -> Void) async throws {
+        var system: [[String: Any]] = [["type": "text", "text": rules]], messages = messages, said = false, acted = false
+        let model = Job.answers.model, able = shelf != nil && !model.here
+        if able { system.append(["type": "text", "text": Shelf.manners]) }
         // Kept ready on Claude's side for a few minutes, so the next questions cost less.
         for text in along { system.append(["type": "text", "text": text, "cache_control": ["type": "ephemeral"]]) }
         // At the end it has to answer with what it has.
-        for step in 0..<7 {
-            let model = Job.answers.model, last = step == 6
+        for step in 0..<14 {
+            let last = step == 13
             if last { messages.append(["role": "user", "content": [["type": "text", "text": "Answer now with what you have seen."]]]) }
             var fresh = said
-            let reply = try await run(model, system, messages, tools: shelf == nil || model.here ? [] : Shelf.tools) { text in
+            let reply = try await run(model, system, messages, tools: able ? Shelf.tools + Shelf.hands : []) { text in
                 // What was said before looking something up is a paragraph of its own.
                 if fresh { piece("\n\n") }
                 (fresh, said) = (false, true)
@@ -44,15 +46,23 @@ enum AI {
                 piece(text)
             }
             guard let shelf, !reply.calls.isEmpty, !last else {
-                if !said { throw Trouble(text: "No answer came back. Try again.") }
+                // What it has done is shown below the answer, also if it says nothing about it.
+                if !said, !acted { throw Trouble(text: "No answer came back. Try again.") }
                 return
             }
             messages.append(["role": "assistant", "content": reply.parts])
             var results: [[String: Any]] = []
             for call in reply.calls {
                 try Task.checkCancellation()
-                doing(shelf.title(call.input))
-                results.append(["type": "tool_result", "tool_use_id": call.id, "name": call.name, "content": await shelf.look(call.name, call.input)])
+                let hand = Shelf.does(call.name), content: [[String: Any]]
+                if hand {
+                    acted = true
+                    content = [["type": "text", "text": await shelf.act(call.name, call.input, doing)]]
+                } else {
+                    doing(shelf.title(call.input))
+                    content = await shelf.look(call.name, call.input)
+                }
+                results.append(["type": "tool_result", "tool_use_id": call.id, "name": call.name, "content": content])
             }
             messages.append(["role": "user", "content": results])
         }
