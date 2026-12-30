@@ -4,7 +4,7 @@ import UIKit
 @MainActor
 enum Front {
     /// The window in use. The app may have several, also some that are out of sight, and iOS lists them in no order.
-    private static var window: UIWindow? {
+    static var window: UIWindow? {
         func rank(_ window: UIWindow) -> Int {
             (window.windowScene?.activationState == .foregroundActive ? 2 : 0) + (window.traitCollection.activeAppearance == .active ? 1 : 0)
         }
