@@ -291,8 +291,9 @@ final class ICloud {
     private func agree(_ key: String, _ mark: Mark) {
         state.marks[key] = mark
         guard let date = mark.changed, state.past?[key]?.last != date else { return }
-        state.past = state.past ?? [:]
-        state.past?[key] = Array(((state.past?[key] ?? []) + [date]).suffix(200))
+        var past = state.past ?? [:]
+        past[key] = Array(((past[key] ?? []) + [date]).suffix(200))
+        state.past = past
     }
 
     private func knew(_ key: String, _ date: Date) -> Bool { state.marks[key]?.changed == date || state.past?[key]?.contains(date) == true }

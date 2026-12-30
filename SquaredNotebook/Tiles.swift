@@ -19,20 +19,26 @@ struct Tiles<Content: View>: View {
         // Two beside each other also on a small screen.
         let wide = min(Self.size, max(60, (width - Self.gap) / 2)), count = max(1, Int((width + Self.gap + 0.5) / (wide + Self.gap)))
         let high = wide / 0.88 + 12 + words, step = (width + Self.gap) / Double(count)
-        Group(subviews: content) { all in
-            let rows = (all.count + count - 1) / count
-            ZStack(alignment: .topLeading) {
-                ForEach(Array(all.enumerated()), id: \.element.id) { index, tile in
-                    let place = CGSize(width: Double(index % count) * step + (step - Self.gap - wide) / 2, height: Double(index / count) * (high + Self.line))
-                    tile
-                        .frame(width: wide, height: high, alignment: .top)
-                        .offset(place)
-                        .animation(.glide, value: place)
+        ZStack(alignment: .topLeading) {
+            // Before the room is known there are no tiles: they would fly in from a wrong place.
+            if width > 0 {
+                Group(subviews: content) { all in
+                    let rows = (all.count + count - 1) / count
+                    ZStack(alignment: .topLeading) {
+                        ForEach(Array(all.enumerated()), id: \.element.id) { index, tile in
+                            let place = CGSize(width: Double(index % count) * step + (step - Self.gap - wide) / 2, height: Double(index / count) * (high + Self.line))
+                            tile
+                                .frame(width: wide, height: high, alignment: .top)
+                                .offset(place)
+                                .animation(.glide, value: place)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .topLeading)
+                    .frame(height: max(0, Double(rows) * (high + Self.line) - Self.line), alignment: .topLeading)
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .topLeading)
-            .frame(height: max(0, Double(rows) * (high + Self.line) - Self.line), alignment: .topLeading)
         }
+        .frame(maxWidth: .infinity, alignment: .topLeading)
         .onGeometryChange(for: Double.self) { $0.size.width } action: { if room == nil { measured = $0 } }
     }
 }
