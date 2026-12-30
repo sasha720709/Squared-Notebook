@@ -75,11 +75,42 @@ final class UseTests: HandsCase {
     func testEveryPaper() {
         begin(); make("Notebook", "Paper")
         for sheet in ["lines", "dots", "blank", "cornell", "halves", "tasks", "music", "squares"] {
-            tap("Paper"); let one = app.buttons["sheet-" + sheet].firstMatch
+            paper(); let one = app.buttons["sheet-" + sheet].firstMatch
             if one.waitForExistence(timeout: 4) { one.tap() } else { XCTFail("no paper “\(sheet)”") }
             at(0.5, 0.93).tap(); shot(sheet)
         }
-        tap("Paper"); tap("Gray"); tap("Use on every page"); at(0.5, 0.93).tap(); shot("gray")
+        paper(); tap("Gray"); tap("Use on every page"); at(0.5, 0.93).tap(); shot("gray")
+    }
+    /// The picker of the paper. It is in the bar, or in the menu of the page.
+    private func paper() {
+        if !app.buttons["Paper"].firstMatch.waitForExistence(timeout: 2) { tap("Page"); Thread.sleep(forTimeInterval: 0.5) }
+        tap("Paper"); Thread.sleep(forTimeInterval: 0.8)
+    }
+    /// A full page goes from white to dark and back, and everything is written, laid and taken back on the dark one.
+    func testDarkPaper() throws {
+        begin("sk-ant-demo"); make("Notebook", "Night"); for y in [0.2, 0.28] { word(0.15, y, 0.6) }
+        any("tool-marker").tap(); Thread.sleep(forTimeInterval: 0.4); line((0.15, 0.28), (0.5, 0.28)); any("tool-pen").tap(); Thread.sleep(forTimeInterval: 2)
+        let white = book("Night")?.bytes ?? 0; shot("white")
+        func colour(_ name: String) -> Bool {
+            paper(); let one = app.buttons["tint-" + name].firstMatch
+            guard one.waitForExistence(timeout: 4) else { return false }
+            one.tap(); Thread.sleep(forTimeInterval: 0.8); at(0.5, 0.93).tap(); Thread.sleep(forTimeInterval: 0.8); return true
+        }
+        guard colour("dark") else { throw XCTSkip("this version has no dark paper") }
+        shot("dark"); let light = bright(); XCTAssertLessThan(light, 0.5, "the page isn't dark"); XCTAssertEqual(book("Night")?.bytes, white, "a new colour of the paper changes the ink")
+        word(0.15, 0.4, 0.6); Thread.sleep(forTimeInterval: 2); let more = book("Night")?.bytes ?? 0; shot("written"); XCTAssertGreaterThan(more, white, "nothing is kept on dark paper")
+        tap("Undo"); Thread.sleep(forTimeInterval: 2); shot("undone"); XCTAssertLessThan(book("Night")?.bytes ?? 0, more, "undo on dark paper"); tap("Redo"); Thread.sleep(forTimeInterval: 2); XCTAssertEqual(book("Night")?.bytes, more, "redo on dark paper")
+        any("tool-marker").tap(); Thread.sleep(forTimeInterval: 0.4); line((0.15, 0.4), (0.5, 0.4)); shot("marker", wait: 0.8)
+        any("tool-lasso").tap(); Thread.sleep(forTimeInterval: 0.4); line((0.1, 0.35), (0.8, 0.45), .slow); shot("lasso", wait: 1); at(0.5, 0.92).tap()
+        for (tool, y) in [("shape", 0.55), ("note", 0.68), ("text", 0.85)] where any("tool-" + tool).exists {
+            any("tool-" + tool).tap(); Thread.sleep(forTimeInterval: 0.5); line((0.2, y), (0.45, y + 0.08), .slow); shot(tool, wait: 1)
+            if app.keyboards.firstMatch.exists { app.typeText("dark"); any("tool-pen").tap(); Thread.sleep(forTimeInterval: 1); shot(tool + "-typed") }
+        }
+        any("tool-pen").tap(); Thread.sleep(forTimeInterval: 0.4); any("tool-pen").tap(); shot("choices", wait: 0.8); at(0.5, 0.95).tap(); Thread.sleep(forTimeInterval: 0.6)
+        app.buttons["Claude"].firstMatch.tap(); shot("ai", wait: 1.5); app.buttons["Claude"].firstMatch.tap(); Thread.sleep(forTimeInterval: 1)
+        tap("Page"); tap("Add after"); Thread.sleep(forTimeInterval: 1.4); shot("next"); tap("Pages"); shot("pages", wait: 1); tap("Pages"); here("dark paper")
+        home(); shot("home", wait: 1); let all = book("Night")?.bytes, things = book("Night")?.things; again(); open("Night"); shot("restarted", wait: 1.5); XCTAssertEqual(book("Night")?.bytes, all); XCTAssertEqual(book("Night")?.things, things)
+        _ = colour("blue"); shot("white-again"); XCTAssertEqual(book("Night")?.bytes, all, "back to white changes the ink"); XCTAssertGreaterThan(bright(), 0.6, "the page doesn't get white again"); here("back on white")
     }
 
     func testEveryTool() {
@@ -642,7 +673,14 @@ final class UseTests: HandsCase {
     func testArrangeTheButtons() {
         begin(); appearance(); open("Arrange the buttons"); shot("editor", wait: 1); here("arranging")
         let pen = any("bar-pen"); if pen.waitForExistence(timeout: 3) { pen.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 0.8, thenDragTo: at(0.5, 0.8)); shot("carried", wait: 1) }
-        tap("Reset"); shot("reset"); tap("Done"); here("after arranging")
+        tap("Reset"); shot("reset", wait: 1)
+        // A quick swipe down puts a button away, one up brings it back to its place.
+        let one = any("bar-marker"); if one.waitForExistence(timeout: 3) {
+            func swipe(_ way: Double) { let from = one.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)); from.press(forDuration: 0.02, thenDragTo: from.withOffset(CGVector(dx: 0, dy: way)), withVelocity: .fast, thenHoldForDuration: 0); Thread.sleep(forTimeInterval: 1.2) }
+            let place = one.frame; swipe(180); shot("put-away"); let away = one.frame; swipe(-180); shot("back"); note("marker: \(place), away \(away), back \(one.frame)")
+            XCTAssertGreaterThan(away.midY, place.midY + 100, "a swipe down doesn't put the button away"); XCTAssertEqual(one.frame.midY, place.midY, accuracy: 25, "a swipe up doesn't bring it back"); XCTAssertEqual(one.frame.midX, place.midX, accuracy: 25, "it comes back to another place")
+        }
+        tap("Reset"); tap("Done"); here("after arranging")
     }
 
     // MARK: Google Drive, with a stand-in

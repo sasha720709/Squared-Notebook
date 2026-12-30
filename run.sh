@@ -13,7 +13,7 @@ done > $N/out/model.txt
 # Tests chosen in which.txt are dealt out to the four machines.
 case $PART in inside) n=0 ;; use) n=1 ;; random) n=2 ;; more) n=3 ;; esac
 mine=$([ -s kit/which.txt ] && awk -v n=$n 'NF && (NR - 1) % 4 == n { print "-only-testing:" $1 }' kit/which.txt)
-# Pictures for the App Store show its version: no Drive, and the app's own sign for every AI (as in testflight.yml).
+# Pictures for the App Store show its version: no Drive, and the app's own sign for every AI (as in ci_scripts/ci_post_clone.sh of the app).
 [ -s kit/which.txt ] && [ -z "$mine" ] && exit 0
 store=; case "$mine" in *Hands/Pictures*) store=store; rm -r app/SquaredNotebook/Assets.xcassets/{Mark,Gemini,Qwen}.imageset ;; esac
 [ -n "$store" ] || rm kit/Hands/Pictures.swift

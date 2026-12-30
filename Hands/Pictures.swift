@@ -48,7 +48,7 @@ final class Pictures: HandsCase {
 
     /// Puts folders and notebooks where the app keeps them. The app must be closed.
     /// In a mess, some notes have no real name and lie on the main page, for the AI to put in order.
-    private func fill(mess: Bool = false) throws {
+    private func fill(mess: Bool = false, dark: Bool = false) throws {
         guard let root = documents else { return XCTFail("the app has no folder yet") }
         let files = Self.folder.appending(path: "files")
         let data = try Data(contentsOf: files.appending(path: "pictures-ink.json"))
@@ -111,6 +111,7 @@ final class Pictures: HandsCase {
             if let folder = one.1 { book["folder"] = ids[folder] }
             if let cover = one.2 { book["cover"] = cover }
             if one.0 == "Sketchbook" { book["canvas"] = true }
+            if dark, prints.isEmpty { book["darks"] = pages }
             if !prints.isEmpty {
                 book["prints"] = prints
                 book["down"] = true
@@ -132,7 +133,7 @@ final class Pictures: HandsCase {
         }
     }
 
-    private func prepare(_ key: String?, mess: Bool = false) throws {
+    private func prepare(_ key: String?, mess: Bool = false, dark: Bool = false) throws {
         begin(key)
         tap("Add")
         tap("Quick note")
@@ -141,7 +142,7 @@ final class Pictures: HandsCase {
         home()
         app.terminate()
         Thread.sleep(forTimeInterval: 1)
-        try fill(mess: mess)
+        try fill(mess: mess, dark: dark)
         again(["-reading", "NO"])
     }
 
@@ -199,6 +200,13 @@ final class Pictures: HandsCase {
         save("appearance", wait: 2)
         open("Arrange the buttons")
         save("arrange", wait: 2)
+    }
+
+    /// The same handwriting on dark paper.
+    func testPictureOfDarkPaper() throws {
+        try prepare(nil, dark: true)
+        open("Eigenvectors")
+        save("handwriting-dark", wait: 3)
     }
 
     /// The main page in every colour theme, and the page where they are chosen in one of them.
