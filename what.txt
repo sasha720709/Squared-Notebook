@@ -1,2 +1,4 @@
-models
-models small
+guide
+guide -AppleLanguages (he)
+guide -AppleLanguages (de)
+guide -AppleLanguages (ru)

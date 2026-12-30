@@ -45,6 +45,7 @@ struct SettingsView: View {
                         }
                     }
                     .foregroundStyle(.primary)
+                    Link("Support", destination: Self.support)
                     Link("Privacy policy", destination: Self.privacy)
                     LabeledContent("Build", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "")
                 }
@@ -58,5 +59,6 @@ struct SettingsView: View {
         }
     }
 
+    static let support = URL(string: "https://sasha720709.github.io/open-write/")!
     static let privacy = URL(string: "https://sasha720709.github.io/open-write/privacy/")!
 }

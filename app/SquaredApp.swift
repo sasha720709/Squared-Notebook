@@ -14,6 +14,7 @@ struct SquaredApp: App {
         _ = LocalAI.shared
         let store = Store(), cloud = Cloud(store), icloud = ICloud(store), reading = Reading(store)
         First.shared.begin(store)
+        Guide.begin(store, icloud)
         cloud.leaving.fetched = { reading.load() }
         icloud.fetched = { reading.load() }
         cloud.also = { icloud.sync() }
