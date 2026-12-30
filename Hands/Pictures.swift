@@ -195,7 +195,7 @@ final class Pictures: HandsCase {
     /// Setting the app up: the page with all choices, and arranging the buttons.
     func testPictureOfCustomize() throws {
         try prepare(nil)
-        tap("Customize")
+        appearance()
         save("customize", wait: 2)
         open("Arrange the buttons")
         save("arrange", wait: 2)

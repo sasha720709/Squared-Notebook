@@ -114,6 +114,8 @@ class HandsCase: XCTestCase {
         tap("Home")
         Thread.sleep(forTimeInterval: 1)
     }
+    /// "Customize" is called "Appearance" since the themes came.
+    func appearance() { tap(app.buttons["Appearance"].firstMatch.waitForExistence(timeout: 4) ? "Appearance" : "Customize"); Thread.sleep(forTimeInterval: 0.8) }
     func settings(_ row: String? = nil) {
         tap("Settings")
         if let row {

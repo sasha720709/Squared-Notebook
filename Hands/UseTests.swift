@@ -165,14 +165,15 @@ final class UseTests: HandsCase {
 
     func testEverySetting() {
         begin(); make("Notebook", "x"); home()
-        tap("Customize"); shot("Customize"); app.swipeUp(); shot("Customize-below"); again()
+        appearance(); shot("Customize"); app.swipeUp(); shot("Customize-below"); again()
         for row in ["AI", "Handwriting", "Move from GoodNotes", "What's new"] {
             settings(); for _ in 0..<4 where !app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", row)).firstMatch.exists { app.swipeUp() }
             let one = app.collectionViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", row)).firstMatch
             if one.exists { one.tap() } else { XCTFail("no “\(row)” in the settings") }
             Thread.sleep(forTimeInterval: 1); shot(row.filter(\.isLetter)); app.swipeUp(); shot(row.filter(\.isLetter) + "-below"); again()
         }
-        settings(); for look in ["Dark", "Light", "Automatic"] { tap(look); shot(look) }; app.swipeUp(); shot("below"); tap("Export everything"); shot("export", wait: 15); here("settings")
+        settings(); let here = app.buttons["Dark"].firstMatch.waitForExistence(timeout: 3); if !here { again(); appearance() }
+        for look in ["Dark", "Light", "Automatic"] { tap(look); shot(look) }; if !here { again(); settings() }; app.swipeUp(); shot("below"); tap("Export everything"); shot("export", wait: 15); self.here("settings")
     }
     /// Every tool is in the bar from the start, in a notebook, on a whiteboard, and beside the AI where there is less room.
     func testEveryPen() {
@@ -342,7 +343,7 @@ final class UseTests: HandsCase {
             press("Add"); shot(language + "-add"); press("Notebook"); shot(language + "-new"); press("Close")
             press("Organize"); shot(language + "-organize"); press("Close")
             press("Settings"); shot(language + "-settings"); app.swipeUp(); shot(language + "-settings-below"); press("Done")
-            press("Customize"); shot(language + "-customize"); press("Done")
+            press(strings["Appearance"] == nil ? "Customize" : "Appearance"); shot(language + "-customize"); press("Done")
             hold("Waves"); shot(language + "-menu"); press("Select"); shot(language + "-selected"); press("Done")
             open("Waves"); shot(language + "-notebook", wait: 1); let here = spots()
             for (name, x) in english { XCTAssertLessThan(abs((here[name] ?? -999) - x), 40, "\(name) lies elsewhere in \(language): \(here[name] ?? -1) and not \(x)") }
@@ -634,12 +635,12 @@ final class UseTests: HandsCase {
         at(0.45, 0.185).press(forDuration: 1.2); shot("held", wait: 1); at(0.5, 0.8).tap(); shot("let-go", wait: 1); here("selecting printed text")
     }
     func testWithoutABar() {
-        begin(); tap("Customize"); let bar = app.switches["bar"].firstMatch
+        begin(); appearance(); let bar = app.switches["bar"].firstMatch
         if bar.waitForExistence(timeout: 4) { bar.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap() } else { XCTFail("no switch for the bar") }
         shot("switched", wait: 1); tap("Done"); make("Notebook", "Free"); word(0.3, 0.4); shot("free", wait: 1); any("tool-marker").tap(); line((0.2, 0.5), (0.7, 0.5)); shot("marked", wait: 1); home()
     }
     func testArrangeTheButtons() {
-        begin(); tap("Customize"); open("Arrange the buttons"); shot("editor", wait: 1); here("arranging")
+        begin(); appearance(); open("Arrange the buttons"); shot("editor", wait: 1); here("arranging")
         let pen = any("bar-pen"); if pen.waitForExistence(timeout: 3) { pen.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 0.8, thenDragTo: at(0.5, 0.8)); shot("carried", wait: 1) }
         tap("Reset"); shot("reset"); tap("Done"); here("after arranging")
     }
@@ -675,6 +676,29 @@ final class UseTests: HandsCase {
         again(); tap("Organize"); shot("organize", wait: 1); tap("Set it up"); shot("ai", wait: 1.5); XCTAssertTrue(app.buttons["Get a key from Claude"].firstMatch.waitForExistence(timeout: 5), "Set it up doesn't open the AI"); here("setting up the AI")
         again(); let find = any("find"); find.tap(); find.typeText("zzzz"); let language = app.buttons["Handwriting language"].firstMatch
         XCTAssertTrue(language.waitForExistence(timeout: 6), "searching offers no language"); shot("search"); if language.exists { language.tap(); shot("language", wait: 1.5) }; here("the language")
+    }
+    /// Every colour theme on the home screen, in a notebook with the AI, in the small windows, and after a restart.
+    func testThemes() throws {
+        begin("sk-ant-demo"); make("Folder", "Physics"); make("Notebook", "Waves"); word(0.2, 0.3, 0.3); Thread.sleep(forTimeInterval: 1.5); home(); appearance()
+        func theme(_ name: String) -> XCUIElement { app.descendants(matching: .any)["theme-" + name].firstMatch }
+        guard theme("mint").waitForExistence(timeout: 5) else { throw XCTSkip("this version has no themes") }
+        for name in ["classic", "mint", "blue", "purple", "orange", "rose", "sand"] { XCTAssertTrue(theme(name).exists, "no theme \(name)"); if theme(name).exists { theme(name).tap(); shot(name + "-chosen", wait: 0.6) } }
+        for name in ["mint", "cyberpunk"] {
+            tap("Light"); theme(name).tap(); Thread.sleep(forTimeInterval: 0.6); again(); shot(name + "-restarted", wait: 1)
+            tap("Add"); shot(name + "-menu", wait: 0.6); tap("Notebook"); shot(name + "-new", wait: 0.8); tap("Close")
+            hold("Waves"); shot(name + "-held", wait: 0.6); tap("Rename"); shot(name + "-alert", wait: 0.8); if app.buttons["Cancel"].firstMatch.exists { app.buttons["Cancel"].firstMatch.tap() }; again()
+            tap("Organize"); shot(name + "-organize", wait: 0.8); again(); settings(); shot(name + "-settings"); again()
+            open("Waves"); shot(name + "-notebook", wait: 1); app.buttons["Claude"].firstMatch.tap(); shot(name + "-ai", wait: 1.5); again()
+            appearance(); open("Arrange the buttons"); shot(name + "-editor", wait: 1); again(); here(name); appearance()
+        }
+        theme("classic").tap(); again(); shot("back-to-light", wait: 1); XCTAssertGreaterThan(bright(), 0.7, "Light doesn't come back after Cyberpunk")
+    }
+    /// How light the middle of the screen is, from 0 to 1.
+    private func bright() -> Double {
+        guard let image = app.screenshot().image.cgImage else { return -1 }
+        var one: [UInt8] = [0]
+        guard let paper = CGContext(data: &one, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 1, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: 0) else { return -1 }
+        paper.interpolationQuality = .medium; paper.draw(image, in: CGRect(x: 0, y: 0, width: 1, height: 1)); return Double(one[0]) / 255
     }
     func testHebrewAndDark() {
         begin(nil, ["-AppleLanguages", "(he)", "-AppleLocale", "he_IL", "-look", "dark"]); shot("home"); app.buttons["הוספה"].firstMatch.tap(); shot("add"); here("Hebrew")
