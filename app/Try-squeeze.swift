@@ -70,10 +70,13 @@ extension Try {
             host.view.frame.size = CGSize(width: width, height: 700)
             host.view.layoutIfNeeded()
         }
+        var took: [String] = []
         /// Pulls to this width, gives it time, and says whether it came to rest, and where the row begins then.
         func rest(_ width: Double) async -> (bad: String?, start: Double) {
             Beat.again()
+            let begun = CACurrentMediaTime()
             pull(width)
+            took.append("\(Beat.drawn) in \(Int((CACurrentMediaTime() - begun) * 1000))")
             await wait(0.4)
             if Beat.stuck {
                 let start = Beat.starts.last ?? -1
@@ -103,12 +106,14 @@ extension Try {
             var bad: [String] = [], starts: Set<Int> = []
             let begun = CACurrentMediaTime()
             say("— \(name)")
+            took = []
             for width in widths {
                 let now = await rest(width)
                 if now.start >= 0 { starts.insert(Int(now.start)) }
                 if let one = now.bad { bad.append(one) }
             }
             say("\(name): \(widths.count) widths in \(short(CACurrentMediaTime() - begun)) s, the row begins at \(starts.sorted().map(String.init).joined(separator: ", "))")
+            say("  drawn, in ms: \(took.joined(separator: ", "))")
             check(bad.isEmpty, "\(name): never comes to rest at \(bad.joined(separator: ", "))")
         }
         let some: [Double] = [1000, 838, 826, 814, 806, 798, 790, 700, 423, 352, 340, 328]
