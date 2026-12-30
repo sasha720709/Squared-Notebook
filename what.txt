@@ -1,2 +1,2 @@
-touches refused
 mixed 14
+all 0
