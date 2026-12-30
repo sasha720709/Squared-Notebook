@@ -665,6 +665,17 @@ final class UseTests: HandsCase {
         }
         XCUIDevice.shared.orientation = .portrait
     }
+    /// Without an AI and without a language for the handwriting, the app says where to set them up.
+    func testWhereThingsAreSetUp() throws {
+        begin(); make("Notebook", "Waves"); home(); settings()
+        for _ in 0..<5 where !app.buttons["Show the welcome again"].firstMatch.exists { app.swipeUp() }
+        guard app.buttons["Show the welcome again"].firstMatch.exists else { throw XCTSkip("this version has no welcome") }
+        app.buttons["Show the welcome again"].firstMatch.tap(); let start = app.descendants(matching: .any)["welcome-start"].firstMatch
+        XCTAssertTrue(start.waitForExistence(timeout: 6), "the welcome doesn't come again"); shot("welcome", wait: 1); if start.exists { start.tap() }; Thread.sleep(forTimeInterval: 1.5); here("the welcome again")
+        again(); tap("Organize"); shot("organize", wait: 1); tap("Set it up"); shot("ai", wait: 1.5); XCTAssertTrue(app.buttons["Get a key from Claude"].firstMatch.waitForExistence(timeout: 5), "Set it up doesn't open the AI"); here("setting up the AI")
+        again(); let find = any("find"); find.tap(); find.typeText("zzzz"); let language = app.buttons["Handwriting language"].firstMatch
+        XCTAssertTrue(language.waitForExistence(timeout: 6), "searching offers no language"); shot("search"); if language.exists { language.tap(); shot("language", wait: 1.5) }; here("the language")
+    }
     func testHebrewAndDark() {
         begin(nil, ["-AppleLanguages", "(he)", "-AppleLocale", "he_IL", "-look", "dark"]); shot("home"); app.buttons["הוספה"].firstMatch.tap(); shot("add"); here("Hebrew")
     }
