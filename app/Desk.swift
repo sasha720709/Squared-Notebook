@@ -190,7 +190,7 @@ final class Desk {
     }
 
     /// The one that was opened last. Another may be open already when one closes.
-    @ObservationIgnored private static weak var last: Desk?
+    @ObservationIgnored static weak var last: Desk?
 
     func close() {
         if Self.last === self { Kit.canvas = false }

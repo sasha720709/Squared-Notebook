@@ -45,3 +45,14 @@ for p,a,b in (('app/Kit.swift','static let here = UIDevice.current.userInterface
 # "move notability": the page opens with the steps for Notability.
 p='app/GoodNotes.swift'; s=open(p).read(); a='@State private var from = From.goodnotes'
 if s.count(a)==1: open(p,'w').write(s.replace(a,'@State private var from = CommandLine.arguments.contains("notability") ? From.notability : From.goodnotes'))
+
+# "key": as if somebody had saved a key for Claude. "earlier": on an iPhone the earlier answers are out.
+p='app/Chat.swift'; s=open(p).read(); a='    static func kept(_ provider: Provider) -> String? {\n'
+assert s.count(a)==1; open(p,'w').write(s.replace(a,a+'        if CommandLine.arguments.contains("key") { return provider == .claude ? "sk-ant-none" : nil }\n'))
+p='app/AskPanel.swift'; s=open(p).read()
+for a,b in (('@State private var open = false\n    @State private var tall = false\n','@State private var open = CommandLine.arguments.contains("earlier")\n    @State private var tall = CommandLine.arguments.contains("earlier")\n'),
+            ('chat.answers.only(from: form == .low ? chat.turns.count : 0)','chat.answers.only(from: form == .low && !CommandLine.arguments.contains("earlier") ? chat.turns.count : 0)')):
+    assert s.count(a)==1; s=s.replace(a,b)
+open(p,'w').write(s)
+p='app/Desk.swift'; s=open(p).read(); a='private static weak var last: Desk?'
+assert s.count(a)==1; open(p,'w').write(s.replace(a,'static weak var last: Desk?'))

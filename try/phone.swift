@@ -108,6 +108,53 @@ extension Try {
         }
         first.begin(store)
         check(!first.open, "the welcome lies over notebooks that are there already")
+        if CommandLine.arguments.contains("inside") {
+            // What is done with a notebook on an iPhone: asking, its pages, typing it up, and the settings.
+            let book = store.recent[0].id
+            Key.allow(.claude, CommandLine.arguments.contains("key") ? true : nil)
+            let turns = [Turn(text: "Is this right?", answer: "Almost. The sign in the second line is wrong:\n\n$$\\int_0^1 x^2\\,dx = \\left[\\frac{x^3}{3}\\right]_0^1 = \\frac13$$\n\nThe rest is **right**, and $e^{i\\pi} = -1$ was used well."),
+                         Turn(text: "Explain this page", answer: "It shows where the light bends.\n\n1. Snell's law: $n_1 \\sin\\alpha = n_2 \\sin\\beta$\n2. The limit for total reflection\n3. An example with glass")]
+            try! Disk.write(JSONEncoder().encode(turns), to: Disk.folder(book).appending(path: "chat.json"))
+            func window() -> UIImage {
+                let format = UIGraphicsImageRendererFormat()
+                format.scale = 1
+                let window = view.window!
+                return UIGraphicsImageRenderer(size: window.bounds.size, format: format).image { _ in window.drawHierarchy(in: window.bounds, afterScreenUpdates: false) }
+            }
+            for (size, dark) in [(usual, false), (small, true)] {
+                let open = put(NavigationStack { NotebookView(id: book, path: .constant([.notebook(book)])).id(book) }, size, dark: dark)
+                await wait(1.5)
+                var some = [shot(open)]
+                Desk.last?.togglePanel()
+                await wait(2.5)
+                some.append(shot(open))
+                Desk.last?.togglePanel()
+                await wait(0.6)
+                Desk.last?.toggleOverview()
+                await wait(1.5)
+                let whole = window()
+                some.append(whole)
+                Desk.last?.toggleOverview()
+                await wait(1.5)
+                Desk.last?.toggleStill()
+                await wait(1)
+                some.append(shot(open))
+                Desk.last?.toggleStill()
+                away(open)
+                sheet("a notebook, asking, its pages, reading \(Int(size.width))", some)
+            }
+            var others: [UIImage] = []
+            for one in [AnyView(CopyView(id: book)), AnyView(SettingsView()), AnyView(AISheet())] {
+                let page = put(one, usual)
+                await wait(1.2)
+                others.append(shot(page))
+                away(page)
+            }
+            sheet("typing it up, settings, the AI", others)
+            say("phone: \(wrong) things wrong")
+            high = true
+            return
+        }
         if CommandLine.arguments.contains("back") {
             // Going back by swiping: who decides about it, and is the bar there only in a notebook?
             let book = store.recent[0].id

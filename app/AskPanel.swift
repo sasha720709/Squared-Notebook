@@ -32,8 +32,8 @@ struct AskPanel: View {
     @State private var course = false
     @State private var clearing = false
     /// On a phone: the answers are out, and as high as they may be.
-    @State private var open = false
-    @State private var tall = false
+    @State private var open = CommandLine.arguments.contains("earlier")
+    @State private var tall = CommandLine.arguments.contains("earlier")
     /// How far its top is being pulled.
     @State private var pull = 0.0
     @Doer(.answers) private var doer
@@ -56,7 +56,7 @@ struct AskPanel: View {
             Button("Clear", role: .destructive) { chat.clear() }
             Button("Cancel", role: .cancel) {}
         } message: { Text("The questions and answers of this notebook are deleted.") }
-        .onAppear { chat.answers.only(from: form == .low ? chat.turns.count : 0) }
+        .onAppear { chat.answers.only(from: form == .low && !CommandLine.arguments.contains("earlier") ? chat.turns.count : 0) }
     }
 
     private func learn() { chat.knows = Shelf.along(id, at: desk.at, store, cloud, reading).names }
