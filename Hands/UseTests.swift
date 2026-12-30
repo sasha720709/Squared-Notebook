@@ -371,7 +371,10 @@ final class UseTests: HandsCase {
         begin("sk-ant-demo"); shot("start", wait: 3); again(["-import", "/tmp/night/files/Homework 3.pdf"]); shot("imported", wait: 4); clear()
         if button(from: "Homework 3").waitForExistence(timeout: 5) { button(from: "Homework 3").tap(); shot("open", wait: 2) }
         line((0.5, 0.75), (0.5, 0.35)); shot("scrolled", wait: 1); line((0.8, 0.5), (0.2, 0.5)); shot("swiped", wait: 1); here("reading")
-        let ask = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Ask' OR label == 'Claude'")).firstMatch; if ask.waitForExistence(timeout: 5) { ask.tap(); shot("ask", wait: 2) } else { shot("no-ask"); note("buttons: " + app.buttons.allElementsBoundByIndex.map(\.label).joined(separator: " | ")); XCTFail("no way to ask") }
+        let ask = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Ask' OR label == 'Claude'")).firstMatch
+        // On a small iPhone it is in the menu behind the three dots.
+        if !ask.waitForExistence(timeout: 5), app.buttons["More"].firstMatch.exists { app.buttons["More"].firstMatch.tap(); shot("more", wait: 1) }
+        if ask.waitForExistence(timeout: 3) { ask.tap(); shot("ask", wait: 2) } else { shot("no-ask"); note("buttons: " + app.buttons.allElementsBoundByIndex.map(\.label).joined(separator: " | ")); XCTFail("no way to ask") }
         again(); shot("again", wait: 2); tap("Settings"); shot("settings", wait: 1); app.swipeUp(); shot("settings-below"); here("the phone")
     }
     /// The app in other languages: from right to left, and with long words. Pages and tools stay where they are.
