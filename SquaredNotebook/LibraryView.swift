@@ -36,7 +36,7 @@ struct LibraryView: View {
             .modifier(Welcoming(away: (Self.pad ? open : path).contains { if case .notebook = $0 { true } else { false } }))
             .modifier(Moved())
             .onAppear { Look.use() }
-            .tint(Color.accent)
+            .tint(Color.vivid)
             .onOpenURL { if $0.isFileURL { arrived = [$0] } }
             .modifier(Importing(files: $arrived, folder: Self.pad ? store.folder(folder)?.id : path.compactMap { if case .folder(let id) = $0 { id } else { nil } }.last, path: Self.pad ? way : $path))
     }
@@ -421,7 +421,7 @@ struct FolderView: View {
         .overlay(alignment: .topLeading) {
             if let on {
                 Image(systemName: on ? "checkmark.circle.fill" : "circle").font(.system(size: 25, weight: .medium))
-                    .foregroundStyle(on ? Color.onAccent : .secondary, Color.accent)
+                    .foregroundStyle(on ? Color.onAccent : .secondary, Color.vivid)
                     .background(Color.card, in: Circle())
                     .padding(4)
                     .transition(.scale.combined(with: .opacity))
@@ -965,7 +965,7 @@ private struct Crumb: View {
         Button(name, action: go)
             .font(.subheadline.weight(.medium))
             .padding(.horizontal, 12).padding(.vertical, 7)
-            .background(over ? Color.accent.opacity(0.25) : .card, in: Capsule())
+            .background(over ? Color.vivid.opacity(0.25) : .card, in: Capsule())
             .modifier(Dropping(folder: folder, over: $over))
     }
 }
@@ -1022,7 +1022,7 @@ private struct SideRow: View {
         }
         .buttonStyle(Springy(depth: 0.96, lift: 1))
         .padding(.leading, 12 + Double(min(depth, 6)) * 16)
-        .background(over ? Color.accent.opacity(0.3) : Color.lit.opacity(on ? 0.13 : near ? 0.07 : 0), in: Capsule())
+        .background(over ? Color.vivid.opacity(0.3) : Color.lit.opacity(on ? 0.13 : near ? 0.07 : 0), in: Capsule())
         .contentShape(Capsule())
         .scaleEffect(near ? 1.02 : 1)
         .animation(.spring(duration: 0.28), value: near)

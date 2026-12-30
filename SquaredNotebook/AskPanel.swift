@@ -510,7 +510,7 @@ private struct Waves: View {
             HStack(spacing: 3) {
                 ForEach(0..<count, id: \.self) { index in
                     let at = index - (count - levels.count)
-                    Capsule().fill(Color.accent.opacity(at < 0 ? 0.25 : 1))
+                    Capsule().fill(Color.vivid.opacity(at < 0 ? 0.25 : 1))
                         .frame(width: 3, height: at < 0 ? 4 : 4 + 26 * levels[at])
                 }
             }

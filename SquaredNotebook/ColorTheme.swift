@@ -115,8 +115,8 @@ struct Shades {
     static var veil: Color { ColorTheme.now.shades.veil }
     static var sign: Color { ColorTheme.now.shades.sign }
     static var lit: Color { ColorTheme.now.shades.lit }
-    /// In place of `accentColor`, which would stay blue.
-    static var accent: Color { Color(uiColor: ColorTheme.now.shades.accent) }
+    /// In place of `accentColor`, which would stay blue. Xcode makes an `accent` of its own from the assets.
+    static var vivid: Color { Color(uiColor: ColorTheme.now.shades.accent) }
     static var onAccent: Color { ColorTheme.now.shades.onAccent }
 }
 

@@ -118,7 +118,7 @@ private struct NameField: View {
             .textFieldStyle(.plain).submitLabel(.done).autocorrectionDisabled()
             .padding(.horizontal, 6).padding(.vertical, 4)
             .background(Color.card, in: RoundedRectangle(cornerRadius: 7))
-            .overlay { RoundedRectangle(cornerRadius: 7).strokeBorder(Color.accent, lineWidth: 1.5) }
+            .overlay { RoundedRectangle(cornerRadius: 7).strokeBorder(Color.vivid, lineWidth: 1.5) }
             .focused($typing)
             .onAppear {
                 text = name
@@ -157,7 +157,7 @@ struct FolderTile: View {
                             .position(x: box.size.width / 2, y: box.size.height * 0.31)
                     }
                 }
-                FolderFront().fill(over ? AnyShapeStyle(Color.accent.opacity(0.8)) : AnyShapeStyle(LinearGradient(colors: [Color.folder, Color.folder, Color.folderBack], startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 1.25))))
+                FolderFront().fill(over ? AnyShapeStyle(Color.vivid.opacity(0.8)) : AnyShapeStyle(LinearGradient(colors: [Color.folder, Color.folder, Color.folderBack], startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 1.25))))
                 FolderFront().stroke(.white.opacity(0.35), lineWidth: 1)
             }
             .padding(1)

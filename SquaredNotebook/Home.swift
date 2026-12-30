@@ -158,7 +158,7 @@ struct Reach: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .foregroundStyle(configuration.role == .destructive ? Color.red : Color.accent)
+            .foregroundStyle(configuration.role == .destructive ? Color.red : Color.vivid)
             .lineLimit(1).fixedSize()
             .padding(.horizontal, 11).frame(minWidth: 48, minHeight: high)
             .opacity(!enabled ? 0.35 : configuration.isPressed ? 0.5 : 1)
