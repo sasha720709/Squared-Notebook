@@ -10,16 +10,52 @@
 		B00000000000000000000071 /* MLXVLM in Frameworks */ = {isa = PBXBuildFile; productRef = B00000000000000000000061 /* MLXVLM */; };
 		B00000000000000000000072 /* MLXLMCommon in Frameworks */ = {isa = PBXBuildFile; productRef = B00000000000000000000062 /* MLXLMCommon */; };
 		B00000000000000000000073 /* Tokenizers in Frameworks */ = {isa = PBXBuildFile; productRef = B00000000000000000000063 /* Tokenizers */; };
+		B00000000000000000000089 /* ShareMenu.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B00000000000000000000081 /* ShareMenu.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		B00000000000000000000087 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = B00000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B00000000000000000000080;
+			remoteInfo = ShareMenu;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		B00000000000000000000014 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				B00000000000000000000089 /* ShareMenu.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		B00000000000000000000006 /* SquaredNotebook.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SquaredNotebook.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B00000000000000000000081 /* ShareMenu.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ShareMenu.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		B00000000000000000000004 /* SquaredNotebook */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = SquaredNotebook;
+			sourceTree = "<group>";
+		};
+		B00000000000000000000082 /* ShareMenu */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = ShareMenu;
+			sourceTree = "<group>";
+		};
+		B00000000000000000000083 /* Handover */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Handover;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -35,6 +71,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B00000000000000000000085 = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -42,6 +85,8 @@
 			isa = PBXGroup;
 			children = (
 				B00000000000000000000004 /* SquaredNotebook */,
+				B00000000000000000000082 /* ShareMenu */,
+				B00000000000000000000083 /* Handover */,
 				B00000000000000000000003 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -50,6 +95,7 @@
 			isa = PBXGroup;
 			children = (
 				B00000000000000000000006 /* SquaredNotebook.app */,
+				B00000000000000000000081 /* ShareMenu.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -64,13 +110,16 @@
 				B00000000000000000000011 /* Sources */,
 				B00000000000000000000012 /* Frameworks */,
 				B00000000000000000000013 /* Resources */,
+				B00000000000000000000014 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				B00000000000000000000088 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				B00000000000000000000004 /* SquaredNotebook */,
+				B00000000000000000000083 /* Handover */,
 			);
 			name = SquaredNotebook;
 			packageProductDependencies = (
@@ -81,6 +130,27 @@
 			productName = SquaredNotebook;
 			productReference = B00000000000000000000006 /* SquaredNotebook.app */;
 			productType = "com.apple.product-type.application";
+		};
+		B00000000000000000000080 /* ShareMenu */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B00000000000000000000090 /* Build configuration list for PBXNativeTarget "ShareMenu" */;
+			buildPhases = (
+				B00000000000000000000084 /* Sources */,
+				B00000000000000000000085 /* Frameworks */,
+				B00000000000000000000086 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				B00000000000000000000082 /* ShareMenu */,
+				B00000000000000000000083 /* Handover */,
+			);
+			name = ShareMenu;
+			productName = ShareMenu;
+			productReference = B00000000000000000000081 /* ShareMenu.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -93,6 +163,9 @@
 				LastUpgradeCheck = 2600;
 				TargetAttributes = {
 					B00000000000000000000010 = {
+						CreatedOnToolsVersion = 26.0;
+					};
+					B00000000000000000000080 = {
 						CreatedOnToolsVersion = 26.0;
 					};
 				};
@@ -123,12 +196,20 @@
 			projectRoot = "";
 			targets = (
 				B00000000000000000000010 /* SquaredNotebook */,
+				B00000000000000000000080 /* ShareMenu */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		B00000000000000000000013 = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B00000000000000000000086 = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -145,7 +226,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B00000000000000000000084 = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		B00000000000000000000088 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B00000000000000000000080 /* ShareMenu */;
+			targetProxy = B00000000000000000000087 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		B00000000000000000000041 /* Debug */ = {
@@ -258,6 +354,56 @@
 			};
 			name = Release;
 		};
+		B00000000000000000000091 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = ShareMenu.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "ShareMenu-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Open Write";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.sasha.squarednotebook.share;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		B00000000000000000000092 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = ShareMenu.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "ShareMenu-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Open Write";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.sasha.squarednotebook.share;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -275,6 +421,15 @@
 			buildConfigurations = (
 				B00000000000000000000051 /* Debug */,
 				B00000000000000000000052 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B00000000000000000000090 /* Build configuration list for PBXNativeTarget "ShareMenu" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B00000000000000000000091 /* Debug */,
+				B00000000000000000000092 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
