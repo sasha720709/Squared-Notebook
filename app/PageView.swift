@@ -489,7 +489,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         cleaning?.cancel()
         let near = canvas.zoomScale
         let work = DispatchWorkItem { [weak self] in
-            guard let self, self.known == 0, self.canvas.drawing.strokes.isEmpty else { return }
+            // A page that was put away draws nothing.
+            guard let self, self.window != nil, self.known == 0, self.canvas.drawing.strokes.isEmpty else { return }
             if self.busy || self.canvas.zoomScale != near { return self.wipeSoon() }
             if wiped { return self.stained = false }
             self.quiet = true

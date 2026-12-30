@@ -39,6 +39,32 @@ extension Try {
             guard let page = strip.page else { return }
             let id = page.id, place = page.canvas.contentOffset
             func load(_ ink: PKDrawing, _ near: Double) { page.load(id, ink, nil, nil, Paper.size, .squares, false, [], [], board: false, at: down ? (near, place) : nil); if !down { page.canvas.zoomScale *= near } }
+            if CommandLine.arguments.contains("later") {
+                // How long after the page has come can a zoom bring the old ink back?
+                for mode in [0, 1] {
+                    for pause in [0.3, 1.0, 2.5] {
+                        var during = 0, soon = 0, late = 0, again = 0
+                        for _ in 0..<6 {
+                            Leaf.mode = mode
+                            load(grid, 1)
+                            await wait(0.4)
+                            load(PKDrawing(), 1.3)
+                            await wait(pause)
+                            func zoom() async { for step in 0..<20 { page.canvas.zoomScale *= step < 10 ? 0.97 : 1.02; await wait(0.012) } }
+                            await zoom()
+                            if !haunted().isEmpty { during += 1 }
+                            await wait(0.3)
+                            if !haunted().isEmpty { soon += 1 }
+                            await wait(0.6)
+                            if !haunted().isEmpty { late += 1 }
+                            await zoom()
+                            if !haunted().isEmpty { again += 1 }
+                        }
+                        say("\(down ? "down" : "side"), \(mode == 0 ? "without" : "with") the repair, zoomed \(pause) s after the page came: ghosts of 6: right after the zoom \(during), 0.3 s later \(soon), 0.9 s later \(late), zoomed once more \(again)")
+                    }
+                }
+                continue
+            }
             for mode in [0, 1] {
                 for way in ["another empty page at once", "after 10 ms", "after 25 ms", "after 60 ms", "zoomed by fingers", "zoomed a little later"] {
                     var soon = 0, late = 0
