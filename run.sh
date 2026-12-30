@@ -72,7 +72,9 @@ phones() {
   if [ "${2%%.*}" -ge 80 ]; then busy=$((busy + 1)); else busy=0; fi
   [ $busy -ge 2 ] && [ $(ls $N/out/busy-* 2>/dev/null | wc -l) -lt 8 ] && { sample $1 3 -file $N/out/busy-$(date +%H%M%S).txt; busy=0; }
 done) > /dev/null 2>&1 &
-M=-only-testing:Hands/MonkeyTests
+M=-only-testing:Hands/MonkeyTests; U=-only-testing:Hands/UseTests
+# Every second test that uses the app like a person: the even or the odd ones. Not those that need an older app, a phone, a window of their own, or only measure something.
+hands() { grep -oE 'func test[A-Za-z]+' ../kit/Hands/UseTests.swift | sed 's/func //' | grep -vE '^test(Probe|Make(Library|Drive)|LeavingDrive|LibraryOfBefore|Phone|Window|TabsHome)' | awk -v k=$1 -v u=$U 'NR % 2 == k { print u "/" $1 }'; }
 # An older app (before.txt) makes a library first, and the one that is tested is put over it.
 case "$mine" in *testLibraryOfBefore*|*testLeavingDrive*)
   make=testMakeLibrary; case "$mine" in *testLeavingDrive*) make=testMakeDrive ;; esac
@@ -99,9 +101,10 @@ elif [ -s ../kit/which.txt ]; then
   [ -z "$mine" ] || one $PART $on $mine
 else
   case $PART in
-    inside) one inside $pad -only-testing:Inside ;;
-    use) one use $pad -only-testing:Hands/UseTests ;;
+    inside) one inside $pad -only-testing:Inside; one hands $pad $(hands 0) ;;
+    # Windows last and by themselves: a small window stays small for the next test.
+    use) one use $pad $(hands 1); one windows $pad $U/testTabsHome $U/testWindow $U/testWindowWidths ;;
     random) one random $pad $M/testHome $M/testNotebook $M/testWhiteboard ;;
-    more) one more $pad $M/testWithSlides $M/testWithBadAnswers; one phone $phone $M/testPhone -only-testing:Hands/UseTests/testPhoneReads ;;
+    more) one more $pad $M/testWithSlides $M/testWithBadAnswers; one phone $phone $M/testPhone $U/testPhoneReads $U/testPhoneHeader ;;
   esac
 fi
