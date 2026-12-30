@@ -310,6 +310,30 @@ final class UseTests: HandsCase {
         try XCTSkipUnless(FileManager.default.fileExists(atPath: file.path), "the app isn't translated yet")
         return file
     }
+    /// Only for a copy of the app that writes down what its gestures decide.
+    func testProbe() throws {
+        begin(); guard let file = documents?.appending(path: "probe.txt") else { return XCTFail() }
+        make("Notebook", "Probe down", ["Downwards"]); word(0.2, 0.3, 0.5)
+        try XCTSkipUnless(FileManager.default.fileExists(atPath: file.path), "this app writes nothing down")
+        func log(_ what: String, _ act: () -> Void) {
+            Thread.sleep(forTimeInterval: 1); try? FileManager.default.removeItem(at: file); act(); Thread.sleep(forTimeInterval: 1.2)
+            note("=== \(what)\n" + ((try? String(contentsOf: file, encoding: .utf8)) ?? "nothing"))
+        }
+        func near(_ late: Double) { touch([[(0.5, 0.3), (0.5, 0.15)], [(0.5, 0.4), (0.5, 0.6)]], seconds: 0.5, rest: 0.2, late: late) }
+        func far(_ late: Double) { touch([[(0.5, 0.15), (0.5, 0.33)], [(0.5, 0.6), (0.5, 0.38)]], seconds: 0.5, rest: 0.2, late: late) }
+        for tool in ["pen", "lasso"] {
+            any("tool-" + tool).tap(); Thread.sleep(forTimeInterval: 0.5); if tool == "pen" { at(0.5, 0.8).tap() }
+            for late in [0, 0.04] { log("\(tool) near \(late)") { near(late) }; log("\(tool) far \(late)") { far(late) } }
+        }
+        any("tool-pen").tap(); Thread.sleep(forTimeInterval: 0.5)
+        for late in [0, 0.02] { log("two taps \(late)") { touch([[(0.4, 0.75), (0.4, 0.75)], [(0.55, 0.75), (0.55, 0.75)]], seconds: 0.08, late: late) } }
+        home(); make("Notebook", "Probe aside"); word(0.3, 0.3); for _ in 0..<2 { tap("Page"); tap("Add after"); Thread.sleep(forTimeInterval: 1.5) }
+        for late in [0, 0.03] {
+            log("back \(late)") { touch([[(0.3, 0.6), (0.8, 0.6)], [(0.3, 0.7), (0.8, 0.7)]], seconds: 0.3, late: late) }
+            log("on \(late)") { touch([[(0.75, 0.6), (0.25, 0.6)], [(0.75, 0.7), (0.25, 0.7)]], seconds: 0.3, late: late) }
+        }
+        log("a fast one") { touch([[(0.3, 0.6), (0.8, 0.6)], [(0.3, 0.7), (0.8, 0.7)]], seconds: 0.12) }
+    }
     /// Two fingers always zoom, whatever tool is chosen and wherever they land, where fingers write too.
     func testTwoFingersWithEveryTool() {
         for (n, tool) in ["pen", "marker", "lasso", "eraser", "shape", "note", "text"].enumerated() {
@@ -327,7 +351,7 @@ final class UseTests: HandsCase {
     /// Two fingers that tap take back the last line, and three bring it again, though they never land together.
     func testTapsWithSeveralFingers() {
         begin(); make("Notebook", "Taps"); word(0.2, 0.25, 0.4)
-        func tapped(_ xs: [Double], _ late: Double) { touch(xs.map { [($0, 0.75), ($0, 0.75)] }, seconds: 0.06, late: late); Thread.sleep(forTimeInterval: 1.6) }
+        func tapped(_ xs: [Double], _ late: Double) { touch(xs.map { [($0, 0.75), ($0, 0.75)] }, seconds: 0.12, late: late); Thread.sleep(forTimeInterval: 1.6) }
         for late in [0, 0.02, 0.04, 0.08] {
             word(0.2, 0.5, 0.4); Thread.sleep(forTimeInterval: 1.6); let full = book("Taps")?.bytes ?? 0
             tapped([0.4, 0.55], late); let less = book("Taps")?.bytes ?? 0; shot("back\(Int(late * 1000))", wait: 0.1); XCTAssertLessThan(less, full, "two fingers, \(late) s apart, took nothing back")
