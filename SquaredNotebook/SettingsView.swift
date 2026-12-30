@@ -17,7 +17,7 @@ struct SettingsView: View {
                 .onChange(of: look) { Look.use() }
                 LanguageSection()
                 Section {
-                    NavigationLink { AISettings() } label: { AIRow() }
+                    NavigationLink { AISettings().onAppear { First.shared.found(.ai) } } label: { AIRow() }
                     if !Phone.here {
                         NavigationLink { Form { HandwritingSection() }.navigationTitle("Handwriting").navigationBarTitleDisplayMode(.inline) } label: {
                             LabeledContent { Text(Handwriting.names(languages)).lineLimit(1) } label: { Label("Handwriting", systemImage: "text.magnifyingglass") }
@@ -39,6 +39,15 @@ struct SettingsView: View {
                 ReportSection()
                 Section {
                     if !Phone.here { NavigationLink("What's new") { News() } }
+                    Button("Show the welcome again") {
+                        dismiss()
+                        // It would lie under this sheet.
+                        Task {
+                            try? await Task.sleep(for: .seconds(0.5))
+                            First.shared.again()
+                        }
+                    }
+                    .foregroundStyle(.primary)
                     Link("Privacy policy", destination: Self.privacy)
                     LabeledContent("Build", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "")
                 }
@@ -46,6 +55,7 @@ struct SettingsView: View {
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { Button("Done") { dismiss() } }
+            .onAppear { First.shared.found(.settings) }
             .fullScreenCover(isPresented: $trash) { TrashView() }
             .modifier(Exporting(everything: everything))
         }

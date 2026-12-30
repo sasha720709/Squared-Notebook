@@ -125,7 +125,9 @@ struct Announcing: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .task {
+            .task(id: First.shared.open) {
+                // After the welcome, not over it.
+                guard !First.shared.open else { return }
                 // To someone who has just begun, everything is new.
                 if known < 0, store.notebooks.isEmpty { known = News.updates.count }
                 asking = unasked

@@ -185,6 +185,8 @@ struct Lever: View {
     var body: some View {
         Button(home.isOpen(narrow) ? "Close the menu" : "Open the menu", systemImage: "sidebar.left") { home.toggle(narrow) }
             .labelStyle(.iconOnly).font(.system(size: 18, weight: .medium)).buttonStyle(Round())
+            // While the menu is closed, what jumps in it can't be seen.
+            .modifier(Hopping(clues: [.settings, .customize], hidden: home.isOpen(narrow)))
     }
 }
 
