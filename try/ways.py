@@ -75,3 +75,11 @@ a='        .sensoryFeedback(.selection, trigger: held)\n    }\n\n    /// What is
 assert s.count(a)==1
 s=s.replace(a,'        .sensoryFeedback(.selection, trigger: held)\n        .onAppear { (Spots.follow, Spots.letGo, Spots.lost) = ({ follow($0) }, { letGo($0) }, { if let held { land(held) } }) }\n    }\n\n    /// What isn\'t in its place now.')
 open(p,'w').write(s)
+
+# "models": this Mac may hold them all, and the check says how far a download is.
+p='app/Qwen.swift'; s=open(p).read()
+if 'struct LocalModel' in s:
+    for a,b in (('nonisolated static let fits = ProcessInfo','nonisolated static let fits = CommandLine.arguments.contains("models") || ProcessInfo'),('private(set) var coming: LocalModel?','var coming: LocalModel?'),('private(set) var state: State','var state: State'),
+                ('LocalAI.fits && ProcessInfo.processInfo.physicalMemory > $0.memory','LocalAI.fits && (CommandLine.arguments.contains("small") ? 4_000_000_000 : 8_000_000_000) > $0.memory')):
+        assert s.count(a)==1,a; s=s.replace(a,b)
+    open(p,'w').write(s)

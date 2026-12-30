@@ -192,6 +192,7 @@ final class Try: UIViewController {
         if CommandLine.arguments.contains("shelf") { return await shelf() }
         if CommandLine.arguments.contains("move") { return await move() }
         if CommandLine.arguments.contains("arrange") { return await arrange() }
+        if CommandLine.arguments.contains("models") { return await models() }
         if CommandLine.arguments.contains("ghosts") { return await ghosts() }
         if CommandLine.arguments.contains("leaf") { return await leaf() }
         if CommandLine.arguments.contains("hello") { return await hello() }
