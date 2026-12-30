@@ -111,3 +111,9 @@ for a,b in (('    private func ready() async throws -> Bool {\n','''    private 
             ('    private func stop() {\n','    func stop() {\n')):
     assert s.count(a)==1, a; s=s.replace(a,b)
 open(p,'w').write(s)
+# Clocks that are wrong, and the dates of notebooks as they were while a clock could set them back.
+p='app/Store.swift'; s=open(p).read()
+for a,b in (('        if new.changed < last { new.changed = Self.later(new.changed, than: last) }\n','        if !Sky.naive, new.changed < last { new.changed = Self.later(new.changed, than: last) }\n'),
+            ('book.changed = Self.later(.now, than: max(book.changed, touched[id] ?? .distantPast))','book.changed = Sky.naive ? .now + Sky.clock : Self.later(.now + Sky.clock, than: max(book.changed, touched[id] ?? .distantPast))')):
+    assert s.count(a)==1, a; s=s.replace(a,b)
+open(p,'w').write(s)

@@ -20,6 +20,10 @@ enum Sky {
     nonisolated(unsafe) static var online = true
     /// As the app was before a notebook said who had written in it.
     nonisolated(unsafe) static var blind = false
+    /// By so many seconds the clock of the device in the hand is wrong.
+    nonisolated(unsafe) static var clock = 0.0
+    /// As the app was while a clock that was set back also set back the date of a notebook.
+    nonisolated(unsafe) static var naive = false
     static func versions(_ url: URL) -> [Version] {
         guard online else { return [] }
         let place = others.appending(path: url.lastPathComponent)
@@ -168,7 +172,11 @@ final class Gadget {
         var ink = Disk.drawing(id, page)
         ink.strokes.append(PKStroke(ink: PKInk(.pen, color: .black), path: PKStrokePath(controlPoints: (0..<6).map { PKStrokePoint(location: CGPoint(x: x + Double($0) * 4, y: 500), timeOffset: 0, size: CGSize(width: 7, height: 7), opacity: 1, force: 1, azimuth: 0, altitude: 1) }, creationDate: .now)))
         try! Disk.write(ink.dataRepresentation(), to: Disk.ink(id, page))
-        store.update(id) { $0.changed = .now }
+        // The two ways in which the app says that something was written.
+        if Int(x) % 2 == 0 { store.update(id) { $0.changed = .now + Sky.clock } } else {
+            store.touch(id)
+            store.settle()
+        }
     }
     func strokes(_ id: UUID) -> Int { store[id].flatMap { $0.pages.first }.map { Disk.drawing(id, $0).strokes.count } ?? -1 }
     var names: [String] { store.notebooks.map(\.name).sorted() }
@@ -522,24 +530,39 @@ extension Try {
         for seed in 1...6 { (many, _) = (many + 1, await storm(UInt64(seed), .one)) }
         for seed in 1...30 where start.timeIntervalSinceNow > -170 { (many, _) = (many + 1, await storm(UInt64(seed), .storm)) }
         say("\(many) storms: \(wrong - old) things wrong")
+        Sky.naive = true
+        before = 0
+        for seed in 1...4 { before += await storm(UInt64(seed), .back) }
+        Sky.naive = false
+        say("clocks that were set back, as it was before: \(before) things wrong")
+        let mid = Date.now, so = wrong
+        many = 0
+        for seed in 1...8 { (many, _) = (many + 1, await storm(UInt64(seed), .alone)) }
+        for seed in 1...24 where mid.timeIntervalSinceNow > -150 { (many, _) = (many + 1, await storm(UInt64(seed), .clock)) }
+        say("\(many) storms with wrong clocks: \(wrong - so) things wrong")
+        Sky.clock = 0
         Sky.place = URL(fileURLWithPath: "/tmp/sky")
         Sky.online = true
     }
 
     /// calm: every device always has a connection, and has what is new before it writes. one: only the first one
     /// writes, the others rename and ask.
-    /// In both there is no reason for a second notebook.
-    private enum Weather: String { case old, calm, one, storm }
+    /// In both there is no reason for a second notebook. clock and alone: as storm and one, and now and then somebody
+    /// sets a clock by up to two days. back: the same, as the app was before.
+    private enum Weather: String { case old, calm, one, storm, back, clock, alone }
 
     private func storm(_ seed: UInt64, _ weather: Weather) async -> Int {
         var dice = Dice(state: seed &* 7919), faults: [String] = [], copies = 0
         Wire.clear()
         let all = (0..<(seed % 2 == 0 ? 2 : 3)).map { Gadget("\(weather) \(seed) \($0)") }
         var online = Array(repeating: true, count: all.count), next = 1, written: Set<Int> = []
+        var clocks = Array(repeating: 0.0, count: all.count)
+        let askew = weather == .back || weather == .clock || weather == .alone, single = weather == .one || weather == .alone
         func turn(_ index: Int, _ work: (Gadget) -> Void = { _ in }) async {
             let gadget = all[index].take()
             Wire.enter(gadget.name)
             Sky.online = online[index]
+            Sky.clock = clocks[index]
             if online[index] { Wire.meet(gadget.name) }
             work(gadget)
             await gadget.sync()
@@ -555,6 +578,7 @@ extension Try {
         for _ in 0..<50 {
             let index = Int.random(in: 0..<all.count, using: &dice)
             if weather != .calm, dice.one(in: 4) { online[index].toggle() }
+            if askew, dice.one(in: 4) { clocks[index] = Double.random(in: -2...2, using: &dice) * 86_400 }
             // Opened with what is new there, or used before anything has come.
             if weather == .calm || dice.one(in: 2) { await turn(index) }
             await turn(index) { gadget in
@@ -563,7 +587,7 @@ extension Try {
                     switch Int.random(in: 0..<6, using: &dice) {
                     case 0: gadget.store.update(book.id) { $0.name = "Name \(next)" }
                     case 1: gadget.ask(book.id)
-                    default: if index == 0 || weather != .one { write(gadget, book.id) }
+                    default: if index == 0 || !single { write(gadget, book.id) }
                     }
                 }
             }
@@ -583,11 +607,11 @@ extension Try {
             shelves.append(shelf)
             let lost = written.subtracting(shelf.values.reduce(into: []) { $0.formUnion($1) })
             if !lost.isEmpty { faults.append("device \(index) has lost \(lost.sorted()) of \(written.count) strokes") }
-            if weather == .calm || weather == .one, shelf.count > 1 { faults.append("device \(index) has \(shelf.count) notebooks with \(shelf.values.map(\.count).sorted()) strokes") }
+            if weather == .calm || single, shelf.count > 1 { faults.append("device \(index) has \(shelf.count) notebooks with \(shelf.values.map(\.count).sorted()) strokes") }
             copies = shelf.count { one in shelf.contains { $0.key != one.key && one.value.isSubset(of: $0.value) } }
         }
         if Set(shelves).count > 1 { faults.append("the devices don't have the same: \(shelves.map(\.count))") }
-        if weather != .old { for fault in faults { check(false, "\(weather) \(seed): \(fault)") } }
+        if weather != .old, weather != .back { for fault in faults { check(false, "\(weather) \(seed): \(fault)") } }
         say("\(weather) \(seed): \(all.count) devices, \(written.count) strokes, \(Wire.clashes) clashes, \(shelves[0].count) notebooks, \(copies) of them needless\(faults.isEmpty ? "" : ", \(faults.count) faults")")
         return faults.count
     }
