@@ -23,10 +23,12 @@ final class ShareController: UIViewController {
     private func hand() async {
         let items = (extensionContext?.inputItems as? [NSExtensionItem] ?? []).flatMap { $0.attachments ?? [] }
         var put = 0, lost = 0
+        let awake = Awake()
         for item in items {
             guard let type = Self.type(item) else { continue }
             if await Self.put(item, type) { put += 1 } else { lost += 1 }
         }
+        awake.end()
         state.step = lost == 0 && put > 0 ? .done : .failed
         guard state.step == .done else { return }
         try? await Task.sleep(for: .seconds(2))
@@ -54,6 +56,21 @@ final class ShareController: UIViewController {
             }
         }
     }
+}
+
+/// Someone may go straight on to Open Write. iOS then puts the other app to sleep and this with it, and the file would only
+/// be put down once that app is on the screen again. This asks iOS to wait until everything is there.
+private final class Awake: Sendable {
+    private let over = DispatchSemaphore(value: 0)
+
+    init() {
+        ProcessInfo.processInfo.performExpiringActivity(withReason: "Putting files down") { [over] late in
+            // iOS waits as long as this does. When it can't wait any longer, it calls this once more.
+            if late { over.signal() } else { over.wait() }
+        }
+    }
+
+    func end() { over.signal() }
 }
 
 @Observable final class Handing {
