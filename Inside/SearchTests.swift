@@ -59,7 +59,7 @@ final class SearchTests: NightCase {
 
     func testEveryUpdateSaysSomething() {
         for change in News.updates.joined() {
-            XCTAssertFalse(change.title.isEmpty || change.text.isEmpty)
+            XCTAssertFalse(String(localized: change.title).isEmpty || String(localized: change.text).isEmpty)
             XCTAssertNotNil(UIImage(systemName: change.sign), "“\(change.title)” has no picture: \(change.sign)")
         }
         let drawn: Set<BarItem> = [.fountain, .liner, .brush, .pencil, .laser]
