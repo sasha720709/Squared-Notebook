@@ -63,6 +63,11 @@ phones() {
   done
   mv $N/done/*.jpg $N/shots/
 }
+# Where the app is, whenever it has used a whole processor for some time.
+(while sleep 20; do set -- $(ps -Ao pid,pcpu,comm | grep 'SquaredNotebook.app/SquaredNotebook$' | sort -k2 -n | tail -1); [ -n "$1" ] || continue
+  if [ "${2%%.*}" -ge 80 ]; then busy=$((busy + 1)); else busy=0; fi
+  [ $busy -ge 2 ] && [ $(ls $N/out/busy-* 2>/dev/null | wc -l) -lt 8 ] && { sample $1 2 -file $N/out/busy-$(date +%H%M%S).txt; busy=0; }
+done) > /dev/null 2>&1 &
 M=-only-testing:Hands/MonkeyTests
 # An older app (before.txt) makes a library first, and the one that is tested is put over it.
 case "$mine" in *testLibraryOfBefore*|*testLeavingDrive*)

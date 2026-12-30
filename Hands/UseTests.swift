@@ -892,6 +892,20 @@ final class UseTests: HandsCase {
         again(); open("One"); open2(); finger(app.buttons["Close “Two”"].firstMatch); Thread.sleep(forTimeInterval: 1); look("small-alone", beside: false); finger(any("home")); Thread.sleep(forTimeInterval: 1.2); XCTAssertFalse(any("tool-pen").exists, "home in the bar of a small window doesn't lead home"); here("the way home")
     }
 
+    /// A window that doesn't fill the screen, step by step: the home page, one notebook, then tabs. Says where the app stops answering.
+    func testWindow() throws {
+        begin(); for name in ["One", "Two", "Three"] { make("Notebook", name); word(0.2, 0.4, 0.3); home() }
+        let whole = app.windows.firstMatch.frame, all = board.coordinate(withNormalizedOffset: .zero)
+        var small = whole
+        func pull(_ x: Double, _ y: Double) { all.withOffset(CGVector(dx: small.maxX - 5, dy: small.maxY - 5)).press(forDuration: 0.4, thenDragTo: all.withOffset(CGVector(dx: x, dy: y)), withVelocity: .slow, thenHoldForDuration: 0.3); Thread.sleep(forTimeInterval: 2) }
+        func says(_ what: String) { note("\(what): asked"); shot("window-" + what, wait: 0.5); let since = Date.now; small = app.windows.firstMatch.frame; note("\(what): \(small) after \(Date.now.timeIntervalSince(since)) s") }
+        func finger(_ one: XCUIElement) { let f = one.frame; all.withOffset(CGVector(dx: f.midX, dy: f.midY)).tap(); Thread.sleep(forTimeInterval: 1) }
+        pull(whole.width * 0.75, whole.height * 0.75); says("home page"); if small.width > whole.width - 40 { return XCTFail("the window can't be made smaller") }
+        app.terminate(); app.launchArguments = ["-welcomed", "YES", "-tabs", "NO"]; app.launch(); Thread.sleep(forTimeInterval: 1.5); says("started small"); open("One"); says("one notebook"); pull(whole.width * 0.6, whole.height * 0.6); says("one notebook smaller"); pull(whole.width * 0.8, whole.height * 0.7); says("one notebook larger"); home()
+        again(); open("One"); home(); open("Two"); says("two tabs"); note("home \(any("home").frame), \(names), pen \(any("tool-pen").frame)"); finger(tab("One")); says("a tab tapped"); XCTAssertTrue(tab("One").isSelected)
+        pull(whole.width * 0.6, whole.height * 0.6); says("two tabs smaller"); note("home \(any("home").frame)"); pull(whole.width * 0.8, whole.height * 0.8); says("two tabs larger"); finger(any("home")); says("home"); XCTAssertFalse(any("tool-pen").exists, "home in a small window doesn't lead home"); here("a small window")
+    }
+
     /// The left menu, opened and closed again and again: every tap counts, also after the windows of the settings.
     func testLeftMenu() {
         begin(); for n in 1...6 { make("Notebook", "Book \(n)"); home() }
