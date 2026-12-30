@@ -165,6 +165,7 @@ struct NotebookView: View {
             if desk.still || !writes, !isBoard, !desk.panel || stands { Counter(desk: desk) }
             if writes { LaserCanvas(desk: desk).ignoresSafeArea().allowsHitTesting(false) }
         }
+        .onGeometryChange(for: Double.self) { $0.size.width } action: { if !writes { room = $0 } }
         .coordinateSpace(.named(Self.space))
     }
 
@@ -418,7 +419,9 @@ struct NotebookView: View {
     @ToolbarContentBuilder private var header: some ToolbarContent {
         if !writes {
             ToolbarItemGroup(placement: wide ? .topBarLeading : .topBarTrailing) {
-                Button("Pages", systemImage: "sidebar.left") { desk.toggleOverview() }
+                // On a small iPhone the last button, the AI's, would be put behind three dots. The number of the page
+                // leads to the pages too, and a whiteboard has only one.
+                if room >= 380 { Button("Pages", systemImage: "sidebar.left") { desk.toggleOverview() } }
                 Button("Read", systemImage: "book") { desk.toggleStill() }
             }
             .plain
@@ -561,19 +564,23 @@ private struct Shy: ViewModifier {
     func body(content: Content) -> some View { content.opacity(desk.writing ? 0 : 1).allowsHitTesting(!desk.writing) }
 }
 
-/// Down on the right: the number of the page, where pages are only read.
+/// Down on the right: the number of the page, where pages are only read. On an iPhone all of them are behind it.
 private struct Counter: View {
     let desk: Desk
 
     var body: some View {
+        let opens = Phone.here && !desk.still
         Text("\(desk.at + 1)/\(desk.count)").font(.footnote.weight(.semibold)).monospacedDigit().contentTransition(.numericText())
             .padding(.horizontal, 13).frame(height: 32)
             .modifier(Glass(shape: Capsule(), steady: true))
             .accessibilityLabel("Page \(desk.at + 1) of \(desk.count)")
             .accessibilityIdentifier("count")
+            .accessibilityAddTraits(opens ? .isButton : [])
             .padding(16)
+            .contentShape(Rectangle())
+            .onTapGesture { desk.toggleOverview() }
+            .allowsHitTesting(opens)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-            .allowsHitTesting(false)
             .transition(.opacity)
     }
 }
