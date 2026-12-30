@@ -233,10 +233,20 @@ struct TopBar: Codable, Equatable {
     /// Puts a button somewhere else, or away. The way home can't be put away.
     mutating func move(_ item: BarItem, to zone: Zone?, at index: Int = 0) {
         guard zone != nil || item != .home else { return }
-        var piece = Piece(item: item)
+        var piece = Piece(item: item, size: common)
         if let old = place(of: item) { piece = self[old.zone].remove(at: old.index) }
         if let zone { self[zone].insert(piece, at: min(max(index, 0), self[zone].count)) }
     }
+
+    /// Puts a button back to where it is at first, after those that come before it there.
+    mutating func restore(_ item: BarItem, from usual: TopBar) {
+        guard let place = usual.place(of: item) else { return }
+        let before = usual[place.zone].prefix(place.index).map(\.item)
+        move(item, to: place.zone, at: (self[place.zone].lastIndex { before.contains($0.item) } ?? -1) + 1)
+    }
+
+    /// How large the buttons are. One that comes back is no smaller or larger than the others.
+    var common: Double { self[.middle].first?.size ?? self[.left].first?.size ?? 1 }
 
     func size(of item: BarItem) -> Double? { place(of: item).map { self[$0.zone][$0.index].size } }
 
@@ -377,7 +387,7 @@ struct BarEditor: View {
     @State private var held: BarItem?
     @State private var picked: BarItem?
     /// Where the finger took it from, and how large it was there. nil if it was put away.
-    @State private var start: (zone: TopBar.Zone, size: Double)?
+    @State private var start: (zone: TopBar.Zone, index: Int, size: Double)?
     /// The one that was let go and is on its way to its place, and how large it is there.
     @State private var landing: BarItem?
     @State private var small: Double?
@@ -510,7 +520,7 @@ struct BarEditor: View {
 
     /// For the button that was tapped, or for all of them.
     private var sizes: some View {
-        let size = Binding { picked.flatMap { bar.size(of: $0) } ?? bar[.middle].first?.size ?? bar[.left].first?.size ?? 1 } set: { bar.resize(picked, to: $0) }
+        let size = Binding { picked.flatMap { bar.size(of: $0) } ?? bar.common } set: { bar.resize(picked, to: $0) }
         return VStack(spacing: 6) {
             Text(picked.map { "Size of “\($0.name)”" } ?? "Size of all buttons").font(.footnote.weight(.semibold))
             HStack(spacing: 14) {
@@ -568,8 +578,10 @@ struct BarEditor: View {
                 if take(drag), let held {
                     bring(held, to: drag.location)
                     if thrown(held, drag) { change { $0.move(held, to: nil) } } else if start == nil, bar.place(of: held) == nil, quick(-drag.velocity.height, drag) {
-                        // Thrown up from what is not in use, it goes to the bar.
-                        bring(held, to: CGPoint(x: drag.predictedEndLocation.x, y: zones["bar"]?.midY ?? 0))
+                        // Thrown up from what is not in use, it goes back to where it is at first, or else to the bar above.
+                        if kind.usual.place(of: held) != nil { change { $0.restore(held, from: kind.usual) } } else {
+                            bring(held, to: CGPoint(x: drag.predictedEndLocation.x, y: zones["bar"]?.midY ?? 0))
+                        }
                     }
                     land(held)
                 } else if hypot(drag.translation.width, drag.translation.height) <= Self.still {
@@ -585,7 +597,7 @@ struct BarEditor: View {
     private func take(_ drag: Pull) -> Bool {
         if held != nil { return true }
         guard hypot(drag.translation.width, drag.translation.height) > Self.still, let one = item(at: drag.startLocation) else { return false }
-        start = bar.place(of: one).map { ($0.zone, bar[$0.zone][$0.index].size) }
+        start = bar.place(of: one).map { ($0.zone, $0.index, bar[$0.zone][$0.index].size) }
         (held, landing, small, finger) = (one, nil, nil, drag.location)
         return true
     }
@@ -608,8 +620,11 @@ struct BarEditor: View {
         let place = spot(for: item, at: point)
         change {
             $0.move(item, to: place, at: place.map { index(of: item, in: $0, point.x) } ?? 0)
+            guard let start else { return }
+            // The way home can't be put away: it goes back.
+            if place == nil, $0.place(of: item) != nil { $0.move(item, to: start.zone, at: start.index) }
             // On its way it may have been nowhere, where it has no size.
-            if let start { $0.resize(item, to: start.size) }
+            $0.resize(item, to: start.size)
         }
     }
 

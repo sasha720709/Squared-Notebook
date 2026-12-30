@@ -33,8 +33,9 @@ struct SquaredApp: App {
                 Look.use()
                 cloud.sync()
                 Task {
+                    // A note that waits for its name doesn't wait for the whole library.
+                    Task { await Organizer.tidy(store, reading) }
                     await reading.read()
-                    await Organizer.tidy(store, reading)
                 }
             case .background:
                 icloud.finish()

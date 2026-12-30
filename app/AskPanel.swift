@@ -429,13 +429,14 @@ private struct Question: View {
     }
 
     private var part: some View {
-        Group {
-            if let circled { Image(uiImage: circled).resizable().scaledToFit() } else { Color.white.overlay { ProgressView().environment(\.colorScheme, .light) }.frame(width: 90) }
+        // It has a size of its own. One that only may not be larger is pressed down to nothing where there is little room.
+        let whole = circled?.size ?? CGSize(width: 90, height: 64), fit = min(160 / max(whole.width, 1), 64 / max(whole.height, 1))
+        return Group {
+            if let circled { Image(uiImage: circled).resizable().scaledToFill() } else { Color.white.overlay { ProgressView().environment(\.colorScheme, .light) } }
         }
-        .frame(maxWidth: 160, maxHeight: 64, alignment: .leading)
+        .frame(width: max(whole.width * fit, 36), height: max(whole.height * fit, 28))
         .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
         .overlay { RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(.primary.opacity(0.12)) }
-        .fixedSize(horizontal: true, vertical: false)
         .overlay(alignment: .topTrailing) {
             Button("Remove", systemImage: "xmark.circle.fill") { desk.circled = nil }
                 .labelStyle(.iconOnly).symbolRenderingMode(.palette).foregroundStyle(.white, .gray).font(.system(size: 18))
