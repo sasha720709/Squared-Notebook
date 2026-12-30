@@ -125,6 +125,16 @@ enum Export {
         return pack.notebook
     }
 
+    /// Takes over only the questions that were asked in another version of a notebook.
+    static func takeChat(_ data: Data) throws {
+        let pack = try PropertyListDecoder().decode(Pack.self, from: data)
+        guard let chat = pack.chat else { return }
+        let file = Disk.folder(pack.notebook.id).appending(path: "chat.json"), mine = try? Data(contentsOf: file)
+        func known(_ data: Data?) -> Set<UUID> { Set((data.flatMap { try? JSONDecoder().decode([Turn].self, from: $0) } ?? []).map(\.id)) }
+        guard !known(chat).isSubset(of: known(mine)), let all = Turn.joined(chat, mine) else { return }
+        try Disk.queue.sync { try Disk.write(all, to: file) }
+    }
+
     /// Puts it in place as another notebook, beside the one that it is a version of.
     static func double(_ data: Data, as id: UUID) throws -> Notebook {
         var pack = try PropertyListDecoder().decode(Pack.self, from: data)
@@ -134,6 +144,8 @@ enum Export {
         }
         (pack.notebook.id, pack.notebook.name) = (id, String(localized: "\(pack.notebook.name) (other version)"))
         (pack.notebook.drive, pack.notebook.original, pack.notebook.saved, pack.notebook.taken) = (nil, nil, nil, nil)
+        // Nobody has opened it yet.
+        pack.notebook.seen = nil
         return try unpack(PropertyListEncoder().encode(pack))
     }
 
