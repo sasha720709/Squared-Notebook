@@ -146,8 +146,10 @@ struct Glass<Outline: InsettableShape>: ViewModifier {
                         .overlay { shape.strokeBorder(.primary.opacity(0.1), lineWidth: 0.5) }
                 }
             }
+        } else if CommandLine.arguments.contains("plain") {
+            content.background(Color.card, in: shape)
         } else if #available(iOS 26, *) {
-            content.glassEffect(lively ? .regular.interactive() : .regular, in: shape)
+            content.glassEffect(lively && !CommandLine.arguments.contains("calm") ? .regular.interactive() : .regular, in: shape)
         } else {
             content.background(.regularMaterial, in: shape).shadow(color: .black.opacity(0.18), radius: 8, y: 3)
         }

@@ -557,7 +557,8 @@ struct FolderView: View {
     }
 
     /// The main page, what is pinned, all folders, and the settings below.
-    private var side: some View {
+    @ViewBuilder private var side: some View { if CommandLine.arguments.contains("sideless") { Color.clear } else { side2 } }
+    private var side2: some View {
         VStack(alignment: .leading, spacing: 0) {
             Lever(home: home, narrow: narrow).padding(.horizontal, 12).padding(.vertical, 8).besideWindowButtons()
             ScrollView {

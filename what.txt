@@ -1,6 +1,9 @@
-menu 12
-menu 150
-menu 150 headless
-menu 12
-menu 150
-menu 40 seen
+menu 40
+menu 40 plain
+menu 40 calm
+menu 40 words
+menu 40 words plain
+menu 40 headless
+menu 40 sideless
+menu 40 headless sideless
+menu 40

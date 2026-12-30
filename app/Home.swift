@@ -286,8 +286,7 @@ struct HeaderBar<Field: View, More: View>: View {
             .labelStyle(.iconOnly).font(.system(size: 18, weight: .medium)).buttonStyle(Round())
             .transition(.opacity)
         } else {
-            field
-                .focused(typing)
+            Group { if CommandLine.arguments.contains("words") { Color.clear.frame(height: 44) } else { field.focused(typing) } }
                 .onChange(of: typing.wrappedValue) { if !typing.wrappedValue { withAnimation(.glide) { top.seeking = false } } }
                 .transition(.opacity)
         }
