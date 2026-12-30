@@ -152,7 +152,7 @@ struct Welcome: View {
     private var low: Bool { height == .compact }
 
     var body: some View {
-        let halves = low ? AnyLayout(HStackLayout(spacing: 56)) : AnyLayout(VStackLayout(spacing: 54))
+        let halves = low ? AnyLayout(HStackLayout(spacing: 56)) : AnyLayout(VStackLayout(spacing: Phone.here ? 44 : 54))
         ScrollView {
             halves {
                 VStack(spacing: 14) {
@@ -164,7 +164,7 @@ struct Welcome: View {
                         .accessibilityAddTraits(.isHeader)
                 }
                 .modifier(coming(0))
-                VStack(alignment: .leading, spacing: 34) {
+                VStack(alignment: .leading, spacing: Phone.here ? 26 : 34) {
                     if Phone.here {
                         // What is written on the iPad is read, asked about and typed up here.
                         row("iphone", "Your notebooks on your iPhone", "What you write on your iPad comes here through your own iCloud.", 1)
@@ -177,7 +177,7 @@ struct Welcome: View {
                 }
                 .frame(maxWidth: 430, alignment: .leading)
             }
-            .padding(.horizontal, 32).padding(.vertical, low ? 16 : 40)
+            .padding(.horizontal, Phone.here ? 26 : 32).padding(.vertical, low ? 16 : Phone.here ? 20 : 40)
             .frame(maxWidth: .infinity)
         }
         // In the middle, and it scrolls only where the letters are very large or the window is very small.
@@ -214,7 +214,7 @@ struct Welcome: View {
                 .modifier(Hop(count: step > at ? 1 : 0))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 5) {
-                Text(title).font(.title2.weight(.semibold))
+                Text(title).font((Phone.here ? Font.title3 : .title2).weight(.semibold))
                 Text(text).font(.body).foregroundStyle(.secondary)
             }
             .fixedSize(horizontal: false, vertical: true)
