@@ -141,8 +141,26 @@ struct Opened: View {
 }
 
 extension Try {
-    func play(_ ways: [Way], _ ear: Ear? = nil) async {
+    /// The gestures that decide about two fingers, and what each of them waits for.
+    func waiting(_ window: UIWindow) -> [String] {
+        var all: [UIGestureRecognizer] = []
+        func collect(_ view: UIView) {
+            all += view.gestureRecognizers ?? []
+            view.subviews.forEach(collect)
+        }
+        collect(window)
+        let open = found(StripView.self, in: window)?.page?.canvas
+        return all.filter { gesture in
+            guard gesture.isEnabled else { return false }
+            let kind = "\(type(of: gesture))"
+            if let view = gesture.view as? PKCanvasView { return view === open && (gesture is UIPanGestureRecognizer || gesture is UIPinchGestureRecognizer || gesture === view.drawingGestureRecognizer) }
+            return gesture is UIPanGestureRecognizer || kind.contains("StillTap")
+        }.map { "\($0)".replacingOccurrences(of: "; ", with: ";").replacingOccurrences(of: "0x[0-9a-f]+", with: "", options: .regularExpression) }
+    }
+
+    func play(_ ways: [Way], _ ear: Ear? = nil, asks: Bool = false) async {
         guard let window = view.window else { return }
+        var asked = !asks
         var fingers: [Finger?] = ways.map { _ in nil }, left = Set<Int>()
         let begun = CACurrentMediaTime()
         ear?.begun = begun
@@ -174,6 +192,10 @@ extension Try {
                 }
             }
             if changed { Finger.send(fingers.compactMap { $0 }) }
+            if !asked, now > (ways.map { $0.start + $0.long * 0.6 }.max() ?? 0) {
+                asked = true
+                for line in waiting(window) { ear?.tell("    " + line) }
+            }
             for index in gone {
                 left.insert(index)
                 fingers[index] = nil
@@ -240,7 +262,7 @@ extension Try {
                 for late in short ? [0, 0.04] : [0, 0.02, 0.04, 0.09] {
                     await ready(tool)
                     before = state()
-                    await play([Way(from: at(-40, 0), to: at(-160, 0), start: late + 0.06), Way(from: at(40, 0), to: at(160, 0), land: late, start: late + 0.06)], ear)
+                    await play([Way(from: at(-40, 0), to: at(-160, 0), start: late + 0.06), Way(from: at(40, 0), to: at(160, 0), land: late, start: late + 0.06)], ear, asks: short)
                     await wait(0.9)
                     tell("\(tool.rawValue), two fingers spread, \(Int(late * 1000)) ms apart", before, long: short)
                 }
@@ -249,7 +271,7 @@ extension Try {
                         for late in short ? [0, 0.04] : [0, 0.02, 0.06] {
                             await ready(tool)
                             before = state()
-                            await play([Way(from: at(-x / 2 - 40, -40), to: at(x / 2 - 40, -40), start: late + 0.06), Way(from: at(-x / 2 + 40, 40), to: at(x / 2 + 40, 40), land: late, start: late + 0.06)], ear)
+                            await play([Way(from: at(-x / 2 - 40, -40), to: at(x / 2 - 40, -40), start: late + 0.06), Way(from: at(-x / 2 + 40, 40), to: at(x / 2 + 40, 40), land: late, start: late + 0.06)], ear, asks: short)
                             await wait(1)
                             tell("\(tool.rawValue), two fingers go \(name), \(Int(late * 1000)) ms apart", before, long: short)
                         }

@@ -166,6 +166,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         var part = next
         while let one = part, !(one is UINavigationController) { part = one.next }
         guard let stack = part as? UINavigationController else { return }
+        if CommandLine.arguments.contains("freepop") { return }
         stack.interactivePopGestureRecognizer?.require(toFail: scroll.panGestureRecognizer)
         if #available(iOS 26, *) { stack.interactiveContentPopGestureRecognizer?.require(toFail: scroll.panGestureRecognizer) }
     }
@@ -1030,7 +1031,7 @@ private final class Rail: UIScrollView, UIGestureRecognizerDelegate {
     }
 
     func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
-        shares && gesture === panGestureRecognizer
+        !CommandLine.arguments.contains("alone") && shares && gesture === panGestureRecognizer
     }
 }
 
