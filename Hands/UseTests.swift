@@ -799,7 +799,7 @@ final class UseTests: HandsCase {
         var missed = 0
         func open() -> Bool { app.buttons["Organize"].firstMatch.isHittable }
         func toggle(_ times: Int, _ wait: Double, _ what: String) {
-            for n in 1...times { let was = open(); let lever = app.buttons.matching(NSPredicate(format: "label == 'Close the menu' OR label == 'Open the menu'")).firstMatch; lever.tap(); Thread.sleep(forTimeInterval: wait); if open() == was { missed += 1; shot("missed-\(what)-\(n)"); note("\(what), tap \(n): nothing happened, the menu is \(was ? "open" : "closed")") } }
+            for n in 1...times { let was = open(); let levers = app.buttons.matching(NSPredicate(format: "label == 'Close the menu' OR label == 'Open the menu'")).allElementsBoundByIndex; guard let lever = levers.first(where: { $0.isHittable }) else { XCTFail("no button for the menu"); return }; lever.tap(); Thread.sleep(forTimeInterval: wait); if open() == was { missed += 1; shot("missed-\(what)-\(n)"); note("\(what), tap \(n): nothing happened, the menu is \(was ? "open" : "closed")") } }
         }
         toggle(8, 1.5, "slowly"); toggle(6, 0.6, "quickly"); appearance(); tap("Done"); toggle(6, 1, "after Appearance"); app.swipeUp(); toggle(6, 1, "moved up"); note("\(missed) of 26 taps missed"); XCTAssertEqual(missed, 0); here("the menu")
     }
