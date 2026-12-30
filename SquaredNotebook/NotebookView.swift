@@ -11,7 +11,7 @@ struct NotebookView: View {
     @Environment(\.scenePhase) private var phase
     @Environment(\.horizontalSizeClass) private var width
     @State private var desk = Desk()
-    @State private var chat = Chat()
+    @State private var chat: Chat
     @State private var removing = false
     @State private var copying = false
     @State private var importing = false
@@ -29,6 +29,10 @@ struct NotebookView: View {
     /// How wide the window is, and where its first button begins: a small window has buttons of its own there.
     @State private var room = 800.0
     @State private var start = 12.0
+
+    init(id: UUID, path: Binding<[Route]>) {
+        (self.id, _path, _chat) = (id, path, State(initialValue: .of(id)))
+    }
 
     private var isBoard: Bool { store.boards.contains(id) }
     private var isCanvas: Bool { store.canvases.contains(id) }
@@ -69,7 +73,7 @@ struct NotebookView: View {
         .onAppear {
             if writes { open?.came(id, store) }
             desk.open(id, in: store, reading: !writes)
-            chat.open(id)
+            chat.open(id, on: desk)
             Qwen.around.withLock { $0.open = true }
         }
         .task {
@@ -83,9 +87,9 @@ struct NotebookView: View {
         .onDisappear {
             desk.close()
             // With tabs, another one is open already.
-            let open = Desk.open
+            let open = !Desk.opened.isEmpty
             Qwen.around.withLock { $0.open = open }
-            chat.answers.web.removeFromSuperview()
+            chat.close(desk)
             Task {
                 Task { await Organizer.tidy(store, reading, closed: id) }
                 await reading.read(id)
@@ -93,6 +97,7 @@ struct NotebookView: View {
             }
         }
         .onChange(of: phase) { if phase != .active { desk.flush() } }
+        .onChange(of: desk.gone) { path = store[id].map { Route.to($0.folder, in: store) } ?? path.filter { $0 != .notebook(id) } }
     }
 
     /// The page with its sheets and questions.

@@ -154,10 +154,18 @@ final class Desk {
     private var book: Notebook? { id.flatMap { store?[$0] } }
 
     func open(_ id: UUID, in store: Store, reading: Bool) {
-        if !reading, self.id == nil { store.widen(id) }
+        if self.id == nil {
+            // It may be closing only now, or be open in another window: what is new there is saved before it is read here.
+            for other in Self.opened where other.id == id {
+                other.flush()
+                other.remember()
+            }
+            if !reading { store.widen(id) }
+        }
         guard let notebook = store[id] else { return }
-        store.inUse.insert(id)
-        (Kit.canvas, Self.last) = (notebook.isCanvas, self)
+        let others = !Self.opened.isEmpty
+        Self.all = Self.opened.filter { $0 !== self }.map(Open.init) + [Open(desk: self)]
+        Kit.canvas = notebook.isCanvas
         guard self.id == nil else { return }
         (self.id, self.store, self.reading) = (id, store, reading)
         unpack()
@@ -171,7 +179,13 @@ final class Desk {
         if !lights.contains(light) { keep(lights + [light], light: true) }
         count = notebook.pages.count
         at = min(max(notebook.open, 0), count - 1)
+        // Whoever comes back to it from another notebook finds it as it was.
+        if others, let left = Self.left[id] {
+            (panel, panelLeft, circled) = (left.panel, left.panelLeft, left.circled)
+            strip.wanted = left.look
+        }
         strip.open(id, pages: notebook.pages, at: at)
+        shown()
         store.update(id, quietly: true) { $0.seen = .now }
         Steps.log("\(board ? "whiteboard" : canvas ? "canvas" : "notebook with \(count) pages") opened, \(tool.rawValue)")
     }
@@ -189,15 +203,46 @@ final class Desk {
         erases = Eraser.kind
     }
 
-    /// The one that was opened last. Another may be open already when one closes.
-    @ObservationIgnored private static weak var last: Desk?
-    static var open: Bool { last != nil }
+    /// The notebooks that are open, in every window. The one opened last is at the end, and often it is open already
+    /// when the one before it closes.
+    static var opened: [Desk] { all.compactMap(\.desk).filter { !$0.gone } }
+    @ObservationIgnored private static var all: [Open] = []
+    private struct Open { weak var desk: Desk? }
+    /// How notebooks were left since the app was started.
+    @ObservationIgnored private static var left: [UUID: Left] = [:]
+    private struct Left {
+        var panel: Bool
+        var panelLeft: Bool
+        var circled: Circled?
+        var look: StripView.Look?
+    }
+    /// This window has nothing to do with the notebook any more, and goes back to its folder.
+    private(set) var gone = false
 
     func close() {
-        if Self.last === self { (Kit.canvas, Self.last) = (false, nil) }
         Steps.log("closed")
         flush()
-        if let id { store?.inUse.remove(id) }
+        remember()
+        Self.all = Self.opened.filter { $0 !== self }.map(Open.init)
+        Kit.canvas = Self.opened.last?.canvas ?? false
+    }
+
+    private func remember() { if let id { Self.left[id] = Left(panel: panel, panelLeft: panelLeft, circled: circled, look: strip.look) } }
+
+    /// The pages are in a window. A notebook is open in one window only, or what is written in the first would replace what
+    /// is written in the second: another one that has it goes back to the folder.
+    func shown() {
+        guard let id, !gone, let here = strip.window?.windowScene else { return }
+        for other in Self.opened where other !== self && other.id == id {
+            // In the same window it is only the one that is closing.
+            if let there = other.strip.window?.windowScene, there !== here { other.leave() }
+        }
+    }
+
+    /// The notebook was opened in another window, or deleted there. What is new in it is saved first.
+    func leave() {
+        flush()
+        gone = true
     }
 
     // MARK: Pages
@@ -696,6 +741,7 @@ final class Desk {
     // MARK: Saving
 
     func changed(_ page: PageView) {
+        guard !gone else { return }
         Steps.log("page changed")
         unsaved[page.id] = page
         pending?.cancel()

@@ -186,8 +186,8 @@ final class Store {
     /// What was deleted here and may still be on Drive, so that it isn't brought back from there: files, and notebooks.
     private(set) var goneFiles: [String] = []
     private(set) var goneBooks: [UUID] = []
-    /// Notebooks that are open right now.
-    @ObservationIgnored var inUse: Set<UUID> = []
+    /// Notebooks that are open right now, in any window.
+    var inUse: Set<UUID> { Set(Desk.opened.compactMap(\.notebook)) }
     /// Called after every change that iCloud has to hear about.
     @ObservationIgnored var changed: () -> Void = {}
     /// Called with what is no longer here: deleted, or, for a file, because a notebook has it now.
@@ -601,6 +601,8 @@ final class Store {
     }
 
     private func throwAway(_ id: UUID) {
+        // It may be open in another window.
+        for desk in Desk.opened where desk.notebook == id { desk.leave() }
         guard let notebook = self[id] else { return }
         notebooks.removeAll { $0.id == id }
         tell("Notebooks/", [id.uuidString])
