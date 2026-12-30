@@ -144,7 +144,7 @@ struct Typist {
                 Picture.draw(pictures, notebook.id, in: context)
                 Thing.draw(notebook.things(page), in: context)
                 let part = CGRect(x: 0, y: top, width: whole.width, height: high)
-                if !drawing.strokes.isEmpty { Export.lay(drawing, part, scale, light: Papers.light(notebook.id, print, pictures)) }
+                if !drawing.strokes.isEmpty { Export.lay(drawing, part, scale, on: Papers.tone(notebook.id, print, pictures, whole)) }
             }
         }
     }

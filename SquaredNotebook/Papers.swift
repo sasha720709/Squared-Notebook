@@ -90,44 +90,15 @@ enum Papers {
         }
     }
 
-    private static let tones = NSCache<NSString, NSNumber>()
-    private static func key(_ print: Print) -> NSString { "\(print.file) \(print.page)" as NSString }
-
-    /// Whether what is printed is light, like paper, if that was found out before. On a dark slide the highlighter has to
-    /// lie over it to be seen.
-    static func light(_ print: Print) -> Bool? { tones.object(forKey: key(print))?.boolValue }
-
-    /// The same, found out from a picture of it.
-    @discardableResult static func light(_ print: Print, _ picture: @autoclosure () -> UIImage?) -> Bool {
-        if let known = light(print) { return known }
-        guard let picture = picture() else { return true }
-        let light = bright(picture)
-        tones.setObject(NSNumber(value: light), forKey: key(print))
-        return light
-    }
-
-    /// The same for all that lies under the ink of a page.
-    static func light(_ notebook: UUID, _ print: Print?, _ pictures: [Picture]) -> Bool {
-        let all = [print].compactMap { $0 } + pictures.map(\.print)
-        return !all.isEmpty && all.allSatisfy { light($0, small(notebook, $0)) }
-    }
-
-    private static func small(_ notebook: UUID, _ print: Print) -> UIImage? {
-        guard let page = page(notebook, print) else { return nil }
-        let shown = shown(page)
-        return shown.width > 0 ? image(page, CGSize(width: 128, height: 128 * shown.height / shown.width)) : nil
-    }
-
-    private static func bright(_ picture: UIImage) -> Bool {
-        let side = 32
-        guard let picture = picture.cgImage, let context = CGContext(data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: side, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue) else { return false }
-        context.interpolationQuality = .medium
-        // Where a picture is clear, the paper shows.
-        context.setFillColor(gray: 1, alpha: 1)
-        context.fill(CGRect(x: 0, y: 0, width: side, height: side))
-        context.draw(picture, in: CGRect(x: 0, y: 0, width: side, height: side))
-        guard let bytes = context.data?.assumingMemoryBound(to: UInt8.self) else { return false }
-        return (0..<side * side).reduce(0) { $0 + Int(bytes[$1]) } > side * side * 150
+    /// How light it is under the ink of a page.
+    static func tone(_ notebook: UUID, _ print: Print?, _ pictures: [Picture], _ size: CGSize) -> Tone? {
+        func small(_ print: Print) -> UIImage? {
+            guard let page = page(notebook, print) else { return nil }
+            let shown = shown(page)
+            return shown.width > 0 ? image(page, CGSize(width: 192, height: 192 * shown.height / shown.width)) : nil
+        }
+        let all = [(print, CGRect(origin: .zero, size: size))] + pictures.map { ($0.print, $0.box) }
+        return Tone(size, all.compactMap { one, box in one.flatMap(small).map { ($0, box) } })
     }
 
     /// Draws a page so that it fills `size`, with the origin at the top left.
