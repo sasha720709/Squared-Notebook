@@ -4,8 +4,9 @@ import SwiftUI
 /// app is. Of several windows, the one in which something was opened last is remembered.
 @MainActor @Observable
 final class Tabs {
-    /// Whether there are tabs at all, whether they are below the buttons and not above them, and how large they are.
-    static let key = "tabs", lowKey = "tabs.low", sizeKey = "tabs.size"
+    /// Whether there are tabs at all, whether they are below the buttons and not above them, how large they are, and whether
+    /// the way home stands beside them.
+    static let key = "tabs", lowKey = "tabs.low", sizeKey = "tabs.size", homeKey = "tabs.home"
     static let sizes = [0.85, 1, 1.2]
     private static let openKey = "tabs.open"
 
@@ -62,18 +63,20 @@ struct TabRow: View {
     let tabs: Tabs
     let desk: Desk
     let size: Double
-    /// In the bar the row needs no ground of its own.
-    let solid: Bool
+    /// It is below the buttons.
+    let low: Bool
     /// Opens another one.
     let go: (UUID) -> Void
     @Environment(Store.self) private var store
     @State private var place: ScrollPosition
     /// Where the row was left. It says that it is at its beginning before it has gone there.
     @State private var left: Double?
-    private static let most = 230.0, least = 150.0, gap = 4.0, edge = 4.0
+    private static let most = 230.0, least = 150.0
+    /// How round the corners are, and how far a tab is from the edge of the row.
+    static let curve = 10.0, top = 5.0
 
-    init(id: UUID, tabs: Tabs, desk: Desk, size: Double, solid: Bool, go: @escaping (UUID) -> Void) {
-        (self.id, self.tabs, self.desk, self.size, self.solid, self.go) = (id, tabs, desk, size, solid, go)
+    init(id: UUID, tabs: Tabs, desk: Desk, size: Double, low: Bool, go: @escaping (UUID) -> Void) {
+        (self.id, self.tabs, self.desk, self.size, self.low, self.go) = (id, tabs, desk, size, low, go)
         _place = State(initialValue: ScrollPosition(x: tabs.offset))
         _left = State(initialValue: tabs.offset)
     }
@@ -82,20 +85,27 @@ struct TabRow: View {
         let open = tabs.open.compactMap { store[$0] }
         GeometryReader { proxy in
             let room = proxy.size.width, count = Double(max(open.count, 1))
-            let wide = min(max((room - 2 * Self.edge + Self.gap) / count - Self.gap, Self.least * size), Self.most * size)
-            let whole = count * (wide + Self.gap) - Self.gap + 2 * Self.edge
+            // Whole points: between the pieces of the shade there must be no line.
+            let wide = min(max((room - 2 * Self.curve) / count, Self.least * size), Self.most * size).rounded(.down)
+            let whole = count * wide + 2 * Self.curve, at = open.firstIndex { $0.id == id }
             ScrollView(.horizontal) {
-                LazyHStack(spacing: Self.gap) { ForEach(open) { tab($0, wide, more: open.count > 1) } }
-                    .padding(.horizontal, Self.edge).frame(height: proxy.size.height)
+                LazyHStack(spacing: 0) {
+                    ForEach(Array(open.enumerated()), id: \.element.id) { index, book in
+                        // A line between two that are closed.
+                        tab(book, wide, more: open.count > 1, line: index > 0 && index != at && index - 1 != at)
+                    }
+                }
+                .padding(.horizontal, Self.curve)
+                .frame(minWidth: room, alignment: .leading).frame(height: proxy.size.height)
+                .background(alignment: .leading) {
+                    if let at { Strip(start: Self.curve + Double(at) * wide, wide: wide, whole: max(whole, room), low: low) } else { TabShade().padding(.horizontal, -800) }
+                }
             }
             .scrollIndicators(.never)
             .scrollBounceBehavior(.basedOnSize)
             .scrollPosition($place)
             .onScrollGeometryChange(for: Double.self) { $0.contentOffset.x } action: { _, x in if left == nil { tabs.offset = x } }
-            .frame(width: min(whole, room))
-            .scrollClipDisabled()
-            .modifier(Ground(solid: solid))
-            .task(id: [id.uuidString, "\(open.count)", "\(Int(room))"]) { await show(open.firstIndex { $0.id == id } ?? 0, wide, room, whole) }
+            .task(id: [id.uuidString, "\(open.count)", "\(Int(room))"]) { await show(at ?? 0, wide, room, whole) }
         }
         // One may be deleted on another device.
         .onChange(of: open.map(\.id)) { withAnimation(.snappy) { tabs.look(store) } }
@@ -106,7 +116,7 @@ struct TabRow: View {
     /// Brings the open one into sight, if it isn't.
     private func show(_ index: Int, _ wide: Double, _ room: Double, _ whole: Double) async {
         guard room > 0 else { return }
-        let start = Double(index) * (wide + Self.gap), end = start + wide + 2 * Self.edge, from = left ?? tabs.offset
+        let start = Double(index) * wide, end = start + wide + 2 * Self.curve, from = left ?? tabs.offset
         // A row that is still being laid out goes nowhere.
         try? await Task.sleep(for: .seconds(0.05))
         guard !Task.isCancelled else { return }
@@ -116,7 +126,7 @@ struct TabRow: View {
         if to != from { withAnimation(.snappy(duration: 0.3)) { place.scrollTo(x: to) } }
     }
 
-    private func tab(_ book: Notebook, _ wide: Double, more: Bool) -> some View {
+    private func tab(_ book: Notebook, _ wide: Double, more: Bool, line: Bool) -> some View {
         let on = book.id == id
         return HStack(spacing: 0) {
             Button {
@@ -124,9 +134,9 @@ struct TabRow: View {
                 if !on, !desk.writing { go(book.id) }
             } label: {
                 Text(book.name).font(.system(size: 14 * size, weight: on ? .semibold : .regular)).lineLimit(1)
-                    .foregroundStyle(on ? Color.sign : Color.sign.opacity(0.6))
+                    .foregroundStyle(on ? Color.sign : Color.sign.opacity(0.65))
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-                    .padding(.leading, 14 * size)
+                    .padding(.leading, 13 * size)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -135,15 +145,16 @@ struct TabRow: View {
             Button { close(book.id) } label: {
                 Image(systemName: "xmark").font(.system(size: 10 * size, weight: .bold))
                     .foregroundStyle(Color.sign.opacity(on ? 0.6 : 0.35))
-                    .frame(width: 36 * size).frame(maxHeight: .infinity)
+                    .frame(width: 34 * size).frame(maxHeight: .infinity)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Close “\(book.name)”")
         }
-        .frame(width: wide, height: 32 * size)
-        .modifier(Raised(on: on))
-        .contentShape(.contextMenuPreview, Capsule())
+        .padding(low ? .bottom : .top, Self.top)
+        .frame(width: wide).frame(maxHeight: .infinity)
+        .overlay(alignment: .leading) { if line { Rectangle().fill(Color.sign.opacity(0.18)).frame(width: 1, height: 16 * size).padding(low ? .bottom : .top, Self.top) } }
+        .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: Self.curve))
         .contextMenu {
             Button("Close", systemImage: "xmark") { close(book.id) }
             if more {
@@ -161,21 +172,73 @@ struct TabRow: View {
         withAnimation(.snappy) { next = tabs.close(book) }
         if book == id, let next { go(next) }
     }
+}
 
-    /// The open one is a drop of glass, the others are only words.
-    private struct Raised: ViewModifier {
-        let on: Bool
-        func body(content: Content) -> some View {
-            if on { content.background(Color.lit.opacity(0.13), in: Capsule()).modifier(Glass(shape: Capsule(), lively: true)) } else { content }
+/// What makes the row darker than the bar, so that the open tab stands out from it.
+struct TabShade: View {
+    @Environment(\.colorScheme) private var scheme
+    static func color(_ scheme: ColorScheme) -> Color { .black.opacity(scheme == .dark ? 0.45 : 0.09) }
+    var body: some View { Self.color(scheme) }
+}
+
+/// The shade over the whole row, without the open tab: there the bar comes through, so that both are one piece, whatever
+/// the bar is made of.
+private struct Strip: View {
+    /// Where the open tab begins, how wide it is, and how far the row reaches.
+    let start: Double
+    let wide: Double
+    let whole: Double
+    let low: Bool
+    /// The row can be pulled beyond its ends.
+    private static let more = 800.0
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        let curve = TabRow.curve, piece = wide + 2 * curve
+        HStack(spacing: 0) {
+            TabShade().frame(width: Self.more + start - curve)
+            Cut(low: low).fill(TabShade.color(scheme), style: FillStyle(eoFill: true)).frame(width: piece)
+            TabShade().frame(width: max(whole - start + curve - piece, 0) + Self.more)
         }
+        .padding(.leading, -Self.more)
     }
 
-    private struct Ground: ViewModifier {
-        let solid: Bool
-        func body(content: Content) -> some View {
-            // In the bar only the sides end the row: cut off above and below, the shadow of the glass would be a box.
-            if solid { content.mask { Rectangle().padding(.horizontal, -12).padding(.vertical, -40) } } else { content.clipShape(Capsule()).modifier(Pill()) }
+    /// A rectangle without a tab, which is round at its top and runs out into the bar at its base.
+    private struct Cut: Shape {
+        let low: Bool
+        func path(in box: CGRect) -> Path {
+            let curve = TabRow.curve, top = TabRow.top, left = curve, right = box.width - curve, base = box.height
+            var tab = Path()
+            tab.move(to: CGPoint(x: 0, y: base))
+            tab.addArc(tangent1End: CGPoint(x: left, y: base), tangent2End: CGPoint(x: left, y: top), radius: curve)
+            tab.addArc(tangent1End: CGPoint(x: left, y: top), tangent2End: CGPoint(x: right, y: top), radius: curve)
+            tab.addArc(tangent1End: CGPoint(x: right, y: top), tangent2End: CGPoint(x: right, y: base), radius: curve)
+            tab.addArc(tangent1End: CGPoint(x: right, y: base), tangent2End: CGPoint(x: box.width, y: base), radius: curve)
+            tab.closeSubpath()
+            // Below the buttons it hangs from the bar.
+            if low { tab = tab.applying(CGAffineTransform(scaleX: 1, y: -1).concatenating(CGAffineTransform(translationX: 0, y: base))) }
+            var all = Path(CGRect(origin: .zero, size: box.size))
+            all.addPath(tab)
+            return all
         }
+    }
+}
+
+/// The ground of the row where there is no bar.
+struct TabGround: ViewModifier {
+    @AppStorage(TopBar.glassKey) private var clear: Double?
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        content.clipShape(shape).modifier(Glass(shape: shape, steady: true, clear: clear))
+    }
+}
+
+extension TopBar {
+    /// Without a button that stands somewhere else just now. How it was set up stays as it is.
+    func without(_ item: BarItem) -> TopBar {
+        var bar = self
+        for zone in Zone.allCases { bar[zone].removeAll { $0.item == item } }
+        return bar
     }
 }
 
@@ -184,6 +247,7 @@ struct TabSettings: View {
     @AppStorage(Tabs.key) private var on = true
     @AppStorage(Tabs.lowKey) private var low = false
     @AppStorage(Tabs.sizeKey) private var size = 1.0
+    @AppStorage(Tabs.homeKey) private var home = true
 
     var body: some View {
         Section {
@@ -200,6 +264,7 @@ struct TabSettings: View {
                     Text("Large").tag(Tabs.sizes[2])
                 }
                 .accessibilityIdentifier("tabs-size")
+                Toggle("Home button beside the tabs", isOn: $home).accessibilityIdentifier("tabs-home")
             }
         } header: { Text("Open notebooks") } footer: { Text("As soon as more than one notebook is open, each has a tab. Swipe them sideways to see all, and hold one to close the others.") }
     }
