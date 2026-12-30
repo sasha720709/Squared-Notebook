@@ -4,6 +4,29 @@ import UIKit
 extension Try {
     /// The first start: the welcome over the home screen, what lies under it, and whether the signs jump afterwards.
     func hello() async {
+        if CommandLine.arguments.contains("heads") {
+            let doer = Doer(.organizing).wrappedValue
+            say("somebody for organizing: \(doer.ready), at work \(Organizing.shared.work != nil), key window \(view.window?.isKeyWindow == true), app \(UIApplication.shared.applicationState.rawValue), look \(view.traitCollection.activeAppearance.rawValue)")
+            let all = VStack(spacing: 20) {
+                PaneHead(title: "Ready", action: "Set it up", ready: true, close: {}) {}
+                PaneHead(title: "Not ready", action: "Set it up", ready: false, close: {}) {}
+                Button("Bordered, ready") {}.buttonStyle(.borderedProminent)
+                Button("Bordered, not ready") {}.buttonStyle(.borderedProminent).disabled(true)
+            }.padding(30).background(Color.white)
+            for active in [false, true] {
+                let host = UIHostingController(rootView: all)
+                if active { host.traitOverrides.activeAppearance = .active }
+                addChild(host)
+                host.view.frame = CGRect(x: 0, y: 0, width: 520, height: 320)
+                view.addSubview(host.view)
+                host.didMove(toParent: self)
+                await wait(0.8)
+                shots.append(("active \(active)", UIGraphicsImageRenderer(size: host.view.bounds.size).image { _ in host.view.drawHierarchy(in: host.view.bounds, afterScreenUpdates: false) }))
+                host.willMove(toParent: nil); host.view.removeFromSuperview(); host.removeFromParent()
+            }
+            high = true
+            return
+        }
         let cloud = Cloud(store), icloud = ICloud(store), reading = Reading(store)
         for key in ["welcomed", "news", "clues", "ai.asked"] { UserDefaults.standard.removeObject(forKey: key) }
         let first = First.shared
