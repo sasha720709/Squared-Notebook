@@ -25,3 +25,4 @@ jobs:
           if [ -f .github/words.py ]; then python3 .github/words.py d | sed 's/^/WORDS /' || true; fi
           say() { /usr/libexec/PlistBuddy -c "Print :$1" d/Build/Products/Debug-iphoneos/*.app/Info.plist; }
           echo "STORE $(say CFBundleShortVersionString), devices $(say UIDeviceFamily | tr -dc 0-9), Google '$(say GoogleClientID)'"
+          echo "STORE scenes $(say UIApplicationSceneManifest | tr -d '\n')"
