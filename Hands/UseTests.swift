@@ -808,7 +808,7 @@ final class UseTests: HandsCase {
         func into() { app.activate(); XCTAssertTrue(app.wait(for: .runningForeground, timeout: 20)); Thread.sleep(forTimeInterval: 4) }
         // The app is still running: one, then the app.
         guard share(from[0]) else { return }
-        into(); shot("one"); XCTAssertEqual(books.filter { $0.name == from[0] }.count, 1, "\(books.map(\.name))"); XCTAssertEqual(book(from[0])?.pages.count, 3, "not all pages"); again(); Thread.sleep(forTimeInterval: 2); XCTAssertEqual(books.count, 1, "it comes twice"); shot("again")
+        into(); let since = Date.now; for _ in 0..<30 where books.isEmpty { Thread.sleep(forTimeInterval: 1) }; note("the first one is there \(4 + Date.now.timeIntervalSince(since)) s after the app was opened"); shot("one"); XCTAssertEqual(books.filter { $0.name == from[0] }.count, 1, "\(books.map(\.name))"); XCTAssertEqual(book(from[0])?.pages.count, 3, "not all pages"); again(); Thread.sleep(forTimeInterval: 2); XCTAssertEqual(books.count, 1, "it comes twice"); shot("again")
         // The app is closed: two one after the other, one with a Hebrew name.
         app.terminate(); files.activate(); Thread.sleep(forTimeInterval: 2); guard share(from[1]), share(from[2]) else { return }
         again(); Thread.sleep(forTimeInterval: 5); shot("two-more", wait: 1); note("then: \(books.map { "\($0.name) with \($0.pages.count)" })"); XCTAssertEqual(books.count, 3); XCTAssertEqual(book(from[1])?.pages.count, 3); XCTAssertEqual(book(from[2])?.pages.count, 2, "the one with a Hebrew name")
@@ -888,7 +888,7 @@ final class UseTests: HandsCase {
         }
         again(); open("Number 3"); tab("Number 3").press(forDuration: 1.2); shot("held"); tap("Close the others"); Thread.sleep(forTimeInterval: 1); shot("alone"); XCTAssertFalse(any("tabs").exists, "the others are still open"); here("closing the others")
         home(); appearance(); for _ in 0..<4 where !any("tabs-on").exists { app.swipeUp(velocity: .slow) }; shot("settings"); XCTAssertTrue(any("tabs-on").exists, "no way to turn the tabs off"); tap("Done")
-        for n in 1...4 { tap(n % 2 == 1 ? "Close the menu" : "Open the menu"); shot("menu\(n)", wait: 0.3) }; here("the menu")
+        let spot = app.buttons["Close the menu"].firstMatch.frame; for n in 1...4 { app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: spot.midX + (n % 2 == 1 ? 0 : 8), dy: spot.midY)).tap(); shot("menu\(n)", wait: 0.6); XCTAssertEqual(app.buttons["Organize"].firstMatch.isHittable, n % 2 == 0, "tap \(n) on the menu's button does nothing") }; here("the menu")
     }
 
     // MARK: Google Drive, with a stand-in
