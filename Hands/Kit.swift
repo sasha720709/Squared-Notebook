@@ -106,12 +106,14 @@ class HandsCase: XCTestCase {
         tap("Create")
         Thread.sleep(forTimeInterval: 1)
     }
+    /// Up to build 209 the button opens a menu with "Home" in it, later one tap leads to the folder.
     func home() {
         Thread.sleep(forTimeInterval: 0.8)
         let way = any("home")
         if way.waitForExistence(timeout: 8) { way.tap() } else { shot("no-way-home"); XCTFail("no way home") }
         Thread.sleep(forTimeInterval: 0.8)
-        tap("Home")
+        let menu = app.buttons.matching(NSPredicate(format: "label == 'Home' AND identifier != 'home'")).firstMatch
+        if menu.waitForExistence(timeout: 1.5) { menu.tap() } else if way.exists { shot("still-here"); XCTFail("the way home doesn't lead home") }
         Thread.sleep(forTimeInterval: 1)
     }
     /// "Customize" is called "Appearance" since the themes came.
