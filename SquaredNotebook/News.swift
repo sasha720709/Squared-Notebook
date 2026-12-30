@@ -111,9 +111,6 @@ struct News: View {
             Change(sign: "rectangle.on.rectangle", title: "Tabs", text: "Open notebooks stand in a row at the top, as soon as there is more than one. Tap one to go there, swipe to see all, and hold one to close the others. In Appearance you can move the row, change its size or turn it off."),
             Change(sign: "house", title: "Home takes you to the folder", text: "One tap, and you are in the folder of your notebook. The list of the last notebooks is gone from there."),
         ],
-        [
-            Change(sign: "square.and.arrow.up", title: "In the share menu for PDFs", text: "In another app, tap Share, then Open Write, and the PDF or the slides are saved. They become a notebook as soon as you open the app."),
-        ],
     ]
 
     /// How many of the updates are known already.

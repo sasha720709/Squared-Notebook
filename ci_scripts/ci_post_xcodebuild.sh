@@ -10,11 +10,6 @@ look() { # app
     *iCloud.com.sasha.squarednotebook*) ;;
     *) echo "error: iCloud is missing in the signature of $1"; exit 1 ;;
   esac
-  # The share menu puts files into a folder that both have to be able to reach.
-  for one in "$1" "$1/PlugIns/ShareMenu.appex"; do
-    codesign -d --entitlements - --xml "$one" 2>/dev/null | grep -q group.com.sasha.squarednotebook ||
-      { echo "error: The shared folder is missing in the signature of $one"; exit 1; }
-  done
   say() { /usr/libexec/PlistBuddy -c "Print :$1" "$app/Info.plist"; }
   app=$1
   if [ "${CI_BRANCH:-}" = store ]; then
