@@ -155,7 +155,7 @@ private struct Tile: View {
             let open = index == desk.at, marked = notebook.marks?.contains(page) == true
             VStack(spacing: 6) {
                 Thumb(notebook: notebook, page: page, version: desk.versions[page] ?? 0)
-                    .overlay { RoundedRectangle(cornerRadius: 7).strokeBorder(Color.accent, lineWidth: open ? 3 : 0) }
+                    .overlay { RoundedRectangle(cornerRadius: 7).strokeBorder(Color.vivid, lineWidth: open ? 3 : 0) }
                     .overlay(alignment: .topTrailing) {
                         if marked || !desk.reading {
                             Button { desk.mark(page) } label: {
