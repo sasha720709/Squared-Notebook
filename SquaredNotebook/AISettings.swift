@@ -189,12 +189,19 @@ private struct JobSettings: View {
 
 private struct JobRow: View {
     @Doer private var job: Job
+    @AppStorage(Organizer.key) private var names = false
+    @AppStorage("reading") private var reads = true
 
     init(_ job: Job) { _job = Doer(job) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            ModelPicker(title: job.title, shown: job.model.short, usual: String(localized: "Like everything else"), choice: Binding { job.own ?? "" } set: { job.choose($0) })
+            ModelPicker(title: job.title, shown: job.model.short, usual: String(localized: "Like everything else"), choice: Binding { job.own ?? "" } set: { new in
+                job.choose(new)
+                // Whoever chooses who names quick notes wants them named.
+                if job == .naming, !new.isEmpty { (names, reads) = (true, true) }
+            })
+            if job == .naming, !names { Text("Quick notes are not named right now. Turn on “Organize quick notes by itself” under AI.").font(.footnote).foregroundStyle(.red) }
             if job.local { Text(job.fit).font(.footnote).foregroundStyle(.secondary) }
         }
     }
