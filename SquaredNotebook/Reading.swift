@@ -111,7 +111,8 @@ final class Reading {
             var rest = notebook.pages[...]
             // A few at a time: a book has hundreds.
             func next() {
-                guard fine, hurry == nil || hurry == id, let page = rest.popFirst() else { return }
+                let first = MainActor.assumeIsolated { hurry }
+                guard fine, first == nil || first == id, let page = rest.popFirst() else { return }
                 if smart, Job.reading.local, !LocalAI.quiet(changed, note: notebook.quick == true) {
                     // Later: when the app is opened or a notebook is closed.
                     fine = false
