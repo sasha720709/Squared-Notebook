@@ -90,6 +90,21 @@ enum Papers {
         }
     }
 
+    /// Whether a page is light, like paper. On a dark slide the highlighter has to lie over what is printed to be seen.
+    static func light(_ picture: UIImage) -> Bool {
+        let side = 32
+        guard let picture = picture.cgImage, let context = CGContext(data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: side, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue) else { return false }
+        context.interpolationQuality = .medium
+        context.draw(picture, in: CGRect(x: 0, y: 0, width: side, height: side))
+        guard let bytes = context.data?.assumingMemoryBound(to: UInt8.self) else { return false }
+        return (0..<side * side).reduce(0) { $0 + Int(bytes[$1]) } > side * side * 150
+    }
+
+    static func light(_ page: CGPDFPage) -> Bool {
+        let shown = shown(page)
+        return shown.width > 0 && light(image(page, CGSize(width: 128, height: 128 * shown.height / shown.width)))
+    }
+
     /// Draws a page so that it fills `size`, with the origin at the top left.
     static func draw(_ page: CGPDFPage, filling size: CGSize, in context: CGContext) {
         let shown = shown(page)

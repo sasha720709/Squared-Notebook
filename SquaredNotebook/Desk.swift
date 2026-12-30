@@ -849,14 +849,13 @@ final class Desk {
         let pictures = page?.pictures ?? [], things = page?.things ?? [], id = id
         return Task {
             await Studio.ask {
-                let ink = Export.ink(drawing, part, scale)
-                return Self.render(CGSize(width: part.width * scale, height: part.height * scale)) { context in
+                Self.render(CGSize(width: part.width * scale, height: part.height * scale)) { context in
                     context.scaleBy(x: scale, y: scale)
                     context.translateBy(x: -part.minX, y: -part.minY)
                     if let print { Papers.draw(print, filling: size, in: context) }
                     if let id { Picture.draw(pictures, id, in: context) }
                     Thing.draw(things, in: context)
-                    ink.draw(in: part)
+                    Export.lay(drawing, part, scale, on: print)
                     guard let ring else { return }
                     context.setStrokeColor(UIColor.systemRed.cgColor)
                     context.setLineWidth(3)
@@ -872,7 +871,6 @@ final class Desk {
         let page = strip.page, format = UIGraphicsImageRendererFormat()
         format.scale = min(4, 3000 / max(part.width, part.height))
         format.opaque = true
-        let ink = Export.ink(page?.drawing ?? PKDrawing(), part, format.scale)
         return UIGraphicsImageRenderer(size: part.size, format: format).image { context in
             UIColor.white.setFill()
             context.fill(CGRect(origin: .zero, size: part.size))
@@ -880,7 +878,7 @@ final class Desk {
             if let page, let print = page.printed { Papers.draw(print, filling: page.size, in: context.cgContext) } else if !board { sheet.draw(page?.size ?? Paper.size, in: context.cgContext, gray: gray) }
             if let id { Picture.draw(page?.pictures ?? [], id, in: context.cgContext) }
             Thing.draw(page?.things ?? [], in: context.cgContext)
-            ink.draw(in: part)
+            Export.lay(page?.drawing ?? PKDrawing(), part, format.scale, on: page?.printed)
         }
     }
 
