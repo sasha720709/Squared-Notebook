@@ -100,7 +100,8 @@ final class UseTests: HandsCase {
         shot("dark"); let light = bright(); XCTAssertLessThan(light, 0.5, "the page isn't dark"); XCTAssertEqual(book("Night")?.bytes, white, "a new colour of the paper changes the ink")
         word(0.15, 0.4, 0.6); Thread.sleep(forTimeInterval: 2); let more = book("Night")?.bytes ?? 0; shot("written"); XCTAssertGreaterThan(more, white, "nothing is kept on dark paper")
         tap("Undo"); Thread.sleep(forTimeInterval: 2); shot("undone"); XCTAssertLessThan(book("Night")?.bytes ?? 0, more, "undo on dark paper"); tap("Redo"); Thread.sleep(forTimeInterval: 2); XCTAssertEqual(book("Night")?.bytes, more, "redo on dark paper")
-        any("tool-marker").tap(); Thread.sleep(forTimeInterval: 0.4); line((0.15, 0.4), (0.5, 0.4)); shot("marker", wait: 0.8)
+        any("tool-marker").tap(); Thread.sleep(forTimeInterval: 0.4); Thread.sleep(forTimeInterval: 2); let plain = book("Night")?.bytes ?? 0; line((0.15, 0.4), (0.5, 0.4)); shot("marker", wait: 0.8); Thread.sleep(forTimeInterval: 2); let lit = book("Night")?.bytes ?? 0; XCTAssertGreaterThan(lit, plain, "the highlighter isn't kept on dark paper")
+        tap("Undo"); Thread.sleep(forTimeInterval: 2); shot("marker-undone"); XCTAssertEqual(book("Night")?.bytes ?? 0, plain, accuracy: 60, "undo of the highlighter"); tap("Redo"); Thread.sleep(forTimeInterval: 2); shot("marker-redone"); XCTAssertEqual(book("Night")?.bytes ?? 0, lit, accuracy: 60, "redo of the highlighter")
         any("tool-lasso").tap(); Thread.sleep(forTimeInterval: 0.4); line((0.1, 0.35), (0.8, 0.45), .slow); shot("lasso", wait: 1); at(0.5, 0.92).tap()
         for (tool, y) in [("shape", 0.55), ("note", 0.68), ("text", 0.85)] where any("tool-" + tool).exists {
             any("tool-" + tool).tap(); Thread.sleep(forTimeInterval: 0.5); line((0.2, y), (0.45, y + 0.08), .slow); shot(tool, wait: 1)
@@ -111,6 +112,18 @@ final class UseTests: HandsCase {
         tap("Page"); tap("Add after"); Thread.sleep(forTimeInterval: 1.4); shot("next"); tap("Pages"); shot("pages", wait: 1); tap("Pages"); here("dark paper")
         home(); shot("home", wait: 1); let all = book("Night")?.bytes, things = book("Night")?.things; again(); open("Night"); shot("restarted", wait: 1.5); XCTAssertEqual(book("Night")?.bytes, all); XCTAssertEqual(book("Night")?.things, things)
         _ = colour("blue"); shot("white-again"); XCTAssertEqual(book("Night")?.bytes, all, "back to white changes the ink"); XCTAssertGreaterThan(bright(), 0.6, "the page doesn't get white again"); here("back on white")
+    }
+
+    /// Hebrew and Arabic stand on the right, also while they are typed, and other words on the left.
+    func testHebrewWords() throws {
+        begin(); make("Notebook", "Words"); guard any("tool-text").exists else { throw XCTSkip("no words in the bar") }
+        for (index, words) in ["שלום עולם", "Hello world", "مرحبا بالعالم", "12 שורות"].enumerated() {
+            let y = 0.2 + 0.09 * Double(index)
+            any("tool-text").tap(); Thread.sleep(forTimeInterval: 0.5); line((0.3, y), (0.6, y + 0.03), .slow); Thread.sleep(forTimeInterval: 1)
+            guard app.keyboards.firstMatch.exists || any("words").exists else { shot("no-field-\(index)"); XCTFail("nothing to type in"); continue }
+            app.typeText(words); shot("typing-\(index)", wait: 0.5); any("tool-pen").tap(); Thread.sleep(forTimeInterval: 1)
+        }
+        shot("words"); XCTAssertEqual(book("Words")?.things, 4); home(); open("Words"); shot("words-again", wait: 1); here("words from the right")
     }
 
     func testEveryTool() {

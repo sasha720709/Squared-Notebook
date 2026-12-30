@@ -223,4 +223,75 @@ final class PageTests: NightCase {
         store.update(book.id) { $0.lay(.blue, on: page.uuidString) }; XCTAssertGreaterThan(shades(try file()).middle, 230, "it doesn't get white again")
         let one = try Export.unpack(Export.pack(now)); XCTAssertTrue(one.pages.contains { one.dark($0) }, "a copy of the original isn't dark any more")
     }
+
+    /// The highlighter has another colour in the hand on dark paper. In the file it is always the one on white, however often it goes to and fro.
+    func testHighlighterOnDarkPaper() throws {
+        var dice = Dice(Night.seed); var colours: [String] = Ink.lights
+        for _ in 0..<60 { colours.append(String(format: "%06X", Int.random(in: 0...0xFFFFFF, using: &dice))) }
+        func far(_ one: String, _ two: String) -> Int {
+            let a = Int(one, radix: 16) ?? 0, b = Int(two, radix: 16) ?? 0
+            return [0, 8, 16].map { (shift: Int) -> Int in abs((a >> shift) & 255 - (b >> shift) & 255) }.max() ?? 0
+        }
+        var worst = 0, drift = 0
+        for hex in colours {
+            var ink = PKDrawing(strokes: [stroke(20, at: CGPoint(x: 100, y: 100), wide: 300, PKInk(.marker, color: Ink.color(hex)))]), first = ""
+            for round in 0..<12 {
+                ink = Ink.fit(ink, dark: true)
+                XCTAssertLessThan(ink.strokes[0].ink.color.cgColor.alpha, 0.95, "\(hex) hides the writing on dark paper")
+                ink = Ink.fit(ink, dark: false)
+                XCTAssertGreaterThan(ink.strokes[0].ink.color.cgColor.alpha, 0.95, "\(hex) isn't whole on white")
+                if round == 0 { first = Ink.hex(ink.strokes[0].ink.color) }
+            }
+            let last = Ink.hex(ink.strokes[0].ink.color)
+            if Ink.lights.contains(hex) { XCTAssertLessThanOrEqual(far(hex, last), 3, "the highlighter \(hex) becomes \(last)") }
+            worst = max(worst, far(hex, first)); drift = max(drift, far(first, last))
+        }
+        Night.note("highlighter on dark paper: at most \(worst) of 255 off after once, \(drift) more after twelve times")
+        XCTAssertLessThanOrEqual(drift, 3, "the highlighter changes its colour each time")
+        let pens = PKDrawing(strokes: [stroke(10, at: CGPoint(x: 50, y: 50), wide: 100, PKInk(.pen, color: .red))])
+        XCTAssertEqual(Ink.fit(pens, dark: true), pens, "a pen is changed too")
+    }
+
+    /// Words go by their first letter, not by the language of the app.
+    func testWhereWordsBegin() {
+        for (words, right) in [("שלום", true), ("مرحبا", true), ("123 שלום", true), ("Hello שלום", false), ("שלום Hello", true), ("Привет", false), ("", false), ("42", false), ("🙂 שלום", true)] {
+            var thing = Thing(.text, from: CGPoint(x: 300, y: 300), to: CGPoint(x: 340, y: 330), color: "000000")
+            thing.words = words; thing.grow()
+            XCTAssertEqual(thing.side == .right, right, "“\(words)”")
+            XCTAssertGreaterThan(thing.box.height, 5)
+            thing.fit(); XCTAssertGreaterThan(thing.letters, 3)
+        }
+    }
+
+    /// A bar that was set up stays, also with a button in it that only a newer version knows.
+    func testAnArrangedBarStays() throws {
+        var few = TopBar.usual; few[.middle] = TopBar.Piece.row(.pen, .marker, .eraser, .lasso); few[.right] = TopBar.Piece.row(.photo, .template, .page, .share, .ai)
+        XCTAssertTrue(TopBar(few.data).looks(like: few), "a bar that looks like an early one is replaced")
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: few.data) as? [String: Any]), groups = try XCTUnwrap(json["groups"] as? [String: [[String: Any]]])
+        groups["middle"]?.insert(["item": "from.the.future", "size": 1], at: 1); json["groups"] = groups
+        XCTAssertTrue(TopBar(try JSONSerialization.data(withJSONObject: json)).looks(like: few), "one unknown button changes the others")
+        for junk in ["", "{}", "[]", "{\"groups\":5}", "{\"groups\":{\"left\":[1,null,\"x\"]}}"] { _ = TopBar(Data(junk.utf8)).data }
+    }
+
+    func testTheSetupComesBack() throws {
+        let before = Setup.here; defer { for key in Setup.here.keys where before[key] == nil { UserDefaults.standard.removeObject(forKey: key) }; for (key, value) in before { UserDefaults.standard.set(value, forKey: key) } }
+        UserDefaults.standard.set(["112233", "445566"], forKey: "inks"); UserDefaults.standard.set("left", forKey: "dock"); UserDefaults.standard.set(TopBar.usual.data, forKey: TopBar.key); UserDefaults.standard.set(7.5, forKey: "pen.width"); UserDefaults.standard.set(false, forKey: "palm")
+        let all = Setup.here, back = Setup.unpack(try Setup.pack(all)); XCTAssertEqual(Setup.print(all), Setup.print(back)); XCTAssertGreaterThanOrEqual(back.count, 5)
+        for key in all.keys { UserDefaults.standard.removeObject(forKey: key) }
+        UserDefaults.standard.set("bottom", forKey: "dock"); Setup.take(back)
+        XCTAssertEqual(UserDefaults.standard.string(forKey: "dock"), "bottom", "what is set up here is replaced"); XCTAssertEqual(UserDefaults.standard.stringArray(forKey: "inks"), ["112233", "445566"])
+        for junk in [Data(), Data("no list".utf8), Data([0, 1, 2])] { XCTAssertTrue(Setup.unpack(junk).isEmpty) }
+        for key in all.keys.map({ $0.lowercased() }) { XCTAssertFalse(key.contains("key") || key.contains("claude") || key.contains("gemini"), "\(key) goes to iCloud") }
+    }
+
+    /// Every word of the first notebook is there in every language.
+    func testTheFirstNotebookSpeaksEveryLanguage() throws {
+        let file = try XCTUnwrap(Bundle.main.url(forResource: "Guide", withExtension: "json")), pages = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [[String: Any]])
+        let words = pages.flatMap { $0["things"] as? [[String: Any]] ?? [] }.compactMap { $0["words"] as? String }; XCTAssertEqual(pages.count, 5); XCTAssertGreaterThan(words.count, 10)
+        for language in Bundle.main.localizations where language != "en" && language != "Base" {
+            let bundle = try XCTUnwrap(Bundle.main.path(forResource: language, ofType: "lproj").flatMap(Bundle.init(path:)))
+            let missing = words.filter { bundle.localizedString(forKey: $0, value: "-", table: nil) == "-" }
+            XCTAssertTrue(missing.isEmpty, "\(language): \(missing)")
+        }
+    }
 }
