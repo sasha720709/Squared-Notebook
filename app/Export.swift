@@ -30,31 +30,36 @@ enum Export {
 
     /// One page on its sheet: the squares or the print, and the ink.
     static func draw(_ notebook: Notebook, _ page: UUID, _ area: CGRect, on sheet: CGRect, in context: CGContext) {
-        let print = notebook.print(page), size = notebook.size(page)
+        let print = notebook.print(page), size = notebook.size(page), dark = notebook.dark(page)
         context.saveGState()
         context.scaleBy(x: sheet.width / area.width, y: sheet.height / area.height)
         context.translateBy(x: -area.minX, y: -area.minY)
         if let printed = Papers.page(notebook.id, print) {
             Papers.draw(printed, filling: size, in: context)
         } else if !notebook.isBoard {
-            notebook.sheet(page).draw(size, in: context, gray: notebook.gray(page))
+            if dark {
+                context.setFillColor(Tint.dark.ground.cgColor)
+                context.fill(CGRect(origin: .zero, size: size))
+            }
+            notebook.sheet(page).draw(size, in: context, notebook.tint(page))
         }
         Picture.draw(notebook.pictures(page), notebook.id, in: context)
-        Thing.draw(notebook.things(page), in: context)
+        Thing.draw(notebook.things(page), in: context, dark: dark)
         let drawing = Disk.queue.sync { Disk.drawing(notebook.id, page) }
         let box = drawing.bounds.intersection(CGRect(origin: .zero, size: size))
-        if !box.isNull, !box.isEmpty { lay(drawing, box, min(2.5, 6000 / max(box.width, box.height)), on: Papers.tone(notebook.id, print, notebook.pictures(page), size)) }
+        if !box.isNull, !box.isEmpty { lay(drawing, box, min(2.5, 6000 / max(box.width, box.height)), on: Papers.tone(notebook.id, print, notebook.pictures(page), size), dark: dark) }
         context.restoreGState()
     }
 
-    /// A page as a picture: the print, the pictures and the ink, without the squares.
-    static func picture(_ notebook: Notebook, _ page: UUID, scale: CGFloat) -> UIImage {
-        let print = notebook.print(page), whole = notebook.area(page)
+    /// A page as a picture: the print, the pictures and the ink, without the squares. An AI gets it as on white
+    /// paper, and what is `shown` to people is as dark as the page.
+    static func picture(_ notebook: Notebook, _ page: UUID, scale: CGFloat, shown: Bool = false) -> UIImage {
+        let print = notebook.print(page), whole = notebook.area(page), dark = shown && notebook.dark(page)
         // Things on a whiteboard may be very far from each other.
         let scale = notebook.isBoard ? min(scale, 4000 / max(whole.width, whole.height)) : scale
         let drawing = Disk.queue.sync { Disk.drawing(notebook.id, page) }, printed = Papers.page(notebook.id, print)
         let pictures = notebook.pictures(page), things = notebook.things(page)
-        guard printed != nil || !pictures.isEmpty || !things.isEmpty else { return ink(drawing, whole, scale) }
+        guard printed != nil || !pictures.isEmpty || !things.isEmpty else { return ink(drawing, whole, scale, dark: dark) }
         let format = UIGraphicsImageRendererFormat()
         format.scale = scale
         format.opaque = printed != nil
@@ -66,25 +71,27 @@ enum Export {
             }
             context.cgContext.translateBy(x: -whole.minX, y: -whole.minY)
             Picture.draw(pictures, notebook.id, in: context.cgContext)
-            Thing.draw(things, in: context.cgContext)
-            if !drawing.strokes.isEmpty { lay(drawing, whole, scale, on: Papers.tone(notebook.id, print, pictures, notebook.size(page))) }
+            Thing.draw(things, in: context.cgContext, dark: dark)
+            if !drawing.strokes.isEmpty { lay(drawing, whole, scale, on: Papers.tone(notebook.id, print, pictures, notebook.size(page)), dark: dark) }
         }
     }
 
     /// Lays the ink over what was drawn before. Where that is light, the highlighter lies under the words, as on paper.
-    static func lay(_ drawing: PKDrawing, _ part: CGRect, _ scale: CGFloat, on tone: @autoclosure () -> Tone?) {
+    static func lay(_ drawing: PKDrawing, _ part: CGRect, _ scale: CGFloat, on tone: @autoclosure () -> Tone?, dark: Bool = false) {
         let strokes = drawing.strokes
-        guard strokes.contains(where: { $0.ink.inkType == .marker }), let tone = tone() else { return ink(drawing, part, scale).draw(in: part) }
+        // Multiplied with dark paper, nothing would be left of it.
+        guard !dark, strokes.contains(where: { $0.ink.inkType == .marker }), let tone = tone() else { return ink(drawing, part, scale, dark: dark).draw(in: part) }
         var under: [PKStroke] = [], over: [PKStroke] = []
         for stroke in strokes { if stroke.ink.inkType == .marker, !tone.sinks(stroke) { under.append(stroke) } else { over.append(stroke) } }
         if !under.isEmpty { ink(PKDrawing(strokes: under), part, scale).draw(in: part, blendMode: .multiply, alpha: 1) }
         if !over.isEmpty { ink(PKDrawing(strokes: over), part, scale).draw(in: part) }
     }
 
-    /// The ink in its own colours, whatever the screen is set to.
-    static func ink(_ drawing: PKDrawing, _ box: CGRect, _ scale: CGFloat) -> UIImage {
+    /// The ink in its own colours, or in those it has on dark paper, whatever the screen is set to.
+    static func ink(_ drawing: PKDrawing, _ box: CGRect, _ scale: CGFloat, dark: Bool = false) -> UIImage {
         var image = UIImage()
-        UITraitCollection(userInterfaceStyle: .light).performAsCurrent { image = drawing.image(from: box, scale: scale) }
+        let drawing = Ink.fit(drawing, dark: dark)
+        UITraitCollection(userInterfaceStyle: dark ? .dark : .light).performAsCurrent { image = drawing.image(from: box, scale: scale) }
         return image
     }
 
@@ -125,6 +132,16 @@ enum Export {
         return pack.notebook
     }
 
+    /// Takes over only the questions that were asked in another version of a notebook.
+    static func takeChat(_ data: Data) throws {
+        let pack = try PropertyListDecoder().decode(Pack.self, from: data)
+        guard let chat = pack.chat else { return }
+        let file = Disk.folder(pack.notebook.id).appending(path: "chat.json"), mine = try? Data(contentsOf: file)
+        func known(_ data: Data?) -> Set<UUID> { Set((data.flatMap { try? JSONDecoder().decode([Turn].self, from: $0) } ?? []).map(\.id)) }
+        guard !known(chat).isSubset(of: known(mine)), let all = Turn.joined(chat, mine) else { return }
+        try Disk.queue.sync { try Disk.write(all, to: file) }
+    }
+
     /// Puts it in place as another notebook, beside the one that it is a version of.
     static func double(_ data: Data, as id: UUID) throws -> Notebook {
         var pack = try PropertyListDecoder().decode(Pack.self, from: data)
@@ -134,6 +151,8 @@ enum Export {
         }
         (pack.notebook.id, pack.notebook.name) = (id, String(localized: "\(pack.notebook.name) (other version)"))
         (pack.notebook.drive, pack.notebook.original, pack.notebook.saved, pack.notebook.taken) = (nil, nil, nil, nil)
+        // Nobody has opened it yet.
+        pack.notebook.seen = nil
         return try unpack(PropertyListEncoder().encode(pack))
     }
 

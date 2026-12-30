@@ -364,7 +364,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
     }
 
     /// The pages have another template.
-    func layPaper() { for (id, view) in views { view.lay(desk?.sheet(id) ?? .squares, gray: desk?.gray(id) == true) } }
+    func layPaper() { for (id, view) in views { view.lay(desk?.sheet(id) ?? .squares, desk?.tint(id) ?? .blue) } }
 
     /// The header has gone, to read on the whole screen, or is back.
     func stillChanged() {
@@ -517,8 +517,6 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
     }
 
     private func wake(_ id: UUID, _ index: Int) {
-        let begun = CACurrentMediaTime()
-        defer { (Leaf.times, Leaf.spent) = (Leaf.times + 1, Leaf.spent + CACurrentMediaTime() - begun) }
         let print = desk?.print(id), ink = ready.removeValue(forKey: id) ?? Disk.queue.sync { Disk.drawing(book, id) }
         fetching.remove(id)
         let view = canvas(for: ink)
@@ -531,7 +529,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         scroll.addSubview(view)
         view.layoutIfNeeded()
         if down { arranging = true }
-        view.load(id, ink, print, Papers.page(book, print), desk?.size(id) ?? Paper.size, desk?.sheet(id) ?? .squares, desk?.gray(id) == true, desk?.pictures(id) ?? [], desk?.things(id) ?? [], board: board, at: down ? (near, offset(index)) : nil)
+        view.load(id, ink, print, Papers.page(book, print), desk?.size(id) ?? Paper.size, desk?.sheet(id) ?? .squares, desk?.tint(id) ?? .blue, desk?.pictures(id) ?? [], desk?.things(id) ?? [], board: board, at: down ? (near, offset(index)) : nil)
         if down { arranging = false }
         view.slides(true)
         views[id] = view
@@ -541,16 +539,9 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
 
     /// An empty page gets a canvas that never had ink. Any other one could show what was written on it before.
     private func canvas(for ink: PKDrawing) -> PageView {
-        if Leaf.mode == 0 { return spare.popLast() ?? made() }
         let empty = ink.strokes.isEmpty
         if let index = spare.lastIndex(where: { $0.inked != empty }) { return spare.remove(at: index) }
-        return empty ? made() : spare.popLast() ?? made()
-    }
-
-    private func made() -> PageView {
-        let begun = CACurrentMediaTime()
-        defer { (Leaf.made, Leaf.making) = (Leaf.made + 1, Leaf.making + CACurrentMediaTime() - begun) }
-        return PageView()
+        return empty ? PageView() : spare.popLast() ?? PageView()
     }
 
     /// The next page needs no new canvas in the middle of a movement, also if it is empty.

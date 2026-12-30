@@ -19,20 +19,26 @@ struct Tiles<Content: View>: View {
         // Two beside each other also on a small screen.
         let wide = min(Self.size, max(60, (width - Self.gap) / 2)), count = max(1, Int((width + Self.gap + 0.5) / (wide + Self.gap)))
         let high = wide / 0.88 + 12 + words, step = (width + Self.gap) / Double(count)
-        Group(subviews: content) { all in
-            let rows = (all.count + count - 1) / count
-            ZStack(alignment: .topLeading) {
-                ForEach(Array(all.enumerated()), id: \.element.id) { index, tile in
-                    let place = CGSize(width: Double(index % count) * step + (step - Self.gap - wide) / 2, height: Double(index / count) * (high + Self.line))
-                    tile
-                        .frame(width: wide, height: high, alignment: .top)
-                        .offset(place)
-                        .animation(.glide, value: place)
+        ZStack(alignment: .topLeading) {
+            // Before the room is known there are no tiles: they would fly in from a wrong place.
+            if width > 0 {
+                Group(subviews: content) { all in
+                    let rows = (all.count + count - 1) / count
+                    ZStack(alignment: .topLeading) {
+                        ForEach(Array(all.enumerated()), id: \.element.id) { index, tile in
+                            let place = CGSize(width: Double(index % count) * step + (step - Self.gap - wide) / 2, height: Double(index / count) * (high + Self.line))
+                            tile
+                                .frame(width: wide, height: high, alignment: .top)
+                                .offset(place)
+                                .animation(.glide, value: place)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .topLeading)
+                    .frame(height: max(0, Double(rows) * (high + Self.line) - Self.line), alignment: .topLeading)
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .topLeading)
-            .frame(height: max(0, Double(rows) * (high + Self.line) - Self.line), alignment: .topLeading)
         }
+        .frame(maxWidth: .infinity, alignment: .topLeading)
         .onGeometryChange(for: Double.self) { $0.size.width } action: { if room == nil { measured = $0 } }
     }
 }
@@ -118,7 +124,7 @@ private struct NameField: View {
             .textFieldStyle(.plain).submitLabel(.done).autocorrectionDisabled()
             .padding(.horizontal, 6).padding(.vertical, 4)
             .background(Color.card, in: RoundedRectangle(cornerRadius: 7))
-            .overlay { RoundedRectangle(cornerRadius: 7).strokeBorder(Color.accent, lineWidth: 1.5) }
+            .overlay { RoundedRectangle(cornerRadius: 7).strokeBorder(Color.vivid, lineWidth: 1.5) }
             .focused($typing)
             .onAppear {
                 text = name
@@ -157,7 +163,7 @@ struct FolderTile: View {
                             .position(x: box.size.width / 2, y: box.size.height * 0.31)
                     }
                 }
-                FolderFront().fill(over ? AnyShapeStyle(Color.accent.opacity(0.8)) : AnyShapeStyle(LinearGradient(colors: [Color.folder, Color.folder, Color.folderBack], startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 1.25))))
+                FolderFront().fill(over ? AnyShapeStyle(Color.vivid.opacity(0.8)) : AnyShapeStyle(LinearGradient(colors: [Color.folder, Color.folder, Color.folderBack], startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 1.25))))
                 FolderFront().stroke(.white.opacity(0.35), lineWidth: 1)
             }
             .padding(1)
@@ -242,7 +248,7 @@ struct Cover: View {
         // A book with a cover has the shape of its first page.
         let size = notebook.isBoard ? CGSize(width: 5, height: 4) : art != nil ? (notebook.wide(notebook.pages[0]) ? Paper.wide : Paper.size) : notebook.area(page).size
         Stand(name: notebook.name, detail: path ?? notebook.changed.formatted(.dateTime.day().month().hour().minute()), ratio: min(max(size.width / max(size.height, 1), 0.6), 1.9), pinned: notebook.pinned == true) {
-            Color.white
+            Color((art == nil && notebook.dark(page) ? Tint.dark : .blue).ground)
                 .overlay { if let art { CoverFace(art: art) } else if let drawn { Image(uiImage: drawn).resizable().aspectRatio(contentMode: notebook.isBoard ? .fit : .fill) } }
                 .overlay(alignment: .bottomTrailing) {
                     // An empty one would look like an empty notebook.

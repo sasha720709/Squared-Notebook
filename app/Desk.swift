@@ -220,7 +220,7 @@ final class Desk {
     func addPage(_ spot: Spot) {
         guard let book, !reading else { return }
         Steps.log("new page")
-        let page = UUID(), sheet = sheet, gray = gray, index = switch spot {
+        let page = UUID(), sheet = sheet, tint = tint, index = switch spot {
         case .before: at
         case .after: at + 1
         case .last: book.pages.count
@@ -231,7 +231,7 @@ final class Desk {
             $0.pages.insert(page, at: index)
             if wide { $0.wides = ($0.wides ?? []).union([page.uuidString]) }
             if sheet != .squares { $0.sheets = ($0.sheets ?? [:]).merging([page.uuidString: sheet]) { $1 } }
-            if gray { $0.grays = ($0.grays ?? []).union([page.uuidString]) }
+            $0.lay(tint, on: page.uuidString)
             $0.changed = .now
         }
         count = book.pages.count + 1
@@ -260,7 +260,7 @@ final class Desk {
 
     func print(_ page: UUID) -> Print? { book?.print(page) }
     func sheet(_ page: UUID) -> Sheet { book?.sheet(page) ?? .squares }
-    func gray(_ page: UUID) -> Bool { book?.gray(page) == true }
+    func tint(_ page: UUID) -> Tint { book?.tint(page) ?? .blue }
     func size(_ page: UUID) -> CGSize { book?.size(page) ?? Paper.size }
     func pictures(_ page: UUID) -> [Picture] { book?.pictures(page) ?? [] }
     func things(_ page: UUID) -> [Thing] { book?.things(page) ?? [] }
@@ -270,9 +270,11 @@ final class Desk {
     private var kind: TopBar.Kind { board ? .board : canvas ? .canvas : .book }
 
     private var current: UUID? { book.flatMap { $0.pages.indices.contains(at) ? $0.pages[at] : nil } }
-    /// What is printed on the open page, and whether its lines are gray and not blue.
+    /// What is printed on the open page, and the colour of its paper.
     var sheet: Sheet { current.map { self.sheet($0) } ?? .squares }
-    var gray: Bool { current.map { self.gray($0) } ?? false }
+    var tint: Tint { current.map { self.tint($0) } ?? .blue }
+    /// The open page is dark, and nothing white is printed on it.
+    var dark: Bool { current.map { book?.dark($0) == true } ?? false }
     /// Whether the open page lies on its long side, and whether it can be turned: a printed one can't.
     var wide: Bool { current.map { size($0) }.map { $0.width > $0.height } ?? false }
     var turns: Bool { !board && current.map { self.print($0) == nil } ?? false }
@@ -311,21 +313,23 @@ final class Desk {
     }
 
     /// Lays other paper under this page, or under all of them. New pages take it from there.
-    func lay(_ sheet: Sheet, gray: Bool, everywhere: Bool = false) {
+    func lay(_ sheet: Sheet, _ tint: Tint, everywhere: Bool = false) {
         guard let book, let current, !reading else { return }
-        Steps.log("paper \(sheet.rawValue)")
-        (Sheet.usual, Sheet.grayUsual) = (sheet, gray)
+        Steps.log("paper \(sheet.rawValue) \(tint.rawValue)")
+        (Sheet.usual, Tint.usual) = (sheet, tint)
         let pages = everywhere ? book.pages : [current]
         store?.update(book.id) {
-            var sheets = $0.sheets ?? [:], grays = $0.grays ?? []
+            var sheets = $0.sheets ?? [:]
             for page in pages.map(\.uuidString) {
                 sheets[page] = sheet == .squares ? nil : sheet
-                if gray { grays.insert(page) } else { grays.remove(page) }
+                $0.lay(tint, on: page)
             }
-            ($0.sheets, $0.grays) = (sheets.isEmpty ? nil : sheets, grays.isEmpty ? nil : grays)
+            $0.sheets = sheets.isEmpty ? nil : sheets
             $0.changed = .now
         }
         strip.layPaper()
+        // The colours look different there.
+        strip.useTool()
         for page in pages { versions[page, default: 0] += 1 }
     }
 
@@ -440,7 +444,7 @@ final class Desk {
                 $0.pages.insert(page, at: at + 1)
                 if let print = copied.print { $0.prints = ($0.prints ?? [:]).merging([key: print]) { $1 } }
                 if let sheet = copied.sheet { $0.sheets = ($0.sheets ?? [:]).merging([key: sheet]) { $1 } }
-                if copied.gray == true { $0.grays = ($0.grays ?? []).union([key]) }
+                $0.lay(copied.dark == true ? .dark : copied.gray == true ? .gray : .blue, on: key)
                 if copied.wide == true { $0.wides = ($0.wides ?? []).union([key]) }
                 if let pictures = copied.pictures { $0.pictures = ($0.pictures ?? [:]).merging([key: pictures]) { $1 } }
                 $0.changed = .now
@@ -497,7 +501,8 @@ final class Desk {
             let sheet = book.sheets?[gone.uuidString], key = pages[0].uuidString
             store?.update(book.id) {
                 if let sheet { $0.sheets = [key: sheet] }
-                if book.gray(gone) { $0.grays = [key] }
+                ($0.grays, $0.darks) = (nil, nil)
+                $0.lay(book.tint(gone), on: key)
                 if book.wide(gone) { $0.wides = [key] }
             }
             strip.open(book.id, pages: pages, at: 0)
@@ -513,6 +518,7 @@ final class Desk {
             $0.prints?[gone.uuidString] = nil
             $0.sheets?[gone.uuidString] = nil
             $0.grays?.remove(gone.uuidString)
+            $0.darks?.remove(gone.uuidString)
             $0.wides?.remove(gone.uuidString)
             $0.pictures?[gone.uuidString] = nil
             $0.things?[gone.uuidString] = nil
@@ -713,7 +719,8 @@ final class Desk {
             let drawing = page.drawing, file = Disk.ink(book.id, id)
             Disk.queue.async { [weak self] in
                 do {
-                    try Disk.write(drawing.dataRepresentation(), to: file)
+                    // It is kept as it looks on white.
+                    try Disk.write(Ink.fit(drawing, dark: false).dataRepresentation(), to: file)
                 } catch {
                     let text = error.localizedDescription
                     Task { @MainActor in self?.trouble = text }
@@ -868,17 +875,17 @@ final class Desk {
 
     /// A part of the page the way it looks, with its squares.
     func screenshot(_ part: CGRect) -> UIImage {
-        let page = strip.page, format = UIGraphicsImageRendererFormat()
+        let page = strip.page, format = UIGraphicsImageRendererFormat(), dark = dark
         format.scale = min(4, 3000 / max(part.width, part.height))
         format.opaque = true
         return UIGraphicsImageRenderer(size: part.size, format: format).image { context in
-            UIColor.white.setFill()
+            (dark ? Tint.dark : .blue).ground.setFill()
             context.fill(CGRect(origin: .zero, size: part.size))
             context.cgContext.translateBy(x: -part.minX, y: -part.minY)
-            if let page, let print = page.printed { Papers.draw(print, filling: page.size, in: context.cgContext) } else if !board { sheet.draw(page?.size ?? Paper.size, in: context.cgContext, gray: gray) }
+            if let page, let print = page.printed { Papers.draw(print, filling: page.size, in: context.cgContext) } else if !board { sheet.draw(page?.size ?? Paper.size, in: context.cgContext, tint) }
             if let id { Picture.draw(page?.pictures ?? [], id, in: context.cgContext) }
-            Thing.draw(page?.things ?? [], in: context.cgContext)
-            Export.lay(page?.drawing ?? PKDrawing(), part, format.scale, on: page?.tone)
+            Thing.draw(page?.things ?? [], in: context.cgContext, dark: dark)
+            Export.lay(page?.drawing ?? PKDrawing(), part, format.scale, on: page?.tone, dark: dark)
         }
     }
 

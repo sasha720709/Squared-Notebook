@@ -155,13 +155,13 @@ private struct Tile: View {
             let open = index == desk.at, marked = notebook.marks?.contains(page) == true
             VStack(spacing: 6) {
                 Thumb(notebook: notebook, page: page, version: desk.versions[page] ?? 0)
-                    .overlay { RoundedRectangle(cornerRadius: 7).strokeBorder(Color.accent, lineWidth: open ? 3 : 0) }
+                    .overlay { RoundedRectangle(cornerRadius: 7).strokeBorder(Color.vivid, lineWidth: open ? 3 : 0) }
                     .overlay(alignment: .topTrailing) {
                         if marked || !desk.reading {
                             Button { desk.mark(page) } label: {
                                 Image(systemName: marked ? "bookmark.fill" : "bookmark")
                                     .font(.system(size: 17))
-                                    .foregroundStyle(marked ? AnyShapeStyle(.red) : AnyShapeStyle(.black.opacity(0.28)))
+                                    .foregroundStyle(marked ? AnyShapeStyle(.red) : AnyShapeStyle((notebook.dark(page) ? Color.white : .black).opacity(0.28)))
                                     .frame(width: 40, height: 40).contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
@@ -190,7 +190,7 @@ private struct Thumb: View {
 
     var body: some View {
         let size = notebook.area(page).size
-        Color.white
+        Color((notebook.dark(page) ? Tint.dark : .blue).ground)
             .aspectRatio(size.width / size.height, contentMode: .fit)
             .overlay { if let picture { Image(uiImage: picture).resizable() } }
             .clipShape(RoundedRectangle(cornerRadius: 7))

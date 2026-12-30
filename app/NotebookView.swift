@@ -77,8 +77,8 @@ struct NotebookView: View {
             Qwen.around.withLock { $0.open = false }
             chat.answers.web.removeFromSuperview()
             Task {
+                Task { await Organizer.tidy(store, reading, closed: id) }
                 await reading.read(id)
-                Task { await Organizer.tidy(store, reading) }
                 cloud.sync()
             }
         }
@@ -88,7 +88,7 @@ struct NotebookView: View {
     /// The page with its sheets and questions.
     private var whole: some View {
         // The page and what lies around it have their places on the left or the right in every language.
-        layers.environment(\.layoutDirection, .leftToRight)
+        layers.environment(\.layoutDirection, .leftToRight).environment(\.dusk, desk.dark)
         .background((desk.still && isBoard ? Color.white : .desk).ignoresSafeArea())
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
@@ -99,7 +99,8 @@ struct NotebookView: View {
         .persistentSystemOverlays(desk.still ? .hidden : .automatic)
         .toolbar { header }
         .sheet(isPresented: Binding(get: { !wide && desk.overview }, set: { if !$0, desk.overview { desk.toggleOverview() } })) {
-            Overview(id: id, desk: desk).presentationDetents([.medium, .large])
+            // The first time, a sheet asks for its content before it has passed the store on to it.
+            Overview(id: id, desk: desk).environment(store).presentationDetents([.medium, .large])
         }
         .sheet(isPresented: $copying) { CopyView(id: id).presentationSizing(.page) }
         .alert("Delete this page?", isPresented: $removing) {
@@ -400,7 +401,10 @@ struct NotebookView: View {
             .plain
             if #available(iOS 26, *) { ToolbarSpacer(.fixed, placement: .topBarTrailing) }
             ToolbarItem(placement: .topBarTrailing) {
-                Button { desk.togglePanel() } label: { Label { Text(Job.answers.name) } icon: { Mark(.answers) } }
+                Button {
+                    First.shared.found(.ask)
+                    desk.togglePanel()
+                } label: { Label { Text(Job.answers.name) } icon: { Mark(.answers).modifier(Hopping(clues: [.ask])) } }
             }
             .plain
         }

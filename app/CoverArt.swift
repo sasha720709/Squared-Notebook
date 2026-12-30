@@ -158,7 +158,7 @@ struct CoverPicker: View {
                         art = CoverArt(pattern: art?.pattern ?? .plain, tone: one)
                     } label: {
                         Circle().fill(one.color).frame(width: 24, height: 24)
-                            .overlay { if on { Circle().strokeBorder(Color.accent, lineWidth: 2.5).padding(-5) } }
+                            .overlay { if on { Circle().strokeBorder(Color.vivid, lineWidth: 2.5).padding(-5) } }
                             .padding(5).contentShape(Circle())
                     }
                     .accessibilityLabel(LocalizedStringKey(one.rawValue.capitalized))
@@ -182,7 +182,7 @@ struct CoverPicker: View {
                 }
             }
             .frame(width: width, height: width * 1.4).clipShape(shape)
-            .overlay { shape.strokeBorder(on ? Color.accent : Color.primary.opacity(0.15), lineWidth: on ? 3 : 1) }
+            .overlay { shape.strokeBorder(on ? Color.vivid : Color.primary.opacity(0.15), lineWidth: on ? 3 : 1) }
             .contentShape(shape)
         }
         .accessibilityLabel(pattern.map { LocalizedStringKey($0.rawValue.capitalized) } ?? "None")
@@ -285,10 +285,10 @@ struct NewNotebook: View {
             context.withCGContext { page in
                 let whole = wide ? Paper.wide : Paper.size, scale = size.width / whole.width * 2
                 page.scaleBy(x: scale, y: scale)
-                Sheet.usual.draw(whole, in: page, gray: Sheet.grayUsual, line: 0.6 / scale)
+                Sheet.usual.draw(whole, in: page, Tint.usual, line: 0.6 / scale)
             }
         }
-        .background(.white)
+        .background(Color(Tint.usual.ground))
     }
 
     private func create() {

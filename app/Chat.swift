@@ -103,7 +103,9 @@ struct Model: Codable, Identifiable, Hashable {
     ]
 
     /// The one on this device.
-    static let qwen = Model(id: "qwen", name: "Qwen")
+    static var qwen: Model { Model(id: "qwen", name: LocalAI.chosen.family) }
+    /// By its id alone: the name changes with the one that is chosen in the settings.
+    var here: Bool { id == "qwen" }
 
     /// What can be chosen. Google's list comes from Google, so it is never out of date.
     static func all(_ provider: Provider) -> [Model] {

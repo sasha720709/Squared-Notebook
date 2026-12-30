@@ -31,19 +31,19 @@ enum Share {
 @MainActor
 final class Colours: NSObject, UIColorPickerViewControllerDelegate {
     private static let shared = Colours()
-    private var chosen: (String) -> Void = { _ in }
+    private var chosen: (UIColor) -> Void = { _ in }
 
-    static func ask(from color: String, at place: CGRect, _ chosen: @escaping (String) -> Void) {
+    static func ask(from color: UIColor, at place: CGRect, _ chosen: @escaping (UIColor) -> Void) {
         shared.chosen = chosen
         let picker = UIColorPickerViewController()
         picker.supportsAlpha = false
-        picker.selectedColor = Ink.color(color)
+        picker.selectedColor = color
         picker.delegate = shared
         picker.modalPresentationStyle = .popover
         Front.show(picker) { _ in place }
     }
 
     func colorPickerViewController(_ picker: UIColorPickerViewController, didSelect color: UIColor, continuously: Bool) {
-        if !continuously { chosen(Ink.hex(color)) }
+        if !continuously { chosen(color) }
     }
 }
