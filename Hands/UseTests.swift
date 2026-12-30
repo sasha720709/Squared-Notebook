@@ -872,7 +872,7 @@ final class UseTests: HandsCase {
         open("One"); guard any("tabs").waitForExistence(timeout: 4) else { throw XCTSkip("this version has no tabs") }
         func finger(_ one: XCUIElement) { let f = one.frame; board.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: f.midX, dy: f.midY)).tap() }
         func look(_ what: String, beside: Bool) {
-            let way = any("home"), first = tab("One").frame, pen = any("tool-pen").frame; shot(what, wait: 1); note("\(what): window \(app.windows.firstMatch.frame), home \(way.frame) \(way.isHittable ? "" : "not ")hittable, \(names) from \(first), pen \(pen)")
+            let way = any("home"), first = [tab("One"), tab("Two")].first { $0.exists }?.frame ?? .zero, pen = any("tool-pen").frame; shot(what, wait: 1); note("\(what): window \(app.windows.firstMatch.frame), home \(way.frame) \(way.isHittable ? "" : "not ")hittable, \(names) from \(first), pen \(pen)")
             XCTAssertTrue(way.isHittable, "\(what): no way home"); if beside { XCTAssertTrue(way.frame.maxX <= first.minX + 2 && abs(way.frame.midY - first.midY) < 14, "\(what): home doesn't stand beside the tabs") } else if any("tabs").exists { XCTAssertGreaterThan(abs(way.frame.midY - first.midY), 14, "\(what): home is still beside the tabs") }
         }
         look("beside", beside: true); finger(any("home")); Thread.sleep(forTimeInterval: 1.2); shot("in-the-folder"); XCTAssertTrue(says("Physics", 2) && !any("tabs").exists, "home beside the tabs doesn't lead home")
