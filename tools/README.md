@@ -9,3 +9,4 @@ branch as a worktree at `/tmp/sym` and the branch `compiles` as one at `/tmp/chk
 - `more/fingers.swift`: real touches with one, two and three fingers. Copy it to `try/` to use it. It needs
   `StripView.zooms`, which only the branch `own-fingers` has.
 - In `soaks` the pen is black at the start, and black never gets lost: "a line on the bar would get lost" is expected.
+- `hello`: the first start, from the welcome over the home screen to the jumps, and the welcome in several sizes. These Macs have "Reduce motion" on; `ways.py` switches that off for the welcome. `hello heads`: the head of a small window. Blue glass buttons look pale here because the window isn't active; `traitOverrides.activeAppearance = .active` shows them as on an iPad.
