@@ -128,7 +128,7 @@ final class PageTests: NightCase {
             Night.trying("PDF \(round), seed \(Night.seed)", bad)
             if let book = try? await store.importPages(try temporary("bad.pdf", bad), in: nil) {
                 _ = Export.pdf(book)
-                store.drop(book.id)
+                try? FileManager.default.removeItem(at: Disk.folder(book.id))
             }
         }
     }
