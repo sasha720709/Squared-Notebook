@@ -70,11 +70,14 @@ def countries():
     print("countries on", len(on), "off", len(off), off)
 
 
-def save(kind, parent, parent_id, there, locale, wanted):
-    """Adds or changes one language, only where something differs."""
+def save(kind, parent, parent_id, there, locale, wanted, before):
+    """Adds or changes one language, only where something differs. What somebody changed by hand since the last time stays."""
     if locale in there:
         one = there[locale]
         change = {k: v for k, v in wanted.items() if one["attributes"].get(k) != v}
+        for k in [k for k in change if one["attributes"].get(k) and one["attributes"][k] != before.get(k)]:
+            print("CHANGED BY HAND, left:", locale, k)
+            del change[k]
         if not change: return "same"
         done = call("PATCH", f'/v1/{kind}/{one["id"]}', {"data": {"type": kind, "id": one["id"], "attributes": change}})
         return "changed " + ", ".join(change) if done else "FAILED"
@@ -87,7 +90,7 @@ def languages(path): return {one["attributes"]["locale"]: one for one in get(pat
 
 
 def fill():
-    texts = json.load(open("texts.json"))
+    texts, before = json.load(open("texts.json")), json.load(open("before.json"))
     drafts = [i for i in infos if i["attributes"].get("state") == "PREPARE_FOR_SUBMISSION"]
     open_versions = [v for v in versions if v["attributes"].get("appStoreState") == "PREPARE_FOR_SUBMISSION"]
     if len(drafts) != 1 or len(open_versions) != 1: sys.exit("expected one draft")
@@ -96,9 +99,9 @@ def fill():
     of_info = lambda t: {"name": "Open Write", "subtitle": t["subtitle"], "privacyPolicyUrl": "https://sasha720709.github.io/open-write/privacy/"}
     of_version = lambda t: {**{k: t[k] for k in ("description", "keywords", "promotionalText")}, "supportUrl": "https://sasha720709.github.io/open-write/"}
     there = languages(in_info)
-    for locale, text in texts.items(): print("info   ", locale, save("appInfoLocalizations", "appInfo", info, there, locale, of_info(text)))
+    for locale, text in texts.items(): print("info   ", locale, save("appInfoLocalizations", "appInfo", info, there, locale, of_info(text), before.get(locale, {})))
     there = languages(in_version)
-    for locale, text in texts.items(): print("version", locale, save("appStoreVersionLocalizations", "appStoreVersion", version, there, locale, of_version(text)))
+    for locale, text in texts.items(): print("version", locale, save("appStoreVersionLocalizations", "appStoreVersion", version, there, locale, of_version(text), before.get(locale, {})))
     print("\nREAD BACK")
     infos_now, versions_now, wrong = languages(in_info), languages(in_version), 0
     for locale, text in texts.items():
