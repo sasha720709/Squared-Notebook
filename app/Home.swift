@@ -76,6 +76,12 @@ struct Beside: ViewModifier {
     func body(content: Content) -> some View { content.padding(.leading, lead) }
 }
 
+/// The same for a line of words, which only moves: nothing around it is laid out again.
+struct Along: ViewModifier {
+    @Environment(\.lead) private var lead
+    func body(content: Content) -> some View { content.offset(x: lead) }
+}
+
 /// The menu and what is beside it. Only this is made anew when the menu opens or is pulled wider. What is
 /// beside it lies under it over the whole width: only what is in it moves, never the scrolling itself.
 struct Split<Side: View, Main: View>: View {
@@ -325,17 +331,22 @@ struct Near: ViewModifier {
     /// For the round buttons of glass: the glass comes along, not only the sign on it.
     static let round = Near(lift: 1.14, most: 5)
     @State private var spot: UnitPoint?
-    @State private var size = CGSize.zero
+    @State private var extent = Extent()
+
+    /// Only asked when something is above it. Kept as a state, everything that grows or shrinks would be made anew
+    /// at every step.
+    private final class Extent { var size = CGSize.zero }
 
     func body(content: Content) -> some View {
-        let lean = lift > 1 ? most ?? min(5, max(size.width, size.height) * 0.05) : 0
+        let size = extent.size, lean = lift > 1 ? most ?? min(5, max(size.width, size.height) * 0.05) : 0
         content
             .scaleEffect(spot == nil ? 1 : lift)
             .offset(x: spot.map { ($0.x - 0.5) * 2 * lean } ?? 0, y: spot.map { ($0.y - 0.5) * 2 * lean } ?? 0)
             .animation(.spring(duration: 0.35, bounce: 0.3), value: spot)
-            .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
+            .onGeometryChange(for: CGSize.self) { $0.size } action: { extent.size = $0 }
             .onContinuousHover(coordinateSpace: .local) { phase in
                 guard lift > 1 else { return }
+                let size = extent.size
                 if case .active(let point) = phase, size.width > 0, size.height > 0 {
                     spot = UnitPoint(x: min(max(point.x / size.width, 0), 1), y: min(max(point.y / size.height, 0), 1))
                 } else { spot = nil }

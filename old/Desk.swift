@@ -1,0 +1,909 @@
+import Observation
+import PDFKit
+import PencilKit
+import SwiftUI
+import UniformTypeIdentifiers
+
+/// A4 at 4 points to the millimetre, so a 5 mm square is 20 points.
+enum Paper {
+    static let size = CGSize(width: 840, height: 1188)
+    /// The same sheet on its long side.
+    static let wide = CGSize(width: size.height, height: size.width)
+    /// A printed page is as wide as the others, and as high as it has to be.
+    static func size(_ print: Print?) -> CGSize { print.map { CGSize(width: size.width, height: (size.width * $0.tall).rounded()) } ?? size }
+}
+
+enum Tool: String {
+    case pen, marker, eraser, lasso, shape, note, text
+    /// Only for those who put them in the bar.
+    case fountain, liner, brush, pencil, laser
+
+    /// They share the colours to choose from.
+    static let pens: [Tool] = [.pen, .fountain, .liner, .brush, .pencil]
+    var isPen: Bool { Self.pens.contains(self) }
+    /// Whether it leaves ink.
+    var writes: Bool { isPen || self == .marker }
+    /// Whether scratching something out and tapping a circle mean something. In a drawing they would be a part of it.
+    var signs: Bool { isPen && self != .pencil && self != .brush }
+    /// Its button in the bar.
+    var item: BarItem { BarItem(rawValue: rawValue) ?? .pen }
+}
+
+/// What a question is about. The pictures are made while the answers open.
+struct Circled {
+    let id = UUID()
+    /// The whole page, with the circle in red.
+    let page: Task<Data, Never>
+    /// The circled part from close by.
+    let part: Task<Data, Never>
+}
+
+/// The open notebook: its pages, the tool in hand, saving, and what is asked about.
+@MainActor @Observable
+final class Desk {
+    private(set) var at = 0
+    private(set) var count = 1
+    private(set) var tool = Tool.pen
+    private(set) var color = Ink.last(.pen)
+    private(set) var light = Ink.last(.marker)
+    /// Each of the other pens has a colour of its own, and so has the laser pointer.
+    private var others: [Tool: String] = [:]
+    /// The pen that was in the hand last.
+    private(set) var nib = Tool.pen
+    /// The colours to choose from.
+    private(set) var inks = Ink.kept(light: false)
+    private(set) var lights = Ink.kept(light: true)
+    /// Whether the lasso is drawn freely, or as a rectangle.
+    private(set) var free = false
+    /// The overview of the pages is open.
+    private(set) var overview = false
+    /// Counts how often a page was saved, for its small picture.
+    private(set) var versions: [UUID: Int] = [:]
+    /// Three colours for the menu of a squeezed Pencil: the last ones used, each in its place.
+    private(set) var quick = Array(Ink.all.prefix(3))
+    private(set) var eraser = Eraser.widths[1]
+    /// The shape that is drawn next.
+    private(set) var shape = Thing.Kind.box
+    private(set) var erases = Eraser.kind
+    private(set) var canUndo = false
+    private(set) var canRedo = false
+    var panel = false
+    /// The answers stand beside the page, which makes room for them, and don't float over it.
+    var beside = Desk.besides { didSet { UserDefaults.standard.set(beside, forKey: Self.besideKey) } }
+    static let besideKey = "answers.beside"
+    static var besides: Bool { UserDefaults.standard.object(forKey: besideKey) as? Bool ?? true }
+    /// How wide they are there.
+    var column = UserDefaults.standard.object(forKey: "answers.width") as? Double ?? 372
+    /// Whether they would stand beside the page in this window: a narrow one has no room for that.
+    @ObservationIgnored var stands = false
+    /// How much of the right side they take now.
+    @ObservationIgnored var side = 0.0 { didSet { if side != oldValue, !pulling { strip.side = side } } }
+    /// Their edge is held: the page waits until it is let go.
+    @ObservationIgnored var pulling = false {
+        didSet {
+            guard oldValue, !pulling else { return }
+            strip.side = side
+            UserDefaults.standard.set(column, forKey: "answers.width")
+        }
+    }
+    /// What lies over the page, by name, in the window.
+    @ObservationIgnored var covers: [String: CGRect] = [:]
+    @ObservationIgnored lazy var trace = Trace()
+    /// The dot of the laser pointer, over everything.
+    @ObservationIgnored lazy var laser = Laser()
+    /// While pages are only read, the Pencil is the laser pointer for whoever has one in the bar.
+    var points: Bool { still && !reading && has(.laser) }
+    /// The answers are at the side away from what is asked about, until they are moved.
+    private(set) var panelLeft = false
+    /// Where the answers were moved to: their upper left corner.
+    var panelAt = UserDefaults.standard.string(forKey: "panel.at").map { NSCoder.cgPoint(for: $0) }
+    /// Only the page is there, to be read. A tap ends it.
+    private(set) var still = false
+    /// How much of the top the glasses above the pages take.
+    @ObservationIgnored var bar = 0.0 { didSet { if bar != oldValue { strip.layOver() } } }
+    /// Something is being written, or was a moment ago.
+    private(set) var writing = false
+    /// Where the Pencil was squeezed, in the window; its menu is open there.
+    private(set) var squeezed: CGPoint?
+    /// Where on the page the menu was opened with a finger, if there is something to paste there.
+    private(set) var pasting: CGPoint?
+    /// How large the answers are; without a height, as high as they need to be.
+    var panelSize = CGSize(width: UserDefaults.standard.object(forKey: "panel.width") as? Double ?? 364, height: UserDefaults.standard.double(forKey: "panel.height"))
+    /// On which side of the page the tools are.
+    private(set) var dock = Dock.kept
+    /// How large the page is: at 100 it is as wide as the screen.
+    var zoom = 100
+    /// A ruler lies on the page.
+    private(set) var ruled = false
+    /// The choices of the tool in hand are out, and on which side of the page their bar is.
+    var hanging = false
+    var hangs = Dock.top
+    /// Where the tools are in the window.
+    var places: [Tool: CGRect] = [:]
+    /// The row of the tools is moving under the finger. Where they are matters once it rests.
+    var rolling = false
+    var circled: Circled? { didSet { if circled == nil { strip.page?.deselect() } } }
+    var trouble: String?
+    /// Slides are being turned into pages.
+    private(set) var preparing = false
+
+    /// What was cut or copied last.
+    @ObservationIgnored static var clip: [PKStroke] = []
+    /// The state of the pasteboard then: if it has moved on, something else was copied since.
+    @ObservationIgnored static var clipped = -1
+
+    @ObservationIgnored lazy var strip: StripView = {
+        let strip = StripView()
+        strip.desk = self
+        return strip
+    }()
+    /// On an iPhone the pages are only read.
+    @ObservationIgnored private(set) var reading = false
+    @ObservationIgnored private var id: UUID?
+    @ObservationIgnored private weak var store: Store?
+    @ObservationIgnored private var unsaved: [UUID: PageView] = [:]
+    @ObservationIgnored private var pending: Task<Void, Never>?
+    @ObservationIgnored private var quiet: Task<Void, Never>?
+    @ObservationIgnored private var before = Tool.pen
+    /// The pen or the highlighter, whichever was in the hand last.
+    @ObservationIgnored private var writer = Tool.pen
+    @ObservationIgnored private var painted: [String] = []
+    @ObservationIgnored private var closed = Date.distantPast
+    @ObservationIgnored private var pause: Task<Void, Never>?
+
+    private var book: Notebook? { id.flatMap { store?[$0] } }
+
+    func open(_ id: UUID, in store: Store, reading: Bool) {
+        if !reading, self.id == nil { store.widen(id) }
+        guard let notebook = store[id] else { return }
+        store.inUse.insert(id)
+        (Kit.canvas, Self.last) = (notebook.isCanvas, self)
+        guard self.id == nil else { return }
+        (self.id, self.store, self.reading) = (id, store, reading)
+        unpack()
+        // What is laid down belongs to the last whiteboard; one starts with a pen. So does one whose tool was put away.
+        let first = Tool.pens.first(where: has) ?? .pen
+        if [.shape, .note, .text, .laser].contains(tool) || !has(tool) { tool = first }
+        nib = tool.isPen ? tool : first
+        writer = tool.writes ? tool : first
+        // The colour in use can always be chosen.
+        if !inks.contains(color) { keep(inks + [color], light: false) }
+        if !lights.contains(light) { keep(lights + [light], light: true) }
+        count = notebook.pages.count
+        at = min(max(notebook.open, 0), count - 1)
+        strip.open(id, pages: notebook.pages, at: at)
+        store.update(id, quietly: true) { $0.seen = .now }
+        Steps.log("\(board ? "whiteboard" : canvas ? "canvas" : "notebook with \(count) pages") opened, \(tool.rawValue)")
+    }
+
+    /// Takes out the tools as they were left, in a notebook or in a canvas.
+    private func unpack() {
+        let kept = UserDefaults.standard
+        tool = kept.string(forKey: Kit.key("tool")).flatMap(Tool.init) ?? (canvas ? .pencil : .pen)
+        (color, light) = (Ink.last(.pen), Ink.last(.marker))
+        (inks, lights) = (Ink.kept(light: false), Ink.kept(light: true))
+        free = kept.bool(forKey: Kit.key("lasso.free"))
+        quick = kept.stringArray(forKey: Kit.key("quick")) ?? Array(Ink.first.prefix(3))
+        eraser = kept.object(forKey: Kit.key("eraser")) as? Double ?? Eraser.widths[1]
+        shape = kept.string(forKey: Kit.key("shape")).flatMap(Thing.Kind.init) ?? .box
+        erases = Eraser.kind
+    }
+
+    /// The one that was opened last. Another may be open already when one closes.
+    @ObservationIgnored static weak var last: Desk?
+
+    func close() {
+        if Self.last === self { Kit.canvas = false }
+        Steps.log("closed")
+        flush()
+        if let id { store?.inUse.remove(id) }
+    }
+
+    // MARK: Pages
+
+    /// The strip has come to another page.
+    func turned(to index: Int) {
+        Steps.log("page \(index + 1)")
+        at = index
+        circled = nil
+        undoChanged()
+    }
+
+    /// The strip has come to rest.
+    func rested() {
+        if let id { store?.update(id, quietly: true) { $0.open = at } }
+    }
+
+    enum Spot { case before, after, last }
+
+    /// A new page beside the open one, or at the end.
+    func addPage(_ spot: Spot) {
+        guard let book, !reading else { return }
+        Steps.log("new page")
+        let page = UUID(), sheet = sheet, tint = tint, index = switch spot {
+        case .before: at
+        case .after: at + 1
+        case .last: book.pages.count
+        }
+        // It has the shape of the one it comes after, or before.
+        let near = book.pages[min(spot == .last ? book.pages.count - 1 : at, book.pages.count - 1)], wide = book.size(near).width > book.size(near).height
+        store?.update(book.id) {
+            $0.pages.insert(page, at: index)
+            if wide { $0.wides = ($0.wides ?? []).union([page.uuidString]) }
+            if sheet != .squares { $0.sheets = ($0.sheets ?? [:]).merging([page.uuidString: sheet]) { $1 } }
+            $0.lay(tint, on: page.uuidString)
+            $0.changed = .now
+        }
+        count = book.pages.count + 1
+        strip.insert(page, at: index)
+    }
+
+    /// The pages of a PDF or of slides, behind the open one.
+    func addPages(_ url: URL) async throws {
+        guard let id, !reading else { return }
+        Steps.log("file added")
+        preparing = Papers.slides(url)
+        defer { preparing = false }
+        let new = try await Papers.take(url, into: id)
+        flush()
+        guard let book else { return }
+        store?.update(book.id) { book in
+            book.pages.insert(contentsOf: new.map(\.page), at: at + 1)
+            book.prints = (book.prints ?? [:]).merging(new.map { ($0.page.uuidString, $0.print) }) { $1 }
+            book.changed = .now
+        }
+        count = book.pages.count + new.count
+        strip.arrange(self.book?.pages ?? [], at: at + 1)
+        turned(to: at + 1)
+        rested()
+    }
+
+    func print(_ page: UUID) -> Print? { book?.print(page) }
+    func sheet(_ page: UUID) -> Sheet { book?.sheet(page) ?? .squares }
+    func tint(_ page: UUID) -> Tint { book?.tint(page) ?? .blue }
+    func size(_ page: UUID) -> CGSize { book?.size(page) ?? Paper.size }
+    func pictures(_ page: UUID) -> [Picture] { book?.pictures(page) ?? [] }
+    func things(_ page: UUID) -> [Thing] { book?.things(page) ?? [] }
+    var notebook: UUID? { id }
+    var board: Bool { book?.isBoard == true }
+    var canvas: Bool { book?.isCanvas == true }
+    private var kind: TopBar.Kind { board ? .board : canvas ? .canvas : .book }
+
+    private var current: UUID? { book.flatMap { $0.pages.indices.contains(at) ? $0.pages[at] : nil } }
+    /// What is printed on the open page, and the colour of its paper.
+    var sheet: Sheet { current.map { self.sheet($0) } ?? .squares }
+    var tint: Tint { current.map { self.tint($0) } ?? .blue }
+    /// The open page is dark, and nothing white is printed on it.
+    var dark: Bool { current.map { book?.dark($0) == true } ?? false }
+    /// Whether the open page lies on its long side, and whether it can be turned: a printed one can't.
+    var wide: Bool { current.map { size($0) }.map { $0.width > $0.height } ?? false }
+    var turns: Bool { !board && current.map { self.print($0) == nil } ?? false }
+    /// The pages follow each other downwards, to write as to read.
+    var down: Bool { book?.down == true && !board }
+
+    /// Turns the open page onto its long side or its short one. New pages take it from there.
+    func turn(wide: Bool) {
+        guard turns, !reading, wide != self.wide else { return }
+        Steps.log(wide ? "landscape" : "portrait")
+        strip.page?.turn(wide: wide)
+    }
+
+    /// The page tells it, also when it is turned back by undo.
+    func shape(_ page: UUID, wide: Bool) {
+        guard let book else { return }
+        store?.update(book.id) {
+            var wides = $0.wides ?? []
+            if wide { wides.insert(page.uuidString) } else { wides.remove(page.uuidString) }
+            $0.wides = wides.isEmpty ? nil : wides
+            $0.changed = .now
+        }
+    }
+
+    /// Lets the pages follow each other downwards or sideways, in the whole notebook.
+    func scroll(down: Bool) {
+        guard let book, !reading, !board, down != self.down else { return }
+        Steps.log("scrolls \(down ? "downwards" : "sideways")")
+        flush()
+        store?.update(book.id) {
+            $0.down = down ? true : nil
+            $0.changed = .now
+        }
+        strip.turn()
+        undoChanged()
+    }
+
+    /// Lays other paper under this page, or under all of them. New pages take it from there.
+    func lay(_ sheet: Sheet, _ tint: Tint, everywhere: Bool = false) {
+        guard let book, let current, !reading else { return }
+        Steps.log("paper \(sheet.rawValue) \(tint.rawValue)")
+        (Sheet.usual, Tint.usual) = (sheet, tint)
+        let pages = everywhere ? book.pages : [current]
+        store?.update(book.id) {
+            var sheets = $0.sheets ?? [:]
+            for page in pages.map(\.uuidString) {
+                sheets[page] = sheet == .squares ? nil : sheet
+                $0.lay(tint, on: page)
+            }
+            $0.sheets = sheets.isEmpty ? nil : sheets
+            $0.changed = .now
+        }
+        strip.layPaper()
+        // The colours look different there.
+        strip.useTool()
+        for page in pages { versions[page, default: 0] += 1 }
+    }
+
+    // MARK: Pictures and copied pages
+
+    func setPictures(_ pictures: [Picture], on page: UUID) {
+        guard let book, !reading else { return }
+        store?.update(book.id) {
+            var all = $0.pictures ?? [:]
+            all[page.uuidString] = pictures.isEmpty ? nil : pictures
+            $0.pictures = all.isEmpty ? nil : all
+            $0.changed = .now
+        }
+        versions[page, default: 0] += 1
+    }
+
+    func setThings(_ things: [Thing], on page: UUID) {
+        guard let book, !reading else { return }
+        store?.update(book.id) {
+            var all = $0.things ?? [:]
+            all[page.uuidString] = things.isEmpty ? nil : things
+            $0.things = all.isEmpty ? nil : all
+            $0.changed = .now
+        }
+        versions[page, default: 0] += 1
+    }
+
+    /// Lays a photo on the open page, where one is looking, and leaves it in the hand.
+    func insert(_ image: UIImage, at spot: CGPoint? = nil) {
+        guard let id, let page = strip.page else { return }
+        Steps.log("picture")
+        do { page.add(try Picture.keep(image, in: id, at: spot ?? page.middle, on: page.size)) } catch { trouble = error.localizedDescription }
+    }
+
+    /// Copies the open page: for this app with all that is on it, for others as a PDF.
+    func copyPage() {
+        flush()
+        guard var book else { return }
+        let page = book.pages[at]
+        guard let data = try? PropertyListEncoder().encode(Copied(book, page)) else { return }
+        book.pages = [page]
+        UIPasteboard.general.setItems([[Copied.type: data, UTType.pdf.identifier: Export.pdf(book)]])
+    }
+
+    /// Something that can be pasted is there. Asking this shows no question of the system.
+    static var canPaste: Bool {
+        let board = UIPasteboard.general
+        return !clip.isEmpty || board.hasImages || board.contains(pasteboardTypes: [Copied.type, UTType.pdf.identifier, UTType.fileURL.identifier])
+    }
+
+    /// Pastes what was copied last: strokes or a picture on this page, a page or a PDF behind it.
+    func paste(at spot: CGPoint? = nil) {
+        Steps.log("paste")
+        let board = UIPasteboard.general
+        if !Self.clip.isEmpty, Self.clipped == board.changeCount { strip.page?.paste(at: spot) }
+        else if self.board, let data = board.data(forPasteboardType: UTType.pdf.identifier), let image = Self.first(data) { insert(image, at: spot) }
+        else if let data = board.data(forPasteboardType: Copied.type), let copied = try? PropertyListDecoder().decode(Copied.self, from: data) { pastePage(copied) }
+        else if let data = board.data(forPasteboardType: UTType.pdf.identifier) {
+            let file = URL.temporaryDirectory.appending(path: "Pasted.pdf")
+            Task { do { try data.write(to: file); try await addPages(file) } catch { trouble = error.localizedDescription } }
+        } else if let images = board.images, !images.isEmpty { for image in images { insert(image, at: spot) } }
+        else if board.hasImages || board.contains(pasteboardTypes: [UTType.fileURL.identifier]) {
+            // A photo that is still in its file, or one that iPadOS doesn't hand over.
+            take(board.itemProviders, at: spot, else: String(localized: "iPadOS didn't hand over the picture. Allow it in the Settings of the iPad: Apps, Open Write, Paste from Other Apps. Or drag the photo onto the page."))
+        }
+        else if !Self.clip.isEmpty { strip.page?.paste(at: spot) }
+        else { trouble = String(localized: "There is nothing to paste. Copy a page, a picture or something you circled first.") }
+    }
+
+    /// Lays down the pictures that were dropped or copied somewhere else.
+    func take(_ all: [NSItemProvider], at spot: CGPoint?, else words: String) {
+        guard !reading else { return }
+        Task {
+            var some = false
+            for one in all {
+                guard let image = await Self.image(one) else { continue }
+                insert(image, at: spot)
+                some = true
+            }
+            if !some { trouble = words }
+        }
+    }
+
+    private static func image(_ from: NSItemProvider) async -> UIImage? {
+        let data: Data? = await withCheckedContinuation { done in
+            if let type = from.registeredTypeIdentifiers.first(where: { UTType($0)?.conforms(to: .image) == true }) {
+                _ = from.loadDataRepresentation(forTypeIdentifier: type) { data, _ in done.resume(returning: data) }
+            } else if from.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) {
+                _ = from.loadObject(ofClass: URL.self) { file, _ in
+                    guard let file else { return done.resume(returning: nil) }
+                    let mine = file.startAccessingSecurityScopedResource()
+                    defer { if mine { file.stopAccessingSecurityScopedResource() } }
+                    done.resume(returning: try? Data(contentsOf: file))
+                }
+            } else { done.resume(returning: nil) }
+        }
+        return data.flatMap(UIImage.init)
+    }
+
+    /// A whiteboard has one page only: a copied one lies on it as a picture.
+    private static func first(_ pdf: Data) -> UIImage? {
+        guard let page = PDFDocument(data: pdf)?.page(at: 0) else { return nil }
+        let size = page.bounds(for: .cropBox).size, scale = 2000 / max(size.width, size.height, 1)
+        return page.thumbnail(of: CGSize(width: size.width * scale, height: size.height * scale), for: .cropBox)
+    }
+
+    private func pastePage(_ copied: Copied) {
+        guard let book, !reading else { return }
+        do {
+            let page = try copied.place(in: book.id), key = page.uuidString
+            store?.update(book.id) {
+                $0.pages.insert(page, at: at + 1)
+                if let print = copied.print { $0.prints = ($0.prints ?? [:]).merging([key: print]) { $1 } }
+                if let sheet = copied.sheet { $0.sheets = ($0.sheets ?? [:]).merging([key: sheet]) { $1 } }
+                $0.lay(copied.dark == true ? .dark : copied.gray == true ? .gray : .blue, on: key)
+                if copied.wide == true { $0.wides = ($0.wides ?? []).union([key]) }
+                if let pictures = copied.pictures { $0.pictures = ($0.pictures ?? [:]).merging([key: pictures]) { $1 } }
+                $0.changed = .now
+            }
+            count = book.pages.count + 1
+            strip.insert(page, at: at + 1)
+        } catch { trouble = error.localizedDescription }
+    }
+
+    func showAll() { strip.page?.showAll() }
+    func clearPage() { strip.page?.wipe() }
+    /// Nothing would be lost with the open page.
+    var blank: Bool { strip.page.map { $0.drawing.strokes.isEmpty && $0.printed == nil && $0.pictures.isEmpty && $0.things.isEmpty } ?? false }
+
+    func go(to index: Int) {
+        guard index != at else { return }
+        strip.go(to: index)
+    }
+
+    /// Puts the pages in another order. The open one stays open.
+    func order(_ pages: [UUID]) {
+        guard let book, !reading, pages != book.pages, Set(pages) == Set(book.pages) else { return }
+        Steps.log("pages in another order")
+        flush()
+        at = pages.firstIndex(of: book.pages[at]) ?? 0
+        strip.arrange(pages, at: at)
+        store?.update(book.id) {
+            $0.pages = pages
+            $0.open = at
+            $0.changed = .now
+        }
+    }
+
+    func mark(_ page: UUID) {
+        guard let id, !reading else { return }
+        store?.update(id) {
+            var marks = $0.marks ?? []
+            if marks.contains(page) { marks.removeAll { $0 == page } } else { marks.append(page) }
+            $0.marks = marks
+            $0.changed = .now
+        }
+    }
+
+    func removePage() {
+        Steps.log("page deleted")
+        flush()
+        guard let book, !reading else { return }
+        var pages = book.pages
+        let gone = pages.remove(at: at), file = Disk.ink(book.id, gone)
+        versions[gone] = nil
+        if pages.isEmpty {
+            // The paper stays.
+            pages = [UUID()]
+            let sheet = book.sheets?[gone.uuidString], key = pages[0].uuidString
+            store?.update(book.id) {
+                if let sheet { $0.sheets = [key: sheet] }
+                ($0.grays, $0.darks) = (nil, nil)
+                $0.lay(book.tint(gone), on: key)
+                if book.wide(gone) { $0.wides = [key] }
+            }
+            strip.open(book.id, pages: pages, at: 0)
+            turned(to: 0)
+        } else {
+            strip.remove(gone)
+        }
+        count = pages.count
+        store?.update(book.id) {
+            $0.pages = pages
+            $0.open = at
+            $0.marks?.removeAll { $0 == gone }
+            $0.prints?[gone.uuidString] = nil
+            $0.sheets?[gone.uuidString] = nil
+            $0.grays?.remove(gone.uuidString)
+            $0.darks?.remove(gone.uuidString)
+            $0.wides?.remove(gone.uuidString)
+            $0.pictures?[gone.uuidString] = nil
+            $0.things?[gone.uuidString] = nil
+            $0.changed = .now
+        }
+        Disk.queue.async { try? FileManager.default.removeItem(at: file) }
+    }
+
+    // MARK: Tools
+
+    func put(at side: Dock) {
+        Steps.log("tools at the \(side.rawValue)")
+        dock = side
+        Dock.kept = side
+    }
+
+    func pick(_ new: Tool) {
+        Steps.log(new == .eraser ? "eraser, \(erases.rawValue)" : new.rawValue)
+        if new != tool {
+            before = tool
+            hanging = false
+        }
+        tool = new
+        if new.isPen, nib != new { nib = new }
+        if new.writes { writer = new }
+        UserDefaults.standard.set(new.rawValue, forKey: Kit.key("tool"))
+        strip.useTool()
+    }
+
+    func lasso(free: Bool) {
+        self.free = free
+        UserDefaults.standard.set(free, forKey: Kit.key("lasso.free"))
+        pick(.lasso)
+    }
+
+    /// Whether a tool is in the bar.
+    func has(_ tool: Tool) -> Bool { TopBar.kept(kind).place(of: tool.item) != nil }
+
+    /// The colour a tool writes in.
+    func ink(of tool: Tool) -> String { tool == .pen ? color : tool == .marker ? light : others[tool] ?? Ink.last(tool) }
+
+    /// The colour of a new shape or of words. The bar of a canvas may have no pen: there it is that of the last one used.
+    var shade: String { canvas ? ink(of: nib) : color }
+
+    private func dye(_ tool: Tool, _ new: String) {
+        if tool == .pen { color = new } else if tool == .marker { light = new } else { others[tool] = new }
+        UserDefaults.standard.set(new, forKey: Ink.key(tool))
+    }
+
+    /// Takes a tool, which has this colour from now on.
+    func paint(_ new: String, _ tool: Tool) {
+        dye(tool, new)
+        if tool.isPen {
+            painted.removeAll { $0 == new }
+            painted.append(new)
+            if !quick.contains(new) {
+                // It takes the place of the one that wasn't used for longest.
+                let oldest = quick.indices.min { (painted.lastIndex(of: quick[$0]) ?? -1) < (painted.lastIndex(of: quick[$1]) ?? -1) }!
+                quick[oldest] = new
+                UserDefaults.standard.set(quick, forKey: Kit.key("quick"))
+            }
+        }
+        pick(tool)
+    }
+
+    private func keep(_ all: [String], light: Bool) {
+        if light { lights = all } else { inks = all }
+        Ink.keep(all, light: light)
+    }
+
+    /// A colour of the user's own goes behind the others and into the hand. While they still look for it, the next
+    /// one takes the place of the last. Returns it if it wasn't there before.
+    func add(_ new: String, for last: String?, _ tool: Tool) -> String? {
+        let light = tool == .marker
+        var all = light ? lights : inks
+        let at = last.flatMap { all.firstIndex(of: $0) }
+        if let at { all.remove(at: at) }
+        let known = all.contains(new)
+        if !known { all.insert(new, at: at ?? all.count) }
+        keep(all, light: light)
+        paint(new, tool)
+        return known ? nil : new
+    }
+
+    /// Takes a colour away. One always stays.
+    func remove(_ hex: String, light: Bool) {
+        var all = light ? lights : inks
+        guard all.count > 1, let at = all.firstIndex(of: hex) else { return }
+        all.remove(at: at)
+        keep(all, light: light)
+        let next = all[min(at, all.count - 1)]
+        if light { return self.light == hex ? paint(next, .marker) : () }
+        if let spot = quick.firstIndex(of: hex), let other = all.first(where: { !quick.contains($0) }) {
+            quick[spot] = other
+            UserDefaults.standard.set(quick, forKey: Kit.key("quick"))
+        }
+        for pen in Tool.pens where ink(of: pen) == hex { dye(pen, next) }
+        strip.useTool()
+    }
+
+    /// Brings back the colours of the beginning. The user's own stay.
+    func restore(light: Bool) {
+        let usual = light ? Ink.lights : Ink.first
+        keep(usual + (light ? lights : inks).filter { !usual.contains($0) }, light: light)
+    }
+
+    /// The ruler of the system. Fingers move and turn it, and the pen goes along its edge.
+    func rule() {
+        Steps.log("ruler \(ruled ? "away" : "out")")
+        ruled.toggle()
+        strip.useTool()
+    }
+
+    func fitWidth() { strip.page?.fitWidth() }
+    func zoom(closer: Bool) { strip.page?.zoom(by: closer ? 1.25 : 0.8) }
+
+    func erase(width: Double) {
+        eraser = width
+        UserDefaults.standard.set(width, forKey: Kit.key("eraser"))
+        pick(.eraser)
+    }
+
+    func erase(_ kind: Eraser) {
+        erases = kind
+        Eraser.kind = kind
+        pick(.eraser)
+    }
+
+    func draw(_ new: Thing.Kind) {
+        shape = new
+        UserDefaults.standard.set(new.rawValue, forKey: Kit.key("shape"))
+        pick(.shape)
+    }
+
+    /// The Pencil was squeezed: its menu opens at the tip, or closes.
+    func squeeze(at point: CGPoint) {
+        guard !still else { return }
+        Steps.log("squeezed")
+        pasting = nil
+        withAnimation(.spring(duration: 0.28, bounce: 0.25)) { squeezed = squeezed == nil ? point : nil }
+    }
+
+    /// A finger was held on the page: the same menu, for every Pencil.
+    func holdDown(at point: CGPoint, on page: CGPoint) {
+        guard !still, !reading, !writing else { return }
+        Steps.log("finger held")
+        pasting = Self.canPaste ? page : nil
+        withAnimation(.spring(duration: 0.28, bounce: 0.25)) { squeezed = point }
+    }
+
+    func closeMenu() {
+        if squeezed != nil || hanging { withAnimation(.easeOut(duration: 0.16)) { (squeezed, hanging) = (nil, false) } }
+    }
+
+    /// A double tap on the Pencil.
+    func doubleTap(back: Bool) { if !still { pick(back ? before : tool == .eraser ? writer : .eraser) } }
+
+    func undo() {
+        Steps.log("undo")
+        strip.undoes?.go(back: true)
+    }
+
+    func redo() {
+        Steps.log("redo")
+        strip.undoes?.go(back: false)
+    }
+
+    func undoChanged() {
+        let undo = strip.undoes?.canvas.undo
+        if canUndo != (undo?.canUndo ?? false) { canUndo.toggle() }
+        if canRedo != (undo?.canRedo ?? false) { canRedo.toggle() }
+    }
+
+    // MARK: Saving
+
+    func changed(_ page: PageView) {
+        Steps.log("page changed")
+        unsaved[page.id] = page
+        pending?.cancel()
+        pending = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(0.7))
+            if !Task.isCancelled { self?.save() }
+        }
+    }
+
+    /// Saves now and waits until it is on the disk.
+    func flush() {
+        pending?.cancel()
+        quiet?.cancel()
+        save()
+        store?.settle()
+        Disk.queue.sync {}
+    }
+
+    func save() {
+        guard let book, !unsaved.isEmpty else { return }
+        for (id, page) in unsaved {
+            let drawing = page.drawing, file = Disk.ink(book.id, id)
+            Disk.queue.async { [weak self] in
+                do {
+                    // It is kept as it looks on white.
+                    try Disk.write(Ink.fit(drawing, dark: false).dataRepresentation(), to: file)
+                } catch {
+                    let text = error.localizedDescription
+                    Task { @MainActor in self?.trouble = text }
+                }
+            }
+        }
+        for id in unsaved.keys { versions[id, default: 0] += 1 }
+        unsaved = [:]
+        store?.touch(book.id)
+        quiet?.cancel()
+        quiet = Task { [weak self] in
+            // The list of notebooks and iCloud hear of it once nothing was written for a while.
+            try? await Task.sleep(for: .seconds(8))
+            if !Task.isCancelled { self?.store?.settle() }
+        }
+    }
+
+    // MARK: Asking
+
+    func ask(_ ring: UIBezierPath, around part: CGRect) {
+        Steps.log("something circled")
+        circled = Circled(page: picture(ring: ring), part: closeUp(part))
+        let place = strip.page?.place(of: part) ?? .zero
+        withAnimation(stands ? Self.glide : Self.slide) {
+            if !panel { panelLeft = place.minX > strip.room.width * 0.42 && !overview }
+            panel = true
+        }
+    }
+
+    /// The button with the sign of the AI.
+    func togglePanel() {
+        Steps.log("answers")
+        withAnimation(stands ? Self.glide : Self.slide) {
+            if !panel { panelLeft = false }
+            panel.toggle()
+        }
+    }
+
+    /// The button with the pages.
+    func toggleOverview() {
+        Steps.log("pages view")
+        withAnimation(Self.slide) {
+            overview.toggle()
+            if overview, panel, panelLeft, !stands { panel = false }
+        }
+    }
+
+    /// A tap on the page puts the answers and the overview away. Returns whether that is what the tap was for.
+    @discardableResult func closePanel() -> Bool {
+        // Beside the page the answers are in nobody's way.
+        guard panel && !stands || overview else { return closed.timeIntervalSinceNow > -0.6 }
+        closed = .now
+        withAnimation(Self.slide) { (panel, overview) = (panel && stands, false) }
+        return true
+    }
+
+    /// Puts the answers beside the page or over it.
+    func stand(beside: Bool) {
+        guard beside != self.beside else { return }
+        Steps.log("answers \(beside ? "beside" : "over") the page")
+        withAnimation(Self.glide) { self.beside = beside }
+    }
+
+    /// The pen has touched down. Where something covers the page, its line is seen as a trace. Returns whether it is.
+    func traces(_ touch: UITouch, through: Bool = false) -> Bool {
+        guard !reading, !still, tool.writes, touch.type == .pencil || strip.fingers, !covers.isEmpty, let page = strip.page(at: touch.location(in: strip)) else { return false }
+        let color = Ink.color(ink(of: tool))
+        trace.begin(tool == .marker ? color.withAlphaComponent(0.45) : color, page.wide, over: Array(covers.values), everywhere: through)
+        return true
+    }
+
+    /// Where the answers are and how large stays that way.
+    func keepPanel() {
+        UserDefaults.standard.set(panelSize.width, forKey: "panel.width")
+        UserDefaults.standard.set(panelSize.height, forKey: "panel.height")
+        UserDefaults.standard.set(panelAt.map { NSCoder.string(for: $0) }, forKey: "panel.at")
+    }
+
+    /// Everything but the pages goes away, or comes back.
+    func toggleStill() {
+        Steps.log("reading mode \(still ? "off" : "on")")
+        flush()
+        withAnimation(.easeInOut(duration: 0.3)) {
+            still.toggle()
+            (panel, overview, hanging, squeezed) = (false, false, false, nil)
+        }
+        strip.stillChanged()
+    }
+
+    /// The pen has touched the page, or left it.
+    func touching(_ on: Bool) {
+        pause?.cancel()
+        if on {
+            if !writing { withAnimation(.easeOut(duration: 0.15)) { writing = true } }
+        } else {
+            pause = Task {
+                try? await Task.sleep(for: .seconds(0.4))
+                if !Task.isCancelled { withAnimation(.easeOut(duration: 0.15)) { writing = false } }
+            }
+        }
+    }
+
+    /// What a finger had begun was never meant.
+    func wroteNothing() {
+        pause?.cancel()
+        if writing { withAnimation(.easeOut(duration: 0.15)) { writing = false } }
+    }
+
+    private static let slide = Animation.spring(duration: 0.42, bounce: 0.14)
+    /// The same as the page has when it makes room.
+    static let glide = Animation.smooth(duration: StripView.glide)
+
+    /// The page as the AI sees it. It is drawn beside the main thread, or the answers would halt while they open.
+    func picture(ring: UIBezierPath? = nil) -> Task<Data, Never> {
+        if reading, let book, book.pages.indices.contains(at) {
+            let page = book.pages[at]
+            return Task {
+                await Studio.ask {
+                    let whole = book.area(page), scale = min(1.6, 2300 / max(whole.width, whole.height)), size = CGSize(width: whole.width * scale, height: whole.height * scale)
+                    let picture = Export.picture(book, page, scale: scale)
+                    return Self.render(size) { _ in picture.draw(in: CGRect(origin: .zero, size: size)) }
+                }
+            }
+        }
+        let whole = strip.page?.area(ring?.bounds) ?? CGRect(origin: .zero, size: Paper.size)
+        return draw(whole, min(1.6, 2300 / max(whole.width, whole.height)), ring: ring?.cgPath)
+    }
+
+    private func closeUp(_ part: CGRect) -> Task<Data, Never> { draw(part, min(3, 1500 / max(part.width, part.height)), ring: nil) }
+
+    private func draw(_ part: CGRect, _ scale: CGFloat, ring: CGPath?) -> Task<Data, Never> {
+        let page = strip.page, drawing = page?.drawing ?? PKDrawing(), print = page?.printed, size = page?.size ?? Paper.size
+        let pictures = page?.pictures ?? [], things = page?.things ?? [], id = id, tone = page?.tone
+        return Task {
+            await Studio.ask {
+                Self.render(CGSize(width: part.width * scale, height: part.height * scale)) { context in
+                    context.scaleBy(x: scale, y: scale)
+                    context.translateBy(x: -part.minX, y: -part.minY)
+                    if let print { Papers.draw(print, filling: size, in: context) }
+                    if let id { Picture.draw(pictures, id, in: context) }
+                    Thing.draw(things, in: context)
+                    Export.lay(drawing, part, scale, on: tone)
+                    guard let ring else { return }
+                    context.setStrokeColor(UIColor.systemRed.cgColor)
+                    context.setLineWidth(3)
+                    context.addPath(ring)
+                    context.strokePath()
+                }
+            }
+        }
+    }
+
+    /// A part of the page the way it looks, with its squares.
+    func screenshot(_ part: CGRect) -> UIImage {
+        let page = strip.page, format = UIGraphicsImageRendererFormat(), dark = dark
+        format.scale = min(4, 3000 / max(part.width, part.height))
+        format.opaque = true
+        return UIGraphicsImageRenderer(size: part.size, format: format).image { context in
+            (dark ? Tint.dark : .blue).ground.setFill()
+            context.fill(CGRect(origin: .zero, size: part.size))
+            context.cgContext.translateBy(x: -part.minX, y: -part.minY)
+            if let page, let print = page.printed { Papers.draw(print, filling: page.size, in: context.cgContext) } else if !board { sheet.draw(page?.size ?? Paper.size, in: context.cgContext, tint) }
+            if let id { Picture.draw(page?.pictures ?? [], id, in: context.cgContext) }
+            Thing.draw(page?.things ?? [], in: context.cgContext, dark: dark)
+            Export.lay(page?.drawing ?? PKDrawing(), part, format.scale, on: page?.tone, dark: dark)
+        }
+    }
+
+    /// A JPEG on white paper.
+    nonisolated static func render(_ size: CGSize, _ draw: (CGContext) -> Void) -> Data {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        return UIGraphicsImageRenderer(size: size, format: format).jpegData(withCompressionQuality: 0.85) { context in
+            UIColor.white.setFill()
+            context.fill(CGRect(origin: .zero, size: size))
+            draw(context.cgContext)
+        }
+    }
+}
+
+struct DeskCanvas: UIViewRepresentable {
+    let desk: Desk
+    func makeUIView(context: Context) -> UIView { desk.strip }
+    func updateUIView(_ view: UIView, context: Context) {}
+}

@@ -1,41 +1,38 @@
-name: Symbols
-# Opens notebooks with the app's own code and moves their pages, without a simulator.
+name: Menu
+# How long the menu of the home screen takes, before and after a change.
 on:
   push:
-    branches: [symbols]
+    branches: [smooth-menu-check]
 permissions:
   contents: read
 jobs:
   draw:
-    strategy:
-      fail-fast: false
-      matrix:
-        line: [1]
     runs-on: macos-26
-    timeout-minutes: 30
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - run: |
           sdk=$(xcrun --sdk macosx --show-sdk-path) support=$sdk/System/iOSSupport
-          mkdir -p Sheet.app/Contents/MacOS && cp sheet/Info.plist Sheet.app/Contents/
-          sed -i '' 's/<integer>6<\/integer>//' Sheet.app/Contents/Info.plist
-          swiftc -Onone -enable-bare-slash-regex -swift-version 5 -wmo -num-threads 8 -module-name Sheet -target arm64-apple-ios18.0-macabi -sdk "$sdk" -Fsystem "$support/System/Library/Frameworks" -I "$support/usr/lib/swift" -L "$support/usr/lib/swift" -L "$support/usr/lib" app/*.swift -o Sheet.app/Contents/MacOS/Sheet > build.txt 2>&1 || true
-          grep -E "^app.*error:" build.txt | sort -u | cut -c1-300 | head -40 | sed 's/^/Z L /' || true
-          [ -f Sheet.app/Contents/MacOS/Sheet ] || { grep -v "no such file" build.txt | grep -iE -A3 "error|signal|stack dump|undefined|crash" | cut -c1-300 | head -60 | sed 's/^/Z L /'; }
-          if [ -d Assets.xcassets ]; then
-            mkdir -p Sheet.app/Contents/Resources
-            xcrun actool Assets.xcassets --compile Sheet.app/Contents/Resources --platform macosx --ui-framework-family uikit --target-device mac --minimum-deployment-target 15.0 --output-partial-info-plist /tmp/part.plist > actool.txt 2>&1 || tail -5 actool.txt | sed 's/^/Z L /'
-          fi
-          mkdir -p Sheet.app/Contents/Resources && cp answers.html Guide.json Sheet.app/Contents/Resources/ && xcrun xcstringstool compile Localizable.xcstrings --output-directory Sheet.app/Contents/Resources 2>&1 | tail -3 | sed 's/^/Z L /'
-          codesign --force --sign - Sheet.app
-          (sleep 1500; echo "Z W stopped after 1500 s"; pkill -x Sheet) &
-          while read -r what; do
-            echo "Z W ===== $what"; ./Sheet.app/Contents/MacOS/Sheet $what > out.txt 2>&1 || echo "Z W ended with $?"
+          for kind in old app; do
+            mkdir -p $kind.app/Contents/{MacOS,Resources} && cp sheet/Info.plist $kind.app/Contents/
+            sed -i '' 's/<integer>6<\/integer>//' $kind.app/Contents/Info.plist
+            swiftc -O -enable-bare-slash-regex -swift-version 5 -wmo -num-threads 4 -module-name Sheet -target arm64-apple-ios18.0-macabi -sdk "$sdk" -Fsystem "$support/System/Library/Frameworks" -I "$support/usr/lib/swift" -L "$support/usr/lib/swift" -L "$support/usr/lib" $kind/*.swift -o $kind.app/Contents/MacOS/Sheet > build-$kind.txt 2>&1 &
+          done; wait
+          for kind in old app; do
+            grep -E "error:" build-$kind.txt | sort -u | cut -c1-300 | head -30 | sed "s/^/Z L $kind /" || true
+            xcrun actool Assets.xcassets --compile $kind.app/Contents/Resources --platform macosx --ui-framework-family uikit --target-device mac --minimum-deployment-target 15.0 --output-partial-info-plist /tmp/part.plist > /dev/null 2>&1 || true
+            cp answers.html Guide.json $kind.app/Contents/Resources/; xcrun xcstringstool compile Localizable.xcstrings --output-directory $kind.app/Contents/Resources || true
+            codesign --force --sign - $kind.app
+          done
+          (sleep 900; pkill -x Sheet) &
+          while read -r what; do for kind in old app; do
+            rm -rf ~/Documents/Notebooks ~/Library/Containers/try.sheet
+            echo "Z W ===== $kind: $what"; ./$kind.app/Contents/MacOS/Sheet $what > out.txt 2>&1 || echo "Z W ended with $?"
             grep -E "^Z " out.txt || true
-            grep -E "^P:" out.txt > pictures.txt || true
-            grep -vE "^Z |^P:" out.txt | tail -5 | cut -c1-280 | sed 's/^/Z L /'
-          done < <(cat what.txt)
-          cat pictures.txt
+            grep -E "^P:" out.txt > pictures-$kind.txt || true
+            grep -vE "^Z |^P:" out.txt | tail -3 | cut -c1-280 | sed 's/^/Z L /'
+          done; done < what.txt
+          sed 's/^/NEW /' pictures-app.txt
           sleep 2; for file in ~/Library/Logs/DiagnosticReports/Sheet*; do [ -f "$file" ] && python3 crash.py "$file"; done; true

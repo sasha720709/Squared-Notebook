@@ -189,6 +189,7 @@ final class Try: UIViewController {
     func run() async {
         await wait(0.5)
         if CommandLine.arguments.contains("iphone") { return await phone() }
+        if CommandLine.arguments.contains("menu") { return await menu() }
         if CommandLine.arguments.contains("shelf") { return await shelf() }
         if CommandLine.arguments.contains("move") { return await move() }
         if CommandLine.arguments.contains("arrange") { return await arrange() }
