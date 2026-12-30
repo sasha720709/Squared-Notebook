@@ -99,10 +99,12 @@ for a,b in (('    private func ready() async throws -> Bool {\n','''    private 
             ('    private func look() {\n','''    private func look() {
         if CommandLine.arguments.contains("icloud"), Sky.on {
             (list, done) = ([:], [:])
-            for name in Sky.files { list[name.replacingOccurrences(of: "~", with: "/")] = Spot(url: Sky.place.appending(path: name), date: Sky.date(name), here: true, up: true) }
+            for name in Sky.files { list[name.replacingOccurrences(of: "~", with: "/")] = Spot(url: Sky.place.appending(path: name), date: Sky.date(name), here: true, up: true, clash: !Sky.versions(Sky.place.appending(path: name)).isEmpty) }
             return
         }
 '''),
+            ('NSFileVersion.unresolvedConflictVersionsOfItem(at: url) ?? []','Sky.versions(url)'),
+            ('try NSFileVersion.removeOtherVersionsOfItem(at: url)','Sky.forget(url)'),
             ('    private func stop() {\n','    func stop() {\n')):
     assert s.count(a)==1, a; s=s.replace(a,b)
 open(p,'w').write(s)

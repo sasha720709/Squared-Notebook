@@ -280,7 +280,7 @@ final class ICloud {
     private func look() {
         if CommandLine.arguments.contains("icloud"), Sky.on {
             (list, done) = ([:], [:])
-            for name in Sky.files { list[name.replacingOccurrences(of: "~", with: "/")] = Spot(url: Sky.place.appending(path: name), date: Sky.date(name), here: true, up: true) }
+            for name in Sky.files { list[name.replacingOccurrences(of: "~", with: "/")] = Spot(url: Sky.place.appending(path: name), date: Sky.date(name), here: true, up: true, clash: !Sky.versions(Sky.place.appending(path: name)).isEmpty) }
             return
         }
         guard let query else { return }
@@ -581,7 +581,7 @@ final class ICloud {
     /// was written in both. Where one is just older, the newer one stays.
     private func untangle(_ url: URL, _ id: UUID) async throws {
         let key = "Notebooks/" + id.uuidString
-        for version in NSFileVersion.unresolvedConflictVersionsOfItem(at: url) ?? [] {
+        for version in Sky.versions(url) {
             let data = try await read(version.url)
             let now = try await read(url)
             let (other, chosen) = try await Self.off { (try Export.notebook(in: data), try Export.notebook(in: now)) }
@@ -595,7 +595,7 @@ final class ICloud {
             }
             version.isResolved = true
         }
-        try await Self.off { try NSFileVersion.removeOtherVersionsOfItem(at: url) }
+        try await Self.off { Sky.forget(url) }
     }
 
     /// Makes a second notebook. Its id goes by when it was changed last, so that two devices make the same one, and

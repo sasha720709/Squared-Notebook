@@ -8,7 +8,36 @@ enum Sky {
     nonisolated(unsafe) static var on = true
     /// Since when its list is known.
     nonisolated(unsafe) static var since = Date.now - 600
-    static let place = URL(fileURLWithPath: "/tmp/sky")
+    nonisolated(unsafe) static var place = URL(fileURLWithPath: "/tmp/sky")
+    /// Of two versions that were written without a connection, iCloud keeps the older one beside the file.
+    private static let others = URL(fileURLWithPath: "/tmp/sky-versions")
+    final class Version {
+        let url: URL
+        var isResolved = false
+        init(_ url: URL) { self.url = url }
+    }
+    static func versions(_ url: URL) -> [Version] {
+        let place = others.appending(path: url.lastPathComponent)
+        return ((try? FileManager.default.contentsOfDirectory(at: place, includingPropertiesForKeys: nil)) ?? []).map(Version.init)
+    }
+    static func forget(_ url: URL) { try? FileManager.default.removeItem(at: others.appending(path: url.lastPathComponent)) }
+
+    /// Each of two devices worked in a copy of its own. Both have a connection again.
+    static func meet(_ a: URL, _ b: URL) {
+        func data(_ place: URL, _ name: String) -> Data? { try? Data(contentsOf: place.appending(path: name)) }
+        func date(_ place: URL, _ name: String) -> Date { (try? FileManager.default.attributesOfItem(atPath: place.appending(path: name).path))?[.modificationDate] as? Date ?? .distantPast }
+        let names = Set([a, b].flatMap { (try? FileManager.default.contentsOfDirectory(atPath: $0.path)) ?? [] })
+        for name in names.sorted() {
+            let old = data(place, name), one = data(a, name), two = data(b, name)
+            let newer = date(a, name) > date(b, name) ? one : two, older = date(a, name) > date(b, name) ? two : one
+            let new = one == old ? two : two == old ? one : newer
+            try! new?.write(to: place.appending(path: name))
+            guard one != two, one != old, two != old, let older else { continue }
+            let there = others.appending(path: name)
+            try! FileManager.default.createDirectory(at: there, withIntermediateDirectories: true)
+            try! older.write(to: there.appending(path: "older"))
+        }
+    }
     static var files: [String] { ((try? FileManager.default.contentsOfDirectory(atPath: place.path)) ?? []).filter { !$0.hasPrefix(".") }.sorted() }
     static func date(_ name: String) -> Date { (try? FileManager.default.attributesOfItem(atPath: place.appending(path: name).path))?[.modificationDate] as? Date ?? .distantPast }
 }
@@ -86,11 +115,12 @@ final class Gadget {
 
 extension Try {
     func icloud() async {
-        for old in ["/tmp/sky", "/tmp/devices"] { try? FileManager.default.removeItem(atPath: old) }
+        for old in ["/tmp/sky", "/tmp/sky-versions", "/tmp/devices"] { try? FileManager.default.removeItem(atPath: old) }
         old()
         await setups()
         await guides()
         await books()
+        await clashes()
         say("icloud: \(wrong) things wrong")
     }
 
@@ -356,5 +386,44 @@ extension Try {
         await two.sync()
         check(two.store[book] == nil, "deleted, the other still has it")
         say("notebooks: \(wrong) things wrong")
+    }
+    /// Two devices write in the same notebook without a connection, and both save. Nothing of it may get lost,
+    /// whichever of them hears from the other first.
+    private func clashes() async {
+        let sky = Sky.place, a = URL(fileURLWithPath: "/tmp/sky-a"), b = URL(fileURLWithPath: "/tmp/sky-b")
+        for later in ["one", "two"] { for first in ["one", "two"] {
+            let name = "\(later) wrote last, \(first) hears first"
+            for old in [sky, a, b, URL(fileURLWithPath: "/tmp/sky-versions")] { try? FileManager.default.removeItem(at: old) }
+            let one = Gadget("one, " + name).take()
+            let book = one.store.add("Physics", in: nil).id
+            one.write(book, 100)
+            await one.sync()
+            let two = Gadget("two, " + name).take()
+            await two.sync()
+            check(two.strokes(book) == 1, "\(name): the second doesn't have it")
+            for copy in [a, b] { try! FileManager.default.copyItem(at: sky, to: copy) }
+            func alone(_ gadget: Gadget, _ place: URL, _ many: Int) async {
+                gadget.take()
+                Sky.place = place
+                for x in 0..<many { gadget.write(book, 300 + Double(x) * 30) }
+                await gadget.sync()
+                await wait(0.05)
+            }
+            // The first writes one more stroke, and the second two.
+            if later == "one" { await alone(two, b, 2); await alone(one, a, 1) } else { await alone(one, a, 1); await alone(two, b, 2) }
+            Sky.place = sky
+            Sky.meet(a, b)
+            for _ in 0..<2 { for gadget in first == "one" ? [one, two] : [two, one] {
+                gadget.take()
+                await gadget.sync()
+                await gadget.sync()
+            } }
+            for gadget in [one, two] {
+                gadget.take()
+                let all = gadget.store.notebooks.map { gadget.strokes($0.id) }.sorted()
+                check(all == [2, 3], "\(name): \(gadget.name.prefix(3)) has notebooks with \(all) strokes and not with 2 and 3")
+            }
+        } }
+        say("written without a connection: \(wrong) things wrong")
     }
 }
