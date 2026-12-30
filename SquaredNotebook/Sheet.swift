@@ -48,6 +48,22 @@ extension Ink {
     static func seen(_ color: UIColor, _ dark: Bool) -> UIColor { dark ? PKInkingTool.convertColor(color, from: .light, to: .dark) : color }
     /// What has to be kept so that a colour looks like this.
     static func kept(_ color: UIColor, dark: Bool) -> UIColor { dark ? PKInkingTool.convertColor(color, from: .dark, to: .light) : color }
+    /// The highlighter on a dark canvas. PencilKit would make it dark and lay it over white writing, which would be gone.
+    /// There it shows the colour it has on white, but lets through what is under it.
+    static func marker(_ color: UIColor) -> UIColor { kept(color, dark: true).withAlphaComponent(min(0.6, 0.34 / max(Tone.bright(color), 0.01))) }
+
+    /// All that was highlighted, for a canvas that is dark or white. What lets something through is made for a dark one.
+    static func fit(_ drawing: PKDrawing, dark: Bool) -> PKDrawing {
+        var strokes = drawing.strokes, other = false
+        for index in strokes.indices where strokes[index].ink.inkType == .marker {
+            let old = strokes[index].ink.color, clear = old.cgColor.alpha < 0.95
+            guard clear != dark else { continue }
+            strokes[index].ink = PKInk(.marker, color: dark ? marker(old) : color(hex(seen(old.withAlphaComponent(1), true))))
+            other = true
+        }
+        return other ? PKDrawing(strokes: strokes) : drawing
+    }
+
     /// What the app itself marks something with on a page.
     static func mark(_ dark: Bool) -> UIColor { dark ? UIColor(red: 0.55, green: 0.65, blue: 1, alpha: 1) : UIColor(red: 0.137, green: 0.22, blue: 0.722, alpha: 1) }
 }

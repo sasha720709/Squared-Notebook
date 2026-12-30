@@ -58,7 +58,7 @@ struct Tone {
         return bright > 0.9 || bright > 0.15 && (dark > 1 || dark == all && all > 0)
     }
 
-    private static func bright(_ color: UIColor) -> Double {
+    static func bright(_ color: UIColor) -> Double {
         var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
         color.getRed(&red, green: &green, blue: &blue, alpha: &alpha)
         return 0.3 * red + 0.59 * green + 0.11 * blue
