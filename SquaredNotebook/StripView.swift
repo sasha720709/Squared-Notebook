@@ -975,7 +975,7 @@ private final class NewPageHint: UIView {
     private let sheet = CAShapeLayer()
     private let plus = UIImageView(image: UIImage(systemName: "plus", withConfiguration: UIImage.SymbolConfiguration(pointSize: 20, weight: .semibold)))
     private let label = UILabel()
-    private static let blue = UIColor(red: 0.137, green: 0.22, blue: 0.722, alpha: 1)
+    private static var blue: UIColor { ColorTheme.now.shades.onPaper }
 
     private(set) var armed = false {
         didSet {

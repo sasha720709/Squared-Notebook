@@ -3099,52 +3099,6 @@
         }
       }
     },
-    "All pens, shapes, the ruler, text, notes and the laser pointer. In a narrow window the tools move to a row of their own. If you have arranged your bar yourself, it stays as it is: in Customize, under “Arrange the buttons”, Reset brings the new one." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Все ручки, фигуры, линейка, текст, заметки и лазерная указка. В узком окне инструменты переходят в отдельный ряд. Если вы расставили панель сами, она остаётся как есть: в разделе «Настроить под себя», под «Расставить кнопки», «Сбросить» включает новую."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "כל העטים, הצורות, סרגל המדידה, טקסט, פתקים וסמן הלייזר. בחלון צר הכלים עוברים לשורה משלהם. אם סידרתם את הסרגל בעצמכם, הוא נשאר כמו שהוא: ב״התאמה אישית״, תחת ״סידור הכפתורים״, ״איפוס״ מביא את החדש."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "كل الأقلام والأشكال والمسطرة والنص والملاحظات ومؤشر الليزر. في نافذة ضيقة تنتقل الأدوات إلى صف خاص بها. إذا رتّبت شريطك بنفسك، فإنه يبقى كما هو: في «تخصيص»، ضمن «ترتيب الأزرار»، يجلب «إعادة ضبط» الشريط الجديد."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alle Stifte, Formen, Lineal, Text, Notizzettel und Laserpointer. In einem schmalen Fenster bekommen die Werkzeuge eine eigene Reihe. Hast du deine Leiste selbst angeordnet, bleibt sie, wie sie ist: In „Anpassen“ unter „Tasten anordnen“ holt „Zurücksetzen“ die neue."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tous les stylos, les formes, la règle, le texte, les pense-bêtes et le pointeur laser. Dans une fenêtre étroite, les outils passent sur leur propre rangée. Si vous avez disposé votre barre vous-même, elle reste telle quelle : dans « Personnaliser », sous « Disposer les boutons », « Réinitialiser » amène la nouvelle."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Todos los bolígrafos, las formas, la regla, el texto, las notas adhesivas y el puntero láser. En una ventana estrecha, las herramientas pasan a su propia fila. Si has colocado tu barra a tu manera, se queda como está: en «Personalizar», en «Colocar los botones», «Restablecer» trae la nueva."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tutte le penne, le forme, il righello, il testo, le note adesive e il puntatore laser. In una finestra stretta gli strumenti passano su una riga tutta loro. Se hai disposto la barra a modo tuo, resta com'è: in «Personalizza», sotto «Disponi i pulsanti», «Reimposta» porta quella nuova."
-          }
-        }
-      }
-    },
     "Allow" : {
       "localizations" : {
         "ru" : {
@@ -6868,52 +6822,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Crea"
-          }
-        }
-      }
-    },
-    "Customize" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Настроить под себя"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "התאמה אישית"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "تخصيص"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Anpassen"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Personnaliser"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Personalizar"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Personalizza"
           }
         }
       }
@@ -13913,52 +13821,6 @@
         }
       }
     },
-    "Look" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Оформление"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "מראה"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "المظهر"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aussehen"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apparence"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aspecto"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aspetto"
-          }
-        }
-      }
-    },
     "Looking for your notebooks in your iCloud…" : {
       "localizations" : {
         "ru" : {
@@ -14185,52 +14047,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Altro"
-          }
-        }
-      }
-    },
-    "More in Customize" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Больше в «Настроить под себя»"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "עוד ב״התאמה אישית״"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "المزيد في «تخصيص»"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mehr in „Anpassen“"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Plus dans « Personnaliser »"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Más en «Personalizar»"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Altro in «Personalizza»"
           }
         }
       }
@@ -17038,52 +16854,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Oppure falle scrivere al tuo progetto Claude"
-          }
-        }
-      }
-    },
-    "Or not, as you like. In the menu on the left, under Customize, you choose, and put each button where you want it." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Или нет, как вам удобно. В левом меню, в разделе «Настроить под себя», вы выбираете сами и ставите каждую кнопку куда хотите."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "או שלא, איך שנוח לכם. בתפריט הצד, תחת ״התאמה אישית״, בוחרים ושמים כל כפתור איפה שרוצים."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "أو لا، كما تحب. في القائمة الجانبية، ضمن «تخصيص»، تختار وتضع كل زر حيث تريد."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Oder nicht, ganz wie du willst. Im Seitenmenü unter „Anpassen“ wählst du jede Taste aus und platzierst sie."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ou pas, comme vous voulez. Dans le menu latéral, sous « Personnaliser », vous choisissez et placez chaque bouton."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O no, como prefieras. En el menú lateral, en «Personalizar», eliges y colocas cada botón."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Oppure no, come preferisci. Nel menu laterale, sotto «Personalizza», scegli e disponi ogni pulsante."
           }
         }
       }
@@ -22443,52 +22213,6 @@
       },
       "extractionState" : "manual"
     },
-    "Switch it right in Customize. With a bar, you can drag the tools to any side too." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Переключайте прямо в разделе «Настроить под себя». С панелью инструменты тоже можно перетащить на любую сторону."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "מחליפים ישר ב״התאמה אישית״. גם עם סרגל אפשר לגרור את הכלים לכל צד."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "بدّل ذلك مباشرة في «تخصيص». مع الشريط أيضًا يمكنك سحب الأدوات إلى أي جهة."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wechsle direkt in „Anpassen“. Auch mit der Leiste kannst du die Werkzeuge an jede Seite ziehen."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Changez directement dans « Personnaliser ». Avec la barre aussi, les outils peuvent être tirés de n'importe quel côté."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cámbialo directamente en «Personalizar». Con la barra también puedes arrastrar las herramientas a cualquier lado."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cambia direttamente in «Personalizza». Anche con la barra puoi trascinare gli strumenti su ogni lato."
-          }
-        }
-      }
-    },
     "Switch on the Google Drive API for your Google project, then try again." : {
       "localizations" : {
         "ru" : {
@@ -23865,52 +23589,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Il microfono non è partito. Riprova."
-          }
-        }
-      }
-    },
-    "The page number, the zoom level, zoom buttons and a ruler. You find them in Customize, under “Arrange the buttons”." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Номер страницы, масштаб, кнопки масштаба и линейка. Они в разделе «Настроить под себя», под «Расставить кнопки»."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "מספר הדף, אחוז הזום, כפתורי זום וסרגל מדידה. הם ב״התאמה אישית״, תחת ״סידור הכפתורים״."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "رقم الصفحة ونسبة التكبير وأزرار التكبير والمسطرة. تجدها في «تخصيص»، ضمن «ترتيب الأزرار»."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Seitenzahl, Zoomstufe, Zoomtasten und Lineal. Du findest sie in „Anpassen“ unter „Tasten anordnen“."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le numéro de page, le niveau de zoom, les boutons de zoom et la règle. Ils sont dans « Personnaliser », sous « Disposer les boutons »."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El número de página, el nivel de zoom, los botones de zoom y la regla. Están en «Personalizar», en «Colocar los botones»."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il numero di pagina, il livello di zoom, i pulsanti dello zoom e il righello. Li trovi in «Personalizza», sotto «Disponi i pulsanti»."
           }
         }
       }
@@ -27551,52 +27229,6 @@
         }
       }
     },
-    "Who answers and what the AI may do, and the languages you write in, to find your words. The pen and the buttons are under Customize, in the menu." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Кто отвечает и что разрешено ИИ, и языки, на которых вы пишете, чтобы находить ваши слова. Ручка и кнопки находятся в меню, в разделе «Настроить под себя»."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "מי עונה ומה מותר ל-AI לעשות, והשפות שאתם כותבים בהן, כדי למצוא את המילים שלכם. העט והכפתורים נמצאים תחת ״התאמה אישית״, בתפריט."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "من يجيب وما يُسمح للذكاء الاصطناعي بفعله، واللغات التي تكتب بها للعثور على كلماتك. القلم والأزرار ضمن «تخصيص» في القائمة."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wer antwortet, was die KI darf und in welchen Sprachen du schreibst, damit deine Wörter gefunden werden. Stift und Tasten sind im Menü unter „Anpassen“."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Qui répond, ce que l'IA a le droit de faire, et les langues dans lesquelles vous écrivez, pour retrouver vos mots. Le stylo et les boutons sont dans le menu, sous « Personnaliser »."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quién responde, qué puede hacer la IA y en qué idiomas escribes, para encontrar tus palabras. El bolígrafo y los botones están en el menú, en «Personalizar»."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chi risponde, che cosa può fare l'IA e in quali lingue scrivi, per trovare le tue parole. La penna e i pulsanti sono nel menu, sotto «Personalizza»."
-          }
-        }
-      }
-    },
     "Who does what" : {
       "localizations" : {
         "ru" : {
@@ -30173,6 +29805,880 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "«%@» è stato salvato da una versione più recente dell'app. Aggiorna l'app."
+          }
+        }
+      }
+    },
+    "All pens, shapes, the ruler, text, notes and the laser pointer. In a narrow window the tools move to a row of their own. If you have arranged your bar yourself, it stays as it is: in Appearance, under “Arrange the buttons”, Reset brings the new one." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Все ручки, фигуры, линейка, текст, заметки и лазерная указка. В узком окне инструменты переходят в отдельный ряд. Если вы расставили панель сами, она остаётся как есть: в разделе «Оформление», под «Расставить кнопки», «Сбросить» включает новую."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "כל העטים, הצורות, סרגל המדידה, טקסט, פתקים וסמן הלייזר. בחלון צר הכלים עוברים לשורה משלהם. אם סידרתם את הסרגל בעצמכם, הוא נשאר כמו שהוא: ב״מראה״, תחת ״סידור הכפתורים״, ״איפוס״ מביא את החדש."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "كل الأقلام والأشكال والمسطرة والنص والملاحظات ومؤشر الليزر. في نافذة ضيقة تنتقل الأدوات إلى صف خاص بها. إذا رتّبت شريطك بنفسك، فإنه يبقى كما هو: في «المظهر»، ضمن «ترتيب الأزرار»، يجلب «إعادة ضبط» الشريط الجديد."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Stifte, Formen, Lineal, Text, Notizzettel und Laserpointer. In einem schmalen Fenster bekommen die Werkzeuge eine eigene Reihe. Hast du deine Leiste selbst angeordnet, bleibt sie, wie sie ist: In „Aussehen“ unter „Tasten anordnen“ holt „Zurücksetzen“ die neue."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tous les stylos, les formes, la règle, le texte, les pense-bêtes et le pointeur laser. Dans une fenêtre étroite, les outils passent sur leur propre rangée. Si vous avez disposé votre barre vous-même, elle reste telle quelle : dans « Apparence », sous « Disposer les boutons », « Réinitialiser » amène la nouvelle."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todos los bolígrafos, las formas, la regla, el texto, las notas adhesivas y el puntero láser. En una ventana estrecha, las herramientas pasan a su propia fila. Si has colocado tu barra a tu manera, se queda como está: en «Aspecto», en «Colocar los botones», «Restablecer» trae la nueva."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tutte le penne, le forme, il righello, il testo, le note adesive e il puntatore laser. In una finestra stretta gli strumenti passano su una riga tutta loro. Se hai disposto la barra a modo tuo, resta com'è: in «Aspetto», sotto «Disponi i pulsanti», «Reimposta» porta quella nuova."
+          }
+        }
+      }
+    },
+    "More in Appearance" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Больше в «Оформление»"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "עוד ב״מראה״"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "المزيد في «المظهر»"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mehr in „Aussehen“"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus dans « Apparence »"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Más en «Aspecto»"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Altro in «Aspetto»"
+          }
+        }
+      }
+    },
+    "Or not, as you like. In the menu on the left, under Appearance, you choose, and put each button where you want it." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Или нет, как вам удобно. В левом меню, в разделе «Оформление», вы выбираете сами и ставите каждую кнопку куда хотите."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "או שלא, איך שנוח לכם. בתפריט הצד, תחת ״מראה״, בוחרים ושמים כל כפתור איפה שרוצים."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أو لا، كما تحب. في القائمة الجانبية، ضمن «المظهر»، تختار وتضع كل زر حيث تريد."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oder nicht, ganz wie du willst. Im Seitenmenü unter „Aussehen“ wählst du jede Taste aus und platzierst sie."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ou pas, comme vous voulez. Dans le menu latéral, sous « Apparence », vous choisissez et placez chaque bouton."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O no, como prefieras. En el menú lateral, en «Aspecto», eliges y colocas cada botón."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oppure no, come preferisci. Nel menu laterale, sotto «Aspetto», scegli e disponi ogni pulsante."
+          }
+        }
+      }
+    },
+    "Switch it right in Appearance. With a bar, you can drag the tools to any side too." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Переключайте прямо в разделе «Оформление». С панелью инструменты тоже можно перетащить на любую сторону."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מחליפים ישר ב״מראה״. גם עם סרגל אפשר לגרור את הכלים לכל צד."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "بدّل ذلك مباشرة في «المظهر». مع الشريط أيضًا يمكنك سحب الأدوات إلى أي جهة."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wechsle direkt in „Aussehen“. Auch mit der Leiste kannst du die Werkzeuge an jede Seite ziehen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changez directement dans « Apparence ». Avec la barre aussi, les outils peuvent être tirés de n'importe quel côté."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cámbialo directamente en «Aspecto». Con la barra también puedes arrastrar las herramientas a cualquier lado."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambia direttamente in «Aspetto». Anche con la barra puoi trascinare gli strumenti su ogni lato."
+          }
+        }
+      }
+    },
+    "The page number, the zoom level, zoom buttons and a ruler. You find them in Appearance, under “Arrange the buttons”." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Номер страницы, масштаб, кнопки масштаба и линейка. Они в разделе «Оформление», под «Расставить кнопки»."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מספר הדף, אחוז הזום, כפתורי זום וסרגל מדידה. הם ב״מראה״, תחת ״סידור הכפתורים״."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "رقم الصفحة ونسبة التكبير وأزرار التكبير والمسطرة. تجدها في «المظهر»، ضمن «ترتيب الأزرار»."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seitenzahl, Zoomstufe, Zoomtasten und Lineal. Du findest sie in „Aussehen“ unter „Tasten anordnen“."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le numéro de page, le niveau de zoom, les boutons de zoom et la règle. Ils sont dans « Apparence », sous « Disposer les boutons »."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El número de página, el nivel de zoom, los botones de zoom y la regla. Están en «Aspecto», en «Colocar los botones»."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il numero di pagina, il livello di zoom, i pulsanti dello zoom e il righello. Li trovi in «Aspetto», sotto «Disponi i pulsanti»."
+          }
+        }
+      }
+    },
+    "Who answers and what the AI may do, and the languages you write in, to find your words. The colours, the pen and the buttons are under Appearance, in the menu." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кто отвечает и что разрешено ИИ, и языки, на которых вы пишете, чтобы находить ваши слова. Цвета, ручка и кнопки находятся в меню, в разделе «Оформление»."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מי עונה ומה מותר ל-AI לעשות, והשפות שאתם כותבים בהן, כדי למצוא את המילים שלכם. הצבעים, העט והכפתורים נמצאים תחת ״מראה״, בתפריט."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "من يجيب وما يُسمح للذكاء الاصطناعي بفعله، واللغات التي تكتب بها للعثور على كلماتك. الألوان والقلم والأزرار ضمن «المظهر» في القائمة."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wer antwortet, was die KI darf und in welchen Sprachen du schreibst, damit deine Wörter gefunden werden. Farben, Stift und Tasten sind im Menü unter „Aussehen“."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qui répond, ce que l'IA a le droit de faire, et les langues dans lesquelles vous écrivez, pour retrouver vos mots. Les couleurs, le stylo et les boutons sont dans le menu, sous « Apparence »."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quién responde, qué puede hacer la IA y en qué idiomas escribes, para encontrar tus palabras. Los colores, el bolígrafo y los botones están en el menú, en «Aspecto»."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chi risponde, che cosa può fare l'IA e in quali lingue scrivi, per trovare le tue parole. I colori, la penna e i pulsanti sono nel menu, sotto «Aspetto»."
+          }
+        }
+      }
+    },
+    "Appearance" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Оформление"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מראה"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "المظهر"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aussehen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apparence"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aspecto"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aspetto"
+          }
+        }
+      }
+    },
+    "Theme" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тема"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ערכת צבעים"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "السمة"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Farbschema"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thème"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tema"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tema"
+          }
+        }
+      }
+    },
+    "Light or dark" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Светлое или тёмное"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "בהיר או כהה"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "فاتح أو داكن"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hell oder dunkel"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clair ou sombre"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claro u oscuro"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiaro o scuro"
+          }
+        }
+      }
+    },
+    "Classic" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Классика"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "קלאסי"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "كلاسيكي"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klassisch"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Classique"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clásico"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Classico"
+          }
+        }
+      }
+    },
+    "Mint" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Мятный"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מנטה"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "نعناعي"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minze"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menthe"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menta"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menta"
+          }
+        }
+      }
+    },
+    "Purple" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Фиолетовый"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "סגול"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "بنفسجي"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lila"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Violet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Morado"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Viola"
+          }
+        }
+      }
+    },
+    "Orange" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Оранжевый"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "כתום"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "برتقالي"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Orange"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Orange"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Naranja"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arancione"
+          }
+        }
+      }
+    },
+    "Cyberpunk" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Киберпанк"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "סייברפאנק"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "سايبربانك"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cyberpunk"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cyberpunk"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cyberpunk"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cyberpunk"
+          }
+        }
+      }
+    },
+    "This theme is always dark. The pages stay white, so that your colours look the same everywhere." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Эта тема всегда тёмная. Страницы остаются белыми, чтобы ваши цвета везде выглядели одинаково."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ערכת הצבעים הזו תמיד כהה. הדפים נשארים לבנים, כדי שהצבעים שלכם ייראו אותו דבר בכל מקום."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "هذه السمة داكنة دائمًا. تبقى الصفحات بيضاء لتبدو ألوانك واحدة في كل مكان."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Farbschema ist immer dunkel. Seiten bleiben weiß, damit deine Farben überall gleich aussehen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce thème est toujours sombre. Les pages restent blanches pour que vos couleurs soient les mêmes partout."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este tema es siempre oscuro. Las páginas siguen blancas para que tus colores se vean igual en todas partes."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo tema è sempre scuro. Le pagine restano bianche, così i tuoi colori sono uguali ovunque."
+          }
+        }
+      }
+    },
+    "Colour themes" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Цветные темы"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ערכות צבעים"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "سمات ملوّنة"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Farbschemas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thèmes de couleur"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Temas de color"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Temi colorati"
+          }
+        }
+      }
+    },
+    "Mint, blue, purple, orange, rose, sand or Cyberpunk: the folders, the signs and the buttons take the colour. The pages stay white." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Мятный, синий, фиолетовый, оранжевый, розовый, песочный или киберпанк: в этот цвет окрашиваются папки, значки и кнопки. Страницы остаются белыми."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מנטה, כחול, סגול, כתום, ורוד, חול או סייברפאנק: התיקיות, הסמלים והכפתורים מקבלים את הצבע. הדפים נשארים לבנים."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "نعناعي أو أزرق أو بنفسجي أو برتقالي أو وردي أو رملي أو سايبربانك: تأخذ المجلدات والرموز والأزرار هذا اللون. وتبقى الصفحات بيضاء."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minze, Blau, Lila, Orange, Rosé, Sand oder Cyberpunk: Ordner, Symbole und Tasten nehmen die Farbe an. Die Seiten bleiben weiß."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menthe, bleu, violet, orange, rose, sable ou cyberpunk : les dossiers, les symboles et les boutons prennent la couleur. Les pages restent blanches."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menta, azul, morado, naranja, rosa, arena o cyberpunk: las carpetas, los símbolos y los botones toman el color. Las páginas siguen siendo blancas."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menta, blu, viola, arancione, rosa, sabbia o cyberpunk: le cartelle, i simboli e i pulsanti prendono il colore. Le pagine restano bianche."
+          }
+        }
+      }
+    },
+    "Customize is now Appearance" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Настроить под себя» теперь «Оформление»"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "״התאמה אישית״ היא עכשיו ״מראה״"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«تخصيص» أصبح «المظهر»"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Anpassen“ heißt jetzt „Aussehen“"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« Personnaliser » devient « Apparence »"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Personalizar» ahora es «Aspecto»"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Personalizza» ora è «Aspetto»"
+          }
+        }
+      }
+    },
+    "In the menu on the left. The themes and light or dark are there too, together with the buttons and the pen." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В левом меню. Там же темы и выбор светлого или тёмного, вместе с кнопками и ручкой."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "בתפריט הצד. גם ערכות הצבעים ובהיר או כהה נמצאים שם, יחד עם הכפתורים והעט."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "في القائمة الجانبية. السمات والاختيار بين الفاتح والداكن هناك أيضًا، مع الأزرار والقلم."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im Seitenmenü. Auch die Farbschemas und Hell oder Dunkel sind dort, zusammen mit Tasten und Stift."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans le menu latéral. Les thèmes et le choix entre clair et sombre y sont aussi, avec les boutons et le stylo."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En el menú lateral. Los temas y la opción de claro u oscuro también están ahí, junto con los botones y el bolígrafo."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nel menu laterale. Ci sono anche i temi e la scelta tra chiaro e scuro, insieme ai pulsanti e alla penna."
           }
         }
       }

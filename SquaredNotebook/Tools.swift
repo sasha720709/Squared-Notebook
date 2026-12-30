@@ -169,10 +169,10 @@ struct Pane<Outline: InsettableShape>: View {
     }
 }
 
-/// What is in use or open, in a neutral gray.
+/// What is in use or open: a neutral gray, or a touch of the theme.
 struct Lit: ViewModifier {
     let on: Bool
-    func body(content: Content) -> some View { content.background(.primary.opacity(on ? 0.13 : 0), in: Circle()) }
+    func body(content: Content) -> some View { content.background(Color.lit.opacity(on ? 0.13 : 0), in: Circle()) }
 }
 
 /// The sign of a tool. The tip of what writes has the colour it writes in.
@@ -186,7 +186,7 @@ struct ToolSign: View {
         if let sketch = Sketch.all[symbol] {
             Drawn(sketch: sketch, ink: color.map { Color(Ink.color($0)) } ?? .primary, size: size)
         } else {
-            Image(systemName: symbol).foregroundStyle(.primary.opacity(0.85)).font(.system(size: size, weight: .medium))
+            Image(systemName: symbol).foregroundStyle(Color.sign.opacity(0.85)).font(.system(size: size, weight: .medium))
         }
     }
 }
@@ -202,7 +202,7 @@ private struct Drawn: View {
         let part = size / 116, way = CGAffineTransform(scaleX: part, y: part), line = StrokeStyle(lineWidth: 11.2 * part, lineCap: .round, lineJoin: .round)
         ZStack {
             sketch.ink.applying(way).fill(ink, style: FillStyle(eoFill: true))
-            sketch.lines.applying(way).stroke(.primary.opacity(0.85), style: line)
+            sketch.lines.applying(way).stroke(Color.sign.opacity(0.85), style: line)
             sketch.tip.applying(way).fill(ink)
             sketch.tip.applying(way).stroke(ink, style: line)
         }
@@ -479,7 +479,7 @@ private struct Choices: View {
             }
             .padding(.horizontal, 8)
             .frame(minWidth: 56, minHeight: 52)
-            .background(.primary.opacity(on ? 0.12 : 0), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .background(Color.lit.opacity(on ? 0.12 : 0), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             .contentShape(Rectangle())
         }
         .accessibilityLabel(name)
@@ -778,7 +778,7 @@ struct SqueezeMenu: View {
                         widths = true
                     }
                 } label: {
-                    Image(systemName: "eraser").font(.system(size: 19, weight: .medium)).foregroundStyle(.primary.opacity(0.85))
+                    Image(systemName: "eraser").font(.system(size: 19, weight: .medium)).foregroundStyle(Color.sign.opacity(0.85))
                         .frame(width: 38, height: 38)
                         .modifier(Lit(on: desk.tool == .eraser))
                         .frame(width: Self.button, height: Self.button)
@@ -795,7 +795,7 @@ struct SqueezeMenu: View {
                         desk.closeMenu()
                         desk.paste(at: spot)
                     } label: {
-                        Image(systemName: "doc.on.clipboard").font(.system(size: 18, weight: .medium)).foregroundStyle(.primary.opacity(0.85))
+                        Image(systemName: "doc.on.clipboard").font(.system(size: 18, weight: .medium)).foregroundStyle(Color.sign.opacity(0.85))
                             .frame(width: Self.button, height: Self.button).contentShape(Rectangle())
                     }
                     .accessibilityLabel("Paste")

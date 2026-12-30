@@ -17,10 +17,12 @@ enum Look: String, CaseIterable, Identifiable {
 
     /// On the windows, so that everything that opens over them follows.
     @MainActor static func use() {
-        let look = UserDefaults.standard.string(forKey: key).flatMap(Look.init) ?? .device
+        let look = UserDefaults.standard.string(forKey: key).flatMap(Look.init) ?? .device, theme = ColorTheme.now
         for scene in UIApplication.shared.connectedScenes {
             for window in (scene as? UIWindowScene)?.windows ?? [] {
-                window.overrideUserInterfaceStyle = look == .dark ? .dark : look == .light ? .light : .unspecified
+                window.overrideUserInterfaceStyle = look == .dark || theme.night ? .dark : look == .light ? .light : .unspecified
+                // Alerts and the menus of the system take it from here.
+                window.tintColor = theme.shades.accent
             }
         }
     }
@@ -40,19 +42,8 @@ extension Color {
         Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? dark : light })
     }
 
-    /// The table the paper lies on.
-    static let desk = pair(UIColor(white: 0.965, alpha: 1), .black)
     /// The ground of the welcome: the light skin of the icon, or the night of the pictures in the App Store.
     static let welcome = pair(UIColor(red: 0.969, green: 0.914, blue: 0.863, alpha: 1), UIColor(red: 0.102, green: 0.094, blue: 0.082, alpha: 1))
-    /// The menu beside it.
-    static let menu = pair(UIColor(white: 0.925, alpha: 1), UIColor(white: 0.09, alpha: 1))
-    /// What lies on the table and isn't paper.
-    static let card = pair(.white, UIColor(white: 0.13, alpha: 1))
-    /// A folder: its back, and its front.
-    static let folderBack = Color(white: 0.69)
-    static let folder = Color(white: 0.8)
-    /// What makes the bars lighter than the material they are of.
-    static let veil = pair(UIColor(white: 1, alpha: 0.55), UIColor(white: 0.1, alpha: 0.5))
 }
 
 /// Gives way under the finger, and springs back.

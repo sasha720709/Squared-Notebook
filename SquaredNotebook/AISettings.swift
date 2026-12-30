@@ -32,7 +32,7 @@ struct AISettings: View {
     @State private var trouble: String?
 
     var body: some View {
-        Form {
+        Sheeted {
             keys
             if doer.ready { jobs }
             device
@@ -178,7 +178,7 @@ private struct ModelPicker: View {
 /// A model for each job on its own.
 private struct JobSettings: View {
     var body: some View {
-        Form {
+        Sheeted {
             Section { ForEach(Job.allCases.filter { $0 != .answers }) { JobRow($0) } } footer: {
                 Text("A job without a choice of its own is done by the model for everything else.")
             }
