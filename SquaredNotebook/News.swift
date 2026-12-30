@@ -95,6 +95,9 @@ struct News: View {
         [
             Change(sign: "square.and.arrow.down", title: "Move from Notability too", text: "In Settings, the steps for Notability are now next to those for GoodNotes."),
         ],
+        [
+            Change(sign: "cpu", title: "Choose your private AI", text: "In Settings, under AI, there is now a larger Qwen that reads handwriting better, and Gemma by Google. Both need 8 GB of memory. Keep several and choose which one works."),
+        ],
     ]
 
     /// How many of the updates are known already.

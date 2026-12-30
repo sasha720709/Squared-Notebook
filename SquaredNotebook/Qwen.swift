@@ -430,10 +430,11 @@ final class LocalAI {
         Qwen.around.withLock { $0.charging = on }
     }
 
-    /// Whether pages may be read now. Many of them only while the device is charging.
-    nonisolated static func quiet(_ pages: Int) -> Bool {
+    /// Whether pages may be read now. Many of them only while the device is charging. A quick note that waits for its
+    /// name is one page or two: that is worth it also in Low Power Mode.
+    nonisolated static func quiet(_ pages: Int, note: Bool = false) -> Bool {
         let now = Qwen.around.withLock { $0 }, info = ProcessInfo.processInfo
-        guard now.active, !now.open, now.asked == 0, !info.isLowPowerModeEnabled, info.thermalState.rawValue < ProcessInfo.ThermalState.serious.rawValue else { return false }
+        guard now.active, !now.open, now.asked == 0, note || !info.isLowPowerModeEnabled, info.thermalState.rawValue < ProcessInfo.ThermalState.serious.rawValue else { return false }
         return pages <= 20 || now.charging
     }
 

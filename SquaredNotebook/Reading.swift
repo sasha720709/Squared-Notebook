@@ -26,6 +26,10 @@ final class Reading {
     private(set) var busy = false
     @ObservationIgnored private let store: Store
     @ObservationIgnored private var queue: [UUID] = []
+    /// A quick note that waits for its name. What is being read makes way for it after the page it is at.
+    @ObservationIgnored private var hurry: UUID?
+    /// Before what was read is here, every page would seem new.
+    @ObservationIgnored private var loading: Task<Void, Never>?
 
     static var on: Bool { UserDefaults.standard.object(forKey: "reading") as? Bool ?? true }
 
@@ -37,7 +41,7 @@ final class Reading {
     /// Takes what is on the disk, for notebooks that came from iCloud too.
     func load() {
         let ids = store.notebooks.map(\.id)
-        Task {
+        loading = Task {
             texts = await Task.detached {
                 var all: [UUID: [String: PageText]] = [:]
                 for id in ids {
@@ -53,25 +57,48 @@ final class Reading {
 
     /// Reads what has changed in a notebook, or in all of them. Returns when that is done.
     func read(_ id: UUID? = nil) async {
+        add(id)
+        await run()
+    }
+
+    /// Whether it is still to be read, or is being read.
+    func waits(_ id: UUID) -> Bool { queue.contains(id) }
+
+    /// Puts it in line, without reading yet.
+    func add(_ id: UUID? = nil) {
         guard !Phone.here else { return }
         if let id {
+            if store[id]?.quick == true { hurry = id }
             // The one that was just closed comes next, before the rest of the library.
             if queue.first != id || !busy {
                 queue.removeAll { $0 == id }
                 queue.insert(id, at: busy ? min(1, queue.count) : 0)
             }
         } else { for id in store.notebooks.map(\.id) where !queue.contains(id) { queue.append(id) } }
-        guard !busy else { return }
+    }
+
+    func run() async {
+        guard !Phone.here, !busy else { return }
         busy = true
-        while let next = queue.first {
+        await loading?.value
+        while var next = queue.first {
+            if let first = hurry {
+                hurry = nil
+                if first != next, let at = queue.firstIndex(of: first) {
+                    queue.insert(queue.remove(at: at), at: 0)
+                    next = first
+                }
+            }
             // No key, no credit, no connection: later.
             guard await go(through: next) else {
                 queue = []
                 break
             }
-            queue.removeFirst()
+            // Another one is in a hurry: this one goes on after it.
+            if let first = hurry, first != next { continue }
+            queue.removeAll { $0 == next }
         }
-        busy = false
+        (busy, hurry) = (false, nil)
     }
 
     private func go(through id: UUID) async -> Bool {
@@ -84,8 +111,8 @@ final class Reading {
             var rest = notebook.pages[...]
             // A few at a time: a book has hundreds.
             func next() {
-                guard fine, let page = rest.popFirst() else { return }
-                if smart, Job.reading.local, !LocalAI.quiet(changed) {
+                guard fine, hurry == nil || hurry == id, let page = rest.popFirst() else { return }
+                if smart, Job.reading.local, !LocalAI.quiet(changed, note: notebook.quick == true) {
                     // Later: when the app is opened or a notebook is closed.
                     fine = false
                     return
@@ -149,6 +176,17 @@ final class Reading {
 
     /// Before the mark of a page that no AI has read yet, with the languages it was read in.
     nonisolated private static var own: String { "own " + Handwriting.languages.sorted().joined(separator: ",") + " " }
+
+    /// The first page of a note that has something on it, for whoever names it.
+    nonisolated static func first(_ notebook: Notebook) async -> Data? {
+        await Studio.make {
+            for page in notebook.pages {
+                let more = notebook.print(page) != nil || !notebook.pictures(page).isEmpty || !notebook.things(page).isEmpty
+                if more || !Disk.queue.sync(execute: { Disk.drawing(notebook.id, page) }).strokes.isEmpty { return picture(notebook, page) }
+            }
+            return nil
+        }
+    }
 
     nonisolated private static func picture(_ notebook: Notebook, _ page: UUID) -> Data {
         let whole = notebook.area(page), scale = min(1.5, 2200 / max(whole.width, whole.height))

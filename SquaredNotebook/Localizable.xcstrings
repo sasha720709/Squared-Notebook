@@ -30683,6 +30683,98 @@
         }
       }
     },
+    "%@ is naming your note…" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ придумывает название заметке…"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏%@ נותן שם לפתק שלכם…"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يسمّي %@ ملاحظتك…"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ gibt deiner Notiz einen Namen…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ nomme votre note…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ está poniendo nombre a tu nota…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ sta dando un nome alla tua nota…"
+          }
+        }
+      }
+    },
+    "Quick notes are not named right now. Turn on “Organize quick notes by itself” under AI." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сейчас быстрые заметки не получают названий. Включите «Упорядочивать быстрые заметки автоматически» в разделе ИИ."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "כרגע פתקים מהירים לא מקבלים שם. הפעילו את ״לסדר פתקים מהירים אוטומטית״ תחת AI."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا تُسمّى الملاحظات السريعة الآن. فعّل «ترتيب الملاحظات السريعة تلقائيًا» ضمن الذكاء الاصطناعي."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schnelle Notizen bekommen gerade keinen Namen. Schalte unter KI „Schnelle Notizen automatisch ordnen“ ein."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les notes rapides ne sont pas nommées pour l'instant. Activez « Ranger les notes rapides automatiquement » sous IA."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ahora las notas rápidas no reciben nombre. Activa «Ordenar las notas rápidas automáticamente» en IA."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ora le note rapide non ricevono un nome. Attiva «Riordina automaticamente le note rapide» in IA."
+          }
+        }
+      }
+    },
     "Delete %@?" : {
       "localizations" : {
         "ru" : {
@@ -31737,6 +31829,144 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Discreto. Il Qwen grande legge meglio la scrittura a mano."
+          }
+        }
+      }
+    },
+    "Your %@ is too warm for %@ right now." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ваш %1$@ сейчас слишком нагрелся для %2$@."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ה־%1$@ שלכם חם מדי עכשיו בשביל %2$@."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "جهاز %1$@ ساخن جدًا الآن لتشغيل %2$@."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein %1$@ ist gerade zu warm für %2$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre %1$@ est trop chaud pour %2$@ en ce moment."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu %1$@ está demasiado caliente para %2$@ en este momento."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il tuo %1$@ è troppo caldo per %2$@ in questo momento."
+          }
+        }
+      }
+    },
+    "Choose your private AI" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выберите свой личный ИИ"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "בוחרים את ה-AI הפרטי שלכם"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اختر ذكاءك الاصطناعي الخاص"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle deine private KI"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez votre IA privée"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige tu IA privada"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli la tua IA privata"
+          }
+        }
+      }
+    },
+    "In Settings, under AI, there is now a larger Qwen that reads handwriting better, and Gemma by Google. Both need 8 GB of memory. Keep several and choose which one works." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В настройках, в разделе «ИИ», теперь есть Qwen побольше, который лучше читает почерк, и Gemma от Google. Обоим нужно 8 ГБ памяти. Можно хранить несколько и выбирать, кто работает."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "בהגדרות, תחת AI, יש עכשיו Qwen גדול יותר שקורא כתב יד טוב יותר, ו-Gemma של Google. שניהם צריכים 8GB זיכרון. אפשר לשמור כמה מהם ולבחור מי עובד."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "في الإعدادات، ضمن الذكاء الاصطناعي، يوجد الآن Qwen أكبر يقرأ خط اليد أفضل، وGemma من Google. يحتاج كلاهما إلى ذاكرة 8 غ.ب. احتفظ بأكثر من واحد واختر أيها يعمل."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In den Einstellungen unter KI gibt es jetzt ein größeres Qwen, das Handschrift besser liest, und Gemma von Google. Beide brauchen 8 GB Arbeitsspeicher. Behalte mehrere und wähle, welche arbeitet."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans Réglages, sous IA, il y a maintenant un Qwen plus grand qui lit mieux l'écriture manuscrite, et Gemma de Google. Les deux demandent 8 Go de mémoire. Gardez-en plusieurs et choisissez celle qui travaille."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En Ajustes, en IA, ahora hay un Qwen más grande que lee mejor la letra manuscrita, y Gemma de Google. Ambos necesitan 8 GB de memoria. Guarda varios y elige cuál trabaja."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Impostazioni, sotto IA, ora ci sono un Qwen più grande che legge meglio la scrittura a mano, e Gemma di Google. Entrambi richiedono 8 GB di memoria. Tienine più di uno e scegli quale lavora."
           }
         }
       }
