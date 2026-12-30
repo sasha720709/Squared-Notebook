@@ -46,6 +46,9 @@ final class Pictures: HandsCase {
         return PKDrawing(strokes: strokes)
     }
 
+    /// The notebooks that were put there, by name.
+    private var made: [String: String] = [:]
+
     /// Puts folders and notebooks where the app keeps them. The app must be closed.
     /// In a mess, some notes have no real name and lie on the main page, for the AI to put in order.
     private func fill(mess: Bool = false, dark: Bool = false) throws {
@@ -96,6 +99,7 @@ final class Pictures: HandsCase {
         let all = mess ? loose : tidy
         for (n, one) in all.enumerated() {
             let id = UUID().uuidString
+            made[one.0] = id
             let place = books.appending(path: id)
             try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
             var pages: [String] = []
@@ -178,6 +182,20 @@ final class Pictures: HandsCase {
         let ai = app.buttons["Claude"].firstMatch
         if ai.waitForExistence(timeout: 6) { ai.tap() } else { XCTFail("no button for the AI") }
         save("answer", wait: 4)
+    }
+
+    /// The two pictures with an open notebook, with three of them in tabs.
+    func testPicturesWithTabs() throws {
+        try prepare("sk-ant-demo")
+        let ids: [String] = ["Eigenvectors", "Pendulum", "Integrals"].compactMap { made[$0] }
+        let quoted: [String] = ids.map { "\"" + $0 + "\"" }
+        again(["-reading", "NO", "-tabs.open", "(" + quoted.joined(separator: ",") + ")"])
+        open("Eigenvectors")
+        XCTAssertTrue(any("tabs").waitForExistence(timeout: 6), "no tabs")
+        save("handwriting-tabs", wait: 3)
+        let ai = app.buttons["Claude"].firstMatch
+        if ai.waitForExistence(timeout: 6) { ai.tap() } else { XCTFail("no button for the AI") }
+        save("answer-tabs", wait: 4)
     }
 
     /// The page where people bring their own AI: first without a key, then with two.
