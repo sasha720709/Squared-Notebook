@@ -8,24 +8,6 @@ concurrency:
   group: more-models
   cancel-in-progress: true
 jobs:
-  # Whether the addresses are there and how they refuse a key that is none. No real key, no notes.
-  addresses:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - run: |
-          body='{"model":"MODEL","max_tokens":16,"stream":true,"messages":[{"role":"user","content":"hi"}]}'
-          ask() { echo "== $1 | $2"; curl -sS -m 30 -w '\nstatus %{http_code}\n' -H "$2" -H 'anthropic-version: 2023-06-01' -H 'content-type: application/json' ${3:+-d "$3"} "$1" | head -c 900; echo; }
-          for h in 'x-api-key: sk-none' 'Authorization: Bearer sk-none'; do
-            ask https://api.deepseek.com/anthropic/v1/messages "$h" "${body/MODEL/deepseek-flash}"
-            ask https://api.moonshot.ai/anthropic/v1/messages "$h" "${body/MODEL/kimi-k3.2-flash}"
-          done
-          ask https://api.deepseek.com/models 'Authorization: Bearer sk-none'
-          ask https://api.moonshot.ai/v1/models 'Authorization: Bearer sk-none'
-          for u in https://platform.deepseek.com/api_keys https://platform.kimi.ai/console/api-keys https://platform.moonshot.ai/console/api-keys; do curl -sSL -o /dev/null -m 30 -w "%{http_code} %{url_effective}\n" "$u" || true; done
-          for u in https://api-docs.deepseek.com/guides/vision/ https://api-docs.deepseek.com/guides/anthropic_api/ https://platform.kimi.ai/docs/api/messages.md https://platform.kimi.ai/docs/models.md https://platform.kimi.ai/docs/guide/use-kimi-vision-model.md https://platform.kimi.ai/docs/agreement/modeluse.md; do
-            echo "##### $u"; curl -sSL -m 30 "$u" | python3 -c "import sys,re,html; t=sys.stdin.read(); t=re.sub(r'(?s)<(script|style).*?</\1>','',t); print(html.unescape(re.sub(r'\n\s*\n+','\n',re.sub(r'<[^>]+>',' ',t)))[:14000])" || true
-          done
   compile:
     runs-on: macos-26
     timeout-minutes: 25
