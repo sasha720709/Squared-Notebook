@@ -416,12 +416,14 @@ struct NotebookView: View {
 
     // MARK: The header of a phone
 
+    /// Whether there is room for four buttons beside the name. Where there isn't, iOS would put the last one, the AI's,
+    /// behind three dots, or leave the name out. The number of the page leads to the pages too.
+    private var ample: Bool { if #available(iOS 26, *) { room >= 400 } else { room >= 500 } }
+
     @ToolbarContentBuilder private var header: some ToolbarContent {
         if !writes {
             ToolbarItemGroup(placement: wide ? .topBarLeading : .topBarTrailing) {
-                // On a small iPhone the last button, the AI's, would be put behind three dots. The number of the page
-                // leads to the pages too, and a whiteboard has only one.
-                if room >= 380 { Button("Pages", systemImage: "sidebar.left") { desk.toggleOverview() } }
+                if ample { Button("Pages", systemImage: "sidebar.left") { desk.toggleOverview() } }
                 Button("Read", systemImage: "book") { desk.toggleStill() }
             }
             .plain

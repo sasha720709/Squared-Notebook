@@ -325,7 +325,7 @@ extension Try {
             first.home()
         }
         // With the way back, as it stands in the app: is there room for every button on a small iPhone too?
-        for size in [CGSize(width: 375, height: 667), usual, CGSize(width: 440, height: 956)] {
+        for size in [CGSize(width: 375, height: 667), usual, CGSize(width: 402, height: 874), CGSize(width: 440, height: 956)] {
             struct Inside: View {
                 let book: UUID
                 @State var path = [1]
@@ -334,7 +334,9 @@ extension Try {
             let open = put(Inside(book: book), size)
             await wait(1.6)
             func words(_ view: UIView) -> [String] {
-                (view.isHidden || view.alpha < 0.05 ? [] : [view.accessibilityLabel].compactMap { $0 } + view.subviews.flatMap(words))
+                if view.isHidden || view.alpha < 0.05 { return [] }
+                let own = view.isAccessibilityElement ? [view.accessibilityLabel].compactMap { $0 } : [], inner = (view.accessibilityElements ?? []).compactMap { ($0 as? NSObject)?.accessibilityLabel }
+                return own + inner + view.subviews.flatMap(words)
             }
             let bar = all(UINavigationBar.self, in: open.view).first
             say("\(Int(size.width)) wide: \(bar.map { words($0) } ?? [])")
