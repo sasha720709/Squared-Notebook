@@ -1,2 +1,2 @@
-icloud
-arrange
+guide slow
+guide slow -AppleLanguages (he)
