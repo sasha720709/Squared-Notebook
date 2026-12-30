@@ -155,7 +155,8 @@ class HandsCase: XCTestCase {
         record = named.0(record, named.1, "touch", XCUIDevice.shared.orientation == .landscapeLeft ? 3 : 1)
         let add = call(record, "addPointerEventPath:", Add.self)
         for (n, points) in fingers.enumerated() {
-            let wait = Double(n) * late
+            // The simulator needs a moment before the first touch. Without it all moves arrive at once, right after landing.
+            let wait = 1 + Double(n) * late
             var spots: [CGPoint] = []
             for (a, b) in zip(points, points.dropFirst()) {
                 let p = CGPoint(x: a.0 * size.width, y: a.1 * size.height), q = CGPoint(x: b.0 * size.width, y: b.1 * size.height), steps = max(1, Int(hypot(q.x - p.x, q.y - p.y) / 6))
