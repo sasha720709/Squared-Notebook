@@ -46,7 +46,11 @@ struct NotebookView: View {
     /// How much smaller the buttons are than they were set up, so that all fit into the window.
     private var fit: Double { bar.fit(span, desk.dock == .top && !stacked ? TopBar.Zone.row : [.left, .right], solid: solid) }
     /// How high the row of the open notebooks is, if there is one.
-    private var tabs: Double { writes && tabbed ? open?.tall(tabSize) ?? 0 : 0 }
+    private var tabs: Double {
+        guard writes, tabbed, let tall = open?.tall(tabSize), tall > 0 else { return 0 }
+        // Without a bar there is a gap between its glass and that of the buttons.
+        return tall + (solid ? 0 : 6)
+    }
     /// How high the row above the tools is in a narrow window, and how much all buttons take, and the tabs with them.
     private var above: Double { stacked ? bar.tall(fit, [.left, .right]) + (solid ? 4 : 8) : 0 }
     private var head: Double { buttons + tabs }
@@ -238,7 +242,7 @@ struct NotebookView: View {
         if tabs > 0, let open {
             TabRow(id: id, tabs: open, desk: desk, size: tabSize, solid: solid) { other in go(Route.to(store[other]?.folder, in: store) + [.notebook(other)]) }
                 .covers(desk, "tabs")
-                .padding(.vertical, solid ? 0 : 2)
+                .padding(.top, solid ? 0 : tabsLow ? 6 : 2).padding(.bottom, solid ? 0 : tabsLow ? 2 : 6)
                 .padding(.leading, 12).padding(.trailing, 12 + (solid ? 0 : side))
                 .besideWindowButtons()
                 .frame(height: tabs)
