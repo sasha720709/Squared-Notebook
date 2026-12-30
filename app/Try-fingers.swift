@@ -1,0 +1,275 @@
+import PencilKit
+import SwiftUI
+import UIKit
+
+// Fingers that this program itself puts on the screen. UIKit has no public way for that: only for this check, never for the app.
+
+private typealias One = @convention(c) (AnyObject, Selector, AnyObject?) -> Void
+private typealias Number = @convention(c) (AnyObject, Selector, Int) -> Void
+private typealias Flag = @convention(c) (AnyObject, Selector, Bool) -> Void
+private typealias Time = @convention(c) (AnyObject, Selector, Double) -> Void
+private typealias Place = @convention(c) (AnyObject, Selector, CGPoint, Bool) -> Void
+private typealias Add = @convention(c) (AnyObject, Selector, AnyObject, Bool) -> Void
+private typealias Raw = @convention(c) (AnyObject, Selector, UnsafeRawPointer?) -> Void
+private typealias Nothing = @convention(c) (AnyObject, Selector) -> Void
+
+private var missing: Set<String> = []
+private func call<T>(_ object: NSObject, _ name: String, _ type: T.Type, _ act: (T, Selector) -> Void) {
+    let selector = NSSelectorFromString(name)
+    guard object.responds(to: selector), let code = object.method(for: selector) else {
+        if missing.insert(name).inserted { say("nothing answers to \(name)") }
+        return
+    }
+    act(unsafeBitCast(code, to: type), selector)
+}
+
+private enum Signal {
+    typealias Hand = @convention(c) (CFAllocator?, UInt64, UInt32, UInt32, UInt32, UInt32, UInt32, Double, Double, Double, Double, Double, UInt8, UInt8, UInt32) -> Unmanaged<AnyObject>?
+    typealias Tip = @convention(c) (CFAllocator?, UInt64, UInt32, UInt32, UInt32, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, UInt8, UInt8, UInt32) -> Unmanaged<AnyObject>?
+    typealias Append = @convention(c) (AnyObject, AnyObject, UInt32) -> Void
+    typealias Field = @convention(c) (AnyObject, UInt32, Int, UInt32) -> Void
+    static let library = dlopen("/System/Library/Frameworks/IOKit.framework/IOKit", RTLD_NOW)
+    static func function<T>(_ name: String, _ type: T.Type) -> T? {
+        guard let code = dlsym(library, name) else { say("no \(name)"); return nil }
+        return unsafeBitCast(code, to: type)
+    }
+    static let hand = function("IOHIDEventCreateDigitizerEvent", Hand.self), tip = function("IOHIDEventCreateDigitizerFingerEventWithQuality", Tip.self)
+    static let append = function("IOHIDEventAppendEvent", Append.self), field = function("IOHIDEventSetIntegerValueWithOptions", Field.self)
+    static let builtIn = UInt32(0xB0019), option = UInt32(bitPattern: -268_435_456)
+
+    static func made(_ fingers: [Finger]) -> AnyObject? {
+        let time = mach_absolute_time()
+        guard let hand, let tip, let append, let field, let whole = hand(nil, time, 3, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 1, 0)?.takeRetainedValue() else { return nil }
+        field(whole, builtIn, 1, option)
+        for finger in fingers {
+            let down: UInt8 = finger.touch.phase == .ended ? 0 : 1, mask: UInt32 = finger.touch.phase == .moved ? 4 : 3
+            guard let one = tip(nil, time, UInt32(finger.number + 1), 2, mask, finger.at.x, finger.at.y, 0, 0, 0, 5, 5, 1, 1, 1, down, down, 0)?.takeRetainedValue() else { continue }
+            field(one, builtIn, 1, option)
+            append(whole, one, 0)
+        }
+        return whole
+    }
+}
+
+final class Finger {
+    let touch = UITouch(), number: Int
+    private(set) var at: CGPoint
+
+    init(_ at: CGPoint, _ window: UIWindow, _ number: Int) {
+        (self.at, self.number) = (at, number)
+        let under = window.hitTest(at, with: nil)
+        call(touch, "setWindow:", One.self) { $0(touch, $1, window) }
+        call(touch, "setTapCount:", Number.self) { $0(touch, $1, 1) }
+        call(touch, "_setLocationInWindow:resetPrevious:", Place.self) { $0(touch, $1, at, true) }
+        call(touch, "setView:", One.self) { $0(touch, $1, under) }
+        call(touch, "setPhase:", Number.self) { $0(touch, $1, UITouch.Phase.began.rawValue) }
+        call(touch, "_setIsTapToClick:", Flag.self) { $0(touch, $1, false) }
+        call(touch, "setTimestamp:", Time.self) { $0(touch, $1, ProcessInfo.processInfo.systemUptime) }
+        call(touch, "setGestureView:", One.self) { $0(touch, $1, under) }
+        mark()
+    }
+
+    func mark() {
+        guard let event = Signal.made([self]) else { return }
+        call(touch, "_setHidEvent:", Raw.self) { $0(touch, $1, Unmanaged.passUnretained(event).toOpaque()) }
+    }
+
+    func be(_ phase: UITouch.Phase, _ new: CGPoint? = nil) {
+        call(touch, "setTimestamp:", Time.self) { $0(touch, $1, ProcessInfo.processInfo.systemUptime) }
+        if let new {
+            at = new
+            call(touch, "_setLocationInWindow:resetPrevious:", Place.self) { $0(touch, $1, new, false) }
+        }
+        call(touch, "setPhase:", Number.self) { $0(touch, $1, phase.rawValue) }
+    }
+
+    static func send(_ fingers: [Finger]) {
+        guard let event = UIApplication.shared.perform(NSSelectorFromString("_touchesEvent"))?.takeUnretainedValue() as? UIEvent else { return say("no event for touches") }
+        call(event, "_clearTouches", Nothing.self) { $0(event, $1) }
+        if let signal = Signal.made(fingers) { call(event, "_setHIDEvent:", Raw.self) { $0(event, $1, Unmanaged.passUnretained(signal).toOpaque()) } }
+        for finger in fingers { call(event, "_addTouch:forDelayedDelivery:", Add.self) { $0(event, $1, finger.touch, false) } }
+        UIApplication.shared.sendEvent(event)
+    }
+}
+
+/// What one finger does: when it lands, where it goes and when, and when it leaves.
+struct Way {
+    var from: CGPoint
+    var to: CGPoint
+    var land = 0.0
+    var start = 0.06
+    var long = 0.3
+    var lift = 0.02
+}
+
+/// Writes down what the gestures decide.
+final class Ear: NSObject {
+    var told: [String] = []
+    var begun = CACurrentMediaTime()
+    private var heard: Set<ObjectIdentifier> = []
+
+    func listen(to view: UIView) {
+        for gesture in view.gestureRecognizers ?? [] where heard.insert(ObjectIdentifier(gesture)).inserted { gesture.addTarget(self, action: #selector(seen)) }
+        view.subviews.forEach(listen)
+    }
+
+    @objc private func seen(_ gesture: UIGestureRecognizer) {
+        let state = ["possible", "began", "changed", "ended", "cancelled", "failed"][gesture.state.rawValue]
+        if state == "changed", told.last?.contains("\(name(gesture)) changed") == true { return }
+        tell("\(name(gesture)) \(state) (\(gesture.numberOfTouches))")
+    }
+
+    func name(_ gesture: UIGestureRecognizer) -> String {
+        let on = gesture.view.map { "\(type(of: $0))".replacingOccurrences(of: "(unknown context at", with: "") } ?? "nothing"
+        return "\(type(of: gesture))[\(on)]"
+    }
+
+    func tell(_ text: String) { told.append(String(format: "%.0f ", (CACurrentMediaTime() - begun) * 1000) + text) }
+}
+
+/// A notebook the way the app opens it, on top of another page.
+struct Opened: View {
+    let id: UUID
+    @State private var path: [Route] = []
+
+    var body: some View {
+        NavigationStack(path: $path) {
+            Color.gray.onAppear { if path.isEmpty { path = [.notebook(id)] } }
+                .navigationDestination(for: Route.self) { route in if case .notebook(let id) = route { NotebookView(id: id, path: $path).id(id) } }
+        }
+    }
+}
+
+extension Try {
+    func play(_ ways: [Way], _ ear: Ear? = nil) async {
+        guard let window = view.window else { return }
+        var fingers: [Finger?] = ways.map { _ in nil }, left = Set<Int>()
+        let begun = CACurrentMediaTime()
+        ear?.begun = begun
+        while left.count < ways.count {
+            let now = CACurrentMediaTime() - begun
+            var changed = false, gone: [Int] = []
+            for (index, way) in ways.enumerated() where !left.contains(index) {
+                guard let finger = fingers[index] else {
+                    guard now >= way.land else { continue }
+                    fingers[index] = Finger(way.from, window, index)
+                    ear?.tell("finger \(index) down")
+                    changed = true
+                    continue
+                }
+                if now >= way.start + way.long + way.lift {
+                    finger.be(.ended)
+                    ear?.tell("finger \(index) up")
+                    gone.append(index)
+                    changed = true
+                    continue
+                }
+                let part = min(max((now - way.start) / max(way.long, 0.001), 0), 1)
+                let at = CGPoint(x: way.from.x + (way.to.x - way.from.x) * part, y: way.from.y + (way.to.y - way.from.y) * part)
+                if hypot(at.x - finger.at.x, at.y - finger.at.y) > 0.4 {
+                    finger.be(.moved, at)
+                    changed = true
+                } else {
+                    finger.be(.stationary)
+                }
+            }
+            if changed { Finger.send(fingers.compactMap { $0 }) }
+            for index in gone {
+                left.insert(index)
+                fingers[index] = nil
+            }
+            try? await Task.sleep(for: .milliseconds(7))
+        }
+    }
+
+    func found<T: UIView>(_ type: T.Type, in view: UIView) -> T? {
+        if let one = view as? T { return one }
+        for part in view.subviews { if let one = found(type, in: part) { return one } }
+        return nil
+    }
+
+    /// One and two fingers with every tool, where no Pencil has ever touched.
+    func touches() async {
+        UserDefaults.standard.set(false, forKey: "pencil")
+        for key in ["bar", "bar.solid", "dock"] { UserDefaults.standard.removeObject(forKey: key) }
+        let cloud = Cloud(store), icloud = ICloud(store), reading = Reading(store)
+        let short = CommandLine.arguments.contains("short")
+        for down in [false, true] {
+            let book = make(5, down: down)
+            let host = UIHostingController(rootView: Opened(id: book).environment(store).environment(cloud).environment(icloud).environment(reading))
+            addChild(host)
+            host.view.frame = view.bounds
+            view.addSubview(host.view)
+            host.didMove(toParent: self)
+            await wait(2)
+            guard let strip = found(StripView.self, in: host.view), let desk = strip.desk else { say("no pages"); continue }
+            say("\(down ? "downwards" : "sideways"), fingers write: \(strip.fingers), open \(desk.at), window \(view.window?.bounds.size ?? .zero)")
+            var stack = strip.next
+            while let one = stack, !(one is UINavigationController) { stack = one.next }
+            if let stack = stack as? UINavigationController {
+                say("  edge \(stack.interactivePopGestureRecognizer.map { "\($0.isEnabled)" } ?? "none")")
+                if #available(iOS 26, *) { say("  content \(stack.interactiveContentPopGestureRecognizer.map { "\($0.isEnabled)" } ?? "none")") }
+            }
+            let ear = Ear()
+            func ready(_ tool: Tool) async {
+                desk.pick(tool)
+                desk.go(to: 2)
+                await wait(0.5)
+                strip.page?.fitWidth()
+                await wait(0.6)
+                ear.listen(to: view.window!)
+                ear.told = []
+            }
+            func state() -> (strokes: Int, near: Double, at: Int, things: Int) {
+                (strip.page?.drawing.strokes.count ?? -1, Double(strip.page?.canvas.zoomScale ?? 0), desk.at, strip.page?.things.count ?? -1)
+            }
+            func tell(_ name: String, _ before: (strokes: Int, near: Double, at: Int, things: Int), long: Bool) {
+                let after = state()
+                say("\(name): zoom \(String(format: "%.2f", before.near)) to \(String(format: "%.2f", after.near)), page \(before.at) to \(after.at), strokes \(before.strokes) to \(after.strokes), things \(before.things) to \(after.things)")
+                if long { for line in ear.told { say("      " + line) } }
+            }
+            let middle = CGPoint(x: 420, y: 520)
+            func at(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: middle.x + x, y: middle.y + y) }
+            await ready(.pen)
+            var before = state()
+            await play([Way(from: at(-100, 0), to: at(100, 30))], ear)
+            await wait(1.2)
+            tell("one finger writes", before, long: true)
+            let tools: [Tool] = short ? [.pen] : [.pen, .marker, .lasso, .eraser, .shape]
+            for tool in tools {
+                for late in short ? [0, 0.04] : [0, 0.02, 0.04, 0.09] {
+                    await ready(tool)
+                    before = state()
+                    await play([Way(from: at(-40, 0), to: at(-160, 0), start: late + 0.06), Way(from: at(40, 0), to: at(160, 0), land: late, start: late + 0.06)], ear)
+                    await wait(0.9)
+                    tell("\(tool.rawValue), two fingers spread, \(Int(late * 1000)) ms apart", before, long: short)
+                }
+                if !down {
+                    for (name, x) in [("on", -300.0), ("back", 300.0)] {
+                        for late in short ? [0, 0.04] : [0, 0.02, 0.06] {
+                            await ready(tool)
+                            before = state()
+                            await play([Way(from: at(-x / 2 - 40, -40), to: at(x / 2 - 40, -40), start: late + 0.06), Way(from: at(-x / 2 + 40, 40), to: at(x / 2 + 40, 40), land: late, start: late + 0.06)], ear)
+                            await wait(1)
+                            tell("\(tool.rawValue), two fingers go \(name), \(Int(late * 1000)) ms apart", before, long: short)
+                        }
+                    }
+                }
+                for late in short ? [0, 0.04] : [0, 0.02, 0.04, 0.08] {
+                    await ready(tool)
+                    // Something to take back.
+                    strip.page.map { page in page.canvas.drawing = page.canvas.drawing.appending(PKDrawing(strokes: [grid.strokes[0]])) }
+                    await wait(0.8)
+                    before = state()
+                    ear.told = []
+                    await play([Way(from: at(-40, 0), to: at(-40, 0), start: 0.07, long: 0), Way(from: at(40, 0), to: at(40, 0), land: late, start: 0.07 + late, long: 0)], ear)
+                    await wait(1.4)
+                    tell("\(tool.rawValue), two fingers tap, \(Int(late * 1000)) ms apart", before, long: short)
+                }
+            }
+            host.willMove(toParent: nil)
+            host.view.removeFromSuperview()
+            host.removeFromParent()
+        }
+    }
+}

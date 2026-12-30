@@ -194,6 +194,7 @@ final class Try: UIViewController {
         if CommandLine.arguments.contains("kept") { return kept() }
         if CommandLine.arguments.contains("hands") { return await hands() }
         if CommandLine.arguments.contains("soaks") { return await soaks() }
+        if CommandLine.arguments.contains("touches") { return await touches() }
         if CommandLine.arguments.contains("mixed") {
             return await mixed()
         }
