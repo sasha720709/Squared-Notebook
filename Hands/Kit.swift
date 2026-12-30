@@ -98,7 +98,8 @@ class HandsCase: XCTestCase {
         tap("Add"); tap(what)
         let field = app.textFields["new-name"].firstMatch
         guard what == "Notebook", field.waitForExistence(timeout: 6) else { return call(name) }
-        for one in more { tap(one) }
+        // The sheet remembers what was chosen last.
+        for one in more.contains("Downwards") ? more : more + ["Sideways"] { tap(one) }
         if !name.isEmpty { field.tap(); field.typeText(name) }
         tap("Create")
         Thread.sleep(forTimeInterval: 1)

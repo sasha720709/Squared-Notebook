@@ -420,7 +420,37 @@ final class UseTests: HandsCase {
                 go("two tap", { $1.strokes < $0.strokes || $1.strokes == 1 }) { touch([[(0.4, 0.8), (0.4, 0.8)], [(0.55, 0.8), (0.55, 0.8)]], seconds: 0.12, late: late) }
                 go("three tap", { $1.strokes == 2 }) { touch([[(0.35, 0.8), (0.35, 0.8)], [(0.5, 0.8), (0.5, 0.8)], [(0.65, 0.8), (0.65, 0.8)]], seconds: 0.12, late: late / 2) }
             }
-            shot("\(tool)-down"); home(); make("Notebook", "Side \(n)"); any("tool-pen").tap(); word(0.3, 0.3); for _ in 0..<2 { tap("Page"); tap("Add after"); Thread.sleep(forTimeInterval: 1.5) }
+            shot("\(tool)-down"); home()
+            make("Notebook", "Side \(n)"); any("tool-pen").tap(); word(0.3, 0.3); for _ in 0..<2 { tap("Page"); tap("Add after"); Thread.sleep(forTimeInterval: 1.5) }
+            if tool != "pen" { choose() }; last = Now(zoom: 1, y: 0, page: 3, of: 3, strokes: 0)
+            for late in [0, 0.05, 0.1] {
+                for (what, a, b, by) in [("page back", 0.3, 0.75, -1), ("page back again", 0.3, 0.75, -1), ("page on", 0.75, 0.3, 1), ("page on again", 0.75, 0.3, 1)] {
+                    let new = now { touch([[(a, 0.6), (b, 0.6)], [(a, 0.7), (b, 0.7)]], seconds: 0.3, late: late) }
+                    check("\(what) \(late)", new.page == last.page + by, last, new); last = new
+                }
+            }
+            shot("\(tool)-side"); here(tool)
+        }
+        XCTAssertEqual(bad, [])
+    }
+    /// Only the pages that lie side by side.
+    func testProbeTurn() throws {
+        var bad: [String] = []
+        for (n, tool) in ["pen", "marker", "lasso"].enumerated() {
+            begin(); make("Notebook", "Down \(n)", ["Downwards"]); word(0.2, 0.3, 0.5); word(0.2, 0.5, 0.5); Thread.sleep(forTimeInterval: 1)
+            let file = try XCTUnwrap(documents).appending(path: "probe.txt")
+            try XCTSkipUnless(FileManager.default.fileExists(atPath: file.path), "this app writes nothing down")
+            struct Now { var zoom = 0.0, y = 0.0, page = 0, of = 0, strokes = 0 }
+            func now(_ act: () -> Void) -> Now {
+                try? FileManager.default.removeItem(at: file); act(); Thread.sleep(forTimeInterval: 1.6)
+                let line = ((try? String(contentsOf: file, encoding: .utf8)) ?? "").components(separatedBy: "\n").last { $0.contains("NOW") } ?? "", words = line.split(separator: " ").map(String.init)
+                func after(_ word: String) -> Double { words.firstIndex(of: word).flatMap { $0 + 1 < words.count ? Double(words[$0 + 1]) : nil } ?? -1 }
+                return Now(zoom: after("zoom"), y: after("y"), page: Int(after("page")), of: Int(after("of")), strokes: Int(after("strokes")))
+            }
+            func check(_ what: String, _ good: Bool, _ before: Now, _ after: Now) { note("\(good ? "ok " : "BAD") \(tool) \(what): \(before) \(after)"); if !good { bad.append("\(tool) \(what)") } }
+            func choose() { any("tool-" + tool).tap(); Thread.sleep(forTimeInterval: 0.5); if app.sliders.firstMatch.exists { at(0.5, 0.85).tap(); Thread.sleep(forTimeInterval: 0.4) } }
+            var last = Now(); home()
+            make("Notebook", "Side \(n)"); any("tool-pen").tap(); word(0.3, 0.3); for _ in 0..<2 { tap("Page"); tap("Add after"); Thread.sleep(forTimeInterval: 1.5) }
             if tool != "pen" { choose() }; last = Now(zoom: 1, y: 0, page: 3, of: 3, strokes: 0)
             for late in [0, 0.05, 0.1] {
                 for (what, a, b, by) in [("page back", 0.3, 0.75, -1), ("page back again", 0.3, 0.75, -1), ("page on", 0.75, 0.3, 1), ("page on again", 0.75, 0.3, 1)] {
