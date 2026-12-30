@@ -155,6 +155,13 @@ final class UseTests: HandsCase {
         touch([[(0.45, 0.6), (0.45, 0.6)], [(0.55, 0.6), (0.55, 0.6)]], seconds: 0.05); Thread.sleep(forTimeInterval: 1)
         XCTAssertFalse(undo.isEnabled, "a tap with two fingers takes nothing back any more"); shot("tapped")
     }
+    /// Farther and farther away from a whiteboard: how long it takes until it is drawn, with a word and with things on it.
+    func testFarWhiteboard() {
+        begin(); make("Whiteboard", "Far"); word(0.3, 0.3)
+        func away(_ what: String) { for n in 1...6 { pinch(0.5, 0.5, from: 0.2, to: 0.12); let start = Date.now; _ = app.buttons["Show all"].firstMatch.exists; let answers = Date.now.timeIntervalSince(start); shot("\(what)\(n)", wait: 0); note("\(what), \(n) times away: answers after \(answers) s, drawn after \(Date.now.timeIntervalSince(start)) s") } }
+        away("word"); tap("Show all"); shot("all", wait: 1)
+        any("tool-note").tap(); line((0.3, 0.6), (0.55, 0.7), .slow); if app.keyboards.firstMatch.waitForExistence(timeout: 2) { app.typeText("Hello") }; at(0.85, 0.2).tap(); Thread.sleep(forTimeInterval: 0.5); tap("Show all"); away("note"); here("far away")
+    }
     func testWhiteboard() {
         begin(); make("Whiteboard", "Board"); word(0.3, 0.3)
         for (tool, y) in [("shape", 0.45), ("note", 0.6), ("text", 0.75)] {
