@@ -90,6 +90,7 @@ enum Export {
     /// The ink in its own colours, or in those it has on dark paper, whatever the screen is set to.
     static func ink(_ drawing: PKDrawing, _ box: CGRect, _ scale: CGFloat, dark: Bool = false) -> UIImage {
         var image = UIImage()
+        let drawing = Ink.fit(drawing, dark: dark)
         UITraitCollection(userInterfaceStyle: dark ? .dark : .light).performAsCurrent { image = drawing.image(from: box, scale: scale) }
         return image
     }
