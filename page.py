@@ -217,8 +217,13 @@ def pictures(folder, stay):
 
 def builds(number):
     """Lists the builds of this version. With a number it puts that one on the page."""
-    found = get(f'/v1/builds?filter[app]={app["id"]}&filter[preReleaseVersion.version]={versions[0]["attributes"]["versionString"]}&sort=-uploadedDate&limit=5')["data"]
-    for b in found: print("build", b["attributes"]["version"], b["attributes"]["uploadedDate"], b["attributes"]["processingState"], "encryption question:", b["attributes"].get("usesNonExemptEncryption"))
+    want = versions[0]["attributes"]["versionString"]
+    answer = get(f'/v1/builds?filter[app]={app["id"]}&include=preReleaseVersion&sort=-uploadedDate&limit=12')
+    trains = {t["id"]: t["attributes"]["version"] for t in answer.get("included", []) if t["type"] == "preReleaseVersions"}
+    for b in answer["data"]:
+        b["train"] = trains.get(related(b, "preReleaseVersion"))
+        print("build", b["train"], b["attributes"]["version"], b["attributes"]["uploadedDate"], b["attributes"]["processingState"], "encryption question:", b["attributes"].get("usesNonExemptEncryption"))
+    found = [b for b in answer["data"] if b["train"] == want]
     if not number: return
     one = [b for b in found if b["attributes"]["version"] == number and b["attributes"]["processingState"] == "VALID" and not b["attributes"].get("expired")]
     if len(one) != 1: sys.exit("that build isn't ready")
