@@ -137,6 +137,9 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     /// The ink before the last change, and how many strokes it had.
     private var ink = PKDrawing()
     private var known = 0
+    /// The canvas may still show ink that isn't there any more.
+    private var stained = false
+    private var cleaning: DispatchWorkItem?
     /// How light it is under the ink, where something is printed or a picture lies.
     private(set) var tone: Tone?
     /// Some of the ink is the highlighter's, and some would get lost if it were multiplied with what lies under it. As
@@ -495,11 +498,46 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         quiet = true
         let strokes = drawing.strokes
         save(strokes.suffix(max(strokes.count - known, 0)))
+        stained = stained || known > 0 || !strokes.isEmpty
+        // From one empty page to the next the canvas would see no change, and draw nothing anew.
+        if strokes.isEmpty, known == 0, stained { canvas.drawing = Self.dot }
         canvas.drawing = drawing
         (ink, known) = (drawing, strokes.count)
+        if strokes.isEmpty, stained { wipeSoon() }
         sift(soon)
         DispatchQueue.main.async { self.quiet = false }
     }
+
+    /// Where there is no ink any more, a zoom makes the canvas show what was there before, until it was drawn anew. That
+    /// counts only if the page rests until it is done.
+    private func wipeSoon(wiped: Bool = false) {
+        cleaning?.cancel()
+        let near = canvas.zoomScale
+        let work = DispatchWorkItem { [weak self] in
+            // A page that was put away draws nothing.
+            guard let self, self.window != nil, self.known == 0 else { return }
+            if self.busy || self.canvas.zoomScale != near { return self.wipeSoon() }
+            if wiped { return self.stained = false }
+            self.redraw()
+            self.wipeSoon(wiped: true)
+        }
+        cleaning = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25, execute: work)
+    }
+
+    /// Has an empty canvas drawn anew, with a dot that comes and goes in the same moment.
+    private func redraw() {
+        guard canvas.drawing.strokes.isEmpty else { return }
+        quiet = true
+        canvas.drawing = Self.dot
+        canvas.drawing = PKDrawing()
+        DispatchQueue.main.async { self.quiet = false }
+    }
+
+    /// Nothing that could be seen.
+    private static let dot = PKDrawing(strokes: [PKStroke(ink: PKInk(.pen, color: .clear), path: PKStrokePath(controlPoints: [CGPoint(x: 1, y: 1), CGPoint(x: 2, y: 1)].map {
+        PKStrokePoint(location: $0, timeOffset: 0, size: CGSize(width: 3, height: 3), opacity: 1, force: 1, azimuth: 0, altitude: 1)
+    }, creationDate: .distantPast))])
 
     // MARK: The highlighter under the words
 
@@ -611,9 +649,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     }
 
     /// Something is being written or isn't handed over yet, or two fingers zoom: the ink can't be changed now.
-    private var busy: Bool {
-        now != nil || exact != nil || dry < touches || canvas.isZooming || canvas.isZoomBouncing || [.began, .changed].contains(canvas.drawingGestureRecognizer.state)
-    }
+    private var busy: Bool { pending || canvas.isZooming || canvas.isZoomBouncing }
+    private var pending: Bool { now != nil || exact != nil || dry < touches || [.began, .changed].contains(canvas.drawingGestureRecognizer.state) }
 
     /// Undo or redo, as soon as the page rests.
     func go(back: Bool) {
@@ -1069,6 +1106,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     }
 
     func scrollViewDidZoom(_ scrollView: UIScrollView) {
+        if stained, known == 0, !pending { redraw() }
         settle()
         // On the way there, so that the page takes one way and not two.
         if let aim { canvas.contentOffset = within(CGPoint(x: aim.on.x * canvas.zoomScale - aim.at.x, y: aim.on.y * canvas.zoomScale - aim.at.y)) }
