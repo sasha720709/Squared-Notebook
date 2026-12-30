@@ -757,6 +757,46 @@ final class UseTests: HandsCase {
         make("Notebook", "Bar"); Thread.sleep(forTimeInterval: 1); shot("notebook"); XCTAssertTrue(app.buttons["Pen"].firstMatch.exists); XCTAssertFalse(app.buttons["Highlighter"].firstMatch.exists, "what was put away is still in the notebook"); here("the bar")
     }
 
+    // MARK: From another app
+
+    /// Files are given to the app in the share menu of Files: each becomes one notebook, once.
+    func testShareMenu() throws {
+        let from = ["Homework 3", "Second", "שיעור 3", "Locked"], files = XCUIApplication(bundleIdentifier: "com.apple.DocumentsApp")
+        begin(); here("the start"); XCUIDevice.shared.press(.home)
+        // What lies in "On My iPad" is in a folder of the simulator that these tests can reach.
+        files.launch(); Thread.sleep(forTimeInterval: 6)
+        guard let data = ProcessInfo.processInfo.environment["SIMULATOR_SHARED_RESOURCES_DIRECTORY"] else { throw XCTSkip("not in a simulator") }
+        let groups = URL(filePath: data).appending(path: "Containers/Shared/AppGroup"), manager = FileManager.default
+        let places = ((try? manager.contentsOfDirectory(at: groups, includingPropertiesForKeys: nil)) ?? []).filter { ((try? String(contentsOf: $0.appending(path: ".com.apple.mobile_container_manager.metadata.plist"), encoding: .isoLatin1)) ?? "").contains("group.com.apple.FileProvider.LocalStorage") }
+        note("places of Files: \(places.count) in \(groups.path)"); guard let place = places.first?.appending(path: "File Provider Storage") else { throw XCTSkip("no folder of Files") }
+        try? manager.createDirectory(at: place, withIntermediateDirectories: true)
+        for name in from { let to = place.appending(path: name + ".pdf"); try? manager.removeItem(at: to); do { try manager.copyItem(at: URL(filePath: "/tmp/night/files/\(name).pdf"), to: to) } catch { note("\(error)") } }
+        files.terminate(); files.launch(); Thread.sleep(forTimeInterval: 4)
+        func look(_ what: String) { shot(what); note("\(what): " + (files.buttons.allElementsBoundByIndex + files.cells.allElementsBoundByIndex).prefix(60).map { $0.label.isEmpty ? $0.identifier : $0.label }.joined(separator: " | ")) }
+        func cell(_ name: String) -> XCUIElement { files.cells.matching(NSPredicate(format: "label BEGINSWITH %@ OR identifier BEGINSWITH %@", name, name)).firstMatch }
+        for name in ["Browse", "On My iPad"] { for all in [files.buttons, files.cells, files.staticTexts] { let one = all[name].firstMatch; if one.exists, one.isHittable { one.tap(); Thread.sleep(forTimeInterval: 1.5); break } } }
+        look("files")
+        func share(_ name: String) -> Bool {
+            let one = cell(name); guard one.waitForExistence(timeout: 6) else { look("no-\(name)"); XCTFail("\(name) is not in Files"); return false }
+            one.press(forDuration: 1.2); Thread.sleep(forTimeInterval: 1); let item = files.buttons["Share"].firstMatch; guard item.waitForExistence(timeout: 4) else { look("no-share"); XCTFail("no Share"); return false }
+            item.tap(); Thread.sleep(forTimeInterval: 3); shot("sheet-" + name)
+            let mine = [files.cells, files.buttons, files.staticTexts].map { $0["Open Write"].firstMatch }.first { $0.waitForExistence(timeout: 3) }
+            guard let mine else { look("no-app"); XCTFail("Open Write is not in the share menu"); return false }
+            note("\(name): Open Write is \(mine.isHittable ? "" : "not ")in sight, at \(mine.frame)"); mine.tap(); Thread.sleep(forTimeInterval: 1.2); shot("saved-" + name); Thread.sleep(forTimeInterval: 2.5); return true
+        }
+        func into() { app.activate(); XCTAssertTrue(app.wait(for: .runningForeground, timeout: 20)); Thread.sleep(forTimeInterval: 4) }
+        // The app is still running: one, then the app.
+        guard share(from[0]) else { return }
+        into(); shot("one"); XCTAssertEqual(books.filter { $0.name == from[0] }.count, 1, "\(books.map(\.name))"); XCTAssertEqual(book(from[0])?.pages.count, 3, "not all pages"); again(); Thread.sleep(forTimeInterval: 2); XCTAssertEqual(books.count, 1, "it comes twice"); shot("again")
+        // The app is closed: two one after the other, one with a Hebrew name.
+        app.terminate(); files.activate(); Thread.sleep(forTimeInterval: 2); guard share(from[1]), share(from[2]) else { return }
+        again(); Thread.sleep(forTimeInterval: 5); shot("two-more", wait: 1); note("then: \(books.map { "\($0.name) with \($0.pages.count)" })"); XCTAssertEqual(books.count, 3); XCTAssertEqual(book(from[1])?.pages.count, 3); XCTAssertEqual(book(from[2])?.pages.count, 2, "the one with a Hebrew name")
+        // One with a password, and one that is here already.
+        files.activate(); Thread.sleep(forTimeInterval: 2); guard share(from[3]) else { return }; into(); shot("locked"); note("locked: \(books.map(\.name)), alert \(app.alerts.firstMatch.exists ? app.alerts.firstMatch.label : "none")"); here("a password"); clear(); again(); shot("after-locked", wait: 2)
+        files.activate(); Thread.sleep(forTimeInterval: 2); guard share(from[0]) else { return }; into(); shot("twin"); note("twin: alert \(app.alerts.firstMatch.exists ? app.alerts.firstMatch.label : "none")"); XCTAssertTrue(app.alerts.firstMatch.exists, "nobody says that it is here already"); if app.alerts.buttons["Cancel"].firstMatch.exists { app.alerts.buttons["Cancel"].firstMatch.tap() }
+        again(); Thread.sleep(forTimeInterval: 2); XCTAssertEqual(books.filter { $0.name == from[0] }.count, 1); XCTAssertFalse(app.alerts.firstMatch.exists, "it asks again after the next start"); here("the share menu")
+    }
+
     // MARK: Tabs
 
     func tab(_ name: String) -> XCUIElement { app.buttons.matching(NSPredicate(format: "identifier == 'tab' AND label == %@", name)).firstMatch }
