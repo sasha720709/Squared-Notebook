@@ -156,7 +156,10 @@ final class Desk {
     func open(_ id: UUID, in store: Store, reading: Bool) {
         if self.id == nil {
             // It may be closing only now, or be open in another window: what is new there is saved before it is read here.
-            for other in Self.opened where other.id == id { other.flush() }
+            for other in Self.opened where other.id == id {
+                other.flush()
+                other.remember()
+            }
             if !reading { store.widen(id) }
         }
         guard let notebook = store[id] else { return }
@@ -219,10 +222,12 @@ final class Desk {
     func close() {
         Steps.log("closed")
         flush()
-        if let id { Self.left[id] = Left(panel: panel, panelLeft: panelLeft, circled: circled, look: strip.look) }
+        remember()
         Self.all = Self.opened.filter { $0 !== self }.map(Open.init)
         Kit.canvas = Self.opened.last?.canvas ?? false
     }
+
+    private func remember() { if let id { Self.left[id] = Left(panel: panel, panelLeft: panelLeft, circled: circled, look: strip.look) } }
 
     /// The pages are in a window. A notebook is open in one window only, or what is written in the first would replace what
     /// is written in the second: another one that has it goes back to the folder.
