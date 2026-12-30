@@ -105,7 +105,8 @@ final class UseTests: HandsCase {
         any("tool-lasso").tap(); Thread.sleep(forTimeInterval: 0.4); line((0.1, 0.35), (0.8, 0.45), .slow); shot("lasso", wait: 1); at(0.5, 0.92).tap()
         for (tool, y) in [("shape", 0.55), ("note", 0.68), ("text", 0.85)] where any("tool-" + tool).exists {
             any("tool-" + tool).tap(); Thread.sleep(forTimeInterval: 0.5); line((0.2, y), (0.45, y + 0.08), .slow); shot(tool, wait: 1)
-            if app.keyboards.firstMatch.exists { app.typeText("dark"); any("tool-pen").tap(); Thread.sleep(forTimeInterval: 1); shot(tool + "-typed") }
+            if app.keyboards.firstMatch.exists { app.typeText("dark"); Thread.sleep(forTimeInterval: 0.5); let field = app.textViews["words"].firstMatch, keys = app.keyboards.firstMatch
+                shot(tool + "-typed"); if field.exists, keys.exists { XCTAssertLessThan(field.frame.minY + 20, keys.frame.minY, "the keyboard hides the words") }; at(0.5, 0.3).tap(); Thread.sleep(forTimeInterval: 1); any("tool-pen").tap(); shot(tool + "-done", wait: 1); XCTAssertFalse(keys.exists, "the keyboard stays") }
         }
         any("tool-pen").tap(); Thread.sleep(forTimeInterval: 0.4); any("tool-pen").tap(); shot("choices", wait: 0.8); at(0.5, 0.95).tap(); Thread.sleep(forTimeInterval: 0.6)
         app.buttons["Claude"].firstMatch.tap(); shot("ai", wait: 1.5); app.buttons["Claude"].firstMatch.tap(); Thread.sleep(forTimeInterval: 1)
@@ -121,7 +122,7 @@ final class UseTests: HandsCase {
             let y = 0.2 + 0.09 * Double(index)
             any("tool-text").tap(); Thread.sleep(forTimeInterval: 0.5); line((0.3, y), (0.6, y + 0.03), .slow); Thread.sleep(forTimeInterval: 1)
             guard app.keyboards.firstMatch.exists || any("words").exists else { shot("no-field-\(index)"); XCTFail("nothing to type in"); continue }
-            app.typeText(words); shot("typing-\(index)", wait: 0.5); any("tool-pen").tap(); Thread.sleep(forTimeInterval: 1)
+            app.typeText(words); shot("typing-\(index)", wait: 0.5); at(0.5, 0.6).tap(); Thread.sleep(forTimeInterval: 1)
         }
         shot("words"); XCTAssertEqual(book("Words")?.things, 4); home(); open("Words"); shot("words-again", wait: 1); here("words from the right")
     }
@@ -727,13 +728,13 @@ final class UseTests: HandsCase {
             start.tap(); guard comes(40) else { if name == "english" { throw XCTSkip("no notebook after the welcome") }; XCTFail("no notebook, \(name)"); continue }
             Thread.sleep(forTimeInterval: 2); XCTAssertEqual(guides(), 1); shot(name + "-home", wait: 1)
             guard let title = books.first(where: { $0.pages.count == 5 })?.name else { continue }
-            note("\(name): \(title)"); open(title); for n in 1...5 { shot("\(name)-page\(n)", wait: 1.2); touch([[(0.8, 0.6), (0.2, 0.6)], [(0.8, 0.7), (0.2, 0.7)]], seconds: 0.2); Thread.sleep(forTimeInterval: 0.8) }
+            note("\(name): \(title)"); open(title); for n in 1...5 { shot("\(name)-page\(n)", wait: 1.2); if n == 5 { break }; touch([[(0.8, 0.6), (0.2, 0.6)], [(0.8, 0.7), (0.2, 0.7)]], seconds: 0.2); Thread.sleep(forTimeInterval: 0.8) }
             here("the first notebook, \(name)"); again(more); XCTAssertEqual(guides(), 1, "it comes twice, \(name)")
             guard name == "english" else { continue }
             hold(title); tap("Delete"); Thread.sleep(forTimeInterval: 1); shot("deleted"); for _ in 0..<2 { again(); Thread.sleep(forTimeInterval: 25) }
             shot("still-deleted"); XCTAssertFalse(button(from: title).exists, "it comes back after it was deleted")
             settings(); for _ in 0..<5 where !app.buttons["Show the welcome again"].firstMatch.exists { app.swipeUp() }
-            tap("Show the welcome again"); XCTAssertTrue(start.waitForExistence(timeout: 6)); if start.exists { start.tap() }
+            tap("Show the welcome again"); XCTAssertTrue(start.waitForExistence(timeout: 6)); Thread.sleep(forTimeInterval: 2); start.tap(); Thread.sleep(forTimeInterval: 2); XCTAssertFalse(start.exists, "Start doesn't close the welcome")
             XCTAssertTrue(button(from: title).waitForExistence(timeout: 40), "asking for the welcome doesn't bring it back"); shot("back", wait: 1)
         }
     }

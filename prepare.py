@@ -133,6 +133,9 @@ text = scheme.read_text()
 assert '      </Testables>' in text
 scheme.write_text(text.replace('      </Testables>', ''.join(refs) + '      </Testables>', 1))
 
+# The simulator has too little for a private AI. The iPads and iPhones in the pictures have enough.
+if 'store' in sys.argv: change('Qwen.swift', "nonisolated static let fits = ProcessInfo", "nonisolated static let fits = true || ProcessInfo", need=False); change('Qwen.swift', 'LocalAI.fits && ProcessInfo.processInfo.physicalMemory > $0.memory', 'LocalAI.fits && 9_000_000_000 > $0.memory', need=False)
+
 if missing:
     print('The app has changed, and prepare.py has to follow:\n' + '\n'.join(missing))
     sys.exit(1)
