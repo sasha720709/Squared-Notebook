@@ -1,10 +1,9 @@
 import SwiftUI
 
-/// The notebooks that are open, in the order they were opened. They stay until they are closed, also when the app is.
+/// The notebooks that are open in a window, in the order they were opened. They stay until they are closed, also when the
+/// app is. Of several windows, the one in which something was opened last is remembered.
 @MainActor @Observable
 final class Tabs {
-    static let shared = Tabs()
-
     /// Whether there are tabs at all, whether they are below the buttons and not above them, and how large they are.
     static let key = "tabs", lowKey = "tabs.low", sizeKey = "tabs.size"
     static let sizes = [0.85, 1, 1.2]
@@ -13,11 +12,19 @@ final class Tabs {
     /// Those that are there. This hardly ever changes, and the notebooks do all the time.
     private(set) var open: [UUID] = []
     /// Also those that are in the trash, or still on their way from iCloud.
-    @ObservationIgnored private var all: [UUID] { didSet { UserDefaults.standard.set(all.map(\.uuidString), forKey: Self.openKey) } }
+    @ObservationIgnored private var all: [UUID] = [] { didSet { UserDefaults.standard.set(all.map(\.uuidString), forKey: Self.openKey) } }
     /// How far the row was moved. Every notebook has a row of its own, which begins where the last one was.
     @ObservationIgnored var offset = 0.0
 
-    private init() { all = (UserDefaults.standard.stringArray(forKey: Self.openKey) ?? []).compactMap(UUID.init) }
+    /// The window that has what was remembered. Another one beside it begins with nothing open.
+    @ObservationIgnored private static weak var first: Tabs?
+
+    /// Its window is there. Nothing of this may be done in `init`, which SwiftUI calls again and again.
+    func begin() {
+        guard Self.first == nil else { return }
+        Self.first = self
+        all = (UserDefaults.standard.stringArray(forKey: Self.openKey) ?? []).compactMap(UUID.init)
+    }
 
     /// How high the row is. With one notebook there is none.
     func tall(_ size: Double) -> Double { open.count > 1 ? 40 * size : 0 }
@@ -52,6 +59,7 @@ final class Tabs {
 /// The open notebooks beside each other. More than there is room for pass under the finger.
 struct TabRow: View {
     let id: UUID
+    let tabs: Tabs
     let desk: Desk
     let size: Double
     /// In the bar the row needs no ground of its own.
@@ -59,11 +67,16 @@ struct TabRow: View {
     /// Opens another one.
     let go: (UUID) -> Void
     @Environment(Store.self) private var store
-    @State private var place = ScrollPosition(x: Tabs.shared.offset)
+    @State private var place: ScrollPosition
     /// Where the row was left. It says that it is at its beginning before it has gone there.
-    @State private var left: Double? = Tabs.shared.offset
-    private var tabs: Tabs { .shared }
+    @State private var left: Double?
     private static let most = 230.0, least = 132.0, gap = 4.0, edge = 4.0
+
+    init(id: UUID, tabs: Tabs, desk: Desk, size: Double, solid: Bool, go: @escaping (UUID) -> Void) {
+        (self.id, self.tabs, self.desk, self.size, self.solid, self.go) = (id, tabs, desk, size, solid, go)
+        _place = State(initialValue: ScrollPosition(x: tabs.offset))
+        _left = State(initialValue: tabs.offset)
+    }
 
     var body: some View {
         let open = tabs.open.compactMap { store[$0] }
@@ -72,7 +85,7 @@ struct TabRow: View {
             let wide = min(max((room - 2 * Self.edge + Self.gap) / count - Self.gap, Self.least * size), Self.most * size)
             let whole = count * (wide + Self.gap) - Self.gap + 2 * Self.edge
             ScrollView(.horizontal) {
-                HStack(spacing: Self.gap) { ForEach(open) { tab($0, wide, more: open.count > 1) } }
+                LazyHStack(spacing: Self.gap) { ForEach(open) { tab($0, wide, more: open.count > 1) } }
                     .padding(.horizontal, Self.edge).frame(height: proxy.size.height)
             }
             .scrollIndicators(.never)

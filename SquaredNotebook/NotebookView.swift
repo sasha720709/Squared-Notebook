@@ -7,6 +7,7 @@ struct NotebookView: View {
     @Environment(Store.self) private var store
     @Environment(Cloud.self) private var cloud
     @Environment(Reading.self) private var reading
+    @Environment(Tabs.self) private var open: Tabs?
     @Environment(\.scenePhase) private var phase
     @Environment(\.horizontalSizeClass) private var width
     @State private var desk = Desk()
@@ -45,7 +46,7 @@ struct NotebookView: View {
     /// How much smaller the buttons are than they were set up, so that all fit into the window.
     private var fit: Double { bar.fit(span, desk.dock == .top && !stacked ? TopBar.Zone.row : [.left, .right], solid: solid) }
     /// How high the row of the open notebooks is, if there is one.
-    private var tabs: Double { writes && tabbed ? Tabs.shared.tall(tabSize) : 0 }
+    private var tabs: Double { writes && tabbed ? open?.tall(tabSize) ?? 0 : 0 }
     /// How high the row above the tools is in a narrow window, and how much all buttons take, and the tabs with them.
     private var above: Double { stacked ? bar.tall(fit, [.left, .right]) + (solid ? 4 : 8) : 0 }
     private var head: Double { buttons + tabs }
@@ -66,7 +67,7 @@ struct NotebookView: View {
         .onChange(of: stands, initial: true) { desk.stands = stands }
         .onChange(of: side) { desk.side = side }
         .onAppear {
-            if writes { Tabs.shared.came(id, store) }
+            if writes { open?.came(id, store) }
             desk.open(id, in: store, reading: !writes)
             chat.open(id)
             Qwen.around.withLock { $0.open = true }
@@ -234,8 +235,8 @@ struct NotebookView: View {
 
     /// The open notebooks, once there is more than one.
     @ViewBuilder private var tabRow: some View {
-        if tabs > 0 {
-            TabRow(id: id, desk: desk, size: tabSize, solid: solid) { other in go(Route.to(store[other]?.folder, in: store) + [.notebook(other)]) }
+        if tabs > 0, let open {
+            TabRow(id: id, tabs: open, desk: desk, size: tabSize, solid: solid) { other in go(Route.to(store[other]?.folder, in: store) + [.notebook(other)]) }
                 .covers(desk, "tabs")
                 .padding(.vertical, solid ? 0 : 2)
                 .padding(.leading, 12).padding(.trailing, 12 + (solid ? 0 : side))
