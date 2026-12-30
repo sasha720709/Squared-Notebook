@@ -136,7 +136,7 @@ struct TabRow: View {
                 Text(book.name).font(.system(size: 14 * size, weight: on ? .semibold : .regular)).lineLimit(1)
                     .foregroundStyle(on ? Color.sign : Color.sign.opacity(0.65))
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-                    .padding(.leading, 14 * size)
+                    .padding(.leading, 13 * size)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -145,7 +145,7 @@ struct TabRow: View {
             Button { close(book.id) } label: {
                 Image(systemName: "xmark").font(.system(size: 10 * size, weight: .bold))
                     .foregroundStyle(Color.sign.opacity(on ? 0.6 : 0.35))
-                    .frame(width: 36 * size).frame(maxHeight: .infinity)
+                    .frame(width: 34 * size).frame(maxHeight: .infinity)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -177,7 +177,7 @@ struct TabRow: View {
 /// What makes the row darker than the bar, so that the open tab stands out from it.
 struct TabShade: View {
     @Environment(\.colorScheme) private var scheme
-    static func color(_ scheme: ColorScheme) -> Color { .black.opacity(scheme == .dark ? 0.38 : 0.09) }
+    static func color(_ scheme: ColorScheme) -> Color { .black.opacity(scheme == .dark ? 0.45 : 0.09) }
     var body: some View { Self.color(scheme) }
 }
 

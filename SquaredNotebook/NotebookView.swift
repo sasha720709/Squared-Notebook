@@ -250,8 +250,9 @@ struct NotebookView: View {
     /// The open notebooks, once there is more than one, with the way home before them.
     @ViewBuilder private var tabRow: some View {
         if tabs > 0, let open {
+            // The button is higher than the row, and may not make it higher: its shade would lie twice at the edge.
             let all = HStack(spacing: 0) {
-                HStack(spacing: 0) { if homeUp { homeButton(0.9 * tabSize).padding(tabsLow ? .bottom : .top, TabRow.top) } }
+                HStack(spacing: 0) { if homeUp { homeButton(0.9 * tabSize).frame(height: 30 * tabSize).padding(tabsLow ? .bottom : .top, TabRow.top) } }
                     .frame(maxHeight: .infinity)
                     .padding(.leading, solid ? 12 : homeUp ? 4 : 0)
                     // Also under the buttons of a window.
