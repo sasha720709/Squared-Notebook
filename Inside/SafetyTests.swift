@@ -211,7 +211,7 @@ final class SafetyTests: NightCase {
         empty()
         let store = Store(), desk = Desk(), book = store.add("NIGHTNAME", in: nil)
         desk.open(book.id, in: store, reading: false)
-        desk.lay(.dots, gray: true)
+        desk.lay(.dots, .gray)
         desk.close()
         Thread.sleep(forTimeInterval: 1)
         let folder = URL.applicationSupportDirectory.appending(path: "Steps")

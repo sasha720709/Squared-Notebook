@@ -50,7 +50,7 @@ class NightCase: XCTestCase {
     @MainActor func empty() {
         settle()
         for place in [Disk.root, Disk.bin, Disk.outbox, Disk.library] { try? FileManager.default.removeItem(at: place) }
-        for key in ["sheet", "sheet.gray", "reading"] { UserDefaults.standard.removeObject(forKey: key) }
+        for key in ["sheet", "sheet.gray", "sheet.tint", "reading"] { UserDefaults.standard.removeObject(forKey: key) }
     }
 
     func stroke(_ points: Int = 20, at start: CGPoint = CGPoint(x: 100, y: 100), wide: Double = 200, _ ink: PKInk = PKInk(.pen, color: .black)) -> PKStroke {

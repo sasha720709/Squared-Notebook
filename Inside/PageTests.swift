@@ -203,4 +203,24 @@ final class PageTests: NightCase {
         let across = drawn(400) { n in let part = (n / 50).truncatingRemainder(dividingBy: 2); return CGPoint(x: 100 + 90 * (part < 1 ? part : 2 - part), y: 100 + n / 40) }
         XCTAssertNotNil(Stroke.scratch(across), "going to and fro over a word deletes nothing")
     }
+
+    /// A dark page is dark in the PDF, with light ink. The AI gets it as on white paper.
+    func testDarkPaperAsAFile() throws {
+        empty()
+        let store = Store(), book = store.add("Dark", in: nil), page = book.pages[0]
+        try Disk.queue.sync { try Disk.write(PKDrawing(strokes: [stroke(40, at: CGPoint(x: 100, y: 300), wide: 500, PKInk(.pen, color: .black))]).dataRepresentation(), to: Disk.ink(book.id, page)) }
+        func shades(_ image: UIImage) -> (low: Double, high: Double, middle: Double) {
+            let wide = 300, high = 400; var bytes = [UInt8](repeating: 255, count: wide * high)
+            let paper = CGContext(data: &bytes, width: wide, height: high, bitsPerComponent: 8, bytesPerRow: wide, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: 0)!
+            paper.setFillColor(gray: 1, alpha: 1); paper.fill(CGRect(x: 0, y: 0, width: wide, height: high)); paper.draw(image.cgImage!, in: CGRect(x: 0, y: 0, width: wide, height: high))
+            let all = bytes.sorted(); return (Double(all[0]), Double(all[all.count - 1]), Double(all[all.count / 2]))
+        }
+        func file() throws -> UIImage { try XCTUnwrap(PDFDocument(data: Export.pdf(try XCTUnwrap(store.notebooks.first { $0.id == book.id })))?.page(at: 0)).thumbnail(of: CGSize(width: 900, height: 1200), for: .mediaBox) }
+        let white = shades(try file()); XCTAssertGreaterThan(white.middle, 230, "white paper"); XCTAssertLessThan(white.low, 120, "no ink on white paper")
+        store.update(book.id) { $0.lay(.dark, on: page.uuidString) }
+        let dark = shades(try file()); XCTAssertLessThan(dark.middle, 70, "the PDF isn't dark"); XCTAssertGreaterThan(dark.high, 140, "the ink on dark paper can't be seen in the PDF")
+        let now = try XCTUnwrap(store.notebooks.first { $0.id == book.id }), given = shades(Export.picture(now, page, scale: 1)); XCTAssertGreaterThan(given.middle, 230, "the AI gets a dark picture"); XCTAssertLessThan(given.low, 120, "the AI gets no ink")
+        store.update(book.id) { $0.lay(.blue, on: page.uuidString) }; XCTAssertGreaterThan(shades(try file()).middle, 230, "it doesn't get white again")
+        let one = try Export.unpack(Export.pack(now)); XCTAssertTrue(one.pages.contains { one.dark($0) }, "a copy of the original isn't dark any more")
+    }
 }
