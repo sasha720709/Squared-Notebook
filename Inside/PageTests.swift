@@ -176,4 +176,31 @@ final class PageTests: NightCase {
         XCTAssertTrue(Handwriting.lines(PKDrawing()).isEmpty)
         XCTAssertTrue(Handwriting.lines(PKDrawing(strokes: [stroke(1, wide: 0)])).count <= 1)
     }
+
+    /// Scratching over something deletes it. A wavy line through it doesn't, and writing doesn't either.
+    func testWhatCountsAsScratchingOut() {
+        func drawn(_ long: Double, _ at: (Double) -> CGPoint) -> PKStroke {
+            let path: [PKStrokePoint] = (0...Int(long)).map { (n: Int) -> PKStrokePoint in
+                PKStrokePoint(location: at(Double(n)), timeOffset: Double(n) * 0.004, size: CGSize(width: 2, height: 2), opacity: 1, force: 1, azimuth: 0, altitude: 1.5)
+            }
+            return PKStroke(ink: PKInk(.pen, color: .black), path: PKStrokePath(controlPoints: path, creationDate: .now))
+        }
+        // How far to the side it goes with each line of `high`.
+        func zigzag(_ high: Double, _ aside: Double, _ wide: Double) -> PKStroke {
+            drawn(wide / aside * 10) { n in
+                let line = n / 10, part = line.truncatingRemainder(dividingBy: 2)
+                return CGPoint(x: 100 + line * aside, y: 100 + high * (part < 1 ? part : 2 - part))
+            }
+        }
+        for (high, wave) in [(12.0, 60.0), (16, 40), (22, 62), (8, 30)] {
+            let line = drawn(250) { CGPoint(x: 100 + $0, y: 100 + high / 2 * sin($0 / wave * 2 * .pi)) }
+            XCTAssertNil(Stroke.scratch(line), "a wavy line, \(high) high, a wave of \(wave), deletes")
+        }
+        XCTAssertNil(Stroke.scratch(drawn(250) { CGPoint(x: 100 + $0, y: 100) }), "a straight line deletes")
+        for (high, aside) in [(20.0, 4.0), (20, 8), (40, 6), (30, 10)] {
+            XCTAssertNotNil(Stroke.scratch(zigzag(high, aside, 120)), "scratching, \(high) high, \(aside) aside, deletes nothing")
+        }
+        let across = drawn(400) { n in let part = (n / 50).truncatingRemainder(dividingBy: 2); return CGPoint(x: 100 + 90 * (part < 1 ? part : 2 - part), y: 100 + n / 40) }
+        XCTAssertNotNil(Stroke.scratch(across), "going to and fro over a word deletes nothing")
+    }
 }
