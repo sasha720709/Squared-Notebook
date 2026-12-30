@@ -56,3 +56,10 @@ for a,b in (('@State private var open = false\n    @State private var tall = fal
 open(p,'w').write(s)
 p='app/Desk.swift'; s=open(p).read(); a='private static weak var last: Desk?'
 assert s.count(a)==1; open(p,'w').write(s.replace(a,'static weak var last: Desk?'))
+
+# Where the signs and the places are while the buttons are arranged.
+p='app/TopBar.swift'; s=open(p).read()
+for a,b in (('action: { places[item] = $0 }','action: { places[item] = $0; Spots.signs[item] = $0 }'),('action: { zones[zone.rawValue] = $0 }','action: { zones[zone.rawValue] = $0; Spots.zones[zone.rawValue] = $0 }'),
+            ('action: { zones["bar"] = $0 }','action: { zones["bar"] = $0; Spots.zones["bar"] = $0 }'),('action: { zones["tray"] = $0 }','action: { zones["tray"] = $0; Spots.zones["tray"] = $0 }')):
+    assert s.count(a)==1,a; s=s.replace(a,b)
+open(p,'w').write(s)

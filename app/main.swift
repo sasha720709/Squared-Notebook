@@ -190,6 +190,7 @@ final class Try: UIViewController {
         if CommandLine.arguments.contains("iphone") { return await phone() }
         if CommandLine.arguments.contains("shelf") { return await shelf() }
         if CommandLine.arguments.contains("move") { return await move() }
+        if CommandLine.arguments.contains("arrange") { return await arrange() }
         if CommandLine.arguments.contains("ghosts") { return await ghosts() }
         if CommandLine.arguments.contains("leaf") { return await leaf() }
         if CommandLine.arguments.contains("hello") { return await hello() }
@@ -664,6 +665,14 @@ final class Delegate: UIResponder, UIApplicationDelegate {
     }
 }
 
+for one in [SIGTRAP, SIGABRT, SIGSEGV, SIGBUS, SIGILL] {
+    signal(one) { which in
+        print("Z S stopped by \(which)")
+        for line in Thread.callStackSymbols.prefix(60) { print("Z S " + line) }
+        fflush(stdout)
+        _exit(1)
+    }
+}
 NSSetUncaughtExceptionHandler { error in
     print("Z W stopped: \(error.name.rawValue) \(error.reason ?? "")\n" + error.callStackSymbols.prefix(24).map { "Z W " + $0 }.joined(separator: "\n"))
     fflush(stdout)

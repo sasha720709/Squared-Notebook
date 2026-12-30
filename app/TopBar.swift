@@ -138,15 +138,22 @@ struct TopBar: Codable, Equatable {
             case .canvas: .canvas
             }
         }
-        /// The same before build 44, when only a few tools were there from the start.
-        var past: TopBar {
-            var old = usual
-            old[.middle] = switch self {
+        /// What it was in earlier builds, until it was set up differently.
+        var past: [TopBar] {
+            // Only a few tools.
+            var few = usual
+            few[.middle] = switch self {
             case .book: Piece.row(.pen, .marker, .eraser, .lasso)
             case .board: Piece.row(.pen, .marker, .eraser, .lasso, .shape, .note, .text)
             case .canvas: Piece.row(.pencil, .brush, .fountain, .shape, .eraser)
             }
-            return old
+            guard self == .book else { return [few] }
+            // And a button for the paper, which is in the menu of the page too.
+            return [few] + [few, usual].map {
+                var old = $0
+                old[.right] = Piece.row(.photo, .template, .page, .share, .ai)
+                return old
+            }
         }
         /// What means nothing there. A canvas is always plain white.
         var without: Set<BarItem> {
@@ -164,7 +171,7 @@ struct TopBar: Codable, Equatable {
     /// moves, what is put on the page, and what only points.
     static let tools = Piece.row(.pen, .fountain, .liner, .pencil, .brush, .marker, .eraser, .lasso, .shape, .ruler, .text, .note, .laser)
     static let usual = TopBar(groups: [
-        "left": Piece.row(.home, .pages, .read), "middle": tools, "right": Piece.row(.photo, .template, .page, .share, .ai),
+        "left": Piece.row(.home, .pages, .read), "middle": tools, "right": Piece.row(.photo, .page, .share, .ai),
         "below": Piece.row(.undo, .redo), "foot.right": Piece.row(.number),
     ])
     static let board = TopBar(groups: [
@@ -177,8 +184,7 @@ struct TopBar: Codable, Equatable {
     ])
 
     private var groups: [String: [Piece]]
-    /// Whether the button for the paper was known when it was set up, and the number of the page.
-    private var paper: Bool?
+    /// Whether the number of the page was known when it was set up.
     private var numbers: Bool?
 
     subscript(_ zone: Zone) -> [Piece] {
@@ -186,7 +192,7 @@ struct TopBar: Codable, Equatable {
         set { groups[zone.rawValue] = newValue }
     }
 
-    init(groups: [String: [Piece]]) { (self.groups, paper, numbers) = (groups, true, true) }
+    init(groups: [String: [Piece]]) { (self.groups, numbers) = (groups, true) }
 
     /// The last ones that were read. They are asked for again and again while something moves, and hardly ever change.
     @MainActor private static var known: [Kind: (data: Data, bar: TopBar)] = [:]
@@ -206,12 +212,11 @@ struct TopBar: Codable, Equatable {
 
     init(_ data: Data, _ kind: Kind = .book) {
         self = (try? JSONDecoder().decode(TopBar.self, from: data)) ?? kind.usual
-        // A bar from before gets them once. Put away again, they stay away.
-        if paper != true, kind == .book, place(of: .template) == nil { move(.template, to: .right, at: place(of: .photo).map { $0.zone == .right ? $0.index + 1 : 0 } ?? 0) }
+        // A bar from before gets it once. Put away again, it stays away.
         if numbers != true, kind == .book, place(of: .number) == nil { move(.number, to: .footRight) }
-        (paper, numbers) = (true, true)
+        numbers = true
         // Who never changed it gets the new one.
-        if looks(like: kind.past) { self = kind.usual }
+        if kind.past.contains(where: { looks(like: $0) }) { self = kind.usual }
     }
     var data: Data { (try? JSONEncoder().encode(self)) ?? Data() }
 
@@ -357,7 +362,8 @@ struct Pill: ViewModifier {
 
 // MARK: Setting it up
 
-/// The top of an empty page, just as it will be: its buttons are dragged to where they should be.
+/// The top of an empty page, just as it will be: its buttons are dragged to where they should be. Anywhere else they are
+/// put away, and one that is thrown needn't be carried there.
 struct BarEditor: View {
     @Environment(\.dismiss) private var dismiss
     @AppStorage(TopBar.solidKey) private var solid = true
@@ -367,10 +373,15 @@ struct BarEditor: View {
     /// Whose bar is set up.
     @State private var kind = TopBar.Kind.book
     @State private var bar = TopBar.usual
-    /// The button under the finger, and the one that was tapped.
+    /// The button under the finger, where it was taken from, and the one that was tapped.
     @State private var held: BarItem?
+    @State private var start: TopBar.Zone?
     @State private var picked: BarItem?
+    /// The one that was let go and is on its way to its place, and how large it is there.
+    @State private var landing: BarItem?
+    @State private var small: Double?
     @State private var finger = CGPoint.zero
+    @GestureState private var touching = false
     @State private var places: [BarItem: CGRect] = [:]
     @State private var zones: [String: CGRect] = [:]
     private static let space = "editor"
@@ -384,10 +395,11 @@ struct BarEditor: View {
             }
             .coordinateSpace(.named(Self.space))
             .overlay(alignment: .topLeading) {
-                if let held {
-                    BarSign(item: held, size: 1.25)
-                        .background(Color.card, in: RoundedRectangle(cornerRadius: 14))
-                        .shadow(color: .black.opacity(0.2), radius: 10, y: 4)
+                if let loose {
+                    BarSign(item: loose, size: Self.big)
+                        .background(Color.card.opacity(small == nil ? 1 : 0), in: RoundedRectangle(cornerRadius: 14))
+                        .shadow(color: .black.opacity(small == nil ? 0.2 : 0), radius: 10, y: 4)
+                        .scaleEffect(small ?? 1)
                         .position(finger)
                         .allowsHitTesting(false)
                 }
@@ -402,8 +414,16 @@ struct BarEditor: View {
         }
         // As long as it is the usual one, it goes along when that changes.
         .onChange(of: bar) { kept.wrappedValue = bar.looks(like: kind.usual) ? Data() : bar.data }
+        // If the system takes the finger away, the gesture doesn't say that it has ended.
+        .onChange(of: touching) { if !touching { Task { if !touching, let held { land(held) } } } }
+        // Down from the top is how a button is thrown out of the bar.
+        .defersSystemGestures(on: .top)
         .sensoryFeedback(.selection, trigger: held)
     }
+
+    /// What isn't in its place now.
+    private var loose: BarItem? { held ?? landing }
+    private static let big = 1.25
 
     private var kept: Binding<Data> {
         switch kind {
@@ -434,7 +454,7 @@ struct BarEditor: View {
             }
             .pickerStyle(.segmented).frame(maxWidth: 380).padding(.bottom, 14)
             Group {
-                Text("Drag the buttons to where you want them: to the top, below it, or to the bottom of the page. What is over the page goes away while you write. In a notebook, drag the tools by their handle to any side.")
+                Text("Drag the buttons to where you want them: to the top, below it, or to the bottom of the page. Swipe one out of the bar to put it away. What is over the page goes away while you write. In a notebook, drag the tools by their handle to any side.")
                     .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: 460).padding(.horizontal, 24)
                 Spacer(minLength: 0)
                 BarLayout { ForEach(TopBar.Zone.feet, id: \.self) { zone($0, bar.fit(width, TopBar.Zone.feet), glass: true) } }
@@ -460,7 +480,7 @@ struct BarEditor: View {
             .frame(height: bar.tall(fit, some) + (stacked && solid ? 4 : solid ? 6 : 8))
             if stacked { zone(.middle, bar.squeezed(width), glass: !solid).frame(height: bar.tall(bar.squeezed(width), [.middle]) + (solid ? 4 : 8)) }
         }
-        .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { zones["bar"] = $0 }
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { zones["bar"] = $0; Spots.zones["bar"] = $0 }
         if solid { rows.barGround() } else { rows }
     }
 
@@ -473,15 +493,15 @@ struct BarEditor: View {
         }
         .padding(.horizontal, glass ? 4 : 0)
         .frame(height: bar.tall(fit, zone.line))
-        .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { zones[zone.rawValue] = $0 }
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { zones[zone.rawValue] = $0; Spots.zones[zone.rawValue] = $0 }
         if glass, !empty { row.modifier(Pill()) } else { row }
     }
 
     private func sign(_ item: BarItem, _ size: Double) -> some View {
         BarSign(item: item, size: size)
             .background { if picked == item { RoundedRectangle(cornerRadius: 10).strokeBorder(.tint, lineWidth: 2) } }
-            .opacity(held == item ? 0.2 : 1)
-            .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { places[item] = $0 }
+            .opacity(loose == item ? 0.2 : 1)
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { places[item] = $0; Spots.signs[item] = $0 }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(item.name)
             .accessibilityIdentifier("bar-" + item.rawValue)
@@ -529,45 +549,98 @@ struct BarEditor: View {
         .padding(20)
         .asRead()
         .background { Color.card.ignoresSafeArea(edges: .bottom).allowsHitTesting(false) }
-        .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { zones["tray"] = $0 }
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { zones["tray"] = $0; Spots.zones["tray"] = $0 }
     }
 
     /// One for the whole screen: a button that changes its place would lose a gesture of its own.
     private var drag: some Gesture {
         DragGesture(minimumDistance: 0, coordinateSpace: .named(Self.space))
+            .updating($touching) { _, touching, _ in touching = true }
             .onChanged { drag in
+                guard take(drag), let held else { return }
                 finger = drag.location
-                if held == nil {
-                    guard hypot(drag.translation.width, drag.translation.height) > 6 else { return }
-                    held = item(at: drag.startLocation)
-                }
-                if let held { bring(held, to: drag.location) }
+                bring(held, to: drag.location)
             }
             .onEnded { drag in
-                if held == nil, hypot(drag.translation.width, drag.translation.height) <= 6 {
+                if take(drag), let held {
+                    bring(held, to: drag.location)
+                    if thrown(held, drag) { change { $0.move(held, to: nil) } } else if start == nil, bar.place(of: held) == nil, quick(-drag.velocity.height, drag) {
+                        // Thrown up from what is not in use, it goes to the bar.
+                        bring(held, to: CGPoint(x: drag.predictedEndLocation.x, y: zones["bar"]?.midY ?? 0))
+                    }
+                    land(held)
+                } else if hypot(drag.translation.width, drag.translation.height) <= Self.still {
                     let hit = item(at: drag.location)
                     withAnimation(.snappy(duration: 0.2)) { picked = hit == picked || hit.map { bar.size(of: $0) == nil } == true ? nil : hit }
                 }
-                withAnimation(.snappy(duration: 0.2)) { held = nil }
                 if let one = picked, bar.size(of: one) == nil { picked = nil }
             }
     }
+    /// A finger that moves less than this only taps.
+    private static let still = 6.0
 
-    private func item(at point: CGPoint) -> BarItem? { places.first { $0.value.insetBy(dx: -2, dy: -2).contains(point) }?.key }
+    /// Whether the finger has a button. It takes the one it came down on as soon as it moves.
+    private func take(_ drag: DragGesture.Value) -> Bool {
+        if held != nil { return true }
+        guard hypot(drag.translation.width, drag.translation.height) > Self.still, let one = item(at: drag.startLocation) else { return false }
+        (held, start, landing, small, finger) = (one, bar.place(of: one)?.zone, nil, nil, drag.location)
+        return true
+    }
+
+    /// The nearest button there. A finger may miss it by a little.
+    private func item(at point: CGPoint) -> BarItem? {
+        let near = places.filter { (bar.place(of: $0.key) != nil || !kind.without.contains($0.key)) && $0.value.insetBy(dx: -6, dy: -6).contains(point) }
+        return near.min { hypot($0.value.midX - point.x, $0.value.midY - point.y) < hypot($1.value.midX - point.x, $1.value.midY - point.y) }?.key
+    }
+
+    private func change(_ act: (inout TopBar) -> Void) {
+        var new = bar
+        act(&new)
+        guard new != bar else { return }
+        withAnimation(.snappy(duration: 0.25)) { bar = new }
+    }
 
     /// The button goes there at once, and the others make room.
     private func bring(_ item: BarItem, to point: CGPoint) {
-        var new = bar
-        if let tray = zones["tray"], point.y > tray.minY {
-            new.move(item, to: nil)
-        } else if let row = zones["bar"], let low = zones["low"], let feet = zones["feet"], point.y < low.maxY + 50 || point.y > feet.minY - 50 {
-            // At the top, below it, or at the bottom of the page.
-            let some = point.y > feet.minY - 50 ? TopBar.Zone.feet : point.y < (row.maxY + low.minY) / 2 + 4 ? TopBar.Zone.row : TopBar.Zone.low
-            let near = some.min { away($0, point) < away($1, point) } ?? .left
-            new.move(item, to: near, at: index(of: item, in: near, point.x))
+        let place = spot(for: item, at: point)
+        change { $0.move(item, to: place, at: place.map { index(of: item, in: $0, point.x) } ?? 0) }
+    }
+
+    /// The place a finger brings a button to. Away from all of them it is put away.
+    private func spot(for item: BarItem, at point: CGPoint) -> TopBar.Zone? {
+        let old = bar.place(of: item)?.zone
+        guard let row = zones["bar"], let tray = zones["tray"] else { return old }
+        func nearest(_ some: [TopBar.Zone]) -> TopBar.Zone { some.min { away($0, point) < away($1, point) } ?? .left }
+        if point.y > tray.minY { return nil }
+        // A finger that moves along the bar may slip a little below it.
+        let low = nearest(TopBar.Zone.low), near = nearest([low] + TopBar.Zone.feet)
+        if point.y < row.maxY + 26 { return point.y > row.maxY + 10 && away(low, point) < 8 ? low : nearest(TopBar.Zone.row) }
+        return away(near, point) < (near == old ? 48 : 32) ? near : nil
+    }
+
+    /// Fast enough that way, and not mainly sideways.
+    private func quick(_ speed: Double, _ drag: DragGesture.Value) -> Bool { speed > 350 && speed > abs(drag.velocity.width) / 2 }
+
+    /// Whether it was thrown out of the place it was taken from: down from the top, and either way from the bottom of the page.
+    private func thrown(_ item: BarItem, _ drag: DragGesture.Value) -> Bool {
+        guard let start, let now = bar.place(of: item)?.zone else { return false }
+        if TopBar.Zone.feet.contains(now) { return TopBar.Zone.feet.contains(start) && quick(abs(drag.velocity.height), drag) }
+        return quick(drag.velocity.height, drag)
+    }
+
+    /// From the finger to its place. Where that is, is known only after the others have made room.
+    private func land(_ item: BarItem) {
+        (held, landing) = (nil, item)
+        Task {
+            try? await Task.sleep(for: .milliseconds(30))
+            guard landing == item else { return }
+            guard let place = places[item] else { landing = nil; return }
+            withAnimation(.snappy(duration: 0.3)) {
+                (finger, small) = (CGPoint(x: place.midX, y: place.midY), place.height / (44 * Self.big))
+            } completion: {
+                if landing == item { (landing, small) = (nil, nil) }
+            }
         }
-        guard new != bar else { return }
-        withAnimation(.snappy(duration: 0.25)) { bar = new }
     }
 
     private func away(_ zone: TopBar.Zone, _ point: CGPoint) -> Double {
