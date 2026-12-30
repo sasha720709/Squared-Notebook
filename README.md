@@ -1,7 +1,9 @@
-Fills in the drafts of the App Store page. `texts.json` holds the texts, made from the project's store texts.
-`mode.txt`: `read` prints what is there, `fill` writes every text that differs and reads it all back.
-`notes` puts in the reviewer notes, only when there are none: later ones hold a key and must never be printed.
-`before.json` is what was written last time: texts changed by hand since then are left alone.
-A push runs it. Set it back to `read` afterwards, or a later push overwrites what was changed by hand. It never submits.
+Fills in the drafts of the App Store page. A push runs what `mode.txt` says. It never submits.
+
+- `read`: prints what is there. Set it back to this afterwards.
+- `fill`: writes `texts.json`. Texts changed by hand since the last time (`before.json`) are left alone.
+- `pictures`: puts `pictures/ipad/*.png` (2064 x 2752) and `pictures/iphone/*.png` (1206 x 2622) on the page, in the order of their names. RGB without alpha. `uploaded.json` lists the MD5 sums of what was put there before, which may be replaced. The upload was tried and works.
+- `build`: lists the builds of version 1.0. `build 210` puts that one on the page.
+- `notes`, `key`, `amend`: the notes for the reviewer. They hold a test key: never print, save or replace them. `amend` adds `more.txt`.
 
 The branch must not begin with "store": Xcode Cloud builds the app from every branch that does.

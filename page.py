@@ -119,6 +119,9 @@ def age():
         print("\nage answers other than no or none:", {k: v for k, v in a.items() if v not in (None, False, "NONE")})
 
 
+def draft(): return [v for v in versions if v["attributes"].get("appStoreState") == "PREPARE_FOR_SUBMISSION"][0]["id"]
+
+
 def notes():
     """Puts in the notes for the reviewer, only where there are none. Notes that are there hold a key: they are never printed or replaced."""
     version = [v for v in versions if v["attributes"].get("appStoreState") == "PREPARE_FOR_SUBMISSION"][0]["id"]
@@ -139,7 +142,6 @@ def key():
     print("placeholder left:", "[KEY]" in now, "| a Claude key is there:", "sk-ant-" in now, "| rest unchanged:", flat(now).startswith(flat(before)) and flat(now).endswith(flat(after)))
 
 
-def draft(): return [v for v in versions if v["attributes"].get("appStoreState") == "PREPARE_FOR_SUBMISSION"][0]["id"]
 
 
 SIZES = {"ipad": "APP_IPAD_PRO_3GEN_129", "iphone": "APP_IPHONE_61"}
@@ -235,7 +237,20 @@ if MODE == "fill": fill()
 if MODE == "try": pictures("try", False)
 if MODE == "pictures": pictures("pictures", True)
 if MODE.split()[0] == "build": builds((MODE.split() + [""])[1])
+def amend():
+    """Adds the paragraph in more.txt to the notes for the reviewer. The rest, with the key, stays as it is and is never printed."""
+    review = get(f"/v1/appStoreVersions/{draft()}/appStoreReviewDetail")["data"]
+    now, more, mark = review["attributes"].get("notes") or "", open("more.txt").read().strip(), "People use their own API key"
+    if more in now: return print("the paragraph is there already")
+    if now.count(mark) != 1: sys.exit("the notes look different, nothing changed")
+    new = now.replace(mark, more + "\n\n" + mark)
+    if len(new.encode()) > 4000: sys.exit("too long, nothing changed")
+    call("PATCH", f'/v1/appStoreReviewDetails/{review["id"]}', {"data": {"type": "appStoreReviewDetails", "id": review["id"], "attributes": {"notes": new}}})
+    print("paragraph added, the rest unchanged:", get(f"/v1/appStoreVersions/{draft()}/appStoreReviewDetail")["data"]["attributes"].get("notes") == new)
+
+
 if MODE == "key": key()
+if MODE == "amend": amend()
 if MODE == "notes": notes()
 page()
 age()
