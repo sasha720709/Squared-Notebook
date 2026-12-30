@@ -63,6 +63,7 @@ final class Finger {
         call(touch, "_setLocationInWindow:resetPrevious:", Spotted.self) { $0(touch, $1, at, true) }
         call(touch, "setView:", One.self) { $0(touch, $1, under) }
         call(touch, "setPhase:", Number.self) { $0(touch, $1, UITouch.Phase.began.rawValue) }
+        if CommandLine.arguments.contains("pointer") { call(touch, "_setType:", Number.self) { $0(touch, $1, UITouch.TouchType.indirectPointer.rawValue) } }
         call(touch, "_setIsTapToClick:", Flag.self) { $0(touch, $1, false) }
         call(touch, "setTimestamp:", Time.self) { $0(touch, $1, ProcessInfo.processInfo.systemUptime) }
         call(touch, "setGestureView:", One.self) { $0(touch, $1, under) }
@@ -114,6 +115,7 @@ final class Ear: NSObject {
     }
 
     @objc private func seen(_ gesture: UIGestureRecognizer) {
+        if "\(type(of: gesture))".contains("WK") { return }
         let state = ["possible", "began", "changed", "ended", "cancelled", "failed"][gesture.state.rawValue]
         if state == "changed", told.last?.contains("\(name(gesture)) changed") == true { return }
         tell("\(name(gesture)) \(state) (\(gesture.numberOfTouches))")
@@ -141,21 +143,9 @@ struct Opened: View {
 }
 
 extension Try {
-    /// The gestures that decide about two fingers, and what each of them waits for.
-    func waiting(_ window: UIWindow) -> [String] {
-        var all: [UIGestureRecognizer] = []
-        func collect(_ view: UIView) {
-            all += view.gestureRecognizers ?? []
-            view.subviews.forEach(collect)
-        }
-        collect(window)
-        let open = found(StripView.self, in: window)?.page?.canvas
-        return all.filter { gesture in
-            guard gesture.isEnabled else { return false }
-            let kind = "\(type(of: gesture))"
-            if let view = gesture.view as? PKCanvasView { return view === open && (gesture is UIPanGestureRecognizer || gesture is UIPinchGestureRecognizer || gesture === view.drawingGestureRecognizer) }
-            return gesture is UIPanGestureRecognizer || kind.contains("StillTap")
-        }.map { "\($0)".replacingOccurrences(of: "; ", with: ";").replacingOccurrences(of: "0x[0-9a-f]+", with: "", options: .regularExpression) }
+    /// Who hears of this finger.
+    func hearing(_ finger: Finger, _ ear: Ear) -> String {
+        (finger.touch.gestureRecognizers ?? []).map { "\(ear.name($0))\($0.isEnabled ? "" : " off") \(["possible", "began", "changed", "ended", "cancelled", "failed"][$0.state.rawValue])" }.joined(separator: ", ")
     }
 
     func play(_ ways: [Way], _ ear: Ear? = nil, asks: Bool = false) async {
@@ -192,9 +182,9 @@ extension Try {
                 }
             }
             if changed { Finger.send(fingers.compactMap { $0 }) }
-            if !asked, now > (ways.map { $0.start + $0.long * 0.6 }.max() ?? 0) {
+            if !asked, now > (ways.map { $0.start + $0.long * 0.6 }.max() ?? 0), let ear {
                 asked = true
-                for line in waiting(window) { ear?.tell("    " + line) }
+                for finger in fingers.compactMap({ $0 }) { ear.tell("    finger \(finger.number) is heard by \(hearing(finger, ear))") }
             }
             for index in gone {
                 left.insert(index)
@@ -254,7 +244,8 @@ extension Try {
             func at(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: middle.x + x, y: middle.y + y) }
             await ready(.pen)
             var before = state()
-            await play([Way(from: at(-100, 0), to: at(100, 30))], ear)
+            if let draws = strip.page?.canvas.drawingGestureRecognizer { say("  PencilKit writes: \(draws.isEnabled), \(draws.allowedTouchTypes), on \(draws.view.map { "\(type(of: $0))" } ?? "nothing"), policy \(strip.page?.canvas.drawingPolicy.rawValue ?? 9)") }
+            await play([Way(from: at(-100, 0), to: at(100, 30))], ear, asks: true)
             await wait(1.2)
             tell("one finger writes", before, long: true)
             let tools: [Tool] = short ? [.pen] : [.pen, .marker, .lasso, .eraser, .shape]
@@ -271,7 +262,7 @@ extension Try {
                         for late in short ? [0, 0.04] : [0, 0.02, 0.06] {
                             await ready(tool)
                             before = state()
-                            await play([Way(from: at(-x / 2 - 40, -40), to: at(x / 2 - 40, -40), start: late + 0.06), Way(from: at(-x / 2 + 40, 40), to: at(x / 2 + 40, 40), land: late, start: late + 0.06)], ear, asks: short)
+                            await play([Way(from: at(-x / 2 - 40, -40), to: at(x / 2 - 40, -40), start: late + 0.06, long: 0.2, lift: 0), Way(from: at(-x / 2 + 40, 40), to: at(x / 2 + 40, 40), land: late, start: late + 0.06, long: 0.2, lift: 0)], ear, asks: short)
                             await wait(1)
                             tell("\(tool.rawValue), two fingers go \(name), \(Int(late * 1000)) ms apart", before, long: short)
                         }
@@ -280,7 +271,7 @@ extension Try {
                 for late in short ? [0, 0.04] : [0, 0.02, 0.04, 0.08] {
                     await ready(tool)
                     // Something to take back.
-                    strip.page.map { page in page.canvas.drawing = page.canvas.drawing.appending(PKDrawing(strokes: [grid.strokes[0]])) }
+                    if strip.page?.drawing.strokes.isEmpty == false { strip.page?.wipe() }
                     await wait(0.8)
                     before = state()
                     ear.told = []
