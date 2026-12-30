@@ -340,7 +340,7 @@ extension Try {
             await play([Way(from: at(-100, 0), to: at(100, 30))], ear, asks: true)
             await wait(1.2)
             judge("one finger writes") { now, place in now.at == before.at && abs(now.near - before.near) < 0.01 && abs(place.minX - was.minX) < 1 && abs(place.minY - was.minY) < 1 }
-            let sets: [(Tool, [Double])] = short ? [(.pen, [0, 0.05])] : [(.pen, [0, 0.05, 0.3]), (.lasso, [0, 0.05]), (.marker, [0.05]), (.eraser, [0.05]), (.shape, [0.05])]
+            let sets: [(Tool, [Double])] = short ? [(.pen, [0, 0.05])] : CommandLine.arguments.contains("brief") ? [(.pen, [0, 0.05]), (.lasso, [0.05])] : [(.pen, [0, 0.05, 0.3]), (.lasso, [0, 0.05]), (.marker, [0.05]), (.eraser, [0.05]), (.shape, [0.05])]
             for (tool, lates) in sets {
                 for late in lates {
                     let ms = "\(Int(late * 1000)) ms apart"

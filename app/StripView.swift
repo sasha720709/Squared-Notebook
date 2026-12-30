@@ -918,15 +918,19 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
             guard !rests, far > 10 else { return }
             spotter.still = false
             if fingers, views.values.contains(where: \.slidesNow) { return grip = .given }
+            let turns = turns
+            guard turns || !fingers || far > 26 else { return }
+            // It begins where they were just before, so that the page misses nothing of their way.
+            start = steps.dropLast().last ?? start
+            span = start
             if turns {
                 (alone, grip) = (false, .turn(from: scroll.contentOffset.x))
                 tile()
             } else {
-                if !fingers { page?.deselect() } else if far < 26 { return }
+                if !fingers { page?.deselect() }
                 for view in views.values { view.slides(false) }
-                grip = .zoom(on: down ? CGPoint(x: (top.x + now.at.x) / near, y: (top.y - head + now.at.y) / near) : page?.spot(from: self, now.at) ?? .zero, near: down ? near : page?.near ?? 1)
+                grip = .zoom(on: down ? CGPoint(x: (top.x + start.at.x) / near, y: (top.y - head + start.at.y) / near) : page?.spot(from: self, start.at) ?? .zero, near: down ? near : page?.near ?? 1)
             }
-            (start, span) = (now, now)
         }
         switch grip {
         case .turn(let from):
@@ -957,7 +961,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         if !gripped, desk?.writing != true { for view in views.values { view.slides(true) } }
         // How fast they were in the end, if they haven't rested before.
         var speed = CGPoint.zero
-        if let last = steps.last, time - last.time < 0.06, let first = steps.first(where: { last.time - $0.time < 0.09 }), last.time - first.time > 0.01 {
+        if let last = steps.last, time - last.time < 0.1, let first = steps.first(where: { last.time - $0.time < 0.09 }), last.time - first.time > 0.01 {
             speed = CGPoint(x: (last.at.x - first.at.x) / (last.time - first.time), y: (last.at.y - first.at.y) / (last.time - first.time))
         }
         switch grip {
@@ -999,13 +1003,11 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         }
         bound = end
         coast.go { [weak self] since, _ in
-            let left = (far + (speed + stiff * far) * since) * exp(-stiff * since)
-            self?.put(end + left)
-            return abs(left) > 0.3 || since < 0.1
-        } ends: { [weak self] in
-            self?.arrive()
-            self?.rest()
-        }
+            let left = (far + (speed + stiff * far) * since) * exp(-stiff * since), goes = abs(left) > 0.3 || since < 0.1
+            self?.put(goes ? end + left : end)
+            if !goes { self?.bound = nil }
+            return goes
+        } ends: { [weak self] in self?.rest() }
     }
 
     /// Where the pages are now, side by side.
