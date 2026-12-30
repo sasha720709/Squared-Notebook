@@ -354,11 +354,11 @@ struct FolderView: View {
                     if request.isEmpty {
                         if id == nil { first }
                         storage
-                    } else { results }
+                    } else { results.modifier(Beside()) }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
+                // No room for the menu here: with it, all of this would be laid out in every picture while it opens.
                 .padding(.horizontal, 26).padding(.bottom, 80)
-                .modifier(Beside())
             }
             // Below the header, and so is the sign that shows when it is pulled down.
             .contentMargins(.top, 122, for: .scrollContent)
@@ -402,15 +402,15 @@ struct FolderView: View {
     @ViewBuilder private var first: some View {
         if !store.notebooks.isEmpty {
             VStack(alignment: .leading, spacing: 14) {
-                label("Last opened")
+                label("Last opened").modifier(Along())
                 Tiles { ForEach(store.recent.prefix(Self.last)) { cover($0, path: store.pathName($0.folder)) } }
             }
-            label("Folders and notebooks").padding(.bottom, -12)
+            label("Folders and notebooks").padding(.bottom, -12).modifier(Along())
         } else if store.folders.isEmpty, store.documents.isEmpty {
             if icloud.coming > 0 {
-                ContentUnavailableView("Your notebooks are coming back", systemImage: "icloud.and.arrow.down", description: Text("\(icloud.coming) on the way from your iCloud.")).padding(.top, 60)
+                ContentUnavailableView("Your notebooks are coming back", systemImage: "icloud.and.arrow.down", description: Text("\(icloud.coming) on the way from your iCloud.")).padding(.top, 60).modifier(Beside())
             } else {
-                ContentUnavailableView("Nothing here yet", systemImage: "book.closed", description: Text("The plus makes your first notebook.")).padding(.top, 60)
+                ContentUnavailableView("Nothing here yet", systemImage: "book.closed", description: Text("The plus makes your first notebook.")).padding(.top, 60).modifier(Beside())
             }
         }
     }
