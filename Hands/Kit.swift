@@ -136,8 +136,9 @@ class HandsCase: XCTestCase {
     func pinch(_ x: Double, _ y: Double, from a: Double, to b: Double) { touch([[(x, y - a), (x, y - b)], [(x, y + a), (x, y + b)]], rest: 0.3) }
 
     /// Any number of fingers along any path, which the public calls can't do.
+    /// `rate` is how many places a second are given; 0 gives only the corners, and the system finds the way between them.
     /// `late` is how much later each finger lands than the one before.
-    func touch(_ fingers: [[(Double, Double)]], seconds: Double = 0.7, rest: Double = 0, late: Double = 0) {
+    func touch(_ fingers: [[(Double, Double)]], seconds: Double = 0.7, rest: Double = 0, late: Double = 0, rate: Double = 0) {
         typealias Start = @convention(c) (AnyObject, Selector, CGPoint, Double) -> AnyObject
         typealias Move = @convention(c) (AnyObject, Selector, CGPoint, Double) -> Void
         typealias Lift = @convention(c) (AnyObject, Selector, Double) -> Void
@@ -155,20 +156,20 @@ class HandsCase: XCTestCase {
         record = named.0(record, named.1, "touch", XCUIDevice.shared.orientation == .landscapeLeft ? 3 : 1)
         let add = call(record, "addPointerEventPath:", Add.self)
         for (n, points) in fingers.enumerated() {
-            // The simulator needs a moment before the first touch. Without it all moves arrive at once, right after landing.
-            let wait = 1 + Double(n) * late
-            var spots: [CGPoint] = []
-            for (a, b) in zip(points, points.dropFirst()) {
-                let p = CGPoint(x: a.0 * size.width, y: a.1 * size.height), q = CGPoint(x: b.0 * size.width, y: b.1 * size.height), steps = max(1, Int(hypot(q.x - p.x, q.y - p.y) / 6))
-                for step in 0..<steps { let part = Double(step) / Double(steps); spots.append(CGPoint(x: p.x + (q.x - p.x) * part, y: p.y + (q.y - p.y) * part)) }
-            }
-            if let last = points.last { spots.append(CGPoint(x: last.0 * size.width, y: last.1 * size.height)) }
-            guard let first = spots.first else { continue }
+            let wait = Double(n) * late, corners = points.map { CGPoint(x: $0.0 * size.width, y: $0.1 * size.height) }
+            guard let first = corners.first else { continue }
             var path = alloc("XCPointerEventPath")
             let start = call(path, "initForTouchAtPoint:offset:", Start.self)
             path = start.0(path, start.1, first, wait)
             let move = call(path, "moveToPoint:atOffset:", Move.self), lift = call(path, "liftUpAtOffset:", Lift.self)
-            for (index, spot) in spots.enumerated().dropFirst() { move.0(path, move.1, spot, wait + seconds * Double(index) / Double(spots.count)) }
+            // Where the finger is at a part of its way.
+            func spot(_ part: Double) -> CGPoint {
+                let long = part * Double(corners.count - 1), at = min(Int(long), max(corners.count - 2, 0)), rest = long - Double(at)
+                guard corners.count > 1 else { return first }
+                return CGPoint(x: corners[at].x + (corners[at + 1].x - corners[at].x) * rest, y: corners[at].y + (corners[at + 1].y - corners[at].y) * rest)
+            }
+            let steps = rate > 0 ? max(corners.count - 1, Int(seconds * rate)) : max(corners.count - 1, 1)
+            for step in 1...steps { move.0(path, move.1, spot(Double(step) / Double(steps)), wait + seconds * Double(step) / Double(steps)) }
             lift.0(path, lift.1, wait + seconds + rest)
             add.0(record, add.1, path)
         }

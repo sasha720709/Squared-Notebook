@@ -371,6 +371,25 @@ final class UseTests: HandsCase {
         }
         log("a fast one") { touch([[(0.3, 0.6), (0.8, 0.6)], [(0.3, 0.7), (0.8, 0.7)]], seconds: 0.12) }
     }
+    /// Which way of moving fingers takes as long as it should.
+    func testProbeWays() throws {
+        begin(); make("Notebook", "Ways", ["Downwards"]); word(0.2, 0.3, 0.5)
+        let file = try XCTUnwrap(documents).appending(path: "probe.txt")
+        try XCTSkipUnless(FileManager.default.fileExists(atPath: file.path), "this app writes nothing down")
+        func log(_ what: String, _ act: () -> Void) {
+            Thread.sleep(forTimeInterval: 1); try? FileManager.default.removeItem(at: file); let start = Date.now; act(); let took = -start.timeIntervalSinceNow; Thread.sleep(forTimeInterval: 1)
+            let lines = ((try? String(contentsOf: file, encoding: .utf8)) ?? "nothing").components(separatedBy: "\n").filter { $0.contains("spotter") || $0.contains("canvas") && $0.contains("state") || $0.contains("tap 2") || $0.contains("rail state") || $0.contains("begins") }
+            note("=== \(what), took \(took)\n" + lines.joined(separator: "\n"))
+        }
+        func near(_ s: Double, _ late: Double, _ rate: Double) { touch([[(0.5, 0.35), (0.5, 0.2)], [(0.5, 0.45), (0.5, 0.6)]], seconds: s, late: late, rate: rate) }
+        func far(_ s: Double, _ late: Double, _ rate: Double) { touch([[(0.5, 0.2), (0.5, 0.35)], [(0.5, 0.6), (0.5, 0.45)]], seconds: s, late: late, rate: rate) }
+        for rate in [0.0, 10, 30, 60] { log("near 0.5 s, rate \(rate)") { near(0.5, 0, rate) }; log("far 0.5 s, rate \(rate)") { far(0.5, 0, rate) } }
+        log("near 1.5 s, rate 60") { near(1.5, 0, 60) }; log("far 1.5 s, rate 60") { far(1.5, 0, 60) }
+        for late in [0.05, 0.1] { log("near 0.5 s, \(late) late") { near(0.5, late, 0) }; log("far 0.5 s, \(late) late, rate 30") { far(0.5, late, 30) } }
+        log("one finger, public") { line((0.2, 0.7), (0.8, 0.7)) }; tap("Undo")
+        log("both by the system") { app.windows.firstMatch.pinch(withScale: 2, velocity: 2) }; log("both by the system, back") { app.windows.firstMatch.pinch(withScale: 0.5, velocity: -2) }
+        log("tap by the system") { app.windows.firstMatch.twoFingerTap() }
+    }
     /// Two fingers always zoom, whatever tool is chosen and wherever they land, where fingers write too.
     func testTwoFingersWithEveryTool() {
         for (n, tool) in ["pen", "marker", "lasso", "eraser", "shape", "note", "text"].enumerated() {
