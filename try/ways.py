@@ -130,7 +130,7 @@ for p,a,b in (('app/Home.swift','Lever(home: home, narrow: narrow, beside: true)
 # "squeeze": the header of a notebook tells whenever it is drawn, and the buttons of a window are played.
 if 'squeeze' in open('what.txt').read():
     p='app/NotebookView.swift'; s=open(p).read()
-    for a,b in (('action: { start = $0 }','action: { if !Beat.stuck { start = $0 } }'),('action: { begins(at: $0) }','action: { if !Beat.stuck { begins(at: $0) } }'),('$0.size.width } action: { room = $0 }','$0.size.width } action: { if !Beat.stuck { room = $0 } }')):
+    for a,b in (('action: { start = $0 }','action: { if !Beat.stuck { start = $0 } }'),('action: { take(start: $0) }','action: { if !Beat.stuck { take(start: $0) } }'),('action: { take(room: $0) }','action: { if !Beat.stuck { take(room: $0) } }'),('$0.size.width } action: { room = $0 }','$0.size.width } action: { if !Beat.stuck { room = $0 } }')):
         print(s.count(a), a); s=s.replace(a,b)
     a='    var body: some View {\n        whole\n'; assert s.count(a)==1; s=s.replace(a,'    var body: some View {\n        let _ = Beat.note(start, room, stacked, fit)\n        whole\n')
     open(p,'w').write(s)

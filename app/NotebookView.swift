@@ -142,9 +142,6 @@ struct NotebookView: View {
     private var layers: some View {
         ZStack {
             DeskCanvas(desk: desk).ignoresSafeArea()
-            // The window alone says how much room there is. A row that fills it can be wider by the very last digit, and as
-            // its buttons would then be of another size, it would never come to rest.
-            Color.clear.allowsHitTesting(false).onGeometryChange(for: Double.self) { $0.size.width } action: { if !Beat.stuck { room = $0 } }
             if desk.still {
                 EmptyView()
             } else if writes {
@@ -162,6 +159,7 @@ struct NotebookView: View {
                     }
                     Spacer(minLength: 0)
                 }
+                .onGeometryChange(for: Double.self) { $0.size.width } action: { if !Beat.stuck { take(room: $0) } }
                 toolbox
                 ZStack { floating }.frame(maxWidth: .infinity, maxHeight: .infinity).padding(.top, head)
                 TraceCanvas(desk: desk).ignoresSafeArea().allowsHitTesting(false)
@@ -172,6 +170,7 @@ struct NotebookView: View {
             if desk.still || !writes, !isBoard, !desk.panel || stands { Counter(desk: desk) }
             if writes { LaserCanvas(desk: desk).ignoresSafeArea().allowsHitTesting(false) }
         }
+        .onGeometryChange(for: Double.self) { $0.size.width } action: { if !writes { take(room: $0) } }
         .coordinateSpace(.named(Self.space))
     }
 
@@ -229,8 +228,10 @@ struct NotebookView: View {
 
     // MARK: The buttons
 
-    /// Where the first one is was measured. Its last digits come and go with the size of the buttons, which depends on it.
-    private func begins(at new: Double) { if abs(new - start) > 0.5 { start = new } }
+    /// What was measured counts only if it really is another size. A row that is as wide as the window can be wider by the
+    /// very last digit. Its buttons would then be of another size, which gives another last digit, and so on without end.
+    private func take(room new: Double) { if abs(new - room) > 0.5 { room = new } }
+    private func take(start new: Double) { if abs(new - start) > 0.5 { start = new } }
 
     /// In one bar, up to the edge of the screen. The tools lie on it, until they are taken to another side.
     private var across: some View {
@@ -238,7 +239,7 @@ struct NotebookView: View {
         return VStack(spacing: 0) {
             if !tabsLow { tabRow }
             HStack(spacing: 0) {
-                row(bar, .left, fit).onGeometryChange(for: Double.self) { $0.frame(in: .named(Self.space)).minX } action: { if !Beat.stuck { begins(at: $0) } }
+                row(bar, .left, fit).onGeometryChange(for: Double.self) { $0.frame(in: .named(Self.space)).minX } action: { if !Beat.stuck { take(start: $0) } }
                 Spacer(minLength: 0)
                 row(bar, .right, fit)
             }
@@ -290,7 +291,7 @@ struct NotebookView: View {
     private var pills: some View {
         let bar = bar, fit = fit
         return ZStack(alignment: .top) {
-            pill(bar, .left, fit).onGeometryChange(for: Double.self) { $0.frame(in: .named(Self.space)).minX } action: { if !Beat.stuck { begins(at: $0) } }
+            pill(bar, .left, fit).onGeometryChange(for: Double.self) { $0.frame(in: .named(Self.space)).minX } action: { if !Beat.stuck { take(start: $0) } }
                 .covers(desk, "left")
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.leading, 12)
