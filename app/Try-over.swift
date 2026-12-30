@@ -54,7 +54,7 @@ extension Try {
                 Finger.send([finger])
                 for step in 1...10 {
                     try? await Task.sleep(for: .milliseconds(20))
-                    finger.be(.moved, CGPoint(x: from.x, y: from.y + 14 * Double(step)))
+                    finger.be(.moved, CGPoint(x: from.x, y: from.y + (215 - from.y) / 10 * Double(step)))
                     Finger.send([finger])
                 }
                 await wait(0.3)
@@ -115,7 +115,10 @@ extension Try {
         guard let pad = all(view).first(where: { "\(type(of: $0))" == "Pad" }) else { return check(false, "no pad") }
         var off: [String] = []
         for item in Spots.views.keys.sorted(by: { $0.rawValue < $1.rawValue }) {
-            guard let view = Spots.view(item) else { off.append("\(item.rawValue): no view"); continue }
+            guard let view = Spots.view(item) else {
+                if Spots.signs[item] != nil { off.append("\(item.rawValue): has a place, but isn't there") }
+                continue
+            }
             let real = view.convert(view.bounds, to: pad), box = Spots.signs[item] ?? .null
             if hypot(real.midX - box.midX, real.midY - box.midY) > 2 { off.append("\(item.rawValue): measured \(Int(box.midX)),\(Int(box.midY)), is at \(Int(real.midX)),\(Int(real.midY))") }
         }

@@ -713,7 +713,6 @@ struct Pull {
 }
 
 /// Hears one finger, but only where something to drag lies: everything else gets its touches as if this weren't there.
-/// On iPadOS 18, a gesture of SwiftUI behind the buttons heard nothing.
 private struct Grip: UIViewRepresentable {
     let map: Map
     let boxes: [Spot: CGRect]
