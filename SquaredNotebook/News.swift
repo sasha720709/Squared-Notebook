@@ -117,6 +117,9 @@ struct News: View {
         [
             Change(sign: "rectangle.topthird.inset.filled", title: "Tabs in the shape of tabs", text: "The open one now runs into the bar. The home button stands in the same row while there are tabs. If you want it back among the buttons, switch that off in Appearance."),
         ],
+        [
+            Change(sign: "key", title: "DeepSeek and Kimi", text: "Two more AIs that you can use with your own key. Add it in Settings, under AI."),
+        ],
     ]
 
     /// How many of the updates are known already.
