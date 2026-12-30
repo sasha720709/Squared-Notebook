@@ -1,4 +1,4 @@
-import json, os, sys, time, urllib.error, urllib.request
+import glob, hashlib, json, os, sys, time, urllib.error, urllib.request
 
 import jwt
 
@@ -139,9 +139,105 @@ def key():
     print("placeholder left:", "[KEY]" in now, "| a Claude key is there:", "sk-ant-" in now, "| rest unchanged:", flat(now).startswith(flat(before)) and flat(now).endswith(flat(after)))
 
 
+def draft(): return [v for v in versions if v["attributes"].get("appStoreState") == "PREPARE_FOR_SUBMISSION"][0]["id"]
+
+
+SIZES = {"ipad": "APP_IPAD_PRO_3GEN_129", "iphone": "APP_IPHONE_61"}
+
+
+def sets():
+    """The picture sets of the English page. The other languages show these too, as long as they have none of their own."""
+    english = languages(f"/v1/appStoreVersions/{draft()}/appStoreVersionLocalizations")["en-US"]["id"]
+    return english, {one["attributes"]["screenshotDisplayType"]: one["id"] for one in get(f"/v1/appStoreVersionLocalizations/{english}/appScreenshotSets?limit=50")["data"]}
+
+
+def shown(group): return get(f"/v1/appScreenshotSets/{group}/appScreenshots?limit=20")["data"]
+
+
+def upload(group, path):
+    data = open(path, "rb").read()
+    one = call("POST", "/v1/appScreenshots", {"data": {"type": "appScreenshots", "attributes": {"fileName": os.path.basename(path), "fileSize": len(data)},
+                                                       "relationships": {"appScreenshotSet": {"data": {"type": "appScreenshotSets", "id": group}}}}})
+    if not one: sys.exit("no place for " + path)
+    for part in one["data"]["attributes"]["uploadOperations"]:
+        request = urllib.request.Request(part["url"], method=part["method"], data=data[part["offset"]:part["offset"] + part["length"]],
+                                         headers={h["name"]: h["value"] for h in part["requestHeaders"]})
+        urllib.request.urlopen(request, timeout=60).read()
+    done = call("PATCH", f'/v1/appScreenshots/{one["data"]["id"]}', {"data": {"type": "appScreenshots", "id": one["data"]["id"],
+                "attributes": {"uploaded": True, "sourceFileChecksum": hashlib.md5(data).hexdigest()}}})
+    if not done: sys.exit("not finished " + path)
+    return one["data"]["id"]
+
+
+def settle(group):
+    """Waits until Apple has looked at every picture of a set."""
+    for _ in range(30):
+        now = shown(group)
+        states = [(p["attributes"].get("assetDeliveryState") or {}).get("state") for p in now]
+        if all(s in ("COMPLETE", "FAILED") for s in states): break
+        time.sleep(4)
+    for p in now:
+        state = p["attributes"].get("assetDeliveryState") or {}
+        print("  ", p["attributes"]["fileName"], state.get("state"), [e.get("code", "") + " " + e.get("description", "") for e in state.get("errors") or []])
+    return now
+
+
+def pictures(folder, stay):
+    """Puts the pictures of a folder on the page, in the order of their names. With stay off it only tries, and takes them away again."""
+    english, there = sets()
+    ours = set(json.load(open("uploaded.json")))
+    for place, size in SIZES.items():
+        files = sorted(glob.glob(f"{folder}/{place}/*.png"))
+        if not files: continue
+        sums = [hashlib.md5(open(f, "rb").read()).hexdigest() for f in files]
+        group = there.get(size)
+        if group:
+            old = shown(group)
+            if [p["attributes"].get("sourceFileChecksum") for p in old] == sums:
+                print(place, "same")
+                continue
+            if any(p["attributes"].get("sourceFileChecksum") not in ours for p in old):
+                print(place, "has pictures that somebody else put there, left alone")
+                continue
+            if old and not stay:
+                print(place, "has pictures, nothing tried")
+                continue
+            for p in old: call("DELETE", f'/v1/appScreenshots/{p["id"]}')
+        else:
+            group = call("POST", "/v1/appScreenshotSets", {"data": {"type": "appScreenshotSets", "attributes": {"screenshotDisplayType": size},
+                         "relationships": {"appStoreVersionLocalization": {"data": {"type": "appStoreVersionLocalizations", "id": english}}}}})["data"]["id"]
+        for f in files: upload(group, f)
+        print(place, "uploaded", len(files))
+        now = settle(group)
+        print(place, "in order and whole:", [p["attributes"].get("sourceFileChecksum") for p in now] == sums)
+        if not stay: print(place, "taken away again:", call("DELETE", f"/v1/appScreenshotSets/{group}") is not None)
+
+
+def builds(number):
+    """Lists the builds of this version. With a number it puts that one on the page."""
+    found = get(f'/v1/builds?filter[app]={app["id"]}&filter[preReleaseVersion.version]={versions[0]["attributes"]["versionString"]}&sort=-uploadedDate&limit=5')["data"]
+    for b in found: print("build", b["attributes"]["version"], b["attributes"]["uploadedDate"], b["attributes"]["processingState"], "encryption question:", b["attributes"].get("usesNonExemptEncryption"))
+    if not number: return
+    one = [b for b in found if b["attributes"]["version"] == number and b["attributes"]["processingState"] == "VALID" and not b["attributes"].get("expired")]
+    if len(one) != 1: sys.exit("that build isn't ready")
+    call("PATCH", f"/v1/appStoreVersions/{draft()}/relationships/build", {"data": {"type": "builds", "id": one[0]["id"]}})
+
+
+def whole():
+    """What is on the page besides texts."""
+    build = (get(f"/v1/appStoreVersions/{draft()}/build") or {}).get("data")
+    print("\nbuild on the page:", build and build["attributes"]["version"])
+    for size, group in sets()[1].items():
+        print("pictures", size, [(p["attributes"]["fileName"], (p["attributes"].get("assetDeliveryState") or {}).get("state")) for p in shown(group)])
+
+
 if MODE == "fill": fill()
+if MODE == "try": pictures("try", False)
+if MODE == "pictures": pictures("pictures", True)
+if MODE.split()[0] == "build": builds((MODE.split() + [""])[1])
 if MODE == "key": key()
 if MODE == "notes": notes()
 page()
 age()
+whole()
 if MODE == "read": countries()
