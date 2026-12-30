@@ -1,7 +1,2 @@
-all 0
-soaks
-hands 0
 kept 0
-boards 0
 arrange
-mixed 14
