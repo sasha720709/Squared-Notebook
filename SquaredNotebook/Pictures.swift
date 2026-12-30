@@ -66,6 +66,7 @@ struct Copied: Codable {
     var print: Print?
     var sheet: Sheet?
     var gray: Bool?
+    var dark: Bool?
     var wide: Bool?
     var pictures: [Picture]?
     var papers: [String: Data] = [:]
@@ -74,7 +75,7 @@ struct Copied: Codable {
         ink = Disk.queue.sync { try? Data(contentsOf: Disk.ink(notebook.id, page)) }
         print = notebook.print(page)
         sheet = notebook.sheets?[page.uuidString]
-        gray = notebook.gray(page)
+        (gray, dark) = (notebook.tint(page) == .gray, notebook.tint(page) == .dark)
         wide = notebook.wide(page)
         pictures = notebook.pictures?[page.uuidString]
         for file in Set((pictures ?? []).map(\.file) + [print?.file].compactMap { $0 }) { papers[file] = try? Data(contentsOf: Papers.file(notebook.id, file)) }
@@ -98,6 +99,13 @@ final class Holder: UIView {
     var thrown: () -> Void = {}
     /// A tap on what is held, and the menu of a shape.
     var tapped: () -> Void = {}
+    /// On dark paper its edge is lighter.
+    var dark = false {
+        didSet {
+            guard dark != oldValue else { return }
+            edge.layer.borderColor = Ink.mark(dark).cgColor
+        }
+    }
     /// Its shape may change too.
     var free = false
     /// The menu beside the bin, for what has one.

@@ -373,10 +373,11 @@ struct BarEditor: View {
     /// Whose bar is set up.
     @State private var kind = TopBar.Kind.book
     @State private var bar = TopBar.usual
-    /// The button under the finger, where it was taken from, and the one that was tapped.
+    /// The button under the finger, and the one that was tapped.
     @State private var held: BarItem?
-    @State private var start: TopBar.Zone?
     @State private var picked: BarItem?
+    /// Where the finger took it from, and how large it was there. nil if it was put away.
+    @State private var start: (zone: TopBar.Zone, size: Double)?
     /// The one that was let go and is on its way to its place, and how large it is there.
     @State private var landing: BarItem?
     @State private var small: Double?
@@ -439,7 +440,6 @@ struct BarEditor: View {
             Group {
                 top(width)
                 BarLayout { ForEach(TopBar.Zone.low, id: \.self) { zone($0, bar.fit(width, TopBar.Zone.low), glass: true) } }
-                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { zones["low"] = $0 }
                     .padding(12)
             }
             .allowsHitTesting(false)
@@ -458,7 +458,6 @@ struct BarEditor: View {
                     .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: 460).padding(.horizontal, 24)
                 Spacer(minLength: 0)
                 BarLayout { ForEach(TopBar.Zone.feet, id: \.self) { zone($0, bar.fit(width, TopBar.Zone.feet), glass: true) } }
-                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { zones["feet"] = $0 }
                     .padding(12)
             }
             .allowsHitTesting(false)
@@ -583,7 +582,8 @@ struct BarEditor: View {
     private func take(_ drag: DragGesture.Value) -> Bool {
         if held != nil { return true }
         guard hypot(drag.translation.width, drag.translation.height) > Self.still, let one = item(at: drag.startLocation) else { return false }
-        (held, start, landing, small, finger) = (one, bar.place(of: one)?.zone, nil, nil, drag.location)
+        start = bar.place(of: one).map { ($0.zone, bar[$0.zone][$0.index].size) }
+        (held, landing, small, finger) = (one, nil, nil, drag.location)
         return true
     }
 
@@ -603,7 +603,11 @@ struct BarEditor: View {
     /// The button goes there at once, and the others make room.
     private func bring(_ item: BarItem, to point: CGPoint) {
         let place = spot(for: item, at: point)
-        change { $0.move(item, to: place, at: place.map { index(of: item, in: $0, point.x) } ?? 0) }
+        change {
+            $0.move(item, to: place, at: place.map { index(of: item, in: $0, point.x) } ?? 0)
+            // On its way it may have been nowhere, where it has no size.
+            if let start { $0.resize(item, to: start.size) }
+        }
     }
 
     /// The place a finger brings a button to. Away from all of them it is put away.
@@ -624,7 +628,7 @@ struct BarEditor: View {
     /// Whether it was thrown out of the place it was taken from: down from the top, and either way from the bottom of the page.
     private func thrown(_ item: BarItem, _ drag: DragGesture.Value) -> Bool {
         guard let start, let now = bar.place(of: item)?.zone else { return false }
-        if TopBar.Zone.feet.contains(now) { return TopBar.Zone.feet.contains(start) && quick(abs(drag.velocity.height), drag) }
+        if TopBar.Zone.feet.contains(now) { return TopBar.Zone.feet.contains(start.zone) && quick(abs(drag.velocity.height), drag) }
         return quick(drag.velocity.height, drag)
     }
 

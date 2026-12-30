@@ -159,10 +159,11 @@ struct Pane<Outline: InsettableShape>: View {
     let shape: Outline
     let clear: Double
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.dusk) private var dusk
 
     var body: some View {
-        // The paper is white also when everything else is dark: white signs would get lost on it.
-        let rest = Color.card.opacity(1 - clear * (scheme == .dark ? 0.5 : 1))
+        // White signs would get lost on white paper, and dark ones on dark paper.
+        let rest = Color.card.opacity(1 - clear * ((scheme == .dark) != dusk ? 0.5 : 1))
         if #available(iOS 26, *) { Color.clear.glassEffect(.regular, in: shape).overlay { shape.fill(rest) } } else {
             shape.fill(.ultraThinMaterial).overlay { shape.fill(rest) }.shadow(color: .black.opacity(0.18), radius: 8, y: 3)
         }
@@ -181,10 +182,11 @@ struct ToolSign: View {
     /// As hex.
     var color: String?
     let size: Double
+    @Environment(\.dusk) private var dusk
 
     var body: some View {
         if let sketch = Sketch.all[symbol] {
-            Drawn(sketch: sketch, ink: color.map { Color(Ink.color($0)) } ?? .primary, size: size)
+            Drawn(sketch: sketch, ink: color.map { Color(Ink.color($0, dark: dusk && symbol != "laser")) } ?? .primary, size: size)
         } else {
             Image(systemName: symbol).foregroundStyle(Color.sign.opacity(0.85)).font(.system(size: size, weight: .medium))
         }
@@ -197,6 +199,13 @@ private struct Drawn: View {
     let sketch: Sketch
     let ink: Color
     let size: Double
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.self) private var around
+
+    private var pale: Bool {
+        let seen = ink.resolve(in: around)
+        return scheme == .light && min(seen.red, seen.green, seen.blue) > 0.85
+    }
 
     var body: some View {
         let part = size / 116, way = CGAffineTransform(scaleX: part, y: part), line = StrokeStyle(lineWidth: 11.2 * part, lineCap: .round, lineJoin: .round)
@@ -204,7 +213,8 @@ private struct Drawn: View {
             sketch.ink.applying(way).fill(ink, style: FillStyle(eoFill: true))
             sketch.lines.applying(way).stroke(Color.sign.opacity(0.85), style: line)
             sketch.tip.applying(way).fill(ink)
-            sketch.tip.applying(way).stroke(ink, style: line)
+            // White ink, on dark paper, would leave no tip on a light bar.
+            sketch.tip.applying(way).stroke(pale ? Color.sign.opacity(0.85) : ink, style: line)
         }
         .frame(width: 128 * part, height: 128 * part)
     }
@@ -496,11 +506,11 @@ private struct PenChoices: View {
     var body: some View {
         VStack(spacing: 6) {
             Palette(desk: desk, tool: .pen)
-            Dial(name: String(localized: "Width"), value: thick($width, Pen.widths(.pen))) { Capsule().fill(Color(Ink.color(desk.color))).frame(width: 24, height: width) }
+            Dial(name: String(localized: "Width"), value: thick($width, Pen.widths(.pen))) { Capsule().fill(Color(Ink.color(desk.color, dark: desk.dark))).frame(width: 24, height: width) }
             Dial(name: String(localized: "Pressure"), value: Binding { feels ? touch : 0 } set: { new in
                 if feels != (new > 0.03) { feels.toggle() }
                 if feels { touch = new }
-            }) { Squeezed(much: feels ? touch : 0).fill(Color(Ink.color(desk.color))).frame(width: 24, height: 12) }
+            }) { Squeezed(much: feels ? touch : 0).fill(Color(Ink.color(desk.color, dark: desk.dark))).frame(width: 24, height: 12) }
         }
         .padding(12)
         .modifier(Rested(desk: desk, values: [width, feels ? touch : -1]))
@@ -522,7 +532,7 @@ private struct InkChoices: View {
         VStack(spacing: 6) {
             Palette(desk: desk, tool: tool)
             Dial(name: String(localized: "Width"), value: thick($width, Pen.widths(tool))) {
-                RoundedRectangle(cornerRadius: tool == .marker ? 0 : width / 2).fill(Color(Ink.color(desk.ink(of: tool)))).frame(width: 24, height: min(width, 32))
+                RoundedRectangle(cornerRadius: tool == .marker ? 0 : width / 2).fill(Color(Ink.color(desk.ink(of: tool), dark: desk.dark))).frame(width: 24, height: min(width, 32))
             }
         }
         .padding(12)
@@ -564,7 +574,7 @@ private struct Palette: View {
                         if taking { desk.remove(hex, light: light) } else { desk.paint(hex, tool) }
                     }
                 } label: {
-                    Dot(color: Color(Ink.color(hex)), on: hex == now && !taking)
+                    Dot(color: Color(Ink.color(hex, dark: desk.dark)), on: hex == now && !taking)
                         .overlay(alignment: .topTrailing) {
                             if taking, all.count > 1 {
                                 Image(systemName: "xmark.circle.fill").symbolRenderingMode(.palette).foregroundStyle(.white, .red).font(.system(size: 15, weight: .bold)).offset(x: 5, y: -5)
@@ -579,7 +589,8 @@ private struct Palette: View {
             Button {
                 if taking { return withAnimation(.snappy(duration: 0.25)) { desk.restore(light: light) } }
                 var last: String?
-                Colours.ask(from: now, at: plus.box) { new in withAnimation(.snappy(duration: 0.25)) { last = desk.add(new, for: last, tool) } }
+                let dark = desk.dark
+                Colours.ask(from: Ink.color(now, dark: dark), at: plus.box) { new in withAnimation(.snappy(duration: 0.25)) { last = desk.add(Ink.hex(Ink.kept(new, dark: dark)), for: last, tool) } }
             } label: { sign(taking ? "arrow.counterclockwise" : "plus") }
                 .accessibilityLabel(taking ? "Bring back the first colours" : "Add a colour")
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { plus.box = $0 }
@@ -617,13 +628,14 @@ private struct Dial<Sample: View>: View {
     let name: String
     @Binding var value: Double
     @ViewBuilder let sample: Sample
+    @Environment(\.dusk) private var dusk
 
     var body: some View {
         HStack(spacing: 10) {
             Text(name).font(.footnote.weight(.medium)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7).frame(width: 56, alignment: .leading)
             Slide(name: name, value: $value)
             sample.frame(width: 34, height: 34)
-                .background(.white, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                .background(Color((dusk ? Tint.dark : .blue).ground), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
                 .overlay { RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(.primary.opacity(0.12), lineWidth: 1) }
         }
         .frame(width: 252, height: 40)
@@ -766,7 +778,7 @@ struct SqueezeMenu: View {
                         desk.paint(hex, desk.nib)
                         desk.closeMenu()
                     } label: {
-                        Dot(color: Color(Ink.color(hex)), on: desk.tool == desk.nib && desk.ink(of: desk.nib) == hex)
+                        Dot(color: Color(Ink.color(hex, dark: desk.dark)), on: desk.tool == desk.nib && desk.ink(of: desk.nib) == hex)
                             .frame(width: Self.button, height: Self.button)
                     }
                     .accessibilityLabel("Ink \((desk.quick.firstIndex(of: hex) ?? 0) + 1)")

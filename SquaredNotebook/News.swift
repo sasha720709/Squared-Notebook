@@ -96,8 +96,9 @@ struct News: View {
             Change(sign: "square.and.arrow.down", title: "Move from Notability too", text: "In Settings, the steps for Notability are now next to those for GoodNotes."),
         ],
         [
-            Change(sign: "menubar.arrow.down.rectangle", title: "Swipe buttons out of the bar", text: "In Appearance, under “Arrange the buttons”. Swipe one down, or let go of it over the page, and it is put away. Swipe it up, and it is back."),
+            Change(sign: "moon", title: "Dark paper", text: "Next to gray and blue, for every kind of page. Black ink becomes white there, and black again on white paper."),
             Change(sign: "squareshape.split.3x3", title: "Paper is in the page menu", text: "Tap the page button, then Paper. The bar you start with has no button of its own for it any more, but you can put one there."),
+            Change(sign: "menubar.arrow.down.rectangle", title: "Swipe buttons out of the bar", text: "In Appearance, under “Arrange the buttons”. Swipe one down, or let go of it over the page, and it is put away. Swipe it up, and it is back."),
         ],
     ]
 
