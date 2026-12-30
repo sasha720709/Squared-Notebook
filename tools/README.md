@@ -1,0 +1,11 @@
+Scripts for the fast checks without an iPad. They expect the app's repository at `/home/claude/squared-notebook`, this
+branch as a worktree at `/tmp/sym` and the branch `compiles` as one at `/tmp/chk`.
+
+- `strip.sh`: copies the app's own code (`R=<folder>` for another working copy) beside the small program, commits and
+  pushes. Each line of `what.txt` gets a Mac of its own; the matrix in the workflow has to have as many lines.
+- `two.sh 200`: waits for it, and puts what the Macs say into `/tmp/ink_1.log`, `/tmp/ink_2.log` and so on.
+- `try.sh <folder>` and `c.sh 1`: compile a working copy on `compiles`, and what came of it. `WORDS 0` has to be there.
+- `wait.sh 14`: the TestFlight build of `origin/main`. `any.sh 50 <run> <run>`: waits until one of the runs is done.
+- `more/fingers.swift`: real touches with one, two and three fingers. Copy it to `try/` to use it. It needs
+  `StripView.zooms`, which only the branch `own-fingers` has.
+- In `soaks` the pen is black at the start, and black never gets lost: "a line on the bar would get lost" is expected.

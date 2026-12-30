@@ -1,0 +1,66 @@
+# Puts the app's own code beside a small program that opens notebooks and moves their pages, on the branch "symbols".
+R=${R:-/home/claude/squared-notebook/SquaredNotebook}; cd /tmp/sym && rm -rf app && mkdir app && cp $R/*.swift $R/Slides/*.swift app/ && rm -f app/Scanner.swift.bak
+python3 - <<'P'
+import re
+p='app/Qwen.swift'; s=open(p).read()
+i=s.index("/// What the AI does in the app.")
+s='''import CryptoKit
+import Observation
+import os
+import SwiftUI
+import Metal
+
+actor Qwen {
+    struct Around {
+        var active = true
+        var open = false
+        var asked = 0
+        var charging = false
+        var working = false
+        var stop: (@Sendable () -> Void)?
+    }
+    static let around = OSAllocatedUnfairLock(initialState: Around())
+    @TaskLocal static var behind = false
+    static func run(_ system: [[String: Any]], _ messages: [[String: Any]], room: Int, _ piece: (String) async -> Void) async throws -> AI.Reply { AI.Reply() }
+}
+
+'''+s[i:]
+open(p,'w').write(s)
+p='app/Handwriting.swift'; s=open(p).read()
+s=s.replace("import MLKitCommon\n","").replace("import MLKitDigitalInkRecognition\n","")
+s+='''
+final class DigitalInkRecognitionModelIdentifier { init?(forLanguageTag: String) { return nil } }
+final class DigitalInkRecognitionModel { init(modelIdentifier: DigitalInkRecognitionModelIdentifier) {} }
+final class ModelDownloadConditions { init(allowsCellularAccess: Bool, allowsBackgroundDownloading: Bool) {} }
+final class ModelManager {
+    static func modelManager() -> ModelManager { ModelManager() }
+    func isModelDownloaded(_ model: DigitalInkRecognitionModel) -> Bool { false }
+    func download(_ model: DigitalInkRecognitionModel, conditions: ModelDownloadConditions) {}
+}
+final class DigitalInkRecognizerOptions { init(model: DigitalInkRecognitionModel) {} }
+struct FakeCandidate { let text: String }
+struct FakeResult { let candidates: [FakeCandidate] }
+final class DigitalInkRecognizer {
+    static func digitalInkRecognizer(options: DigitalInkRecognizerOptions) -> DigitalInkRecognizer { DigitalInkRecognizer() }
+    func recognize(ink: MLKitDigitalInkRecognition.Ink, completion: @escaping (FakeResult?, Error?) -> Void) { completion(nil, nil) }
+}
+enum MLKitDigitalInkRecognition {
+    final class Ink { init(strokes: [Stroke]) {} }
+    final class Stroke { init(points: [StrokePoint]) {} }
+}
+final class StrokePoint { init(x: Float, y: Float, t: Int) {} }
+extension Notification.Name {
+    static let mlkitModelDownloadDidSucceed = Notification.Name("s"), mlkitModelDownloadDidFail = Notification.Name("f")
+}
+'''
+open(p,'w').write(s)
+p='app/SquaredApp.swift'; s=open(p).read(); open(p,'w').write(s.replace("@main\n",""))
+P
+cp try/main.swift app/main.swift
+for f in try/*.swift; do [ $f = try/main.swift ] || cp $f app/Try-$(basename $f); done
+if [ -f app/Tone.swift ]; then cp more/soaks.swift app/Try-soaks.swift; else echo 'extension Try { func soaks() async {} }' > app/Try-soaks.swift; fi
+[ -f try/ways.py ] && python3 try/ways.py
+git add -A && git commit -qm "The pages of the app, moved by a small program
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_014eoQdE9nD4xBRUe3TVd8Kv"; git push -q origin HEAD:refs/heads/symbols 2>&1 | grep -v "remote\|negotiation\|acknowledg"
