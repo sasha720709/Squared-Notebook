@@ -92,8 +92,8 @@ final class Finger {
         call(touch, "_setHidEvent:", Raw.self) { $0(touch, $1, Unmanaged.passUnretained(event).toOpaque()) }
     }
 
-    func be(_ phase: UITouch.Phase, _ new: CGPoint? = nil) {
-        call(touch, "setTimestamp:", Time.self) { $0(touch, $1, ProcessInfo.processInfo.systemUptime) }
+    func be(_ phase: UITouch.Phase, _ new: CGPoint? = nil, when: Double? = nil) {
+        call(touch, "setTimestamp:", Time.self) { $0(touch, $1, when ?? ProcessInfo.processInfo.systemUptime) }
         if let new {
             at = new
             call(touch, "_setLocationInWindow:resetPrevious:", Spotted.self) { $0(touch, $1, new, false) }

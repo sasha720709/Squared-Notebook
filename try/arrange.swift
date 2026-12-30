@@ -59,15 +59,15 @@ extension Try {
         }
         func at(_ item: BarItem) -> CGPoint { let box = Spots.signs[item] ?? .zero; return CGPoint(x: box.midX, y: box.midY) }
         func at(_ zone: TopBar.Zone) -> CGPoint { let box = Spots.zones[zone.rawValue] ?? .zero; return CGPoint(x: box.midX, y: box.midY) }
-        var kind = TopBar.Kind.book, under = ""
+        var kind = TopBar.Kind.book, under = "", busy = 0
         func bar() -> TopBar { TopBar(UserDefaults.standard.data(forKey: kind.key) ?? Data(), kind) }
         func place(_ item: BarItem) -> String { bar().place(of: item).map { "\($0.zone.rawValue) \($0.index)" } ?? "away" }
         /// What came of it, and whether all others are where they were.
         func judge(_ name: String, _ item: BarItem, _ want: String, before: TopBar) {
             let now = place(item), others = BarItem.allCases.filter { $0 != item && before.place(of: $0)?.zone != bar().place(of: $0)?.zone }
-            check(now.hasPrefix(want), "\(name): \(item.rawValue) is \(now) and not \(want), the finger was on \(under)")
+            check(now.hasPrefix(want), "\(name): \(item.rawValue) is \(now) and not \(want), the finger was on \(under), the app was busy for \(busy) ms")
             check(others.isEmpty, "\(name): \(others.map(\.rawValue)) went too")
-            say("\(name): \(item.rawValue) \(now)")
+            say("\(name): \(item.rawValue) \(now), busy for \(busy) ms")
         }
         /// One finger on the screen: where it goes and how fast, and how long it rests before it leaves.
         func drag(_ from: CGPoint, _ to: CGPoint, long: Double, rest: Double, lost: Bool = false, half: () -> Void = {}) async {
@@ -78,21 +78,27 @@ extension Try {
             Finger.send([finger])
             try? await Task.sleep(for: .milliseconds(8))
             let begun = CACurrentMediaTime()
-            var last = from, halfway = false
+            var halfway = false, before = begun
+            busy = 0
+            func move(_ time: Double) {
+                let part = min(max((time - begun) / max(long, 0.001), 0), 1)
+                finger.be(.moved, there(CGPoint(x: from.x + (to.x - from.x) * part, y: from.y + (to.y - from.y) * part)), when: time)
+                Finger.send([finger])
+            }
             while true {
-                let part = min((CACurrentMediaTime() - begun) / max(long, 0.001), 1)
-                let now = CGPoint(x: from.x + (to.x - from.x) * part, y: from.y + (to.y - from.y) * part)
-                if now != last {
-                    finger.be(.moved, there(now))
-                    Finger.send([finger])
-                }
-                last = now
-                if part > 0.7, !halfway { halfway = true; half() }
-                if part >= 1 { break }
+                let time = CACurrentMediaTime(), end = begun + long
+                busy = max(busy, Int((time - before) * 1000) - 8)
+                // While the program is busy, a real finger goes on, and the screen notices it.
+                for step in stride(from: before + 0.008, to: min(time, end) - 0.004, by: 0.008) { move(step) }
+                before = time
+                move(min(time, end))
+                if time > begun + long * 0.7, !halfway { halfway = true; half() }
+                if time >= end { break }
                 try? await Task.sleep(for: .milliseconds(8))
             }
             if rest > 0 { try? await Task.sleep(for: .seconds(rest)) }
-            finger.be(lost ? .cancelled : .ended)
+            // It leaves when it should, however long the program was busy.
+            finger.be(lost ? .cancelled : .ended, when: rest > 0 ? nil : begun + long + 0.002)
             Finger.send([finger])
         }
         func go(_ name: String, _ item: BarItem, by: CGPoint = .zero, to: CGPoint? = nil, long: Double, rest: Double, want: String, film: Bool = false, cancelled: Bool = false) async {

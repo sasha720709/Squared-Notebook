@@ -65,6 +65,5 @@ extension Try {
         }
         say("\(heard) of 12 taps were heard")
         say("lever: \(wrong) things wrong")
-        high = true
     }
 }

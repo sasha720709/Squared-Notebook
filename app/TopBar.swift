@@ -752,9 +752,9 @@ private struct Grip: UIViewRepresentable {
             guard let touch = touches.first else { return }
             (from, trail) = (touch.location(in: self), [(touch.location(in: self), touch.timestamp)])
         }
-        override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) { if let pull = pull(touches) { grip?.moves(pull) } }
+        override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) { if let pull = pull(touches, event) { grip?.moves(pull) } }
         override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
-            if let pull = pull(touches) { grip?.leaves(pull) }
+            if let pull = pull(touches, event) { grip?.leaves(pull) }
             from = nil
         }
         override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
@@ -762,9 +762,11 @@ private struct Grip: UIViewRepresentable {
             grip?.lost()
         }
 
-        private func pull(_ touches: Set<UITouch>) -> Pull? {
+        private func pull(_ touches: Set<UITouch>, _ event: UIEvent?) -> Pull? {
             guard let from, let touch = touches.first else { return nil }
             let at = touch.location(in: self), now = touch.timestamp
+            // Also what the screen noticed while the app was busy with something. Or a quick throw would seem to stand still.
+            trail += (event?.coalescedTouches(for: touch) ?? []).map { ($0.location(in: self), $0.timestamp) }
             trail = trail.filter { now - $0.time < 0.08 } + [(at, now)]
             let old = trail[0], time = max(now - old.time, 0.001)
             return Pull(from: from, at: at, speed: CGVector(dx: (at.x - old.at.x) / time, dy: (at.y - old.at.y) / time))

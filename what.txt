@@ -1,6 +1,4 @@
 hello
-row
-tabs
-bars picture
-arrange over
 arrange
+arrange
+iphone home
