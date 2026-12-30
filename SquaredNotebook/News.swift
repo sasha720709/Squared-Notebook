@@ -107,6 +107,10 @@ struct News: View {
             Change(sign: "slider.horizontal.below.rectangle", title: "Your buttons stay in place", text: "How you arranged the buttons, and whatever else you set up in Appearance, is now saved to your iCloud too. If you delete the app and install it again, it comes back."),
             Change(sign: "hand.wave", title: "A welcome notebook", text: "Five pages to try things out on, and what we plan to add. To get it, tap “Show the welcome again” in Settings, then “Start”."),
         ],
+        [
+            Change(sign: "rectangle.on.rectangle", title: "Tabs", text: "Open notebooks stand in a row at the top, as soon as there is more than one. Tap one to go there, swipe to see all, and hold one to close the others. In Appearance you can move the row, change its size or turn it off."),
+            Change(sign: "house", title: "Home takes you to the folder", text: "One tap, and you are in the folder of your notebook. The list of the last notebooks is gone from there."),
+        ],
     ]
 
     /// How many of the updates are known already.

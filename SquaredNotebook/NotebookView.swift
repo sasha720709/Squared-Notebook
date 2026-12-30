@@ -22,6 +22,9 @@ struct NotebookView: View {
     @AppStorage(TopBar.key) private var layout = Data()
     @AppStorage(TopBar.boardKey) private var boardLayout = Data()
     @AppStorage(TopBar.canvasKey) private var canvasLayout = Data()
+    @AppStorage(Tabs.key) private var tabbed = true
+    @AppStorage(Tabs.lowKey) private var tabsLow = false
+    @AppStorage(Tabs.sizeKey) private var tabSize = 1.0
     /// How wide the window is, and where its first button begins: a small window has buttons of its own there.
     @State private var room = 800.0
     @State private var start = 12.0
@@ -41,9 +44,12 @@ struct NotebookView: View {
     private var stacked: Bool { desk.dock == .top && bar.stacks(span, solid: solid) }
     /// How much smaller the buttons are than they were set up, so that all fit into the window.
     private var fit: Double { bar.fit(span, desk.dock == .top && !stacked ? TopBar.Zone.row : [.left, .right], solid: solid) }
-    /// How high the row above the tools is then, and how much of the top all of them take.
+    /// How high the row of the open notebooks is, if there is one.
+    private var tabs: Double { writes && tabbed ? Tabs.shared.tall(tabSize) : 0 }
+    /// How high the row above the tools is in a narrow window, and how much all buttons take, and the tabs with them.
     private var above: Double { stacked ? bar.tall(fit, [.left, .right]) + (solid ? 4 : 8) : 0 }
-    private var head: Double {
+    private var head: Double { buttons + tabs }
+    private var buttons: Double {
         if stacked { return above + bar.tall(bar.alone(room - (solid ? 0 : side)), [.middle]) + (solid ? 4 : 8) }
         return bar.tall(fit) + (solid ? 6 : 8)
     }
@@ -60,6 +66,7 @@ struct NotebookView: View {
         .onChange(of: stands, initial: true) { desk.stands = stands }
         .onChange(of: side) { desk.side = side }
         .onAppear {
+            if writes { Tabs.shared.came(id, store) }
             desk.open(id, in: store, reading: !writes)
             chat.open(id)
             Qwen.around.withLock { $0.open = true }
@@ -74,7 +81,9 @@ struct NotebookView: View {
         }
         .onDisappear {
             desk.close()
-            Qwen.around.withLock { $0.open = false }
+            // With tabs, another one is open already.
+            let open = Desk.open
+            Qwen.around.withLock { $0.open = open }
             chat.answers.web.removeFromSuperview()
             Task {
                 Task { await Organizer.tidy(store, reading, closed: id) }
@@ -128,7 +137,11 @@ struct NotebookView: View {
                 // Below the bar, or as high as the window.
                 .padding(.top, solid ? head : 0)
                 VStack(spacing: 0) {
-                    if solid { across } else { pills.frame(height: head, alignment: .top) }
+                    if solid { across } else {
+                        if !tabsLow { tabRow }
+                        pills.frame(height: buttons, alignment: .top)
+                        if tabsLow { tabRow }
+                    }
                     Spacer(minLength: 0)
                 }
                 .onGeometryChange(for: Double.self) { $0.size.width } action: { room = $0 }
@@ -202,17 +215,33 @@ struct NotebookView: View {
     /// In one bar, up to the edge of the screen. The tools lie on it, until they are taken to another side.
     private var across: some View {
         let bar = bar, fit = fit
-        return HStack(spacing: 0) {
-            row(bar, .left, fit).onGeometryChange(for: Double.self) { $0.frame(in: .named(Self.space)).minX } action: { start = $0 }
-            Spacer(minLength: 0)
-            row(bar, .right, fit)
+        return VStack(spacing: 0) {
+            if !tabsLow { tabRow }
+            HStack(spacing: 0) {
+                row(bar, .left, fit).onGeometryChange(for: Double.self) { $0.frame(in: .named(Self.space)).minX } action: { start = $0 }
+                Spacer(minLength: 0)
+                row(bar, .right, fit)
+            }
+            .padding(.horizontal, 12)
+            .besideWindowButtons()
+            .frame(height: stacked ? above : buttons)
+            .frame(height: buttons, alignment: .top)
+            if tabsLow { tabRow }
         }
-        .padding(.horizontal, 12)
-        .besideWindowButtons()
-        .frame(height: stacked ? above : head)
-        .frame(height: head, alignment: .top)
         .barGround()
         .covers(desk, "bar")
+    }
+
+    /// The open notebooks, once there is more than one.
+    @ViewBuilder private var tabRow: some View {
+        if tabs > 0 {
+            TabRow(id: id, desk: desk, size: tabSize, solid: solid) { other in go(Route.to(store[other]?.folder, in: store) + [.notebook(other)]) }
+                .covers(desk, "tabs")
+                .padding(.vertical, solid ? 0 : 2)
+                .padding(.leading, 12).padding(.trailing, 12 + (solid ? 0 : side))
+                .besideWindowButtons()
+                .frame(height: tabs)
+        }
     }
 
     private func row(_ bar: TopBar, _ zone: TopBar.Zone, _ fit: Double) -> some View {
@@ -266,7 +295,7 @@ struct NotebookView: View {
     @ViewBuilder private var toolbox: some View {
         let bar = bar, fit = fit
         if !bar[.middle].isEmpty {
-            Toolbox(desk: desk, bar: bar, left: stacked ? 0 : start + bar.wide(.left, fit), right: stacked ? 0 : 12 + bar.wide(.right, fit), above: above, head: head, under: under, beside: beside, side: side, solid: solid) { fit in
+            Toolbox(desk: desk, bar: bar, left: stacked ? 0 : start + bar.wide(.left, fit), right: stacked ? 0 : 12 + bar.wide(.right, fit), above: above + (tabsLow ? 0 : tabs), head: head, below: tabsLow ? tabs : 0, under: under, beside: beside, side: side, solid: solid) { fit in
                 ForEach(bar[.middle]) { item($0.item, $0.size * fit) }
             }
         }
@@ -274,7 +303,7 @@ struct NotebookView: View {
 
     @ViewBuilder private func item(_ item: BarItem, _ size: Double) -> some View {
         switch item {
-        case .home: menu(item, size) { Ways(id: id, go: go) }.menuOrder(.fixed).accessibilityIdentifier("home")
+        case .home: button(item, size) { path = Route.to(store[id]?.folder, in: store) }.accessibilityIdentifier("home")
         case .pages: button(item, size, lit: desk.overview) { desk.toggleOverview() }
         case .read: button(item, size) { desk.toggleStill() }
         case .pen, .fountain, .liner, .brush, .pencil, .marker, .eraser, .lasso, .shape, .note, .text, .laser:
@@ -302,7 +331,7 @@ struct NotebookView: View {
 
     private func menu(_ item: BarItem, _ size: Double, @ViewBuilder _ inside: () -> some View) -> some View {
         Menu(content: inside) { BarSign(item: item, size: size) }
-            .buttonStyle(.plain).accessibilityLabel(item == .home ? String(localized: "Home and last notebooks") : item.name)
+            .buttonStyle(.plain).accessibilityLabel(item.name)
     }
 
     /// What can be put on the page.
@@ -536,30 +565,6 @@ private struct Counter: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
             .allowsHitTesting(false)
             .transition(.opacity)
-    }
-}
-
-/// The way out: the home page, the folder, and the last notebooks.
-private struct Ways: View {
-    let id: UUID
-    let go: ([Route]) -> Void
-    @Environment(Store.self) private var store
-
-    var body: some View {
-        Section {
-            Button("Home", systemImage: "house") { go([]) }
-            if let folder = store.folder(store[id]?.folder) {
-                Button(folder.name, systemImage: "folder") { go(Route.to(folder.id, in: store)) }
-            }
-        }
-        Section {
-            ForEach(store.recent.filter { $0.id != id }.prefix(5)) { other in
-                Button { go(Route.to(other.folder, in: store) + [.notebook(other.id)]) } label: {
-                    Text(other.name)
-                    if let folder = store.folder(other.folder) { Text(folder.name) }
-                }
-            }
-        }
     }
 }
 

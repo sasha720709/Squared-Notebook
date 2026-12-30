@@ -191,9 +191,10 @@ final class Desk {
 
     /// The one that was opened last. Another may be open already when one closes.
     @ObservationIgnored private static weak var last: Desk?
+    static var open: Bool { last != nil }
 
     func close() {
-        if Self.last === self { Kit.canvas = false }
+        if Self.last === self { (Kit.canvas, Self.last) = (false, nil) }
         Steps.log("closed")
         flush()
         if let id { store?.inUse.remove(id) }
