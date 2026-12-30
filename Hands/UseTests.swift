@@ -478,7 +478,7 @@ final class UseTests: HandsCase {
         begin(); again(["-import", "/tmp/night/files/Homework 3.pdf"]); Thread.sleep(forTimeInterval: 5); clear(); if !any("tool-marker").exists { open("Homework 3") }
         shot("before", wait: 1); any("tool-marker").tap(); Thread.sleep(forTimeInterval: 0.6)
         for y in [0.12, 0.15, 0.17, 0.2, 0.3] { touch([[(0.08, y), (0.6, y)]], seconds: 0.8); Thread.sleep(forTimeInterval: 0.4) }
-        shot("marked", wait: 1.5); any("tool-pen").tap(); word(0.2, 0.2, 0.3); shot("and-pen", wait: 1.5); touch([[(0.5, 0.2), (0.5, 0.05)], [(0.5, 0.25), (0.5, 0.5)]], seconds: 0.6); shot("near", wait: 1.5); again(); shot("home", wait: 3); open("Homework 3"); shot("again", wait: 2)
+        shot("marked", wait: 1.5); any("tool-pen").tap(); line((0.2, 0.25), (0.5, 0.27)); shot("and-pen", wait: 1.5); touch([[(0.5, 0.2), (0.5, 0.05)], [(0.5, 0.25), (0.5, 0.5)]], seconds: 0.6); shot("near", wait: 1.5); again(); shot("home", wait: 3); open("Homework 3"); shot("again", wait: 2)
         tap("Undo"); shot("undone", wait: 1); here("the highlighter")
     }
     /// An empty page never shows the ink of a page that was seen before it, also when it is zoomed right after it came.
@@ -489,14 +489,14 @@ final class UseTests: HandsCase {
             guard let paper = CGContext(data: &bytes, width: wide, height: high, bitsPerComponent: 8, bytesPerRow: wide, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: 0) else { return -1 }
             paper.draw(image, in: CGRect(x: 0, y: 0, width: wide, height: high))
             // Without the bar, what lies at the edges and the plus below the last page.
-            return (50..<235).reduce(0) { sum, y in sum + (24..<176).filter { bytes[y * wide + $0] < 130 }.count }
+            return (50..<235).reduce(0) { sum, y in sum + (24..<176).filter { bytes[y * wide + $0] < 205 }.count }
         }
         func page() -> Int { let one = any("count"); return one.exists ? Int("\(one.label) \(one.value ?? "")".components(separatedBy: " of").first?.split(separator: " ").last ?? "") ?? 0 : 0 }
         var bad: [String] = []
         for down in [false, true] {
             begin(); make("Notebook", down ? "Empty down" : "Empty aside", down ? ["Downwards"] : []); any("tool-marker").tap(); any("tool-pen").tap(); Thread.sleep(forTimeInterval: 0.4)
             func write() { for y in stride(from: 0.2, to: 0.8, by: 0.06) { word(0.1, y, 0.8) } }
-            write(); shot(down ? "down-ink" : "aside-ink"); note("ink: \(dark())"); tap("Page"); tap("Add after"); Thread.sleep(forTimeInterval: 1.4); write()
+            write(); shot(down ? "down-ink" : "aside-ink"); let ink = dark(); note("ink: \(ink)"); XCTAssertGreaterThan(ink, 200, "the measure sees no ink"); tap("Page"); tap("Add after"); Thread.sleep(forTimeInterval: 1.4); write()
             for _ in 0..<8 { tap("Page"); tap("Add after"); Thread.sleep(forTimeInterval: 1.2) }; note("empty: \(dark())")
             func turn(_ on: Bool) {
                 let from = on ? 0.8 : 0.27, to = on ? 0.27 : 0.8
@@ -529,7 +529,7 @@ final class UseTests: HandsCase {
             for round in 0..<3 {
                 tap("Page"); tap("Add after"); Thread.sleep(forTimeInterval: 1); let before = book(name)?.bytes ?? 0
                 touch([[(0.5, 0.4), (0.5, 0.25)], [(0.5, 0.5), (0.5, 0.65)]], seconds: 0.3); word(0.2, 0.5, 0.6)
-                shot("\(way)-\(round)-line", wait: 0.2); Thread.sleep(forTimeInterval: 1.6); let after = book(name)?.bytes ?? 0; XCTAssertGreaterThan(after, before, "the line isn't kept, \(way) \(round)")
+                shot("\(way)-\(round)-line", wait: 0.2); for _ in 0..<12 where (book(name)?.bytes ?? 0) <= before { Thread.sleep(forTimeInterval: 0.5) }; Thread.sleep(forTimeInterval: 0.5); let after = book(name)?.bytes ?? 0; XCTAssertGreaterThan(after, before, "the line isn't kept, \(way) \(round)")
                 tap("Undo"); Thread.sleep(forTimeInterval: 1.6); shot("\(way)-\(round)-undone"); XCTAssertLessThan(book(name)?.bytes ?? 0, after, "undo took nothing back, \(way) \(round)")
                 tap("Redo"); Thread.sleep(forTimeInterval: 1.6); shot("\(way)-\(round)-again"); XCTAssertEqual(book(name)?.bytes ?? 0, after, "redo, \(way) \(round)")
                 touch([[(0.5, 0.2), (0.5, 0.42)], [(0.5, 0.7), (0.5, 0.48)]], seconds: 0.3); Thread.sleep(forTimeInterval: 0.8); shot("\(way)-\(round)-far")
