@@ -35,9 +35,11 @@ class HandsCase: XCTestCase {
     }
 
     /// Starts with nothing in it. More words are settings of the app.
+    /// Whether the welcome of a first start is skipped.
+    var greeted: Bool { !name.contains("testWelcome") }
     func begin(_ key: String? = nil, _ more: [String] = []) {
         app.terminate()
-        app.launchArguments = (key.map { ["-withkey", $0] } ?? []) + more + ["-wipe"]
+        app.launchArguments = (key.map { ["-withkey", $0] } ?? []) + more + ["-wipe"] + (greeted ? ["-welcomed", "YES"] : [])
         app.launch()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 60))
         Thread.sleep(forTimeInterval: 1.5)
@@ -45,7 +47,7 @@ class HandsCase: XCTestCase {
     /// Closes the app and opens it with what is in it.
     func again(_ more: [String] = []) {
         app.terminate()
-        app.launchArguments = more
+        app.launchArguments = more + (greeted ? ["-welcomed", "YES"] : [])
         app.launch()
         Thread.sleep(forTimeInterval: 1.5)
     }

@@ -652,6 +652,19 @@ final class UseTests: HandsCase {
     func testLargeLetters() {
         begin(nil, ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]); make("Folder", "Algorithms"); make("Notebook", "Large"); shot("notebook"); home(); shot("home"); settings(); shot("settings"); here("large letters")
     }
+    /// The very first start, upright, lying and in Hebrew: the welcome, Start, and what jumps for a moment afterwards.
+    func testWelcome() throws {
+        let start = app.descendants(matching: .any)["welcome-start"].firstMatch
+        for (name, side, more) in [("upright", UIDeviceOrientation.portrait, [String]()), ("lying", .landscapeLeft, []), ("hebrew", .portrait, ["-AppleLanguages", "(he)", "-AppleLocale", "he_IL"]), ("dark", .portrait, ["-look", "dark"])] {
+            XCUIDevice.shared.orientation = side; begin(nil, more)
+            guard start.waitForExistence(timeout: 8) else { if name == "upright" { throw XCTSkip("this version has no welcome") }; XCTFail("no welcome, \(name)"); continue }
+            shot(name + "-welcome", wait: 1.5); XCTAssertTrue(start.isHittable, "Start can't be reached, \(name)"); start.tap()
+            for n in 1...8 { shot("\(name)-after\(n)", wait: 0.35) }
+            XCTAssertFalse(start.exists, "the welcome stays, \(name)"); here("the welcome, \(name)")
+            again(more); XCTAssertFalse(start.waitForExistence(timeout: 3), "the welcome comes twice, \(name)")
+        }
+        XCUIDevice.shared.orientation = .portrait
+    }
     func testHebrewAndDark() {
         begin(nil, ["-AppleLanguages", "(he)", "-AppleLocale", "he_IL", "-look", "dark"]); shot("home"); app.buttons["הוספה"].firstMatch.tap(); shot("add"); here("Hebrew")
     }
