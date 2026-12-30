@@ -324,6 +324,23 @@ extension Try {
             away(open)
             first.home()
         }
+        // With the way back, as it stands in the app: is there room for every button on a small iPhone too?
+        for size in [CGSize(width: 375, height: 667), usual, CGSize(width: 440, height: 956)] {
+            struct Inside: View {
+                let book: UUID
+                @State var path = [1]
+                var body: some View { NavigationStack(path: $path) { Text(verbatim: "").navigationDestination(for: Int.self) { _ in NotebookView(id: book, path: .constant([.notebook(book)])).id(book) } } }
+            }
+            let open = put(Inside(book: book), size)
+            await wait(1.6)
+            func words(_ view: UIView) -> [String] {
+                (view.isHidden || view.alpha < 0.05 ? [] : [view.accessibilityLabel].compactMap { $0 } + view.subviews.flatMap(words))
+            }
+            let bar = all(UINavigationBar.self, in: open.view).first
+            say("\(Int(size.width)) wide: \(bar.map { words($0) } ?? [])")
+            sheet("a notebook \(Int(size.width)) wide", [shot(open, CGRect(x: 0, y: 0, width: size.width, height: 130), 2)])
+            away(open)
+        }
         say("phone: \(wrong) things wrong")
         high = true
     }
