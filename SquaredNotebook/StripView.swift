@@ -6,6 +6,9 @@ import UIKit.UIGestureRecognizerSubclass
 /// The pages of a notebook, side by side or below each other. Side by side, a finger slides them one at a time. Below
 /// each other they are one long sheet. Pulling past the last one adds a page. Only the open page and its neighbours are
 /// alive.
+func probe(_ text: String) {
+    try? Data((text + "\n").utf8).write(to: URL.documentsDirectory.appending(path: "probe.txt"))
+}
 final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate, UIGestureRecognizerDelegate, UIDropInteractionDelegate {
     weak var desk: Desk?
     private(set) var at = 0 {
@@ -133,6 +136,9 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
                 UserDefaults.standard.set(true, forKey: "pencil")
                 self.pencilOnly()
             }
+        }
+        spotter.after = { [weak self] in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) { if let self, let page = self.page { probe("NOW zoom \(page.canvas.zoomScale) x \(page.canvas.contentOffset.x) y \(page.canvas.contentOffset.y) page \(self.at + 1) of \(self.pages.count) strokes \(page.drawing.strokes.count)") } }
         }
         addGestureRecognizer(spotter)
         let tap = UITapGestureRecognizer(target: self, action: #selector(tapped))
@@ -1208,6 +1214,7 @@ private final class Coast {
 
 /// Notices where something touches. It never takes a touch for itself.
 private final class Spotter: UIGestureRecognizer {
+    var after: () -> Void = {}
     /// Right away with what was touched and whether by a Pencil, and once everyone else has seen the touch.
     var landed: (UIView?, Bool) -> Void = { _, _ in }
     var touched: (CGPoint, Bool) -> Void = { _, _ in }
@@ -1322,6 +1329,7 @@ private final class Spotter: UIGestureRecognizer {
         let time = touches.map(\.timestamp).max() ?? .infinity
         if wide, fingers.prefix(2).contains(where: { touches.contains($0.touch) }) { end(time) }
         fingers.removeAll { touches.contains($0.touch) }
+        if fingers.isEmpty { after() }
         if fingers.isEmpty {
             if twins, still, writes(), time - since < 0.5 { tapped(most) }
             (twins, still) = (false, false)
