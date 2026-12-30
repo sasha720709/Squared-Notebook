@@ -321,10 +321,13 @@ struct ToolButton: View {
     let tool: Tool
     let size: Double
     @Environment(\.dock) private var dock
+    /// Where it is. When the row begins or ends to roll, each tool is there twice for a moment: the one that is tapped is right.
+    @State private var place: CGRect?
 
     var body: some View {
         let on = desk.tool == tool, rolling = desk.rolling
         Button {
+            if let place, desk.places[tool] != place { desk.places[tool] = place }
             // It opens from there, and doesn't come flying from another side.
             if desk.hangs != dock { desk.hangs = dock }
             withAnimation(.snappy(duration: 0.25)) { if on { desk.hanging.toggle() } else { desk.pick(tool) } }
@@ -333,7 +336,7 @@ struct ToolButton: View {
             .accessibilityLabel(tool.item.name)
             .accessibilityAddTraits(on ? .isSelected : [])
             .accessibilityIdentifier("tool-\(tool.rawValue)")
-            .onGeometryChange(for: CGRect?.self) { rolling ? nil : $0.frame(in: .global) } action: { if let place = $0 { desk.places[tool] = place } }
+            .onGeometryChange(for: CGRect?.self) { rolling ? nil : $0.frame(in: .global) } action: { if let new = $0 { (place, desk.places[tool]) = (new, new) } }
     }
 
     private var symbol: String {
