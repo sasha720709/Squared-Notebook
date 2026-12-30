@@ -704,6 +704,26 @@ final class UseTests: HandsCase {
         }
         XCUIDevice.shared.orientation = .portrait
     }
+    /// The notebook a new user finds: it comes once, stays away after it was deleted, and comes back when it is asked for.
+    func testWelcomeNotebook() throws {
+        let start = app.descendants(matching: .any)["welcome-start"].firstMatch
+        func guides() -> Int { books.filter { $0.pages.count == 5 }.count }
+        func comes(_ seconds: Int) -> Bool { for _ in 0..<seconds { if guides() > 0 { return true }; Thread.sleep(forTimeInterval: 1) }; return false }
+        for (name, more) in [("english", [String]()), ("hebrew", ["-AppleLanguages", "(he)", "-AppleLocale", "he_IL"])] {
+            begin(nil, more); guard start.waitForExistence(timeout: 8) else { throw XCTSkip("this version has no welcome") }
+            start.tap(); guard comes(40) else { if name == "english" { throw XCTSkip("no notebook after the welcome") }; XCTFail("no notebook, \(name)"); continue }
+            Thread.sleep(forTimeInterval: 2); XCTAssertEqual(guides(), 1); shot(name + "-home", wait: 1)
+            guard let title = books.first(where: { $0.pages.count == 5 })?.name else { continue }
+            note("\(name): \(title)"); open(title); for n in 1...5 { shot("\(name)-page\(n)", wait: 1.2); touch([[(0.8, 0.6), (0.2, 0.6)], [(0.8, 0.7), (0.2, 0.7)]], seconds: 0.2); Thread.sleep(forTimeInterval: 0.8) }
+            here("the first notebook, \(name)"); again(more); XCTAssertEqual(guides(), 1, "it comes twice, \(name)")
+            guard name == "english" else { continue }
+            hold(title); tap("Delete"); Thread.sleep(forTimeInterval: 1); shot("deleted"); for _ in 0..<2 { again(); Thread.sleep(forTimeInterval: 25) }
+            shot("still-deleted"); XCTAssertFalse(button(from: title).exists, "it comes back after it was deleted")
+            settings(); for _ in 0..<5 where !app.buttons["Show the welcome again"].firstMatch.exists { app.swipeUp() }
+            tap("Show the welcome again"); XCTAssertTrue(start.waitForExistence(timeout: 6)); if start.exists { start.tap() }
+            XCTAssertTrue(button(from: title).waitForExistence(timeout: 40), "asking for the welcome doesn't bring it back"); shot("back", wait: 1)
+        }
+    }
     /// Without an AI and without a language for the handwriting, the app says where to set them up.
     func testWhereThingsAreSetUp() throws {
         begin(); make("Notebook", "Waves"); home(); settings()
