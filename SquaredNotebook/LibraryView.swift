@@ -203,6 +203,8 @@ struct FolderView: View {
     @Doer(.naming) private var namer
     @FocusState private var typing: Bool
     private let home = Home.shared
+    /// The header on an iPhone, where pages lie on top of each other.
+    @State private var top = Top()
     @Environment(\.horizontalSizeClass) private var width
 
     private struct Moving: Identifiable {
@@ -247,7 +249,7 @@ struct FolderView: View {
             .sheet(item: $copying) { if case .notebook(let id) = $0 { CopyView(id: id).presentationSizing(.page) } }
             .onChange(of: id) {
                 request = ""
-                home.low = false
+                home.top.low = false
                 chosen = nil
             }
             .onChange(of: request) { if !request.isEmpty, chosen != nil { withAnimation(.glide) { chosen = nil } } }
@@ -287,21 +289,41 @@ struct FolderView: View {
     }
 
     private var phone: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 28) {
-                if id != nil { crumbs }
-                finder.background(Color.card, in: RoundedRectangle(cornerRadius: 14))
-                if request.isEmpty { content } else { results }
+        ZStack(alignment: .top) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 28) {
+                    if request.isEmpty {
+                        if id != nil { crumbs }
+                        content
+                    } else { results }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 28).padding(.top, 122).padding(.bottom, 60)
             }
-            .padding(.horizontal, 28).padding(.top, 8).padding(.bottom, 60)
+            .scrollDismissesKeyboard(.interactively)
+            .refreshable { await cloud.sync()?.value }
+            .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 18 } action: { _, low in
+                withAnimation(.glide) { top.low = low }
+            }
+            HeaderBar(home: home, top: top, narrow: true, phone: true, back: id == nil ? nil : { if !path.isEmpty { path.removeLast() } }, title: heading, symbol: id == nil ? "house" : "folder",
+                      asked: !request.isEmpty, typing: $typing, field: finder, more: phoneButtons)
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         }
-        .scrollDismissesKeyboard(.interactively)
         .background(Color.desk.ignoresSafeArea())
+        .background { SwipesBack().accessibilityHidden(true) }
         .navigationTitle(id.map { store.folder($0)?.name ?? "" } ?? "")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { tools }
-        .refreshable { await cloud.sync()?.value }
+        .toolbarVisibility(.hidden, for: .navigationBar)
     }
+
+    @ViewBuilder private var phoneButtons: some View {
+        plus
+        Button { settings = true } label: { Image(systemName: "gearshape").modifier(Hopping(clues: [.settings])) }
+            .font(.system(size: 18, weight: .medium)).buttonStyle(Round())
+            .modifier(Glass(shape: Circle(), lively: true)).modifier(Near.round).accessibilityLabel("Settings")
+    }
+
+    private var heading: String { id.map { store.folder($0)?.name ?? "" } ?? String(localized: "Main") }
 
     // MARK: On an iPad
 
@@ -339,7 +361,7 @@ struct FolderView: View {
             .scrollDismissesKeyboard(.interactively)
             .refreshable { await cloud.sync()?.value }
             .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 18 } action: { _, low in
-                withAnimation(.glide) { home.low = low }
+                withAnimation(.glide) { home.top.low = low }
             }
             // Another folder comes in softly, from its top.
             .id(id)
@@ -349,7 +371,7 @@ struct FolderView: View {
     }
 
     private var header: some View {
-        HeaderBar(home: home, narrow: narrow, title: id.map { store.folder($0)?.name ?? "" } ?? String(localized: "Main"), symbol: id == nil ? "house" : "folder", asked: !request.isEmpty, typing: $typing, field: finder, more: buttons)
+        HeaderBar(home: home, top: home.top, narrow: narrow, title: heading, symbol: id == nil ? "house" : "folder", asked: !request.isEmpty, typing: $typing, field: finder, more: buttons)
             // It has one height, so its words don't grow out of it.
             .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
@@ -362,6 +384,10 @@ struct FolderView: View {
                 .modifier(Near.round)
                 .transition(.scale(scale: 0.6).combined(with: .opacity))
         }
+        plus
+    }
+
+    private var plus: some View {
         Menu { adding } label: {
             Image(systemName: "plus").font(.system(size: 19, weight: .medium)).foregroundStyle(Color.sign).frame(width: 44, height: 44).contentShape(Circle())
         }
@@ -521,7 +547,7 @@ struct FolderView: View {
         withAnimation(.smooth(duration: 0.35)) {
             path = new
             request = ""
-            home.low = false
+            home.top.low = false
         }
         if narrow, home.over { home.toggle(true) }
     }
@@ -655,7 +681,8 @@ struct FolderView: View {
     private var finder: some View {
         HStack(spacing: 10) {
             Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-            TextField(!Job.finding.ready ? String(localized: "Search") : String(localized: "Ask \(Job.finding.name) to find anything"), text: $request)
+            // Beside the buttons of an iPhone there is room for one word.
+            TextField(Phone.here || !Job.finding.ready ? String(localized: "Search") : String(localized: "Ask \(Job.finding.name) to find anything"), text: $request)
                 .submitLabel(.search)
                 .onSubmit { ask(opening: true) }
                 .autocorrectionDisabled()
@@ -758,14 +785,6 @@ struct FolderView: View {
         .padding(.top, 12)
     }
 
-    @ToolbarContentBuilder private var tools: some ToolbarContent {
-        ToolbarItemGroup(placement: .topBarTrailing) {
-            if id != nil { Button("Instructions for \(Job.answers.name)", systemImage: "list.clipboard") { course = true } }
-            Menu { adding } label: { Label("Add", systemImage: "plus") }
-            Button("Settings", systemImage: "gearshape") { settings = true }.symbolEffect(.bounce, value: First.shared.jumps[.settings] ?? 0)
-        }
-    }
-
     @ViewBuilder private var adding: some View {
         // Nothing is written on an iPhone, so an empty notebook would be of no use there.
         if !Phone.here {
@@ -783,6 +802,11 @@ struct FolderView: View {
         Divider()
         Button("Import", systemImage: "square.and.arrow.down") { importing = true }
         if Scanner.works { Button("Scan", systemImage: "doc.viewfinder") { scanning = true } }
+        // On an iPad it has a button of its own.
+        if Phone.here, id != nil {
+            Divider()
+            Button("Instructions for \(Job.answers.name)", systemImage: "list.clipboard") { course = true }
+        }
     }
 
     /// Several can be selected only among the tiles.

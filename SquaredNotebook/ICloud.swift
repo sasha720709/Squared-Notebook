@@ -73,6 +73,9 @@ final class ICloud {
         var marks: [String: Mark] = [:]
         /// Deleted here, and iCloud doesn't know yet.
         var gone: Set<String> = []
+        /// When notebooks had been changed last, each time both sides agreed. A version with one of these dates is
+        /// only an older one: nothing was written in it that isn't in the newer.
+        var past: [String: [Date]]?
 
         static let file = URL.applicationSupportDirectory.appending(path: "icloud.json")
         static func load() -> State { (try? Data(contentsOf: file)).flatMap { try? JSONDecoder().decode(State.self, from: $0) } ?? State() }
@@ -285,6 +288,15 @@ final class ICloud {
         }
     }
 
+    private func agree(_ key: String, _ mark: Mark) {
+        state.marks[key] = mark
+        guard let date = mark.changed, state.past?[key]?.last != date else { return }
+        state.past = state.past ?? [:]
+        state.past?[key] = Array(((state.past?[key] ?? []) + [date]).suffix(200))
+    }
+
+    private func knew(_ key: String, _ date: Date) -> Bool { state.marks[key]?.changed == date || state.past?[key]?.contains(date) == true }
+
     // MARK: Deleted
 
     private static func grave(_ key: String) -> String { "Gone/" + key }
@@ -449,6 +461,11 @@ final class ICloud {
             let new = try await Self.off { try Export.notebook(in: data) }
             guard new.id == id, try await papers(of: new) else { return false }
             let mark = state.marks[key], mine = store[id]
+            // Another device has sent an older version once more.
+            if let mine, mine.changed > new.changed, knew(key, new.changed) {
+                try await Self.off { try Export.takeChat(data) }
+                return try await up(mine, print)
+            }
             if let mine, mark?.mine != print || print == nil {
                 // Changed on both sides. Only a name or a place is no reason for two notebooks, what was written is.
                 if mark == nil, mine.stamp > new.stamp || mine.changed > new.changed { return try await up(mine, print) }
@@ -469,7 +486,7 @@ final class ICloud {
             book.seen = [mine?.seen, new.seen].compactMap { $0 }.max()
             book.open = min(mine?.open ?? new.open, max(new.pages.count - 1, 0))
             store.adopt(book)
-            state.marks[key] = Mark(mine: try await Self.off { [book] in Self.print(book) }, bytes: bytes, theirs: list[key]?.date, changed: book.changed)
+            agree(key, Mark(mine: try await Self.off { [book] in Self.print(book) }, bytes: bytes, theirs: list[key]?.date, changed: book.changed))
             state.keep()
             return true
         case .same, .none:
@@ -496,7 +513,7 @@ final class ICloud {
         let key = "Notebooks/" + book.id.uuidString
         try await write(data, key)
         saved[book.id] = .now
-        state.marks[key] = Mark(mine: print, bytes: data.sum, changed: book.changed)
+        agree(key, Mark(mine: print, bytes: data.sum, changed: book.changed))
         state.keep()
         return false
     }
@@ -517,13 +534,19 @@ final class ICloud {
         return all
     }
 
-    /// iCloud got two versions at once and chose one. The others become notebooks of their own.
+    /// iCloud got two versions at once and chose one. The others become notebooks of their own, but only if something
+    /// was written in both. Where one is just older, the newer one stays.
     private func untangle(_ url: URL, _ id: UUID) async throws {
+        let key = "Notebooks/" + id.uuidString
         for version in NSFileVersion.unresolvedConflictVersionsOfItem(at: url) ?? [] {
             let data = try await read(version.url)
             let now = try await read(url)
             let (other, chosen) = try await Self.off { (try Export.notebook(in: data), try Export.notebook(in: now)) }
-            if other.changed != chosen.changed {
+            if knew(key, other.changed), chosen.changed > other.changed {
+                if store[id] != nil, !store.inUse.contains(id) { try await Self.off { try Export.takeChat(data) } }
+            } else if knew(key, chosen.changed), other.changed > chosen.changed {
+                try await write(data, key)
+            } else if other.changed != chosen.changed {
                 guard try await papers(of: other) else { return }
                 try await double(data, of: id)
             }
@@ -532,9 +555,11 @@ final class ICloud {
         try await Self.off { try NSFileVersion.removeOtherVersionsOfItem(at: url) }
     }
 
-    /// Makes a second notebook. Its id goes by what is in it, so that two devices make the same one.
+    /// Makes a second notebook. Its id goes by when it was changed last, so that two devices make the same one, and
+    /// one device makes it only once: the same version is never packed into the same bytes twice.
     private func double(_ data: Data, of id: UUID) async throws {
-        let bytes = Array(Insecure.MD5.hash(data: data))
+        let changed = try await Self.off { try Export.notebook(in: data) }.changed
+        let bytes = Array(Insecure.MD5.hash(data: Data("\(id.uuidString) \(changed.timeIntervalSinceReferenceDate)".utf8)))
         let new = UUID(uuid: (bytes[0], bytes[1], bytes[2], bytes[3], bytes[4], bytes[5], bytes[6], bytes[7], bytes[8], bytes[9], bytes[10], bytes[11], bytes[12], bytes[13], bytes[14], bytes[15]))
         guard store[new] == nil, !store.bin.contains(where: { $0.id == new }) else { return }
         store.adopt(try await Self.off { try Export.double(data, as: new) })
@@ -580,13 +605,13 @@ final class ICloud {
     nonisolated private static func print(_ book: Notebook) -> String {
         var bare = bare(book)
         // A set has another order every time.
-        let grays = (bare.grays ?? []).sorted().joined(separator: ",")
-        bare.grays = nil
+        let sets = (bare.grays ?? []).sorted().joined(separator: ",") + (bare.wides.map { "|" + $0.sorted().joined(separator: ",") } ?? "")
+        (bare.grays, bare.wides) = (nil, nil)
         let files = ["chat.json", "copy.json"].map { name -> String in
             let about = try? FileManager.default.attributesOfItem(atPath: Disk.folder(book.id).appending(path: name).path)
             return "\(about?[.size] as? Int ?? 0) \((about?[.modificationDate] as? Date)?.timeIntervalSince1970 ?? 0)"
         }
-        return (((try? plain(bare)) ?? Data()) + Data((grays + files.joined()).utf8)).sum
+        return (((try? plain(bare)) ?? Data()) + Data((sets + files.joined()).utf8)).sum
     }
 
     /// Of all notebooks, beside what moves on the screen.
