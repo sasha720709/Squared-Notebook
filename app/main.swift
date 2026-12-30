@@ -637,7 +637,12 @@ final class Try: UIViewController {
             }
         }
         // How long it takes to look at a page that is full of ink.
-        let tone = Papers.tone(book, dark[0].print, [], Paper.size), many = (0..<4000).map { line(blue, CGPoint(x: 40 + $0 % 500, y: 60 + $0 % 700), CGPoint(x: 60 + $0 % 500, y: 70 + $0 % 700), 6) }
+        let tone = Papers.tone(book, dark[0].print, [], Paper.size)
+        var many: [PKStroke] = []
+        for number in 0..<4000 {
+            let x = Double(40 + number % 500), y = Double(60 + number % 700)
+            many.append(line(blue, CGPoint(x: x, y: y), CGPoint(x: x + 20, y: y + 10), 6))
+        }
         let begun = CACurrentMediaTime(), lost = many.filter { tone?.sinks($0) == true }.count
         say(String(format: "looking at 4000 lines took %.0f ms, \(lost) would get lost", (CACurrentMediaTime() - begun) * 1000))
         let again = CACurrentMediaTime()
