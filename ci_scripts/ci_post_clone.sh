@@ -3,7 +3,6 @@
 #
 # The branch `store` becomes the version for the App Store: 1.0, for iPad and iPhone, without
 # Google Drive and without the signs of Claude, Gemini and Qwen. Every other branch is for TestFlight.
-# The same rules are in .github/workflows/testflight.yml, as long as GitHub builds too.
 set -euo pipefail
 cd "$CI_PRIMARY_REPOSITORY_PATH"
 
