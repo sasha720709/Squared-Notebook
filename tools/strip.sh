@@ -5,6 +5,9 @@ python3 - <<'P'
 import re
 p='app/Qwen.swift'; s=open(p).read()
 i=s.index("/// What the AI does in the app.")
+# The models themselves are only data.
+m=s.index("/// One of the open models that can work") if "/// One of the open models that can work" in s else None
+kept=s[m:s.index("/// Runs a model on this device")] if m is not None else ""
 s='''import CryptoKit
 import Observation
 import os
@@ -25,7 +28,7 @@ actor Qwen {
     static func run(_ system: [[String: Any]], _ messages: [[String: Any]], room: Int, _ piece: (String) async -> Void) async throws -> AI.Reply { AI.Reply() }
 }
 
-'''+s[i:]
+'''+kept+s[i:]
 open(p,'w').write(s)
 p='app/Handwriting.swift'; s=open(p).read()
 s=s.replace("import MLKitCommon\n","").replace("import MLKitDigitalInkRecognition\n","")
