@@ -82,6 +82,52 @@ extension Try {
             dismiss(animated: false)
             await wait(1)
         }
+        for (name, small, moves) in [("grown at once", CGSize(width: 541, height: 600), false), ("grown while it moves", CGSize(width: 541, height: 600), true), ("from nothing", CGSize.zero, false), ("from nothing, moving", CGSize.zero, true), ("narrower while it moves", CGSize(width: 840, height: 900), true)] {
+            say("--- \(name)")
+            UserDefaults.standard.set(true, forKey: "bar.solid")
+            UserDefaults.standard.removeObject(forKey: "bar")
+            (Spots.signs, Spots.zones, Spots.views, Spots.log, Spots.begun, Spots.state) = ([:], [:], [:], [], CACurrentMediaTime(), [:])
+            let host = UIHostingController(rootView: BarEditor().environment(store).environment(cloud).environment(icloud).environment(reading))
+            host.traitOverrides.activeAppearance = .active
+            addChild(host)
+            host.view.frame = CGRect(origin: .zero, size: small)
+            view.addSubview(host.view)
+            host.didMove(toParent: self)
+            host.view.layoutIfNeeded()
+            await wait(0.05)
+            let large = name.hasPrefix("narrower") ? CGRect(x: 0, y: 0, width: 541, height: 900) : view.bounds
+            if moves {
+                UIView.animate(withDuration: 0.5) {
+                    host.view.frame = large
+                    host.view.layoutIfNeeded()
+                }
+            } else { host.view.frame = large }
+            await wait(2)
+            for line in Spots.log { say("  \(line)") }
+            compare(host.view)
+            host.willMove(toParent: nil)
+            host.view.removeFromSuperview()
+            host.removeFromParent()
+        }
         say("over: \(wrong) things wrong")
+    }
+
+    /// Where the signs are, where they were measured, and what the editor believes.
+    func compare(_ view: UIView) {
+        func all(_ view: UIView) -> [UIView] { [view] + view.subviews.flatMap(all) }
+        guard let pad = all(view).first(where: { "\(type(of: $0))" == "Pad" }) else { return check(false, "no pad") }
+        var off: [String] = []
+        for (item, held) in Spots.views.sorted(by: { $0.key.rawValue < $1.key.rawValue }) {
+            guard let view = held.view, view.window != nil else { off.append("\(item.rawValue): no view"); continue }
+            let real = view.convert(view.bounds, to: pad), box = Spots.signs[item] ?? .null
+            if hypot(real.midX - box.midX, real.midY - box.midY) > 2 { off.append("\(item.rawValue): measured \(Int(box.midX)),\(Int(box.midY)), is at \(Int(real.midX)),\(Int(real.midY))") }
+        }
+        say("\(Spots.views.count) signs, \(off.count) not where they were measured")
+        for line in off.prefix(30) { say("  \(line)") }
+        check(off.isEmpty, "signs aren't where they were measured")
+        _ = pad.point(inside: CGPoint(x: 1, y: 1), with: nil)
+        let lost = Spots.state.filter { Spots.signs[$0.key] != $0.value }
+        say("the editor knows \(Spots.state.count) signs, \(lost.count) of them wrong")
+        check(lost.isEmpty, "the editor has forgotten where signs are")
     }
 }
