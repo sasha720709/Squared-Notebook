@@ -127,7 +127,17 @@ def notes():
     print("notes put in, read back the same:", now == text)
 
 
+def key():
+    """Says whether the test key took its place, and nothing about the key."""
+    version = [v for v in versions if v["attributes"].get("appStoreState") == "PREPARE_FOR_SUBMISSION"][0]["id"]
+    now = get(f"/v1/appStoreVersions/{version}/appStoreReviewDetail")["data"]["attributes"].get("notes") or ""
+    before, after = open("notes.txt").read().strip().split("[KEY]")
+    flat = lambda t: " ".join(t.split())
+    print("placeholder left:", "[KEY]" in now, "| a Claude key is there:", "sk-ant-" in now, "| rest unchanged:", flat(now).startswith(flat(before)) and flat(now).endswith(flat(after)))
+
+
 if MODE == "fill": fill()
+if MODE == "key": key()
 if MODE == "notes": notes()
 page()
 age()
