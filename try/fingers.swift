@@ -267,8 +267,7 @@ extension Try {
                 desk.pick(.pen)
                 desk.go(to: 2)
                 await wait(0.8)
-                desk.ruled = true
-                strip.useTool()
+                desk.rule()
                 await wait(1.5)
                 say("ruler on: \(strip.page?.canvas.isRulerActive == true)")
                 func chain(_ view: UIView?) -> String {
