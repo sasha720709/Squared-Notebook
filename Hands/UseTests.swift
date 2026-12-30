@@ -919,20 +919,29 @@ final class UseTests: HandsCase {
     }
 
     /// Widths at which the row below the tabs may not know whether it has to make room for the window's buttons.
-    func testWindowWidths() throws {
-        begin(); for name in ["One", "Two"] { make("Notebook", name); home() }; open("One"); XCTAssertTrue(any("tabs").waitForExistence(timeout: 4))
+    func testWindowWidths() throws { try widths(tabs: true, wide: true) }
+    func testWindowWidthsNarrow() throws { try widths(tabs: true, wide: false) }
+    /// One notebook without tabs: the header must come to rest at every width too.
+    func testWindowWidthsAlone() throws { try widths(tabs: false, wide: true) }
+    private func widths(tabs: Bool, wide: Bool) throws {
+        executionTimeAllowance = 1500
+        begin(); for name in tabs ? ["One", "Two"] : ["One"] { make("Notebook", name); home() }; open("One"); XCTAssertEqual(any("tabs").waitForExistence(timeout: 4), tabs)
         XCUIDevice.shared.orientation = .landscapeLeft; Thread.sleep(forTimeInterval: 3)
         let all = board.coordinate(withNormalizedOffset: .zero), asking = Self.folder.appending(path: "asking")
-        var now = app.windows.firstMatch.frame
-        func pull(_ x: Double, _ y: Double) -> Bool {
-            let before = now; all.withOffset(CGVector(dx: now.maxX - 5, dy: now.maxY - 5)).press(forDuration: 0.3, thenDragTo: all.withOffset(CGVector(dx: now.maxX - 5 + x, dy: now.maxY - 5 + y)), withVelocity: .slow, thenHoldForDuration: 0.2)
-            note("pulled by \(x) from \(before.width), asked"); try? Data().write(to: asking); let since = Date.now; now = app.windows.firstMatch.frame; let took = Date.now.timeIntervalSince(since); try? FileManager.default.removeItem(at: asking)
-            let first = any("pages").exists ? any("pages").frame : app.buttons["Pages"].firstMatch.frame; note("\(now.width) wide, answered after \(took) s, home \(any("home").frame.minX - now.minX), the row below \(first.minX - now.minX) from the left and \(first.minY - now.minY) down"); return took < 8
+        var now = app.windows.firstMatch.frame, seen: [Int] = [], slowest = 0.0, last = Date.now
+        func pull(_ x: Double, _ y: Double = 0) -> Bool {
+            let before = now; all.withOffset(CGVector(dx: now.maxX - 5, dy: now.maxY - 5)).press(forDuration: 0.2, thenDragTo: all.withOffset(CGVector(dx: now.maxX - 5 + x, dy: now.maxY - 5 + y)), withVelocity: .default, thenHoldForDuration: 0.1)
+            if Date.now.timeIntervalSince(last) > 30 { note("at \(before.width), pulled by \(x)"); last = .now }
+            try? Data().write(to: asking); let since = Date.now; now = app.windows.firstMatch.frame; let took = Date.now.timeIntervalSince(since); try? FileManager.default.removeItem(at: asking)
+            seen.append(Int(now.width)); slowest = max(slowest, took); if took > 3 { note("\(before.width) to \(now.width): answered after \(took) s") }; return took < 8
         }
-        for _ in 0..<12 where now.width > 895 { if !pull(-60, -60) { return XCTFail("stands still at \(now.width)") } }; shot("wide")
-        for n in 0..<45 where now.width > 772 { if !pull(-5, 0) { shot("still"); return XCTFail("stands still at \(now.width)") }; if n % 8 == 0 { shot("at-\(Int(now.width))", wait: 0) } }
-        for _ in 0..<12 where now.width > 400 { if !pull(-60, 0) { return XCTFail("stands still at \(now.width)") } }; shot("narrow")
-        for _ in 0..<25 where now.width > 330 { let was = now.width; if !pull(-5, 0) { return XCTFail("stands still at \(now.width)") }; if was == now.width { break } }; shot("narrowest")
+        func through(_ from: Double, _ to: Double) {
+            for step in [-60.0, -30, -15] { for _ in 0..<12 where now.width > from + (step == -60 ? 130 : step == -30 ? 60 : 25) { if !pull(step, step == -60 && wide ? -60 : 0) { return XCTFail("stands still at \(now.width)") } } }
+            seen = []; shot("from-\(Int(now.width))"); let since = Date.now
+            for n in 0..<160 where now.width > to && Date.now.timeIntervalSince(since) < 900 { if !pull(-5) { shot("still"); return XCTFail("stands still at \(now.width)") }; if n % 20 == 0 { shot("at-\(Int(now.width))", wait: 0) } }
+            note("\(seen.count) steps in \(Int(Date.now.timeIntervalSince(since))) s, the slowest answer took \(slowest) s, widths: \(seen.map(String.init).joined(separator: " "))"); let first = app.buttons["Pages"].firstMatch.frame; note("home \(any("home").frame.minX - now.minX) from the left, the row below \(first.minX - now.minX), \(first.minY - now.minY) down"); shot("to-\(Int(now.width))")
+        }
+        if wide { through(890, 770) } else { through(400, 330) }
         XCUIDevice.shared.orientation = .portrait; here("many widths")
     }
 
