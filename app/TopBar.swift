@@ -355,6 +355,13 @@ extension View {
     @ViewBuilder func besideWindowButtons() -> some View {
         if #available(iOS 26, *) { modifier(Played()) } else { self }
     }
+
+    /// The same for a row whose height depends on the room it has. The system looks at where a view begins and ends, and
+    /// says how much room there is. Asked for the row itself, the two would chase each other without end; so it is asked
+    /// for a piece that is always the same.
+    func besideWindowButtons(always tall: Double) -> some View {
+        padding(.top, -6).frame(height: tall, alignment: .top).besideWindowButtons().padding(.top, 6)
+    }
 }
 
 private struct BarGround: ViewModifier {
