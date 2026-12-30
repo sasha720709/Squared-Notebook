@@ -88,6 +88,9 @@ struct News: View {
             Change(sign: "iphone", title: "Your notebooks on your iPhone", text: "Through your own iCloud, without another sign-in. On the iPhone you read them, ask about them, scan and import."),
             Change(sign: "icloud", title: "No more Google Drive", text: "Everything is kept on this device and in your iCloud. If you used Drive, what is only there is brought over, and nothing on your Drive is changed."),
         ],
+        [
+            Change(sign: "key", title: "DeepSeek and Kimi", text: "Two more AIs that you can use with your own key. Add it in Settings, under AI."),
+        ],
     ]
 
     /// How many of the updates are known already.

@@ -145,6 +145,144 @@
         }
       }
     },
+    "%@ couldn't answer (error %lld). Try again." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ не смог ответить (ошибка %2$lld). Попробуйте ещё раз."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏%1$@ לא הצליח לענות (שגיאה %2$lld). נסו שוב."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لم يتمكن %1$@ من الإجابة (خطأ %2$lld). حاول مرة أخرى."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ konnte nicht antworten (Fehler %2$lld). Versuch es noch einmal."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ n'a pas pu répondre (erreur %2$lld). Réessayez."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ no pudo responder (error %2$lld). Inténtalo de nuevo."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ non è riuscito a rispondere (errore %2$lld). Riprova."
+          }
+        }
+      }
+    },
+    "%@ declined to answer that one. Try asking differently." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ не стал отвечать на этот вопрос. Попробуйте спросить иначе."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏%@ סירב לענות על זה. נסו לשאול אחרת."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "رفض %@ الإجابة عن هذا. جرّب السؤال بطريقة أخرى."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ wollte das nicht beantworten. Versuch es mit einer anderen Frage."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ n'a pas voulu répondre. Posez la question autrement."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ no quiso responder a eso. Prueba a preguntarlo de otra forma."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ non ha voluto rispondere. Prova a chiederlo in un altro modo."
+          }
+        }
+      }
+    },
+    "%@ didn't accept the API key. Check it in Settings, under AI." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ не принимает этот ключ API. Проверьте его в настройках, в разделе «ИИ»."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏%@ לא קיבל את מפתח ה-API. בדקו אותו בהגדרות, תחת AI."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لم يقبل %@ مفتاح API. تحقّق منه في الإعدادات، ضمن الذكاء الاصطناعي."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ hat den API-Schlüssel nicht angenommen. Prüf ihn in den Einstellungen unter KI."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ n'a pas accepté la clé API. Vérifiez-la dans Réglages, sous IA."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ no aceptó la clave de API. Revísala en Ajustes, en IA."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ non ha accettato la chiave API. Controllala in Impostazioni, sotto IA."
+          }
+        }
+      }
+    },
     "%@ does all of this better, and costs money. Who does what is chosen under AI." : {
       "localizations" : {
         "ru" : {
@@ -371,6 +509,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ sta riordinando i tuoi quaderni…"
+          }
+        }
+      }
+    },
+    "%@ is overloaded right now. Try again in a moment." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ сейчас перегружен. Попробуйте чуть позже."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏%@ עמוס כרגע. נסו שוב עוד רגע."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يتعرض %@ لضغط كبير الآن. حاول بعد قليل."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bei %@ ist gerade viel los. Versuch es gleich noch einmal."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est très sollicité en ce moment. Réessayez dans un instant."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ está muy ocupado ahora mismo. Inténtalo dentro de un momento."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ è molto occupato in questo momento. Riprova tra poco."
           }
         }
       }
@@ -5354,6 +5538,52 @@
         }
       }
     },
+    "Choose" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выбрать"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "בחירה"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اختر"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auswählen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisir"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elegir"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli"
+          }
+        }
+      }
+    },
     "Choose a photo" : {
       "localizations" : {
         "ru" : {
@@ -6776,6 +7006,98 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Scuro"
+          }
+        }
+      }
+    },
+    "DeepSeek and Kimi" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DeepSeek и Kimi"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏DeepSeek ו-Kimi"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DeepSeek وKimi"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DeepSeek und Kimi"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DeepSeek et Kimi"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DeepSeek y Kimi"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DeepSeek e Kimi"
+          }
+        }
+      }
+    },
+    "DeepSeek keeps what is sent on servers in China and may use it to improve its AI." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DeepSeek хранит отправленное на серверах в Китае и может использовать его для улучшения своего ИИ."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏DeepSeek שומרת את מה שנשלח בשרתים בסין ורשאית להשתמש בו כדי לשפר את ה-AI שלה."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تحتفظ DeepSeek بما يُرسل على خوادم في الصين، وقد تستخدمه لتحسين ذكائها الاصطناعي."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DeepSeek speichert, was gesendet wird, auf Servern in China und darf es nutzen, um seine KI zu verbessern."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DeepSeek conserve ce qui est envoyé sur des serveurs en Chine et peut s'en servir pour améliorer son IA."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DeepSeek guarda lo que se envía en servidores en China y puede usarlo para mejorar su IA."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DeepSeek conserva ciò che viene inviato su server in Cina e può usarlo per migliorare la sua IA."
           }
         }
       }
@@ -9955,6 +10277,52 @@
         }
       }
     },
+    "Get a key from DeepSeek" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Получить ключ DeepSeek"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "קבלת מפתח מ-DeepSeek"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "احصل على مفتاح من DeepSeek"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schlüssel von DeepSeek holen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obtenir une clé de DeepSeek"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conseguir una clave de DeepSeek"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ottieni una chiave da DeepSeek"
+          }
+        }
+      }
+    },
     "Get a key from Gemini" : {
       "localizations" : {
         "ru" : {
@@ -9997,6 +10365,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ottieni una chiave da Gemini"
+          }
+        }
+      }
+    },
+    "Get a key from Kimi" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Получить ключ Kimi"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "קבלת מפתח מ-Kimi"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "احصل على مفتاح من Kimi"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schlüssel von Kimi holen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obtenir une clé de Kimi"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conseguir una clave de Kimi"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ottieni una chiave da Kimi"
           }
         }
       }
@@ -13913,6 +14327,52 @@
         }
       }
     },
+    "Moonshot AI may use what is sent to improve its AI." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moonshot AI может использовать отправленное для улучшения своего ИИ."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏Moonshot AI רשאית להשתמש במה שנשלח כדי לשפר את ה-AI שלה."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "قد تستخدم Moonshot AI ما يُرسل لتحسين ذكائها الاصطناعي."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moonshot AI darf nutzen, was gesendet wird, um seine KI zu verbessern."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moonshot AI peut se servir de ce qui est envoyé pour améliorer son IA."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moonshot AI puede usar lo que se envía para mejorar su IA."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moonshot AI può usare ciò che viene inviato per migliorare la sua IA."
+          }
+        }
+      }
+    },
     "More" : {
       "localizations" : {
         "ru" : {
@@ -17824,48 +18284,48 @@
         }
       }
     },
-    "Paste your key from Claude or Gemini" : {
+    "Paste your key" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Вставьте ключ Claude или Gemini"
+            "value" : "Вставьте ключ"
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "הדביקו מפתח של Claude או Gemini"
+            "value" : "הדביקו את המפתח"
           }
         },
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ألصق مفتاحك من Claude أو Gemini"
+            "value" : "ألصق مفتاحك"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Schlüssel von Claude oder Gemini einfügen"
+            "value" : "Schlüssel einfügen"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Collez votre clé de Claude ou de Gemini"
+            "value" : "Collez votre clé"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pega tu clave de Claude o Gemini"
+            "value" : "Pega tu clave"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Incolla la tua chiave di Claude o Gemini"
+            "value" : "Incolla la tua chiave"
           }
         }
       }
@@ -24191,6 +24651,52 @@
         }
       }
     },
+    "There is no money left in your %@ account. Add some there and ask again." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На вашем счёте %@ закончились деньги. Пополните его там и спросите снова."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "נגמר הכסף בחשבון ה-%@ שלכם. הוסיפו שם כסף ושאלו שוב."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "نفد الرصيد في حسابك لدى %@. أضف رصيدًا هناك واسأل مجددًا."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Guthaben bei %@ ist aufgebraucht. Lade es dort auf und frag noch einmal."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre compte %@ est vide. Rechargez-le là-bas et réessayez."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No queda saldo en tu cuenta de %@. Recárgala allí y vuelve a preguntar."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il credito del tuo account %@ è finito. Ricaricalo lì e chiedi di nuovo."
+          }
+        }
+      }
+    },
     "There is nothing to paste. Copy a page, a picture or something you circled first." : {
       "localizations" : {
         "ru" : {
@@ -24647,6 +25153,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Questo %@ ha 4 GB di memoria, quindi riceve il Qwen più piccolo. Fa più errori di quello per i dispositivi più recenti, soprattutto con la scrittura a mano e in ebraico."
+          }
+        }
+      }
+    },
+    "This key is from" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чей это ключ"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "המפתח הוא של"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "هذا المفتاح من"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Schlüssel ist von"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette clé vient de"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta clave es de"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa chiave è di"
           }
         }
       }
@@ -25614,6 +26166,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Due metà"
+          }
+        }
+      }
+    },
+    "Two more AIs that you can use with your own key. Add it in Settings, under AI." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ещё два ИИ, которыми можно пользоваться со своим ключом. Добавьте его в настройках, в разделе «ИИ»."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "עוד שני סוגי AI שאפשר להשתמש בהם עם מפתח משלכם. מוסיפים אותו בהגדרות, תחת AI."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "نموذجان آخران للذكاء الاصطناعي يمكنك استخدامهما بمفتاحك الخاص. أضفه في الإعدادات، ضمن الذكاء الاصطناعي."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zwei weitere KIs, die du mit deinem eigenen Schlüssel nutzen kannst. Füge ihn in den Einstellungen unter KI hinzu."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deux IA de plus, à utiliser avec votre propre clé. Ajoutez-la dans Réglages, sous IA."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dos IA más que puedes usar con tu propia clave. Añádela en Ajustes, en IA."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Altre due IA da usare con la tua chiave. Aggiungila in Impostazioni, sotto IA."
           }
         }
       }

@@ -31,25 +31,54 @@ struct Secret {
 
 /// Who answers. It goes by the key that was pasted.
 enum Provider: String, CaseIterable, Identifiable {
-    case claude, gemini
+    case claude, gemini, deepseek, kimi
     var id: String { rawValue }
-    var name: String { self == .claude ? "Claude" : "Gemini" }
-    var company: String { self == .claude ? "Anthropic" : "Google" }
+    var name: String {
+        switch self {
+        case .claude: "Claude"
+        case .gemini: "Gemini"
+        case .deepseek: "DeepSeek"
+        case .kimi: "Kimi"
+        }
+    }
+    var company: String {
+        switch self {
+        case .claude: "Anthropic"
+        case .gemini: "Google"
+        case .deepseek: "DeepSeek"
+        case .kimi: "Moonshot AI"
+        }
+    }
+    /// Where the model that was chosen for the answers is kept.
+    var chosen: String { self == .claude ? "model" : rawValue + ".model" }
+    var helper: Helper { Helper(rawValue: rawValue) ?? .claude }
     /// Said before anything goes there.
     var terms: String {
         String(localized: "To answer you and to do its other jobs, \(name) gets your questions, pictures and text of your pages and documents, and the names of your notebooks and folders. While “Let the AI read my pages” is on, changed pages go there by themselves. They go straight to \(company). To end this, remove the key in Settings, under AI.")
-            + (self == .gemini ? "\n\n" + String(localized: "With a free key, Google may use what is sent to improve its products, and people may read it. In the European Economic Area, Switzerland and the United Kingdom you need a paid key.") : "")
+            + (more.map { "\n\n" + $0 } ?? "")
     }
-    /// Google's terms are for adults only.
-    var yes: String { self == .gemini ? String(localized: "I'm 18 or older, allow") : String(localized: "Allow") }
+    /// What else has to be known about this company.
+    private var more: String? {
+        switch self {
+        case .claude: nil
+        case .gemini: String(localized: "With a free key, Google may use what is sent to improve its products, and people may read it. In the European Economic Area, Switzerland and the United Kingdom you need a paid key.")
+        case .deepseek: String(localized: "DeepSeek keeps what is sent on servers in China and may use it to improve its AI.")
+        case .kimi: String(localized: "Moonshot AI may use what is sent to improve its AI.")
+        }
+    }
+    /// Google's and Moonshot's terms are for adults, and DeepSeek's ask for a parent before that.
+    var yes: String { self == .claude ? String(localized: "Allow") : String(localized: "I'm 18 or older, allow") }
 
     static var current: Provider {
         if let chosen = UserDefaults.standard.string(forKey: "provider").flatMap(Provider.init), Key.saved(chosen) != nil { return chosen }
         return allCases.first { Key.saved($0) != nil } ?? .claude
     }
 
-    /// Claude's keys say what they are. Google's come in more than one form.
-    static func of(_ key: String) -> Provider { key.hasPrefix("sk-ant") ? .claude : .gemini }
+    /// Claude's keys say what they are. Google's come in more than one form. Nothing for a key that several companies
+    /// make alike: then the user says whose it is, so that it never goes to another one.
+    static func of(_ key: String) -> Provider? { key.hasPrefix("sk-ant") ? .claude : key.hasPrefix("sk-") ? nil : .gemini }
+    /// Those whose keys look the same.
+    static let alike: [Provider] = [.deepseek, .kimi]
 }
 
 /// The API keys. They are typed into the app.
@@ -102,12 +131,24 @@ struct Model: Codable, Identifiable, Hashable {
         Model(id: "claude-haiku-5-5", name: "Haiku 5.5, " + String(localized: "the cheapest")),
     ]
 
+    /// Only the one that sees pictures: to the other, a page is an empty picture.
+    static let deepseek = [Model(id: "deepseek-flash", name: "DeepSeek Flash")]
+    static let kimi = [
+        Model(id: "kimi-k3.1-pro", name: "Kimi K3.1 Pro, " + String(localized: "the most careful")),
+        Model(id: "kimi-k3.2-flash", name: "Kimi K3.2 Flash, " + String(localized: "the cheapest")),
+    ]
+
     /// The one on this device.
     static let qwen = Model(id: "qwen", name: "Qwen")
 
     /// What can be chosen. Google's list comes from Google, so it is never out of date.
     static func all(_ provider: Provider) -> [Model] {
-        guard provider == .gemini else { return claude }
+        switch provider {
+        case .claude: return claude
+        case .deepseek: return deepseek
+        case .kimi: return kimi
+        case .gemini: break
+        }
         let known = UserDefaults.standard.data(forKey: "gemini.models").flatMap { try? JSONDecoder().decode([Model].self, from: $0) } ?? []
         return known.isEmpty ? [Model(id: "gemini-3.8-flash", name: "Gemini 3.8 Flash")] : known
     }
@@ -119,17 +160,18 @@ struct Model: Codable, Identifiable, Hashable {
 
     /// The one that answers.
     static var chosen: Model {
-        let provider = Provider.current, all = all(provider), id = UserDefaults.standard.string(forKey: provider == .claude ? "model" : "gemini.model")
+        let provider = Provider.current, all = all(provider), id = UserDefaults.standard.string(forKey: provider.chosen)
         return all.first { $0.id == id } ?? all[0]
     }
 
-    /// For typing pages: the best of Claude, or what was chosen of Gemini.
+    /// For typing pages: the best of Claude, or what was chosen of the others.
     static var best: Model { Provider.current == .claude ? claude[0] : chosen }
 
     /// For small things, such as reading pages: the cheapest.
     static var small: Model {
-        guard Provider.current == .gemini else { return claude[2] }
-        let all = all(.gemini)
+        let provider = Provider.current
+        guard provider != .claude else { return claude[2] }
+        let all = all(provider)
         return all.first { $0.id.contains("flash-lite") } ?? all.first { $0.id.contains("flash") } ?? chosen
     }
 }
