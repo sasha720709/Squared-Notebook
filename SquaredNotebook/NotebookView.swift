@@ -77,8 +77,8 @@ struct NotebookView: View {
             Qwen.around.withLock { $0.open = false }
             chat.answers.web.removeFromSuperview()
             Task {
+                Task { await Organizer.tidy(store, reading, closed: id) }
                 await reading.read(id)
-                Task { await Organizer.tidy(store, reading) }
                 cloud.sync()
             }
         }
