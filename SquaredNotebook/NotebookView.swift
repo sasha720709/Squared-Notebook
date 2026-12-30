@@ -26,6 +26,7 @@ struct NotebookView: View {
     @AppStorage(Tabs.key) private var tabbed = true
     @AppStorage(Tabs.lowKey) private var tabsLow = false
     @AppStorage(Tabs.sizeKey) private var tabSize = 1.0
+    @AppStorage(Tabs.homeKey) private var homeTabbed = true
     /// How wide the window is, and where its first button begins: a small window has buttons of its own there.
     @State private var room = 800.0
     @State private var start = 12.0
@@ -36,7 +37,9 @@ struct NotebookView: View {
 
     private var isBoard: Bool { store.boards.contains(id) }
     private var isCanvas: Bool { store.canvases.contains(id) }
-    private var bar: TopBar { isBoard ? .kept(boardLayout, .board) : isCanvas ? .kept(canvasLayout, .canvas) : .kept(layout, .book) }
+    private var bar: TopBar { homeUp ? full.without(.home) : full }
+    /// The same with the way home, which stands beside the tabs while there are some.
+    private var full: TopBar { isBoard ? .kept(boardLayout, .board) : isCanvas ? .kept(canvasLayout, .canvas) : .kept(layout, .book) }
     /// The window has room for the answers beside the page, and they are there.
     private var roomy: Bool { wide && writes && room >= AskPanel.least + AskPanel.page }
     private var stands: Bool { roomy && desk.beside }
@@ -55,6 +58,7 @@ struct NotebookView: View {
         // Without a bar there is a gap between its glass and that of the buttons.
         return tall + (solid ? 0 : 6)
     }
+    private var homeUp: Bool { tabs > 0 && homeTabbed }
     /// How high the row above the tools is in a narrow window, and how much all buttons take, and the tabs with them.
     private var above: Double { stacked ? bar.tall(fit, [.left, .right]) + (solid ? 4 : 8) : 0 }
     private var head: Double { buttons + tabs }
@@ -243,16 +247,34 @@ struct NotebookView: View {
         .covers(desk, "bar")
     }
 
-    /// The open notebooks, once there is more than one.
+    /// The open notebooks, once there is more than one, with the way home before them.
     @ViewBuilder private var tabRow: some View {
         if tabs > 0, let open {
-            TabRow(id: id, tabs: open, desk: desk, size: tabSize, solid: solid) { other in go(Route.to(store[other]?.folder, in: store) + [.notebook(other)]) }
-                .covers(desk, "tabs")
-                .padding(.top, solid ? 0 : tabsLow ? 6 : 2).padding(.bottom, solid ? 0 : tabsLow ? 2 : 6)
-                .padding(.leading, 12).padding(.trailing, 12 + (solid ? 0 : side))
-                .besideWindowButtons()
-                .frame(height: tabs)
+            // The button is higher than the row, and may not make it higher: its shade would lie twice at the edge.
+            let all = HStack(spacing: 0) {
+                HStack(spacing: 0) { if homeUp { homeButton(0.9 * tabSize).frame(height: 30 * tabSize).padding(tabsLow ? .bottom : .top, TabRow.top) } }
+                    .frame(maxHeight: .infinity)
+                    .padding(.leading, solid ? 12 : homeUp ? 4 : 0)
+                    // Also under the buttons of a window.
+                    .background { TabShade().padding(.leading, -400) }
+                TabRow(id: id, tabs: open, desk: desk, size: tabSize, low: tabsLow) { other in go(Route.to(store[other]?.folder, in: store) + [.notebook(other)]) }
+            }
+            if solid {
+                all.besideWindowButtons().frame(height: tabs)
+                    .background(alignment: .top) { if !tabsLow { Color.clear.frame(height: 0).background { TabShade().ignoresSafeArea(edges: .top) } } }
+            } else {
+                all.modifier(TabGround())
+                    .covers(desk, "tabs")
+                    .padding(.top, tabsLow ? 6 : 2).padding(.bottom, tabsLow ? 2 : 6)
+                    .padding(.leading, 12).padding(.trailing, 12 + side)
+                    .besideWindowButtons()
+                    .frame(height: tabs)
+            }
         }
+    }
+
+    private func homeButton(_ size: Double) -> some View {
+        button(.home, size) { path = Route.to(store[id]?.folder, in: store) }.accessibilityIdentifier("home")
     }
 
     private func row(_ bar: TopBar, _ zone: TopBar.Zone, _ fit: Double) -> some View {
@@ -314,7 +336,7 @@ struct NotebookView: View {
 
     @ViewBuilder private func item(_ item: BarItem, _ size: Double) -> some View {
         switch item {
-        case .home: button(item, size) { path = Route.to(store[id]?.folder, in: store) }.accessibilityIdentifier("home")
+        case .home: homeButton(size)
         case .pages: button(item, size, lit: desk.overview) { desk.toggleOverview() }
         case .read: button(item, size) { desk.toggleStill() }
         case .pen, .fountain, .liner, .brush, .pencil, .marker, .eraser, .lasso, .shape, .note, .text, .laser:
