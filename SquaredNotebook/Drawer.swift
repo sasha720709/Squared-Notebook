@@ -279,8 +279,26 @@ struct DrawerPull: UIViewRepresentable {
         }
     }
 
+    /// At the edge of the window a page doesn't take the finger away from it. A page that still moves would, and so would its
+    /// scroll bar: both take hold with the touch itself, before anyone can know where the finger goes.
+    final class Pull: UIPanGestureRecognizer {
+        var firm = false
+
+        override func canBePrevented(by other: UIGestureRecognizer) -> Bool {
+            !(firm && other is UIPanGestureRecognizer) && super.canBePrevented(by: other)
+        }
+
+        /// Ends what has taken hold of the page nevertheless.
+        func alone(_ touch: UITouch?) {
+            for other in touch?.gestureRecognizers ?? [] where other !== self && other is UIPanGestureRecognizer && [.began, .changed].contains(other.state) {
+                other.isEnabled = false
+                other.isEnabled = true
+            }
+        }
+    }
+
     @MainActor final class Judge: NSObject, UIGestureRecognizerDelegate {
-        let pan = UIPanGestureRecognizer()
+        let pan = Pull()
         /// For the edge where fingers write: there every other gesture has to wait for PencilKit, which begins its line with
         /// the first touch. This one only goes along.
         let line = Follower()
@@ -321,6 +339,7 @@ struct DrawerPull: UIViewRepresentable {
             switch pan.state {
             case .began:
                 Upward.busy = true
+                if edge { pan.alone(touch) }
                 drawer.take(at: folder(), in: Double(pan.view?.bounds.width ?? 800))
                 // The first points were needed to know what it is. Nothing jumps over them.
                 pan.setTranslation(.zero, in: nil)
@@ -339,6 +358,7 @@ struct DrawerPull: UIViewRepresentable {
         func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
             guard on, !First.shared.open, let all = pan.view else { return false }
             (self.touch, landed, edge, busy) = (touch, touch.timestamp, false, desk?.writing == true)
+            pan.firm = false
             var strip: StripView?, view = touch.view
             while let one = view, one !== all {
                 // In words that are being written, a finger moves the cursor.
@@ -355,6 +375,7 @@ struct DrawerPull: UIViewRepresentable {
             if edge {
                 // On the page itself fingers may write.
                 if strip != nil, desk.strip.fingers { return false }
+                pan.firm = true
                 if strip != nil { expect() }
                 return true
             }
