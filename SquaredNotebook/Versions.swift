@@ -104,14 +104,16 @@ final class Versions {
 
     /// `touched`: something is different here since both sides agreed. `base`: when it had been changed last by then.
     func choose(_ mine: Notebook, _ new: Notebook, touched: Bool, agreed: Bool, base: Date?) -> Choice {
-        // Another device has sent an older version once more.
-        if mine.changed > new.changed, knew(mine.id, new.changed) { return .mine(asked: true) }
+        // By who has written in them, all devices decide the same. That comes first: a device that has taken over another
+        // version since also knows the older one, and two of them would go on replacing each other's forever.
         if let all = signed(mine), new.writers != nil, mine.changed != new.changed {
             // One that has become a notebook of its own already counts as older too. If both have, the newer wins.
             let own = doubled(new) && (mine.changed > new.changed || !doubled(mine))
             if holds(all, new) || !holds(new, all) && own { return .mine(asked: true) }
             return .theirs(apart: !holds(new, all))
         }
+        // Another device has sent an older version once more.
+        if mine.changed > new.changed, knew(mine.id, new.changed) { return .mine(asked: true) }
         guard touched else { return .theirs(apart: false) }
         // Changed on both sides. Only a name or a place is no reason for two notebooks, what was written is.
         // Every device makes the same welcome notebook by itself, so there both sides know how it was at first.
