@@ -586,7 +586,7 @@ final class Try: UIViewController {
             await wait(0.9)
             let high = id == nil || tall != nil ? host.view.bounds.height : 190
             let format = UIGraphicsImageRendererFormat()
-            format.scale = CommandLine.arguments.contains("picture") || CommandLine.arguments.contains("phone") ? 2 : 1
+            format.scale = CommandLine.arguments.contains("float") || CommandLine.arguments.contains("picture") || CommandLine.arguments.contains("phone") ? 2 : 1
             shots.append((name + " (\(Int(width)))", UIGraphicsImageRenderer(size: CGSize(width: width, height: high), format: format).image { _ in host.view.drawHierarchy(in: host.view.bounds, afterScreenUpdates: false) }))
             say("\(name): window \(host.view.bounds.size)")
             host.willMove(toParent: nil)
@@ -638,7 +638,7 @@ final class Try: UIViewController {
     func finish() {
         if high {
             let format = UIGraphicsImageRendererFormat()
-            format.scale = CommandLine.arguments.contains("picture") || CommandLine.arguments.contains("phone") ? 2 : 1
+            format.scale = CommandLine.arguments.contains("float") || CommandLine.arguments.contains("picture") || CommandLine.arguments.contains("phone") ? 2 : 1
             let size = CGSize(width: shots.map(\.1.size.width).max() ?? 1, height: shots.reduce(0) { $0 + $1.1.size.height + 24 })
             let sheet = UIGraphicsImageRenderer(size: size, format: format).image { _ in
                 var y = 0.0

@@ -14,7 +14,7 @@ extension Try {
         tabs.begin()
         let books = [make(3, down: false), make(3, down: true), make(2, down: false, wide: [0, 1]), make(2, down: true, wide: [0, 1])]
         for (book, name) in zip(books, ["Shortest path", "DFS", "Slides", "Slides, downwards"]) { store.update(book) { $0.name = name } }
-        let way = Walk(), top = 24.0
+        let way = Walk()
         let host = UIHostingController(rootView: Books(way: way).environment(tabs).environment(store).environment(cloud).environment(icloud).environment(reading))
         host.traitOverrides.activeAppearance = .active
         host.traitOverrides.horizontalSizeClass = .regular
@@ -26,18 +26,20 @@ extension Try {
             host.view.frame = CGRect(x: 0, y: 0, width: wide, height: high)
             host.additionalSafeAreaInsets.top = 0
             host.view.layoutIfNeeded()
-            host.additionalSafeAreaInsets.top = top - host.view.safeAreaInsets.top
+            host.additionalSafeAreaInsets.top = 24 - host.view.safeAreaInsets.top
             host.view.layoutIfNeeded()
         }
         func strips(_ view: UIView) -> [StripView] { ((view as? StripView).map { [$0] } ?? []) + view.subviews.flatMap(strips) }
         var strip: StripView { strips(host.view).last! }
         var page: PageView { strip.page! }
+        /// How high the status bar is for the pages.
+        var top: Double { strip.safeAreaInsets.top }
         var head: Double { top + strip.desk!.bar }
         var begins: Double { page.whole(in: host.view).minY }
         func go(_ index: Int) async { withTransaction(Transaction(animation: nil)) { way.path = [.notebook(books[index])] }; await wait(1.4) }
         func shot(_ name: String, _ high: Double = 260) {
             let format = UIGraphicsImageRendererFormat()
-            format.scale = 1
+            format.scale = 2
             shots.append((name, UIGraphicsImageRenderer(size: CGSize(width: host.view.bounds.width, height: high), format: format).image { _ in host.view.drawHierarchy(in: host.view.bounds, afterScreenUpdates: false) }))
         }
         func at(_ name: String, _ place: Double) { check(abs(begins - place) < 1, "\(name): the page begins at \(short(begins)) and not at \(short(place)), the buttons end at \(short(head))") }
@@ -73,7 +75,11 @@ extension Try {
             at(name + ", the next page", first)
             strip.go(to: 0)
             await wait(1)
-            at(name + ", back again", first)
+            // Beside each other, the first page is as it was left.
+            at(name + ", back again", index == 0 ? head : first)
+            page.canvas.contentOffset.y += begins - first
+            await wait(0.2)
+            at(name + ", pushed back", first)
             // With a bar it begins below it, and without one behind the buttons again.
             kept.set(true, forKey: TopBar.solidKey)
             await wait(0.8)
@@ -126,9 +132,20 @@ extension Try {
         for (theme, dark) in [(ColorTheme.purple, false), (.classic, true)] {
             Themes.shared.now = theme
             host.view.overrideUserInterfaceStyle = dark ? .dark : .light
-            await go(theme == .purple ? 0 : 2)
-            page.canvas.contentOffset.y = -page.canvas.contentInset.top + 57
-            await wait(0.8)
+            if theme == .purple {
+                // As Sasha saw it: one notebook, and then three.
+                for book in books { tabs.close(book) }
+                let new = ["Shortest path", "DFS", "Topological sort"].map { name in
+                    let book = make(1, down: false)
+                    store.update(book) { $0.name = name }
+                    return book
+                }
+                for book in new {
+                    withTransaction(Transaction(animation: nil)) { way.path = [.notebook(book)] }
+                    await wait(1.4)
+                    if tabs.open.count == 1 { shot("purple, one notebook", 300) }
+                }
+            } else { await go(2) }
             shot(theme.rawValue + (dark ? ", dark" : ""))
         }
         Themes.shared.now = .classic
