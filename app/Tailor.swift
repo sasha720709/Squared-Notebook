@@ -162,7 +162,7 @@ enum Tailor {
         ("home", .home), ("pages", .pages), ("read", .read), ("pen", .pen), ("fountain_pen", .fountain), ("fineliner", .liner), ("pencil", .pencil), ("brush", .brush),
         ("highlighter", .marker), ("eraser", .eraser), ("lasso", .lasso), ("shape", .shape), ("ruler", .ruler), ("text", .text), ("note", .note), ("laser_pointer", .laser), ("tape", .tape), ("stickers", .sticker), ("timer", .timer), ("speech_to_text", .speech),
         ("insert", .photo), ("add_page", .page), ("paper", .template), ("share", .share), ("ai", .ai), ("undo", .undo), ("redo", .redo), ("paste", .paste), ("bookmark", .bookmark),
-        ("page_number", .number), ("zoom_level", .zoom), ("zoom_in", .closer), ("zoom_out", .away), ("show_all", .all),
+        ("page_number", .number), ("zoom_level", .zoom), ("zoom_in", .closer), ("zoom_out", .away), ("show_all", .all), ("colours", .colours), ("widths", .widths),
     ]
     nonisolated static let places: [(name: String, zone: TopBar.Zone)] = [
         ("left", .left), ("tools", .middle), ("right", .right), ("below_left", .below), ("below_middle", .belowMiddle), ("below_right", .belowRight),
@@ -273,6 +273,7 @@ enum Tailor {
         var draft = Draft()
         let word = (input["for"] as? String)?.lowercased(), some = word == "all" ? kinds.map(\.kind) : [kinds.first { $0.name == word }?.kind ?? open ?? .book]
         reset(input["usual"] as? [String] ?? [], some, &draft)
+        if let layout = input["layout"] as? String { dress(layout, &draft) }
         for (name, said) in (input["settings"] as? [String: Any] ?? [:]).sorted(by: { $0.key < $1.key }) {
             guard let knob = Knob(rawValue: name) else { draft.wrong.append("There is no setting “\(name)”."); continue }
             guard knob.onPhone || !Phone.here else { draft.wrong.append("“\(name)” is only on the iPad."); continue }
@@ -331,6 +332,17 @@ enum Tailor {
                 }
             } else if let knob = Knob(rawValue: name) { draft.set(knob.key, nil, knob.title) } else { draft.wrong.append("There is nothing called “\(name)” to set back.") }
         }
+    }
+
+    /// One of the arrangements, or the user's own from before. What they had arranged is put aside first.
+    private static func dress(_ word: String, _ draft: inout Draft) {
+        guard !Phone.here else { return draft.wrong.append("Layouts are only on the iPad.") }
+        let own = draft.now(Familiar.ownKey) as? [String: Any], name = String(localized: "Layout"), now = Familiar.now { draft.now($0) }
+        guard let new = Familiar(rawValue: word)?.values ?? (word == Familiar.own ? own : nil) else {
+            return draft.wrong.append(word == Familiar.own ? "There is no layout of the user's own that was put aside." : "There is no layout “\(word)”.")
+        }
+        if now == nil { draft.set(Familiar.ownKey, Familiar.keys.reduce(into: [String: Any]()) { $0[$1] = draft.now($1) }, "") }
+        for key in Familiar.keys where !same(new[key], draft.now(key)) { draft.set(key, new[key], name) }
     }
 
     private static func fit(_ percent: Double) -> Double { min(max(percent / 100, TopBar.sizes.lowerBound), TopBar.sizes.upperBound) }
@@ -499,6 +511,7 @@ enum Tailor {
                     "place": one(of: places.map(\.name), "left, tools and right are in the bar at the top. tools can stand at another side of the page, see tools_side. below_… hang under the bar, bottom_… lie at the bottom of the page"),
                     "size": said("integer", "In percent, from 70 to 160. Leave it out to keep it"),
                 ], ["button", "do"]), "One after the other"),
+                "layout": one(of: Familiar.allCases.map(\.rawValue) + [Familiar.own], "A whole arrangement at once, for people who are used to another notes app. one_bar: everything in one bar at the top, as it is from the start. two_rows: tabs and a bar with tools, and below it a row with the pens, their widths and colours. floating: no bar and no tabs, one short row of tools floating over the page. own: what the user had arranged before they took one of these. Asked to look like another app, take the nearest and call it a layout they may find familiar: never say that it is that app's or a copy of it, and don't imitate its colours. Everything else in the same call comes after it"),
                 "button_size": said("integer", "The size of all buttons in percent, from 70 to 160"),
                 "settings": settings,
                 "tools": many(thing([

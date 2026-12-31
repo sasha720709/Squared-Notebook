@@ -64,6 +64,9 @@ struct NotebookView: View {
     private var tabsLow: Bool { solid && lowTabs }
     /// How much of the top has no page behind it. What else there is floats over the paper.
     private var ground: Double { solid ? head : tabs > 0 ? tabs - Self.gap : 0 }
+    /// The row below the bar, if the colours or widths are in it: that is more than a few buttons at the side, and the page
+    /// begins below it.
+    private var second: Double { solid && !isBoard && TopBar.Zone.low.contains { bar[$0].contains(where: \.item.spreads) } ? TopBar.low + 4 : 0 }
     private var homeUp: Bool { tabs > 0 && homeTabbed }
     /// How high the row above the tools is in a narrow window, and how much all buttons take, and the tabs with them.
     private var above: Double { stacked ? bar.tall(fit, [.left, .right]) + (solid ? 4 : 8) : 0 }
@@ -80,8 +83,9 @@ struct NotebookView: View {
     private var wide: Bool { width != .compact }
 
     var body: some View {
+        let _ = Beat.note(start, room, stacked, fit)
         whole
-        .onChange(of: [head, ground], initial: true) { desk.cover(writes ? head : 0, afloat: writes ? head - ground : 0) }
+        .onChange(of: [head, ground, second], initial: true) { desk.cover(writes ? head + second : 0, afloat: writes ? head - ground : 0) }
         .onChange(of: stands, initial: true) { desk.stands = stands }
         .onChange(of: side) { desk.side = side }
         .onAppear {
@@ -174,7 +178,7 @@ struct NotebookView: View {
                     }
                     Spacer(minLength: 0)
                 }
-                .onGeometryChange(for: Double.self) { $0.size.width } action: { take(room: $0) }
+                .onGeometryChange(for: Double.self) { $0.size.width } action: { if !Beat.stuck { take(room: $0) } }
                 toolbox
                 ZStack { floating }.frame(maxWidth: .infinity, maxHeight: .infinity).padding(.top, head)
                 TraceCanvas(desk: desk).ignoresSafeArea().allowsHitTesting(false)
@@ -274,7 +278,7 @@ struct NotebookView: View {
         return VStack(spacing: 0) {
             if !tabsLow { tabRow }
             HStack(spacing: 0) {
-                row(bar, .left, fit).onGeometryChange(for: Double.self) { $0.frame(in: .named(Self.space)).minX } action: { take(start: $0) }
+                row(bar, .left, fit).onGeometryChange(for: Double.self) { $0.frame(in: .named(Self.space)).minX } action: { if !Beat.stuck { take(start: $0) } }
                 Spacer(minLength: 0)
                 row(bar, .right, fit)
             }
@@ -317,7 +321,7 @@ struct NotebookView: View {
     private var pills: some View {
         let bar = bar, fit = fit
         return ZStack(alignment: .top) {
-            pill(bar, .left, fit).onGeometryChange(for: Double.self) { $0.frame(in: .named(Self.space)).minX } action: { take(start: $0) }
+            pill(bar, .left, fit).onGeometryChange(for: Double.self) { $0.frame(in: .named(Self.space)).minX } action: { if !Beat.stuck { take(start: $0) } }
                 .covers(desk, "left")
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.leading, 12)
@@ -389,6 +393,7 @@ struct NotebookView: View {
         case .timer: TimerButton(size: size)
         case .speech: SpeechButton(desk: desk, size: size)
         case .ruler: button(item, size, lit: desk.ruled) { desk.rule() }
+        case .colours, .widths: Spread(desk: desk, item: item, size: size)
         }
     }
 

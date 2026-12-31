@@ -16,6 +16,7 @@ struct Customize: View {
         NavigationStack {
             Sheeted {
                 ThemeSettings()
+                FamiliarSettings()
                 Section {
                     Toggle("Bar at the top", isOn: $solid).accessibilityIdentifier("bar")
                     Button { arranging = true } label: { LabeledContent("Arrange the buttons") { Image(systemName: "slider.horizontal.below.rectangle") } }.foregroundStyle(.primary)
@@ -115,7 +116,7 @@ private struct HoldSettings: View {
 }
 
 /// A line as a pen would try itself out.
-private struct Squiggle: Shape {
+struct Squiggle: Shape {
     func path(in rect: CGRect) -> Path {
         Path { path in
             path.move(to: CGPoint(x: rect.minX, y: rect.midY))

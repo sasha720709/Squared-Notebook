@@ -191,6 +191,7 @@ final class Try: UIViewController {
         Swallowed.listen()
         if CommandLine.arguments.contains("talk") { return await talking() }
         if CommandLine.arguments.contains("ring") { return await ring() }
+        if CommandLine.arguments.contains("looks") { return await layouts() }
         if CommandLine.arguments.contains("extras") { return await extras() }
         if CommandLine.arguments.contains("drawer") { return await drawer() }
         if CommandLine.arguments.contains("early") { return await early() }
