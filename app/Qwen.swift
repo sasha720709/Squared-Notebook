@@ -166,12 +166,12 @@ enum Job: String, CaseIterable, Identifiable {
 
 /// Those who can work for the app: whoever there is a key for, and the one on this device.
 enum Helper: String, CaseIterable, Identifiable {
-    case claude, gemini, deepseek, kimi, qwen
+    case claude, chatgpt, gemini, deepseek, kimi, qwen
     var id: String { rawValue }
     var name: String { self == .qwen ? LocalAI.chosen.family : Provider(rawValue: rawValue)?.name ?? rawValue.capitalized }
 
     /// Whose model it is.
-    static func of(_ model: String) -> Helper { model == Model.qwen.id ? .qwen : model.hasPrefix("claude") ? .claude : model.hasPrefix("deepseek") ? .deepseek : model.hasPrefix("kimi") ? .kimi : .gemini }
+    static func of(_ model: String) -> Helper { model == Model.qwen.id ? .qwen : model.hasPrefix("claude") ? .claude : model.hasPrefix("gpt") ? .chatgpt : model.hasPrefix("deepseek") ? .deepseek : model.hasPrefix("kimi") ? .kimi : .gemini }
 
     static var able: [Helper] {
         allCases.filter { one in Provider(rawValue: one.rawValue).map { Key.saved($0) != nil } ?? LocalAI.ready }
@@ -201,6 +201,7 @@ enum Helper: String, CaseIterable, Identifiable {
     @AppStorage("qwen.ready") private var here = false
     @AppStorage(LocalAI.choice) private var which = ""
     @AppStorage("model") private var claude = ""
+    @AppStorage("chatgpt.model") private var chatgpt = ""
     @AppStorage("gemini.model") private var gemini = ""
     @AppStorage("deepseek.model") private var deepseek = ""
     @AppStorage("kimi.model") private var kimi = ""
@@ -216,7 +217,7 @@ enum Helper: String, CaseIterable, Identifiable {
 
     var wrappedValue: Job {
         // Read, so that the view is drawn again when one of them changes.
-        _ = (provider, keys, here, which, claude, gemini, deepseek, kimi, rest, local, own)
+        _ = (provider, keys, here, which, claude, chatgpt, gemini, deepseek, kimi, rest, local, own)
         return job
     }
 }
@@ -487,9 +488,8 @@ struct LocalSettings: View {
                 ForEach(LocalModel.fitting) { row($0) }
                 if let trouble = local.trouble { Text(trouble).foregroundStyle(.red) }
             } footer: {
-                Text(!LocalAI.fits ? String(localized: "This \(device) doesn't have enough memory for it.")
-                    : String(localized: "A small AI that works on your \(device) itself: free, without a key, and also offline. Your pages don't leave the \(device). Keep the app open while it downloads.")
-                    + (LocalModel.fitting.count < LocalModel.all.count ? "\n\n" + String(localized: "Larger ones need more memory than this \(device) has.") : ""))
+                Text(!LocalAI.fits ? "This \(device) doesn't have enough memory for it."
+                    : local.coming != nil ? "Keep the app open while it downloads." : "A small AI that works on your \(device) itself: free, without a key, and also offline.")
             }
             if !local.here.isEmpty {
                 Section {
@@ -504,8 +504,7 @@ struct LocalSettings: View {
                     }
                 }
             } header: { Text("What \(local.using.name) is good and bad at") } footer: {
-                Text((Key.saved == nil ? String(localized: "Claude and Gemini do all of this better. You can add a key for one of them at any time, and then choose who does what.") : String(localized: "\(Provider.current.name) does all of this better, and costs money. Who does what is chosen under “Your AI”."))
-                    + " " + String(localized: "To save the battery, \(local.using.family) reads pages only when no notebook is open, and more than 20 at once only while the \(device) is charging.") + "\n\n" + String(localized: "\(local.using.name) by \(local.using.maker), under the Apache 2.0 licence.") + " " + String(localized: "It is downloaded from Hugging Face, or from ModelScope if that doesn't work."))
+                Text("\(local.using.name) by \(local.using.maker), under the Apache 2.0 licence.")
             }
         }
         .navigationTitle("AI on this \(device)").navigationBarTitleDisplayMode(.inline)
