@@ -9,9 +9,15 @@ final class Home {
     /// The menu stands beside the notebooks. In a narrow window it lies over them, and starts closed.
     var open: Bool { didSet { keep(open, "menu") } }
     var over = false
-    /// How far a finger has pulled the closed menu in, or, below 0, the open one out. Only the menu itself looks at this:
-    /// it changes with every step.
-    var pull: Double?
+    /// How far a finger has pulled the closed menu in, or, below 0, the open one out. Only what moves with it looks at
+    /// this: it changes with every step.
+    var pull: Double? { didSet { if pulls != (pull != nil) { pulls = pull != nil } } }
+    /// A finger pulls it. This changes only when that begins and ends.
+    private(set) var pulls = false
+    /// How wide the menu is, so how far it can be pulled.
+    @ObservationIgnored var reach = 280.0
+    /// How everything goes to its new place when the menu opens or closes.
+    @ObservationIgnored private(set) var glide = Animation.glide
     var width: Double
     /// Everything in the menu is folded away until it is opened, and stays as it was left.
     var pinsOpen: Bool { didSet { keep(pinsOpen, "menu.pinned"); pass(\.pinsOpen) } }
@@ -53,11 +59,17 @@ final class Home {
 
     func isOpen(_ narrow: Bool) -> Bool { narrow ? over : open }
 
-    func toggle(_ narrow: Bool) {
-        withAnimation(.glide) {
+    /// Which part of its way it has been pulled.
+    var part: Double { pull.map { min(abs($0) / max(reach, 1), 1) } ?? 0 }
+
+    /// Thrown, it goes on as fast as the finger was, but not so fast that it flies past its place.
+    func toggle(_ narrow: Bool, speed: Double = 0) {
+        let left = (1 - part) * reach
+        glide = speed > 0 ? .interpolatingSpring(stiffness: 260, damping: 33, initialVelocity: min(speed / max(left, 1), 16)) : .glide
+        withAnimation(glide) {
             pull = nil
             if narrow { over.toggle() } else { open.toggle() }
-        }
+        } completion: { self.glide = .glide }
     }
 
     func say(_ text: LocalizedStringResource, undo: (() -> Void)? = nil) { say(plain: String(localized: text), undo: undo) }
@@ -82,18 +94,34 @@ extension EnvironmentValues {
     /// ends, not where it is right now: so everything knows its new place at once, and goes there by itself.
     @Entry var lead = 0.0
     @Entry var room: Double?
+    /// Both as they are once the menu is opened or closed. A finger that pulls it takes everything there with it, step by
+    /// step. Nil where nothing makes room for a menu.
+    @Entry var aside: Aside?
+}
+
+struct Aside: Equatable {
+    let home: Home
+    let lead: Double
+    let room: Double
+
+    static func == (one: Aside, other: Aside) -> Bool { one.home === other.home && one.lead == other.lead && one.room == other.room }
+
+    /// Where something is that goes from one place to another while the menu is pulled.
+    @MainActor func between(_ here: Double, _ there: Double) -> Double { home.pulls ? here + (there - here) * home.part : here }
 }
 
 /// Makes room for the menu.
 struct Beside: ViewModifier {
     @Environment(\.lead) private var lead
-    func body(content: Content) -> some View { content.padding(.leading, lead) }
+    @Environment(\.aside) private var aside
+    func body(content: Content) -> some View { content.padding(.leading, aside.map { $0.between(lead, $0.lead) } ?? lead) }
 }
 
 /// The same for a line of words, which only moves: nothing around it is laid out again.
 struct Along: ViewModifier {
     @Environment(\.lead) private var lead
-    func body(content: Content) -> some View { content.offset(x: lead) }
+    @Environment(\.aside) private var aside
+    func body(content: Content) -> some View { content.offset(x: aside.map { $0.between(lead, $0.lead) } ?? lead) }
 }
 
 /// The menu and what is beside it. Only this is made anew when the menu opens or is pulled wider. What is
@@ -120,6 +148,7 @@ struct Split<Side: View, Main: View>: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .environment(\.lead, lead)
                     .environment(\.room, whole - lead)
+                    .environment(\.aside, narrow ? nil : Aside(home: home, lead: wide - lead, room: whole - wide + lead))
                 if narrow {
                     Color.black.opacity(open ? 0.35 : 0).ignoresSafeArea().onTapGesture { home.toggle(true) }.modifier(Outward(home: home, narrow: true)).allowsHitTesting(open)
                 }
@@ -140,6 +169,7 @@ struct Split<Side: View, Main: View>: View {
                     .accessibilitySortPriority(1)
                     .accessibilityHidden(!open)
             }
+            .onChange(of: wide, initial: true) { home.reach = wide }
         }
     }
 

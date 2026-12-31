@@ -35,10 +35,10 @@ struct Upward: ViewModifier {
             .accessibilityAction(.escape) { go?() }
     }
 
-    private func leave(_ meant: Bool) {
-        if meant, opens { return home.toggle(narrow) }
+    private func leave(_ meant: Bool, _ speed: Double) {
+        if meant, opens { return home.toggle(narrow, speed: speed) }
         if meant, let go { return go() }
-        withAnimation(.smooth(duration: 0.35)) {
+        withAnimation(.glide) {
             pull = 0
             if first { home.pull = nil }
         }
@@ -71,9 +71,9 @@ struct Outward: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .gesture(Swipe(sign: reads == .rightToLeft ? 1 : -1, on: open, moves: { home.pull = open ? min(0, -$0) : nil }) { meant in
-                if open, meant { return home.toggle(narrow) }
-                withAnimation(.smooth(duration: 0.35)) { home.pull = nil }
+            .gesture(Swipe(sign: reads == .rightToLeft ? 1 : -1, on: open, moves: { home.pull = open ? min(0, -$0) : nil }) { meant, speed in
+                if open, meant { return home.toggle(narrow, speed: speed) }
+                withAnimation(.glide) { home.pull = nil }
             })
             .onDisappear { if on { home.pull = nil } }
     }
@@ -86,8 +86,8 @@ private struct Swipe: UIGestureRecognizerRepresentable {
     let sign: Double
     let on: Bool
     let moves: (Double) -> Void
-    /// Whether it was far enough, or fast enough, and not turned back in the end.
-    let leaves: (Bool) -> Void
+    /// Whether it was far enough, or fast enough, and not turned back in the end. And how fast it was then.
+    let leaves: (Bool, Double) -> Void
 
     func makeCoordinator(converter: CoordinateSpaceConverter) -> Judge { Judge() }
 
@@ -116,7 +116,7 @@ private struct Swipe: UIGestureRecognizerRepresentable {
             // While the app is busy, a quick one may be nearly over before it is known to be one: its first points count,
             // and its speed, taken from few places, comes out too low.
             let whole = sign * (pan.location(in: nil).x - judge.place), quick = speed > 300 || judge.time < 0.2 && whole > 300 * judge.time
-            leaves(pan.state == .ended && speed > -200 && (way > Upward.far || whole > 20 && quick))
+            leaves(pan.state == .ended && speed > -200 && (way > Upward.far || whole > 20 && quick), speed)
             Task {
                 try? await Task.sleep(for: .seconds(0.1))
                 Upward.busy = false
