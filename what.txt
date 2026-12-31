@@ -1,2 +1,4 @@
 talk touch key
 talk touch key pad
+talk iphone key
+talk touch
