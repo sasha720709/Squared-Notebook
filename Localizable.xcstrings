@@ -10752,6 +10752,98 @@
         }
       }
     },
+    "Swipe for the menu" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Меню смахиванием"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "החלקה לתפריט"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "السحب لإظهار القائمة وإخفائها"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menü per Wischen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Balayer pour le menu"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desliza para el menú"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scorri per il menu"
+          }
+        }
+      }
+    },
+    "On Main, swipe to the right over your files, and the menu comes in from the left. Swipe to the left, and it is gone. In a folder, a swipe to the right goes back to the folder above." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На странице «Главная» проведите пальцем вправо по файлам, и слева выедет меню. Проведите влево, и оно исчезнет. В папке движение вправо открывает папку уровнем выше."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ב״ראשי״ מחליקים שמאלה על הקבצים, והתפריט נכנס מימין. מחליקים ימינה, והוא נעלם. בתוך תיקייה, החלקה שמאלה חוזרת לתיקייה שמעל."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "في «الرئيسية»، اسحب إلى اليسار فوق ملفاتك، فتظهر القائمة من اليمين. اسحب إلى اليمين فتختفي. وداخل مجلد، يعيدك السحب إلى اليسار إلى المجلد الأعلى."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wische auf „Start“ nach rechts über deine Dateien, und das Menü kommt von links herein. Wische nach links, und es ist weg. In einem Ordner führt Wischen nach rechts zum Ordner darüber zurück."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans « Accueil », balayez vos fichiers vers la droite, et le menu arrive par la gauche. Balayez vers la gauche, et il disparaît. Dans un dossier, balayer vers la droite revient au dossier parent."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En «Inicio», desliza hacia la derecha sobre tus archivos y el menú entra por la izquierda. Desliza hacia la izquierda y desaparece. En una carpeta, deslizar hacia la derecha vuelve a la carpeta superior."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In «Principale», scorri verso destra sui file e il menu entra da sinistra. Scorri verso sinistra e scompare. In una cartella, scorrere verso destra torna alla cartella superiore."
+          }
+        }
+      }
+    },
     "On the home screen, swipe sideways over your files. From a folder that lies in no other, it leads to Main." : {
       "localizations" : {
         "ru" : {
@@ -40019,6 +40111,328 @@
         }
       }
     },
+    "Say or type what to do" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скажите или напишите, что сделать"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "אמרו או הקלידו מה לעשות"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "قل أو اكتب ما المطلوب"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sagen oder schreiben, was zu tun ist"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dites ou écrivez quoi faire"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Di o escribe qué hacer"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Di' o scrivi cosa fare"
+          }
+        }
+      }
+    },
+    "Let go to cancel." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отпустите, чтобы отменить."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הרימו את האצבע כדי לבטל."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ارفع إصبعك للإلغاء."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loslassen zum Abbrechen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Relâchez pour annuler."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suelta para cancelar."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rilascia per annullare."
+          }
+        }
+      }
+    },
+    "Let go when you are done. Slide away to cancel." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Договорите и отпустите. Чтобы отменить, уведите палец в сторону."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "סיימתם? הרימו את האצבע. לביטול, החליקו הצידה."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ارفع إصبعك عندما تنتهي. للإلغاء، اسحبه بعيدًا."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loslassen, wenn du fertig bist. Zum Abbrechen wegziehen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Relâchez quand vous avez fini. Glissez ailleurs pour annuler."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suelta cuando termines. Desliza hacia fuera para cancelar."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rilascia quando hai finito. Scorri via per annullare."
+          }
+        }
+      }
+    },
+    "Ask the AI" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Спросить ИИ"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "לשאול את ה-AI"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اسأل الذكاء الاصطناعي"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KI fragen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demander à l’IA"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preguntar a la IA"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiedi all'IA"
+          }
+        }
+      }
+    },
+    "With your own AI, you can also say what to open, move or type up." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Со своим ИИ можно ещё сказать, что открыть, переместить или набрать."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "עם AI משלכם אפשר גם לומר מה לפתוח, להעביר או להקליד."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مع ذكاء اصطناعي خاص بك، يمكنك أيضًا قول ما تريد فتحه أو نقله أو تحويله إلى نص مطبوع."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit einer eigenen KI kannst du auch sagen, was geöffnet, verschoben oder abgetippt werden soll."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avec votre propre IA, vous pouvez aussi dire quoi ouvrir, déplacer ou taper à l’ordinateur."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con tu propia IA, también puedes decir qué abrir, mover o pasar a máquina."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con una tua IA puoi anche dire cosa aprire, spostare o trascrivere."
+          }
+        }
+      }
+    },
+    "Talk to it on your iPhone" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Говорите с ним на iPhone"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "לדבר איתה ב-iPhone"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تحدث إليه على iPhone"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf dem iPhone einfach sprechen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parlez-lui sur votre iPhone"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Háblale en tu iPhone"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parlaci sul tuo iPhone"
+          }
+        }
+      }
+    },
+    "Hold the round button at the lower right and say what to find, open, move or type up. Without an AI, it searches." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удерживайте круглую кнопку справа внизу и скажите, что найти, открыть, переместить или набрать. Без ИИ она ищет."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "החזיקו את הכפתור העגול בפינה התחתונה ואמרו מה למצוא, לפתוח, להעביר או להקליד. בלי AI הוא מחפש."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اضغط مطولًا على الزر الدائري في الزاوية السفلية وقل ما تريد إيجاده أو فتحه أو نقله أو تحويله إلى نص مطبوع. من دون ذكاء اصطناعي، يقوم بالبحث."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Halte den runden Knopf unten rechts gedrückt und sag, was gefunden, geöffnet, verschoben oder abgetippt werden soll. Ohne KI sucht er."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maintenez le bouton rond en bas à droite et dites quoi trouver, ouvrir, déplacer ou taper à l’ordinateur. Sans IA, il fait une recherche."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantén pulsado el botón redondo de abajo a la derecha y di qué buscar, abrir, mover o pasar a máquina. Sin IA, busca."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tieni premuto il pulsante rotondo in basso a destra e di' cosa trovare, aprire, spostare o trascrivere. Senza IA, cerca."
+          }
+        }
+      }
+    },
     "Sign in" : {
       "localizations" : {
         "ru" : {
@@ -40847,52 +41261,6 @@
         }
       }
     },
-    "Terms of use" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Условия использования"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "תנאי שימוש"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "شروط الاستخدام"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nutzungsbedingungen"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conditions d’utilisation"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Condiciones de uso"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Condizioni d’uso"
-          }
-        }
-      }
-    },
     "Yearly" : {
       "localizations" : {
         "ru" : {
@@ -41330,7 +41698,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hier steht ein Minus."
+            "value" : "Hier: Minus."
           }
         },
         "fr" : {
@@ -41422,7 +41790,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sortier meine Notizen"
+            "value" : "Sortier alles"
           }
         },
         "fr" : {
@@ -41440,7 +41808,99 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ordina i miei appunti"
+            "value" : "Ordina tutto"
+          }
+        }
+      }
+    },
+    "Terms" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Условия"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "תנאים"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الشروط"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AGB"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conditions"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Condiciones"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Condizioni"
+          }
+        }
+      }
+    },
+    "Privacy" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Конфиденциальность"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "פרטיות"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الخصوصية"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datenschutz"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confidentialité"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privacidad"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privacy"
           }
         }
       }
