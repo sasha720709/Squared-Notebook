@@ -119,6 +119,8 @@ enum Organizer {
     /// What the AI changes. Nothing is changed yet.
     static func changes(_ wish: String, _ store: Store, _ reading: Reading) async throws -> [Change] {
         let (list, items) = list(store, reading)
+        Awake.begin()
+        defer { Awake.end() }
         let answer = try await AI.say(Job.organizing.model, """
         You keep the user's notebooks in order. Below is everything there is: folders, notebooks with what their pages are about, and documents.
         Your changes are made at once, without the user looking through them first. So change only what clearly helps, and leave alone what you are not sure of. Notebooks about one subject belong in one folder. Give a new name only to what has none that says anything, such as “Notebook”, “notebb” or a file name full of numbers. Pin only the few things that matter most right now, if any. Keep to the folders and the names the user has chosen, and never invent a deep tree. If all is well, change nothing.
