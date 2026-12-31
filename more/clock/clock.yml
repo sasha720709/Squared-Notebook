@@ -1,0 +1,41 @@
+name: Clock
+# A tiny app in a simulator: how the system's clock looks over light and dark paper.
+on:
+  push:
+    branches: [clock-try]
+permissions:
+  contents: read
+jobs:
+  look:
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: |
+          ls /Applications | grep -i xcode | sed 's/^/Z T /'; xcodebuild -version | sed 's/^/Z T /'
+          xcrun simctl list runtimes | grep -i ios | sed 's/^/Z T /'
+          sdk=$(xcrun --sdk iphonesimulator --show-sdk-path)
+          python3 pick.py > ids.txt; sed 's/^/Z T /' ids.txt
+          (read -r id rest < ids.txt; xcrun simctl boot "$id") &
+          swiftc -O top.swift -o top
+          mkdir -p Tiny.app && cp Info.plist Tiny.app/
+          swiftc -Onone -swift-version 5 -parse-as-library -module-name Tiny -target arm64-apple-ios18.0-simulator -sdk "$sdk" Tiny.swift -o Tiny.app/Tiny 2>&1 | grep -E "error|warning: unre" | sed 's/^/Z L /'
+          codesign --force --sign - Tiny.app
+          while read -r id system name; do
+            xcrun simctl boot "$id" 2> /dev/null || true
+            xcrun simctl bootstatus "$id" > /dev/null 2>&1; echo "Z T booted after $SECONDS s"
+            xcrun simctl status_bar "$id" override --time "10:18" --batteryLevel 35 --batteryState discharging --wifiBars 3 2>/dev/null || true
+            xcrun simctl install "$id" Tiny.app
+            while read -r what; do
+              echo "Z T ===== $system $what"
+              xcrun simctl terminate "$id" app.tiny.clock > /dev/null 2>&1 || true
+              xcrun simctl launch --stderr=/tmp/err.txt "$id" app.tiny.clock $what > /dev/null
+              sleep 4
+              xcrun simctl io "$id" screenshot --type=png /tmp/shot.png > /dev/null 2>&1
+              grep -o "Z T .*" /tmp/err.txt | head -14 || true
+              ./top /tmp/shot.png "$system $what"
+            done < what.txt
+            xcrun simctl shutdown "$id"
+          done < ids.txt

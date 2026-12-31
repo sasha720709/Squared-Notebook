@@ -36,6 +36,8 @@ jobs:
           if grep -qE "^(claude|vault)" what.txt; then for one in cloud before; do [ -d $one ] && { (cd $one && npm ci --no-audit --no-fund > /tmp/npm.txt 2>&1) || tail -5 /tmp/npm.txt | sed 's/^/Z L /'; }; done; fi
           (sleep 1500; echo "Z W stopped after 1500 s"; pkill -x Sheet) &
           while read -r what; do
+            # Keeps the places of the lines, so that each Mac gets what is meant for it.
+            [ "$what" = skip ] && continue
             # What takes longer than this hangs: where is it?
             case "$what" in iphone*|saves*|shelf*|lever*|row*|hello*|arrange*|far*) most=100;; vault*) most=700;; visit*|haunt*) most=1000;; ring*) most=300;; *) most=420;; esac
             (sleep $most; pgrep -x Sheet > /dev/null && { sample Sheet 2 -file where.txt > /dev/null 2>&1; sed -n '/Call graph/,/Total number/p' where.txt | head -120 | cut -c1-230 | sed 's/^/Z S /'; pkill -x Sheet; }) & dog=$!
