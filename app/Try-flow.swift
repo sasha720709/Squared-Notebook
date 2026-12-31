@@ -52,6 +52,8 @@ final class Cable: URLProtocol {
                 if played.pause > 0 { Thread.sleep(forTimeInterval: played.pause) }
                 client?.urlProtocol(self, didLoad: Data(piece.utf8))
             }
+            // What has come is read first, as it is when a real network goes some time later.
+            if played.cut { Thread.sleep(forTimeInterval: 0.3) }
             if played.cut { client?.urlProtocol(self, didFailWithError: URLError(.networkConnectionLost)) } else { client?.urlProtocolDidFinishLoading(self) }
         }
     }

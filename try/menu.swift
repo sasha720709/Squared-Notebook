@@ -90,6 +90,47 @@ extension Try {
             }
             return
         }
+        // Pulls that aren't meant: everything has to be where it was, and never on the other side of it on the way back.
+        if CommandLine.arguments.contains("short") {
+            func places() -> [ObjectIdentifier: Double] {
+                let all = Behind.here("tile") + Behind.here("menu itself")
+                return Dictionary(all.map { (ObjectIdentifier($0), Double($0.convert($0.bounds, to: host.view).minX)) }) { $1 }
+            }
+            func seen() -> Int { Behind.here("tile").filter { $0.convert($0.bounds, to: host.view).intersects(host.view.bounds) }.count }
+            for opens in [true, false] {
+                if home.open == opens { home.toggle(false) }
+                await wait(1.2)
+                let before = places(), count = seen()
+                shot(opens ? "closed, before" : "open, before")
+                for (name, by, long, times) in [("60 points", 60.0, 0.5, 1), ("90 points", 90.0, 0.8, 1), ("60 points, twice at once", 60.0, 0.4, 2), ("20 points", 20.0, 0.3, 1)] {
+                    let from = opens ? 200.0 : 620.0, to = opens ? from + by : from - by, toward = (opens == right) ? -1.0 : 1.0
+                    var wrongly = 0.0, farthest = 0.0
+                    let meter = Meter()
+                    meter.each = {
+                        for (one, now) in places() {
+                            guard let was = before[one] else { continue }
+                            wrongly = min(wrongly, (now - was) * toward)
+                            farthest = max(farthest, (now - was) * toward)
+                        }
+                    }
+                    meter.start()
+                    for _ in 0..<times {
+                        await play([Glide(from: CGPoint(x: right ? size.width - from : from, y: 700), to: CGPoint(x: right ? size.width - to : to, y: 702), start: 0.02, long: long, lift: 0.3)])
+                        await wait(0.12)
+                    }
+                    shot("\(opens ? "in" : "out"), \(name), 0.1 s after")
+                    await wait(1.2)
+                    meter.stop()
+                    let after = places(), off = after.compactMap { one, now in before[one].map { abs(now - $0) } }.max() ?? -1
+                    say("SHORT \(opens ? "in" : "out"), \(name): pulled \(short(farthest)) points, \(short(-wrongly)) on the wrong side, \(short(off)) off at the end, \(seen()) of \(count) files in sight, \(after.count) of \(before.count) known")
+                    check(home.open != opens && home.pull == nil, "\(name): it counts as meant")
+                    check(farthest > by * 0.5, "\(name): nothing was pulled")
+                    check(-wrongly < 3 && off < 1 && seen() == count, "\(opens ? "in" : "out"), \(name): the files aren't where they were")
+                    shot("\(opens ? "in" : "out"), \(name), at rest")
+                }
+            }
+            return say("menu short: \(wrong) things wrong")
+        }
         for (name, long) in [("fast", 0.1), ("slow", 0.45), ("button", 0)] {
             var pulled = Meter(), after = Meter(), work = [[Double](), []], gaps = [[Double](), []], most = -1000.0, seen = 0
             for round in 0..<8 {

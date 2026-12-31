@@ -1,2 +1,2 @@
-extras
-flow
+menu 40 short
+menu 40 short right -AppleLanguages (he)
