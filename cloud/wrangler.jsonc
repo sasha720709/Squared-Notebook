@@ -9,9 +9,9 @@
     "ORIGIN": "https://mcp.open-write.workers.dev",
     // Everything is kept in the European Union. This can't be changed later.
     "PLACE": "eu",
-    // Apple and Google say who somebody is, for these apps of ours. Google's name for the app comes from GitHub's settings.
+    // Apple and Google say who somebody is, for these apps of ours. Google’s name for the app is the one in ci_scripts too.
     "APPLE_KEYS": "https://appleid.apple.com/auth/keys", "APPLE_APPS": "com.sasha.squarednotebook",
-    "GOOGLE_KEYS": "https://www.googleapis.com/oauth2/v3/certs", "GOOGLE_APPS": "",
+    "GOOGLE_KEYS": "https://www.googleapis.com/oauth2/v3/certs", "GOOGLE_APPS": "997971183591-t4fjb24e7v6qh6mg9aose68pafnbqa40.apps.googleusercontent.com",
     // So many bytes one person may keep, and all together. Below 10 GB nothing is charged.
     "EACH": "5000000000", "ROOM": "9500000000"
   },

@@ -20,8 +20,8 @@ is in App Store Connect, under Xcode Cloud, and Apple keeps the certificates. Th
   package changes, or the build stops.
 - The Apple developer account needs at least one registered device. Xcode Cloud also signs the app for
   installing it directly, and without a device that fails, and the build with it.
-- The variable `GOOGLE_CLIENT_ID` in the workflow is the client ID of the Google project's iOS client. It isn't
-  a secret. Without it, a build doesn't offer Google Drive.
+- `ci_scripts/ci_post_clone.sh` has the client ID of the Google project's iOS client. It isn't a secret. A build
+  made in another way has none, and doesn't offer Google Drive.
 
 `Keeper.swift` has the rules for saving and bringing back. `ICloud.swift` and `OnDrive.swift` are the two places,
 and `Versions.swift` knows which version of a notebook came out of which. On Drive the app asks only for
