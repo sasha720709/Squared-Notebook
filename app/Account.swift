@@ -29,8 +29,6 @@ final class Account {
     private(set) var trouble: String?
     /// How one can come into this account.
     private(set) var ways: Set<Way> = []
-    /// Called when this device has left the cloud.
-    @ObservationIgnored var left: () -> Void = {}
     @ObservationIgnored private var nonce = ""
 
     private static let secret = Secret(name: "account", whenLocked: true)
@@ -64,7 +62,7 @@ final class Account {
         do {
             let start = Google.start(scope: "openid", nonce: fresh())
             let back = try await web.authenticate(using: start.url, callbackURLScheme: Google.scheme, preferredBrowserSession: .shared)
-            await enter(.google, try await Google.shared.identity(back, start), nonce, nil)
+            await enter(.google, try await Google.identity(back, start), nonce, nil)
         } catch let error as ASWebAuthenticationSessionError where error.code == .canceledLogin {} catch { trouble = error.localizedDescription }
     }
 
@@ -81,7 +79,7 @@ final class Account {
             ways.insert(way)
             guard new else { return }
             Remote.shared.moved()
-            Vault.shared.later(0)
+            Keeping.shared.choose(.cloud)
         } catch let error as Remote.Refused where error.status == 501 {
             trouble = String(localized: "The Open Write cloud isn’t open yet. Try again later.")
         } catch let error as Remote.Refused where error.status == 409 {
@@ -108,7 +106,7 @@ final class Account {
         (trouble, ways) = (why, [])
         Vault.shared.stop()
         Remote.shared.moved(out: true)
-        left()
+        Keeping.shared.left()
     }
 
     /// Everything in the cloud goes, for all devices. What is on them stays.
@@ -187,38 +185,7 @@ private struct GoogleSign: View {
     }
 }
 
-/// Our cloud in the settings.
-struct VaultSection: View {
-    @Environment(ICloud.self) private var icloud
-    private var account: Account { .shared }
-    private var vault: Vault { .shared }
-
-    var body: some View {
-        Section {
-            if account.pass == nil {
-                if icloud.moved { Text("Your other device saves to the Open Write cloud now, and no longer to iCloud. Sign in here too, or the two won’t hear of each other.") }
-                Doors()
-            } else {
-                LabeledContent("Your notebooks") {
-                    if vault.full { Text("There is no more room") }
-                    else if vault.coming > 0 { Text("\(vault.coming) on the way here") }
-                    else if vault.waits { Text("Waiting for Wi-Fi") }
-                    else if vault.going > 0 { Text("Still to send: \(vault.going)") }
-                    else if vault.trouble != nil { Text("Not all saved") }
-                    else if vault.busy || !vault.compared { ProgressView() }
-                    else { Text("Saved") }
-                }
-                if let trouble = vault.trouble { Text(trouble).foregroundStyle(.red) }
-                NavigationLink("Account") { AccountPage() }
-            }
-            if let trouble = account.trouble { Text(trouble).foregroundStyle(.red) }
-        } header: { Text("Open Write cloud") } footer: {
-            Text("Your folders, notebooks and files come back if you delete the app and install it again, and are on all your devices. Once everything is there, nothing more is saved to your iCloud, so it doesn’t fill up. You can switch that on again.\n\nThey are locked on this device before they are sent, and lie on servers in the European Union. The key lies there too, or you would need a password that nobody can bring back. If you connect Claude, it can also read them while the app is closed.")
-        }
-    }
-}
-
-private struct AccountPage: View {
+struct AccountPage: View {
     @Environment(\.dismiss) private var dismiss
     @State private var leaving = false
     @State private var deleting = false

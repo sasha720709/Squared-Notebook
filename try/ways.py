@@ -84,8 +84,8 @@ if 'struct LocalModel' in s:
 
 # "icloud": a folder that several pretend devices share stands in for the user's iCloud (try/icloud.swift).
 p='app/ICloud.swift'; s=open(p).read()
-for a,b in (('    private func ready() async throws -> Bool {\n','''    private func ready() async throws -> Bool {
-        if CommandLine.arguments.contains("icloud") || CommandLine.arguments.contains("vault"), Sky.on {
+for a,b in (('    override func ready() async throws -> Bool {\n','''    override func ready() async throws -> Bool {
+        if Sky.used, Sky.on {
             if query == nil {
                 try FileManager.default.createDirectory(at: Sky.place, withIntermediateDirectories: true)
                 (place, reachable, query) = (Sky.place, true, NSMetadataQuery())
@@ -94,16 +94,23 @@ for a,b in (('    private func ready() async throws -> Bool {\n','''    private 
             return true
         }
 '''),
-            ('    private func look() {\n','''    private func look() {
-        if CommandLine.arguments.contains("icloud") || CommandLine.arguments.contains("vault"), Sky.on {
+            ('    override func look() async throws {\n','''    override func look() async throws {
+        if Sky.used, Sky.on {
             (list, done) = ([:], [:])
             for name in Sky.files { list[name.replacingOccurrences(of: "~", with: "/")] = Spot(url: Sky.place.appending(path: name), date: Sky.date(name), here: true, up: true, clash: !Sky.versions(Sky.place.appending(path: name)).isEmpty) }
+            try await heed()
             return
         }
 '''),
-            ('NSFileVersion.unresolvedConflictVersionsOfItem(at: url) ?? []','Sky.versions(url)'),
-            ('try NSFileVersion.removeOtherVersionsOfItem(at: url)','Sky.forget(url)'),
-            ('    private func stop() {\n','    func stop() {\n')):
+            ('(NSFileVersion.unresolvedConflictVersionsOfItem(at: spot.url) ?? [])','Sky.versions(spot.url)'),
+            ('try NSFileVersion.removeOtherVersionsOfItem(at: url)','Sky.forget(url)')):
+    assert s.count(a)==1, a; s=s.replace(a,b)
+open(p,'w').write(s)
+# "drive": a pretend Google Drive (try/drive.swift).
+p='app/Drive.swift'; s=open(p).read(); a='try await URLSession.own.data(for: request)'
+assert s.count(a)==1; open(p,'w').write(s.replace(a,'try await (CommandLine.arguments.contains("drive") ? Heaven.answer(request) : URLSession.own.data(for: request))'))
+p='app/Google.swift'; s=open(p).read()
+for a,b in (('static var signedIn: Bool { ','static var signedIn: Bool { CommandLine.arguments.contains("drive") || '),('        if fresh { access = nil }\n','        if CommandLine.arguments.contains("drive") { return "pass" }\n        if fresh { access = nil }\n')):
     assert s.count(a)==1, a; s=s.replace(a,b)
 open(p,'w').write(s)
 # Which version came out of which is told in a file of its own since there are several clouds.

@@ -36,6 +36,9 @@ import UIKit
 }
 
 extension Gadget {
+    /// One place at a time, as the app has it.
+    static var keeps = true
+
     /// As SquaredApp puts it together.
     func began() {
         Calls.secrets = secrets
@@ -45,8 +48,10 @@ extension Gadget {
         Remote.shared.on = UserDefaults.standard.bool(forKey: "remote")
         Vault.shared.begin(store, cloud, reading)
         Vault.shared.fetched = { reading.load() }
-        Vault.shared.settled = {}
-        Account.shared.left = {}
+        let places: [Keeping.Place: any Kept] = [.icloud: icloud, .drive: drive, .cloud: Vault.shared]
+        for one in [icloud as Keeper, drive] { one.fetched = { reading.load(); Vault.shared.later() } }
+        // With both on at once, neither is switched off when the other has everything.
+        if Self.keeps { Keeping.shared.begin(places) } else { Vault.shared.arrived = {} }
     }
 
     func ended() {
@@ -75,8 +80,8 @@ extension Gadget {
         var all: [String: String] = [:]
         func sum(_ data: Data?) -> String { data.map { SHA256.hash(data: $0).prefix(4).map { String(format: "%02x", $0) }.joined() + " \($0.count)" } ?? "none" }
         for book in store.notebooks {
-            all["book " + book.name] = "\(book.pages.count) pages in \(store.pathName(book.folder)), print \(Versions.print(book).suffix(30))"
-            for file in ((try? FileManager.default.contentsOfDirectory(atPath: Disk.folder(book.id).path)) ?? []).sorted() where !file.hasPrefix(".") { all["\(book.name)/\(file.prefix(12))\(file.suffix(6))"] = sum(try? Data(contentsOf: Disk.folder(book.id).appending(path: file))) }
+            all["book " + book.name] = "\(book.pages.count) pages in \(store.pathName(book.folder)), \(sum(try? Versions.plain(Versions.bare(book))))"
+            for file in ((try? FileManager.default.contentsOfDirectory(atPath: Disk.folder(book.id).path)) ?? []).sorted() where !file.hasPrefix(".") && file != "notebook.json" { all["\(book.name)/\(file.prefix(12))\(file.suffix(6))"] = sum(try? Data(contentsOf: Disk.folder(book.id).appending(path: file))) }
         }
         for folder in store.folders { all["folder " + store.pathName(folder.id)] = Versions.print(folder).suffix(30).description }
         for one in store.documents {
@@ -90,13 +95,14 @@ extension Gadget {
 extension Try {
     func vault() async {
         for old in ["/tmp/sky", "/tmp/sky-versions", "/tmp/devices"] { try? FileManager.default.removeItem(atPath: old) }
-        (Gadget.vault, Gadget.sky) = (true, false)
+        (Gadget.vault, Gadget.sky, Sky.on) = (true, false, false)
         UserDefaults.standard.set(true, forKey: "welcomed")
         First.shared.done()
         open()
         for _ in 0..<600 where !FileManager.default.fileExists(atPath: "/tmp/vault/up") { await wait(0.2) }
         guard FileManager.default.fileExists(atPath: "/tmp/vault/up") else { return check(false, "the cloud isn't there") }
         await whole()
+        await moves()
         await tempests()
         say("vault: \(wrong) things wrong")
         if wrong > 0 { say("the cloud said: \((await Net.helper("/log")["said"] as? String ?? "").suffix(700))") }
@@ -145,7 +151,8 @@ extension Try {
 
     /// One library with everything in it goes there, to another device, and comes back after the app was deleted.
     private func whole() async {
-        let vault = Vault.shared, one = Gadget("one").take(), store = one.store!
+        let vault = Vault.shared, one = Gadget("one").take()
+        var store = one.store!
         let physics = store.addFolder("Physics", in: nil), optics = store.addFolder("Optics", in: physics.id)
         let waves = make(25, down: true, into: store), small = store.add("Small", in: physics.id).id
         store.update(waves) { ($0.name, $0.folder) = ("Waves", optics.id) }
@@ -181,6 +188,8 @@ extension Try {
             try store.take([book, large], into: optics.id)
         } catch { check(false, "it can't be brought in: \(error)") }
         await wait(0.5)
+        // Opened again, it knows what the pages say.
+        store = one.take().store
         await one.signIn("first")
         check(vault.on, "not signed in: \(Account.shared.trouble ?? "")")
         Net.fresh()
@@ -283,6 +292,71 @@ extension Try {
         say("whole: \(wrong) things wrong")
     }
 
+    /// From the user's iCloud into our cloud and back, and what a second device hears of it.
+    private func moves() async {
+        let keeping = Keeping.shared, kept = Sky.place
+        (Gadget.sky, Sky.on, Sky.place) = (true, true, URL(fileURLWithPath: "/tmp/sky-moves"))
+        try? FileManager.default.removeItem(at: Sky.place)
+        defer { (Gadget.sky, Sky.on, Sky.place) = (false, false, kept) }
+        var files: String { Sky.files.map { String($0.prefix(13)) }.joined(separator: " ") }
+        let a = Gadget("mover a").take(), book = a.store.add("Physics", in: nil).id
+        a.write(book, 100)
+        await a.sync()
+        check(keeping.now == .icloud && a.icloud.whole, "it doesn't begin in iCloud: \(keeping.now)")
+        let b = Gadget("mover b").take()
+        await b.sync()
+        check(b.strokes(book) == 1 && keeping.moved == nil, "the second has \(b.names), moved \(keeping.moved?.rawValue ?? "no")")
+        a.take()
+        await a.signIn("mover")
+        check(keeping.now == .cloud && a.icloud.on == (keeping.before == .icloud), "signed in, and it is \(keeping.now), before \(keeping.before?.rawValue ?? "nothing")")
+        for _ in 0..<3 { await a.sync() }
+        await wait(0.3)
+        check(Vault.shared.whole && !a.icloud.on && keeping.before == nil, "iCloud stays on: \(a.icloud.on), \(Vault.shared.trouble ?? "no trouble")")
+        check(Sky.files.contains("Moved~Place"), "no word for the others: \(files)")
+        let many = Sky.files.count
+        a.write(book, 201)
+        await a.sync()
+        check(Sky.files.count == many, "it still saves to iCloud")
+        // The other one is told, writes, and comes along.
+        b.take()
+        await b.sync()
+        check(keeping.moved == .cloud, "the second doesn't hear of it")
+        b.write(book, 303)
+        await b.signIn("mover")
+        for _ in 0..<3 { await b.sync() }
+        check(!b.icloud.on && keeping.now == .cloud, "the second stays in iCloud")
+        a.take()
+        await a.sync()
+        let both = a.store.notebooks.reduce(into: Set<Int>()) { $0.formUnion(a.marks($1.id)) }
+        check(both == [100, 201, 303], "after both have moved there is \(both)")
+        // Signed out, and in again.
+        Account.shared.signOut()
+        await a.sync()
+        check(keeping.now == .icloud && a.icloud.on && a.icloud.whole, "signed out, and it is \(keeping.now)")
+        await a.sync()
+        check(!Sky.files.contains("Moved~Place") && keeping.moved == nil, "its own word stays: \(files)")
+        await a.signIn("mover")
+        for _ in 0..<3 { await a.sync() }
+        check(keeping.now == .cloud && !a.icloud.on, "in again, and it is \(keeping.now)")
+        // Installed again.
+        a.wipe()
+        check(keeping.now == .cloud && !a.icloud.on, "installed again, and it is \(keeping.now), iCloud \(a.icloud.on)")
+        await a.settle()
+        check(a.store[book] != nil, "installed again, and it has \(a.names)")
+        // Back into iCloud by hand.
+        keeping.choose(.icloud, decided: true)
+        check(Vault.shared.on && a.icloud.on, "our cloud is off before iCloud has everything")
+        for _ in 0..<3 { await a.sync() }
+        check(!Vault.shared.on && keeping.now == .icloud && keeping.before == nil && Account.shared.pass == nil, "back in iCloud, and our cloud is still on: \(keeping.before?.rawValue ?? "nothing")")
+        // Somebody who wants no cloud at all.
+        keeping.choose(.device)
+        await a.signIn("mover")
+        for _ in 0..<2 { await a.sync() }
+        Account.shared.signOut()
+        check(keeping.now == .device && !a.icloud.on, "without any, and it is \(keeping.now)")
+        say("from one place to another: \(wrong) things wrong")
+    }
+
     private func make(_ count: Int, down: Bool, into store: Store) -> UUID {
         let book = store.add("Try", in: nil).id, pages = (0..<count).map { _ in UUID() }
         store.update(book) { ($0.pages, $0.down) = (pages, down ? true : nil) }
@@ -336,10 +410,9 @@ extension Try {
         for seed in 1...3 { await tempest(UInt64(seed), .calm) }
         for seed in 1...6 { await tempest(UInt64(seed), .one) }
         for seed in 1...14 { await tempest(UInt64(seed), .wild) }
-        Gadget.sky = true
-        Sky.on = true
+        (Gadget.sky, Sky.on, Gadget.keeps) = (true, true, false)
         for seed in 1...8 { await tempest(UInt64(seed), .both) }
-        Gadget.sky = false
+        (Gadget.sky, Sky.on, Gadget.keeps) = (false, false, true)
         say("31 storms in \(short(-begun.timeIntervalSinceNow)) s: \(wrong - before) things wrong")
     }
 
@@ -402,7 +475,7 @@ extension Try {
             guard online[index], dice.one(in: 15), sea != .both else { continue }
             if dice.one(in: 2) {
                 Account.shared.signOut()
-                if writes, let book = pick(all[index]) { write(all[index], book.id) }
+                if writes, sea != .calm, let book = pick(all[index]) { write(all[index], book.id) }
             } else {
                 // Only what has got there can come back.
                 Net.bad = 0

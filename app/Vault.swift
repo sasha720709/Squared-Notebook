@@ -17,6 +17,7 @@ final class Vault {
     static let shared = Vault()
 
     var on: Bool { Account.shared.pass != nil }
+    var reachable: Bool? { on }
     private(set) var busy = false
     private(set) var trouble: String?
     /// So many things are still on the way here, and there.
@@ -33,7 +34,7 @@ final class Vault {
     /// Called when something has come.
     @ObservationIgnored var fetched: () -> Void = {}
     /// Called when everything is there.
-    @ObservationIgnored var settled: () -> Void = {}
+    @ObservationIgnored var arrived: () -> Void = {}
     /// Claude is connected, to this device or another one: then it needs pictures of the pages.
     @ObservationIgnored var linked = false
     @ObservationIgnored private var store: Store!
@@ -121,6 +122,9 @@ final class Vault {
         }
     }
 
+    /// It is on for whoever is signed in.
+    func turn(_ on: Bool) { if on { sync() } else { stop() } }
+
     func stop() {
         soon?.cancel()
         run?.cancel()
@@ -158,7 +162,7 @@ final class Vault {
             // Another round may be going on already, after signing out and in again.
             guard !Task.isCancelled else { return }
             (busy, run) = (false, nil)
-            if whole { settled() }
+            if whole { arrived() }
             pause = fine ? 30 : min(pause * 2, 1800)
             // Now and then it is seen whether another device has written something.
             if UIApplication.shared.applicationState == .active { later(fine && !again ? 300 : pause) }
