@@ -975,7 +975,7 @@ final class Desk {
     func sight(ring: UIBezierPath? = nil) -> Sight? {
         guard let current, let book else { return nil }
         let area = reading ? book.area(current) : strip.page?.area(ring?.bounds) ?? CGRect(origin: .zero, size: Paper.size)
-        return Sight(page: current, area: area, thousand: Provider.current == .gemini)
+        return Sight(page: current, area: area, thousand: [.gemini, .chatgpt].contains(Provider.current))
     }
 
     private func closeUp(_ part: CGRect) -> Task<Data, Never> { draw(part, min(3, 1500 / max(part.width, part.height)), ring: nil) }

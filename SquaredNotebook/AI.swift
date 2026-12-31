@@ -1,7 +1,7 @@
 import Foundation
 
 /// Asks whoever answers. Messages and pictures have Claude's form here, which DeepSeek and Kimi take too, and
-/// are put into Google's on the way to Gemini.
+/// are put into Google's on the way to Gemini, and into OpenAI's on the way to ChatGPT.
 enum AI {
     private static var rules: String { """
     You are \(Job.answers.name) inside a handwriting app. The user writes on squared paper with a stylus, circles part of a page, and asks about it by handwriting or typing a question, or by writing the request on the page and circling it.
@@ -145,9 +145,11 @@ enum AI {
         if model.here { return try await Qwen.run(system, messages, room: room, piece) }
         let provider = Provider(rawValue: Helper.of(model.id).rawValue) ?? .gemini
         guard let key = Key.saved(provider) else { throw Trouble(text: "Add an API key first, under “Your AI”.") }
-        return try await provider == .gemini
-            ? Gemini.run(key, model, system, messages, effort: effort, room: room, tools: tools, piece)
-            : Claude.run(key, provider, model, system, messages, effort: effort, room: room, tools: tools, piece)
+        return switch provider {
+        case .gemini: try await Gemini.run(key, model, system, messages, effort: effort, room: room, tools: tools, piece)
+        case .chatgpt: try await ChatGPT.run(key, model, system, messages, effort: effort, room: room, tools: tools, piece)
+        default: try await Claude.run(key, provider, model, system, messages, effort: effort, room: room, tools: tools, piece)
+        }
     }
 
     /// Each event of a streamed answer.
@@ -166,7 +168,7 @@ enum AI {
         }
     }
 
-    private static func message(_ body: Data) -> String? {
+    fileprivate static func message(_ body: Data) -> String? {
         let json = try? JSONSerialization.jsonObject(with: body)
         return ((json as? [String: Any] ?? (json as? [[String: Any]])?.first)?["error"] as? [String: Any])?["message"] as? String
     }
@@ -253,11 +255,11 @@ enum Claude {
         guard status == 200 else { throw Trouble(said: words(provider, status, nil), status: status) }
     }
 
-    private static func words(_ provider: Provider, _ status: Int, _ message: String?) -> String {
+    fileprivate static func words(_ provider: Provider, _ status: Int, _ message: String?) -> String {
         guard provider == .claude else {
             let name = provider.name
-            // Kimi says it like too many questions when there is no money left.
-            let empty = status == 402 || status == 429 && ["balance", "billing", "suspended"].contains { message?.localizedCaseInsensitiveContains($0) == true }
+            // Kimi and OpenAI say it like too many questions when there is no money left.
+            let empty = status == 402 || status == 429 && ["balance", "billing", "suspended", "current quota"].contains { message?.localizedCaseInsensitiveContains($0) == true }
             return switch status {
             case _ where empty: String(localized: "There is no money left in your \(name) account. Add some there and ask again.")
             case 401: String(localized: "\(name) didn't accept the API key. Check it under “Your AI”.")
@@ -273,6 +275,123 @@ enum Claude {
         default: message ?? String(localized: "Claude couldn't answer (error \(status)). Try again.")
         }
     }
+}
+
+enum ChatGPT {
+    private static let home = "https://api.openai.com/v1/"
+
+    fileprivate static func run(_ key: String, _ model: Model, _ system: [[String: Any]], _ messages: [[String: Any]], effort: String?, room: Int, tools: [[String: Any]], _ piece: (String) async -> Void) async throws -> AI.Reply {
+        var body: [String: Any] = [
+            "model": model.id, "instructions": system.compactMap { $0["text"] as? String }.joined(separator: "\n\n"), "input": messages.flatMap(turned), "stream": true,
+            // Otherwise OpenAI keeps every answer for a month. What it thought then has to come along to be sent back.
+            "store": false, "include": ["reasoning.encrypted_content"],
+            // Its thoughts count too.
+            "max_output_tokens": max(room, 25_000), "reasoning": ["effort": effort ?? "medium"],
+        ]
+        if !tools.isEmpty {
+            // Strict would make it fill in everything that may be left out.
+            body["tools"] = tools.map { ["type": "function", "name": $0["name"] ?? "", "description": $0["description"] ?? "", "parameters": $0["input_schema"] ?? [:], "strict": false] }
+        }
+
+        var reply = AI.Reply(), whole = false
+        do {
+            try await AI.events(try request(key, body, 180), words) { event in
+                switch event["type"] as? String {
+                case "response.output_text.delta": if let text = event["delta"] as? String, !text.isEmpty { await piece(text) }
+                case "response.output_item.done": if let item = event["item"] as? [String: Any] { try take(item, &reply) }
+                case "response.completed", "response.incomplete", "response.failed":
+                    whole = true
+                    try end(event["response"] as? [String: Any] ?? [:])
+                case "error": throw trouble(event)
+                default: break
+                }
+            }
+        } catch let trouble as Trouble where [400, 403].contains(trouble.status) && trouble.text.contains("verified to stream") {
+            // Whoever hasn't shown OpenAI an ID gets the answer of some models only as a whole.
+            body["stream"] = false
+            let (data, response) = try await URLSession.own.data(for: try request(key, body, 600)), status = (response as? HTTPURLResponse)?.statusCode ?? 0
+            guard status == 200, let answer = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { throw Trouble(said: words(status, AI.message(data)), status: status) }
+            for item in answer["output"] as? [[String: Any]] ?? [] {
+                try take(item, &reply)
+                guard item["type"] as? String == "message" else { continue }
+                for part in item["content"] as? [[String: Any]] ?? [] { if let text = part["text"] as? String, !text.isEmpty { await piece(text) } }
+            }
+            whole = true
+            try end(answer)
+        }
+        guard whole else { throw Trouble(text: AI.broken) }
+        return reply
+    }
+
+    private static func request(_ key: String, _ body: [String: Any], _ patience: TimeInterval) throws -> URLRequest {
+        var request = URLRequest(url: URL(string: home + "responses")!, timeoutInterval: patience)
+        request.httpMethod = "POST"
+        request.setValue("Bearer " + key, forHTTPHeaderField: "Authorization")
+        request.setValue("application/json", forHTTPHeaderField: "content-type")
+        request.httpBody = try JSONSerialization.data(withJSONObject: body)
+        return request
+    }
+
+    /// A finished part of the answer: words, thoughts, or what it wants to look up.
+    private static func take(_ item: [String: Any], _ reply: inout AI.Reply) throws {
+        reply.parts.append(["type": "chatgpt", "item": item.filter { !($0.value is NSNull) }])
+        switch item["type"] as? String {
+        case "function_call":
+            let given = (try? JSONSerialization.jsonObject(with: Data((item["arguments"] as? String ?? "").utf8))) as? [String: Any] ?? [:]
+            reply.calls.append((item["call_id"] as? String ?? "", item["name"] as? String ?? "", given))
+        case "message": if (item["content"] as? [[String: Any]] ?? []).contains(where: { $0["type"] as? String == "refusal" }) { throw declined }
+        default: break
+        }
+    }
+
+    private static func end(_ response: [String: Any]) throws {
+        if let error = response["error"] as? [String: Any] { throw trouble(error) }
+        guard let reason = (response["incomplete_details"] as? [String: Any])?["reason"] as? String else { return }
+        throw reason == "content_filter" ? declined : Trouble(text: "The answer was too long and stopped here. Ask for the rest.")
+    }
+
+    private static var declined: Trouble { Trouble(text: "\(Provider.chatgpt.name) declined to answer that one. Try asking differently.") }
+
+    /// What went wrong after the answer had begun.
+    private static func trouble(_ error: [String: Any]) -> Trouble {
+        let status = switch error["code"] as? String {
+        case "rate_limit_exceeded", "insufficient_quota": 429
+        case "server_error": 503
+        default: 0
+        }
+        return Trouble(said: words(status, error["message"] as? String), status: status)
+    }
+
+    /// A message in OpenAI's form, where what was looked up stands on its own.
+    private static func turned(_ message: [String: Any]) -> [[String: Any]] {
+        let content = message["content"], parts = content as? [[String: Any]] ?? [["type": "text", "text": content as? String ?? ""]]
+        func shown(_ part: [String: Any]) -> [String: Any]? {
+            if part["type"] as? String == "text" { return ["type": "input_text", "text": part["text"] ?? ""] }
+            guard let source = part["source"] as? [String: Any], let data = source["data"] as? String, let type = source["media_type"] as? String else { return nil }
+            return ["type": "input_image", "image_url": "data:\(type);base64,\(data)", "detail": "high"]
+        }
+        if message["role"] as? String == "assistant" {
+            let items = parts.compactMap { $0["item"] as? [String: Any] }
+            return items.isEmpty ? [["role": "assistant", "content": parts.compactMap { $0["text"] as? String }.joined(separator: "\n\n")]] : items
+        }
+        let results = parts.filter { $0["type"] as? String == "tool_result" }.map { part -> [String: Any] in
+            ["type": "function_call_output", "call_id": part["tool_use_id"] ?? "", "output": (part["content"] as? [[String: Any]] ?? []).compactMap(shown)]
+        }
+        let rest = parts.compactMap(shown)
+        return results + (rest.isEmpty ? [] : [["role": "user", "content": rest]])
+    }
+
+    /// Whether OpenAI takes the key. Asks only for the list of models, which costs nothing.
+    static func check(_ key: String) async throws {
+        var request = URLRequest(url: URL(string: home + "models")!, timeoutInterval: 30)
+        request.setValue("Bearer " + key, forHTTPHeaderField: "Authorization")
+        let (data, response) = try await URLSession.own.data(for: request), status = (response as? HTTPURLResponse)?.statusCode ?? 0, message = AI.message(data)
+        // A key can be allowed to ask but not to see the list.
+        if status == 403, message?.contains("api.model.read") == true { return }
+        guard status == 200 else { throw Trouble(said: words(status, message), status: status) }
+    }
+
+    private static func words(_ status: Int, _ message: String?) -> String { Claude.words(.chatgpt, status, message) }
 }
 
 enum Gemini {
