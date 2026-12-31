@@ -1,7 +1,7 @@
 # Puts the app's own code beside a small program that opens notebooks and moves their pages, on the branch "symbols".
-R=${R:-/home/claude/squared-notebook/SquaredNotebook}; cd /tmp/sym && rm -rf app && mkdir app && cp $R/*.swift $R/Slides/*.swift app/ && rm -f app/Scanner.swift.bak
-[ -d "$R/../Handover" ] && cp "$R"/../Handover/*.swift /tmp/sym/app/
-cp $R/Localizable.xcstrings $R/answers.html $R/Guide.json /tmp/sym/
+R=${R:-/home/claude/squared-notebook/SquaredNotebook}; cd ${S:-/tmp/sym} && rm -rf app && mkdir app && cp $R/*.swift $R/Slides/*.swift app/ && rm -f app/Scanner.swift.bak
+[ -d "$R/../Handover" ] && cp "$R"/../Handover/*.swift ${S:-/tmp/sym}/app/
+cp $R/Localizable.xcstrings $R/answers.html $R/Guide.json ${S:-/tmp/sym}/
 python3 - <<'P'
 import re
 p='app/Qwen.swift'; s=open(p).read()
@@ -65,10 +65,11 @@ cp try/main.swift app/main.swift
 for f in try/*.swift; do [ $f = try/main.swift ] || cp $f app/Try-$(basename $f); done
 if [ -f app/Tone.swift ]; then cp more/soaks.swift app/Try-soaks.swift; else echo 'extension Try { func soaks() async {} }' > app/Try-soaks.swift; fi
 if [ -f app/Hands.swift ]; then cp more/deeds.swift app/Try-deeds.swift; else echo 'extension Try { func deeds() async {} }' > app/Try-deeds.swift; fi
+grep -q "func sweep" app/PageView.swift && cp more/ring.swift app/Try-ring.swift || echo 'extension Try { func ring() async {} }' > app/Try-ring.swift
 if [ -f app/Remarks.swift ]; then cp more/marks.swift app/Try-marks.swift; else echo 'extension Try { func marks() async {} }' > app/Try-marks.swift; fi
 if [ -f app/Remote.swift ]; then cp more/claude.swift app/Try-claude.swift; rm -rf cloud; mkdir cloud; cp -r "$R"/../cloud/src "$R"/../cloud/package.json "$R"/../cloud/package-lock.json "$R"/../cloud/wrangler.jsonc "$R"/../cloud/tsconfig.json cloud/; else echo 'extension Try { func claude() async {} }' > app/Try-claude.swift; fi
 [ -f try/ways.py ] && python3 try/ways.py
 git add -A && git commit -qm "The pages of the app, moved by a small program
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
-Claude-Session: https://claude.ai/code/session_014eoQdE9nD4xBRUe3TVd8Kv"; git push -q origin HEAD:refs/heads/symbols 2>&1 | grep -v "remote\|negotiation\|acknowledg"
+Claude-Session: https://claude.ai/code/${C:-session_014eoQdE9nD4xBRUe3TVd8Kv}"; git push -q origin HEAD:refs/heads/${B:-symbols} 2>&1 | grep -v "remote\|negotiation\|acknowledg"

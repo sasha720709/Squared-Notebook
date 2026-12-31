@@ -37350,6 +37350,98 @@
     },
     "Claude" : {
       "shouldTranslate" : false
+    },
+    "Circle it, tap it, move it" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Обвести, коснуться, переместить"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "להקיף, לגעת, להזיז"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أحِطه، اضغط، انقله"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einkreisen, antippen, verschieben"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entourer, toucher, déplacer"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rodear, tocar, mover"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerchia, tocca, sposta"
+          }
+        }
+      }
+    },
+    "Draw a circle around something with the pen, then tap the circle. What is inside is selected: move it, copy it or ask about it. If you hold the pen on the circle, you can move it right away." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Обведите что-нибудь ручкой, затем коснитесь обводки. Всё, что внутри, выделится: это можно переместить, скопировать или спросить об этом. Если задержать ручку на обводке, перемещать можно сразу."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מקיפים משהו עם העט ונוגעים בהקפה. מה שבפנים נבחר: אפשר להזיז אותו, להעתיק אותו או לשאול עליו. אם מחזיקים את העט על ההקפה, אפשר להזיז מיד."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أحِط شيئًا بدائرة بالقلم، ثم اضغط على الدائرة. يُحدَّد ما بداخلها: انقله أو انسخه أو اسأل عنه. وإذا أبقيت القلم على الدائرة، يمكنك نقله فورًا."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kreise etwas mit dem Stift ein und tippe dann auf den Kreis. Was darin liegt, ist ausgewählt: verschiebe es, kopiere es oder frag danach. Hältst du den Stift auf dem Kreis, kannst du es sofort verschieben."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entourez quelque chose avec le stylo, puis touchez le cercle. Ce qui est à l’intérieur est sélectionné : déplacez-le, copiez-le ou posez une question dessus. Si vous maintenez le stylo sur le cercle, vous pouvez le déplacer aussitôt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rodea algo con el bolígrafo y toca el círculo. Lo que hay dentro queda seleccionado: muévelo, cópialo o pregunta sobre ello. Si mantienes el bolígrafo sobre el círculo, puedes moverlo enseguida."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerchia qualcosa con la penna, poi tocca il cerchio. Quello che c’è dentro è selezionato: spostalo, copialo o fai una domanda. Se tieni la penna sul cerchio, puoi spostarlo subito."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
