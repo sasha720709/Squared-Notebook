@@ -1223,7 +1223,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         }
         // All of them once more: none may lie over another one's place.
         var others = new.map(\.box)
-        for sign in signs { others.append(sign.settle(on: page, zoom: zoom, fit: fit, taken: taken, others: others)) }
+        for sign in signs { others.append(sign.settle(on: page, zoom: zoom, taken: taken, others: others)) }
         laySigns()
     }
 
@@ -1232,7 +1232,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         guard !signs.isEmpty else { return }
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        for sign in signs { sign.lay(canvas.zoomScale, fit: fit) }
+        for sign in signs { sign.lay(canvas.zoomScale) }
         CATransaction.commit()
     }
 
@@ -1283,13 +1283,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         (line.fillColor, line.strokeColor) = (Ink.mark(on).withAlphaComponent(0.06).cgColor, Ink.mark(on).cgColor)
         show(things)
         self.tint()
-        guard !fresh, known > 0 else { return }
-        // What was still being drawn in the old colours would stay like that, white ink on white paper too: to the canvas
-        // it is the same ink. So it gets something else in between.
-        let all = canvas.drawing
-        quiet = true
-        canvas.drawing = Self.dot
-        set(all)
+        if !fresh, known > 0 { set(canvas.drawing) }
     }
 
     /// The middle of what is seen of the page.
