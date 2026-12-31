@@ -90,7 +90,12 @@ change('SquaredApp.swift', '    init() {\n', '''    init() {
             }
             UserDefaults.standard.removePersistentDomain(forName: Bundle.main.bundleIdentifier!)
         }
-        if let at = words.firstIndex(of: "-withkey"), words.count > at + 1 { Key.save(words[at + 1], for: .of(words[at + 1])); Key.allow(.of(words[at + 1]), true) }
+// Where several companies have keys that look the same, its name comes first: "kimi:sk-demo".
+        if let at = words.firstIndex(of: "-withkey"), words.count > at + 1 {
+            let parts = words[at + 1].split(separator: ":", maxSplits: 1).map(String.init), key = parts.last ?? ""
+            let whose = (parts.count > 1 ? Provider(rawValue: parts[0]) : nil) ?? (Provider.of(key) as Provider?) ?? .claude
+            Key.save(key, for: whose); Key.allow(whose, true)
+        }
         // The sign-in of the made-up university, without its page.
         if let at = words.firstIndex(of: "-moodle"), words.count > at + 1 { Secret(name: "moodle").save(words[at + 1]) }
 ''', count=1)
