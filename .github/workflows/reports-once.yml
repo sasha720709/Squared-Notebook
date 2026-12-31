@@ -1,0 +1,22 @@
+name: Start Apple's daily reports
+# Asks Apple once to make daily reports about the app, with Sasha's yes of 2026-12-31. Does nothing if they are already on.
+on:
+  push:
+    branches: [reports-once]
+permissions:
+  contents: read
+jobs:
+  ask:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - env:
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+        run: |
+          python3 -m venv /tmp/env && /tmp/env/bin/pip -q install "pyjwt[crypto]" && /tmp/env/bin/python ask.py
