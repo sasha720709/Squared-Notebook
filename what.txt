@@ -1,8 +1,3 @@
 hello
-colours ai key
-talk iphone key
-talk pad key
-deeds key
-claude
-talk touch key
-talk pad qwen
+iphone hello
+guide

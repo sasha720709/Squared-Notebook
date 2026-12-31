@@ -607,7 +607,6 @@ final class Answers: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
     @ObservationIgnored private var wrote = Date.distantPast
     /// So many of the first questions are put away.
     @ObservationIgnored private var first = 0
-    @ObservationIgnored private var bare = false
 
     override init() {
         super.init()
@@ -691,10 +690,10 @@ final class Answers: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
         window.insertSubview(web, at: 0)
     }
 
-    /// Shows only the questions from this one on. `bare`: only their answers.
-    func only(from index: Int, bare: Bool = false) {
-        (first, self.bare) = (index, bare)
-        if ready { web.evaluateJavaScript("only(\(index),\(bare))") }
+    /// Shows only the questions from this one on.
+    func only(from index: Int) {
+        first = index
+        if ready { web.evaluateJavaScript("only(\(index))") }
     }
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
@@ -717,7 +716,7 @@ final class Answers: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
         ready = true
         run("speak", [String(localized: "The whole page")])
         show(turns, busy: busy, doing: doing)
-        only(from: first, bare: bare)
+        only(from: first)
     }
 
     func webViewWebContentProcessDidTerminate(_ web: WKWebView) { load() }

@@ -19,18 +19,6 @@ enum Organizer {
         var why = ""
     }
 
-    /// What became of each, in a few words: the new name, and the folder it is in now.
-    @MainActor static func told(_ changes: [Change], _ store: Store) -> [String] {
-        let to = Locale.current.language.characterDirection == .rightToLeft ? " ← " : " → "
-        return changes.map { change in
-            var ways: [String] = []
-            if change.name != nil { ways.append("“\(store.name(change.item))”") }
-            if change.folder != nil { ways.append(store.parent(change.item).flatMap { store.folder($0) }?.name ?? String(localized: "Main")) }
-            if change.pin == true { ways.append(String(localized: "Pinned")) }
-            return "“\(change.old)”" + (ways.isEmpty ? "" : to + ways.joined(separator: ", "))
-        }
-    }
-
     // MARK: Asking
 
     private static var rules: String { """
@@ -452,7 +440,7 @@ final class Organizing {
                 if changes.isEmpty { home.say("Everything is in order already.") } else {
                     let back = withAnimation(.glide) { Organizer.apply(changes, store) }
                     last = Done(changes: changes, back: back)
-                    home.say(plain: changes.count == 1 ? String(localized: "Organized: 1 change") : String(localized: "Organized: \(changes.count) changes"), more: Organizer.told(changes, store)) { self.undo() }
+                    home.say(changes.count == 1 ? "Organized: 1 change" : "Organized: \(changes.count) changes") { self.undo() }
                 }
             } catch { if !Task.isCancelled { home.say(plain: error.localizedDescription) } }
             work = nil

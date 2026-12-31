@@ -26,8 +26,6 @@ final class Home {
     struct Word: Identifiable {
         let id = UUID()
         let text: String
-        /// What was done one by one.
-        var more: [String] = []
         var undo: (() -> Void)?
         /// It is still being done, and this ends it.
         var stop: (() -> Void)?
@@ -63,7 +61,7 @@ final class Home {
     }
 
     func say(_ text: LocalizedStringResource, undo: (() -> Void)? = nil) { say(plain: String(localized: text), undo: undo) }
-    func say(plain text: String, more: [String] = [], undo: (() -> Void)? = nil) { withAnimation(.glide) { word = Word(text: text, more: more, undo: undo) } }
+    func say(plain text: String, undo: (() -> Void)? = nil) { withAnimation(.glide) { word = Word(text: text, undo: undo) } }
 
     /// Something goes on until it is done or stopped. Not one function with the other: Swift would take a closure
     /// behind `say` for the last of two, and what was done would seem to go on for ever.
@@ -214,14 +212,10 @@ struct Reach: ButtonStyle {
 /// The glass of a bar at the bottom. It keeps still under a finger, and what misses its buttons ends in it: it
 /// doesn't reach the files below.
 struct Below: ViewModifier {
-    /// It has several lines.
-    var tall = false
     func body(content: Content) -> some View {
-        // So large a corner makes a capsule.
-        let shape = RoundedRectangle(cornerRadius: tall ? 24 : 400, style: tall ? .continuous : .circular)
         content
-            .background { Color.clear.contentShape(shape).onTapGesture {} }
-            .modifier(Glass(shape: shape))
+            .background { Color.clear.contentShape(Capsule()).onTapGesture {} }
+            .modifier(Glass(shape: Capsule()))
             .padding(.horizontal, 16).padding(.bottom, 20)
     }
 }

@@ -99,6 +99,98 @@
         }
       }
     },
+    "A private AI on this iPhone answers questions about your pages." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Приватный ИИ на этом iPhone ответит на вопросы о ваших страницах."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI פרטי על ה-iPhone הזה עונה על שאלות על העמודים שלכם."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ذكاء اصطناعي خاص على هذا الـ iPhone يجيب عن أسئلتك حول صفحاتك."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine private KI auf diesem iPhone beantwortet Fragen zu deinen Seiten."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une IA privée sur cet iPhone répond aux questions sur vos pages."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una IA privada en este iPhone responde preguntas sobre tus páginas."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un'IA privata su questo iPhone risponde alle domande sulle tue pagine."
+          }
+        }
+      }
+    },
+    "Add your key, hold the round button and talk." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добавьте ключ, удерживайте круглую кнопку и говорите."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מוסיפים מפתח, מחזיקים את הכפתור העגול ומדברים."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أضف مفتاحك، واضغط مطولًا على الزر الدائري وتحدّث."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Füge deinen Schlüssel hinzu, halte den runden Knopf und sprich."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajoutez votre clé, maintenez le bouton rond et parlez."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añade tu clave, mantén pulsado el botón redondo y habla."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiungi la tua chiave, tieni premuto il pulsante rotondo e parla."
+          }
+        }
+      }
+    },
     "And what would you add? Tell us: Settings, Support" : {
       "localizations" : {
         "ru" : {
@@ -285,53 +377,6 @@
         }
       }
     },
-    "Ask the AI on your computer about the page that is open here" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Спросить ИИ на компьютере о странице, открытой здесь"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "לשאול את ה‑AI במחשב על העמוד שפתוח כאן"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "سؤال الذكاء الاصطناعي على حاسوبك عن الصفحة المفتوحة هنا"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die KI auf deinem Computer nach der Seite fragen, die hier offen ist"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Interroger l'IA de votre ordinateur sur la page ouverte ici"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Preguntar a la IA de tu ordenador por la página abierta aquí"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chiedere all'IA sul tuo computer della pagina aperta qui"
-          }
-        }
-      },
-      "extractionState" : "manual"
-    },
     "Bring your things" : {
       "localizations" : {
         "ru" : {
@@ -426,6 +471,52 @@
       },
       "extractionState" : "manual"
     },
+    "Claude manages your notes and files" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude следит за вашими заметками и файлами"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude מנהל את הפתקים והקבצים שלכם"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يدير Claude ملاحظاتك وملفاتك"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude verwaltet deine Notizen und Dateien"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude gère vos notes et vos fichiers"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude gestiona tus notas y archivos"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude gestisce i tuoi appunti e file"
+          }
+        }
+      }
+    },
     "Claude sees your page" : {
       "localizations" : {
         "ru" : {
@@ -514,6 +605,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Claude работает, пока приложение закрыто"
+          }
+        }
+      }
+    },
+    "Colours, pens and buttons." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Цвета, ручки и кнопки."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "צבעים, עטים וכפתורים."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الألوان والأقلام والأزرار."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Farben, Stifte und Knöpfe."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couleurs, stylos et boutons."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Colores, bolígrafos y botones."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Colori, penne e pulsanti."
           }
         }
       }
@@ -1259,6 +1396,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nel menu Condividi dei PDF"
+          }
+        }
+      }
+    },
+    "It checks your page and tidies your files." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude проверит страницу и наведёт порядок в файлах."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude בודק את העמוד ומסדר את הקבצים."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يراجع Claude صفحتك ويرتّب ملفاتك."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude prüft deine Seite und räumt deine Dateien auf."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude vérifie votre page et range vos fichiers."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude revisa tu página y ordena tus archivos."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude controlla la tua pagina e riordina i tuoi file."
           }
         }
       }
@@ -4034,98 +4217,6 @@
         }
       }
     },
-    "Add your own key, or download a private AI. Or write without one." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Добавьте свой ключ или загрузите приватный ИИ. Или пишите без него."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "מוסיפים מפתח משלכם, או מורידים AI פרטי. ואפשר גם לכתוב בלי AI."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "أضف مفتاحك، أو نزّل ذكاءً اصطناعيًا خاصًا. أو اكتب بدونه."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Füge deinen eigenen Schlüssel hinzu oder lade eine private KI. Oder schreib ohne."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ajoutez votre propre clé ou téléchargez une IA privée. Ou écrivez sans IA."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Añade tu propia clave o descarga una IA privada. O escribe sin ella."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aggiungi la tua chiave o scarica un'IA privata. Oppure scrivi senza."
-          }
-        }
-      }
-    },
-    "Add your own key. Or write without an AI." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Добавьте свой ключ. Или пишите без ИИ."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "מוסיפים מפתח משלכם. ואפשר גם לכתוב בלי AI."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "أضف مفتاحك. أو اكتب بدون ذكاء اصطناعي."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Füge deinen eigenen Schlüssel hinzu. Oder schreib ohne KI."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ajoutez votre propre clé. Ou écrivez sans IA."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Añade tu propia clave. O escribe sin IA."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aggiungi la tua chiave. Oppure scrivi senza IA."
-          }
-        }
-      }
-    },
     "After you close a quick note or a scan, %@ reads it, gives it a name and puts it in the folder it belongs in. What you have named or moved yourself stays as it is.\n\nA new notebook that you leave without a name gets one the same way. Made in a folder, it stays in that folder." : {
       "localizations" : {
         "ru" : {
@@ -5737,52 +5828,6 @@
         }
       }
     },
-    "Bring your own AI" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Выберите свой ИИ"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "מביאים AI משלכם"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "استخدم ذكاءك الاصطناعي الخاص"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bring deine eigene KI mit"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apportez votre propre IA"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Trae tu propia IA"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Porta la tua IA"
-          }
-        }
-      }
-    },
     "Bringing in %lld of %lld…" : {
       "localizations" : {
         "ru" : {
@@ -6653,52 +6698,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Scegliere chi risponde, proprio lì"
-          }
-        }
-      }
-    },
-    "Choose your colours and pens, and where the buttons go." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Выберите цвета и ручки и поставьте кнопки, куда удобно."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "בוחרים צבעים ועטים, ואיפה כל כפתור יהיה."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "اختر ألوانك وأقلامك ومكان كل زر."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wähle Farben und Stifte, und wo die Tasten liegen."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choisissez vos couleurs, vos stylos et la place des boutons."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Elige tus colores y bolígrafos, y dónde va cada botón."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scegli colori e penne, e dove mettere i pulsanti."
           }
         }
       }
@@ -10242,6 +10241,190 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cartelle e quaderni"
+          }
+        }
+      }
+    },
+    "Just ask in your Claude app." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Просто попросите в приложении Claude."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "פשוט מבקשים באפליקציית Claude."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اطلب ذلك في تطبيق Claude."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frag einfach in deiner Claude-App."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demandez-le dans votre app Claude."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo pídelo en tu app de Claude."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Basta chiedere nella tua app Claude."
+          }
+        }
+      }
+    },
+    "Or ask in private" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Или спросите приватно"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "או שואלים בפרטיות"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أو اسأل بخصوصية"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oder frag ganz privat"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ou demandez en privé"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O pregunta en privado"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oppure chiedi in privato"
+          }
+        }
+      }
+    },
+    "Or bring your own AI" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Или подключите свой ИИ"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "או מביאים AI משלכם"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أو استخدم ذكاءك الاصطناعي الخاص"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oder bring deine eigene KI mit"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ou apportez votre propre IA"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O trae tu propia IA"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oppure porta la tua IA"
+          }
+        }
+      }
+    },
+    "Or your own AI does" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Или ваш собственный ИИ"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "או AI משלכם"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أو ذكاؤك الاصطناعي الخاص"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oder deine eigene KI"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ou bien votre propre IA"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O tu propia IA"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oppure la tua IA"
           }
         }
       }
@@ -27768,52 +27951,6 @@
         }
       }
     },
-    "What you write on your iPad comes here through your own iCloud." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "То, что вы пишете на iPad, появляется здесь через ваш iCloud."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "מה שכותבים ב-iPad מגיע לכאן דרך ה-iCloud שלכם."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ما تكتبه على iPad يصل إلى هنا عبر iCloud الخاص بك."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Was du auf deinem iPad schreibst, kommt über deine eigene iCloud hierher."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ce que vous écrivez sur votre iPad arrive ici par votre propre iCloud."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lo que escribes en tu iPad llega aquí por tu propio iCloud."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quello che scrivi su iPad arriva qui tramite il tuo iCloud."
-          }
-        }
-      }
-    },
     "What's new" : {
       "localizations" : {
         "ru" : {
@@ -28458,6 +28595,98 @@
         }
       }
     },
+    "With your own key, or a private one on this iPad." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Со своим ключом или приватный, на этом iPad."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "עם מפתח משלכם, או AI פרטי על ה-iPad הזה."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "بمفتاحك، أو ذكاء اصطناعي خاص على هذا الـ iPad."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit deinem Schlüssel, oder eine private auf diesem iPad."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avec votre clé, ou une IA privée sur cet iPad."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con tu propia clave, o una privada en este iPad."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con la tua chiave, o una privata su questo iPad."
+          }
+        }
+      }
+    },
+    "With your own key." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Со своим ключом."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "עם מפתח משלכם."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "بمفتاحك الخاص."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit deinem eigenen Schlüssel."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avec votre propre clé."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con tu propia clave."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con la tua chiave."
+          }
+        }
+      }
+    },
     "Without a bar" : {
       "localizations" : {
         "ru" : {
@@ -28592,6 +28821,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Senza IA, e anche in ebraico. Scegli la lingua della tua scrittura in Impostazioni."
+          }
+        }
+      }
+    },
+    "Works with your Claude app" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Работает с вашим приложением Claude"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "עובד עם אפליקציית Claude שלכם"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يعمل مع تطبيق Claude لديك"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Funktioniert mit deiner Claude-App"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fonctionne avec votre app Claude"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Funciona con tu app de Claude"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Funziona con la tua app Claude"
           }
         }
       }
@@ -31266,236 +31541,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nel menu laterale. Ci sono anche i temi e la scelta tra chiaro e scuro, insieme ai pulsanti e alla penna."
-          }
-        }
-      }
-    },
-    "Ask about any page" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Спросите о любой странице"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "שואלים על כל דף"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "اسأل عن أي صفحة"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Frag zu jeder Seite"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Une question sur n'importe quelle page"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pregunta sobre cualquier página"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chiedi di qualsiasi pagina"
-          }
-        }
-      }
-    },
-    "With your own AI key, or a private AI on this iPhone." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Со своим ключом ИИ или с приватным ИИ на этом iPhone."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "עם מפתח AI משלכם, או עם AI פרטי על ה-iPhone הזה."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "بمفتاح الذكاء الاصطناعي الخاص بك، أو بذكاء اصطناعي خاص على iPhone هذا."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mit deinem eigenen KI-Schlüssel oder einer privaten KI auf diesem iPhone."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Avec votre propre clé d'IA, ou une IA privée sur cet iPhone."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Con tu propia clave de IA o una IA privada en este iPhone."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Con la tua chiave IA, o con un'IA privata su questo iPhone."
-          }
-        }
-      }
-    },
-    "With your own AI key." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Со своим ключом ИИ."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "עם מפתח AI משלכם."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "بمفتاح الذكاء الاصطناعي الخاص بك."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mit deinem eigenen KI-Schlüssel."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Avec votre propre clé d'IA."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Con tu propia clave de IA."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Con la tua chiave IA."
-          }
-        }
-      }
-    },
-    "From handwriting to LaTeX" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Из рукописи в LaTeX"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "מכתב יד ל-LaTeX"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "من خط اليد إلى LaTeX"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Von der Handschrift zu LaTeX"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "De l'écriture manuscrite à LaTeX"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "De la escritura a mano a LaTeX"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dalla scrittura a mano a LaTeX"
-          }
-        }
-      }
-    },
-    "The AI types up your pages, as a PDF or a .tex file." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ИИ перепечатает ваши страницы в PDF или файл .tex."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ה-AI מקליד את הדפים שלכם, כקובץ PDF או כקובץ tex."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "يطبع الذكاء الاصطناعي صفحاتك، كملف PDF أو ملف tex."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die KI tippt deine Seiten ab, als PDF oder .tex-Datei."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L'IA met vos pages au propre, en PDF ou en fichier .tex."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La IA pasa a limpio tus páginas, como PDF o archivo .tex."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L'IA trascrive le tue pagine, come PDF o file .tex."
           }
         }
       }
@@ -41027,98 +41072,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Trascina i pulsanti dove vuoi. Fai scorrere un pulsante fuori per toglierlo."
-          }
-        }
-      }
-    },
-    "The round button gets it done" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Круглая кнопка сразу делает дело"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "הכפתור העגול פשוט עושה"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "الزر الدائري ينجز المطلوب"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Der runde Knopf erledigt es"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le bouton rond passe à l’action"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El botón redondo lo hace"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il pulsante rotondo lo fa"
-          }
-        }
-      }
-    },
-    "Ask it for something, and it goes straight to the page or folder. Let it name or tidy up, and it tells you in a few words what is where now, with Undo. Only a question gets an answer in text." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Попросите что-нибудь найти, и она сразу откроет нужную страницу или папку. Попросите назвать или разложить файлы, и она коротко скажет, что где теперь лежит, а «Отменить» вернёт всё назад. Текстом она отвечает только на вопросы."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "בקשו למצוא משהו, והוא עובר ישר לעמוד או לתיקייה. בקשו לתת שם או לסדר, והוא אומר בכמה מילים מה נמצא איפה עכשיו, ואפשר לבטל. רק שאלה מקבלת תשובה בטקסט."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "اطلب منه العثور على شيء، فينتقل مباشرة إلى الصفحة أو المجلد. اطلب منه التسمية أو الترتيب، فيخبرك بكلمات قليلة أين أصبح كل شيء، ويمكنك التراجع. السؤال وحده يحصل على إجابة نصية."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Such etwas, und er geht direkt zur Seite oder zum Ordner. Lass ihn benennen oder aufräumen, und er sagt in wenigen Worten, was jetzt wo ist, und du kannst es widerrufen. Nur eine Frage bekommt eine Antwort als Text."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Demandez-lui de trouver quelque chose, et il va droit à la page ou au dossier. Demandez-lui de nommer ou de ranger, et il dit en quelques mots où se trouve quoi, avec la possibilité d’annuler. Seule une question reçoit une réponse écrite."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pídele que encuentre algo y va directo a la página o a la carpeta. Pídele que ponga nombres u ordene, y te dice en pocas palabras qué está dónde ahora, y puedes deshacerlo. Solo una pregunta recibe una respuesta escrita."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chiedigli di trovare qualcosa e va dritto alla pagina o alla cartella. Chiedigli di dare nomi o riordinare, e ti dice in poche parole che cosa si trova dove, e puoi annullare. Solo una domanda riceve una risposta scritta."
           }
         }
       }
