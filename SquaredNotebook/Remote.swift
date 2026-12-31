@@ -245,7 +245,7 @@ final class Remote {
     /// Something is being written or read here. If the app is open on two devices, Claude looks at the one that was used last.
     func used() {
         guard on, Self.home != nil else { return }
-        // Clouds from before 2027 know only one line, and another device has taken it.
+        // The cloud from before knew only one line, and another device has taken it.
         guard run != nil else { return UIApplication.shared.applicationState == .active ? arrive() : () }
         guard touched < .now - 20, let line else { return }
         touched = .now
