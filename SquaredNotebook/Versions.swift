@@ -25,13 +25,21 @@ final class Versions {
     /// Whether a notebook was deleted, here or on another device, as one of the clouds knows it.
     private var graves: [(UUID) -> Bool] = []
 
-    /// `past` and `writers` are what iCloud.json knew before this had a file of its own.
-    func begin(_ store: Store, past: [String: [Date]]?, writers: [String: [String: Date]]?) {
-        (self.store, graves) = (store, [])
-        if let known = State.load() { return state = known }
-        state = State(past: past ?? [:], writers: writers ?? [:])
-        keep()
+    /// `past` and `writers` are what icloud.json says. Builds before this had a file of its own knew it only from there,
+    /// and somebody may go back to one of those for a while: the App Store has an older version than TestFlight. So it is
+    /// kept there as well, and what is newer there counts.
+    func begin(_ store: Store, past: [String: [Date]], writers: [String: [String: Date]]) {
+        (self.store, graves, state) = (store, [], State.load() ?? State())
+        for (key, dates) in past {
+            let known = state.past[key] ?? [], last = known.last ?? .distantPast, new = dates.filter { !known.contains($0) }
+            if !new.isEmpty { state.past[key] = Array((new.filter { $0 < last } + known + new.filter { $0 > last }).suffix(200)) }
+        }
+        func last(_ all: [String: Date]?) -> Date { all?.values.max() ?? .distantPast }
+        for (key, all) in writers where last(all) > last(state.writers[key]) { state.writers[key] = all }
     }
+
+    /// For icloud.json.
+    var told: (past: [String: [Date]], writers: [String: [String: Date]]) { (state.past, state.writers) }
 
     func ask(_ buried: @escaping (UUID) -> Bool) { graves.append(buried) }
     func buried(_ id: UUID) -> Bool { graves.contains { $0(id) } }
@@ -96,14 +104,16 @@ final class Versions {
 
     /// `touched`: something is different here since both sides agreed. `base`: when it had been changed last by then.
     func choose(_ mine: Notebook, _ new: Notebook, touched: Bool, agreed: Bool, base: Date?) -> Choice {
-        // Another device has sent an older version once more.
-        if mine.changed > new.changed, knew(mine.id, new.changed) { return .mine(asked: true) }
+        // By who has written in them, all devices decide the same. That comes first: a device that has taken over another
+        // version since also knows the older one, and two of them would go on replacing each other's forever.
         if let all = signed(mine), new.writers != nil, mine.changed != new.changed {
             // One that has become a notebook of its own already counts as older too. If both have, the newer wins.
             let own = doubled(new) && (mine.changed > new.changed || !doubled(mine))
             if holds(all, new) || !holds(new, all) && own { return .mine(asked: true) }
             return .theirs(apart: !holds(new, all))
         }
+        // Another device has sent an older version once more.
+        if mine.changed > new.changed, knew(mine.id, new.changed) { return .mine(asked: true) }
         guard touched else { return .theirs(apart: false) }
         // Changed on both sides. Only a name or a place is no reason for two notebooks, what was written is.
         // Every device makes the same welcome notebook by itself, so there both sides know how it was at first.

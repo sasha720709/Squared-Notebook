@@ -89,7 +89,7 @@ class Keeper {
         var marks: [String: Mark] = [:]
         /// Deleted here, and the place doesn't know yet.
         var gone: Set<String> = []
-        /// Both are only read, from before they had a file of their own: see Versions.swift.
+        /// Only for iCloud, and for older builds: see Versions.swift.
         var past: [String: [Date]]?
         var writers: [String: [String: Date]]?
         /// Only on Drive: see OnDrive.swift.
@@ -472,6 +472,7 @@ class Keeper {
             // be written over the new ones.
             guard store[id] == mine, !store.inUse.contains(id) else {
                 try? FileManager.default.removeItem(at: files)
+                if !store.inUse.contains(id) { later(2) }
                 return false
             }
             try Export.put(files, id)
@@ -507,10 +508,17 @@ class Keeper {
         var bare = Versions.bare(book)
         (bare.open, bare.seen, bare.writers) = (book.open, book.seen, versions.writers(of: book))
         let data = try await Self.off { [bare] in try Export.pack(bare) }
+        // While somebody moves to another place, both are on, and the other one may have put another version here meanwhile.
+        // Then the ink in this would be of that one, and the rest not.
+        func same() -> Bool { store[book.id]?.changed == book.changed || store.inUse.contains(book.id) }
+        guard same() else {
+            later(2)
+            return false
+        }
         let key = "Notebooks/" + book.id.uuidString
         try await write(data, key)
         saved[book.id] = .now
-        versions.sign(book.id, bare.writers)
+        if same() { versions.sign(book.id, bare.writers) }
         agree(key, Mark(mine: print, bytes: data.sum, changed: book.changed))
         keep()
         return false
