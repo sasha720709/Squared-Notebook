@@ -158,6 +158,13 @@ enum Export {
 
     /// Puts the files of a notebook in place, all or nothing, and returns it.
     static func unpack(_ data: Data) throws -> Notebook {
+        let ready = try lay(data)
+        try put(ready.files, ready.notebook.id)
+        return ready.notebook
+    }
+
+    /// Lays the files of a notebook ready beside the old ones, which stay as they are.
+    static func lay(_ data: Data) throws -> (notebook: Notebook, files: URL) {
         var pack = try PropertyListDecoder().decode(Pack.self, from: data)
         guard pack.version == 1 else { throw Trouble(text: "“\(pack.notebook.name)” was saved by a newer version of the app. Update the app first.") }
         // Everything in it has a plain name, and there is a page to open.
@@ -166,20 +173,25 @@ enum Export {
         }
         pack.notebook.open = min(max(pack.notebook.open, 0), pack.notebook.pages.count - 1)
         pack.notebook.writers = nil
-        let place = Disk.folder(pack.notebook.id)
         // The PDFs behind its pages come by themselves.
         for paper in pack.notebook.papers where !FileManager.default.fileExists(atPath: Papers.file(pack.notebook.id, paper).path) {
             throw Trouble(text: "“\(pack.notebook.name)” isn't complete yet. It will come with the next sync.")
         }
         let new = URL.temporaryDirectory.appending(path: UUID().uuidString)
         for (page, ink) in pack.inks { try Disk.write(ink, to: new.appending(path: page + ".ink")) }
-        let mine = try? Data(contentsOf: place.appending(path: "chat.json"))
+        let mine = try? Data(contentsOf: Disk.folder(pack.notebook.id).appending(path: "chat.json"))
         if let chat = Turn.joined(pack.chat, mine) { try Disk.write(chat, to: new.appending(path: "chat.json")) }
         if let texts = pack.texts { try Disk.write(texts, to: new.appending(path: "pages.json")) }
         // What was typed on this device cost something: it isn't thrown away for nothing.
         if let copy = pack.copy ?? (try? Data(contentsOf: Copy.file(pack.notebook.id))) { try Disk.write(copy, to: new.appending(path: "copy.json")) }
         try Disk.write(JSONEncoder().encode(pack.notebook), to: new.appending(path: "notebook.json"))
         for paper in pack.notebook.papers { try FileManager.default.copyItem(at: Papers.file(pack.notebook.id, paper), to: new.appending(path: paper)) }
+        return (pack.notebook, new)
+    }
+
+    /// Puts them in the place of the old ones. This takes no time.
+    static func put(_ new: URL, _ id: UUID) throws {
+        let place = Disk.folder(id)
         try Disk.queue.sync {
             try FileManager.default.createDirectory(at: Disk.root, withIntermediateDirectories: true)
             if FileManager.default.fileExists(atPath: place.path) {
@@ -188,6 +200,5 @@ enum Export {
                 try FileManager.default.moveItem(at: new, to: place)
             }
         }
-        return pack.notebook
     }
 }

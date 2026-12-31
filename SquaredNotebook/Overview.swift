@@ -7,6 +7,9 @@ struct Overview: View {
     let id: UUID
     let desk: Desk
     @Environment(Store.self) private var store
+    /// On an iPhone that lies on its side the pages fill the screen, without the handle that closes them.
+    @Environment(\.verticalSizeClass) private var height
+    @Environment(\.dismiss) private var dismiss
     /// Only pages with a bookmark.
     @State private var marked = false
 
@@ -22,6 +25,7 @@ struct Overview: View {
                         }
                     }
                     if !marks.isEmpty { round(some ? "bookmark.fill" : "bookmark", some ? "All pages" : "Only bookmarks", some ? .red : .primary) { marked.toggle() } }
+                    if height == .compact { round("xmark", "Close") { dismiss() } }
                 }
                 .padding(.bottom, 14)
             }
