@@ -195,6 +195,7 @@ final class Try: UIViewController {
         if CommandLine.arguments.contains("iphone") { return await phone() }
         if CommandLine.arguments.contains("shelf") { return await shelf() }
         if CommandLine.arguments.contains("row") { return await rowOfTabs() }
+        if CommandLine.arguments.contains("float") { return await floats() }
         if CommandLine.arguments.contains("lever") { return await lever() }
         if CommandLine.arguments.contains("squeeze") { return await squeeze() }
         if CommandLine.arguments.contains("move") { return await move() }

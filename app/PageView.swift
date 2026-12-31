@@ -207,15 +207,24 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     private var dab: (at: CGPoint, time: Double)?
     /// The pen lends the lasso its touches while something is circled with it.
     private var lent = false
-    /// How much of the top lies under the header.
-    var head = 0.0 {
-        didSet {
-            guard head != oldValue, fitted != .zero else { return }
-            let far = canvas.contentOffset.y + canvas.contentInset.top
-            measure()
-            settle()
-            if !down { canvas.contentOffset = within(CGPoint(x: canvas.contentOffset.x, y: far - canvas.contentInset.top)) }
-        }
+    /// How much of the top lies under the header, and how much of that are glasses that float over the paper.
+    private(set) var head = 0.0
+    private var lap = 0.0
+    /// How far behind the glasses it begins. Not at all, if the whole page has room below them.
+    private var slack = 0.0
+    /// How it is scrolled where it begins. It can be pulled further down, until its first line is clear of the glasses.
+    private var start: Double { slack - canvas.contentInset.top }
+    /// Where the finger took hold of it.
+    private var gripped = 0.0
+
+    func cover(_ head: Double, _ lap: Double) {
+        guard (head, lap) != (self.head, self.lap) else { return }
+        (self.head, self.lap) = (head, lap)
+        guard fitted != .zero else { return }
+        let far = canvas.contentOffset.y - start
+        measure()
+        settle()
+        if !down { canvas.contentOffset = within(CGPoint(x: canvas.contentOffset.x, y: far + start)) }
     }
 
     /// The circled strokes, by their place in the drawing. None, if there is only paper or print inside.
@@ -398,7 +407,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         if let place { return follow(place.near, place.offset) }
         canvas.zoomScale = fit
         settle()
-        canvas.contentOffset = CGPoint(x: -canvas.contentInset.left, y: -canvas.contentInset.top)
+        canvas.contentOffset = within(CGPoint(x: -canvas.contentInset.left, y: start))
         if let left { look(left) } else if board { look(at: Board.area(drawing.bounds, pictures, things)) }
     }
 
@@ -421,8 +430,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         dots.follow(canvas.contentOffset, zoom)
     }
 
-    /// Which of its points is at the upper left, below the header.
-    var corner: CGPoint { spot(from: self, CGPoint(x: 0, y: head)) }
+    /// Which of its points is at the upper left, where a page begins.
+    var corner: CGPoint { spot(from: self, CGPoint(x: 0, y: head - lap)) }
 
     /// Shows it as it was left.
     func look(_ left: StripView.Look) {
@@ -431,7 +440,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         canvas.zoomScale = min(max(left.near * fit, canvas.minimumZoomScale), canvas.maximumZoomScale)
         settle()
         let zoom = canvas.zoomScale
-        canvas.contentOffset = within(CGPoint(x: left.corner.x * zoom, y: left.corner.y * zoom - head))
+        canvas.contentOffset = within(CGPoint(x: left.corner.x * zoom, y: left.corner.y * zoom - head + lap))
         if board { dots.follow(canvas.contentOffset, zoom) }
     }
 
@@ -1000,7 +1009,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         dots.frame = bounds
         if board { dots.follow(canvas.contentOffset, canvas.zoomScale) }
         guard bounds.size != fitted, bounds.width > 0, bounds.height > 0 else { return }
-        let wasFit = fitted == .zero || abs(canvas.zoomScale - fit) < 0.01, far = (canvas.contentOffset.y + canvas.contentInset.top) / canvas.zoomScale
+        let wasFit = fitted == .zero || abs(canvas.zoomScale - fit) < 0.01, far = (canvas.contentOffset.y - start) / canvas.zoomScale
         fitted = bounds.size
         measure()
         loose = true
@@ -1008,7 +1017,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         if wasFit { canvas.zoomScale = fit }
         settle()
         // What was at the top stays there.
-        if wasFit, !board { canvas.contentOffset = CGPoint(x: -canvas.contentInset.left, y: far * canvas.zoomScale - canvas.contentInset.top) }
+        if wasFit, !board { canvas.contentOffset = CGPoint(x: -canvas.contentInset.left, y: far * canvas.zoomScale + start) }
         canvas.contentOffset = within(canvas.contentOffset)
     }
 
@@ -1053,6 +1062,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         // In the middle, if it is narrower than the screen. Its end can be pulled up a little.
         // What is lower than the room below the header, like a slide, is in the middle of the height too.
         canvas.contentInset = UIEdgeInsets(top: head + half + over, left: side, bottom: (below < 0 && head > 0 ? StripView.foot : half) + under + lifts, right: side)
+        slack = below < 0 ? lap : 0
         laySigns()
     }
 
@@ -1164,9 +1174,14 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         if board { dots.follow(canvas.contentOffset, canvas.zoomScale) }
     }
 
-    func scrollViewWillBeginDragging(_ scrollView: UIScrollView) { strip?.begins(self) }
+    func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
+        gripped = canvas.contentOffset.y
+        strip?.begins(self)
+    }
     func scrollViewWillEndDragging(_ scrollView: UIScrollView, withVelocity velocity: CGPoint, targetContentOffset: UnsafeMutablePointer<CGPoint>) {
-        if strip?.pulled(self) == true { targetContentOffset.pointee = canvas.contentOffset }
+        if strip?.pulled(self) == true { return targetContentOffset.pointee = canvas.contentOffset }
+        // With a swing from further down it comes to where it begins. Only from there it goes on, clear of the glasses.
+        if slack > 0, gripped > start + 1, canvas.contentOffset.y > start, targetContentOffset.pointee.y < start { targetContentOffset.pointee.y = start }
     }
     func scrollViewDidEndDragging(_ scrollView: UIScrollView, willDecelerate: Bool) { if !willDecelerate { strip?.came(self) } }
     func scrollViewDidEndDecelerating(_ scrollView: UIScrollView) { strip?.came(self) }
@@ -1337,7 +1352,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
                 self.measure()
                 self.canvas.zoomScale = self.fit
                 self.settle()
-                self.canvas.contentOffset = CGPoint(x: -self.canvas.contentInset.left, y: -self.canvas.contentInset.top)
+                self.canvas.contentOffset = self.within(CGPoint(x: -self.canvas.contentInset.left, y: self.start))
             }
             // Below each other, the strip lays all of them out anew, as near as they were.
             strip.reshaped()
