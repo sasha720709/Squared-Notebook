@@ -394,12 +394,14 @@ try {
     assert.match(await says('find_in_notebooks', { words: 'textbf' }), /Summary.pdf/);
     assert.match(await says('move_to_trash', { items: [{ item: own('notebook', algebra), title: 'Algebra' }] }), /goes to the trash/);
     assert.match(await says('move_to_trash', { items: [{ item: own('notebook', algebra), title: 'Algebra' }] }), /^No: “Algebra”: not done/);
+    const tuesday = (await says('list_library')).match(/\[(f\w+)\] folder “Tuesday”/)[1];
+    assert.match(await says('move_to_trash', { items: [{ item: tuesday, title: 'Tuesday' }] }), /goes to the trash, with everything in it/);
     list = await says('list_library');
-    assert(!list.includes('“Algebra”') && list.includes('folder “Tuesday”') && /“Week one”.*, cover waves rose/.test(list) && list.includes('Summary.pdf') && list.includes(monday), list);
+    assert(!list.includes('“Algebra”') && !list.includes('“Tuesday”') && /“Week one”.*, cover waves rose/.test(list) && list.includes('Summary.pdf') && list.includes(monday), list);
     app.jobs = [];
     await app.open();
     await wait(500);
-    assert.deepEqual(app.jobs.map((job) => job.tool), ['point', 'new', 'arrange', 'write', 'trash']);
+    assert.deepEqual(app.jobs.map((job) => job.tool), ['point', 'new', 'arrange', 'write', 'trash', 'trash']);
     const [, made, moved, saved] = app.jobs.map((job) => job.input), first = made.made.at(-1).id;
     assert.equal(own('notebook', made.id), week);
     assert.equal(own('folder', first), monday);

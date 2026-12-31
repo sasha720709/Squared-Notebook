@@ -144,8 +144,8 @@ export const tools: Tool[] = [
     required: ['item', 'name'],
   },
   {
-    name: 'move_to_trash', app: 'trash', reads: false, changes: true, waits: true, title: 'Move notebooks to the trash',
-    description: 'Moves notebooks to the trash of Open Write, where they stay for 30 days and can be put back. Only when the user asks for it. Folders and other files can’t be deleted this way.',
+    name: 'move_to_trash', app: 'trash', reads: false, changes: true, waits: true, title: 'Move to the trash',
+    description: 'Moves notebooks, documents, and folders with everything in them to the trash of Open Write. Notebooks and documents stay there for 30 days and can be put back. Only when the user asks for it.',
     properties: { items: { type: 'array', items: { type: 'object', required: ['item', 'title'], properties: { item, title: text('Its present name, copied exactly') } } } }, required: ['items'],
   },
   {
