@@ -19,6 +19,8 @@ struct LibraryView: View {
     @State private var arrived: [URL] = []
     /// What is open in this window.
     @State private var tabs = Tabs()
+    /// The files over the open notebook.
+    @State private var drawer = Drawer()
     @Environment(\.scenePhase) private var phase
     static let pad = UIDevice.current.userInterfaceIdiom == .pad
 
@@ -61,7 +63,20 @@ struct LibraryView: View {
                     if case .notebook(let id) = route { NotebookView(id: id, path: way).id(id) }
                 }
         }
+        .overlay { DrawerView(drawer: drawer) { new in
+            var plain = Transaction()
+            // From one notebook to another without passing the folder.
+            plain.disablesAnimations = true
+            withTransaction(plain) { way.wrappedValue = new }
+        } }
+        .background { DrawerPull(drawer: drawer, on: !open.isEmpty) { store[book]?.folder }.accessibilityHidden(true) }
+        .onChange(of: open.isEmpty) { if open.isEmpty { drawer.drop() } }
+        // The first swipe from the edge is the app's own, where iPadOS has one there too.
+        .defersSystemGestures(on: open.isEmpty ? [] : .leading)
     }
+
+    /// The open notebook.
+    private var book: UUID { if case .notebook(let id) = open.last { id } else { UUID() } }
 
     private var phone: some View {
         NavigationStack(path: $path) {
@@ -175,6 +190,8 @@ private struct Importing: ViewModifier {
 struct FolderView: View {
     let id: UUID?
     @Binding var path: [Route]
+    /// It lies over an open notebook.
+    let drawer: Drawer?
     @Environment(Store.self) private var store
     @Environment(Cloud.self) private var cloud
     @Environment(ICloud.self) private var icloud
@@ -220,7 +237,7 @@ struct FolderView: View {
     /// Who names new notes.
     @Doer(.naming) private var namer
     @FocusState private var typing: Bool
-    private let home = Home.shared
+    private var home: Home { drawer?.home ?? .shared }
     /// The header on an iPhone, where pages lie on top of each other.
     @State private var top = Top()
     @Environment(\.horizontalSizeClass) private var width
@@ -239,6 +256,8 @@ struct FolderView: View {
     private static let row = 8
     private static let last = 3
 
+    init(id: UUID?, path: Binding<[Route]>, drawer: Drawer? = nil) { (self.id, _path, self.drawer) = (id, path, drawer) }
+
     var body: some View {
         page
             .overlay(alignment: .bottom) { if chosen != nil { selection } else { taken } }
@@ -251,14 +270,14 @@ struct FolderView: View {
                 }
             }
             .sheet(isPresented: $creating) {
-                NewNotebook(namer: tidies && namer.ready ? namer.name : nil, narrow: narrow) { name, cover in
+                NewNotebook(namer: tidies && namer.ready ? namer.name : nil, narrow: width == .compact) { name, cover in
                     creating = false
                     // One without a name gets it from the AI, if that names notes.
                     let new = name.isEmpty && tidies && namer.ready ? store.quick(in: id, cover: cover) : store.add(name.isEmpty ? String(localized: "Notebook") : name, in: id, cover: cover)
                     path.append(.notebook(new.id))
                 }
             }
-            .sheet(item: $covering) { if case .notebook(let id) = $0 { ChangeCover(id: id, narrow: narrow) } }
+            .sheet(item: $covering) { if case .notebook(let id) = $0 { ChangeCover(id: id, narrow: width == .compact) } }
             .sheet(isPresented: $course) { if let id { CourseView(folder: id) } }
             .sheet(item: $moving) { MoveView(items: $0.items) { withAnimation(.glide) { chosen = nil } } }
             .quickLookPreview($shown)
@@ -347,9 +366,11 @@ struct FolderView: View {
 
     // MARK: On an iPad
 
-    private var narrow: Bool { width == .compact }
+    private var narrow: Bool { width == .compact || drawer != nil }
 
-    private var desktop: some View { Split(home: home, narrow: narrow, least: least, side: side, main: shelves) }
+    @ViewBuilder private var desktop: some View {
+        if let drawer { DrawerSplit(drawer: drawer, least: least, side: side, main: shelves) } else { Split(home: home, narrow: narrow, least: least, side: side, main: shelves) }
+    }
 
     /// How wide the menu has to be so that no name in it is cut off. Only a very long one may be.
     private var least: Double {
@@ -370,7 +391,7 @@ struct FolderView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 26) {
                     if request.isEmpty {
-                        if id == nil { first }
+                        if id == nil { first } else if drawer != nil { crumbs }
                         storage
                     } else { results.modifier(Beside()) }
                 }
@@ -385,8 +406,8 @@ struct FolderView: View {
             .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 18 } action: { _, low in
                 withAnimation(.glide) { home.top.low = low }
             }
-            // Not while things are selected or searched: they would be gone.
-            .modifier(Upward(name: above?.name ?? String(localized: "Main"), go: id == nil || chosen != nil || !request.isEmpty ? nil : { go(Route.to(above?.id, in: store)) }))
+            // Not while things are selected or searched: they would be gone. Over a notebook, a swipe brings the folders.
+            .modifier(Upward(name: above?.name ?? String(localized: "Main"), go: id == nil || drawer != nil || chosen != nil || !request.isEmpty ? nil : { go(Route.to(above?.id, in: store)) }))
             // Another folder comes in softly, from its top.
             .id(id)
             .transition(.opacity)
@@ -606,6 +627,8 @@ struct FolderView: View {
     }
 
     private func go(_ new: [Route]) {
+        // A finger that swipes over a row of the menu doesn't mean it.
+        if drawer != nil, Upward.busy { return }
         // On an iPhone, a folder is a page of its own.
         guard LibraryView.pad else { return path = new }
         withAnimation(.smooth(duration: 0.35)) {
@@ -628,12 +651,13 @@ struct FolderView: View {
                 }
                 .padding(.horizontal, 10).padding(.bottom, 20)
             }
-            VStack(spacing: 2) {
+            // Over a notebook there are only the files.
+            if drawer == nil { VStack(spacing: 2) {
                 SideRow(name: String(localized: "Organize"), symbol: "", mark: .organizing) { organizing = true }
                 SideRow(name: String(localized: "Appearance"), symbol: "paintbrush", clue: .customize) { customizing = true }
                 SideRow(name: String(localized: "Settings"), symbol: "gearshape", clue: .settings) { settings = true }
             }
-            .padding(.horizontal, 10).padding(.vertical, 6)
+            .padding(.horizontal, 10).padding(.vertical, 6) }
         }
     }
 
