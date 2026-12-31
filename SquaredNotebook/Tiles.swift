@@ -7,53 +7,38 @@ struct Tiles<Content: View>: View {
     @ViewBuilder let content: Content
     @Environment(\.room) private var room
     @Environment(\.lead) private var lead
+    @Environment(\.aside) private var aside
     @State private var sight = Sight()
     /// Where nobody says how much room there is.
     @State private var measured = 0.0
     /// The name in two lines, and what is below it.
     @ScaledMetric(relativeTo: .subheadline) private var words = 62.0
-    private static var size: Double { 156 }
-    private static var gap: Double { 16 }
-    private static var line: Double { 18 }
-
-    /// What can be seen of them, and how they stood before. Nothing is made anew when this changes.
-    private final class Sight {
-        var span: ClosedRange<Double>?
-        var count = 0
-        var tall = 0.0
-        /// Whether something that goes from one height to another passes what can be seen.
-        func meets(_ one: Double, _ other: Double, _ more: Double) -> Bool {
-            guard let span else { return true }
-            return max(one, other) + more > span.lowerBound && min(one, other) - more < span.upperBound
-        }
-    }
 
     var body: some View {
         // Without the margins of the page.
-        let width = room.map { $0 - 52 } ?? measured
-        // Two beside each other also on a small screen.
-        let wide = min(Self.size, max(60, (width - Self.gap) / 2)), count = max(1, Int((width + Self.gap + 0.5) / (wide + Self.gap)))
-        let high = wide / 0.88 + 12 + words, step = (width + Self.gap) / Double(count)
+        let width = room.map { $0 - 52 } ?? measured, plan = Plan(lead: lead, width: width, words: words), high = plan.high
+        // How it is once the menu is opened or closed.
+        let next = aside.map { Plan(lead: $0.lead, width: $0.room - 52, words: words) } ?? plan, glide = aside?.home.glide ?? .glide
         ZStack(alignment: .topLeading) {
             // Before the room is known there are no tiles: they would fly in from a wrong place.
             if width > 0 {
                 Group(subviews: content) { all in
-                    let rows = (all.count + count - 1) / count, tall = max(0, Double(rows) * (high + Self.line) - Self.line), before = sight.count > 0 ? sight.count : count
+                    let tall = plan.tall(all.count), before = sight.count > 0 ? sight.count : plan.count
                     ZStack(alignment: .topLeading) {
                         ForEach(Array(all.enumerated()), id: \.element.id) { index, tile in
-                            let place = CGSize(width: lead + Double(index % count) * step + (step - Self.gap - wide) / 2, height: Double(index / count) * (high + Self.line))
+                            let place = plan.place(index)
                             tile
-                                .frame(width: wide, height: high, alignment: .top)
-                                .offset(place)
+                                .frame(width: plan.wide, height: high, alignment: .top)
+                                .modifier(Going(aside: aside, sight: sight, here: place, there: next.place(index), more: 2 * high))
                                 // One that can't be seen, neither before nor after, is there at once: every one that
                                 // moves costs time in every picture.
-                                .animation(sight.meets(Double(index / before) * (high + Self.line), place.height, 2 * high) ? .glide : nil, value: place)
+                                .animation(sight.meets(Double(index / before) * (high + Plan.line), place.height, 2 * high) ? glide : nil, value: place)
                         }
                     }
                     // Whatever the height does, they aren't measured again.
                     .fixedSize()
-                    .animation(sight.meets(sight.tall, tall, high) ? .glide : nil) { $0.frame(height: tall, alignment: .topLeading) }
-                    .onChange(of: count, initial: true) { sight.count = count }
+                    .modifier(Growing(aside: aside, sight: sight, here: tall, there: next.tall(all.count), more: high, glide: sight.meets(sight.tall, tall, high) ? glide : nil))
+                    .onChange(of: plan.count, initial: true) { sight.count = plan.count }
                     .onChange(of: tall, initial: true) { sight.tall = tall }
                 }
             }
@@ -61,6 +46,75 @@ struct Tiles<Content: View>: View {
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .onGeometryChange(for: Double.self) { $0.size.width } action: { if room == nil { measured = $0 } }
         .onGeometryChange(for: CGRect?.self) { $0.bounds(of: .scrollView) } action: { seen in sight.span = seen.map { Double($0.minY)...Double(max($0.minY, $0.maxY)) } }
+    }
+}
+
+/// Where everything is when there is so much room.
+private struct Plan {
+    private static let size = 156.0, gap = 16.0
+    static let line = 18.0
+    let lead: Double
+    let wide: Double
+    let high: Double
+    let count: Int
+    let step: Double
+
+    init(lead: Double, width: Double, words: Double) {
+        self.lead = lead
+        // Two beside each other also on a small screen.
+        wide = min(Self.size, max(60, (width - Self.gap) / 2))
+        count = max(1, Int((width + Self.gap + 0.5) / (wide + Self.gap)))
+        high = wide / 0.88 + 12 + words
+        step = (width + Self.gap) / Double(count)
+    }
+
+    func place(_ index: Int) -> CGSize {
+        CGSize(width: lead + Double(index % count) * step + (step - Self.gap - wide) / 2, height: Double(index / count) * (high + Self.line))
+    }
+
+    func tall(_ all: Int) -> Double { max(0, Double((all + count - 1) / count) * (high + Self.line) - Self.line) }
+}
+
+/// What can be seen of the tiles, and how they stood before. Nothing is made anew when this changes.
+private final class Sight {
+    var span: ClosedRange<Double>?
+    var count = 0
+    var tall = 0.0
+    /// Whether something that goes from one height to another passes what can be seen.
+    func meets(_ one: Double, _ other: Double, _ more: Double) -> Bool {
+        guard let span else { return true }
+        return max(one, other) + more > span.lowerBound && min(one, other) - more < span.upperBound
+    }
+}
+
+/// Where a tile is. While a finger pulls the menu, it is on its way to where it will be then. Only this is made anew at
+/// every step, and only for tiles near what can be seen.
+private struct Going: ViewModifier {
+    let aside: Aside?
+    let sight: Sight
+    let here: CGSize
+    let there: CGSize
+    let more: Double
+
+    func body(content: Content) -> some View {
+        let goes = aside?.home.pulls == true && sight.meets(here.height, there.height, more), part = goes ? aside?.home.part ?? 0 : 0
+        content.offset(x: here.width + (there.width - here.width) * part, y: here.height + (there.height - here.height) * part)
+    }
+}
+
+/// How high all of them are, in the same way.
+private struct Growing: ViewModifier {
+    let aside: Aside?
+    let sight: Sight
+    let here: Double
+    let there: Double
+    let more: Double
+    /// Not while it goes along with a finger.
+    let glide: Animation?
+
+    func body(content: Content) -> some View {
+        let goes = here != there && aside?.home.pulls == true && sight.meets(here, there, more)
+        content.animation(goes ? nil : glide) { $0.frame(height: here + (there - here) * (goes ? aside?.home.part ?? 0 : 0), alignment: .topLeading) }
     }
 }
 

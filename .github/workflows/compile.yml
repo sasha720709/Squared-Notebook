@@ -1,11 +1,11 @@
 name: Compiles
 on:
   push:
-    branches: [compiles]
+    branches: [menu-along-compiles]
 permissions:
   contents: read
 concurrency:
-  group: compiles
+  group: menu-along-compiles
   cancel-in-progress: true
 jobs:
   compile:

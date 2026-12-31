@@ -90,9 +90,23 @@ final class Remote {
         Self.secret.save(nil)
         code = nil
         if out {
-            (on, linked, leaving) = (false, false, false)
-            UserDefaults.standard.set(false, forKey: "remote")
+            leaving = false
+            rest()
         } else if UIApplication.shared.applicationState != .background { arrive() }
+    }
+
+    /// It is off, but nobody has said so. If Claude is connected to the account that somebody signs in to here, it goes on again.
+    private func rest() {
+        (on, linked) = (false, false)
+        UserDefaults.standard.removeObject(forKey: "remote")
+    }
+
+    /// Installed again, or another device of the same account: Claude is connected already, and nobody has to switch it on
+    /// here too.
+    private func join() async {
+        func may() -> Bool { !on && !leaving && Account.shared.pass != nil && UserDefaults.standard.object(forKey: "remote") == nil }
+        guard may(), let there = try? await ask("/app/state", "GET")["linked"] as? Bool, there, may() else { return }
+        turn(true)
     }
 
     /// A new one each time: it is good for ten minutes, and once. The cloud knows only the one that it made last, so
@@ -157,7 +171,9 @@ final class Remote {
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
             if (request.httpBody?.count ?? 0) > 200_000 { request.timeoutInterval = 60 }
         }
-        return (try? JSONSerialization.jsonObject(with: try await done(request))) as? [String: Any] ?? [:]
+        // Not in one line: "try?" would keep quiet about it when the cloud says no.
+        let data = try await done(request)
+        return (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
     }
 
     /// A piece of a notebook. What is `large` waits for a connection that costs nothing.
@@ -188,11 +204,11 @@ final class Remote {
     func arrive() {
         guard Self.home != nil, !Phone.here else { return }
         guard on else {
-            if leaving { Task { await forget() } }
+            Task { if leaving { await forget() } else { await join() } }
             return
         }
         // On a new device the settings came along, but not the secret: nothing is connected there.
-        guard pass != nil else { return turn(false) }
+        guard pass != nil else { return rest() }
         guard run == nil else { return }
         run = Task { [weak self] in
             var pause = 1.0
@@ -242,6 +258,7 @@ final class Remote {
             page["id"] = nil
             if let shot = (page["shots"] as? [[String: Any]])?.first { page["shot"] = shot }
             page["shots"] = nil
+            page["setup"] = Tailor.story(open: nil)
             // Who has the notebooks there has the list there too.
             if !Vault.shared.on { page["library"] = Shelf(store: store, cloud: cloud, reading: reading, id: nil, lasting: true).list ?? "" }
             _ = try? await ask("/app/page", "PUT", page)
@@ -335,6 +352,15 @@ final class Remote {
             }
             return "“\(title)”: in the trash. It can be put back for 30 days, in Settings under Trash."
         }.joined(separator: "\n")
+    }
+
+    /// What was set up differently, for who has a notebook open.
+    var setUps: Int { deeds.count { $0.names != nil } }
+    func setUp() -> Deed? {
+        let done = deeds.filter { $0.names != nil }
+        guard let first = done.first else { return nil }
+        deeds.removeAll { $0.names != nil }
+        return done.dropFirst().reduce(first) { $0.with($1) }
     }
 
     /// What to tell the user on the home screen, once nothing more is going on.
@@ -455,16 +481,6 @@ struct Called: ViewModifier {
 
 // MARK: Settings
 
-struct RemoteSection: View {
-    var body: some View {
-        Section {
-            NavigationLink { RemoteSettings() } label: {
-                LabeledContent { if Remote.shared.on { Text(Remote.shared.linked ? "Connected" : "Not connected yet") } } label: { Label("Connect to Claude", systemImage: "link") }
-            }
-        } footer: { Text("Write “check” in Claude, and it sees the page you have open here.") }
-    }
-}
-
 struct RemoteSettings: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var phase
@@ -479,7 +495,7 @@ struct RemoteSettings: View {
                 Toggle("Claude can use Open Write", isOn: Binding(get: { remote.on }, set: { remote.turn($0) }))
                 if remote.on, remote.linked { LabeledContent("Claude") { Text("Connected") } }
             } footer: {
-                Text("Claude then sees the page you have open, finds and reads your notebooks, points at places on the page, and makes, moves and renames things when you ask for it there. It never changes your handwriting, and what it deletes goes to the trash.\n\nFor this, pages pass through our server when Claude asks for one and when you leave the app. The last page stays there for a day at most, and the list of your notebooks, with a few words about each, for a week: so Claude can also make and move things while the app is closed. When you switch this off, everything there is deleted at once.")
+                Text("Claude then sees the page you have open, finds and reads your notebooks, points at places on the page, and makes, moves and renames things and sets up the app when you ask for it there. It never changes your handwriting, and what it deletes goes to the trash.\n\nFor this, pages pass through our server when Claude asks for one and when you leave the app. The last page stays there for a day at most, and the list of your notebooks, with a few words about each, and how the app is set up, for a week: so Claude can also make and move things while the app is closed. When you switch this off, everything there is deleted at once.")
             }
             if remote.on {
                 Section {} footer: {

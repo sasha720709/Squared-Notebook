@@ -21,6 +21,8 @@ struct LibraryView: View {
     @State private var asked: [URL] = []
     /// What is open in this window.
     @State private var tabs = Tabs()
+    /// The round button of this window.
+    @State private var talk = Talk()
     /// The files over the open notebook.
     @State private var drawer = Drawer()
     @Environment(\.scenePhase) private var phase
@@ -44,6 +46,7 @@ struct LibraryView: View {
             .modifier(Moved())
             .modifier(Called(path: Self.pad ? way : $path))
             .environment(tabs)
+            .environment(talk)
             .onAppear {
                 tabs.begin()
                 Look.use()
@@ -335,6 +338,8 @@ struct FolderView: View {
     @Environment(Cloud.self) private var cloud
     private var keeper: (any Kept)? { Keeping.shared.keeper }
     @Environment(Reading.self) private var reading
+    /// While its card is there, what was done waits below it.
+    @Environment(Talk.self) private var talk
 
     private enum Prompt { case board, folder, top, rename(Item) }
     @State private var prompt: Prompt?
@@ -364,8 +369,9 @@ struct FolderView: View {
     @State private var shown: URL?
     @State private var paper: Shown?
     @State private var copying: Item?
-    @State private var organizing = false
     @State private var customizing = false
+    /// The page about the AI.
+    @State private var minding = false
     /// The languages of the handwriting are being chosen.
     @State private var teaching = false
     @AppStorage("handwriting") private var languages = ""
@@ -399,9 +405,9 @@ struct FolderView: View {
 
     var body: some View {
         page
-            .overlay(alignment: .bottom) { if chosen != nil { selection } else { taken } }
+            .overlay(alignment: .bottom) { if chosen != nil { selection } else if !talk.open { taken } }
             .sheet(isPresented: $settings) { SettingsView() }
-            .sheet(isPresented: $organizing) { OrganizeView(narrow: narrow) }
+            .sheet(isPresented: $minding) { YourAI() }
             .sheet(isPresented: $customizing, onDismiss: { Keeping.shared.sync() }) { Customize() }
             .sheet(isPresented: $teaching, onDismiss: { ask() }) {
                 NavigationStack {
@@ -469,12 +475,13 @@ struct FolderView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 28) {
                     if request.isEmpty {
+                        if typing { TalkHint() }
                         if id != nil { crumbs }
                         content
                     } else { results }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 28).padding(.bottom, 60)
+                .padding(.horizontal, 28).padding(.bottom, 100)
             }
             // Below the header, and so is the sign that shows when it is pulled down.
             .contentMargins(.top, 122, for: .scrollContent)
@@ -486,12 +493,33 @@ struct FolderView: View {
             HeaderBar(home: home, top: top, narrow: true, phone: true, back: id == nil ? nil : { if !path.isEmpty { path.removeLast() } }, title: heading, symbol: id == nil ? "house" : "folder",
                       asked: !request.isEmpty, typing: $typing, field: finder, more: phoneButtons)
                 .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+            TalkLayer(folder: id, front: path.last == id.map { .folder($0) }, busy: chosen != nil || typing || top.seeking || !request.isEmpty, search: seek, follow: follow)
         }
         .background(Color.desk.ignoresSafeArea())
         .background { SwipesBack().accessibilityHidden(true) }
         .navigationTitle(id.map { store.folder($0)?.name ?? "" } ?? "")
         .navigationBarTitleDisplayMode(.inline)
         .toolbarVisibility(.hidden, for: .navigationBar)
+    }
+
+    /// The round button without an AI: what was said is searched, or the keyboard comes.
+    private func seek(_ said: String?) {
+        if let said { return request = said }
+        withAnimation(.glide) { (LibraryView.pad ? home.top : top).seeking = true }
+        // The field has to be there before it can be typed in.
+        Task { typing = true }
+    }
+
+    /// Where the AI leads.
+    private func follow(_ goal: Goal) {
+        switch goal {
+        case .folder(let folder): path = Route.to(folder, in: store)
+        case .notebook(let book, let page):
+            guard let there = store[book] else { return }
+            if let page { store.update(book, quietly: true) { $0.open = min(page, there.pages.count - 1) } }
+            open(book)
+        case .document(let document): if let document = store.document(document) { show(document) }
+        }
     }
 
     @ViewBuilder private var phoneButtons: some View {
@@ -518,7 +546,7 @@ struct FolderView: View {
             return 78 + Double(min(depth, 6)) * 16 + Double((name as NSString).size(withAttributes: [.font: font]).width.rounded(.up)) + more
         }
         // Behind a name: the arrow or its room, how many, and the plus.
-        var all = [line(String(localized: "Organize"), 0, 40), line(String(localized: "Appearance"), 0, 40), line(String(localized: "Settings"), 0, 40), line(String(localized: "Pinned"), 0, 76), line(String(localized: "Folders"), 0, 112)]
+        var all = [line(String(localized: "Your AI"), 0, 40), line(String(localized: "Appearance"), 0, 40), line(String(localized: "Settings"), 0, 40), line(String(localized: "Pinned"), 0, 76), line(String(localized: "Folders"), 0, 112)]
         if home.pinsOpen { all += pinnedFolders.map { line($0.name, 1, 40) } + pinnedNotebooks.map { line($0.name, 1, 40) } }
         if home.foldersOpen { all += tree.map { line($0.folder.name, $0.depth, 76) } }
         return min(max(all.max() ?? 0, 230), 400)
@@ -530,13 +558,14 @@ struct FolderView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 26) {
                     if request.isEmpty {
+                        if typing, drawer == nil { TalkHint().modifier(Beside()) }
                         if id == nil { first } else if drawer != nil { crumbs }
                         storage
                     } else { results.modifier(Beside()) }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 // No room for the menu here: with it, all of this would be laid out in every picture while it opens.
-                .padding(.horizontal, 26).padding(.bottom, 80)
+                .padding(.horizontal, 26).padding(.bottom, 100)
             }
             // Below the header, and so is the sign that shows when it is pulled down.
             .contentMargins(.top, 122, for: .scrollContent)
@@ -546,11 +575,16 @@ struct FolderView: View {
                 withAnimation(.glide) { home.top.low = low }
             }
             // Not while things are selected or searched: they would be gone. Over a notebook, a swipe brings the folders.
-            .modifier(Upward(name: above?.name ?? String(localized: "Main"), go: id == nil || drawer != nil || chosen != nil || !request.isEmpty ? nil : { go(Route.to(above?.id, in: store)) }))
+            .modifier(Upward(home: home, narrow: narrow, first: id == nil && drawer == nil, name: above?.name ?? String(localized: "Main"), go: id == nil || drawer != nil || chosen != nil || !request.isEmpty ? nil : { go(Route.to(above?.id, in: store)) }))
+            .modifier(Outward(home: home, narrow: narrow, on: drawer == nil))
             // Another folder comes in softly, from its top.
             .id(id)
             .transition(.opacity)
             header
+            // An open notebook has the AI in its own bar.
+            if drawer == nil {
+                TalkLayer(folder: id, front: path.last == id.map { .folder($0) }, busy: chosen != nil || typing || home.top.seeking || !request.isEmpty, wide: !narrow, search: seek, follow: follow)
+            }
         }
     }
 
@@ -795,9 +829,9 @@ struct FolderView: View {
             }
             // Over a notebook there are only the files.
             if drawer == nil { VStack(spacing: 2) {
-                SideRow(name: String(localized: "Organize"), symbol: "", mark: .organizing) { organizing = true }
+                SideRow(name: String(localized: "Your AI"), symbol: "", mark: .answers, clue: .ai) { minding = true }
                 SideRow(name: String(localized: "Appearance"), symbol: "paintbrush", clue: .customize) { customizing = true }
-                SideRow(name: String(localized: "Settings"), symbol: "gearshape", clue: .settings) { settings = true }
+                SideRow(name: String(localized: "Settings"), symbol: "gearshape") { settings = true }
             }
             .padding(.horizontal, 10).padding(.vertical, 6) }
         }
@@ -1263,7 +1297,7 @@ private struct SideRow: View {
 
     private var row: some View {
         HStack(spacing: 0) {
-            Button(action: go) {
+            Button { if !Upward.busy { go() } } label: {
                 HStack(spacing: 12) {
                     Group { if let mark { Mark(mark, size: 22) } else { Image(systemName: symbol).font(.system(size: 18)) } }.foregroundStyle(Color.sign).frame(width: 26).modifier(Hopping(clues: clue.map { [$0] } ?? []))
                     Text(name).font(.body.weight(depth == 0 ? .medium : .regular)).lineLimit(1).truncationMode(.tail)
@@ -1273,12 +1307,12 @@ private struct SideRow: View {
                 .frame(minHeight: 46).contentShape(Rectangle())
             }
             if let add {
-                Button("New folder", systemImage: "plus", action: add).labelStyle(.iconOnly).font(.system(size: 16, weight: .medium))
+                Button("New folder", systemImage: "plus") { if !Upward.busy { add() } }.labelStyle(.iconOnly).font(.system(size: 16, weight: .medium))
                     .foregroundStyle(.tint).frame(width: 36, height: 46).contentShape(Rectangle())
             }
             // The arrow is a button of its own beside the name.
             if let fold {
-                Button(folded ? "Unfold" : "Fold", systemImage: "chevron.forward", action: fold)
+                Button(folded ? "Unfold" : "Fold", systemImage: "chevron.forward") { if !Upward.busy { fold() } }
                     .labelStyle(.iconOnly).font(.system(size: 14, weight: .semibold)).foregroundStyle(.tint)
                     .rotationEffect(.degrees(folded ? 0 : way == .rightToLeft ? -90 : 90))
                     .frame(width: 34, height: 46).contentShape(Rectangle())

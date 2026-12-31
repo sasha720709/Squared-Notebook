@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// A finger that swipes over the files goes back to the folder above. The files come along with the finger, and a
-/// sign beside them says where it leads.
+/// sign beside them says where it leads. On the main page, where nothing is above, it pulls the menu in.
 struct Upward: ViewModifier {
     /// Which way the finger goes: 1 is away from the menu, as everywhere on an iPad, and -1 is towards it. In Hebrew
     /// and Arabic, where the menu is on the right, both turn round by themselves.
@@ -11,25 +11,37 @@ struct Upward: ViewModifier {
     /// A finger is swiping, or has done so a moment ago: what is under it is not meant.
     @MainActor static var busy = false
 
+    let home: Home
+    let narrow: Bool
+    /// This is the main page.
+    let first: Bool
     /// Where it leads.
     let name: String
     /// Nil where nothing is above, or where a swipe would only be in the way.
     let go: (() -> Void)?
     @Environment(\.layoutDirection) private var reads
     @State private var pull = 0.0
+    /// Asked here and not by the page, which would be made anew whenever the menu opens.
+    private var opens: Bool { first && !home.isOpen(narrow) }
 
     func body(content: Content) -> some View {
         content
             // This is turned round in Hebrew and Arabic, unlike the way of a finger.
             .offset(x: pull * Self.way)
             .overlay(alignment: Self.way > 0 ? .leading : .trailing) { if pull > 0 { sign } }
-            .gesture(Swipe(sign: Self.way * (reads == .rightToLeft ? -1 : 1), on: go != nil, moves: { pull = max(0, $0) }, leaves: leave))
+            // The menu always comes from its own side.
+            .gesture(Swipe(sign: (first ? 1 : Self.way) * (reads == .rightToLeft ? -1 : 1), on: go != nil || opens, moves: { if first { home.pull = opens ? max(0, $0) : nil } else { pull = max(0, $0) } }, leaves: leave))
+            .onDisappear { if first { home.pull = nil } }
             .accessibilityAction(.escape) { go?() }
     }
 
-    private func leave(_ way: Double, _ speed: Double) {
-        if let go, speed > -200, way > Self.far || way > 20 && speed > 500 { return go() }
-        withAnimation(.smooth(duration: 0.35)) { pull = 0 }
+    private func leave(_ meant: Bool, _ speed: Double) {
+        if meant, opens { return home.toggle(narrow, speed: speed) }
+        if meant, let go { return go() }
+        withAnimation(.glide) {
+            pull = 0
+            if first { home.pull = nil }
+        }
     }
 
     private var sign: some View {
@@ -49,6 +61,24 @@ struct Upward: ViewModifier {
     }
 }
 
+/// A finger that swipes towards the side of the open menu, over the menu or over the files, takes it away.
+struct Outward: ViewModifier {
+    let home: Home
+    let narrow: Bool
+    var on = true
+    @Environment(\.layoutDirection) private var reads
+    private var open: Bool { on && home.isOpen(narrow) }
+
+    func body(content: Content) -> some View {
+        content
+            .gesture(Swipe(sign: reads == .rightToLeft ? 1 : -1, on: open, moves: { home.pull = open ? min(0, -$0) : nil }) { meant, speed in
+                if open, meant { return home.toggle(narrow, speed: speed) }
+                withAnimation(.glide) { home.pull = nil }
+            })
+            .onDisappear { if on { home.pull = nil } }
+    }
+}
+
 /// One finger or the Pencil, sideways. Everything else is left to those who were there before: the scrolling, a tile
 /// that is held to be dragged, a name that is being written.
 private struct Swipe: UIGestureRecognizerRepresentable {
@@ -56,8 +86,8 @@ private struct Swipe: UIGestureRecognizerRepresentable {
     let sign: Double
     let on: Bool
     let moves: (Double) -> Void
-    /// How far it was, and how fast in the end.
-    let leaves: (Double, Double) -> Void
+    /// Whether it was far enough, or fast enough, and not turned back in the end. And how fast it was then.
+    let leaves: (Bool, Double) -> Void
 
     func makeCoordinator(converter: CoordinateSpaceConverter) -> Judge { Judge() }
 
@@ -82,8 +112,11 @@ private struct Swipe: UIGestureRecognizerRepresentable {
             pan.setTranslation(.zero, in: nil)
         case .changed: moves(sign * pan.translation(in: nil).x)
         case .ended, .cancelled, .failed:
-            let ended = pan.state == .ended
-            leaves(ended ? sign * pan.translation(in: nil).x : 0, ended ? sign * pan.velocity(in: nil).x : 0)
+            let judge = context.coordinator, way = sign * pan.translation(in: nil).x, speed = sign * pan.velocity(in: nil).x
+            // While the app is busy, a quick one may be nearly over before it is known to be one: its first points count,
+            // and its speed, taken from few places, comes out too low.
+            let whole = sign * (pan.location(in: nil).x - judge.place), quick = speed > 300 || judge.time < 0.2 && whole > 300 * judge.time
+            leaves(pan.state == .ended && speed > -200 && (way > Upward.far || whole > 20 && quick), speed)
             Task {
                 try? await Task.sleep(for: .seconds(0.1))
                 Upward.busy = false
@@ -95,7 +128,12 @@ private struct Swipe: UIGestureRecognizerRepresentable {
     final class Judge: NSObject, UIGestureRecognizerDelegate {
         var sign = 1.0
         var on = false
+        /// Where and when the finger came down.
+        private(set) var place = 0.0
         private var landed = 0.0
+        private weak var touch: UITouch?
+        /// How long it has been there, by its own clock: the app may have been busy meanwhile.
+        var time: Double { touch.map { $0.timestamp - landed } ?? .infinity }
 
         func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
             // A swipe may have been lost together with its folder, when another one was opened in the menu meanwhile.
@@ -107,7 +145,7 @@ private struct Swipe: UIGestureRecognizerRepresentable {
                 if one is UITextInput { return false }
                 view = one.superview
             }
-            landed = touch.timestamp
+            (self.touch, place, landed) = (touch, touch.location(in: nil).x, touch.timestamp)
             return true
         }
 
@@ -115,7 +153,7 @@ private struct Swipe: UIGestureRecognizerRepresentable {
             guard on, let pan = gesture as? UIPanGestureRecognizer else { return false }
             let speed = pan.velocity(in: nil)
             // One that has rested for a while holds a tile, for its menu or to drag it.
-            return speed.x * sign > 1.4 * abs(speed.y) && ProcessInfo.processInfo.systemUptime - landed < 0.35
+            return speed.x * sign > 1.4 * abs(speed.y) && time < 0.35
         }
 
         /// The scrolling waits until it is clear that this is no swipe, which it is as soon as the finger moves.
