@@ -7,21 +7,29 @@ import SwiftUI
     var pull = 0.0
     /// From the first moment of a swipe until everything has come to rest.
     private(set) var swiping = false
-    /// The folder that was left by a swipe, until it is out of sight.
-    private(set) var leaving: UUID?
+    /// The finger has left, and the folder above is on its way to the middle.
+    private(set) var goes = false
     /// The folder that is open and the one above, once that is ready.
     var held: Set<UUID?> = []
     /// Those whose files are scrolled away under the header.
     @ObservationIgnored var low: Set<UUID?> = []
     @ObservationIgnored private var turn = 0
 
+    /// What makes the folder above the open one. That is much work, so it waits until nothing moves any more.
+    @ObservationIgnored private var last: (() -> Void)?
+
     /// Everything is where it belongs, at once.
     func rest() {
         turn += 1
         guard swiping else { return }
+        let last = last
+        self.last = nil
         var plain = Transaction()
         plain.disablesAnimations = true
-        withTransaction(plain) { (pull, swiping, leaving) = (0, false, nil) }
+        withTransaction(plain) {
+            (pull, swiping, goes) = (0, false, false)
+            last?()
+        }
     }
 
     /// A finger begins to pull a folder away from the one above.
@@ -32,15 +40,32 @@ import SwiftUI
         swiping = true
     }
 
-    /// The finger has left. All the way, or back to where it was.
-    func end(_ gone: UUID?, by way: Double, _ animation: Animation, _ also: () -> Void = {}) {
+    /// Back to where it was.
+    func stay() {
         turn += 1
         let now = turn
-        withAnimation(animation) {
-            (leaving, pull) = (gone, way)
-            also()
-        } completion: { if now == self.turn { self.rest() } }
+        withAnimation(.glide) { pull = 0 } completion: { if now == self.turn { self.rest() } }
     }
+
+    /// All the way.
+    func go(_ way: Double, speed: Double, _ last: @escaping () -> Void) {
+        turn += 1
+        let now = turn
+        self.last = last
+        withAnimation(.thrown(speed, over: way - pull)) { (goes, pull) = (true, way) }
+        // Then it is there but for a point. The spring itself takes far longer to call itself done.
+        Task {
+            try? await Task.sleep(for: .seconds(0.5))
+            if now == turn { rest() }
+        }
+    }
+}
+
+/// What already says where a swipe leads while the files are still on their way.
+struct Ahead<Content: View>: View {
+    let ascent: Ascent
+    @ViewBuilder let content: (Bool) -> Content
+    var body: some View { content(ascent.goes) }
 }
 
 /// Where one folder is while another one comes or goes.
@@ -55,7 +80,8 @@ struct Level: ViewModifier {
             // This is turned round in Hebrew and Arabic, unlike the way of a finger.
             .offset(x: (below ? ascent.swiping ? ascent.pull - (room ?? 1000) : 0 : ascent.pull) * Upward.way)
             .opacity(below && !ascent.swiping ? 0 : 1)
-            .environment(\.unseen, below && !ascent.swiping)
+            .environment(\.unseen, below)
+            .allowsHitTesting(!below || ascent.goes)
     }
 }
 
@@ -67,7 +93,7 @@ struct Gradually<Content: View>: View {
     let count: Int
     @ViewBuilder let content: (Int) -> Content
     @State private var most = 0
-    private var all: Bool { here || ascent.swiping }
+    private var all: Bool { here || most < count && ascent.swiping }
 
     var body: some View {
         content(all ? .max : most)
@@ -111,7 +137,7 @@ struct Upward: ViewModifier {
         content
             .overlay(alignment: Self.way > 0 ? .leading : .trailing) { UpwardSign(ascent: ascent, name: above?.name ?? String(localized: "Main")) }
             // The menu always comes from its own side.
-            .gesture(Swipe(sign: (first ? 1 : Self.way) * (reads == .rightToLeft ? -1 : 1), on: go != nil || opens, begins: { if go != nil { ascent.begin(from: folder, to: above?.id) } }, moves: { way in
+            .gesture(Swipe(sign: (first ? 1 : Self.way) * (reads == .rightToLeft ? -1 : 1), on: go != nil || opens, lands: { if ascent.goes { ascent.rest() } }, begins: { if go != nil { ascent.begin(from: folder, to: above?.id) } }, moves: { way in
                 if first { home.pull = opens ? max(0, way) : nil } else if ascent.swiping { ascent.pull = max(0, way) }
             }, leaves: leave))
             .onChange(of: first) { home.pull = nil }
@@ -125,20 +151,20 @@ struct Upward: ViewModifier {
             return withAnimation(.glide) { home.pull = nil }
         }
         guard ascent.swiping else { return }
-        guard meant, let go else { return ascent.end(nil, by: 0, .glide) }
+        guard meant, let go else { return ascent.stay() }
         guard !calm else {
             ascent.rest()
             return withAnimation(.smooth(duration: 0.35)) { go() }
         }
-        let way = room ?? 1000
-        ascent.end(folder, by: way, .thrown(speed, over: way - ascent.pull), go)
+        withAnimation(.glide) { home.top.low = ascent.low.contains(above?.id) }
+        ascent.go(room ?? 1000, speed: speed, go)
     }
 }
 
 extension Animation {
     /// Goes on as fast as the finger was, but not so fast that it flies past its place.
     static func thrown(_ speed: Double, over way: Double) -> Animation {
-        speed > 0 ? .interpolatingSpring(stiffness: 260, damping: 33, initialVelocity: min(speed / max(way, 1), 16)) : .glide
+        .interpolatingSpring(stiffness: 320, damping: 36, initialVelocity: min(max(speed, 0) / max(way, 1), 17))
     }
 }
 
@@ -148,7 +174,7 @@ private struct UpwardSign: View {
     let name: String
 
     var body: some View {
-        if ascent.pull > 0, ascent.leaving == nil { sign.transition(.opacity) }
+        if ascent.pull > 0, !ascent.goes { sign.transition(.opacity) }
     }
 
     private var sign: some View {
@@ -192,6 +218,8 @@ private struct Swipe: UIGestureRecognizerRepresentable {
     /// Where to: 1 is to the right.
     let sign: Double
     let on: Bool
+    /// A finger comes down, whatever it will do.
+    var lands: () -> Void = {}
     var begins: () -> Void = {}
     let moves: (Double) -> Void
     /// Whether it was far enough, or fast enough, and not turned back in the end. And how fast it was then.
@@ -209,7 +237,7 @@ private struct Swipe: UIGestureRecognizerRepresentable {
     }
 
     func updateUIGestureRecognizer(_ pan: UIPanGestureRecognizer, context: Context) {
-        (context.coordinator.sign, context.coordinator.on) = (sign, on)
+        (context.coordinator.sign, context.coordinator.on, context.coordinator.lands) = (sign, on, lands)
     }
 
     func handleUIGestureRecognizerAction(_ pan: UIPanGestureRecognizer, context: Context) {
@@ -237,6 +265,7 @@ private struct Swipe: UIGestureRecognizerRepresentable {
     final class Judge: NSObject, UIGestureRecognizerDelegate {
         var sign = 1.0
         var on = false
+        var lands: () -> Void = {}
         /// Where and when the finger came down.
         private(set) var place = 0.0
         private var landed = 0.0
@@ -247,6 +276,7 @@ private struct Swipe: UIGestureRecognizerRepresentable {
         func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
             // A swipe may have been lost together with its folder, when another one was opened in the menu meanwhile.
             if gesture.state == .possible { Upward.busy = false }
+            lands()
             guard on else { return false }
             // In a name that is being written, a finger moves the cursor.
             var view = touch.view

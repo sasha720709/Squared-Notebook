@@ -65,7 +65,7 @@ final class Home {
     /// Thrown, it goes on as fast as the finger was.
     func toggle(_ narrow: Bool, speed: Double = 0) {
         let left = (1 - part) * reach
-        glide = .thrown(speed, over: left)
+        glide = speed > 0 ? .thrown(speed, over: left) : .glide
         withAnimation(glide) {
             pull = nil
             if narrow { over.toggle() } else { open.toggle() }
