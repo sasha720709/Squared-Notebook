@@ -103,6 +103,11 @@ final class ICloud: Keeper {
                 full: error?.domain == NSCocoaErrorDomain && error?.code == NSUbiquitousFileNotUploadedDueToQuotaError)
         }
         recall()
+        try await heed()
+    }
+
+    /// What this device and the others say about where they keep their notebooks now.
+    private func heed() async throws {
         if returns, list[Self.note] != nil { try await remove(Self.note) }
         if returns { returns = false }
         if moved != nil, list[Self.note] == nil { moved = nil }
@@ -118,15 +123,12 @@ final class ICloud: Keeper {
     }
 
     /// Everything is in another place now, and nothing more is saved here. What is here stays.
-    func leave(for place: String) {
-        Task {
-            if on, (try? await ready()) == true {
-                _ = try? await put(Data(place.utf8), Self.note)
-                UserDefaults.standard.set(true, forKey: "icloud.noted")
-            }
-            // It may have been chosen again meanwhile.
-            if Keeping.shared.now != .icloud { turn(false) }
+    func leave(for other: String) {
+        if let place {
+            UserDefaults.standard.set(true, forKey: "icloud.noted")
+            Task { _ = try? await Self.write(Data(other.utf8), Self.note, in: place) }
         }
+        turn(false)
     }
 
     override func bring(_ spot: Spot) throws { try FileManager.default.startDownloadingUbiquitousItem(at: spot.url) }
@@ -143,8 +145,12 @@ final class ICloud: Keeper {
 
     override func put(_ data: Data, _ key: String) async throws -> Spot {
         guard let place else { throw CancellationError() }
+        return try await Self.write(data, key, in: place)
+    }
+
+    private static func write(_ data: Data, _ key: String, in place: URL) async throws -> Spot {
         let url = place.appending(path: key.replacingOccurrences(of: "/", with: "~"))
-        try await Self.off {
+        try await off {
             var trouble: NSError?, failed: Error?
             NSFileCoordinator().coordinate(writingItemAt: url, options: .forReplacing, error: &trouble) { url in
                 do { try data.write(to: url, options: .atomic) } catch { failed = error }

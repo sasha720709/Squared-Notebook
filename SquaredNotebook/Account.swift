@@ -194,14 +194,14 @@ struct AccountPage: View {
     var body: some View {
         Sheeted {
             Section {
-                ForEach(Account.Way.allCases.filter(account.ways.contains)) { way in LabeledContent("Sign in with \(way.name)") { Image(systemName: "checkmark") } }
+                ForEach(Account.Way.allCases.filter(account.ways.contains)) { way in LabeledContent { Image(systemName: "checkmark") } label: { Text(verbatim: way.name) } }
                 if !account.ways.isEmpty, account.ways.count < Account.Way.allCases.count { Doors(ways: Account.Way.allCases.filter { !account.ways.contains($0) }) }
                 if let trouble = account.trouble { Text(trouble).foregroundStyle(.red) }
             } header: { Text("Ways to sign in") } footer: {
                 Text("With a second way you also get in on a device that doesn’t have the first one.")
             }
             Section { Button("Sign out") { leaving = true } } footer: {
-                Text("Your notebooks stay on this device and in the cloud. What you write from then on isn’t sent any more.")
+                Text("Your notebooks stay on this device and in the cloud. What you write from then on isn’t sent there any more.")
             }
             Section { Button("Delete account", role: .destructive) { deleting = true }.disabled(account.busy) } footer: {
                 Text("Everything in the Open Write cloud is deleted at once. The notebooks on your devices and in your iCloud stay.")
