@@ -39,7 +39,6 @@ struct Choosing: View {
     /// How high the list may get. Without a limit it takes what there is.
     var most: Double?
     @State private var tall = 0.0
-    @Environment(\.layoutDirection) private var way
     /// A name is not cut off by a tap on it.
     @FocusState private var typing: String?
 
@@ -117,7 +116,7 @@ struct Choosing: View {
             } label: {
                 HStack(spacing: 12) {
                     Image(systemName: sign).frame(width: 26).foregroundStyle(on ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary)).accessibilityHidden(true)
-                    name.lineLimit(2).multilineTextAlignment(.leading)
+                    name.lineLimit(2).multilineTextAlignment(.leading).padding(.vertical, 5)
                     Spacer(minLength: 8)
                     if on { Image(systemName: "checkmark").fontWeight(.semibold).foregroundStyle(.tint).accessibilityHidden(true) }
                 }
@@ -127,11 +126,11 @@ struct Choosing: View {
             .buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
             if let folds {
                 let out = choice.unfolded.contains(folds)
-                Button(out ? "Hide what is in it" : "Show what is in it", systemImage: "chevron.forward") {
+                Button(out ? "Hide what is in it" : "Show what is in it", systemImage: out ? "chevron.down" : "chevron.forward") {
                     withAnimation(.snappy(duration: 0.25)) { if choice.unfolded.remove(folds) == nil { choice.unfolded.insert(folds) } }
                 }
                 .labelStyle(.iconOnly).font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
-                .rotationEffect(.degrees(!out ? 0 : way == .rightToLeft ? -90 : 90)).frame(width: 44, height: 44).contentShape(Rectangle())
+                .frame(width: 44, height: 44).contentShape(Rectangle())
                 .buttonStyle(.plain)
             }
         }

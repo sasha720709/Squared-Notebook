@@ -158,7 +158,7 @@ extension Try {
         NotificationCenter.default.post(name: Notification.Name("opened"), object: pdf("Opened"))
         await wait(1.2)
         check(presentedViewController != nil || host.presentedViewController != nil, "no window came")
-        if let window = view.window { shots.append(("another app opens a file here", shot(window))) }
+        if let over = presentedViewController ?? host.presentedViewController { say("window \(over.view.bounds.size)"); shots.append(("another app opens a file here", shot(over.view))) }
         let sheet = named("Opened")
         check(sheet == nil, "it was taken in without asking")
         Saves.save?()

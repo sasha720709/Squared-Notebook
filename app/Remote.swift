@@ -107,6 +107,7 @@ final class Remote {
     }
 
     @discardableResult private func ask(_ path: String, _ method: String, _ body: [String: Any]? = nil, secret: String? = nil) async throws -> [String: Any] {
+        if Calls.on { return try await Calls.answer(path, method) }
         var request = try request(path, method, secret: secret)
         if let body {
             request.httpBody = try JSONSerialization.data(withJSONObject: body)

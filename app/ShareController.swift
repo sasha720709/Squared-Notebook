@@ -131,7 +131,7 @@ struct HandingView: View {
 
     private func head(_ choice: Choice) -> some View {
         ZStack {
-            Text("Save to Open Write").font(.headline).lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 92).accessibilityAddTraits(.isHeader)
+            Text(verbatim: "Open Write").font(.headline).accessibilityAddTraits(.isHeader)
             HStack {
                 Button(action: close) { Image(systemName: "xmark").font(.system(size: 17, weight: .medium)).frame(width: 44, height: 44).background(.primary.opacity(0.06), in: Circle()).contentShape(Circle()) }
                     .buttonStyle(.plain).accessibilityLabel("Close").keyboardShortcut(.cancelAction)
