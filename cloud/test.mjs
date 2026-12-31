@@ -1,14 +1,14 @@
-// Runs the cloud on this computer and plays both sides: the app and Claude. `npm test`
+// Plays both sides, the app and Claude. `npm test` runs the cloud on this computer; with THERE=https://… it tries the real one.
 import { spawn } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import assert from 'node:assert/strict';
 
-const here = 'http://localhost:8787', folder = mkdtempSync(tmpdir() + '/cloud-');
-const server = spawn('npx', ['wrangler', 'dev', '--port', '8787', '--persist-to', folder], { cwd: import.meta.dirname, detached: true, env: { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' } });
+const here = process.env.THERE ?? 'http://localhost:8787', folder = mkdtempSync(tmpdir() + '/cloud-');
+const server = process.env.THERE ? null : spawn('npx', ['wrangler', 'dev', '--port', '8787', '--persist-to', folder, '--var', 'ORIGIN:' + here], { cwd: import.meta.dirname, detached: true, env: { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' } });
 let log = '';
-for (const out of [server.stdout, server.stderr]) out.on('data', (data) => (log += data));
+for (const out of server ? [server.stdout, server.stderr] : []) out.on('data', (data) => (log += data));
 const wait = (time) => new Promise((done) => setTimeout(done, time));
 const passed = (what) => console.log('✓', what);
 
@@ -78,9 +78,10 @@ try {
 
   await app.open();
   let { code } = await (await app.ask('/app/code', 'POST')).json();
+  assert.equal((await app.ask('/app/page', 'PUT', { said: 'Page 1 of “Analysis”' })).status, 204);
   assert.match(code, /^[A-Z2-9]{8}$/);
   await claude.begin();
-  assert(claude.html.includes('claude.ai') && !claude.html.includes('Claude <b>'));
+  assert(claude.html.includes('claude.ai') && !claude.html.includes('Claude <b>'), claude.html.slice(-600));
   answer = await claude.take(await claude.send('WRONGONE'));
   assert(answer.status === 200 && claude.html.includes('isn’t right'));
   answer = await claude.send(code.slice(0, 4).toLowerCase() + '-' + code.slice(4));
@@ -146,8 +147,14 @@ try {
   const stranger = new App();
   assert.equal((await (await stranger.ask('/app/state')).json()).linked, false);
   assert.equal((await app.ask('/app', 'DELETE')).status, 204);
-  assert.equal((await claude.raw('tools/list')).status, 401);
-  assert.notEqual(await claude.keys({ grant_type: 'refresh_token', refresh_token: claude.again }), 200);
+  if (server) {
+    assert.equal((await claude.raw('tools/list')).status, 401);
+    assert.notEqual(await claude.keys({ grant_type: 'refresh_token', refresh_token: claude.again }), 200);
+  } else {
+    // There the old key is known everywhere only after a minute, but it opens nothing.
+    const left = await claude.raw('tools/call', { name: 'see_open_page', arguments: {} });
+    assert(left.status === 401 || (await left.json()).result.content[0].text.includes('isn’t connected any more'));
+  }
   assert.equal((await (await app.ask('/app/state')).json()).linked, false);
   assert.equal((await app.ask('/app/page', 'PUT', { said: 'secret' })).status, 409);
   passed('switched off: nothing is left, and Claude is out');
@@ -161,7 +168,7 @@ try {
   console.error(error, '\n' + log.slice(-3000));
   process.exitCode = 1;
 } finally {
-  process.kill(-server.pid);
+  if (server) process.kill(-server.pid);
   await wait(500);
   rmSync(folder, { recursive: true, force: true });
   process.exit();

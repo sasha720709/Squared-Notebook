@@ -16,6 +16,7 @@ const versions = ['2025-11-25', '2025-06-18', '2025-03-26'];
 export class Connector extends WorkerEntrypoint<Env, { person: string }> {
   override async fetch(request: Request): Promise<Response> {
     if (request.method !== 'POST') return new Response(null, { status: 405, headers: { Allow: 'POST' } });
+    if (large(request, 900_000)) return new Response(null, { status: 413 });
     let call: Call | Call[];
     try { call = await request.json(); } catch { return Response.json(wrong(null, -32700, 'This is not JSON.'), { status: 400 }); }
     if (Array.isArray(call)) {
@@ -64,6 +65,8 @@ export class Connector extends WorkerEntrypoint<Env, { person: string }> {
   }
 }
 
+/** More than anybody needs. */
+const large = (request: Request, most: number) => Number(request.headers.get('Content-Length') ?? 0) > most;
 const wrong = (id: string | number | null, code: number, message: string) => ({ jsonrpc: '2.0', id, error: { code, message } });
 const person = (env: Env, id: string) => env.PERSON.get(env.PERSON.idFromName(id));
 const codes = (env: Env) => env.CODES.get(env.CODES.idFromName('all'));
@@ -83,10 +86,17 @@ const fine = (shot: any): shot is Shot => typeof shot?.name === 'string' && shot
 async function app(request: Request, env: Env, path: string): Promise<Response> {
   const id = await known(request);
   if (!id) return new Response(null, { status: 401 });
+  if (large(request, 4_000_000)) return new Response(null, { status: 413 });
   const me = person(env, id), body = async () => { try { return await request.json<any>(); } catch { return null; } };
   switch (`${request.method} ${path}`) {
-    case 'POST /app/code': return Response.json({ code: await codes(env).make(id), seconds: 600, connector: `${origin}/mcp` });
-    case 'GET /app/socket': return request.headers.get('Upgrade') === 'websocket' ? me.fetch(request) : new Response(null, { status: 426 });
+    case 'POST /app/code':
+      await me.invite();
+      return Response.json({ code: await codes(env).make(id), seconds: 600, connector: `${origin}/mcp` });
+    case 'GET /app/socket': {
+      if (request.headers.get('Upgrade') !== 'websocket') return new Response(null, { status: 426 });
+      if (await me.shallCheck() && !(await env.OAUTH_PROVIDER.listUserGrants(id, { limit: 1 })).items.length) await me.unlink();
+      return me.fetch(request);
+    }
     case 'GET /app/state': return Response.json({ linked: await me.isLinked() });
     case 'PUT /app/page': {
       const page = await body() as Page | null;
@@ -145,6 +155,7 @@ ${trouble ? `<p class="wrong" role="alert">${escape(trouble)}</p>` : ''}
 
 const show = (html: string, headers = new Headers(), status = 200) => {
   headers.set('Content-Type', 'text/html; charset=utf-8');
+  headers.append('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'");
   return new Response(html, { status, headers });
 };
 
@@ -196,6 +207,7 @@ export default new OAuthProvider<Env>({
   requiredScopes: ['notebooks'],
   resourceMetadata: { resource: `${origin}/mcp`, authorization_servers: [origin], resource_name: 'Open Write' },
   // Whoever uses it stays connected. After three months without it, it has to be connected again.
+  accessTokenTTL: 12 * 3600,
   refreshTokenTTL: 90 * 24 * 3600,
   refreshTokenIdleTTL: 90 * 24 * 3600,
 });
