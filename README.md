@@ -5,7 +5,7 @@ This branch holds only tests. The app is on `main`, and nothing here changes it 
 A push to `night` starts the workflow. It takes the newest `main`, makes a copy that talks to a stand-in (`stub.py`) instead of the internet, and runs:
 
 - `Inside`: tests that call the app's own code (files, names, pages, search, slides, keys, damaged data).
-- `Hands/UseTests`: goes through the app like a person, with pictures. The parts `inside` and `use` take half of them each.
+- `Hands/UseTests`: goes through the app like a person, with pictures. `inside` and `use` take a third of them each, the other two parts share the rest.
 - `Hands/MonkeyTests`: presses everything in random order. `seed.txt` decides the order, so a night can be repeated.
 - `static.py`: looks through the source.
 

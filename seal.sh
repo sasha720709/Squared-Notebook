@@ -3,6 +3,8 @@ N=/tmp/night; kit="$(cd "$(dirname "$0")" && pwd)"
 [ -d $N/out ] || exit 0
 cp /tmp/run.log $N/notes.txt $N/trying.txt $N/trying.bin $N/out/ 2>/dev/null
 cp $N/stub/calls.txt $N/stub/leaked.txt $N/out/ 2>/dev/null
+# A run that was cut off for its time has no list of results yet.
+for log in /tmp/{inside,hands,use,windows,random,more,phone}.log; do name=$(basename $log .log); [ ! -f $log ] || [ -f $N/out/$name.txt ] || { grep -E "^Test Case .*(passed|failed)|error: |Restarting after" $log > $N/out/$name.txt; echo "cut off" >> $N/out/$name.txt; tail -c 3000000 $log | gzip > $N/out/$name.log.gz; }; done
 mkdir -p $N/out/crashes; cp ~/Library/Logs/DiagnosticReports/SquaredNotebook* $N/out/crashes/ 2>/dev/null
 cd $N && for f in shots/*.jpg; do sips -Z 1000 "$f" > /dev/null; done; mv shots pictures out/ 2>/dev/null
 mkdir /tmp/send && cd /tmp/send
