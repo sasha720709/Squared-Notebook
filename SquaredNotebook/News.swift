@@ -127,6 +127,9 @@ struct News: View {
             Change(sign: "cloud", title: "Claude sees your page", text: "In Settings, tap “Connect to Claude”. Then write “check” in the Claude app: it looks at the page you have open here, answers there, and points at the places on your page."),
             Change(sign: "arrow.uturn.backward", title: "Swipe back to the folder above", text: "On the home screen, swipe sideways over your files. From a folder that lies in no other, it leads to Main."),
         ],
+        [
+            Change(sign: "doc.badge.plus", title: "Pages at the beginning", text: "Pull past the first page and let go, and there is a new one before it. It is the same as at the end."),
+        ],
     ]
 
     /// How many of the updates are known already.
