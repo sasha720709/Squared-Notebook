@@ -95,12 +95,15 @@ extension Try {
             for round in 0..<8 {
                 let opens = !home.open
                 (pulled, after) = (Meter(), Meter())
+                let ear = Ear()
+                ear.close = true
+                ear.listen(to: host.view)
                 if beside { for one in [pulled, after] { one.each = { if let now = over() { most = max(most, now); seen += 1 } } } }
                 if long > 0 {
                     pulled.start()
                     let from = opens ? 200.0 : 620, to = opens ? 440.0 : 380
                     var shown = !(name == "slow" && round < 2)
-                    await play([Glide(from: CGPoint(x: right ? size.width - from : from, y: 700), to: CGPoint(x: right ? size.width - to : to, y: 703), start: 0.02, long: long, lift: 0)]) { now in
+                    await play([Glide(from: CGPoint(x: right ? size.width - from : from, y: 700), to: CGPoint(x: right ? size.width - to : to, y: 703), start: 0.02, long: long, lift: 0)], ear) { now in
                         if !shown, now > long * 0.55 { shown = true; shot("\(opens ? "in" : "out"), half way") }
                     }
                     pulled.stop()
@@ -112,6 +115,7 @@ extension Try {
                 for (index, one) in [pulled, after].enumerated() { work[index] += one.work; gaps[index] += one.gaps }
                 await wait(0.4)
                 check(home.open == opens, "\(name) \(round + 1): the menu is \(home.open ? "open" : "closed")")
+                if home.open != opens { for line in ear.told { say("    " + line) } }
                 if home.open != opens { home.toggle(false); await wait(0.6) }
                 if name == "fast", round < 2 { shot(home.open ? "open" : "closed") }
             }
