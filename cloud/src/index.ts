@@ -1,7 +1,10 @@
 import { env as settings, WorkerEntrypoint } from 'cloudflare:workers';
 import { AuthorizationError, CimdFetchError, OAuthProvider, type ConsentDescription, type OAuthHelpers } from '@cloudflare/workers-oauth-provider';
 import { about, listed, tools } from './tools';
-import type { Answer, Outcome, Page, Shot } from './person';
+import { keyFor, opened, ring, said, type Giver } from './account';
+import { keyOf, type Device, type Key } from './lock';
+import { codes, inside, stranger, type Answer, type Outcome, type Page, type Shot } from './person';
+import { kinds, type Kind } from './vault';
 export { Codes, Person } from './person';
 
 type Env = Cloudflare.Env & { OAUTH_PROVIDER: OAuthHelpers };
@@ -13,7 +16,7 @@ type Call = { jsonrpc?: string; id?: string | number | null; method?: string; pa
 const versions = ['2025-11-25', '2025-06-18', '2025-03-26'];
 
 /** The connector: every request is one message with one answer. */
-export class Connector extends WorkerEntrypoint<Env, { person: string }> {
+export class Connector extends WorkerEntrypoint<Env, { person: string; key?: Key }> {
   override async fetch(request: Request): Promise<Response> {
     if (request.method !== 'POST') return new Response(null, { status: 405, headers: { Allow: 'POST' } });
     if (large(request, 900_000)) return new Response(null, { status: 413 });
@@ -51,7 +54,7 @@ export class Connector extends WorkerEntrypoint<Env, { person: string }> {
         const input = call.params?.arguments ?? {}, missing = (tool.required ?? []).filter((key) => input[key] === undefined);
         if (missing.length) return right({ content: [{ type: 'text', text: `Missing: ${missing.join(', ')}.` }], isError: true });
         // The types of calls between the two can't say what the app keeps in `sight`.
-        const outcome = (await person(this.env, this.ctx.props.person).act({ app: tool.app, waits: tool.waits, title: tool.title }, input)) as unknown as Outcome;
+        const outcome = (await (await settled(this.env, this.ctx.props.person)).act({ app: tool.app, waits: tool.waits, title: tool.title }, input, this.ctx.props.key)) as unknown as Outcome;
         return right({
           content: [
             { type: 'text', text: outcome.said },
@@ -68,56 +71,184 @@ export class Connector extends WorkerEntrypoint<Env, { person: string }> {
 /** More than anybody needs. */
 const large = (request: Request, most: number) => Number(request.headers.get('Content-Length') ?? 0) > most;
 const wrong = (id: string | number | null, code: number, message: string) => ({ jsonrpc: '2.0', id, error: { code, message } });
-const person = (env: Env, id: string) => env.PERSON.get(env.PERSON.idFromName(id));
-const codes = (env: Env) => env.CODES.get(env.CODES.idFromName('all'));
+const person = (env: Env, id: string) => { const space = inside(env.PERSON, env.PLACE); return space.get(space.idFromName(id)); };
+
+/** Who was connected before 2027 was kept outside the European Union: the connection moves in. Can go once nobody has an app from then. */
+async function settled(env: Env, id: string) {
+  const me = person(env, id);
+  if (!env.PLACE || await me.isLinked()) return me;
+  const before = env.PERSON.get(env.PERSON.idFromName(id));
+  if (await before.isLinked()) { await me.link(); await before.forget(); }
+  return me;
+}
 
 // The app
 
-/** Each device has a long secret that only it knows. Who somebody is follows from it, and nothing else is known about them. */
-async function known(request: Request): Promise<string | null> {
-  const secret = request.headers.get('Authorization')?.match(/^Bearer ([A-Za-z0-9_-]{43,86})$/)?.[1];
-  if (!secret) return null;
-  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('open-write:' + secret)));
-  return [...hash.slice(0, 16)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+/** Who asks. A device without an account has a long secret that only it knows: who somebody is follows from it, and nothing else is known about them. */
+async function known(request: Request, env: Env): Promise<{ id: string; device: Device } | null> {
+  const token = request.headers.get('Authorization')?.match(/^Bearer ([A-Za-z0-9_.-]{43,120})$/)?.[1];
+  if (!token) return null;
+  if (token.includes('.')) return opened(env, token);
+  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('open-write:' + token)));
+  return { id: hex(hash.slice(0, 16)), device: { key: keyOf(token), account: false } };
 }
-
+const hex = (bytes: Uint8Array) => [...bytes].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 const fine = (shot: any): shot is Shot => typeof shot?.name === 'string' && shot.name.length <= 40 && typeof shot.picture === 'string';
+const empty = (status: number) => new Response(null, { status });
+const body = async (request: Request) => { try { return await request.json<any>(); } catch { return null; } };
 
 async function app(request: Request, env: Env, path: string): Promise<Response> {
-  const id = await known(request);
-  if (!id) return new Response(null, { status: 401 });
-  if (large(request, 4_000_000)) return new Response(null, { status: 413 });
-  const me = person(env, id), body = async () => { try { return await request.json<any>(); } catch { return null; } };
+  const who = await known(request, env);
+  try {
+    if (path === '/app/account' && request.method === 'POST') return await signIn(request, env, who);
+    if (!who) return empty(401);
+    return path.startsWith('/app/cloud') ? await cloud(request, env, path, who.id, who.device) : await claude(request, env, path, who.id, who.device);
+  } catch (error) {
+    if (String(error).includes(stranger)) return empty(401);
+    throw error;
+  }
+}
+
+/** Claude's keys stop working. */
+async function revoke(env: Env, id: string) {
+  let cursor: string | undefined;
+  do {
+    const grants = await env.OAUTH_PROVIDER.listUserGrants(id, { cursor });
+    for (const grant of grants.items) await env.OAUTH_PROVIDER.revokeGrant(grant.id, id);
+    cursor = grants.cursor;
+  } while (cursor);
+}
+
+const givers = (env: Env): Record<string, Giver> => ({
+  apple: { keys: env.APPLE_KEYS, names: ['https://appleid.apple.com'], apps: env.APPLE_APPS },
+  google: { keys: env.GOOGLE_KEYS, names: ['https://accounts.google.com', 'accounts.google.com'], apps: env.GOOGLE_APPS },
+});
+
+/**
+ * The first time this makes the account. If Claude is connected to this device already, it stays so. Who is signed in already gets another
+ * way into the same account.
+ */
+async function signIn(request: Request, env: Env, who: { id: string; device: Device } | null): Promise<Response> {
+  if (!env.MASTER || !env.FILES) return empty(501);
+  const sent = await body(request), by = ['apple', 'google'].find((one) => sent?.[one]), proof = by && sent[by];
+  if (!by || typeof proof.token !== 'string' || proof.token.length > 8000 || typeof proof.nonce !== 'string' || proof.nonce.length < 20) return empty(400);
+  const sub = await said(proof.token, proof.nonce, givers(env)[by]);
+  if (!sub) return empty(403);
+  const door = `${by}:` + hex(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${by}:${sub}`))));
+  const answer = (account: string, key: Key) => Response.json({ account, key, token: ring(env, account, hex(crypto.getRandomValues(new Uint8Array(8)))) });
+  // An account that was deleted meanwhile doesn't count.
+  const key = who?.device.account && await person(env, who.id).opens(who.device);
+  if (who && key) {
+    // It leads into another account, with notebooks of its own. Two accounts never become one by themselves.
+    return await codes(env).door(door, who.id) === who.id ? answer(who.id, key) : empty(409);
+  }
+  const before = who && !who.device.account && await (await settled(env, who.id)).isLinked() ? who : null, fresh = before?.id ?? hex(crypto.getRandomValues(new Uint8Array(16)));
+  const account = await codes(env).door(door, fresh), lock = await person(env, account).enroll(keyFor(env, account), before?.id === account ? before.device : undefined);
+  // This device was connected by itself before, and the account is another one: Claude has to be connected to that.
+  if (before && before.id !== account) { await person(env, before.id).forget(); await revoke(env, before.id); }
+  return answer(account, lock);
+}
+
+// Whole notebooks
+
+const isId = (id: unknown): id is string => typeof id === 'string' && /^[A-Za-z0-9-]{1,60}$/.test(id);
+const isBlob = (id: unknown): id is string => typeof id === 'string' && /^[0-9a-f]{32}$/.test(id);
+const isKind = (kind: unknown): kind is Kind => kinds.includes(kind as Kind);
+const base64 = (part: ArrayBuffer | Uint8Array) => Buffer.from(part as ArrayBuffer).toString('base64');
+const unpacked = (text: unknown) => typeof text === 'string' ? new Uint8Array(Buffer.from(text, 'base64')) : undefined;
+
+async function cloud(request: Request, env: Env, path: string, id: string, device: Device): Promise<Response> {
+  if (!device.account || !env.FILES) return empty(403);
+  const me = person(env, id), ask = new URL(request.url).searchParams, [, , , what, kind, thing] = path.split('/'), number = (name: string) => Math.max(Number(ask.get(name)) || 0, 0);
+  switch (`${request.method} ${what ?? ''}`) {
+    case 'GET ': {
+      const { rev, more, things } = await me.things(device, number('since'));
+      return Response.json({ rev, more, linked: await me.isLinked(), things: things.map((one) => ({ ...one, value: one.value && base64(one.value) })) });
+    }
+    case 'DELETE ': {
+      await codes(env).close(id);
+      await me.leave(device);
+      await revoke(env, id);
+      return empty(204);
+    }
+    case 'POST missing': {
+      const blobs = (await body(request))?.blobs;
+      if (!Array.isArray(blobs) || blobs.length > 20_000 || !blobs.every(isBlob)) return empty(400);
+      return Response.json({ missing: await me.lacks(device, blobs) });
+    }
+    case 'PUT blob': {
+      const size = Number(request.headers.get('Content-Length'));
+      if (!isBlob(kind) || !request.body || !(size > 0)) return empty(400);
+      if (size > 95_000_000) return empty(413);
+      if (await me.holds(device, kind)) return empty(204);
+      if (!await me.fits(device, size)) return empty(507);
+      // It goes through as it is, and is locked already.
+      await env.FILES.put(`${id}/${kind}`, request.body);
+      await me.arrived(device, kind, size);
+      return empty(204);
+    }
+    case 'GET blob': {
+      if (!isBlob(kind) || !await me.holds(device, kind)) return empty(404);
+      // Often only some of what lies in it is needed.
+      const [, from, to] = request.headers.get('Range')?.match(/^bytes=(\d{1,12})-(\d{1,12})$/)?.map(Number) ?? [], part = from !== undefined && to >= from ? { offset: from, length: to - from + 1 } : undefined;
+      const found = await env.FILES.get(`${id}/${kind}`, { range: part });
+      return found ? new Response(found.body, { status: part ? 206 : 200, headers: { 'Content-Type': 'application/octet-stream', 'Cache-Control': 'no-store', ...part && { 'Content-Range': `bytes ${from}-${Math.min(to, found.size - 1)}/${found.size}` } } }) : empty(404);
+    }
+    case 'PUT thing': {
+      if (large(request, 12_000_000)) return empty(413);
+      const sent = await body(request), head = unpacked(sent?.head), value = unpacked(sent?.value), pages = unpacked(sent?.pages);
+      if (!isKind(kind) || !isId(thing) || !head || !value || !Array.isArray(sent.blobs) || !sent.blobs.every(isBlob)) return empty(400);
+      if (value.length > 1_800_000 || head.length > 20_000) return empty(413);
+      const done = await me.put(device, kind, thing, { base: number('base'), head, value, blobs: sent.blobs, pages });
+      return Response.json(done, { status: 'rev' in done ? 200 : 'now' in done ? 409 : 422 });
+    }
+    case 'DELETE thing': {
+      if (!isKind(kind) || !isId(thing)) return empty(400);
+      const done = await me.remove(device, kind, thing, number('base'));
+      return Response.json(done, { status: 'now' in done ? 409 : 200 });
+    }
+    case 'GET older': {
+      if (!isKind(kind) || thing !== undefined && !isId(thing)) return empty(400);
+      return Response.json({ versions: (await me.older(device, kind, thing)).map((one) => ({ ...one, value: base64(one.value) })) });
+    }
+    case 'POST even': {
+      await me.even(device, number('since'));
+      return empty(204);
+    }
+    default: return empty(404);
+  }
+}
+
+// What the app does for Claude
+
+async function claude(request: Request, env: Env, path: string, id: string, device: Device): Promise<Response> {
+  if (large(request, 4_000_000)) return empty(413);
+  const me = path === '/app/socket' || path === '/app/state' ? await settled(env, id) : person(env, id);
   switch (`${request.method} ${path}`) {
     case 'POST /app/code':
-      await me.invite();
-      return Response.json({ code: await codes(env).make(id), seconds: 600, connector: `${origin}/mcp` });
+      return Response.json({ code: await codes(env).make(id, await me.invite(device)), seconds: 600, connector: `${origin}/mcp` });
     case 'GET /app/socket': {
       if (request.headers.get('Upgrade') !== 'websocket') return new Response(null, { status: 426 });
       if (await me.shallCheck() && !(await env.OAUTH_PROVIDER.listUserGrants(id, { limit: 1 })).items.length) await me.unlink();
-      return me.fetch(request);
+      const passed = new Request(request);
+      passed.headers.set('X-Device', JSON.stringify(device));
+      return me.fetch(passed);
     }
-    case 'GET /app/state': return Response.json({ linked: await me.isLinked() });
+    case 'GET /app/state': return Response.json({ linked: await me.isLinked(), account: device.account, ...device.account && { ways: await codes(env).ways(id) } });
     case 'PUT /app/page': {
-      const page = await body() as Page | null;
+      const page = await body(request) as Page | null;
       if (typeof page?.said !== 'string' || (page.shot && !fine(page.shot)) || !['string', 'undefined'].includes(typeof page.library)) return new Response(null, { status: 400 });
-      return new Response(null, { status: await me.keep({ said: page.said, shot: page.shot, library: page.library }) });
+      return new Response(null, { status: await me.keep(device, { said: page.said, shot: page.shot, library: page.library }) });
     }
     case 'POST /app/answer': {
-      const answer = await body() as Answer | null;
+      const answer = await body(request) as Answer | null;
       if (typeof answer?.id !== 'string' || typeof answer.said !== 'string' || !(answer.shots ?? []).every(fine)) return new Response(null, { status: 400 });
-      await me.answer({ id: answer.id, said: answer.said, shots: answer.shots });
+      await me.answer(device, { id: answer.id, said: answer.said, shots: answer.shots });
       return new Response(null, { status: 204 });
     }
     case 'DELETE /app': {
       await me.forget();
-      // Claude's keys stop working too.
-      let cursor: string | undefined;
-      do {
-        const grants = await env.OAUTH_PROVIDER.listUserGrants(id, { cursor });
-        for (const grant of grants.items) await env.OAUTH_PROVIDER.revokeGrant(grant.id, id);
-        cursor = grants.cursor;
-      } while (cursor);
+      await revoke(env, id);
       return new Response(null, { status: 204 });
     }
     default: return new Response(null, { status: 404 });
@@ -177,7 +308,7 @@ async function authorize(request: Request, env: Env): Promise<Response> {
     const approved = await oauth.approveConsent(request, handle), { clientId, codeChallenge, state } = approved.request;
     const found = await codes(env).take(String(form.get('code')), request.headers.get('CF-Connecting-IP') ?? 'here', JSON.stringify([clientId, codeChallenge, state]));
     if (!found.person) return await page(found.tooMany ? 'That was too often. Wait ten minutes and try again.' : 'This code isn’t right, or it is older than ten minutes. Take a new one in the app.');
-    const { redirectTo } = await oauth.completeAuthorization({ request: approved.request, userId: found.person, metadata: {}, scope: approved.request.scope, props: { person: found.person } });
+    const { redirectTo } = await oauth.completeAuthorization({ request: approved.request, userId: found.person, metadata: {}, scope: approved.request.scope, props: { person: found.person, key: found.key } });
     await person(env, found.person).link();
     approved.headers.set('Location', redirectTo);
     return new Response(null, { status: 302, headers: approved.headers });
@@ -212,6 +343,12 @@ export default new OAuthProvider<Env>({
   resourceMetadata: { resource: `${origin}/mcp`, authorization_servers: [origin], resource_name: 'Open Write' },
   // Whoever uses it stays connected. After three months without it, it has to be connected again.
   accessTokenTTL: 12 * 3600,
+  // Whoever was connected before there were keys gets one here.
+  async tokenExchangeCallback({ grantType, props, env }) {
+    if (grantType !== 'refresh_token' || !props?.person || props.key) return;
+    const key = await person(env, props.person).handOver();
+    return key ? { newProps: { ...props, key } } : undefined;
+  },
   refreshTokenTTL: 90 * 24 * 3600,
   refreshTokenIdleTTL: 90 * 24 * 3600,
 });
