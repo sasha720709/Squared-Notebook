@@ -258,9 +258,11 @@ final class RemarkWords: UIView {
 /// How many there are on the open page, and the way to put them all away.
 struct RemarkBar: View {
     let desk: Desk
+    /// The answers lie there, and what was marked for the last one can be taken back in them.
+    let covered: Bool
 
     var body: some View {
-        let count = desk.remarksHere
+        let count = covered ? 0 : desk.remarksHere
         ZStack {
             if count > 0 {
                 HStack(spacing: 2) {
