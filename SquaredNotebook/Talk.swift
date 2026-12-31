@@ -237,7 +237,10 @@ struct TalkLayer: View {
         VStack(spacing: 8) {
             if Organizing.shared.work == nil { idea("Tidy up my files", "folder") { tidy() } }
             // The bar at the bottom offers it only for a few seconds.
-            if Organizing.shared.work == nil, Organizing.shared.last != nil { idea("Undo the last tidying up", "arrow.uturn.backward") { withAnimation(.glide) { Organizing.shared.undo() } } }
+            if Organizing.shared.work == nil, Organizing.shared.last != nil { idea("Undo the last tidying up", "arrow.uturn.backward") { withAnimation(.glide) {
+                Organizing.shared.undo()
+                Home.shared.word = nil
+            } } }
             if able {
                 if store.notebooks.contains(where: { $0.quick == true }) { idea("Name my quick notes", "pencil") { send(String(localized: "Name my quick notes")) } }
                 // The rest of it is still to be said.

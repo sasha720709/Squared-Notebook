@@ -338,6 +338,8 @@ struct FolderView: View {
     @Environment(Cloud.self) private var cloud
     private var keeper: (any Kept)? { Keeping.shared.keeper }
     @Environment(Reading.self) private var reading
+    /// While its card is there, what was done waits below it.
+    @Environment(Talk.self) private var talk
 
     private enum Prompt { case board, folder, top, rename(Item) }
     @State private var prompt: Prompt?
@@ -402,7 +404,7 @@ struct FolderView: View {
 
     var body: some View {
         page
-            .overlay(alignment: .bottom) { if chosen != nil { selection } else { taken } }
+            .overlay(alignment: .bottom) { if chosen != nil { selection } else if !talk.open { taken } }
             .sheet(isPresented: $settings) { SettingsView() }
             .sheet(isPresented: $organizing) { OrganizeView(narrow: narrow) }
             .sheet(isPresented: $customizing, onDismiss: { Keeping.shared.sync() }) { Customize() }
