@@ -2,6 +2,7 @@
 import json,time,base64,hashlib,threading,re,os,sys,uuid
 from http.server import *
 from urllib.parse import *
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));import campus,deeds
 OUT='/tmp/night/stub';lock=threading.RLock();log=open(OUT+'/calls.txt','a',1)
 FOLDER='application/vnd.google-apps.folder';DOC='application/vnd.google-apps.document'
 files={};data={};born={};sessions={};challenge={};tokens=set();state={'n':0,'pages':0,'refused':False,'who':'me'}
@@ -47,6 +48,11 @@ class H(BaseHTTPRequestHandler):
         try:
             if p=='/v1/messages':return s.claude(json.loads(b))
             if p.startswith('/v1beta/'):return s.gemini(p,b)
+            if p.startswith('/campus/'):return campus.go(s,p,q,b,PDF,log)
+            if p.startswith('/openai/'):return s.openai(p,b)
+            if p.startswith('/deepseek/') or p.startswith('/kimi/'):return s.other(p,b)
+            if p=='/cloud/app/socket':return s.socket(q)
+            if p.startswith('/cloud/'):return s.send(200,{'code':'ABCD2345'} if p.endswith('/code') else {'linked':False})
             with lock:
                 if p=='/auth':
                     challenge['c']=q['code_challenge'];assert q['code_challenge_method']=='S256' and q['scope'].endswith('/auth/drive')
@@ -99,7 +105,52 @@ class H(BaseHTTPRequestHandler):
                 return s.send(200,shown(f))
         except Exception as e:
             log.write('!! '+repr(e)+'\n');s.no(500,'backendError',repr(e))
+    def openai(s,p,b):
+        if s.headers.get('authorization')!='Bearer sk-proj-demo':return s.send(401,{'error':{'message':'Incorrect API key provided','code':'invalid_api_key'}})
+        if p=='/openai/v1/models':return s.send(200,{'data':[{'id':'gpt-5.5'}]})
+        b=json.loads(b);all_=b.get('instructions','');turns=[]
+        for x in b['input']:
+            if x.get('role')=='user':turns.append({'role':'user','content':[{'type':'text','text':c['text']} for c in x['content'] if c['type']=='input_text']})
+            if x.get('type')=='function_call_output':turns.append({'role':'user','content':[{'type':'tool_result','content':[{'text':c.get('text','')} for c in x['output']]}]})
+        s.stream(deeds.openai(*s.answer(turns,all_,b.get('tools') or []),len(turns)))
+    def other(s,p,b):
+        key=s.headers.get('x-api-key') or s.headers.get('authorization','')[7:]
+        if key!='sk-demo':return s.send(401,{'error':{'message':'Authentication fails','type':'authentication_error'}})
+        if p.endswith('/models'):return s.send(200,{'data':[]})
+        b=json.loads(b);s.stream(deeds.claude(*s.answer(b['messages'],' '.join(x['text'] for x in b['system']),b.get('tools') or []),len(b['messages'])))
+    def answer(s,messages,all_,tools):
+        ask,results=deeds.asked(messages)
+        if results:return deeds.after(results,ask,tools)
+        return deeds.plan(ask,all_,tools) or ('The made-up AI says: **yes**, $x=2$. בדיקה.',[])
+    def stream(s,events):
+        s.send_response(200);s.send_header('content-type','text/event-stream');s.send_header('connection','close');s.end_headers();s.close_connection=True
+        for d in events:s.wfile.write(f"event: {d['type']}\ndata: {json.dumps(d)}\n\n".encode());s.wfile.flush();time.sleep(.03)
+    lines=[]
+    def socket(s,q):
+        """The line that the app keeps open to our cloud."""
+        s.send_response(101);s.send_header('Upgrade','websocket');s.send_header('Connection','Upgrade');s.send_header('Sec-WebSocket-Accept',base64.b64encode(hashlib.sha1((s.headers['sec-websocket-key']+'258EAFA5-E914-47DA-95CA-C5AB0DC85B11').encode()).digest()).decode());s.end_headers();s.close_connection=True
+        H.lines.append(s);s.word({'linked':state.get('linked',False),'now':int(time.time()*1000)})
+        while True:
+            h=s.rfile.read(2)
+            if len(h)<2 or h[0]&15==8:break
+            n=h[1]&127;n=int.from_bytes(s.rfile.read({126:2,127:8}[n]),'big') if n>125 else n;mask=s.rfile.read(4);d=bytes(c^mask[i%4] for i,c in enumerate(s.rfile.read(n)));log.write('CLOUD hears '+d[:200].decode('utf8','replace')+'\n')
+        H.lines.remove(s)
+    def word(s,d):
+        d=json.dumps(d).encode();s.wfile.write(bytes([129])+(bytes([len(d)]) if len(d)<126 else bytes([126])+len(d).to_bytes(2,'big'))+d);s.wfile.flush()
     def control(s,q):
+        do=q['do']
+        if do=='campus':
+            for k in ('valid','down','many'):
+                if k in q:campus.state[k]=q[k]=='1'
+            if 'slow' in q:campus.state['slow']=float(q['slow'])
+            return s.send(200,{})
+        if do=='linked':
+            state['linked']=q['to']=='1'
+            for one in H.lines:one.word({'linked':state['linked'],'now':int(time.time()*1000)})
+            return s.send(200,{})
+        if do=='claude':
+            for one in H.lines[-1:]:one.word({'id':uuid.uuid4().hex,'tool':q['tool'],'input':json.loads(q.get('input') or '{}')})
+            return s.send(200,{'lines':len(H.lines)})
         do=q['do'];f=named(q.get('name',''))
         if do=='rename':f['name']=q['to'];f['modifiedTime']=now()
         if do=='who':
@@ -175,6 +226,11 @@ class H(BaseHTTPRequestHandler):
             wait=2;last=b['messages'][-1]['content'];last=last if isinstance(last,str) else last[-1]['text'];t=TEX.replace('Question 1','Question 1, changed') if 'wants a change' in last else TEX
         else:
             wait=2;t="**Factor it.** The equation is $x^2-5x+6=0$, so\n\n$$x=\\frac{5\\pm\\sqrt{25-24}}{2}$$\n\n1. $x_1=2$\n2. $x_2=3$\n\nבדיקה: עבור $x=2$ מתקבל $4-10+6=0$, נכון."
+        # An errand: something that is done with the app's tools.
+        ask,results=deeds.asked(b['messages'])
+        if b.get('tools'):
+            said=deeds.plan(ask,sys_,b['tools'])
+            if said:return s.stream(deeds.claude(*(deeds.after(results,ask,b['tools']) if results else said),len(b['messages'])))
         tag=re.search(r'\[(n\d+)\] notebook “Lecture 5',sys_);last=b['messages'][-1]['content']
         if b.get('tools') and tag and 'lecture' in json.dumps(last).lower() and 'tool_result' not in json.dumps(last):
             s.send_response(200);s.send_header('content-type','text/event-stream');s.send_header('connection','close');s.end_headers();s.close_connection=True

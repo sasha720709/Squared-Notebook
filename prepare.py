@@ -6,7 +6,7 @@ targets: Inside (tests that call the app's own code) and Hands (tests that use i
 import pathlib, re, shutil, sys
 app, here = map(pathlib.Path, sys.argv[1:3])
 code = app / 'SquaredNotebook'
-missing = []
+missing, strange = [], []
 
 def change(name, old, new, need=True, count=0):
     file = code / name
@@ -30,6 +30,18 @@ for host in ['https://api.anthropic.com', 'https://generativelanguage.googleapis
 change('Qwen.swift', 'https://huggingface.co', STUB + '/qwen', need=False)
 change('Qwen.swift', 'https://www.modelscope.cn', STUB + '/qwen', need=False)
 change('Google.swift', 'https://accounts.google.com/o/oauth2/v2/auth', STUB + '/auth')
+change('AI.swift', 'https://api.openai.com/v1/', STUB + '/openai/v1/', need=False)
+change('AI.swift', 'https://api.deepseek.com', STUB + '/deepseek', need=False)
+change('AI.swift', 'https://api.moonshot.ai', STUB + '/kimi', need=False)
+# Our own cloud and the university: made-up ones as well.
+if (code / 'Remote.swift').exists():
+    change('Remote.swift', 'https://mcp.open-write.app', STUB + '/cloud')
+    change('Remote.swift', 'of: "https:", with: "wss:"', 'of: "http:", with: "ws:"')
+if (code / 'Moodle.swift').exists():
+    change('Moodle.swift', 'https://moodle.bgu.ac.il/moodle', STUB + '/campus')
+    change('Moodle.swift', 'url.scheme == "https" && ', '')
+# Whatever is new and goes out has to be looked at here first. Links that the user taps are no danger, and neither are these.
+fine = {'claude.ai', 'claude.com', 'apps.apple.com', 'example.com', 'www.w3.org', 'aistudio.google.com', 'console.anthropic.com', 'platform.claude.com', 'platform.openai.com', 'platform.deepseek.com', 'platform.moonshot.ai', 'platform.kimi.ai', 'www.googleapis.com', 'sasha720709.github.io', 'myaccount.google.com'}
 
 # 2. The handwriting reader.
 for file in code.rglob('*.swift'):
@@ -71,13 +83,16 @@ change('SquaredApp.swift', '    init() {\n', '''    init() {
         let words = ProcessInfo.processInfo.arguments
         if words.contains("-wipe") {
             for one in Provider.allCases { Key.save(nil, for: one); Key.allow(one, nil) }
-            Secret(name: "google", whenLocked: true).save(nil)
+            for one in ["google", "account", "remote"] { Secret(name: one, whenLocked: true).save(nil) }
+            Secret(name: "moodle").save(nil)
             for place in [URL.documentsDirectory, .cachesDirectory, .applicationSupportDirectory, .temporaryDirectory] {
                 for file in (try? FileManager.default.contentsOfDirectory(at: place, includingPropertiesForKeys: nil)) ?? [] { try? FileManager.default.removeItem(at: file) }
             }
             UserDefaults.standard.removePersistentDomain(forName: Bundle.main.bundleIdentifier!)
         }
         if let at = words.firstIndex(of: "-withkey"), words.count > at + 1 { Key.save(words[at + 1], for: .of(words[at + 1])); Key.allow(.of(words[at + 1]), true) }
+        // The sign-in of the made-up university, without its page.
+        if let at = words.firstIndex(of: "-moodle"), words.count > at + 1 { Secret(name: "moodle").save(words[at + 1]) }
 ''', count=1)
 
 # 4. The settings of the copy.
@@ -135,6 +150,10 @@ scheme.write_text(text.replace('      </Testables>', ''.join(refs) + '      </Te
 
 # The simulator has too little for a private AI. The iPads and iPhones in the pictures have enough.
 if 'store' in sys.argv: change('Qwen.swift', "nonisolated static let fits = ProcessInfo", "nonisolated static let fits = true || ProcessInfo", need=False); change('Qwen.swift', 'LocalAI.fits && ProcessInfo.processInfo.physicalMemory > $0.memory', 'LocalAI.fits && 9_000_000_000 > $0.memory', need=False)
+
+for file in code.rglob('*.swift'):
+    for host in set(re.findall(r'https://([\w.-]+)', file.read_text())) - fine: strange.append(f'{file.name}: {host}')
+if strange: print('Addresses in the app that nobody has looked at here:\n' + '\n'.join(sorted(strange)))
 
 if missing:
     print('The app has changed, and prepare.py has to follow:\n' + '\n'.join(missing))
