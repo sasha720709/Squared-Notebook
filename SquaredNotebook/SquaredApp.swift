@@ -14,12 +14,14 @@ struct SquaredApp: App {
         URLSession.tidy()
         AppSign.follow()
         _ = LocalAI.shared
-        let store = Store(), cloud = Cloud(store), icloud = ICloud(store), reading = Reading(store)
+        let store = Store(), cloud = Cloud(store), icloud = ICloud(store), drive = OnDrive(store), reading = Reading(store)
         First.shared.begin(store)
         Guide.begin(store, icloud)
         cloud.leaving.fetched = { reading.load() }
         icloud.fetched = { reading.load() }
-        cloud.also = { icloud.sync() }
+        drive.fetched = { reading.load() }
+        Keeping.shared.begin([.icloud: icloud, .drive: drive])
+        cloud.also = { Keeping.shared.sync() }
         Remote.shared.begin(store, cloud, reading)
         _store = State(initialValue: store)
         _cloud = State(initialValue: cloud)
@@ -43,7 +45,7 @@ struct SquaredApp: App {
                     await reading.read()
                 }
             case .background:
-                icloud.finish()
+                Keeping.shared.finish()
                 Remote.shared.leave()
             default:
                 break

@@ -190,10 +190,10 @@ struct Turn: Codable, Identifiable {
     /// The answers of two devices together: theirs, then the ones that only this one has.
     static func joined(_ theirs: Data?, _ mine: Data?) -> Data? {
         guard let mine else { return theirs }
-        guard let theirs, var all = try? JSONDecoder().decode([Turn].self, from: theirs) else { return mine }
-        let known = Set(all.map(\.id))
-        all += ((try? JSONDecoder().decode([Turn].self, from: mine)) ?? []).filter { !known.contains($0.id) }
-        return try? JSONEncoder().encode(all)
+        guard let theirs, let all = try? JSONDecoder().decode([Turn].self, from: theirs) else { return mine }
+        let known = Set(all.map(\.id)), more = ((try? JSONDecoder().decode([Turn].self, from: mine)) ?? []).filter { !known.contains($0.id) }
+        // Written anew it would have other bytes, and two devices would go on sending it to each other.
+        return more.isEmpty ? theirs : try? JSONEncoder().encode(all + more)
     }
 }
 
