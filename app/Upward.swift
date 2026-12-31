@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// A finger that swipes over the files goes back to the folder above. The files come along with the finger, and a
-/// sign beside them says where it leads.
+/// sign beside them says where it leads. On the main page, where nothing is above, it pulls the menu in.
 struct Upward: ViewModifier {
     /// Which way the finger goes: 1 is away from the menu, as everywhere on an iPad, and -1 is towards it. In Hebrew
     /// and Arabic, where the menu is on the right, both turn round by themselves.
@@ -11,25 +11,38 @@ struct Upward: ViewModifier {
     /// A finger is swiping, or has done so a moment ago: what is under it is not meant.
     @MainActor static var busy = false
 
+    let home: Home
+    let narrow: Bool
+    /// This is the main page.
+    let first: Bool
     /// Where it leads.
     let name: String
     /// Nil where nothing is above, or where a swipe would only be in the way.
     let go: (() -> Void)?
     @Environment(\.layoutDirection) private var reads
     @State private var pull = 0.0
+    /// Asked here and not by the page, which would be made anew whenever the menu opens.
+    private var opens: Bool { first && !home.isOpen(narrow) }
 
     func body(content: Content) -> some View {
         content
             // This is turned round in Hebrew and Arabic, unlike the way of a finger.
             .offset(x: pull * Self.way)
             .overlay(alignment: Self.way > 0 ? .leading : .trailing) { if pull > 0 { sign } }
-            .gesture(Swipe(sign: Self.way * (reads == .rightToLeft ? -1 : 1), on: go != nil, moves: { pull = max(0, $0) }, leaves: leave))
+            // The menu always comes from its own side.
+            .gesture(Swipe(sign: (first ? 1 : Self.way) * (reads == .rightToLeft ? -1 : 1), on: go != nil || opens, moves: { if first { home.pull = opens ? max(0, $0) : nil } else { pull = max(0, $0) } }, leaves: leave))
+            .onDisappear { if first { home.pull = nil } }
             .accessibilityAction(.escape) { go?() }
     }
 
     private func leave(_ way: Double, _ speed: Double) {
-        if let go, speed > -200, way > Self.far || way > 20 && speed > 500 { return go() }
-        withAnimation(.smooth(duration: 0.35)) { pull = 0 }
+        let meant = speed > -200 && (way > Self.far || way > 20 && speed > 500)
+        if meant, opens { return home.toggle(narrow) }
+        if meant, let go { return go() }
+        withAnimation(.smooth(duration: 0.35)) {
+            pull = 0
+            if first { home.pull = nil }
+        }
     }
 
     private var sign: some View {

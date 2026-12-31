@@ -82,6 +82,26 @@ extension Try {
         await wait(1)
         await go("with the menu closed", from: CGPoint(x: 200, y: 480), by: CGPoint(x: 260, y: 0), want: "Optics", picture: true)
         home.toggle(false)
+        // On the main page it pulls the menu in, and nothing else opens it.
+        await wait(0.8)
+        func menu(_ name: String, from: CGPoint = CGPoint(x: 200, y: 480), by: CGPoint, long: Double = 0.25, rest: Double = 0.03, lift: Double = 0.02, in folder: UUID? = nil, closed: Bool = true, want: Bool, picture: Bool = false) async {
+            if home.open == closed { home.toggle(false) }
+            await wait(0.7)
+            await go(name, from: from, by: by, long: long, rest: rest, lift: lift, in: folder, want: folder == nil || !want && by.x < 100 ? (folder == nil ? "Main" : "Exercises") : "Optics", picture: picture)
+            say("    the menu is \(home.open ? "open" : "closed"), pulled \(home.pull.map { short($0) } ?? "not at all")")
+            check(home.open == want && home.pull == nil, "\(name): the menu is \(home.open ? "open" : "closed"), pulled \(home.pull ?? -1)")
+        }
+        await menu("menu, a swipe", by: CGPoint(x: 260, y: 10), want: true, picture: true)
+        shot("menu, afterwards")
+        await menu("menu, half way", by: CGPoint(x: 150, y: 0), long: 0.5, want: true, picture: true)
+        await menu("menu, a quick short one", by: CGPoint(x: 80, y: 4), long: 0.08, lift: 0, want: true)
+        await menu("menu, a slow short one", by: CGPoint(x: 70, y: 0), long: 0.6, lift: 0.3, want: false, picture: true)
+        await menu("menu, the other way", from: CGPoint(x: 600, y: 480), by: CGPoint(x: -260, y: 0), want: false)
+        await menu("menu, scrolling", by: CGPoint(x: 10, y: -260), want: false)
+        await menu("menu, held first", by: CGPoint(x: 260, y: 0), rest: 0.7, want: false)
+        await menu("menu, open already", from: start, by: CGPoint(x: 260, y: 0), closed: false, want: true)
+        await menu("menu closed, in a folder", by: CGPoint(x: 260, y: 0), in: three.id, want: false)
+        if !home.open { home.toggle(false) }
         // Three in a row, as somebody does who wants to get to the main page.
         spot.path = Route.to(three.id, in: store)
         await wait(1)
