@@ -154,6 +154,7 @@ struct News: View {
             Change(sign: "key", title: "ChatGPT", text: "Use it with your own key. Add it under “Your AI”."),
         ],
         [
+            Change(sign: "book.closed", title: "Ask for a cover", text: "Say “a landscape notebook with a blue cover”. If you don’t name one, the AI takes the one you use most."),
             Change(sign: "iphone", title: "In your Claude app, from your iPhone too", text: "Claude finds, reads and tidies up what is there. In Settings, under “Your AI”."),
         ],
     ]
