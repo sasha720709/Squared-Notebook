@@ -72,6 +72,8 @@ final class Moodle {
         var made: [Int: UUID] = [:]
         /// The last notebook of each course. Its folder is that of the course, wherever the user has put it.
         var last: [Int: UUID] = [:]
+        /// How the user has put the homework. Nil, also in what was kept before this was possible: by deadline.
+        var order: [Int]?
     }
 
     private(set) var signed: Bool
@@ -105,13 +107,32 @@ final class Moodle {
     func isNew(_ homework: Homework) -> Bool { !kept.seen.contains(homework.id) }
     func notebook(_ homework: Homework, _ store: Store) -> UUID? { kept.made[homework.id].flatMap { store[$0]?.id } }
 
-    /// What is still to be done, the most urgent first. One without a deadline is there for three weeks.
+    /// What is still to be done, the most urgent first, or as the user has put it. One without a deadline is there for three weeks.
     var open: [Homework] {
-        kept.homework.filter { one in
+        let todo = kept.homework.filter { one in
             guard !kept.done.contains(one.id), !kept.hidden.contains(one.id) else { return false }
             return one.due.map { $0 > .now } ?? (one.changed > .now.addingTimeInterval(-21 * 86_400))
         }
         .sorted { ($0.due ?? .distantFuture, $0.id) < ($1.due ?? .distantFuture, $1.id) }
+        guard let order = kept.order else { return todo }
+        var put = order.compactMap { id in todo.first { $0.id == id } }
+        // One that came later stands before the first that is due after it.
+        for one in todo where !order.contains(one.id) {
+            put.insert(one, at: put.firstIndex { ($0.due ?? .distantFuture) > (one.due ?? .distantFuture) } ?? put.count)
+        }
+        return put
+    }
+
+    /// Whether the user has put it in an order.
+    var sorted: Bool { kept.order != nil }
+    func sort() { kept.order = nil }
+
+    /// Takes one to the place of another.
+    func move(_ id: Int, to other: Int) {
+        var now = open.map(\.id)
+        guard id != other, let from = now.firstIndex(of: id), let to = now.firstIndex(of: other) else { return }
+        now.insert(now.remove(at: from), at: to)
+        kept.order = now
     }
 
     func hide(_ homework: Homework) { kept.hidden.insert(homework.id) }
