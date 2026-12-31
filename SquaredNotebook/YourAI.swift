@@ -18,7 +18,7 @@ struct YourAI: View {
                     .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity)
                 }
-                .listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 8, leading: 4, bottom: 8, trailing: 4))
+                .listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 4, trailing: 4))
                 Section {
                     NavigationLink { AISettings() } label: {
                         Way(sign: "pencil.line", name: "In your notebook", text: "Ask about the page you are writing on. With your own key, or a free AI that stays on this \(LocalAI.device).", state: doer.ready ? doer.name : nil)
@@ -34,6 +34,7 @@ struct YourAI: View {
                     } footer: { Text("Write “check” in Claude, and it sees the page you have open here.") }
                 }
             }
+            .listSectionSpacing(14)
             .navigationTitle("Your AI").navigationBarTitleDisplayMode(.inline)
             .toolbar { Button("Done") { dismiss() } }
             .onAppear { First.shared.found(.ai) }
