@@ -2417,52 +2417,6 @@
         }
       }
     },
-    "%lld items deleted. %lld of them can come back." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Удалено: %1$lld. Можно вернуть: %2$lld."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "‏%1$lld פריטים נמחקו. %2$lld מהם יכולים לחזור."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "العناصر المحذوفة: %1$lld. يمكن استعادة %2$lld منها."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld Objekte gelöscht. %2$lld davon können zurückkommen."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld éléments supprimés. %2$lld d'entre eux peuvent revenir."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld elementos eliminados. %2$lld de ellos pueden volver."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld elementi eliminati. %2$lld di questi possono tornare."
-          }
-        }
-      }
-    },
     "%lld notebooks are here." : {
       "localizations" : {
         "ru" : {
@@ -4443,98 +4397,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "E tutto ciò che contiene."
-          }
-        }
-      }
-    },
-    "And everything in it. Its %lld notebooks will stay in the trash, in Settings, for 30 days." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "И всё, что внутри. Блокноты (%lld) останутся в корзине, в настройках, на 30 дней."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "וכל מה שבתוכה. %lld המחברות שלה יישארו בפח, בהגדרות, 30 יום."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "وكل ما فيه. ستبقى دفاتره (%lld) في سلة المهملات، في الإعدادات، لمدة 30 يومًا."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Und alles, was darin ist. Seine %lld Notizbücher bleiben 30 Tage im Papierkorb in den Einstellungen."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Et tout ce qu'il contient. Ses %lld carnets resteront 30 jours dans la corbeille, dans Réglages."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Y todo lo que contiene. Sus %lld cuadernos se quedarán 30 días en la papelera, en Ajustes."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "E tutto ciò che contiene. I suoi %lld quaderni resteranno nel cestino, in Impostazioni, per 30 giorni."
-          }
-        }
-      }
-    },
-    "And everything in it. Its notebook will stay in the trash, in Settings, for 30 days." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "И всё, что внутри. Её блокнот останется в корзине, в настройках, на 30 дней."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "וכל מה שבתוכה. המחברת שלה תישאר בפח, בהגדרות, 30 יום."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "وكل ما فيه. سيبقى دفتره في سلة المهملات، في الإعدادات، لمدة 30 يومًا."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Und alles, was darin ist. Sein Notizbuch bleibt 30 Tage im Papierkorb in den Einstellungen."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Et tout ce qu'il contient. Son carnet restera 30 jours dans la corbeille, dans Réglages."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Y todo lo que contiene. Su cuaderno se quedará 30 días en la papelera, en Ajustes."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "E tutto ciò che contiene. Il suo quaderno resterà nel cestino, in Impostazioni, per 30 giorni."
           }
         }
       }
@@ -8032,52 +7894,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Eliminare «%@»?"
-          }
-        }
-      }
-    },
-    "Deleted notebooks stay here for 30 days." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Удалённые блокноты хранятся здесь 30 дней."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "מחברות שנמחקו נשארות כאן 30 יום."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "تبقى الدفاتر المحذوفة هنا لمدة 30 يومًا."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gelöschte Notizbücher bleiben 30 Tage hier."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les carnets supprimés restent ici 30 jours."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Los cuadernos eliminados se quedan aquí 30 días."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "I quaderni eliminati restano qui per 30 giorni."
           }
         }
       }
@@ -13331,52 +13147,6 @@
       },
       "extractionState" : "manual"
     },
-    "It will be gone for good." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Исчезнет навсегда."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "זה יימחק לצמיתות."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "سيُحذف نهائيًا."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Es wird endgültig gelöscht."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La suppression sera définitive."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Se eliminará para siempre."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Verrà eliminato per sempre."
-          }
-        }
-      }
-    },
     "Its circle now shows when it takes whole strokes too." : {
       "localizations" : {
         "ru" : {
@@ -16324,52 +16094,6 @@
         }
       }
     },
-    "Notebooks stay in the trash, in Settings, for 30 days." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Блокноты остаются в корзине, в настройках, 30 дней."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "מחברות נשארות בפח, בהגדרות, 30 יום."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "تبقى الدفاتر في سلة المهملات، في الإعدادات، لمدة 30 يومًا."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Notizbücher bleiben 30 Tage im Papierkorb in den Einstellungen."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les carnets restent 30 jours dans la corbeille, dans Réglages."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Los cuadernos se quedan 30 días en la papelera, en Ajustes."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "I quaderni restano nel cestino, in Impostazioni, per 30 giorni."
-          }
-        }
-      }
-    },
     "Notes" : {
       "localizations" : {
         "ru" : {
@@ -17839,52 +17563,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Orientamento"
-          }
-        }
-      }
-    },
-    "Other files will be gone for good." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Другие файлы исчезнут навсегда."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "קבצים אחרים יימחקו לצמיתות."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ستُحذف الملفات الأخرى نهائيًا."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Andere Dateien werden endgültig gelöscht."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les autres fichiers seront supprimés définitivement."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Los demás archivos se eliminarán para siempre."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gli altri file verranno eliminati per sempre."
           }
         }
       }
@@ -40757,6 +40435,190 @@
         }
       }
     },
+    "Notebooks and files stay in the trash, in Settings, for 30 days." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Блокноты и файлы остаются в корзине, в настройках, 30 дней."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מחברות וקבצים נשארים בפח, בהגדרות, 30 יום."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تبقى الدفاتر والملفات في سلة المهملات، في الإعدادات، لمدة 30 يومًا."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notizbücher und Dateien bleiben 30 Tage im Papierkorb in den Einstellungen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les carnets et les fichiers restent 30 jours dans la corbeille, dans Réglages."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los cuadernos y los archivos se quedan 30 días en la papelera, en Ajustes."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I quaderni e i file restano nel cestino, in Impostazioni, per 30 giorni."
+          }
+        }
+      }
+    },
+    "What you delete stays here for 30 days." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалённое хранится здесь 30 дней."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מה שמוחקים נשאר כאן 30 יום."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يبقى ما تحذفه هنا لمدة 30 يومًا."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was du löschst, bleibt 30 Tage hier."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce que vous supprimez reste ici 30 jours."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo que eliminas se queda aquí 30 días."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ciò che elimini resta qui per 30 giorni."
+          }
+        }
+      }
+    },
+    "The AI can delete" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ИИ может удалять"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ה-AI יכול למחוק"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يمكن للذكاء الاصطناعي الحذف"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die KI kann löschen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’IA peut supprimer"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La IA puede eliminar"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’IA può eliminare"
+          }
+        }
+      }
+    },
+    "Ask it to. Files now stay in the trash for 30 days too, as notebooks do." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Просто попросите. Файлы теперь тоже хранятся в корзине 30 дней, как и блокноты."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "פשוט מבקשים. גם קבצים נשארים עכשיו בפח 30 יום, כמו מחברות."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اطلب منه ذلك. تبقى الملفات الآن أيضًا في سلة المهملات لمدة 30 يومًا، مثل الدفاتر."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bitte sie einfach darum. Auch Dateien bleiben jetzt 30 Tage im Papierkorb, wie Notizbücher."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demandez-le-lui. Les fichiers restent maintenant eux aussi 30 jours dans la corbeille, comme les carnets."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pídeselo. Ahora los archivos también se quedan 30 días en la papelera, como los cuadernos."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiediglielo. Ora anche i file restano nel cestino per 30 giorni, come i quaderni."
+          }
+        }
+      }
+    },
     "Stickers" : {
       "localizations" : {
         "ru" : {
@@ -42685,6 +42547,190 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Claude trova, legge e riordina ciò che c’è lì. In Impostazioni, in «La tua IA»."
+          }
+        }
+      }
+    },
+    "New cover" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Новая обложка"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "כריכה חדשה"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "غلاف جديد"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neuer Umschlag"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouvelle couverture"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cubierta nueva"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuova copertina"
+          }
+        }
+      }
+    },
+    "No cover" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Без обложки"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "בלי כריכה"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "بلا غلاف"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein Umschlag"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sans couverture"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin cubierta"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Senza copertina"
+          }
+        }
+      }
+    },
+    "Ask for a cover" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Обложка по просьбе"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "כריכה לפי בקשה"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اطلب غلافًا"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Umschlag auf Wunsch"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demandez une couverture"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pide una cubierta"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiedi una copertina"
+          }
+        }
+      }
+    },
+    "Say “a landscape notebook with a blue cover”. If you don’t name one, the AI takes the one you use most." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скажите: «альбомный блокнот с синей обложкой». Если обложку не назвать, ИИ возьмёт ту, что у вас чаще всего."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "אמרו ״מחברת לרוחב עם כריכה כחולה״. אם לא תציינו כריכה, ה-AI יבחר את זו שאתם משתמשים בה הכי הרבה."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "قل «دفتر أفقي بغلاف أزرق». إن لم تذكر غلافًا، يختار الذكاء الاصطناعي الأكثر استخدامًا لديك."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sag „ein Notizbuch im Querformat mit blauem Umschlag“. Nennst du keinen, nimmt die KI den, den du am häufigsten hast."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dites « un carnet en paysage avec une couverture bleue ». Sans précision, l’IA prend celle que vous utilisez le plus."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Di «un cuaderno horizontal con cubierta azul». Si no dices cuál, la IA usa la que más tienes."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Di’ «un quaderno orizzontale con copertina blu». Se non la indichi, l’IA usa quella che hai di più."
           }
         }
       }
