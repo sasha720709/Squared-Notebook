@@ -132,6 +132,7 @@ extension Try {
     func drive() async {
         for old in ["/tmp/sky", "/tmp/sky-versions", "/tmp/devices"] { try? FileManager.default.removeItem(atPath: old) }
         Gadget.onDrive = true
+        if CommandLine.arguments.contains("many") { return await hunt { await self.gale($0, calm: false) } }
         await plain()
         await overwritten()
         await twice()
@@ -274,7 +275,8 @@ extension Try {
 
     private func gale(_ seed: UInt64, calm: Bool) async {
         Heaven.clear()
-        var dice = Dice(state: seed &* 7919 &+ (calm ? 1 : 0)), next = 1, written: Set<Int> = []
+        var dice = Dice(state: seed &* 7919 &+ (calm ? 1 : 0)), next = 1, written: Set<Int> = [], story: [String] = []
+        let start = Date.now, old = wrong
         let all = (0..<(seed % 2 == 0 ? 2 : 3)).map { Gadget("g\(calm) \(seed) \($0)") }
         var online = all.map { _ in true }
         func turn(_ index: Int, _ work: (Gadget) -> Void = { _ in }) async {
@@ -282,7 +284,14 @@ extension Try {
             Heaven.online = online[index]
             Heaven.lag = calm ? 0 : Int.random(in: 0...1, using: &dice)
             work(gadget)
+            let before = shelf(gadget, start), deaf = Heaven.deaf
             await gadget.sync()
+            let after = shelf(gadget, start)
+            story.append("\(index)\(online[index] ? "" : " alone")\(deaf ? " deaf" : "")\(Heaven.lag > 0 ? " late" : ""): \(before)\(after == before ? "" : "  =>  " + after)\(gadget.drive.trouble.map { " (" + $0 + ")" } ?? "")")
+            let there = Heaven.files.values.filter { !$0.trashed && Heaven.key($0).hasPrefix("Notebooks/") }.sorted { $0.id < $1.id }.map { file in
+                "\(Heaven.key(file).dropFirst(10).prefix(4)) \(file.id)\(file.hidden > 0 ? " hidden" : "") " + file.versions.suffix(4).map { "\($0.id) " + Story.version($0.data, start) }.joined(separator: " > ")
+            }
+            story.append("    there: " + there.joined(separator: "; "))
         }
         func write(_ gadget: Gadget, _ id: UUID) {
             gadget.write(id, Double(next))
@@ -310,7 +319,10 @@ extension Try {
                 Heaven.deaf = false
                 await turn(index)
                 await turn(index)
-                if all[index].drive.whole { all[index].wipe() }
+                if all[index].drive.whole {
+                    all[index].wipe()
+                    story.append("\(index) is installed anew")
+                }
             }
         }
         Heaven.deaf = false
@@ -325,6 +337,7 @@ extension Try {
             check(!calm || shelf.count == 1, "gale \(seed) calm: \(shelf.count) notebooks")
         }
         check(Set(shelves).count == 1, "gale \(seed) calm \(calm): the devices don't have the same: \(shelves.map(\.count))")
+        if wrong > old { for line in story.suffix(160) { say("  | " + line) } }
         say("gale \(seed) calm \(calm): \(all.count) devices, \(written.count) strokes, \(shelves[0].count) notebooks")
     }
 }

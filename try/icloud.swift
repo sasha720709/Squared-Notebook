@@ -209,9 +209,25 @@ final class Gadget {
     }
 }
 
+/// What happened in a storm, for people.
+enum Story {
+    static func when(_ date: Date, _ start: Date) -> String { String(format: "%.3f", date.timeIntervalSince(start)) }
+    static func short(_ all: Set<Int>) -> String { "[" + all.sorted().map(String.init).joined(separator: " ") + "]" }
+    static func who(_ all: [String: Date]?, _ start: Date) -> String {
+        guard let all else { return "{unsigned}" }
+        return "{" + all.sorted { $0.key < $1.key }.map { "\($0.key.split(separator: " ").last ?? "-") \(when($0.value, start))" }.joined(separator: ", ") + "}"
+    }
+    /// A notebook as it lies in a cloud.
+    static func version(_ data: Data, _ start: Date) -> String {
+        guard let book = try? Export.notebook(in: data) else { return "?" }
+        return when(book.changed, start) + who(book.writers, start)
+    }
+}
+
 extension Try {
     func icloud() async {
         for old in ["/tmp/sky", "/tmp/sky-versions", "/tmp/devices"] { try? FileManager.default.removeItem(atPath: old) }
+        if CommandLine.arguments.contains("many") { return await hunt { _ = await self.storm($0, .storm) } }
         old()
         await setups()
         await guides()
@@ -219,6 +235,24 @@ extension Try {
         await clashes()
         await storms()
         say("icloud: \(wrong) things wrong")
+    }
+
+    /// Storms until the time is up, each other than the last. Of one that goes wrong, everything that happened is told.
+    func hunt(_ storm: (UInt64) async -> Void) async {
+        let first = CommandLine.arguments.compactMap { UInt64($0) }.first ?? 1, start = Date.now
+        var seed = first
+        while start.timeIntervalSinceNow > -390 {
+            await storm(seed)
+            seed += 1
+        }
+        say("hunt: \(seed - first) storms from \(first) on, \(wrong) things wrong")
+    }
+
+    /// The notebooks of a device in one line: which, changed when, what is written in it, and who has signed.
+    func shelf(_ gadget: Gadget, _ start: Date) -> String {
+        gadget.store.notebooks.sorted { $0.id.uuidString < $1.id.uuidString }.map { book in
+            "\(book.id.uuidString.prefix(4)) \(Story.when(book.changed, start)) \(Story.short(gadget.marks(book.id)))\(Story.who(Versions.shared.signed(book)?.writers, start))"
+        }.joined(separator: "; ")
     }
 
     private func bar(_ json: String, _ kind: TopBar.Kind = .book) -> TopBar { TopBar(Data(json.utf8), kind) }
@@ -579,7 +613,8 @@ extension Try {
     private enum Weather: String { case old, calm, one, storm, back, clock, alone, quiet, rough }
 
     private func storm(_ seed: UInt64, _ weather: Weather) async -> Int {
-        var dice = Dice(state: seed &* 7919), faults: [String] = [], copies = 0
+        var dice = Dice(state: seed &* 7919), faults: [String] = [], copies = 0, story: [String] = []
+        let start = Date.now
         Wire.clear()
         let all = (0..<(seed % 2 == 0 ? 2 : 3)).map { Gadget("\(weather) \(seed) \($0)") }
         var online = Array(repeating: true, count: all.count), next = 1, written: Set<Int> = []
@@ -593,8 +628,16 @@ extension Try {
             Sky.clock = clocks[index]
             if online[index] { Wire.meet(gadget.name) }
             work(gadget)
+            let before = shelf(gadget, start)
             await gadget.sync()
             if online[index] { Wire.meet(gadget.name) }
+            let after = shelf(gadget, start)
+            story.append("\(index)\(online[index] ? "" : " alone"): \(before)\(after == before ? "" : "  =>  " + after)")
+            let sky = Sky.files.filter { $0.hasPrefix("Notebooks~") }.map { name -> String in
+                let url = Sky.place.appending(path: name), all = [url] + Sky.versions(url).map(\.url)
+                return name.dropFirst(10).prefix(4) + " " + all.map { (try? Data(contentsOf: $0)).map { Story.version($0, start) } ?? "-" }.joined(separator: " | ")
+            }
+            story.append("    there: " + sky.joined(separator: "; "))
         }
         func write(_ gadget: Gadget, _ id: UUID) {
             gadget.write(id, Double(next))
@@ -624,6 +667,7 @@ extension Try {
                 await turn(index)
                 Wire.forget(all[index].name)
                 all[index].wipe()
+                story.append("\(index) is installed anew")
             }
         }
         online = online.map { _ in true }
@@ -640,6 +684,7 @@ extension Try {
         }
         if Set(shelves).count > 1 { faults.append("the devices don't have the same: \(shelves.map(\.count))") }
         if weather != .old, weather != .back { for fault in faults { check(false, "\(weather) \(seed): \(fault)") } }
+        if weather != .old, weather != .back, !faults.isEmpty { for line in story.suffix(160) { say("  | " + line) } }
         say("\(weather) \(seed): \(all.count) devices, \(written.count) strokes, \(Wire.clashes) clashes, \(shelves[0].count) notebooks, \(copies) of them needless\(faults.isEmpty ? "" : ", \(faults.count) faults")")
         return faults.count
     }
