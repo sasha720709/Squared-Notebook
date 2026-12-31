@@ -85,6 +85,9 @@ export class Person extends DurableObject<Env> {
     return key;
   }
 
+  /** The key for an account, if it is still there. */
+  opens(device: Device): Key | undefined { return this.get('account') ? this.key(device) : undefined; }
+
   /** Whoever was connected before there were keys gets one when Claude renews its connection. It lies here for that, for a day at most. */
   handOver(): Key | undefined {
     const key = this.get('handover')?.value as string | undefined;
@@ -514,13 +517,15 @@ export class Codes extends DurableObject<Env> {
     return found ? { person: found.person, key: keyFor(found.person) } : {};
   }
 
-  // Accounts. There can be several ways to sign in to one of them: `who` is a hash of what Apple or another says about somebody.
+  // Accounts. There can be several ways to sign in to one of them: `who` is a hash of what Apple or Google says about somebody.
 
   /** The account behind this door, or `fresh` as a new one. */
   door(who: string, fresh: string): string {
     this.sql.exec('INSERT OR IGNORE INTO doors VALUES (?, ?, ?)', who, fresh, Date.now());
     return this.sql.exec<{ account: string }>('SELECT account FROM doors WHERE who = ?', who).one().account;
   }
+  /** Who can open it: apple, google. */
+  ways(account: string): string[] { return this.sql.exec<{ who: string }>('SELECT who FROM doors WHERE account = ? ORDER BY at', account).toArray().map((one) => one.who.split(':')[0]); }
   close(account: string) { this.sql.exec('DELETE FROM doors WHERE account = ?', account); }
 
   /** Whether somebody may take so much. All together never take more than was decided, so that no bill comes as a surprise. */

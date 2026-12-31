@@ -8,20 +8,22 @@ import { tmpdir } from 'node:os';
 import assert from 'node:assert/strict';
 
 const here = process.env.THERE ?? 'http://localhost:8787', folder = mkdtempSync(tmpdir() + '/cloud-');
-const server = process.env.THERE ? null : spawn('npx', ['wrangler', 'dev', '--port', '8787', '--persist-to', folder, '--var', 'ORIGIN:' + here, '--var', 'PLACE:', '--var', 'APPLE:http://localhost:8799', '--var', 'ROOM:120000000', '--var', 'MASTER:' + randomBytes(32).toString('hex')], { cwd: import.meta.dirname, detached: true, env: { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' } });
+const server = process.env.THERE ? null : spawn('npx', ['wrangler', 'dev', '--port', '8787', '--persist-to', folder, '--var', 'ORIGIN:' + here, '--var', 'PLACE:', '--var', 'APPLE_KEYS:http://localhost:8799', '--var', 'GOOGLE_KEYS:http://localhost:8799', '--var', 'GOOGLE_APPS:somebody.else ours.apps.googleusercontent.com', '--var', 'ROOM:120000000', '--var', 'MASTER:' + randomBytes(32).toString('hex')], { cwd: import.meta.dirname, detached: true, env: { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' } });
 let log = '';
 for (const out of server ? [server.stdout, server.stderr] : []) out.on('data', (data) => (log += data));
 const wait = (time) => new Promise((done) => setTimeout(done, time));
 const passed = (what) => console.log('✓', what);
 
-/** Apple, who says who somebody is. The real one can't be played: against it, everything with accounts is left out. */
+/** Apple and Google, who say who somebody is. The real ones can't be played: against it, everything with accounts is left out. */
 const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
 const keys = server && createServer((_, answer) => answer.end(JSON.stringify({ keys: [{ ...publicKey.export({ format: 'jwk' }), kid: 'one', alg: 'RS256', use: 'sig' }] }))).listen(8799);
-const sign = (sub, more = {}) => {
+const sign = (sub, more = {}, by = 'apple') => {
   const nonce = randomBytes(16).toString('hex'), part = (what) => Buffer.from(JSON.stringify(what)).toString('base64url');
   const text = part({ alg: 'RS256', kid: 'one' }) + '.' + part({ iss: 'https://appleid.apple.com', aud: 'com.sasha.squarednotebook', sub, exp: Date.now() / 1000 + 600, nonce: createHash('sha256').update(nonce).digest('hex'), ...more });
-  return { apple: { token: text + '.' + createSign('RSA-SHA256').update(text).sign(privateKey, 'base64url'), nonce } };
+  return { [by]: { token: text + '.' + createSign('RSA-SHA256').update(text).sign(privateKey, 'base64url'), nonce } };
 };
+
+const google = (sub, more = {}) => sign(sub, { iss: 'https://accounts.google.com', aud: 'ours.apps.googleusercontent.com', ...more }, 'google');
 
 /** As the app locks things: twelve bytes to begin with, what it is, and sixteen that prove it. */
 const seal = (key, what) => { const start = randomBytes(12), lock = createCipheriv('aes-256-gcm', Buffer.from(key, 'base64url'), start); return Buffer.concat([start, lock.update(what), lock.final(), lock.getAuthTag()]); };
@@ -56,7 +58,7 @@ class App {
     const { account, key, token } = await answer.json();
     Object.assign(this, { account, lock: key, secret: token });
   }
-  blob(id, method = 'GET', body) { return fetch(`${here}/app/cloud/blob/${id}`, { method, headers: { Authorization: 'Bearer ' + this.secret }, body }); }
+  blob(id, method = 'GET', body, more) { return fetch(`${here}/app/cloud/blob/${id}`, { method, headers: { Authorization: 'Bearer ' + this.secret, ...more }, body }); }
   /** Several things in one piece, each locked by itself. Returns where each one lies. */
   async piece(...parts) {
     const sealed = parts.map((part) => seal(this.lock, part)), id = createHmac('sha256', Buffer.from(this.lock, 'base64url')).update(parts.join('\u0000')).digest('hex').slice(0, 32);
@@ -214,12 +216,20 @@ try {
     await app.signIn('ann');
     assert.equal((await fetch(here + '/app/state', { headers: { Authorization: 'Bearer ' + before } })).status, 200);
     assert.equal((await fetch(here + '/app/code', { method: 'POST', headers: { Authorization: 'Bearer ' + before } })).status, 401, 'the old key opens nothing any more');
-    assert.deepEqual(await (await app.ask('/app/state')).json(), { linked: true, account: true });
+    assert.deepEqual(await (await app.ask('/app/state')).json(), { linked: true, account: true, ways: ['apple'] });
     assert.equal((await fetch(here + '/app/cloud', { headers: { Authorization: 'Bearer ' + app.secret.replace(/.$/, (sign) => sign === 'A' ? 'E' : 'A') } })).status, 401);
     const second = new App(), somebody = new App();
     await second.signIn('ann');
     await somebody.signIn('bob');
     assert(second.account === app.account && second.lock === app.lock && second.secret !== app.secret && somebody.account !== app.account && somebody.lock !== app.lock);
+    // Another way into the same account.
+    for (const wrong of [google('anna', { iss: 'https://appleid.apple.com' }), google('anna', { aud: '' }), google('anna', { aud: 'com.sasha.squarednotebook' }), { google: sign('ann').apple }]) assert.equal((await app.ask('/app/account', 'POST', wrong)).status, 403);
+    const more = await (await app.ask('/app/account', 'POST', google('anna'))).json();
+    assert(more.account === app.account && more.key === app.lock);
+    assert.equal((await somebody.ask('/app/account', 'POST', google('anna'))).status, 409, 'it leads somewhere else already');
+    assert.equal((await (await new App().ask('/app/account', 'POST', google('anna'))).json()).account, app.account);
+    assert.notEqual((await (await new App().ask('/app/account', 'POST', google('ann'))).json()).account, app.account, 'Google and Apple may call two people the same');
+    assert.deepEqual((await (await app.ask('/app/state')).json()).ways, ['apple', 'google']);
     passed('signing in: the same account on two devices, Claude stays connected, and nobody else gets in');
 
     const sight = { page: 'P2', area: [[0, 0], [840, 1188]], size: [1344, 1901] };
@@ -238,6 +248,9 @@ try {
     assert.deepEqual(came.things.map((one) => [one.kind, one.id, one.gone]), [['folder', lectures, false], ['notebook', algebra, false], ['notebook', note, false], ['file', sheet, false]]);
     const [[id, from, length]] = open(second.lock, came.things[1].value).files['P2.ink'];
     assert.equal(unseal(second.lock, Buffer.from(await (await second.blob(id)).arrayBuffer()).subarray(from, from + length)).toString(), 'ink two');
+    const cut = await second.blob(id, 'GET', undefined, { Range: `bytes=${from}-${from + length - 1}` });
+    assert.equal(cut.status, 206);
+    assert.equal(unseal(second.lock, Buffer.from(await cut.arrayBuffer())).toString(), 'ink two');
     assert.equal((await somebody.blob(id)).status, 404);
     assert.deepEqual((await somebody.changes()).things, []);
     passed('whole notebooks: saved by one iPad, all there on another, and nowhere else');

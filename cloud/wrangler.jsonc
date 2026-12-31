@@ -9,8 +9,9 @@
     "ORIGIN": "https://mcp.open-write.workers.dev",
     // Everything is kept in the European Union. This can't be changed later.
     "PLACE": "eu",
-    // Who may sign in: Apple says who somebody is, for these apps of ours.
-    "APPLE": "https://appleid.apple.com", "APPS": "com.sasha.squarednotebook",
+    // Apple and Google say who somebody is, for these apps of ours. Google's name for the app comes from GitHub's settings.
+    "APPLE_KEYS": "https://appleid.apple.com/auth/keys", "APPLE_APPS": "com.sasha.squarednotebook",
+    "GOOGLE_KEYS": "https://www.googleapis.com/oauth2/v3/certs", "GOOGLE_APPS": "",
     // So many bytes one person may keep, and all together. Below 10 GB nothing is charged.
     "EACH": "5000000000", "ROOM": "9500000000"
   },

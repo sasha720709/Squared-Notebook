@@ -19,26 +19,33 @@ export function opened({ MASTER }: Ours, token: string): { id: string; device: D
 export const keyFor = ({ MASTER }: Ours, account: string) => lock(MASTER!, account);
 
 type Claims = { iss?: string; aud?: string; sub?: string; exp?: number; nonce?: string };
-let known: { at: number; keys: (JsonWebKey & { kid?: string })[] } | undefined;
+type Lock = JsonWebKey & { kid?: string };
+/** Somebody who can say who a person is: where their keys are, what they call themselves, and for which apps of ours it has to be. */
+export type Giver = { keys: string; names: string[]; apps: string };
+const known = new Map<string, { at: number; keys: Lock[] }>();
 
-/** Who somebody is, as Apple says it: always the same for the same person in our apps, and nothing else. Nothing if Apple didn't say it. */
-export async function apple(token: string, nonce: string, from: string, apps: string[]): Promise<string | null> {
+async function keys(from: string, kid: string | undefined): Promise<Lock | undefined> {
+  const mine = () => known.get(from)?.keys.find((one) => one.kid === kid), at = known.get(from)?.at ?? 0;
+  // They change their keys now and then.
+  if (at < Date.now() - 24 * 3600_000 || !mine() && at < Date.now() - 60_000) {
+    const answer = await fetch(from);
+    if (!answer.ok) throw new Error(`No keys from ${new URL(from).host}: ${answer.status}`);
+    known.set(from, { at: Date.now(), keys: (await answer.json<{ keys: Lock[] }>()).keys });
+  }
+  return mine();
+}
+
+/** Who somebody is, as Apple or Google says it: always the same for the same person in our apps, and nothing else. Nothing if they didn't say it. */
+export async function said(token: string, nonce: string, by: Giver): Promise<string | null> {
   const [head, body, sign, more] = token.split('.');
   if (!sign || more !== undefined) return null;
   let about: { kid?: string; alg?: string }, claims: Claims;
   try { [about, claims] = [head, body].map((part) => JSON.parse(Buffer.from(part, 'base64url').toString('utf8'))); } catch { return null; }
   if (about.alg !== 'RS256') return null;
-  const key = async () => known?.keys.find((one) => one.kid === about.kid);
-  // Apple changes its keys now and then.
-  if (!known || known.at < Date.now() - 24 * 3600_000 || !await key() && known.at < Date.now() - 60_000) {
-    const answer = await fetch(from + '/auth/keys');
-    if (!answer.ok) throw new Error('Apple gives no keys: ' + answer.status);
-    known = { at: Date.now(), keys: (await answer.json<{ keys: (JsonWebKey & { kid?: string })[] }>()).keys };
-  }
-  const theirs = await key();
+  const theirs = await keys(by.keys, about.kid);
   if (!theirs) return null;
   const rsa = { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' };
   const right = await crypto.subtle.verify(rsa, await crypto.subtle.importKey('jwk', theirs, rsa, false, ['verify']), Buffer.from(sign, 'base64url'), new TextEncoder().encode(`${head}.${body}`));
-  const fits = claims.iss === 'https://appleid.apple.com' && apps.includes(claims.aud ?? '') && (claims.exp ?? 0) * 1000 > Date.now() && claims.nonce === createHash('sha256').update(nonce).digest('hex');
+  const fits = by.names.includes(claims.iss ?? '') && !!claims.aud && by.apps.split(' ').includes(claims.aud) && (claims.exp ?? 0) * 1000 > Date.now() && claims.nonce === createHash('sha256').update(nonce).digest('hex');
   return right && fits && claims.sub ? claims.sub : null;
 }

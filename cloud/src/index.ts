@@ -1,7 +1,7 @@
 import { env as settings, WorkerEntrypoint } from 'cloudflare:workers';
 import { AuthorizationError, CimdFetchError, OAuthProvider, type ConsentDescription, type OAuthHelpers } from '@cloudflare/workers-oauth-provider';
 import { about, listed, tools } from './tools';
-import { apple, keyFor, opened, ring } from './account';
+import { keyFor, opened, ring, said, type Giver } from './account';
 import { keyOf, type Device, type Key } from './lock';
 import { codes, inside, stranger, type Answer, type Outcome, type Page, type Shot } from './person';
 import { kinds, type Kind } from './vault';
@@ -119,19 +119,34 @@ async function revoke(env: Env, id: string) {
   } while (cursor);
 }
 
-/** The first time this makes the account. If Claude is connected to this device already, it stays so. */
+const givers = (env: Env): Record<string, Giver> => ({
+  apple: { keys: env.APPLE_KEYS, names: ['https://appleid.apple.com'], apps: env.APPLE_APPS },
+  google: { keys: env.GOOGLE_KEYS, names: ['https://accounts.google.com', 'accounts.google.com'], apps: env.GOOGLE_APPS },
+});
+
+/**
+ * The first time this makes the account. If Claude is connected to this device already, it stays so. Who is signed in already gets another
+ * way into the same account.
+ */
 async function signIn(request: Request, env: Env, who: { id: string; device: Device } | null): Promise<Response> {
   if (!env.MASTER || !env.FILES) return empty(501);
-  const sent = await body(request) as { apple?: { token: string; nonce: string } } | null;
-  if (typeof sent?.apple?.token !== 'string' || sent.apple.token.length > 8000 || typeof sent.apple.nonce !== 'string' || sent.apple.nonce.length < 20) return empty(400);
-  const sub = await apple(sent.apple.token, sent.apple.nonce, env.APPLE, env.APPS.split(' '));
+  const sent = await body(request), by = ['apple', 'google'].find((one) => sent?.[one]), proof = by && sent[by];
+  if (!by || typeof proof.token !== 'string' || proof.token.length > 8000 || typeof proof.nonce !== 'string' || proof.nonce.length < 20) return empty(400);
+  const sub = await said(proof.token, proof.nonce, givers(env)[by]);
   if (!sub) return empty(403);
-  const before = who && !who.device.account && await (await settled(env, who.id)).isLinked() ? who : null;
-  const door = hex(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('apple:' + sub)))), fresh = before?.id ?? hex(crypto.getRandomValues(new Uint8Array(16)));
-  const account = await codes(env).door(door, fresh), key = await person(env, account).enroll(keyFor(env, account), before?.id === account ? before.device : undefined);
+  const door = `${by}:` + hex(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${by}:${sub}`))));
+  const answer = (account: string, key: Key) => Response.json({ account, key, token: ring(env, account, hex(crypto.getRandomValues(new Uint8Array(8)))) });
+  // An account that was deleted meanwhile doesn't count.
+  const key = who?.device.account && await person(env, who.id).opens(who.device);
+  if (who && key) {
+    // It leads into another account, with notebooks of its own. Two accounts never become one by themselves.
+    return await codes(env).door(door, who.id) === who.id ? answer(who.id, key) : empty(409);
+  }
+  const before = who && !who.device.account && await (await settled(env, who.id)).isLinked() ? who : null, fresh = before?.id ?? hex(crypto.getRandomValues(new Uint8Array(16)));
+  const account = await codes(env).door(door, fresh), lock = await person(env, account).enroll(keyFor(env, account), before?.id === account ? before.device : undefined);
   // This device was connected by itself before, and the account is another one: Claude has to be connected to that.
   if (before && before.id !== account) { await person(env, before.id).forget(); await revoke(env, before.id); }
-  return Response.json({ account, key, token: ring(env, account, hex(crypto.getRandomValues(new Uint8Array(8)))) });
+  return answer(account, lock);
 }
 
 // Whole notebooks
@@ -148,7 +163,7 @@ async function cloud(request: Request, env: Env, path: string, id: string, devic
   switch (`${request.method} ${what ?? ''}`) {
     case 'GET ': {
       const { rev, more, things } = await me.things(device, number('since'));
-      return Response.json({ rev, more, things: things.map((one) => ({ ...one, value: one.value && base64(one.value) })) });
+      return Response.json({ rev, more, linked: await me.isLinked(), things: things.map((one) => ({ ...one, value: one.value && base64(one.value) })) });
     }
     case 'DELETE ': {
       await codes(env).close(id);
@@ -174,8 +189,10 @@ async function cloud(request: Request, env: Env, path: string, id: string, devic
     }
     case 'GET blob': {
       if (!isBlob(kind) || !await me.holds(device, kind)) return empty(404);
-      const found = await env.FILES.get(`${id}/${kind}`);
-      return found ? new Response(found.body, { headers: { 'Content-Type': 'application/octet-stream', 'Content-Length': String(found.size), 'Cache-Control': 'no-store' } }) : empty(404);
+      // Often only some of what lies in it is needed.
+      const [, from, to] = request.headers.get('Range')?.match(/^bytes=(\d{1,12})-(\d{1,12})$/)?.map(Number) ?? [], part = from !== undefined && to >= from ? { offset: from, length: to - from + 1 } : undefined;
+      const found = await env.FILES.get(`${id}/${kind}`, { range: part });
+      return found ? new Response(found.body, { status: part ? 206 : 200, headers: { 'Content-Type': 'application/octet-stream', 'Cache-Control': 'no-store', ...part && { 'Content-Range': `bytes ${from}-${Math.min(to, found.size - 1)}/${found.size}` } } }) : empty(404);
     }
     case 'PUT thing': {
       if (large(request, 12_000_000)) return empty(413);
@@ -217,7 +234,7 @@ async function claude(request: Request, env: Env, path: string, id: string, devi
       passed.headers.set('X-Device', JSON.stringify(device));
       return me.fetch(passed);
     }
-    case 'GET /app/state': return Response.json({ linked: await me.isLinked(), account: device.account });
+    case 'GET /app/state': return Response.json({ linked: await me.isLinked(), account: device.account, ...device.account && { ways: await codes(env).ways(id) } });
     case 'PUT /app/page': {
       const page = await body(request) as Page | null;
       if (typeof page?.said !== 'string' || (page.shot && !fine(page.shot)) || !['string', 'undefined'].includes(typeof page.library)) return new Response(null, { status: 400 });
