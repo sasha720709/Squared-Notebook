@@ -10,6 +10,8 @@ struct HomeworkList: View {
     @State private var all = false
     @State private var pick: Pick?
     @State private var trouble: String?
+    /// What opens after the words about what is missing.
+    @State private var next: UUID?
     private var moodle: Moodle { .shared }
 
     private static let few = 3
@@ -50,7 +52,10 @@ struct HomeworkList: View {
                 }
             }
             .alert("That didn't work", isPresented: Binding(get: { trouble != nil }, set: { if !$0 { trouble = nil } })) {
-                Button("OK") {}
+                Button("OK") {
+                    if let next { open(next) }
+                    next = nil
+                }
             } message: { Text(trouble ?? "") }
         }
     }
@@ -95,7 +100,12 @@ struct HomeworkList: View {
 
     private func bring(_ homework: Moodle.Homework, _ files: [Moodle.File]) {
         Task {
-            do { open(try await moodle.bring(homework, files, store)) } catch is CancellationError {} catch { trouble = error.localizedDescription }
+            do {
+                let (book, made) = try await moodle.bring(homework, files, store)
+                guard !made.lost.isEmpty else { return open(book) }
+                next = book
+                trouble = String(localized: "“\(made.lost.joined(separator: ", "))” couldn't be brought from Moodle. The rest is here.")
+            } catch is CancellationError {} catch { trouble = error.localizedDescription }
         }
     }
 }
