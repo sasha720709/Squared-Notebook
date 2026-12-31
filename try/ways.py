@@ -202,6 +202,19 @@ if os.path.exists('app/Talk.swift'):
     p='app/LibraryView.swift'; s=open(p).read(); a='            .environment(talk)\n'; assert s.count(a)==1; open(p,'w').write(s.replace(a,a+'            .onAppear { Talk.last = talk }\n'))
 else: open('app/Try-talk.swift','w').write('extension Try { func talking() async {} }\n')
 
+# "vault pays": there is no App Store here, so the check says what somebody has bought.
+p='app/Subscription.swift'
+if os.path.exists(p):
+    s=open(p).read()
+    for a,b in (('static let sold = ','static var made: String?\n    static var sold = '),('private(set) var paid = false','var paid = false'),('private(set) var proof: String?','var proof: String?'),
+                ('        for await one in Transaction.currentEntitlements {','        found = Self.made\n        if CommandLine.arguments.contains("vault") { (paid, looked) = (found != nil, true); let new = found != nil && found != proof; proof = found; if new { Vault.shared.sync() }; return }\n        for await one in Transaction.currentEntitlements {')):
+        assert s.count(a)==1, a; s=s.replace(a,b)
+    open(p,'w').write(s)
+else:
+    p='app/Try-vault.swift'
+    if os.path.exists('app/Vault.swift'):
+        s=open(p).read(); i=s.index('    /// "vault pays"'); j=s.index('    // MARK: Everything at once'); open(p,'w').write(s[:i]+'    private func pays() async {}\n\n'+s[j:])
+
 # "tailor": what Claude did from outside can be made up.
 if os.path.exists('app/Tailor.swift'):
     p='app/Remote.swift'; s=open(p).read(); a='    private(set) var deeds: [Deed] = []'
