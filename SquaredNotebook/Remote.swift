@@ -82,7 +82,8 @@ final class Remote {
         guard !asking else { return }
         asking = true
         defer { asking = false }
-        while on, let secret = Self.secret.saved {
+        while on {
+            let secret = Self.secret.saved
             var new: String?, trouble: String?
             do {
                 new = try await ask("/app/code", "POST", secret: secret)["code"] as? String
