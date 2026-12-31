@@ -212,6 +212,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     private var lap = 0.0
     /// How far behind the glasses it begins. Not at all, if the whole page has room below them.
     private var slack = 0.0
+    /// All of it has room below the header.
+    private var whole = false
     /// How it is scrolled where it begins. It can be pulled further down, until its first line is clear of the glasses.
     private var start: Double { slack - canvas.contentInset.top }
     /// Where the finger took hold of it.
@@ -431,7 +433,11 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     }
 
     /// Which of its points is at the upper left, where a page begins.
-    var corner: CGPoint { spot(from: self, CGPoint(x: 0, y: head - lap)) }
+    var corner: CGPoint {
+        let spot = spot(from: self, CGPoint(x: 0, y: head - lap))
+        // In the middle of the height nothing was scrolled. In a lower window it begins where every page does.
+        return whole && !board ? CGPoint(x: spot.x, y: max(spot.y, 0)) : spot
+    }
 
     /// Shows it as it was left.
     func look(_ left: StripView.Look) {
@@ -1062,7 +1068,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         // In the middle, if it is narrower than the screen. Its end can be pulled up a little.
         // What is lower than the room below the header, like a slide, is in the middle of the height too.
         canvas.contentInset = UIEdgeInsets(top: head + half + over, left: side, bottom: (below < 0 && head > 0 ? StripView.foot : half) + under + lifts, right: side)
-        slack = below < 0 ? lap : 0
+        (slack, whole) = (below < 0 ? lap : 0, below >= 0)
         laySigns()
     }
 
