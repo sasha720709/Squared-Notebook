@@ -139,6 +139,8 @@ final class Remote {
             if leaving { Task { await forget() } }
             return
         }
+        // On a new device the settings came along, but not the secret: nothing is connected there.
+        guard Self.secret.saved != nil else { return turn(false) }
         guard run == nil else { return }
         run = Task { [weak self] in
             var pause = 1.0
@@ -200,7 +202,8 @@ final class Remote {
     private func hear(_ text: String, _ line: URLSessionWebSocketTask) {
         guard let message = (try? JSONSerialization.jsonObject(with: Data(text.utf8))) as? [String: Any] else { return }
         if let now = message["linked"] as? Bool {
-            if now, !linked { code = nil }
+            // The first word on a line only says how things are. Any other means that a code was taken just now.
+            if now, !linked || message["now"] == nil { code = nil }
             linked = now
         }
         if let now = (message["now"] as? NSNumber)?.doubleValue { ahead = Date.now.timeIntervalSince1970 * 1000 - now }
@@ -392,7 +395,7 @@ struct RemoteSettings: View {
             if connecting { connect } else if remote.on { Section { Button("Connect another Claude account") { more = true; fresh() } } }
         }
         .navigationTitle("Connect to Claude").navigationBarTitleDisplayMode(.inline)
-        .onChange(of: remote.linked) { more = false }
+        .onChange(of: remote.linked && remote.code == nil) { if $1 { more = false } }
         // Not on the section: there it runs once for every row. And a new one when the old one isn't good any more, as
         // after a long while in Claude.
         .task(id: [connecting, phase == .active]) {
