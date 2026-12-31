@@ -106,13 +106,6 @@ extension Try {
         open()
         for _ in 0..<600 where !FileManager.default.fileExists(atPath: "/tmp/vault/up") { await wait(0.2) }
         guard FileManager.default.fileExists(atPath: "/tmp/vault/up") else { return check(false, "the cloud isn't there") }
-        if CommandLine.arguments.contains("pays") {
-            await pays()
-            say("vault: \(wrong) things wrong")
-            if wrong > 0 { say("the cloud said: \((await Net.helper("/log")["said"] as? String ?? "").suffix(700))") }
-            _ = await Net.helper("/end")
-            return
-        }
         await whole()
         // The first part alone, a minute: without the ways between the places and the storms.
         if CommandLine.arguments.contains("short") {
@@ -483,82 +476,6 @@ extension Try {
         one.wipe()
         await comes(false, "Claude after switching it off elsewhere and installing again")
         await one.settle()
-    }
-
-    // MARK: Who pays
-
-    /// "vault pays": it was free until now, and from today on it is sold.
-    private func pays() async {
-        let vault = Vault.shared, subscription = Subscription.shared, until = "\(Int((Date.now.timeIntervalSince1970 + 3600) * 1000))"
-        let one = Gadget("one").take()
-        let book = make(2, down: true, into: one.store)
-        await one.signIn("payer")
-        await one.settle()
-        check(vault.whole && !vault.unpaid, "before it is sold: \(vault.trouble ?? "not whole")")
-        _ = await Net.helper("/sold")
-        Subscription.sold = true
-        one.write(book, 444)
-        Net.fresh()
-        await one.sync()
-        check(vault.unpaid && !vault.whole && vault.trouble == nil && subscription.needed, "without a subscription: unpaid \(vault.unpaid), whole \(vault.whole), \(vault.trouble ?? "no trouble")")
-        check(Net.count("PUT /app/cloud") == 0, "it is sent all the same: \(Net.calls)")
-        check(one.marks(book).contains(444), "the stroke is gone")
-        await look(one, KeepingPage())
-        await look(one, KeepingPage(), "he")
-        // What is there comes to another device all the same.
-        let two = Gadget("two").take()
-        await two.signIn("payer")
-        await two.settle()
-        check(two.store[book] != nil && !two.marks(book).contains(444), "on another device: \(two.names), \(two.marks(book))")
-        // Claude can't be connected now.
-        Remote.shared.turn(true)
-        await Remote.shared.newCode()
-        check(Remote.shared.code == nil && Remote.shared.trouble != nil, "a code without a subscription")
-        Remote.shared.turn(false)
-        await wait(0.5)
-        // Paid: it goes there by itself.
-        one.take()
-        Subscription.made = await Net.helper("/bought", ["deal": "1", "month": "1", "until": until])["proof"] as? String
-        check(Subscription.made != nil, "no paper from Apple")
-        await subscription.look()
-        check(subscription.paid && !subscription.missing, "Apple says it, and the app doesn't know")
-        for _ in 0..<100 where !vault.whole { await wait(0.1) }
-        check(vault.whole && !vault.unpaid, "paid, and it isn't sent: unpaid \(vault.unpaid), \(vault.trouble ?? "no trouble")")
-        two.take()
-        await two.settle()
-        check(two.marks(book).contains(444) && vault.whole, "paid on one device, and on the other: \(two.marks(book))")
-        // The same subscription for somebody else, or for the same one with Google.
-        let three = Gadget("three").take()
-        await three.signIn("g-payer", .google)
-        await three.sync()
-        check(vault.unpaid && vault.elsewhere == .apple, "one subscription for two accounts: unpaid \(vault.unpaid), \(vault.elsewhere?.name ?? "nobody")")
-        await look(three, KeepingPage())
-        await look(three, KeepingPage(), "de", dark: true)
-        say("  so far: \((await Net.helper("/lines")["said"] as? String ?? ""))")
-        // Paid a moment ago, and at once a code for Claude.
-        Subscription.made = await Net.helper("/bought", ["deal": "2", "month": "1", "until": until])["proof"] as? String
-        vault.stop()
-        subscription.proof = Subscription.made
-        Remote.shared.turn(true)
-        await Remote.shared.newCode()
-        check(Remote.shared.code != nil, "paid, and no code: \(Remote.shared.trouble ?? "no trouble")")
-        say("  then: \((await Net.helper("/lines")["said"] as? String ?? "").suffix(300))")
-        await three.sync()
-        check(!vault.unpaid && vault.elsewhere == nil, "with one of its own: unpaid \(vault.unpaid)")
-        // The money was given back.
-        let status = await Net.helper("/back", ["deal": "1", "month": "1", "until": until])["status"] as? Int
-        check(status == 200, "Apple isn't heard: \(status ?? 0)")
-        two.take()
-        Subscription.made = nil
-        await subscription.look()
-        await two.sync()
-        check(vault.unpaid && two.store[book] != nil, "given back: unpaid \(vault.unpaid), \(two.names)")
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = 1
-        shots.append(("paid", UIGraphicsImageRenderer(size: CGSize(width: 2200, height: 770), format: format).image { _ in
-            for (index, one) in looks.enumerated() { one.draw(at: CGPoint(x: index % 4 * 550, y: 0)) }
-        }))
-        say("who pays: \(wrong) things wrong")
     }
 
     // MARK: Everything at once

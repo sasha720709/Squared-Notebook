@@ -256,8 +256,8 @@ async function claude(request: Request, env: Env, path: string, id: string, devi
     case 'GET /app/state': return Response.json({ linked: await me.isLinked(), account: device.account, ...device.account && { ways: await codes(env).ways(id), paid: await me.paid() } });
     case 'PUT /app/page': {
       const page = await body(request) as Page | null;
-      if (typeof page?.said !== 'string' || (page.shot && !fine(page.shot)) || !['string', 'undefined'].includes(typeof page.library)) return new Response(null, { status: 400 });
-      return new Response(null, { status: await me.keep(device, { said: page.said, shot: page.shot, library: page.library }) });
+      if (typeof page?.said !== 'string' || (page.shot && !fine(page.shot)) || !['string', 'undefined'].includes(typeof page.library) || !['string', 'undefined'].includes(typeof page.setup)) return new Response(null, { status: 400 });
+      return new Response(null, { status: await me.keep(device, { said: page.said, shot: page.shot, library: page.library, setup: page.setup }) });
     }
     case 'POST /app/answer': {
       const answer = await body(request) as Answer | null;

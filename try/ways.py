@@ -212,14 +212,9 @@ else:
     p='app/Try-vault.swift'
     if os.path.exists('app/Vault.swift'):
         s=open(p).read(); i=s.index('    /// "vault pays"'); j=s.index('    // MARK: Everything at once'); open(p,'w').write(s[:i]+'    private func pays() async {}\n\n'+s[j:])
-# TRACE
-p='app/Vault.swift'; s=open(p).read()
-for a,b in (('        guard let proof = await Subscription.shared.word(), proof != brought else { return }\n','        say("    brings: word \\((await Subscription.shared.word())?.suffix(6) ?? "none"), brought \\(brought?.suffix(6) ?? "none")")\n        guard let proof = await Subscription.shared.word(), proof != brought else { return }\n'),
-            ('error.status == 409 {\n            // The same person','error.status == 409 {\n            say("    409: \\(String(decoding: error.said, as: UTF8.self))")\n            // The same person'),
-            ('        brought = proof\n','        brought = proof\n        say("    brought, elsewhere \\(elsewhere?.name ?? "nobody")")\n'),
-            ('        (unpaid, elsewhere, brought) = (false, nil, nil)\n','        (unpaid, elsewhere, brought) = (false, nil, nil)\n        say("    vault stops")\n')):
-    assert s.count(a)==1, a; s=s.replace(a,b)
-open(p,'w').write(s)
-p='app/Remote.swift'; s=open(p).read(); a='catch let refused as Refused where refused.status == 402 {\n'; assert s.count(a)==1
-s=s.replace(a,a+'                    say("    a code: 402")\n').replace('            } catch { (new, trouble) = (nil, error.localizedDescription) }\n','            } catch { say("    a code: \\(error)"); (new, trouble) = (nil, error.localizedDescription) }\n')
-open(p,'w').write(s)
+
+# "tailor": what Claude did from outside can be made up.
+if os.path.exists('app/Tailor.swift'):
+    p='app/Remote.swift'; s=open(p).read(); a='    private(set) var deeds: [Deed] = []'
+    assert s.count(a)==1; open(p,'w').write(s.replace(a,'    var deeds: [Deed] = []'))
+else: open('app/Try-tailor.swift','w').write('extension Try { func tailor() async {} }\n')

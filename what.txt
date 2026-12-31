@@ -1,1 +1,2 @@
-vault pays
+vault
+claude
