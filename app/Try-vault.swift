@@ -301,7 +301,7 @@ extension Try {
         var files: String { Sky.files.map { String($0.prefix(13)) }.joined(separator: " ") }
         let a = Gadget("mover a").take(), book = a.store.add("Physics", in: nil).id
         a.write(book, 100)
-        await a.sync()
+        for _ in 0..<2 { await a.sync() }
         check(keeping.now == .icloud && a.icloud.whole, "it doesn't begin in iCloud: \(keeping.now)")
         let b = Gadget("mover b").take()
         await b.sync()
@@ -331,7 +331,7 @@ extension Try {
         check(both == [100, 201, 303], "after both have moved there is \(both)")
         // Signed out, and in again.
         Account.shared.signOut()
-        await a.sync()
+        for _ in 0..<2 { await a.sync() }
         check(keeping.now == .icloud && a.icloud.on && a.icloud.whole, "signed out, and it is \(keeping.now)")
         await a.sync()
         check(!Sky.files.contains("Moved~Place") && keeping.moved == nil, "its own word stays: \(files)")

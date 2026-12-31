@@ -623,9 +623,10 @@ final class Vault {
             again = again || store[book.id] != nil
             return false
         }
-        let told = there?.book.map { $0.read == book.read && $0.pages == book.pages && $0.prints == book.prints } ?? false
-        let texts = reading.texts[book.id] ?? [:], pages = told ? nil : await Studio.make { Self.leaves(book, texts) }
-        let rev = try await put(key, new, head: head(book), pages: pages)
+        let told = there?.looks["pages.json"] == new.looks["pages.json"] && there?.book.map { $0.read == book.read && $0.pages == book.pages && $0.prints == book.prints } ?? false
+        // Those that go along, and not those in the memory: a notebook out of the bin has none there yet.
+        let texts = extras["pages.json"].flatMap { try? JSONDecoder().decode([String: PageText].self, from: $0.data) } ?? [:], pages = told ? nil : await Studio.make { Self.leaves(book, texts) }
+        let rev = try await put(key, new, head: head(book, texts), pages: pages)
         saved[book.id] = .now
         versions.sign(book.id, bare.writers)
         versions.agree(book.id, book.changed)
@@ -636,14 +637,14 @@ final class Vault {
     }
 
     /// For the list that Claude sees.
-    private func head(_ book: Notebook) -> [String: Any] {
+    private func head(_ book: Notebook, _ texts: [String: PageText]) -> [String: Any] {
         var one: [String: Any] = ["id": book.id.uuidString, "name": book.name, "pages": book.pages.count, "used": Int((book.seen ?? book.changed).timeIntervalSince1970 * 1000), "open": min(max(book.open, 0), book.pages.count - 1) + 1]
         one["folder"] = book.folder?.uuidString
         if book.isBoard { one["kind"] = "whiteboard" } else if book.isCanvas { one["kind"] = "canvas" }
         if book.pinned == true { one["pinned"] = true }
         var said = ""
         for (index, page) in book.pages.enumerated() where said.count < 400 {
-            guard let about = reading.texts[book.id]?[page.uuidString]?.about.split(separator: "|").first?.trimmingCharacters(in: .whitespaces), !about.isEmpty else { continue }
+            guard let about = texts[page.uuidString]?.about.split(separator: "|").first?.trimmingCharacters(in: .whitespaces), !about.isEmpty else { continue }
             said += (said.isEmpty ? "" : "; ") + "\(index + 1) " + about
         }
         if !said.isEmpty { one["about"] = String(said.prefix(400)) }
