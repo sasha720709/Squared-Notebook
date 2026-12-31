@@ -1,36 +1,19 @@
 // Plays both sides, the app and Claude. `npm test` runs the cloud on this computer; with THERE=https://… it tries the real one.
 import { execFileSync, spawn } from 'node:child_process';
-import { createCipheriv, createDecipheriv, createHash, createHmac, createPrivateKey, createPublicKey, createSign, generateKeyPairSync, randomBytes, X509Certificate } from 'node:crypto';
+import { createCipheriv, createDecipheriv, createHash, createHmac, createPrivateKey, createPublicKey, createSign, generateKeyPairSync, randomBytes } from 'node:crypto';
 import { createServer } from 'node:http';
 import { deflateRawSync, inflateRawSync } from 'node:zlib';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import assert from 'node:assert/strict';
+import { Apple } from './apple.mjs';
 
 const here = process.env.THERE ?? 'http://localhost:8787', folder = mkdtempSync(tmpdir() + '/cloud-');
-/** Apple, who signs what somebody has bought: a certificate that vouches for another, which vouches for the one that signs. */
-const paper = mkdtempSync(tmpdir() + '/apple-');
-const openssl = (...ask) => execFileSync('openssl', ask, { cwd: paper, stdio: 'pipe' });
-if (!process.env.THERE) for (const [name, by, ...more] of [
-  ['root', null, 'basicConstraints=critical,CA:TRUE'],
-  ['middle', 'root', 'basicConstraints=critical,CA:TRUE', '1.2.840.113635.100.6.2.1=DER:0500'],
-  ['leaf', 'middle', 'basicConstraints=critical,CA:FALSE', '1.2.840.113635.100.6.11.1=DER:0500'],
-  // One that Apple signed for something else, as every developer has it.
-  ['other', 'middle', 'basicConstraints=critical,CA:FALSE'],
-]) {
-  openssl('ecparam', '-name', 'prime256v1', '-genkey', '-noout', '-out', name + '.key');
-  openssl('req', '-x509', '-new', '-key', name + '.key', '-subj', `/CN=${name}`, '-days', '30', '-out', name + '.pem', ...by ? ['-CA', by + '.pem', '-CAkey', by + '.key'] : [], ...more.flatMap((one) => ['-addext', one]));
-}
-const cert = (name) => new X509Certificate(readFileSync(`${paper}/${name}.pem`));
-const apple = (what, { by = 'leaf', chain = [by, 'middle', 'root'] } = {}) => {
-  const part = (what) => Buffer.from(JSON.stringify(what)).toString('base64url'), text = part({ alg: 'ES256', x5c: chain.map((one) => cert(one).raw.toString('base64')) }) + '.' + part({ signedDate: Date.now(), ...what });
-  return text + '.' + createSign('SHA256').update(text).sign({ key: readFileSync(`${paper}/${by}.key`), dsaEncoding: 'ieee-p1363' }, 'base64url');
-};
-const bought = (more = {}, how) => apple({ bundleId: 'com.sasha.squarednotebook', productId: 'openwrite.cloud.month', environment: 'Production', originalTransactionId: '100', transactionId: '100', expiresDate: Date.now() + 3600_000, ...more }, how);
+const apple = process.env.THERE ? null : new Apple(), bought = (...more) => apple.bought(...more);
 
 let log = '';
 const start = (...more) => {
-  const server = spawn('npx', ['wrangler', 'dev', '--port', '8787', '--persist-to', folder, '--var', 'ORIGIN:' + here, '--var', 'PLACE:', '--var', 'APPLE_KEYS:http://localhost:8799', '--var', 'GOOGLE_KEYS:http://localhost:8799', '--var', 'GOOGLE_APPS:somebody.else ours.apps.googleusercontent.com', '--var', 'ROOM:120000000', '--var', 'MASTER:' + master, '--var', 'APPLE_ROOT:' + cert('root').fingerprint256, ...more], { cwd: import.meta.dirname, detached: true, env: { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' } });
+  const server = spawn('npx', ['wrangler', 'dev', '--port', '8787', '--persist-to', folder, '--var', 'ORIGIN:' + here, '--var', 'PLACE:', '--var', 'APPLE_KEYS:http://localhost:8799', '--var', 'GOOGLE_KEYS:http://localhost:8799', '--var', 'GOOGLE_APPS:somebody.else ours.apps.googleusercontent.com', '--var', 'ROOM:120000000', '--var', 'MASTER:' + master, '--var', 'APPLE_ROOT:' + apple.root, ...more], { cwd: import.meta.dirname, detached: true, env: { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' } });
   for (const out of [server.stdout, server.stderr]) out.on('data', (data) => (log += data));
   return server;
 };
@@ -416,7 +399,7 @@ try {
   passed('switched off: nothing is left, and Claude is out');
 
   if (server) {
-    const news = (what, more = {}) => fetch(here + '/apple', { method: 'POST', body: JSON.stringify({ signedPayload: apple({ data: { signedTransactionInfo: what, ...more } }) }) }).then((answer) => answer.status);
+    const news = (what, more = {}) => fetch(here + '/apple', { method: 'POST', body: JSON.stringify({ signedPayload: apple.sign({ data: { signedTransactionInfo: what, ...more } }) }) }).then((answer) => answer.status);
     const free = new App(), other = new App(), claude = new Claude(), before = new App();
     const pay = (app, proof) => app.ask('/app/cloud/paid', 'POST', { proof }), may = async (app) => (await (await app.ask('/app/state')).json()).paid;
     const write = async (app, id = randomBytes(16).toString('hex')) => (await app.blob(id, 'PUT', randomBytes(100))).status;
@@ -499,11 +482,11 @@ try {
     // The card doesn't work, and Apple tries it for two weeks more.
     await pay(other, bought({ originalTransactionId: '200', transactionId: '200', expiresDate: now - 4 * day }));
     assert.equal(await may(other), false);
-    await news(bought({ originalTransactionId: '200', transactionId: '200', expiresDate: now - 4 * day }), { signedRenewalInfo: apple({ gracePeriodExpiresDate: now + 12 * day }) });
+    await news(bought({ originalTransactionId: '200', transactionId: '200', expiresDate: now - 4 * day }), { signedRenewalInfo: apple.sign({ gracePeriodExpiresDate: now + 12 * day }) });
     assert(await may(other));
     assert.equal(await news(bought({ originalTransactionId: '999' })), 200, 'nobody has brought it yet');
     assert.equal(await news(undefined), 200, 'a try from Apple');
-    assert.equal((await fetch(here + '/apple', { method: 'POST', body: JSON.stringify({ signedPayload: apple({ data: { signedTransactionInfo: bought() } }, { by: 'other' }) }) })).status, 403);
+    assert.equal((await fetch(here + '/apple', { method: 'POST', body: JSON.stringify({ signedPayload: apple.sign({ data: { signedTransactionInfo: bought() } }, { by: 'other' }) }) })).status, 403);
     passed('Apple says it by itself: renewed, given back, or a card that doesn’t work');
 
     // The account is deleted: the subscription is free for another one.
@@ -525,6 +508,7 @@ try {
   keys?.close();
   if (server) process.kill(-server.pid);
   await wait(500);
-  for (const one of [folder, paper]) rmSync(one, { recursive: true, force: true });
+  rmSync(folder, { recursive: true, force: true });
+  apple?.close();
   process.exit();
 }
