@@ -1200,7 +1200,10 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         guard !more.isEmpty else { return }
         layoutIfNeeded()
         let zoom = canvas.zoomScale, page = CGRect(origin: .zero, size: size)
-        let taken = drawing.strokes.map(\.renderBounds) + pictures.map(\.box) + things.map(\.box)
+        // The buttons below the bar lie over the upper corners, and nobody can scroll them free.
+        let corner = CGSize(width: 120 / zoom, height: TopBar.low / zoom)
+        let corners = Phone.here ? [] : [0, size.width - corner.width].map { CGRect(origin: CGPoint(x: $0, y: 0), size: corner) }
+        let taken = drawing.strokes.map(\.renderBounds) + pictures.map(\.box) + things.map(\.box) + corners
         for one in more {
             let sign = RemarkSign(one, dark: dark) { [weak self] in self?.strip?.desk?.remove(one) }
             // No light lies over the words of another one.
