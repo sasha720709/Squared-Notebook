@@ -171,9 +171,9 @@ final class Vault {
         return task
     }
 
-    /// Until the round that is going on has ended, or a new one, but no longer than this.
+    /// Until a whole round has ended that begins now, or after the one that is going on. But no longer than this.
     func round(within seconds: Double) async {
-        if run == nil { sync() }
+        sync()
         let end = Date.now + seconds
         while run != nil, .now < end { try? await Task.sleep(for: .seconds(0.1)) }
     }

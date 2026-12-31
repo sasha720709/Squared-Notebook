@@ -299,13 +299,19 @@ final class Remote {
 
     /// Claude may speak of something that was made or moved on another device. That has to be here first, or it can't be
     /// found. By itself it comes at once when the app is opened, and every few minutes after that.
-    private func meet(_ tool: String, looks: Bool) async {
-        guard Vault.shared.on, !["see", "point", "page", "setup", "customize"].contains(tool), met == .distantPast || ["library", "find"].contains(tool) && met < .now - 60 else { return }
-        // The round doesn't wait for what is waiting for it.
+    private func meet(_ tool: String, _ input: [String: Any], looks: Bool) async {
+        guard Vault.shared.on, !["see", "point", "page", "setup", "customize"].contains(tool), met < .now - 15 else { return }
+        if met != .distantPast, !["library", "find"].contains(tool) {
+            let all = [input] + ["changes", "items"].flatMap { input[$0] as? [[String: Any]] ?? [] }, shelf = Shelf(store: store, cloud: cloud, reading: reading, id: Desk.opened.last?.notebook, lasting: true)
+            guard all.contains(where: { $0["item"] != nil && shelf.item($0["item"]) == nil }) else { return }
+        }
+        // The round doesn't wait for what is waiting for it. Then it doesn't tell the cloud that everything is done, and one more has to follow.
         if !looks { meeting = true }
         await Vault.shared.round(within: looks ? 10 : 60)
-        if !looks { meeting = false }
         met = .now
+        guard !looks else { return }
+        meeting = false
+        Vault.shared.later()
     }
 
     private func hear(_ text: String, _ line: URLSessionWebSocketTask) {
@@ -331,7 +337,7 @@ final class Remote {
         let looks = ["see", "library", "find", "read", "look"].contains(tool), work = Task {
             // What only looks doesn't wait for a notebook that is being typed up.
             if !looks { await before?.value }
-            await meet(tool, looks: looks)
+            await meet(tool, input, looks: looks)
             var answer = await act(tool, input, sight)
             answer["id"] = id
             for pause in [1.0, 4, 0] {
