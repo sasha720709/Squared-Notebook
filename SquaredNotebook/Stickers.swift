@@ -17,7 +17,7 @@ enum Sticker: String, CaseIterable, Identifiable {
         case .idea: "Idea"
         case .star: "Star"
         case .heart: "Heart"
-        case .pin: "Pin"
+        case .pin: "Pushpin"
         case .flag: "Flag"
         case .arrow: "Arrow"
         case .trophy: "Trophy"
