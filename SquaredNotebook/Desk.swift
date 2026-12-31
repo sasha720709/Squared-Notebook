@@ -594,6 +594,24 @@ final class Desk {
 
     // MARK: Tools
 
+    /// The app was set up differently while this is open: the tools are taken out again as they are now.
+    func setUpAgain() {
+        Steps.log("set up differently")
+        closeMenu()
+        Kit.within(canvas) {
+            others = [:]
+            unpack()
+            // One that was put away can't stay in the hand, and neither can the ruler: nobody could put it down.
+            if !has(tool) { tool = Tool.pens.first(where: has) ?? .pen }
+            if tool.isPen, nib != tool { nib = tool }
+            if tool.writes { writer = tool }
+        }
+        if ruled, TopBar.kept(kind).place(of: .ruler) == nil { ruled = false }
+        withAnimation(.spring(duration: 0.5, bounce: 0.2)) { dock = Dock.kept }
+        stand(beside: Self.besides)
+        strip.useTool()
+    }
+
     func put(at side: Dock) {
         Steps.log("tools at the \(side.rawValue)")
         dock = side
