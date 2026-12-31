@@ -119,19 +119,18 @@ final class RemarkSign {
     }
 
     static let most = 1.2
-    /// A page is seen from further away on an iPhone, and there too the words have to be readable.
-    private static func part(_ zoom: Double) -> Double { min(max(zoom, Phone.here ? 0.8 : 0.6), most) }
+    /// How large the words are for each point of the page. They have to be readable where the whole width of the page
+    /// is seen, in a small window beside another app too, and get smaller only from further away.
+    private func part(_ zoom: Double, _ fit: Double) -> Double { min(max(zoom, 0.6, 0.8 * min(zoom / max(fit, 0.01), 1)), Self.most) / max(zoom, 0.01) }
     /// How much of the page the words take.
-    private func size(_ zoom: Double) -> CGSize {
-        let part = Self.part(zoom) / max(zoom, 0.01)
-        return CGSize(width: words.bounds.width * part, height: words.bounds.height * part)
-    }
+    private func size(_ part: Double) -> CGSize { CGSize(width: words.bounds.width * part, height: words.bounds.height * part) }
 
     /// Looks for a place near it where the words hide as little as possible.
     /// - Parameter taken: what is written on the page.
     /// - Parameter others: where nothing at all may be hidden.
-    func settle(on page: CGRect, zoom: Double, taken: [CGRect], others: [CGRect]) -> CGRect {
-        let size = size(zoom), box = remark.box, gap = 24.0
+    /// - Parameter fit: the zoom at which the page is as wide as the window.
+    func settle(on page: CGRect, zoom: Double, fit: Double, taken: [CGRect], others: [CGRect]) -> CGRect {
+        let size = size(part(zoom, fit)), box = remark.box, gap = 24.0
         room = page.insetBy(dx: 6, dy: 6)
         var best = (cost: Double.infinity, at: CGPoint.zero)
         for x in [box.maxX + gap, room.maxX - size.width, box.midX - size.width / 2, box.minX - gap - size.width, room.minX] {
@@ -152,8 +151,8 @@ final class RemarkSign {
         return CGRect(origin: corner, size: size)
     }
 
-    func lay(_ zoom: Double) {
-        let part = Self.part(zoom) / max(zoom, 0.01), size = size(zoom)
+    func lay(_ zoom: Double, fit: Double) {
+        let part = part(zoom, fit), size = size(part)
         // From further away they take more of the page, and stay on it.
         place = CGRect(origin: CGPoint(x: max(min(corner.x, room.maxX - size.width), room.minX), y: max(min(corner.y, room.maxY - size.height), room.minY)), size: size)
         words.transform = CGAffineTransform(scaleX: part, y: part)
