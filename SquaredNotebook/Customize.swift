@@ -21,23 +21,23 @@ struct Customize: View {
                     Toggle("Bar at the top", isOn: $solid).accessibilityIdentifier("bar")
                     Button { arranging = true } label: { LabeledContent("Arrange the buttons") { Image(systemName: "slider.horizontal.below.rectangle") } }.foregroundStyle(.primary)
                     Toggle("Always show the page number", isOn: $stays)
-                } header: { Text("Buttons") } footer: { Text("Without a bar, the buttons lie in glass over the page. Put each one where you want it, take away what you don't need, and add more, like zoom buttons or a bookmark.") }
+                } header: { Text("Buttons") }
                 TabSettings()
                 GlassSettings()
                 PenSettings()
                 HoldSettings()
                 Section {
                     Toggle("Finger gestures", isOn: $gestures)
-                } footer: { Text("Tap with two fingers to undo, with three to redo, and twice with one to fit the page to the screen. If you write with a Pencil, hold one finger on the page for colours, the eraser and Paste.") }
+                } footer: { Text("Tap with two fingers to undo, with three to redo. With a Pencil, hold one finger for colours.") }
                 Section {
                     Toggle("Palm rejection", isOn: $palm)
-                } footer: { Text("Only the Pencil writes, and your hand can rest on the page. Without it, fingers write too, and two of them move the page.") }
+                } footer: { Text("Only the Pencil writes.") }
                 Section {
                     Toggle("Pull to add a page", isOn: $pulls)
                 } footer: { Text("Pull past the first or the last page and let go.") }
                 Section {
                     Toggle("Open what I import", isOn: $opening)
-                } footer: { Text("A document, slides or a scan opens as soon as it is imported. Several at once stay closed.") }
+                }
             }
             .navigationTitle("Appearance").navigationBarTitleDisplayMode(.inline)
             .toolbar { Button("Done") { dismiss() } }
@@ -71,7 +71,7 @@ private struct GlassSettings: View {
                 .font(.subheadline).foregroundStyle(.secondary)
             }
             .padding(.vertical, 4)
-        } header: { Text("Glass") } footer: { Text("How much of the page shines through the bar and the buttons over it.") }
+        } header: { Text("Glass") }
     }
 }
 
@@ -89,7 +89,7 @@ private struct PenSettings: View {
             if feels {
                 LabeledContent("Sensitivity") { Slider(value: $touch, in: 0...1) { Text("Sensitivity") }.frame(maxWidth: 260).accessibilityIdentifier("pen-touch") }
             }
-        } header: { Text("Pen") } footer: { Text("With pressure, the line gets wider the harder you press the Pencil. The line follows your hand while you write.") }
+        } header: { Text("Pen") }
         Section("Highlighter") { sample("Width", $marker, Pen.widths(.marker), 1, Color(Ink.color(Ink.lights[0]))) }
     }
 
@@ -110,7 +110,7 @@ private struct HoldSettings: View {
     var body: some View {
         Section {
             Toggle("Hold for exact shapes", isOn: $exact)
-        } footer: { Text("Draw a line, a circle, a rectangle or a triangle with the pen or the highlighter and keep it still at the end. Then move it to change the size, and lift it.") }
+        } footer: { Text("Keep the pen still at the end of a line or a shape.") }
     }
 }
 

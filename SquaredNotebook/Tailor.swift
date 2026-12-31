@@ -160,7 +160,7 @@ enum Tailor {
     /// The buttons, by names that say what they do.
     nonisolated static let buttons: [(name: String, item: BarItem)] = [
         ("home", .home), ("pages", .pages), ("read", .read), ("pen", .pen), ("fountain_pen", .fountain), ("fineliner", .liner), ("pencil", .pencil), ("brush", .brush),
-        ("highlighter", .marker), ("eraser", .eraser), ("lasso", .lasso), ("shape", .shape), ("ruler", .ruler), ("text", .text), ("note", .note), ("laser_pointer", .laser),
+        ("highlighter", .marker), ("eraser", .eraser), ("lasso", .lasso), ("shape", .shape), ("ruler", .ruler), ("text", .text), ("note", .note), ("laser_pointer", .laser), ("tape", .tape), ("stickers", .sticker), ("timer", .timer), ("speech_to_text", .speech),
         ("insert", .photo), ("add_page", .page), ("paper", .template), ("share", .share), ("ai", .ai), ("undo", .undo), ("redo", .redo), ("paste", .paste), ("bookmark", .bookmark),
         ("page_number", .number), ("zoom_level", .zoom), ("zoom_in", .closer), ("zoom_out", .away), ("show_all", .all), ("colours", .colours), ("widths", .widths),
     ]
@@ -171,7 +171,7 @@ enum Tailor {
     nonisolated static let kinds: [(name: String, kind: TopBar.Kind)] = [("notebook", .book), ("whiteboard", .board), ("canvas", .canvas)]
     /// What can be set about a tool that writes, takes away or points.
     nonisolated static let tools: [(name: String, tool: Tool)] = [
-        ("pen", .pen), ("fountain_pen", .fountain), ("fineliner", .liner), ("pencil", .pencil), ("brush", .brush), ("highlighter", .marker), ("laser_pointer", .laser), ("eraser", .eraser), ("lasso", .lasso),
+        ("pen", .pen), ("fountain_pen", .fountain), ("fineliner", .liner), ("pencil", .pencil), ("brush", .brush), ("highlighter", .marker), ("laser_pointer", .laser), ("eraser", .eraser), ("lasso", .lasso), ("tape", .tape),
     ]
     nonisolated static let erasers: [(name: String, kind: Eraser)] = [("touched", .part), ("whole_strokes", .stroke), ("highlighter_only", .light)]
 
@@ -323,9 +323,9 @@ enum Tailor {
             if name == "buttons" { for kind in some { draft.set(kind.usual, kind, String(localized: "Buttons")) } } else if name == "tools" {
                 for canvas in Set(some.map { $0 == .canvas }) {
                     Kit.within(canvas) {
-                        for (_, tool) in tools where tool.writes || tool == .laser {
+                        for (_, tool) in tools where tool.coloured {
                             draft.set(Ink.key(tool), nil, tool.item.name)
-                            if tool.writes { draft.set(Pen.key(tool), nil, tool.item.name) }
+                            if tool != .laser { draft.set(Pen.key(tool), nil, tool.item.name) }
                         }
                         for key in ["inks", "lights", "quick"] { draft.set(Kit.key(key), nil, "") }
                     }
@@ -367,7 +367,7 @@ enum Tailor {
                     if before || one["side"] != nil || bar.place(of: item)?.zone != zone { bar.move(item, to: zone, at: before ? 0 : bar[zone].count) }
                 } else if bar.place(of: item) == nil {
                     if kind.usual.place(of: item) != nil { bar.restore(item, from: kind.usual) } else {
-                        let zone: TopBar.Zone = Tool(rawValue: item.rawValue) != nil || item == .ruler ? .middle : .right
+                        let zone: TopBar.Zone = Tool(rawValue: item.rawValue) != nil || [.ruler, .sticker, .speech].contains(item) ? .middle : .right
                         bar.move(item, to: zone, at: bar[zone].count)
                     }
                     if one["next_to"] != nil { draft.wrong.append("“\(one["next_to"] ?? "")” isn't in the bar, so “\(name)” is where it usually is.") }
@@ -388,7 +388,7 @@ enum Tailor {
 
     private static func ink(_ tool: Tool, _ draft: Draft) -> String {
         let key = Ink.key(tool)
-        return draft.now(key) as? String ?? (tool == .marker ? Ink.lights[0] : tool == .laser ? Laser.colors[0] : tool == .fountain ? Ink.all[1] : Ink.all[0])
+        return draft.now(key) as? String ?? (tool == .marker ? Ink.lights[0] : tool == .laser ? Laser.colors[0] : tool == .tape ? Tape.colours[1] : tool == .fountain ? Ink.all[1] : Ink.all[0])
     }
 
     private static func colours(_ light: Bool, _ draft: Draft) -> [String] { draft.now(Kit.key(light ? "lights" : "inks")) as? [String] ?? (light ? Ink.lights : Ink.first) }
@@ -410,7 +410,7 @@ enum Tailor {
     private static func tool(_ one: [String: Any], _ draft: inout Draft) {
         guard let (name, tool) = tools.first(where: { $0.name == one["tool"] as? String }) else { return draft.wrong.append("There is no tool “\(one["tool"] ?? "")” to set up.") }
         if let said = one["colour"] ?? one["color"] {
-            if !tool.writes, tool != .laser { draft.wrong.append("“\(name)” has no colour.") } else if let hex = colour(said) {
+            if !tool.coloured { draft.wrong.append("“\(name)” has no colour.") } else if let hex = colour(said) {
                 if hex != ink(tool, draft) {
                     draft.set(Ink.key(tool), hex, tool.item.name)
                     // It is also one of the three beside a squeezed Pencil.
@@ -423,7 +423,7 @@ enum Tailor {
             } else { draft.wrong.append("“\(said)” is no colour. Give six hex digits, such as 2338B8.") }
         }
         if let width = (one["width"] as? NSNumber)?.doubleValue {
-            if tool.writes {
+            if tool.coloured, tool != .laser {
                 let range = Pen.widths(tool), new = min(max(width * 4, range.lowerBound), range.upperBound)
                 if abs(new - width * 4) > 0.01 { draft.wrong.append("“\(name)” can be \(range.lowerBound / 4) to \(range.upperBound / 4) mm wide, so it is \(new / 4) now.") }
                 if abs(new - (draft.now(Pen.key(tool)) as? Double ?? Pen.usual(tool))) > 0.01 { draft.set(Pen.key(tool), new, tool.item.name) }
@@ -448,9 +448,9 @@ enum Tailor {
         parts.append("""
         # Only by hand
         These can't be changed with a tool, so that a misunderstood sentence never does it. Tell the user where they are:
-        - keys, models, and what the AI may read or organize by itself: \(Phone.here ? "\(menu) › \(mind)" : "\(mind) › \(String(localized: "In your notebook"))")
+        - keys, models, and what the AI may read or organize by itself: \(menu) › \(mind)\(Phone.here ? "" : " › \(String(localized: "In your notebook"))")
         - where notebooks are kept, and the account: \(menu) › \(String(localized: "Your notebooks"))
-        - the connection to Claude: \(Phone.here ? "only on the iPad, " : "")\(mind) › \(String(localized: "In your AI app"))
+        - the connection to Claude: \(Phone.here ? "only on the iPad, " : "")\(menu) › \(mind) › \(String(localized: "In your Claude app"))
         - the languages of the handwriting: \(menu) › \(String(localized: "Handwriting"))
         """)
         return parts.joined(separator: "\n\n")
@@ -473,7 +473,7 @@ enum Tailor {
                 switch tool {
                 case .eraser: lines.append("- eraser: \(["small", "medium", "large"][Eraser.widths.firstIndex(of: kept(Kit.key("eraser")) as? Double ?? Eraser.widths[1]) ?? 1]), erases \(erasers.first { $0.kind == Eraser.kind }?.name ?? "")")
                 case .lasso: lines.append("- lasso: \(UserDefaults.standard.bool(forKey: Kit.key("lasso.free")) ? "freehand" : "rectangle")")
-                default: lines.append("- \(name): colour \(ink(tool, now))" + (tool.writes ? ", \((Pen.width(tool) / 4 * 100).rounded() / 100) mm" : ""))
+                default: lines.append("- \(name): colour \(ink(tool, now))" + (tool != .laser ? ", \((Pen.width(tool) / 4 * 100).rounded() / 100) mm" : ""))
                 }
             }
             lines.append("- pen_colours to choose from: \(colours(false, now).joined(separator: ", "))\n- highlighter_colours: \(colours(true, now).joined(separator: ", "))")

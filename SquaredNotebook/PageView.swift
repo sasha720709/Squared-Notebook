@@ -112,6 +112,13 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     private let dots = Dots()
     private(set) var things: [Thing] = []
     private var thingViews: [UUID: ThingView] = [:]
+    /// The tape, over the ink, and what of it is lifted until another page comes. The last one that was tapped: several
+    /// gestures hear of one tap.
+    private let tapes = UIView()
+    private var raised: Set<UUID> = []
+    private var peeled: (id: UUID, time: Date)?
+    /// A tool of the app has touched down on tape.
+    private var onTape = false
     /// The one that is being drawn, and the one whose words are being written.
     private let sketch = ThingView()
     private var writing: (thing: Thing, field: UITextView)?
@@ -298,6 +305,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         ground.masksToBounds = true
         marks.layer.addSublayer(chosen.layer)
         marks.layer.addSublayer(ground)
+        marks.addSubview(tapes)
         marks.layer.addSublayer(line)
         ring.fillColor = UIColor(white: 1, alpha: 0.35).cgColor
         ring.strokeColor = UIColor(white: 0.45, alpha: 0.9).cgColor
@@ -379,6 +387,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         for sign in signs { sign.leave(slowly: false) }
         signs = []
         self.board = board
+        if id != self.id { raised = [] }
         self.id = id
         self.printed = printed
         source = print
@@ -427,6 +436,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             view.bounds = CGRect(origin: .zero, size: size)
         }
         ground.frame = CGRect(origin: .zero, size: size)
+        tapes.frame = CGRect(origin: .zero, size: size)
     }
 
     /// Goes to a part of a whiteboard, so that all of it is seen if it isn't too large.
@@ -504,7 +514,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     private func give(_ tool: PKInkingTool) { give(tool.inkType.rawValue, tool.color, tool.width) { tool } }
 
     /// Shapes, notes and words are laid down, not written.
-    private var lays: Bool { tool == .shape || tool == .note || tool == .text }
+    private var lays: Bool { tool == .shape || tool == .note || tool == .text || tool == .tape }
 
     /// The erasers for whole strokes and for the highlighter are made here: PencilKit's shows no circle for the one,
     /// and doesn't know the other.
@@ -852,7 +862,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         pointing = touch != nil
         if let touch { desk.laser.begin(touch, desk.ink(of: .laser)) } else { desk.laser.end() }
         strip?.hold(pointing, by: self)
-        if let dab, touch == nil, CACurrentMediaTime() - dab.time < 0.2 { strip?.leaves() }
+        if let dab, touch == nil, CACurrentMediaTime() - dab.time < 0.2, !peel(at: spot(canvas.convert(dab.at, from: nil))) { strip?.leaves() }
         dab = desk.still ? touch.map { ($0.at, CACurrentMediaTime()) } : nil
     }
 
@@ -1353,10 +1363,13 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     }
 
     /// The middle of what is seen of the page.
-    var middle: CGPoint {
+    var middle: CGPoint { CGPoint(x: seen.midX, y: seen.midY) }
+
+    /// What is seen of the page, or all of it.
+    private var seen: CGRect {
         let zoom = canvas.zoomScale, whole = CGRect(origin: .zero, size: size)
         let seen = canvas.convert(bounds.inset(by: UIEdgeInsets(top: head, left: 0, bottom: 0, right: 0)), from: self).applying(CGAffineTransform(scaleX: 1 / zoom, y: 1 / zoom)).intersection(whole)
-        return seen.isNull ? CGPoint(x: whole.midX, y: whole.midY) : CGPoint(x: seen.midX, y: seen.midY)
+        return seen.isNull ? whole : seen
     }
 
     /// Lies on its long side or on its short one from now on. What would be cut off gets smaller, all of it together.
@@ -1462,7 +1475,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     @objc private func tapped(_ tap: UITapGestureRecognizer) {
         guard held == nil, writing == nil, chosen.range == nil, strip?.fingers == false, tool != nil else { return }
         let point = spot(tap.location(in: canvas))
-        if !putAway(at: point), !take(at: point) { drop(at: point) }
+        if !putAway(at: point), !peel(at: point), !take(at: point) { drop(at: point) }
     }
 
     /// Takes the shape or the picture at a point into the hand.
@@ -1472,7 +1485,77 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         return true
     }
 
-    private func thing(at point: CGPoint) -> Thing? { things.last { $0.holds(point) } }
+    /// The tape first, as it lies on top. Without the tool for it, it is only lifted.
+    private func thing(at point: CGPoint) -> Thing? { (tool == .tape ? things.last { $0.tape != nil && $0.holds(point) } : nil) ?? things.last { $0.tape == nil && $0.holds(point) } }
+
+    // MARK: Tape
+
+    private func tape(at point: CGPoint) -> Thing? { things.last { $0.tape != nil && $0.holds(point) } }
+
+    /// Lifts the tape at a point, or lays it down again. Its own tool takes it into the hand instead. False, if there is none.
+    func peel(at point: CGPoint) -> Bool {
+        guard tool != .tape, held == nil, let tape = tape(at: point) else { return false }
+        if let peeled, peeled.id == tape.id, peeled.time.timeIntervalSinceNow > -0.4 { return true }
+        peeled = (tape.id, .now)
+        if raised.remove(tape.id) == nil { raised.insert(tape.id) }
+        if let view = thingViews[tape.id] {
+            UIView.transition(with: view, duration: 0.2, options: .transitionCrossDissolve) {
+                view.show(tape, dark: self.dark, lifted: self.raised.contains(tape.id))
+                view.layer.displayIfNeeded()
+            }
+        }
+        return true
+    }
+
+    /// The touch of the tape: a strip from where it began to where it is. A tap takes one into the hand.
+    private func unroll() {
+        guard let first = loop.points.first, let last = loop.points.last, let desk = strip?.desk else { return }
+        let start = spot(first), still = loop.points.allSatisfy { hypot($0.x - first.x, $0.y - first.y) < 10 }
+        let new = Thing(tape: Pen.width(.tape), from: start, to: Tape.straight(start, spot(last)), color: desk.ink(of: .tape))
+        switch loop.state {
+        case .began:
+            strip?.hold(true, by: self)
+            window?.endEditing(true)
+        case .changed:
+            guard !still else { return }
+            if sketch.superview == nil { tapes.addSubview(sketch) }
+            sketch.show(new, dark: dark)
+        case .ended:
+            strip?.hold(false)
+            sketch.removeFromSuperview()
+            if still { _ = take(at: start) } else { set(things + [new]) }
+        default:
+            strip?.hold(false, meant: !loop.parted)
+            sketch.removeFromSuperview()
+        }
+    }
+
+    // MARK: Words that were said
+
+    /// So many points of the page as this is on the screen, on a whiteboard that may be far away.
+    func handy(_ wide: Double) -> Double { board ? wide / min(max(canvas.zoomScale, 0.05), 2) : wide }
+
+    /// Lays words where one is looking, below what is there, and leaves them in the hand.
+    func lay(words: String) {
+        guard let desk = strip?.desk else { return }
+        letGo()
+        var new = Thing(.text, from: .zero, to: CGPoint(x: 40, y: 32), color: desk.shade)
+        (new.words, new.letters) = (words, handy(24))
+        new.grow()
+        while new.letters > 8, new.box.height > size.height * 0.7 {
+            new.letters *= 0.9
+            new.grow()
+        }
+        let seen = seen, box = new.box.size, x = min(max(seen.midX - box.width / 2, 20), max(size.width - box.width - 20, 0))
+        let taken = (drawing.strokes.map(\.renderBounds) + pictures.map(\.box) + things.map(\.box)).filter { $0.intersects(seen) }
+        let free = stride(from: seen.minY + handy(24), through: seen.maxY - box.height - handy(24), by: handy(20)).first { y in
+            let place = CGRect(origin: CGPoint(x: x, y: y), size: box)
+            return !taken.contains { $0.intersects(place) } && (printed == nil || tone?.empty(place) == true)
+        }
+        new.box.origin = CGPoint(x: x, y: free ?? min(max(seen.midY - box.height / 2, 0), max(size.height - box.height, 0)))
+        set(things + [new])
+        hold(new.id)
+    }
 
     // MARK: Shapes, notes and words
 
@@ -1485,8 +1568,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             let view = thingViews[thing.id] ?? ThingView()
             thingViews[thing.id] = view
             // In their order, over the pictures.
-            paper.addSubview(view)
-            view.show(thing, dark: dark)
+            (thing.tape == nil ? paper : tapes).addSubview(view)
+            view.show(thing, dark: dark, lifted: raised.contains(thing.id))
         }
         things = new
     }
@@ -1631,9 +1714,9 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             holder.choices = nil
             return
         }
-        let id = thing.id, hexes = (thing.kind == .note ? strip?.desk?.lights : strip?.desk?.inks) ?? Ink.first
+        let id = thing.id, tape = thing.tape != nil, hexes = tape ? Tape.colours : (thing.kind == .note ? strip?.desk?.lights : strip?.desk?.inks) ?? Ink.first
         let colours = hexes.map { hex in
-            UIAction(title: "", image: UIImage(systemName: thing.color == hex ? "checkmark.circle.fill" : "circle.fill")?.withTintColor(Ink.color(hex, dark: dark && thing.kind != .note), renderingMode: .alwaysOriginal)) { [weak self] _ in self?.change(id) { $0.color = hex } }
+            UIAction(title: "", image: UIImage(systemName: thing.color == hex ? "checkmark.circle.fill" : "circle.fill")?.withTintColor(Ink.color(hex, dark: dark && thing.kind != .note && !tape), renderingMode: .alwaysOriginal)) { [weak self] _ in self?.change(id) { $0.color = hex } }
         }
         let palette = UIMenu(options: [.displayInline, .displayAsPalette], children: colours)
         var rest: [UIMenuElement] = []
@@ -1716,8 +1799,10 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         } else if var thing = things.first(where: { $0.id == held }) {
             // Words alone grow as a whole.
             if thing.kind == .text { thing.letters *= box.width / thing.box.width }
+            let other = box.size != thing.box.size
             thing.box = box
-            thingViews[thing.id]?.show(thing, dark: dark)
+            if other { thing.widen() }
+            thingViews[thing.id]?.show(thing, dark: dark, lifted: raised.contains(thing.id))
             if last { change(thing.id) { $0 = thing } }
         }
     }
@@ -1944,6 +2029,13 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             _ = putAway(at: end)
             return
         }
+        if loop.state == .began { onTape = tape(at: start) != nil }
+        if loop.state == .ended, still, onTape, peel(at: end) {
+            line.path = nil
+            strip?.hold(false)
+            return
+        }
+        if tool == .tape { return unroll() }
         if lays { return layDown() }
         switch loop.state {
         case .began:
@@ -2028,6 +2120,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     /// anywhere puts the answers away. Nil for ordinary writing. The new stroke isn't among the others.
     private func meaning(of new: PKStroke, among old: @autoclosure () -> [PKStroke], after pause: TimeInterval) -> ((PageView) -> Void)? {
         if putsAway(new, pause) { return { _ in } }
+        // On tape a dot would be out of sight. On what it has uncovered it may well be one.
+        if Stroke.isTap(new, zoom: canvas.zoomScale), case let spot = CGPoint(x: new.renderBounds.midX, y: new.renderBounds.midY), let tape = tape(at: spot), pause > 1.5 || !raised.contains(tape.id) { return { _ = $0.peel(at: spot) } }
         // Hatching in a sketch is no scratching out, and a dot in a circle may be an eye.
         let signs = tool?.signs == true && strip?.desk?.canvas != true
         if Stroke.isTap(new, zoom: canvas.zoomScale) {
