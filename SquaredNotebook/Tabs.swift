@@ -263,6 +263,6 @@ struct TabSettings: View {
                 .accessibilityIdentifier("tabs-size")
                 Toggle("Home button beside the tabs", isOn: $home).accessibilityIdentifier("tabs-home")
             }
-        } header: { Text("Open notebooks") } footer: { Text("As soon as more than one notebook is open, each has a tab. Swipe them sideways to see all, and hold one to close the others.") }
+        } header: { Text("Open notebooks") } footer: { Text("Hold a tab to close the others.") }
     }
 }

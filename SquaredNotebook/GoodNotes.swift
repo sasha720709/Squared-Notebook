@@ -159,13 +159,13 @@ struct MovePage: View {
                     step(1, "In GoodNotes, tap the checkmark at the top and select your folders and notebooks.")
                     step(2, "Tap Export, and choose PDF and Flattened.")
                     step(3, "Save the file to Files, then choose it here.")
-                } footer: { Text("Every notebook comes in with its folder, and you can write on its pages. Your old handwriting is part of the page: it looks the same, but can't be erased or moved.") }
+                } footer: { Text("Your old handwriting stays, but can't be erased or moved.") }
             case .notability:
                 Section {
                     step(1, "In Notability, open the menu in the library, tap Select Notes and select your notes.")
                     step(2, "Tap Export and choose PDF.")
                     step(3, "Save them to Files, then choose them here. You can choose several at once.")
-                } footer: { Text("You can write on the pages. Your old handwriting is part of the page: it looks the same, but can't be erased or moved. Recordings stay in Notability.") }
+                } footer: { Text("Your old handwriting stays, but can't be erased or moved. Recordings stay in Notability.") }
                 Section("If you have a lot of notes") {
                     step(1, "In Notability's settings, open Connectors and turn on the backup to Google Drive or Dropbox. Choose PDF, and turn on Paper to keep the lines.")
                     step(2, "When everything is uploaded, download the folder Notability from there as a zip, and choose it here.")
