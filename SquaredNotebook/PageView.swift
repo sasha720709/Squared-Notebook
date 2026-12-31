@@ -90,9 +90,13 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     /// so they stay with the ink while a zoom springs back.
     private let paper = UIView()
     private let marks = UIView()
-    /// What the AI points at: light between the paper and the ink, and how each of them is drawn.
+    /// What the AI points at: light and words between the paper and the ink, and how each of them is drawn.
     private let shine = UIView()
     private var signs: [RemarkSign] = []
+    /// The words that were tapped last. Several gestures hear of one tap, and it means only this.
+    private var away = (place: CGRect.null, time: Date.distantPast)
+    /// A tool of the app has touched down on such words.
+    private var onWords = false
     private let squares = CAShapeLayer(), filled = CAShapeLayer()
     private var sheet: Sheet?
     private var hue = Tint.blue
@@ -594,7 +598,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         let on = tone != nil && (tool == .marker || lights) && !sunk && !sinking
         guard on != soaked else { return }
         soaked = on
-        for part in canvas.subviews where part !== paper && part !== marks && part !== holder { part.layer.compositingFilter = on ? "multiplyBlendMode" : nil }
+        for part in canvas.subviews where ![paper, shine, marks, holder].contains(part) { part.layer.compositingFilter = on ? "multiplyBlendMode" : nil }
     }
 
     /// Looks at the ink once it rests, beside the main thread: there can be very much of it.
@@ -1146,7 +1150,6 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     func scrollViewDidScroll(_ scrollView: UIScrollView) {
         stayCentered()
         strip?.moved(self)
-        laySigns()
         if board { dots.follow(canvas.contentOffset, canvas.zoomScale) }
     }
 
@@ -1199,26 +1202,42 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         let zoom = canvas.zoomScale, page = CGRect(origin: .zero, size: size)
         let taken = drawing.strokes.map(\.renderBounds) + pictures.map(\.box) + things.map(\.box)
         for one in more {
-            let sign = RemarkSign(one) { [weak self] in self?.strip?.desk?.remove(one) }
-            shine.layer.addSublayer(sign.light)
+            let sign = RemarkSign(one, dark: dark) { [weak self] in self?.strip?.desk?.remove(one) }
+            // No light lies over the words of another one.
+            shine.layer.insertSublayer(sign.light, at: 0)
+            shine.addSubview(sign.words)
             marks.layer.addSublayer(sign.arrow)
-            addSubview(sign.words)
             signs.append(sign)
             if slowly { sign.appear() }
         }
         // All of them once more: none may lie over another one's place.
         var others = new.map(\.box)
-        for sign in signs { others.append(sign.settle(on: page, zoom: zoom, taken: taken, others: others)) }
+        for sign in signs { others.append(sign.settle(on: page, zoom: zoom, fit: fit, taken: taken, others: others)) }
         laySigns()
     }
 
-    /// The words go along with the page.
+    /// The page has another size on the screen, and the words keep theirs.
     private func laySigns() {
         guard !signs.isEmpty else { return }
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        for sign in signs { sign.lay(canvas.zoomScale, place) }
+        for sign in signs { sign.lay(canvas.zoomScale, fit: fit) }
         CATransaction.commit()
+    }
+
+    /// A tap on the words of a mark puts it away, and nothing else happens. Whether there were any.
+    func putAway(at point: CGPoint) -> Bool {
+        guard let sign = signs.last(where: { $0.place.contains(point) }) else { return away.place.contains(point) && away.time.timeIntervalSinceNow > -0.4 }
+        away = (sign.place, .now)
+        strip?.desk?.remove(sign.remark)
+        return true
+    }
+
+    /// The same for the dot of a pen, unless it belongs to what was written just before it.
+    private func putsAway(_ new: PKStroke, _ pause: TimeInterval) -> Bool {
+        guard pause > 1.5, !signs.isEmpty || away.time.timeIntervalSinceNow > -0.4, Stroke.isTap(new) else { return false }
+        let box = new.renderBounds
+        return putAway(at: CGPoint(x: box.midX, y: box.midY))
     }
 
     // MARK: Paper and pictures
@@ -1247,12 +1266,19 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         merge()
         bare()
         dark = on
+        for sign in signs { sign.words.wear(on) }
         canvas.overrideUserInterfaceStyle = on ? .dark : .light
         holder.dark = on
         (line.fillColor, line.strokeColor) = (Ink.mark(on).withAlphaComponent(0.06).cgColor, Ink.mark(on).cgColor)
         show(things)
         self.tint()
-        if !fresh, known > 0 { set(canvas.drawing) }
+        guard !fresh, known > 0 else { return }
+        // What was still being drawn in the old colours would stay like that, white ink on white paper too: to the canvas
+        // it is the same ink. So it gets something else in between.
+        let all = canvas.drawing
+        quiet = true
+        canvas.drawing = Self.dot
+        set(all)
     }
 
     /// The middle of what is seen of the page.
@@ -1365,7 +1391,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     @objc private func tapped(_ tap: UITapGestureRecognizer) {
         guard held == nil, writing == nil, chosen.range == nil, strip?.fingers == false, tool != nil else { return }
         let point = spot(tap.location(in: canvas))
-        if !take(at: point) { drop(at: point) }
+        if !putAway(at: point), !take(at: point) { drop(at: point) }
     }
 
     /// Takes the shape or the picture at a point into the hand.
@@ -1654,7 +1680,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         if more == 1, let last = strokes.last, let tool = canvas.tool as? PKInkingTool { Tip.learn(last, tool) }
         let pause = -wrote.timeIntervalSinceNow
         wrote = .now
-        if tool?.signs == true, more == 1, let last = strokes.last, let act = meaning(of: last, among: Array(strokes.dropLast()), after: pause) {
+        if tool?.writes == true, more == 1, let last = strokes.last, let act = meaning(of: last, among: Array(strokes.dropLast()), after: pause) {
             // As if it had never been written.
             quiet = true
             return DispatchQueue.main.async {
@@ -1828,10 +1854,17 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
 
     @objc private func looped() {
         if rubs { return rub() }
-        if lays { return layDown() }
         guard let first = loop.points.first, let last = loop.points.last else { return }
         let start = spot(first), end = spot(last)
         let still = loop.points.allSatisfy { hypot($0.x - first.x, $0.y - first.y) < 8 }
+        if loop.state == .began { onWords = signs.contains { $0.place.contains(start) } }
+        if loop.state == .ended, still, onWords {
+            line.path = nil
+            strip?.hold(false)
+            _ = putAway(at: end)
+            return
+        }
+        if lays { return layDown() }
         switch loop.state {
         case .began:
             strip?.hold(true, by: self)
@@ -1913,13 +1946,14 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     /// A tap on a circle that was just drawn turns it into a lasso, and scratching over something deletes it. A tap
     /// anywhere puts the answers away. Nil for ordinary writing. The new stroke isn't among the others.
     private func meaning(of new: PKStroke, among old: @autoclosure () -> [PKStroke], after pause: TimeInterval) -> ((PageView) -> Void)? {
-        let sketches = strip?.desk?.canvas == true
+        if putsAway(new, pause) { return { _ in } }
+        // Hatching in a sketch is no scratching out, and a dot in a circle may be an eye.
+        let signs = tool?.signs == true && strip?.desk?.canvas != true
         if Stroke.isTap(new) {
-            if !sketches, let act = circles(new, old()) { return act }
+            if signs, let act = circles(new, old()) { return act }
             return pause > 1.5 && strip?.desk?.closePanel() == true ? { _ in } : nil
         }
-        // Hatching in a sketch is no scratching out, and a dot in a circle may be an eye.
-        guard !sketches, let patch = Stroke.scratch(new) else { return nil }
+        guard signs, let patch = Stroke.scratch(new) else { return nil }
         let strokes = old(), shape = patch.cgPath, area = patch.bounds
         let gone = Set(strokes.indices.filter { strokes[$0].renderBounds.intersects(area) && Self.share(strokes[$0], in: shape) >= 0.5 })
         guard !gone.isEmpty else { return nil }
@@ -2086,7 +2120,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             return UIMenu(children: [UIAction(title: String(localized: "Paste")) { [weak self] _ in if let self { self.strip?.desk?.paste(at: self.pastePoint) } }])
         }
         let words = configuration.identifier as? String == "words"
-        let ask = UIAction(title: String(localized: "Ask \(Job.answers.name)"), image: UIImage(named: Job.answers.sign)) { [weak self] _ in if words { self?.askWords() } else { self?.ask() } }
+        let ask = UIAction(title: String(localized: "Ask \(Job.answers.name)"), image: UIImage(named: "Own")) { [weak self] _ in if words { self?.askWords() } else { self?.ask() } }
         if words {
             return UIMenu(children: [UIAction(title: String(localized: "Copy")) { [weak self] _ in
                 UIPasteboard.general.string = self?.chosen.text
