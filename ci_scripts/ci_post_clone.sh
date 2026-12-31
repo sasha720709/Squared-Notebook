@@ -1,15 +1,16 @@
 #!/bin/bash
 # Xcode Cloud runs this right after it has fetched the code, before it builds.
 #
-# The branch `store` becomes the version for the App Store: 1.0, for iPad and iPhone, without
-# Google Drive and without the signs of Claude, Gemini and Qwen. Every other branch is for TestFlight.
+# The branch `store` becomes the version for the App Store, with the number in `store-version`, for iPad
+# and iPhone, without Google Drive and without the signs of Claude, Gemini and Qwen. Every other branch
+# is for TestFlight.
 set -euo pipefail
 cd "$CI_PRIMARY_REPOSITORY_PATH"
 
 if [ "${CI_BRANCH:-}" = store ]; then
   echo "This is the version for the App Store."
   project=SquaredNotebook.xcodeproj/project.pbxproj
-  sed -i '' -E 's/MARKETING_VERSION = [^;]+;/MARKETING_VERSION = 1.0;/' "$project"
+  sed -i '' -E "s/MARKETING_VERSION = [^;]+;/MARKETING_VERSION = $(cat ci_scripts/store-version);/" "$project"
   rm -r SquaredNotebook/Assets.xcassets/{Mark,Gemini,Qwen}.imageset
   client=""
 else
