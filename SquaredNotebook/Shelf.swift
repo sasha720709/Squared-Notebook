@@ -207,9 +207,14 @@ struct Shelf {
                 guard let pages = PDFDocument(data: pdf), pages.pageCount > 0 else { return say("It can't be opened.") }
                 if tool == "look" {
                     guard let page = number("page"), let one = pages.page(at: page - 1) else { return say("It has pages 1 to \(pages.pageCount).") }
-                    let box = one.bounds(for: .cropBox), scale = 1500 / max(box.width, box.height, 1)
-                    let picture = one.thumbnail(of: CGSize(width: box.width * scale, height: box.height * scale), for: .cropBox)
-                    return [AI.picture(Desk.render(picture.size) { _ in picture.draw(at: .zero) })]
+                    // All pages of a document may be asked for in one go, while somebody is writing.
+                    return [AI.picture(await Studio.ask {
+                        withExtendedLifetime(pages) {
+                            let box = one.bounds(for: .cropBox), scale = 1500 / max(box.width, box.height, 1)
+                            let picture = one.thumbnail(of: CGSize(width: box.width * scale, height: box.height * scale), for: .cropBox)
+                            return Desk.render(picture.size) { _ in picture.draw(at: .zero) }
+                        }
+                    })]
                 }
                 return say(gather(pages.pageCount, number("from"), number("to")) { pages.page(at: $0)?.string })
             }

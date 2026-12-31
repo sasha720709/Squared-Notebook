@@ -501,21 +501,21 @@ extension Shelf {
         }
         did(deed)
         proofs?.made[document] = (deed, made, 0)
-        return "Saved as “\(name)” in \(way(folder)). Its tag is \(tags.tag(.document(document)))." + shown(set, document, all: typed.notebook == nil)
+        return await "Saved as “\(name)” in \(way(folder)). Its tag is \(tags.tag(.document(document)))." + shown(set, document, all: typed.notebook == nil)
     }
 
     /// What the AI hears about the finished pages, and which of them it gets to see: after `transcribe` only those where
     /// something can go wrong, and after `mend` only those that have become different.
-    private func shown(_ set: Typeset.Made, _ document: String, all: Bool) -> String {
+    private func shown(_ set: Typeset.Made, _ document: String, all: Bool) async -> String {
         var said = set.faults.isEmpty ? "" : "\nSomething couldn't be set and is missing on the pages:\n" + set.faults.map { "- " + $0 }.joined(separator: "\n")
         guard let proofs, !Job.answers.model.here else { return said }
         var pages = Array(set.busy.prefix(10))
         if all { pages += (0..<set.document.pageCount).filter { !pages.contains($0) }.prefix(10 - pages.count) }
-        let before = proofs.seen[document] ?? [:]
+        let before = proofs.seen[document] ?? [:], kept = store.document(document).flatMap { try? cloud.file($0) }
+        // Of a LaTeX file the pages lie where they were made.
+        let looks = await Self.looks(kept.flatMap { $0.pathExtension.lowercased() == "pdf" ? $0 : nil } ?? set.pdf, pages.sorted())
         var now = before, fresh: [Int] = []
-        for index in pages.sorted() {
-            guard let page = set.document.page(at: index) else { continue }
-            let picture = page.thumbnail(of: CGSize(width: 850, height: 1200), for: .mediaBox), data = Desk.render(picture.size) { _ in picture.draw(at: .zero) }
+        for (index, data) in looks {
             now[index] = data
             guard before[index] != data else { continue }
             fresh.append(index + 1)
@@ -525,6 +525,19 @@ extension Shelf {
         guard !fresh.isEmpty else { return said }
         said += "\nIt has \(set.document.pageCount) pages. You see how these have become: \(fresh.map(String.init).joined(separator: ", ")). "
         return said + (before.isEmpty ? "If something is wrong or missing on them, put it right with mend, all in one call. Otherwise answer now." : "Use mend once more only if something is still broken. Otherwise answer now.")
+    }
+
+    /// Pictures of some pages of a PDF. They are made beside the main thread: meanwhile somebody may be writing.
+    nonisolated private static func looks(_ file: URL, _ pages: [Int]) async -> [(page: Int, data: Data)] {
+        await Studio.ask {
+            guard let document = PDFDocument(url: file) else { return [] }
+            return pages.compactMap { index -> (page: Int, data: Data)? in
+                autoreleasepool { () -> (page: Int, data: Data)? in
+                    guard let picture = document.page(at: index)?.thumbnail(of: CGSize(width: 850, height: 1200), for: .mediaBox) else { return nil }
+                    return (index, Desk.render(picture.size) { _ in picture.draw(at: .zero) })
+                }
+            }
+        }
     }
 
     private func mend(_ input: [String: Any], _ doing: @escaping @MainActor (String?) -> Void) async throws -> String {
@@ -555,7 +568,7 @@ extension Shelf {
         did(deed)
         (proofs.made[old], proofs.made[new]) = (nil, (deed, folders, made.times + 1))
         (proofs.seen[new], proofs.seen[old]) = (proofs.seen[old], nil)
-        return (["It is mended, under the same name and tag."] + missed).joined(separator: "\n") + shown(set, new, all: typed.notebook == nil)
+        return await (["It is mended, under the same name and tag."] + missed).joined(separator: "\n") + shown(set, new, all: typed.notebook == nil)
     }
 
     private func change(_ input: [String: Any], _ doing: @escaping @MainActor (String?) -> Void) async throws -> String {
@@ -566,14 +579,8 @@ extension Shelf {
         let pages = typed.notebook == notebook.id ? typed.pages.filter(notebook.pages.contains) : []
         let body = typed.body, wishes = typed.wishes
         // “The tree is crooked” is about how it looks now.
-        var looks: [Data] = []
-        if pages.isEmpty, let now = (try? cloud.file(document)).flatMap({ PDFDocument(url: $0) }) {
-            for index in 0..<min(now.pageCount, 8) {
-                guard let picture = now.page(at: index)?.thumbnail(of: CGSize(width: 850, height: 1200), for: .mediaBox) else { continue }
-                looks.append(Desk.render(picture.size) { _ in picture.draw(at: .zero) })
-            }
-        }
-        let seen = looks
+        let shows = try? (pages.isEmpty ? cloud.file(document) : nil)
+        let seen = if let shows { await Self.looks(shows, Array(0..<8)).map(\.data) } else { [Data]() }
         typed.body = try await awake { try await Typist(notebook: notebook, pages: pages, wishes: wishes, hints: "", progress: Self.calmly(doing)).change(body, wish, seen) }
         guard !typed.body.isEmpty else { return "Nothing would be left of it, so it stays as it was." }
         let tex = document.name.lowercased().hasSuffix(".tex")
