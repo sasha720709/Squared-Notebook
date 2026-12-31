@@ -186,7 +186,7 @@ try {
   assert.deepEqual(tools.filter((tool) => tool.annotations.destructiveHint).map((tool) => tool.name), ['organize_library', 'edit_pages', 'move_to_trash', 'change_settings', 'cancel_waiting']);
   for (const [name, input, says] of [
     ['read_pages', {}, 'Missing: item.'], ['read_pages', { item: 'n1', pages: 3 }, '“pages” is not known here. read_pages takes item, from, to.'], ['look_at_page', { item: 'n1', page: 'last' }, 'page has to be a number.'],
-    ['edit_pages', { do: 'burn' }, 'do can\'t be “burn”.'], ['organize_library', { changes: [{ item: 'n1' }] }, 'Missing: changes[0].title.'], ['create_notebook', { name: 'A', folder: 'B' }, 'folder has to be a list.'],
+    ['edit_pages', { do: 'burn' }, 'do can\'t be “burn”.'], ['organize_library', { changes: [{ item: 'n1' }] }, 'Missing: changes[0].title.'], ['create_notebook', { name: 'A', folder: 'B' }, 'folder has to be a list.'], ['create_notebook', { name: 'A', cover: 'fur' }, 'cover can\'t be “fur”.'],
   ]) { const { content, isError } = await claude.call(name, input); assert(isError && content[0].text.startsWith(says), content[0].text); }
   passed(`${tools.length} tools`);
 
@@ -279,7 +279,7 @@ try {
     const sight = { page: 'P2', area: [[0, 0], [840, 1188]], size: [1344, 1901] };
     const [ink, picture] = await app.piece('ink two', 'page two');
     const pages = [{ id: 'P1', about: 'Groups', text: 'A group has an inverse for each element.' }, { id: 'P2', about: 'Кольца | rings', text: 'Каждое кольцо — это группа. הטבעת' }];
-    const book = { head: { name: 'Algebra', folder: lectures, pages: 2, used: 9, open: 2, about: '1 Groups; 2 Rings' }, value: { files: { 'P2.ink': ink, 'P2.jpg': picture }, sights: { P2: sight } }, blobs: [ink[0][0]], pages };
+    const book = { head: { name: 'Algebra', folder: lectures, pages: 2, used: 9, open: 2, cover: 'waves.sky', about: '1 Groups; 2 Rings' }, value: { files: { 'P2.ink': ink, 'P2.jpg': picture }, sights: { P2: sight } }, blobs: [ink[0][0]], pages };
     assert.deepEqual(await app.put('notebook', algebra, 0, { ...book, blobs: ['0'.repeat(32), ink[0][0]] }), { status: 422, missing: ['0'.repeat(32)] });
     assert.deepEqual(await (await app.ask('/app/cloud/missing', 'POST', { blobs: ['0'.repeat(32), ink[0][0]] })).json(), { missing: ['0'.repeat(32)] });
     assert.equal((await app.ask(`/app/cloud/thing/notebook/${encodeURIComponent('../x')}`, 'PUT', {})).status, 400);
@@ -368,7 +368,7 @@ try {
     await app.close();
     await wait(200);
     await says('list_library');
-    assert.match(await says('list_library'), new RegExp(`cloud[^]*\\[${own('folder', lectures)}\\] folder “Lectures”[^]*${own('notebook', algebra)}\\] notebook “Algebra”, 2 pages in “Lectures”: 1 Groups[^]*${own('notebook', note)}[^]*Sheet 1`));
+    assert.match(await says('list_library'), new RegExp(`cloud[^]*\\[${own('folder', lectures)}\\] folder “Lectures”[^]*${own('notebook', algebra)}\\] notebook “Algebra”, 2 pages in “Lectures”, cover waves sky: 1 Groups[^]*${own('notebook', note)}[^]*Sheet 1`));
     assert.match(await says('find_in_notebooks', { words: 'inverse' }), new RegExp(`${own('notebook', algebra)}\\] page 1 of “Algebra”: Groups[^]*page 1 of “Sheet 1.pdf”|page 1 of “Sheet 1.pdf”[^]*page 1 of “Algebra”`));
     assert.match(await says('find_in_notebooks', { words: 'кольца' }), /page 2 of “Algebra”/);
     assert.match(await says('find_in_notebooks', { words: 'טבעת' }), /page 2 of “Algebra”/);
@@ -386,16 +386,16 @@ try {
     assert.match(await says('point_at_page', { picture: looked.content[1].text.match(/“(p\w+)”/)[1], places: [] }), /^Taken on/);
     passed('with the app closed: list, find in three languages, read and look');
 
-    assert.match(await says('create_notebook', { name: 'Week 1', folder: ['Lectures', 'Monday'] }), /“Week 1” is made, in “Lectures \/ Monday”/);
+    assert.match(await says('create_notebook', { name: 'Week 1', folder: ['Lectures', 'Monday'] }), /“Week 1” is made, in “Lectures \/ Monday”.* It has the cover waves sky, the one the user has most/);
     let list = await says('list_library');
     const week = list.match(/\[(n\w+)\] notebook “Week 1”, 1 pages in “Lectures › Monday”, not in the app yet/)[1], monday = list.match(/\[(f\w+)\] folder “Monday”/)[1];
-    assert.match(await says('organize_library', { changes: [{ item: week, title: 'Week 1', name: 'Week one', folder: ['monday'], pin: true }, { item: own('notebook', note), title: 'Quick note', folder: ['Lectures', 'Monday'] }, { item: own('notebook', algebra), title: 'Wrong', name: 'X' }], folders: [['Tuesday']] }), /“Week 1”: now “Week one” in “monday”, pinned[^]*“Quick note”: now[^]*Lectures \/ Monday|“Wrong”: not done/);
+    assert.match(await says('organize_library', { changes: [{ item: week, title: 'Week 1', name: 'Week one', folder: ['monday'], pin: true, colour: 'rose' }, { item: own('notebook', note), title: 'Quick note', folder: ['Lectures', 'Monday'] }, { item: own('notebook', algebra), title: 'Wrong', name: 'X' }], folders: [['Tuesday']] }), /“Week 1”: now “Week one” in “monday”, pinned, with the cover waves rose[^]*“Quick note”: now[^]*Lectures \/ Monday|“Wrong”: not done/);
     assert.match(await says('save_document', { name: 'Summary', text: 'Rings are \\textbf{groups}.', folder: ['Lectures'] }), /“Summary.pdf” is saved/);
     assert.match(await says('find_in_notebooks', { words: 'textbf' }), /Summary.pdf/);
     assert.match(await says('move_to_trash', { items: [{ item: own('notebook', algebra), title: 'Algebra' }] }), /goes to the trash/);
     assert.match(await says('move_to_trash', { items: [{ item: own('notebook', algebra), title: 'Algebra' }] }), /^No: “Algebra”: not done/);
     list = await says('list_library');
-    assert(!list.includes('“Algebra”') && list.includes('folder “Tuesday”') && list.includes('“Week one”') && list.includes('Summary.pdf') && list.includes(monday), list);
+    assert(!list.includes('“Algebra”') && list.includes('folder “Tuesday”') && /“Week one”.*, cover waves rose/.test(list) && list.includes('Summary.pdf') && list.includes(monday), list);
     app.jobs = [];
     await app.open();
     await wait(500);
@@ -403,6 +403,7 @@ try {
     const [, made, moved, saved] = app.jobs.map((job) => job.input), first = made.made.at(-1).id;
     assert.equal(own('notebook', made.id), week);
     assert.equal(own('folder', first), monday);
+    assert.deepEqual([made.cover, made.colour, moved.changes[0].colour], ['waves', 'sky', 'rose']);
     assert.deepEqual(moved.changes[1].from, []);
     assert(moved.made.some((one) => one.way[0] === 'Tuesday') && saved.id);
     assert.deepEqual(app.jobs[0].sight, sight);
