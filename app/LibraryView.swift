@@ -606,6 +606,8 @@ struct FolderView: View {
             if low { ascent.low.insert(folder) } else { ascent.low.remove(folder) }
             if here { withAnimation(.glide) { home.top.low = low } }
         }
+        // Its line would come in at the side of the finger.
+        .scrollIndicators(here ? .automatic : .hidden)
         .modifier(Level(ascent: ascent, below: folder != levels.last))
         .accessibilityElement(children: .contain).accessibilityHidden(!here)
         .transition(.opacity)
