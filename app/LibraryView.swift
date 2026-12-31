@@ -530,7 +530,9 @@ struct FolderView: View {
         let items = selected, every = !here.isEmpty && Set(here).isSubset(of: chosen ?? [])
         let all = { withAnimation(.snappy(duration: 0.2)) { chosen = every ? [] : (chosen ?? []).union(here) } }
         return HStack(spacing: 2) {
-            Text(items.isEmpty ? "Tap to select" : "\(items.count) selected").monospacedDigit().foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7).padding(.trailing, 6)
+            let count = Text(items.isEmpty ? "Tap to select" : "\(items.count) selected")
+            Group { if short { Text(items.count, format: .number).accessibilityLabel(count) } else { count } }
+                .monospacedDigit().foregroundStyle(.secondary).lineLimit(1).padding(.trailing, 6)
             if short {
                 Button(every ? "Select none" : "Select all", systemImage: every ? "circle" : "checkmark.circle", action: all).labelStyle(.iconOnly)
             } else {

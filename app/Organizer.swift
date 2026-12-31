@@ -85,10 +85,17 @@ enum Organizer {
     static func change(_ item: Item, name: String?, folder: [String]?, pin: Bool?, why: String = "", _ store: Store) -> Change? {
         var change = Change(item: item, old: store.name(item), why: why)
         if let name = name?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty, name != change.old { change.name = String(name.prefix(80)) }
-        if let folder = folder.map(way), folder != store.path(store.parent(item)).map(\.name) { change.folder = folder }
+        if let folder = folder.map(way), folder != store.path(store.parent(item)).map(\.name), !within(item, folder, store) { change.folder = folder }
         if let pin, pin != store.pinned(item) { change.pin = pin }
         if case .document = item { change.pin = nil }
         return change.name == nil && change.folder == nil && change.pin == nil ? nil : change
+    }
+
+    /// Nothing can go into itself.
+    private static func within(_ item: Item, _ folder: [String], _ store: Store) -> Bool {
+        guard case .folder(let id) = item else { return false }
+        let own = store.path(id).map(\.name)
+        return folder.count >= own.count && zip(own, folder).allSatisfy { $0.localizedCaseInsensitiveCompare($1) == .orderedSame }
     }
 
     private static func way(_ folder: [String]) -> [String] { folder.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty } }

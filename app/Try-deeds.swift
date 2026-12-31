@@ -24,6 +24,11 @@ import UIKit
             await piece(typed)
             return AI.Reply(parts: [["type": "text", "text": typed]])
         }
+        // Other jobs of the AI, such as reading a page that was closed, get nothing of what was written for the question.
+        guard !tools.isEmpty else {
+            await piece("-")
+            return AI.Reply(parts: [["type": "text", "text": "-"]])
+        }
         heard.append(messages)
         self.tools = tools.compactMap { $0["name"] as? String }
         guard !script.isEmpty else {
@@ -90,6 +95,10 @@ extension Try {
             }))
         }
 
+        // What an earlier check left.
+        for folder in store.folders(in: nil) { store.delete(.folder(folder.id)) }
+        for one in store.notebooks { store.delete(.notebook(one.id)) }
+        for one in store.documents { store.delete(.document(one.id)) }
         // Algorithms with Graphs in it, and Optics.
         let algorithms = store.addFolder("Algorithms", in: nil), graphs = store.addFolder("Graphs", in: algorithms.id), optics = store.addFolder("Optics", in: nil)
         func book(_ name: String, _ folder: UUID?, _ count: Int = 3) -> UUID {
@@ -123,8 +132,18 @@ extension Try {
         }
         Stage.chosen = nil
 
-        // An answer that types up a notebook, with the notebook on the screen.
+        // What can be asked right away.
         let sizes = Phone.here ? [CGSize(width: 393, height: 760), CGSize(width: 320, height: 568)] : [CGSize(width: 1180, height: 820), CGSize(width: 420, height: 800)]
+        for size in sizes {
+            let host = put(NavigationStack { NotebookView(id: lecture, path: .constant([.notebook(lecture)])).id(lecture) }, size, size.width == 320 ? "de" : "en")
+            await wait(1)
+            Desk.opened.last?.togglePanel()
+            await wait(1.2)
+            shots.append(("not asked yet, \(Int(size.width)) wide", shot(host)))
+            away(host)
+            await wait(0.5)
+        }
+        // An answer that types up a notebook, with the notebook on the screen.
         for (index, size) in sizes.enumerated() {
             let chat = Chat()
             chat.open(lecture)
@@ -190,7 +209,7 @@ extension Try {
         await act("arrange", ["changes": [change(tag(.notebook(other)), "Light", folder: ["Optics"]), change("n99", "Light", folder: [])]])
         check(place(.notebook(other)) == "Algorithms/Graphs" && done.count == before, "something with a wrong name was moved")
 
-        await act("arrange", ["changes": [change("this", "Lecture 5", name: "Lecture 5: Trees", folder: ["Physics", "Waves"]), change(tag(.notebook(light)), "light ", folder: ["Physics", "Waves"], pin: true)], "folders": [["Physics", "Sheets"], ["Optics"]]])
+        await act("arrange", ["changes": [change("this", "Lecture 5", name: "Lecture 5: Trees", folder: ["Physics", "Waves"]), change(tag(.notebook(light)), "Light ", folder: ["Physics", "Waves"], pin: true)], "folders": [["Physics", "Sheets"], ["Optics"]]])
         check(place(.notebook(lecture)) == "Physics/Waves" && store.name(.notebook(lecture)) == "Lecture 5: Trees" && place(.notebook(light)) == "Physics/Waves" && store.pinned(.notebook(light)), "several at once went wrong")
         say("said: \(done.last?.text ?? ""), folders \(store.foldersTopDown.map(\.name))")
         done.last?.back?()
