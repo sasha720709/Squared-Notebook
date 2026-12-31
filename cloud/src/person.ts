@@ -146,6 +146,8 @@ export class Person extends DurableObject<Env> {
   // Claude
 
   async act(tool: Pick<Tool, 'app' | 'waits' | 'title'>, input: Record<string, unknown>): Promise<Outcome> {
+    // Claude's keys take up to a minute until they stop working everywhere. This is at once.
+    if (!this.linked) return { said: 'Open Write isn’t connected any more: this was ended in the settings of the app. It can be connected again there.', shots: [], failed: true };
     await this.tidyLater();
     const news = this.news(), outcome = await this.carryOut(tool, input);
     return news ? { ...outcome, said: `${news}\n\n${outcome.said}` } : outcome;
