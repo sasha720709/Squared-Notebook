@@ -146,9 +146,14 @@ struct KeepingRow: View {
                 LabeledContent { Text(Keeping.shared.now.name) } label: { Label("Your notebooks", systemImage: Keeping.shared.now.sign) }
             }
         } footer: {
-            if let trouble = Keeping.shared.keeper?.trouble { Text(trouble).foregroundStyle(.red) } else if let moved = Keeping.shared.moved { Elsewhere(place: moved) }
+            if let trouble = Keeping.shared.keeper?.trouble { Text(trouble).foregroundStyle(.red) } else if Subscription.shared.waits { Unused() } else if let moved = Keeping.shared.moved { Elsewhere(place: moved) }
         }
     }
+}
+
+/// Somebody has paid and put off signing in.
+struct Unused: View {
+    var body: some View { Text("You have a subscription. Sign in, and your notebooks are saved in the Open Write cloud.") }
 }
 
 /// Two devices that keep their notebooks in different places don't hear of each other.
@@ -165,6 +170,10 @@ struct KeepingPage: View {
     @State private var asking = false
     /// Our cloud was chosen, and nobody is signed in yet.
     @State private var entering = false
+    /// It is for subscribers, and this isn't one yet, or one who hasn't signed in.
+    @State private var offering = false
+    /// Connecting Claude comes next: that is what most have paid for.
+    @State private var connecting = false
     private var account: Account { .shared }
 
     var body: some View {
@@ -185,6 +194,9 @@ struct KeepingPage: View {
                 }
             } footer: { note(entering ? .cloud : keeping.now) }
             .disabled(busy || account.busy)
+            if Subscription.shared.waits {
+                Section { Button("Sign in") { offering = true } } footer: { Unused() }
+            }
             if entering {
                 Section { Doors().listRowBackground(Color.clear).listRowInsets(EdgeInsets()) } footer: {
                     if let trouble = account.trouble { Text(trouble).foregroundStyle(.red) }
@@ -199,6 +211,8 @@ struct KeepingPage: View {
         }
         .navigationTitle("Your notebooks").navigationBarTitleDisplayMode(.inline)
         .onChange(of: account.pass?.account) { entering = false }
+        .sheet(isPresented: $offering) { connecting = account.pass != nil && !Remote.shared.on && !Phone.here } content: { SubscriptionPage() }
+        .navigationDestination(isPresented: $connecting) { RemoteSettings() }
         .alert("Keep them only on this device?", isPresented: $asking) {
             Button("Only on this device") { Keeping.shared.choose(.device) }
             Button("Cancel", role: .cancel) {}
@@ -247,7 +261,7 @@ struct KeepingPage: View {
         switch place {
         case .icloud: Keeping.shared.choose(.icloud, decided: true)
         case .drive: signIn()
-        case .cloud: if account.pass == nil { entering = true } else { Keeping.shared.choose(.cloud) }
+        case .cloud: if account.pass != nil { Keeping.shared.choose(.cloud) } else if Subscription.sold { offering = true } else { entering = true }
         case .device: asking = true
         }
     }
