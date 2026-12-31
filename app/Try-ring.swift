@@ -10,7 +10,7 @@ enum Offers {
 }
 
 /// An exception in a touch is swallowed by the system, and whoever sent the touch waits for ever: so each one is told.
-enum Thrown {
+enum Swallowed {
     typealias Way = @convention(c) (AnyObject) -> AnyObject
     static func listen() {
         guard let code = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "objc_setExceptionPreprocessor") else { return say("exceptions can't be heard") }
@@ -32,7 +32,7 @@ extension Try {
         UserDefaults.standard.set(true, forKey: "welcomed")
         UserDefaults.standard.set(News.updates.count, forKey: "news")
         First.shared.done()
-        Thrown.listen()
+        Swallowed.listen()
         high = true
 
         func words(_ seed: Int, shift: CGPoint = .zero) -> PKDrawing {
