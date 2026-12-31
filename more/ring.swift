@@ -3,7 +3,11 @@ import SwiftUI
 import UIKit
 
 /// What the app has offered since the last look.
-enum Offers { static var all: [(name: String, at: Double)] = [] }
+enum Offers {
+    static var all: [(name: String, at: Double)] = []
+    /// The made-up Pencil presses with no force at all. The app may only notice that where it is meant.
+    static var numb = !CommandLine.arguments.contains("ring")
+}
 
 extension Try {
     /// Circle something with the pen, tap the circle, and move what is inside, as in GoodNotes.
@@ -40,7 +44,7 @@ extension Try {
         }
         let middle = CGPoint(x: 400, y: 400)
         for (name, points, meant) in [
-            ("as in the video", oval(middle, 180, 80), true), ("nearly closed", oval(middle, 160, 90, around: 0.86), true), ("one and a half times around", oval(middle, 150, 100, around: 1.5), true),
+            ("as in the video", oval(middle, 180, 80), true), ("nearly closed", oval(middle, 160, 90, around: 0.86), true), ("one and a half times around", oval(middle, 150, 100, around: 1.35), true), ("a spiral", oval(middle, 150, 100, around: 2.6), false),
             ("thin and slantwise", oval(middle, 400, 60, turn: -0.75), true), ("around a long line", oval(middle, 640, 44, turn: 0), true), ("small", oval(middle, 26, 24), true),
             ("a box", way([(300, 300), (520, 306), (515, 420), (296, 410), (302, 296)]), true), ("with corners", way([(300, 340), (400, 290), (520, 330), (500, 420), (380, 440), (290, 390), (306, 336)]), true),
             ("open like a C", oval(middle, 120, 120, turn: 0, from: -0.9, around: 0.7), false), ("a line", way([(100, 100), (500, 130)]), false), ("there and back", way([(100, 100), (500, 300), (110, 112)]), false),
@@ -211,6 +215,29 @@ extension Try {
             await wait(0.8)
             part()
             check(ink() == count + 3 && picked() == nil, "\(name): a dot that is held elsewhere: \(ink()) strokes")
+        }
+        // A Pencil that doesn't feel the hand: that is found out with the first line, which may be the circle.
+        if !CommandLine.arguments.contains("other") {
+            UserDefaults.standard.set(true, forKey: "pencil")
+            Finger.kind = .pencil
+            Offers.numb = true
+            let book = make(1, down: true)
+            try! Disk.write(words(1).dataRepresentation(), to: Disk.ink(book, store[book]!.pages[0]))
+            open(book)
+            desk.pick(.pen)
+            await wait(1)
+            let first = box(6), around = oval(CGPoint(x: first.midX, y: first.midY), 150, 84)
+            await go(around, 0.6)
+            part()
+            await wait(0.3)
+            await tap(around[20])
+            await wait(0.8)
+            part()
+            check(Pen.plain && picked() == [6] && ink() == 30, "a Pencil without pressure: plain \(Pen.plain), \(ink()) strokes, \(picked().map { "\($0)" } ?? "nothing") picked")
+            await tap(CGPoint(x: first.midX, y: first.midY + 190))
+            await wait(0.4)
+            let page = strip.page
+            check(picked() == nil && page?.canvas.drawingGestureRecognizer.isEnabled == true && (page?.canvas.tool as? PKInkingTool)?.inkType == .pen, "a Pencil without pressure: it can't write afterwards")
         }
         say("circles: \(wrong) things wrong")
     }
