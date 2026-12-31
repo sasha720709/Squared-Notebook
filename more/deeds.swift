@@ -243,19 +243,19 @@ extension Try {
             if let new { store.rename(.notebook(new.id), to: "Covered before") }
             return new
         }
-        var new = await made([:])
-        check(new != nil && new?.cover == nil, "nobody has a cover, and the new one has \(new?.cover ?? "nothing")")
+        var fresh = await made([:])
+        check(fresh != nil && fresh?.cover == nil, "nobody has a cover, and the new one has \(fresh?.cover ?? "nothing")")
         store.update(lecture, quietly: true) { $0.cover = "dots.rose" }
         store.update(light, quietly: true) { $0.cover = "dots.rose" }
         store.update(other, quietly: true) { $0.cover = "waves.navy" }
-        new = await made([:])
-        check(new?.cover == "dots.rose", "the usual cover: \(new?.cover ?? "none")")
-        new = await made(["colour": "sage", "shape": "landscape", "scroll": "downwards", "sheet": "music", "tint": "gray"])
-        check(new?.cover == "dots.sage" && new.map { $0.wide($0.pages[0]) && $0.down == true && $0.sheet($0.pages[0]) == .music && $0.grays?.count == 1 } == true, "asked for: \(new?.cover ?? "none"), \(String(describing: new))")
-        new = await made(["cover": "none", "shape": "portrait", "scroll": "sideways", "sheet": "squares"])
-        check(new != nil && new?.cover == nil && new.map { !$0.wide($0.pages[0]) && $0.down != true && $0.sheet($0.pages[0]) == .squares } == true, "asked for none: \(new?.cover ?? "none")")
-        new = await made(["kind": "canvas", "cover": "waves", "shape": "portrait"])
-        check(new?.isCanvas == true && new?.cover == nil && new.map { !$0.wide($0.pages[0]) } == true, "a canvas has \(new?.cover ?? "no cover")")
+        fresh = await made([:])
+        check(fresh?.cover == "dots.rose", "the usual cover: \(fresh?.cover ?? "none")")
+        fresh = await made(["colour": "sage", "shape": "landscape", "scroll": "downwards", "sheet": "music", "tint": "gray"])
+        check(fresh?.cover == "dots.sage" && fresh.map { $0.wide($0.pages[0]) && $0.down == true && $0.sheet($0.pages[0]) == .music && $0.grays?.count == 1 } == true, "asked for: \(fresh?.cover ?? "none"), \(String(describing: fresh))")
+        fresh = await made(["cover": "none", "shape": "portrait", "scroll": "sideways", "sheet": "squares"])
+        check(fresh != nil && fresh?.cover == nil && fresh.map { !$0.wide($0.pages[0]) && $0.down != true && $0.sheet($0.pages[0]) == .squares } == true, "asked for none: \(fresh?.cover ?? "none")")
+        fresh = await made(["kind": "canvas", "cover": "waves", "shape": "portrait"])
+        check(fresh?.isCanvas == true && fresh?.cover == nil && fresh.map { !$0.wide($0.pages[0]) } == true, "a canvas has \(fresh?.cover ?? "no cover")")
         let worn = one.list ?? ""
         check(worn.contains("cover waves navy"), "the list doesn't say the covers")
         await act("arrange", ["changes": [change(tag(.notebook(other)), store.name(.notebook(other))).merging(["colour": "plum"]) { $1 }]])
