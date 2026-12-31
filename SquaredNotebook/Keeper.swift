@@ -89,7 +89,7 @@ class Keeper {
         var marks: [String: Mark] = [:]
         /// Deleted here, and the place doesn't know yet.
         var gone: Set<String> = []
-        /// Both are only read, from before they had a file of their own: see Versions.swift.
+        /// Only for iCloud, and for older builds: see Versions.swift.
         var past: [String: [Date]]?
         var writers: [String: [String: Date]]?
         /// Only on Drive: see OnDrive.swift.
