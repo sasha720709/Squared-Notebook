@@ -15,7 +15,7 @@ extension Try {
         let before = store.documents.count
         chat.open(book)
         let mends: [String: Any] = ["item": "x1", "edits": [["old": "x=\"99\" y=\"20.5\"", "new": "x=\"75\" y=\"20.5\""], ["old": "\\wrongcommand ", "new": ""], ["old": "isn't there", "new": "-"]]]
-        stage.script = [("", [("write", ["name": "Sheet 2 (English)", "text": Self.sheet])]), ("", [("mend", mends)]), ("", [("mend", ["item": "x1", "edits": [["old": "Prove that it is correct.", "new": "Prove it."]]])]), ("", [("mend", ["item": "x1", "edits": [["old": "Prove it.", "new": "Prove."]]])]), ("It is there.", [])]
+        stage.script = [("", [("write", ["name": "Sheet 2 (English)", "text": Self.sheet])]), ("", [("mend", mends)]), ("", [("mend", ["item": "x1", "edits": #"[{"old": "Prove that it is correct.", "new": "Prove it for $n \ge \frac{1}{2}$."}]"#])]), ("", [("mend", ["item": "x1", "edits": [["old": "Prove it.", "new": "Prove."]]])]), ("It is there.", [])]
         let shelf = Shelf(store: store, cloud: cloud, reading: reading, id: book)
         chat.ask(Turn(text: "Translate this"), page: Task { Data() }, along: shelf.along(at: 0, for: "").texts, shelf: shelf)
         for _ in 0..<120 where chat.busy { await wait(0.25) }
