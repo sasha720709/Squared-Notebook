@@ -137,7 +137,7 @@ const sheet = (inside: string) => `<!doctype html>
   main { width: 100%; max-width: 420px; background: var(--card); border-radius: 24px; padding: 32px 28px } h1 { font-size: 24px; line-height: 1.25; margin: 0 0 12px } p { margin: 0 0 16px } .quiet { color: var(--quiet); font-size: 15px }
   .wrong { color: #c2412f; font-weight: 600 } label { display: block; font-weight: 600; margin: 20px 0 8px }
   input[name=code] { width: 100%; font: 600 26px/1 ui-monospace, monospace; letter-spacing: .12em; text-align: center; text-transform: uppercase; padding: 16px 8px; border-radius: 14px; border: 1.5px solid var(--line); background: transparent; color: inherit }
-  button { width: 100%; font: 600 17px/1 inherit; font-family: inherit; min-height: 50px; border-radius: 14px; border: 0; margin-top: 12px; background: var(--ink); color: var(--card); cursor: pointer } button.no { background: transparent; color: var(--quiet) }
+  button { width: 100%; font: inherit; font-weight: 600; min-height: 50px; border-radius: 14px; border: 0; margin-top: 12px; background: var(--ink); color: var(--card); cursor: pointer } button.no { background: transparent; color: var(--quiet) }
 </style><main>${inside}</main></html>`;
 
 function ask(details: ConsentDescription, handle: string, trouble = ''): string {
