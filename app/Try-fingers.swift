@@ -52,6 +52,8 @@ private enum Signal {
 }
 
 final class Finger {
+    /// Or a Pencil.
+    static var kind = UITouch.TouchType.direct
     let touch = UITouch(), number: Int
     private(set) var at: CGPoint
 
@@ -80,6 +82,7 @@ final class Finger {
         call(touch, "setView:", One.self) { $0(touch, $1, under) }
         if let one = Self.responder(at, window) { call(touch, "_setResponder:", One.self) { $0(touch, $1, one) } }
         call(touch, "setPhase:", Number.self) { $0(touch, $1, UITouch.Phase.began.rawValue) }
+        if Self.kind != .direct { call(touch, "_setType:", Number.self) { $0(touch, $1, Self.kind.rawValue) } }
         if CommandLine.arguments.contains("pointer") { call(touch, "_setType:", Number.self) { $0(touch, $1, UITouch.TouchType.indirectPointer.rawValue) } }
         call(touch, "_setIsTapToClick:", Flag.self) { $0(touch, $1, false) }
         call(touch, "setTimestamp:", Time.self) { $0(touch, $1, ProcessInfo.processInfo.systemUptime) }

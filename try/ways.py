@@ -143,3 +143,13 @@ if os.path.exists('app/Hands.swift'):
                   ('app/LibraryView.swift','@State private var chosen: Set<Item>?','@State private var chosen: Set<Item>? = Stage.chosen'),
                   ('app/Share.swift','        guard let window, var top = window.rootViewController else { return }\n','        if let stage = Stage.now { stage.sheets += 1; return }\n        guard let window, var top = window.rootViewController else { return }\n')):
         s=open(p).read(); assert s.count(a)==1, a; open(p,'w').write(s.replace(a,b))
+
+# "marks": the check sees the marks of a page, and nothing ever reaches the real cloud (more/marks.swift).
+if os.path.exists('app/Remarks.swift'):
+    for p,pairs in (('app/PageView.swift',[('    private var signs: [RemarkSign] = []','    private(set) var signs: [RemarkSign] = []')]),
+                    ('app/Remote.swift',[('https://mcp.open-write.workers.dev','https://nowhere.invalid'),
+                                         ('    private(set) var linked = ','    var linked = '),
+                                         ('secret: String? = nil) async throws -> [String: Any] {\n','secret: String? = nil) async throws -> [String: Any] {\n        if Calls.on { return try await Calls.answer(path, method) }\n')])):
+        s=open(p).read()
+        for a,b in pairs: assert s.count(a)==1, a; s=s.replace(a,b)
+        open(p,'w').write(s)

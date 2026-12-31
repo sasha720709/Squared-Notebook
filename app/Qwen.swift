@@ -150,8 +150,6 @@ enum Job: String, CaseIterable, Identifiable {
     var ready: Bool { LocalAI.ready || Key.saved != nil }
     var name: String { ready ? helper.name : "AI" }
     var helper: Helper { picked.map(Helper.of) ?? (local ? .qwen : Provider.current.helper) }
-    /// The picture of its sign.
-    var sign: String { helper.sign }
     var model: Model {
         if local { return .qwen }
         if let picked {
@@ -171,11 +169,6 @@ enum Helper: String, CaseIterable, Identifiable {
     case claude, gemini, deepseek, kimi, qwen
     var id: String { rawValue }
     var name: String { self == .qwen ? LocalAI.chosen.family : Provider(rawValue: rawValue)?.name ?? rawValue.capitalized }
-    /// The picture of its sign.
-    /// The App Store's version is built without the companies' signs, which need their permission. It has the app's own,
-    /// and so have DeepSeek and Kimi everywhere.
-    var sign: String { Self.signs ? ["claude": "Mark", "gemini": "Gemini"][rawValue] ?? (self == .qwen && LocalAI.chosen.family == "Qwen" ? "Qwen" : "Own") : "Own" }
-    private static let signs = UIImage(named: "Mark") != nil
 
     /// Whose model it is.
     static func of(_ model: String) -> Helper { model == Model.qwen.id ? .qwen : model.hasPrefix("claude") ? .claude : model.hasPrefix("deepseek") ? .deepseek : model.hasPrefix("kimi") ? .kimi : .gemini }

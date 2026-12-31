@@ -1,3 +1,4 @@
+import CryptoKit
 import PDFKit
 import UIKit
 
@@ -8,9 +9,11 @@ struct Shelf {
     let store: Store
     let cloud: Cloud
     let reading: Reading
-    /// The notebook that is open.
-    let id: UUID
+    /// The notebook that is open. From outside there may be none.
+    let id: UUID?
     let tags: Tags
+    /// What it was shown of the open page.
+    var sight: Sight?
     /// Hears what was done, and what is to be opened after the answer.
     var did: @MainActor (Deed) -> Void = { _ in }
     var goes: @MainActor (Goal) -> Void = { _ in }
@@ -22,28 +25,38 @@ struct Shelf {
         /// In the order of the list.
         fileprivate(set) var all: [(tag: String, item: Item, near: Bool)] = []
         private var made = 0
+        /// From outside a chat goes on for days: there a tag comes from the thing itself, and never means another one.
+        let lasting: Bool
+        fileprivate init(lasting: Bool) { self.lasting = lasting }
+
+        fileprivate static func own(_ item: Item) -> String {
+            let sign = switch item { case .folder: "f"; case .notebook: "n"; case .document: "d" }
+            return sign + SHA256.hash(data: Data(item.id.utf8)).prefix(4).map { String(format: "%02x", $0) }.joined()
+        }
 
         /// Something new, or something that isn't in the list.
         func tag(_ item: Item) -> String {
             if let known = all.first(where: { $0.item == item }) { return known.tag }
             made += 1
-            all.append(("x\(made)", item, false))
-            return "x\(made)"
+            let new = lasting ? Self.own(item) : "x\(made)"
+            all.append((new, item, false))
+            return new
         }
     }
 
-    init(store: Store, cloud: Cloud, reading: Reading, id: UUID) {
-        (self.store, self.cloud, self.reading, self.id, tags) = (store, cloud, reading, id, Tags())
-        let folder = store[id]?.folder, books = store.recent.filter { $0.id != id }
+    init(store: Store, cloud: Cloud, reading: Reading, id: UUID?, lasting: Bool = false) {
+        (self.store, self.cloud, self.reading, self.id, tags) = (store, cloud, reading, id, Tags(lasting: lasting))
+        let folder = id.flatMap { store[$0] }?.folder, books = store.recent.filter { $0.id != id }
         let near = books.filter { $0.folder == folder }, far = books.filter { $0.folder != folder }
         // The numbers go by when something was made, so they stay the same from question to question.
         let number = Dictionary(uniqueKeysWithValues: store.notebooks.map(\.id).enumerated().map { ($1, $0 + 1) })
         // Those of the same folder come first, then the last used.
-        tags.all = [("this", .notebook(id), true)]
+        if let id { tags.all = [("this", .notebook(id), true)] }
         tags.all += store.foldersTopDown.enumerated().map { ("f\($0 + 1)", .folder($1.id), $1.id == folder) }
         tags.all += near.map { ("n\(number[$0.id] ?? 0)", .notebook($0.id), true) }
         tags.all += store.documents.filter { !$0.brief }.enumerated().map { ("d\($0 + 1)", .document($1.id), $1.folder == folder) }
         tags.all += far.map { ("n\(number[$0.id] ?? 0)", .notebook($0.id), false) }
+        if lasting { tags.all = tags.all.map { (Tags.own($0.item), $0.item, $0.near) } }
     }
 
     nonisolated static let tools: [[String: Any]] = {
@@ -68,6 +81,7 @@ struct Shelf {
     }
 
     func along(at page: Int, for question: String = "") -> (names: [String], texts: [String]) {
+        guard let id else { return ([], []) }
         var (names, course) = cloud.knowledge(id)
         var texts = course.isEmpty ? [] : [course]
         if let list {
@@ -84,7 +98,7 @@ struct Shelf {
     /// What there is, with what each page nearby is about.
     var list: String? {
         // The one on this device has no tools: folders and files that it can't open are of no use to it.
-        let able = !Job.answers.model.here, all = tags.all.filter { $0.item != .notebook(id) }
+        let able = tags.lasting || !Job.answers.model.here, all = tags.all.filter { $0.tag != "this" }
         var lines: [String] = [], room = 16_000, left = 0
         for (tag, item, near) in all {
             guard room > 0 else {
@@ -112,6 +126,7 @@ struct Shelf {
         }
         guard !lines.isEmpty else { return nil }
         if left > 0, able { lines.append("And \(left) more, which find looks through too.") }
+        if tags.lasting { return lines.joined(separator: "\n") }
         return "# What else the user has in the app\nWhen a question is about one of these, or needs what a lecture or a sheet says, open it with the tools, without asking and without announcing it. Say in the answer where it is from, with the page. Otherwise leave them closed.\n" + lines.joined(separator: "\n")
     }
 
@@ -123,7 +138,7 @@ struct Shelf {
     /// What a tag means, if that is still there.
     func item(_ tag: Any?) -> Item? {
         let tag = (tag as? String ?? "").trimmingCharacters(in: CharacterSet(charactersIn: "[] "))
-        guard let item = tags.all.first(where: { $0.tag == tag })?.item else { return nil }
+        guard let item = tags.all.first(where: { $0.tag == tag })?.item ?? (tag == "this" ? id.map { .notebook($0) } : nil) else { return nil }
         let there = switch item {
         case .folder(let id): store.folder(id) != nil
         case .notebook(let id): store[id] != nil
