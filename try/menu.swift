@@ -70,7 +70,7 @@ extension Try {
         func tell(_ name: String, _ work: [Double], _ gaps: [Double]) { say("MENU \(name): \(work.count) pictures; work for each, ms: middle \(at(work, 0.5)), slow \(at(work, 0.9)), most \(at(work, 1)); from one to the next: middle \(at(gaps, 0.5)), slow \(at(gaps, 0.9)), most \(at(gaps, 1))") }
         if CommandLine.arguments.contains("sampled") {
             say("SAMPLE now")
-            for _ in 0..<60 { home.grab(false); await wait(0.05); home.release(true, speed: 3000); await wait(0.15) }
+            for _ in 0..<60 { home.toggle(false); await wait(0.15) }
             return say("sampled")
         }
         if CommandLine.arguments.contains("stops") {
