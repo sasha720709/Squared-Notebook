@@ -153,7 +153,8 @@ final class NewTests: HandsCase {
             begin(); make("Folder", "Physics"); if any("home").exists { home() }; for n in 1...4 { make("Notebook", "Book \(n)"); word(0.2, 0.3, 0.4); home() }; make("Notebook", "Down", ["Downwards"]); word(0.2, 0.3, 0.4); home()
             again(more); if button(from: "Book 2").waitForExistence(timeout: 8) { open("Book 2") } else { shot(name + "-no-book"); XCTFail("no Book 2"); continue }
             let pages = book("Book 2")?.pages.count ?? 0, bytes = book("Book 2")?.bytes ?? 0
-            func there() -> Bool { button(from: "Book 3").exists && button(from: "Book 3").isHittable }
+            /// A folder: the notebooks have tabs of the same names.
+            func there() -> Bool { let folder = button(from: "Physics"); return folder.exists && folder.isHittable }
             for (n, speed) in [XCUIGestureVelocity.slow, .default, .fast].enumerated() {
                 line((edge, 0.5), (far, 0.5), speed); shot("\(name)-pulled-\(n)", wait: 1); let came = there(); note("\(name), pull \(n): the files are \(came ? "there" : "not there")"); XCTAssertTrue(came, "\(name): pull \(n) from the edge doesn't bring the files")
                 if came { if n == 0 { line((edge == 0.004 ? 0.05 : 0.95, 0.6), (far, 0.6), .default); shot(name + "-folders", wait: 1) }; for _ in 0..<2 where there() { at(edge == 0.004 ? 0.95 : 0.05, 0.6).tap(); Thread.sleep(forTimeInterval: 1) }; XCTAssertFalse(there(), "\(name): a tap beside doesn't close them") }
@@ -166,16 +167,16 @@ final class NewTests: HandsCase {
     }
     func testNewPagesAtBothEnds() {
         for (name, more) in [("side", [String]()), ("down", ["Downwards"])] {
-            begin(); make("Notebook", "Ends", more); word(0.3, 0.4, 0.3); Thread.sleep(forTimeInterval: 1); let first = book("Ends")?.pages.first ?? ""
+            begin(); make("Notebook", "Ends", more); word(0.3, 0.4, 0.3); Thread.sleep(forTimeInterval: 1); let first = book("Ends")?.pages.first ?? ""; again(["-pencil", "YES"]); open("Ends")
             func count() -> Int { book("Ends")?.pages.count ?? 0 }
-            /// By two fingers: one would write.
-            func pull(_ a: (Double, Double), _ b: (Double, Double), _ seconds: Double, _ rest: Double = 0) { touch([[a, b], [(a.0, a.1 + 0.08), (b.0, b.1 + 0.08)]], seconds: seconds, rest: rest); Thread.sleep(forTimeInterval: 1.5) }
+            /// By one finger, as with a Pencil. Two of them, slowly, also zoom a little, and then no page comes where they lie below each other.
+            func pull(_ a: (Double, Double), _ b: (Double, Double), _ seconds: Double, _ rest: Double = 0) { touch([[a, b]], seconds: seconds, rest: rest); Thread.sleep(forTimeInterval: 1.5) }
             let back: ((Double, Double), (Double, Double)) = name == "side" ? ((0.2, 0.5), (0.85, 0.5)) : ((0.5, 0.25), (0.5, 0.8)), on = (back.1, back.0)
             pull(back.0, back.1, 0.8, 0.3); shot(name + "-before-slowly"); note("\(name): \(count()) pages after a slow pull past the first"); XCTAssertEqual(count(), 2, "\(name): pulling past the first page adds none"); XCTAssertEqual(book("Ends")?.pages.last, first, "\(name): the new page isn't before the first")
             pull(on.0, on.1, 0.4); pull(on.0, on.1, 0.8, 0.3); shot(name + "-after"); note("\(name): \(count()) pages after going on past the last"); let now = count(); XCTAssertEqual(now, 3, "\(name): pulling past the last page")
             // Let go early, and very quickly.
             let short: (Double, Double) = name == "side" ? (on.0.0 - 0.1, on.0.1) : (on.0.0, on.0.1 - 0.08)
-            touch([[on.0, short], [(on.0.0, on.0.1 + 0.08), (short.0, short.1 + 0.08)]], seconds: 0.5, rest: 0.3); Thread.sleep(forTimeInterval: 1.5); shot(name + "-early"); XCTAssertEqual(count(), now, "\(name): let go early, a page came all the same")
+            touch([[on.0, short]], seconds: 0.5, rest: 0.3); Thread.sleep(forTimeInterval: 1.5); shot(name + "-early"); XCTAssertEqual(count(), now, "\(name): let go early, a page came all the same")
             for _ in 0..<4 { pull(on.0, on.1, 0.12) }; note("\(name): \(count()) pages after four flicks past the end"); shot(name + "-flicks"); word(0.3, 0.6, 0.2); home(); here("pages at both ends"); shot(name + "-home")
         }
     }

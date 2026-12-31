@@ -16,6 +16,12 @@ def change(name, old, new, need=True, count=0):
         return
     file.write_text(text.replace(old, new, count or -1))
 
+# 0. What became of a tap on a page, for tests that ask.
+if '-taps' in sys.argv:
+    say = lambda what: '_ = { () -> Void in let file = "/tmp/night/notes.txt"; if let h = FileHandle(forWritingAtPath: file) { h.seekToEndOfFile(); h.write(Data(("  app: " + ' + what + ' + "\\n").utf8)); try? h.close() } }()\n'
+    change('StripView.swift', '    @objc private func tapped(_ tap: UITapGestureRecognizer) {\n', '    @objc private func tapped(_ tap: UITapGestureRecognizer) {\n        ' + say('"tapped, selecting \\(selecting) \\(selected) caught \\(-caught.timeIntervalSinceNow) goal \\(String(describing: goal)) glides \\(views.values.filter { $0.canvas.isDecelerating }.count) still \\(desk?.still == true) page \\(at)"'))
+    change('StripView.swift', '    @objc private func tappedTwice(_ tap: UITapGestureRecognizer) {\n', '    @objc private func tappedTwice(_ tap: UITapGestureRecognizer) {\n        ' + say('"twice, on a page \\(page(at: tap.location(in: self)) != nil) hints \\(hints(at: tap.location(in: self))) clings \\(views.values.filter { $0.clings }.count)"'))
+
 # 1. The outside world.
 STUB = 'http://127.0.0.1:8787'
 for host in ['https://api.anthropic.com', 'https://generativelanguage.googleapis.com', 'https://www.googleapis.com/drive', 'https://www.googleapis.com/upload', 'https://oauth2.googleapis.com']:

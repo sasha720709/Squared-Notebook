@@ -594,7 +594,7 @@ final class UseTests: HandsCase {
         func page() -> Int { let one = any("count"); return one.exists ? Int("\(one.label) \(one.value ?? "")".components(separatedBy: " of").first?.split(separator: " ").last ?? "") ?? 0 : 0 }
         var bad: [String] = []
         for down in [false, true] {
-            begin(); make("Notebook", down ? "Empty down" : "Empty aside", down ? ["Downwards"] : []); any("tool-marker").tap(); any("tool-pen").tap(); Thread.sleep(forTimeInterval: 0.4)
+            let name = down ? "Empty down" : "Empty aside"; begin(); make("Notebook", name, down ? ["Downwards"] : []); let inked = book(name)?.pages.first ?? ""; any("tool-marker").tap(); any("tool-pen").tap(); Thread.sleep(forTimeInterval: 0.4)
             func write() { for y in stride(from: 0.2, to: 0.8, by: 0.06) { word(0.1, y, 0.8) } }
             write(); shot(down ? "down-ink" : "aside-ink"); let ink = dark(); note("ink: \(ink)"); XCTAssertGreaterThan(ink, 200, "the measure sees no ink"); tap("Page"); tap("Add after"); Thread.sleep(forTimeInterval: 1.4); write()
             for _ in 0..<8 { tap("Page"); tap("Add after"); Thread.sleep(forTimeInterval: 1.2) }; note("empty: \(dark())")
@@ -612,7 +612,7 @@ final class UseTests: HandsCase {
                 let above: [(Double, Double)] = near ? [(0.5, 0.4), (0.5, 0.25)] : [(0.5, 0.25), (0.5, 0.42)]
                 let below: [(Double, Double)] = near ? [(0.5, 0.5), (0.5, 0.65)] : [(0.5, 0.65), (0.5, 0.48)]
                 touch([above, below], seconds: 0.3)
-                Thread.sleep(forTimeInterval: 0.3); let here = page(); Thread.sleep(forTimeInterval: 1); let seen = dark(), way = down ? "down" : "aside", zoom = near ? "nearer" : "further"
+                Thread.sleep(forTimeInterval: 0.3); let here = page() - ((book(name)?.pages.firstIndex(of: inked) ?? 0)); Thread.sleep(forTimeInterval: 1); let seen = dark(), way = down ? "down" : "aside", zoom = near ? "nearer" : "further"
                 let what = "\(way) \(round): from page \(first) to \(here), \(zoom), dark \(seen)"; note(what)
                 shot("\(way)-\(round)")
                 if here >= (down ? 5 : 3), seen > 12 { bad.append(what) }
@@ -732,9 +732,23 @@ final class UseTests: HandsCase {
         begin(nil, ["-pencil", "YES", "-import", "/tmp/night/files/Homework 3.pdf"]); Thread.sleep(forTimeInterval: 3)
         at(0.45, 0.185).press(forDuration: 1.2); shot("held", wait: 1); at(0.5, 0.8).tap(); shot("let-go", wait: 1); here("selecting printed text")
     }
+    /// In build 229 taps did nothing while pages below each other were only read, and nobody came out again. After what?
+    func testReadBelow() {
+        begin(); make("Notebook", "Below", ["Downwards"]); word(0.2, 0.3, 0.4); for _ in 0..<3 { tap("Page"); tap("Add after"); Thread.sleep(forTimeInterval: 1) }; word(0.2, 0.4, 0.4)
+        func read(_ what: String) {
+            Thread.sleep(forTimeInterval: 1); tap("Read"); Thread.sleep(forTimeInterval: 1); at(0.5, 0.5).doubleTap(); shot(what + "-near", wait: 1.2); at(0.5, 0.5).doubleTap(); Thread.sleep(forTimeInterval: 1.2); at(0.5, 0.5).tap(); Thread.sleep(forTimeInterval: 1.2)
+            let out = app.buttons["Read"].firstMatch.exists; shot(what + (out ? "-out" : "-stuck")); note("\(what): \(out ? "comes out" : "stays in the reading mode")"); XCTAssertTrue(out, "\(what): a tap doesn't end the reading mode")
+            if !out { at(0.5, 0.2).tap(); Thread.sleep(forTimeInterval: 1); let later = app.buttons["Read"].firstMatch.exists; line((0.5, 0.4), (0.5, 0.6)); Thread.sleep(forTimeInterval: 1.5); at(0.5, 0.5).tap(); Thread.sleep(forTimeInterval: 1.2); note("\(what): another tap \(later), after a slide \(app.buttons["Read"].firstMatch.exists)"); shot(what + "-after-all"); again(); open("Below") }
+        }
+        read("plain")
+        tap("Page"); tap("Add before"); Thread.sleep(forTimeInterval: 1); read("page-before")
+        tap("Page"); tap("Delete"); if app.alerts.buttons["Delete"].waitForExistence(timeout: 2) { app.alerts.buttons["Delete"].tap() }; read("page-deleted")
+        tap("Page"); tap("This page"); tap("Landscape"); Thread.sleep(forTimeInterval: 1.5); read("landscape"); tap("Undo"); Thread.sleep(forTimeInterval: 1.5); read("landscape-undone")
+        touch([[(0.5, 0.7), (0.5, 0.2)], [(0.6, 0.7), (0.6, 0.2)]], seconds: 0.12); read("flicked"); pinch(0.5, 0.5, from: 0.2, to: 0.05); read("zoomed"); here("reading pages below each other")
+    }
     func testWithoutABar() {
         begin(); appearance(); let bar = app.switches["bar"].firstMatch
-        if bar.waitForExistence(timeout: 4) { bar.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap() } else { XCTFail("no switch for the bar") }
+        if !bar.waitForExistence(timeout: 2) { let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Arrange the buttons'")).firstMatch; if row.exists { row.tap(); Thread.sleep(forTimeInterval: 1) }; note("bar: \(buttons)") }; if bar.waitForExistence(timeout: 4) { bar.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap() } else { XCTFail("no switch for the bar") }
         shot("switched", wait: 1); tap("Done"); make("Notebook", "Free"); word(0.3, 0.4); shot("free", wait: 1); any("tool-marker").tap(); line((0.2, 0.5), (0.7, 0.5)); shot("marked", wait: 1); home()
     }
     /// Only for the branch night-probe: how a finger on the bar is seen, with several ways of listening to it.
@@ -818,7 +832,7 @@ final class UseTests: HandsCase {
         func share(_ name: String) -> Bool {
             let one = cell(name); guard one.waitForExistence(timeout: 6) else { look("no-\(name)"); XCTFail("\(name) is not in Files"); return false }
             // Apple's list of apps takes its time on a slow Mac, and sometimes doesn't come at all.
-            let list = files.otherElements["ActivityListView"].firstMatch
+            let list = files.otherElements["ActivityListView"].firstMatch; if files.buttons["Save"].firstMatch.exists { note("\(name): the card of the one before is still there"); Thread.sleep(forTimeInterval: 3) }
             for turn in 0..<3 where !list.exists {
                 if turn == 2 { one.tap(); Thread.sleep(forTimeInterval: 5); look("inside-" + name) } else { one.press(forDuration: 1.2); Thread.sleep(forTimeInterval: 1.5); shot("menu-" + name) }
                 let item = files.buttons["Share"].firstMatch; guard item.waitForExistence(timeout: 4) else { look("no-share"); continue }
@@ -827,7 +841,9 @@ final class UseTests: HandsCase {
             Thread.sleep(forTimeInterval: 2); shot("sheet-" + name)
             let mine = [files.cells, files.buttons, files.staticTexts].map { $0["Open Write"].firstMatch }.first { $0.waitForExistence(timeout: 3) }
             guard let mine else { look("no-app"); XCTFail("Open Write is not in the share menu"); return false }
-            note("\(name): Open Write is \(mine.isHittable ? "" : "not ")in sight, at \(mine.frame)"); mine.tap(); if quickly { return true }; Thread.sleep(forTimeInterval: 1.2); shot("saved-" + name); Thread.sleep(forTimeInterval: 2.5); return true
+            note("\(name): Open Write is \(mine.isHittable ? "" : "not ")in sight, at \(mine.frame)"); mine.tap()
+            // Since build 218 the app asks there where the file goes.
+            let save = files.buttons["Save"].firstMatch; if save.waitForExistence(timeout: 12) { shot("asks-" + name, wait: 0.5); save.tap() } else { note("\(name): the share menu doesn't ask where it goes") }; if quickly { return true }; Thread.sleep(forTimeInterval: 1.2); shot("saved-" + name); Thread.sleep(forTimeInterval: 2.5); return true
         }
         func into() { app.activate(); XCTAssertTrue(app.wait(for: .runningForeground, timeout: 20)); Thread.sleep(forTimeInterval: 4) }
         if quickly {

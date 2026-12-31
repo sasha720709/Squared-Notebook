@@ -56,6 +56,8 @@ def plan(ask,all_,tools):
     elif x:=one(r'^(?:open|show(?: me)?) (.+)'):out=[('open',{'item':x[0]})]
     elif m(r'use a tool that is not there'):out=[('explode',{'all':True})]
     names=[t.get('name') for t in tools]
+    # In a notebook the open one has no tag: it is "this".
+    if 'page' in names:out=[(n,json.loads(json.dumps(i).replace('"n999"','"this"'))) for n,i in out]
     return ('',out) if out and (out[0][0] in names or out[0][0]=='explode') else None
 def after(results,ask,tools):
     """What it says once the tools have answered, or the next call."""
