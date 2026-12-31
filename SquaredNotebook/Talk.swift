@@ -140,7 +140,8 @@ struct TalkLayer: View {
     // MARK: The button
 
     private var button: some View {
-        Group {
+        // Not a `Group`: with another sign in it, all that is around it would be made anew, and the finger lost.
+        ZStack {
             if talk.held { Image(systemName: leaving ? "xmark" : "mic.fill").font(.system(size: 24, weight: .medium)) }
             else if talk.chat.busy { ProgressView() }
             else if some { Mark(.answers, size: 32) }
@@ -288,8 +289,9 @@ struct TalkLayer: View {
     private var terms: [String] { store.folders.map(\.name) + store.recent.prefix(60).map(\.name) }
 }
 
-/// The finger on the button, from touch to lift. When the card opens, SwiftUI takes the button out of the window for a
-/// moment and puts it back, and every gesture that is on it loses the finger. So this one is on the window.
+/// The finger on the button, from touch to lift. The gesture itself is on the window: whatever SwiftUI does with the
+/// button while the card opens, the finger isn't lost. SwiftUI's own gesture doesn't say clearly whether a finger was
+/// lifted or taken away: on a real iPhone a tap did nothing.
 private struct Fingertip: UIViewRepresentable {
     let down: () -> Void, moved: (CGSize) -> Void, up: (CGSize) -> Void, lost: () -> Void
 
