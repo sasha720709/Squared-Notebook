@@ -62,10 +62,10 @@ final class Home {
     /// Which part of its way it has been pulled.
     var part: Double { pull.map { min(abs($0) / max(reach, 1), 1) } ?? 0 }
 
-    /// Thrown, it goes on as fast as the finger was.
+    /// Thrown, it goes on as fast as the finger was, but not so fast that it flies past its place.
     func toggle(_ narrow: Bool, speed: Double = 0) {
         let left = (1 - part) * reach
-        glide = speed > 0 ? .interpolatingSpring(stiffness: 260, damping: 32, initialVelocity: min(speed / max(left, 1), 24)) : .glide
+        glide = speed > 0 ? .interpolatingSpring(stiffness: 260, damping: 33, initialVelocity: min(speed / max(left, 1), 16)) : .glide
         withAnimation(glide) {
             pull = nil
             if narrow { over.toggle() } else { open.toggle() }
