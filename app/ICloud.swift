@@ -10,6 +10,7 @@ import UIKit
 /// Folders~<id>: a folder
 /// Files~<id> and Data~<id>: what another file is called, and the file itself
 /// Setup~iPad and Setup~iPhone: how the app is set up there
+/// Moved~Vault: a device saves to our cloud now, and no longer here
 /// Gone~<kind>~<id>: it was deleted. Nothing else ever counts as deleted: what is only missing is not.
 @MainActor @Observable
 final class ICloud {
@@ -26,6 +27,9 @@ final class ICloud {
     private(set) var going = 0
     /// Everything has been compared at least once since the app was opened.
     private(set) var compared = false
+
+    /// Another device saves to our cloud now, and no longer here.
+    private(set) var moved = false
 
     /// Called when notebooks have come.
     @ObservationIgnored var fetched: () -> Void = {}
@@ -119,9 +123,37 @@ final class ICloud {
     func turn(_ on: Bool) {
         self.on = on
         UserDefaults.standard.set(on, forKey: Self.key)
+        // Whoever switches it on beside our cloud wants both.
+        UserDefaults.standard.set(on && Vault.shared.on, forKey: "icloud.both")
+        UserDefaults.standard.removeObject(forKey: "icloud.rests")
+        UserDefaults.standard.set(on, forKey: "icloud.returns")
         stop()
         if on { sync() }
     }
+
+    /// Everything is in our cloud: this one isn't filled any more, unless the user wants both. What is there stays, and a
+    /// note says to the other devices where it goes on.
+    func rest() {
+        guard on, !UserDefaults.standard.bool(forKey: "icloud.both"), !resting else { return }
+        resting = true
+        Task {
+            await sync()?.value
+            if place != nil { try? await write(Data("vault".utf8), Self.note) }
+            resting = false
+            guard on, Vault.shared.on else { return }
+            turn(false)
+            UserDefaults.standard.set(true, forKey: "icloud.rests")
+        }
+    }
+
+    /// This device has left our cloud: it goes on here, if it did before.
+    func wake() {
+        if !on, UserDefaults.standard.bool(forKey: "icloud.rests") { turn(true) }
+        UserDefaults.standard.removeObject(forKey: "icloud.both")
+    }
+
+    private static let note = "Moved/Vault"
+    @ObservationIgnored private var resting = false
 
     func stop() {
         soon?.cancel()
@@ -253,6 +285,12 @@ final class ICloud {
 
     private func exchange() async throws {
         look()
+        // Here it goes on again, or beside the other one.
+        if UserDefaults.standard.bool(forKey: "icloud.returns") {
+            try await remove(Self.note)
+            UserDefaults.standard.removeObject(forKey: "icloud.returns")
+        }
+        moved = list[Self.note] != nil && !Vault.shared.on
         var came = false
         coming = 0
         try await tellGone()
