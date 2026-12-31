@@ -343,21 +343,20 @@ extension Try {
             desk.pick(.pen)
             await wait(1)
             let first = box(6), around = oval(CGPoint(x: first.midX, y: first.midY), 150, 84)
-            // The app wants more than 20 points before it is sure.
-            let moves = await go(around, 0.6), sure = moves > 30
-            say("a Pencil without pressure: \(moves) moves")
+            // The app wants more than 20 points before it is sure, and a busy Mac moves the Pencil only 20 times a second.
+            await go(around, 2)
             part()
             await wait(0.3)
             await tap(around[20])
             await wait(0.8)
             part()
-            check(Pen.plain == sure && picked() == [6] && ink() == 30, "a Pencil without pressure: plain \(Pen.plain), \(ink()) strokes, \(picked().map { "\($0)" } ?? "nothing") picked")
+            check(Pen.plain && picked() == [6] && ink() == 30, "a Pencil without pressure: plain \(Pen.plain), \(ink()) strokes, \(picked().map { "\($0)" } ?? "nothing") picked")
             await tap(CGPoint(x: first.midX, y: first.midY + 190))
             await wait(0.4)
             let page = strip.page
             let held = page?.canvas.tool as? PKInkingTool
             // Without pressure the pen is PencilKit's even line, see `Pen.tool`.
-            check(picked() == nil && (!sure || page?.canvas.drawingGestureRecognizer.isEnabled == true) && held?.inkType == Pen.tool(.pen, .black).inkType, "a Pencil without pressure: afterwards \(picked()?.count ?? 0) picked, writing \(page?.canvas.drawingGestureRecognizer.isEnabled == true ? "on" : "off"), \(held?.inkType.rawValue ?? "no pen")")
+            check(picked() == nil && page?.canvas.drawingGestureRecognizer.isEnabled == true && held?.inkType == Pen.tool(.pen, .black).inkType, "a Pencil without pressure: afterwards \(picked()?.count ?? 0) picked, writing \(page?.canvas.drawingGestureRecognizer.isEnabled == true ? "on" : "off"), \(held?.inkType.rawValue ?? "no pen")")
         }
         say("circles: \(wrong) things wrong")
     }

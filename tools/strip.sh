@@ -68,6 +68,7 @@ for f in try/*.swift; do [ $f = try/main.swift ] || cp $f app/Try-$(basename $f)
 without() { echo "extension Try { func $1() async {} }" > app/Try-$2.swift; }
 [ -f app/Drawer.swift ] || without drawer drawer
 [ -f app/Choosing.swift ] || without saves saves
+[ -f app/OnDrive.swift ] || { without drive drive; echo '@MainActor final class OnDrive { init(_ store: Store) {}; func stop() {} }' >> app/Try-drive.swift; sed -i 's/(Self.onDrive ? drive : icloud)/icloud/' app/Try-icloud.swift; }
 [ -f app/Upward.swift ] || without upward upward
 grep -q "func cover" app/Desk.swift || { without early early; without floats float; }
 if [ -f app/Tone.swift ]; then cp more/soaks.swift app/Try-soaks.swift; else echo 'extension Try { func soaks() async {} }' > app/Try-soaks.swift; fi
