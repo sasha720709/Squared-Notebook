@@ -917,6 +917,7 @@ struct FolderView: View {
             .font(.subheadline)
             .buttonStyle(Reach(high: 48))
             .padding(.leading, 20).padding(.trailing, 10).frame(minHeight: 48)
+            .onGeometryChange(for: Double.self) { $0.size.height } action: { home.tall = $0 }
             .modifier(Below(tall: !word.more.isEmpty))
             .transition(.move(edge: .bottom).combined(with: .opacity))
             .task(id: word.id) {

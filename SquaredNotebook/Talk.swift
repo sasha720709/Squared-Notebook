@@ -139,6 +139,9 @@ struct TalkLayer: View {
 
     // MARK: The button
 
+    /// Above the bar that says what was done, however many lines that has.
+    private var room: Double { Home.shared.word == nil ? 14 : Home.shared.tall + 36 }
+
     private var button: some View {
         // Not a `Group`: with another sign in it, all that is around it would be made anew, and the finger lost.
         ZStack {
@@ -157,8 +160,8 @@ struct TalkLayer: View {
         .overlay { Fingertip(down: down, moved: { way = $0 }, up: up, lost: lost).clipShape(Circle()) }
         // Around the one above, or that would keep a hovering Pencil from it.
         .modifier(Near.round)
-        .padding(.trailing, 20).padding(.bottom, Home.shared.word.map { 84 + Double(min($0.more.count, 7)) * 20 } ?? 14)
-        .animation(.glide, value: Home.shared.word?.id)
+        .padding(.trailing, 20).padding(.bottom, room)
+        .animation(.glide, value: room)
         .accessibilityElement()
         .accessibilityLabel(some ? Text("Ask the AI") : Text("Search"))
         .accessibilityAddTraits(.isButton)

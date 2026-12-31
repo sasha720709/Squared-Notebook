@@ -22,6 +22,8 @@ final class Home {
     let top = Top()
     /// What was done a moment ago and can be taken back.
     var word: Word?
+    /// How high the bar is that says it.
+    var tall = 48.0
 
     struct Word: Identifiable {
         let id = UUID()
