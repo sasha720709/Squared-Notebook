@@ -334,12 +334,13 @@ extension Try {
         let all = (0..<(seed % 2 == 0 ? 2 : 3)).map { Gadget("\(Gadget.round) g\(calm) \(seed) \($0)") }
         var online = all.map { _ in true }
         func turn(_ index: Int, _ work: (Gadget) -> Void = { _ in }) async {
+            await Gadget.close()
             let gadget = all[index].take()
             Heaven.online = online[index]
             Heaven.lag = calm ? 0 : Int.random(in: 0...1, using: &dice)
             work(gadget)
             let before = shelf(gadget, start), deaf = Heaven.deaf
-            await gadget.sync()
+            await gadget.work()
             let after = shelf(gadget, start)
             story.append("\(index)\(online[index] ? "" : " alone")\(deaf ? " deaf" : "")\(Heaven.lag > 0 ? " late" : ""): \(before)\(after == before ? "" : "  =>  " + after)\(gadget.drive.trouble.map { " (" + $0 + ")" } ?? "")")
             let there = Heaven.files.values.filter { !$0.trashed && Heaven.key($0).hasPrefix("Notebooks/") }.sorted { $0.id < $1.id }.map { file in
@@ -381,6 +382,8 @@ extension Try {
         }
         Heaven.deaf = false
         online = online.map { _ in true }
+        Gadget.over = true
+        defer { Gadget.over = false }
         for _ in 0..<5 { for index in all.indices { await turn(index) } }
         var shelves: [[UUID: Set<Int>]] = []
         for index in all.indices {

@@ -1,2 +1,4 @@
-drive many 7000
-vault
+drive many loose quick 1
+drive many quick cut 1
+icloud many quick cut 1
+icloud many quick 5000

@@ -38,3 +38,9 @@ for a,b in (('    private static let me = String(Data((UIDevice.current.identifi
             ('        guard state.writers[key] != nil ||','        guard !Sky.blind, state.writers[key] != nil ||')):
     assert s.count(a)==1, a; s=s.replace(a,b)
 open(p,'w').write(s)
+# A device that was put away is closed, so nothing of it goes on. With "quick", what waits for seconds waits for thousandths.
+p='app/Keeper.swift'; s=open(p).read()
+for a,b in (('    private(set) var on: Bool\n','    var on: Bool\n'),('    @ObservationIgnored private var run: Task<Void, Never>?','    @ObservationIgnored var run: Task<Void, Never>?'),
+            ('            try? await Task.sleep(for: .seconds(seconds))\n','            try? await Task.sleep(for: .seconds(seconds * Gadget.pace))\n')):
+    assert s.count(a)==1, a; s=s.replace(a,b)
+open(p,'w').write(s)

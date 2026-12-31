@@ -13,7 +13,7 @@ import UIKit
 @MainActor @Observable
 class Keeper {
     /// Whether the user wants it.
-    private(set) var on: Bool
+    var on: Bool
     /// Nil until it is known whether it can be used on this device.
     var reachable: Bool?
     private(set) var busy = false
@@ -37,7 +37,7 @@ class Keeper {
     private var versions: Versions { .shared }
     /// Since when there is a list.
     @ObservationIgnored var since = Date.distantFuture
-    @ObservationIgnored private var run: Task<Void, Never>?
+    @ObservationIgnored var run: Task<Void, Never>?
     @ObservationIgnored private var soon: Task<Void, Never>?
     @ObservationIgnored private var due = Date.distantFuture
     @ObservationIgnored private var again = false
@@ -153,7 +153,7 @@ class Keeper {
         soon?.cancel()
         due = time
         soon = Task {
-            try? await Task.sleep(for: .seconds(seconds))
+            try? await Task.sleep(for: .seconds(seconds * Gadget.pace))
             guard !Task.isCancelled else { return }
             soon = nil
             sync()

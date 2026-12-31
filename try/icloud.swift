@@ -157,6 +157,34 @@ final class Gadget {
         return self
     }
 
+    /// What waits for a second waits so long. With "quick" it is over at once, so that everything overlaps.
+    static let pace = CommandLine.arguments.contains("quick") ? 0.001 : 1
+    /// With "cut" the app is closed in the middle of it, now and then, until the storm is over.
+    static let cuts = CommandLine.arguments.contains("cut")
+    static var over = false
+
+    /// The app is closed. Nothing of it goes on, however far it had come. With "loose" it does, as in this check until
+    /// 31 December: the device before then wrote into the files of the next.
+    static func close() async {
+        guard let now, !CommandLine.arguments.contains("loose") else { return }
+        for one in ([now.icloud, now.drive] as [Keeper?]).compactMap({ $0 }) {
+            let run = one.run
+            one.on = false
+            one.stop()
+            await run?.value
+        }
+        Disk.queue.sync {}
+    }
+
+    /// Until it is through, or until the app is closed in the middle of it.
+    func work() async {
+        guard Self.cuts, !Self.over, Int.random(in: 0..<3) == 0 else { return await sync() }
+        Sky.since = .now - 600
+        _ = (Self.onDrive ? drive : icloud).sync()
+        try? await Task.sleep(for: .microseconds(Int.random(in: 0...8000)))
+        await Self.close()
+    }
+
     /// It is closed and put away.
     private func away() {
         icloud.stop()
@@ -637,6 +665,7 @@ extension Try {
         let askew = weather == .back || weather == .clock || weather == .alone, single = weather == .one || weather == .alone
         func turn(_ index: Int, _ work: (Gadget) -> Void = { _ in }) async {
             if weather == .quiet || weather == .rough { if dice.one(in: 4) { all[index].update(back: dice.one(in: 2)) } else if dice.one(in: 4) { all[index].goBack() } }
+            await Gadget.close()
             let gadget = all[index].take()
             Wire.enter(gadget.name)
             Sky.online = online[index]
@@ -644,7 +673,7 @@ extension Try {
             if online[index] { Wire.meet(gadget.name) }
             work(gadget)
             let before = shelf(gadget, start)
-            await gadget.sync()
+            await gadget.work()
             if online[index] { Wire.meet(gadget.name) }
             let after = shelf(gadget, start)
             story.append("\(index)\(online[index] ? "" : " alone"): \(before)\(after == before ? "" : "  =>  " + after)")
@@ -680,12 +709,15 @@ extension Try {
             // Deleted and installed again, once everything of it is in iCloud.
             if online[index], dice.one(in: 20) {
                 await turn(index)
+                if Gadget.cuts, !all[index].icloud.whole { continue }
                 Wire.forget(all[index].name)
                 all[index].wipe()
                 story.append("\(index) is installed anew")
             }
         }
         online = online.map { _ in true }
+        Gadget.over = true
+        defer { Gadget.over = false }
         for _ in 0..<4 { for index in all.indices { await turn(index) } }
         var shelves: [[UUID: Set<Int>]] = []
         for index in all.indices {
