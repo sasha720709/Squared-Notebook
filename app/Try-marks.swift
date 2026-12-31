@@ -345,9 +345,13 @@ extension Try {
                     return (lost.count, lost.first?.integral)
                 }
                 desk.clearRemarks()
-                for (index, pause) in [0.0, 0.5, 1.0, 1.1, 1.2, 1.3, 1.6, 2.5].enumerated() {
+                for (index, pause) in [0.0, 0.5, 1.1, 1.2, 1.25, 1.3, 1.4, 1.6, 2.0].enumerated() {
                     for tint in [Tint.blue, .dark] {
-                        let all = page.whole(in: strip)
+                        // The made-up Pencil presses always the same. Once the app has noticed, PencilKit writes, which begins
+                        // too late on a Mac for so short a line.
+                        Pen.plain = false
+                        desk.pick(.pen)
+                        let all = page.whole(in: strip), before = page.drawing.strokes.count
                         await play([Glide(from: strip.convert(CGPoint(x: all.minX + 300, y: all.minY + 78 + Double(index) * 3), to: nil), to: strip.convert(CGPoint(x: all.minX + 380, y: all.minY + 82 + Double(index) * 3), to: nil), long: 0.3)])
                         await wait(pause)
                         desk.lay(.squares, tint)
@@ -355,7 +359,8 @@ extension Try {
                         let now = faint()
                         say("\(tint.rawValue) paper \(pause) s after a line: \(now.count) of \(page.drawing.strokes.count) lines can't be seen\(now.first.map { ", the first at \($0)" } ?? "")")
                         check(now.count == 0, "ink stays in the colours of the other paper")
-                        if index == 4 { shoot("\(tint.rawValue) paper, right after a line") }
+                        check(page.drawing.strokes.count == before + 1, "a line is missing")
+                        if index == 4 || now.count > 0 { shoot("\(tint.rawValue) paper, \(pause) s after a line") }
                     }
                 }
             }
