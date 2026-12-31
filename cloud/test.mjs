@@ -210,6 +210,12 @@ try {
   assert.equal((await app.ask('/app/page', 'PUT', { said: 'No page', library: '[n1] notebook “Quick note”' })).status, 204);
   assert.match(await says('find_in_notebooks', { words: 'graphs' }), /^(?!No)[^]*Quick note/);
   assert((await says('see_open_page')).includes('Page 4'), 'a list alone leaves the page as it was');
+  assert.match(await says('see_settings'), /^(?!No)[^]*change_settings/);
+  assert.equal((await app.ask('/app/page', 'PUT', { said: 'No page', library: '[n1] notebook “Quick note”', setup: '- tabs: on' })).status, 204);
+  assert.match(await says('see_settings'), /^(?!No)[^]*- tabs: on/);
+  const set = (await says('change_settings', { settings: { tabs: false } })).match(/^Taken on, with the number (w\w{6})/)[1];
+  assert.match(await says('see_settings'), new RegExp(`${set}[^]*tabs`));
+  await says('cancel_waiting', { numbers: [set] });
   const taken = [];
   for (const [name, args] of [['create_notebook', { name: 'Algebra', folder: ['Monday'] }], ['create_notebook', { name: 'Twice' }], ['organize_library', { changes: [{ item: 'n1', title: 'Quick note', folder: ['Monday'] }] }], ['move_to_trash', { items: [{ item: 'n1', title: 'Quick note' }] }]]) taken.push((await says(name, args)).match(/^Taken on, with the number (w\w{6})/)[1]);
   assert.match(await says('cancel_waiting', { numbers: [taken[1]] }), new RegExp(`^Cancelled: ${taken[1]}[^]*Algebra[^]*Quick note`));
