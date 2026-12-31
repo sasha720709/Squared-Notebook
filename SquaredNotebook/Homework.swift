@@ -66,7 +66,7 @@ struct HomeworkList: View {
                 }
                 Spacer(minLength: 12)
                 if moodle.bringing == homework.id { ProgressView() } else if let due = homework.due {
-                    Text(Self.said(due)).font(.subheadline).foregroundStyle(.secondary).monospacedDigit().fixedSize()
+                    Self.said(due).font(.subheadline).foregroundStyle(.secondary).monospacedDigit().fixedSize()
                 }
             }
             .padding(.horizontal, 18).padding(.vertical, 11)
@@ -78,8 +78,8 @@ struct HomeworkList: View {
     }
 
     /// Within a week the day and the hour, later the date.
-    private static func said(_ due: Date) -> String {
-        due.timeIntervalSinceNow < 6 * 86_400 ? due.formatted(.dateTime.weekday(.abbreviated).hour().minute()) : due.formatted(.dateTime.day().month(.abbreviated))
+    private static func said(_ due: Date) -> Text {
+        due.timeIntervalSinceNow < 6 * 86_400 ? Text(due, format: .dateTime.weekday(.abbreviated).hour().minute()) : Text(due, format: .dateTime.day().month(.abbreviated))
     }
 
     private func tap(_ homework: Moodle.Homework) {

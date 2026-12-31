@@ -43448,19 +43448,19 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Neue Hausaufgaben erscheinen auf der Hauptseite. Die App liest nur, und deine Anmeldung bleibt auf diesem iPad."
+            "value" : "Neue Hausaufgaben erscheinen auf der Startseite. Die App liest nur, und deine Anmeldung bleibt auf diesem iPad."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les nouveaux devoirs apparaissent sur la page principale. L’app ne fait que lire, et votre connexion reste sur cet iPad."
+            "value" : "Les nouveaux devoirs apparaissent sur l’accueil. L’app ne fait que lire, et votre connexion reste sur cet iPad."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Las tareas nuevas aparecen en la página principal. La app solo lee, y tu sesión se queda en este iPad."
+            "value" : "Las tareas nuevas aparecen en Inicio. La app solo lee, y tu sesión se queda en este iPad."
           }
         },
         "it" : {
@@ -43620,7 +43620,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "לא ניתן היה להביא את „%@” מ־Moodle. נסו שוב."
+            "value" : "לא ניתן היה להביא את ״%@״ מ־Moodle. נסו שוב."
           }
         },
         "ar" : {
@@ -43758,7 +43758,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "„%@” הגיע מ־Moodle"
+            "value" : "״%@״ הגיע מ־Moodle"
           }
         },
         "ar" : {
@@ -43844,7 +43844,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Для Университета Бен-Гуриона, в настройках, в разделе Moodle. Новые задания появляются на главной странице, и одно касание превращает их в тетрадь. Или попросите у ИИ программу курса."
+            "value" : "Для Университета Бен-Гуриона, в настройках, в разделе Moodle. Новые задания появляются на главной странице, и одно касание превращает их в блокнот. Или попросите у ИИ программу курса."
           }
         },
         "he" : {
@@ -43862,19 +43862,19 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Für die Ben-Gurion-Universität, in den Einstellungen unter Moodle. Neue Hausaufgaben erscheinen auf der Hauptseite, und ein Tipp macht ein Notizbuch daraus. Oder frag die KI nach dem Lehrplan eines Kurses."
+            "value" : "Für die Ben-Gurion-Universität, in den Einstellungen unter Moodle. Neue Hausaufgaben erscheinen auf der Startseite, und ein Tipp macht ein Notizbuch daraus. Oder frag die KI nach dem Lehrplan eines Kurses."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pour l’université Ben-Gourion, dans les réglages sous Moodle. Les nouveaux devoirs apparaissent sur la page principale, et un toucher en fait un cahier. Ou demandez à l’IA le programme d’un cours."
+            "value" : "Pour l’université Ben-Gourion, dans les réglages sous Moodle. Les nouveaux devoirs apparaissent sur l’accueil, et un toucher en fait un carnet. Ou demandez à l’IA le programme d’un cours."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Para la Universidad Ben-Gurión, en Ajustes, en Moodle. Las tareas nuevas aparecen en la página principal y un toque las convierte en cuaderno. O pídele a la IA el programa de un curso."
+            "value" : "Para la Universidad Ben-Gurión, en Ajustes, en Moodle. Las tareas nuevas aparecen en Inicio y un toque las convierte en cuaderno. O pídele a la IA el programa de un curso."
           }
         },
         "it" : {

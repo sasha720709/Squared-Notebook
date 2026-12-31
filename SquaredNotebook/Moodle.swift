@@ -334,7 +334,11 @@ final class Moodle {
         guard let url = parts.url, Self.own(url) else { throw URLError(.badURL) }
         let (came, reply) = try await URLSession.own.download(from: url)
         defer { try? FileManager.default.removeItem(at: came) }
-        if reply.mimeType?.contains("json") == true, !file.name.lowercased().hasSuffix(".json") { try refuse(Data(contentsOf: came)) }
+        if reply.mimeType?.contains("json") == true, !file.name.lowercased().hasSuffix(".json") {
+            // Only the end of the sign-in is worth its own words.
+            try? refuse(Data(contentsOf: came))
+            throw ended ? Trouble(text: "Sign in to Moodle again in Settings.") : Trouble(text: "“\(file.name)” couldn't be brought from Moodle. Try again.")
+        }
         guard (reply as? HTTPURLResponse)?.statusCode == 200 else { throw Trouble(text: "“\(file.name)” couldn't be brought from Moodle. Try again.") }
         let folder = URL.temporaryDirectory.appending(path: "Moodle").appending(path: UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -525,9 +529,10 @@ extension Moodle {
     fileprivate func told() -> String {
         let todo = open, since = Date.now.addingTimeInterval(-240 * 86_400)
         let now = kept.courses.filter { one in todo.contains { $0.course == one.id } || (one.end ?? .distantFuture) > .now && (one.start ?? .now) > since }
-        let day = { (date: Date) in date.formatted(.iso8601.year().month().day().time(includingFractionalSeconds: false).timeZone(separator: .omitted)) }
+        let clock = DateFormatter()
+        (clock.locale, clock.dateFormat) = (Locale(identifier: "en_US_POSIX"), "EEEE yyyy-MM-dd HH:mm")
         return "# Courses\n" + now.map { "\($0.id): \($0.name)" }.joined(separator: "\n") + "\n# Open homework\n" + (todo.isEmpty ? "None." : todo.map { one in
-            "\(one.id): “\(one.name)”, course \(one.course)" + (one.due.map { ", due \(day($0))" } ?? "") + (one.words.isEmpty ? "" : "\n  " + one.words.prefix(400).replacingOccurrences(of: "\n", with: " ")) + (one.files.isEmpty ? "" : "\n" + told(one.files, one.course))
+            "\(one.id): “\(one.name)”, course \(one.course)" + (one.due.map { ", due \(clock.string(from: $0))" } ?? "") + (one.words.isEmpty ? "" : "\n  " + one.words.prefix(400).replacingOccurrences(of: "\n", with: " ")) + (one.files.isEmpty ? "" : "\n" + told(one.files, one.course))
         }.joined(separator: "\n"))
     }
 
