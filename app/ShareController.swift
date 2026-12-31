@@ -129,17 +129,37 @@ struct HandingView: View {
         } else { word }
     }
 
+    /// The name is in the middle, unless a long word on the button needs that room.
     private func head(_ choice: Choice) -> some View {
-        ZStack {
-            Text(verbatim: "Open Write").font(.headline).accessibilityAddTraits(.isHeader)
-            HStack {
-                Button(action: close) { Image(systemName: "xmark").font(.system(size: 17, weight: .medium)).frame(width: 44, height: 44).background(.primary.opacity(0.06), in: Circle()).contentShape(Circle()) }
-                    .buttonStyle(.plain).accessibilityLabel("Close").keyboardShortcut(.cancelAction)
-                Spacer()
-                Button(action: save) { Text("Save").fontWeight(.semibold).padding(.horizontal, 6).frame(minHeight: 30) }
-                    .buttonStyle(.borderedProminent).buttonBorderShape(.capsule).disabled(!choice.ready)
+        ViewThatFits(in: .horizontal) {
+            ZStack {
+                title.padding(.horizontal, 140)
+                HStack {
+                    cross
+                    Spacer()
+                    done(choice)
+                }
+            }
+            HStack(spacing: 8) {
+                cross
+                Spacer(minLength: 0)
+                title
+                Spacer(minLength: 0)
+                done(choice)
             }
         }
+    }
+
+    private var title: some View { Text(verbatim: "Open Write").font(.headline).lineLimit(1).accessibilityAddTraits(.isHeader) }
+
+    private var cross: some View {
+        Button(action: close) { Image(systemName: "xmark").font(.system(size: 17, weight: .medium)).frame(width: 44, height: 44).background(.primary.opacity(0.06), in: Circle()).contentShape(Circle()) }
+            .buttonStyle(.plain).accessibilityLabel("Close").keyboardShortcut(.cancelAction)
+    }
+
+    private func done(_ choice: Choice) -> some View {
+        Button(action: save) { Text("Save").fontWeight(.semibold).padding(.horizontal, 6).frame(minHeight: 30) }
+            .buttonStyle(.borderedProminent).buttonBorderShape(.capsule).disabled(!choice.ready)
     }
 
     private var word: some View {
