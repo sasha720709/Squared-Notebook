@@ -237,10 +237,10 @@ final class Desk {
     /// The pages are in a window. A notebook is open in one window only, or what is written in the first would replace what
     /// is written in the second: another one that has it goes back to the folder.
     func shown() {
-        guard let id, !gone, let here = strip.window?.windowScene else { return }
+        guard let id, !gone, let here = strip.pane else { return }
         for other in Self.opened where other !== self && other.id == id {
             // In the same window it is only the one that is closing.
-            if let there = other.strip.window?.windowScene, there !== here { other.leave() }
+            if let there = other.strip.pane, there !== here { other.leave() }
         }
     }
 

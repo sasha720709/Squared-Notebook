@@ -103,6 +103,7 @@ enum AI {
     }
 
     private static func run(_ model: Model, _ system: [[String: Any]], _ messages: [[String: Any]], effort: String? = nil, room: Int = 16000, tools: [[String: Any]] = [], _ piece: (String) async -> Void) async throws -> Reply {
+        if let stage = await Stage.now { return try await stage.play(system, messages, tools, piece) }
         if model.here { return try await Qwen.run(system, messages, room: room, piece) }
         let provider = Provider(rawValue: Helper.of(model.id).rawValue) ?? .gemini
         guard let key = Key.saved(provider) else { throw Trouble(text: "Add an API key in Settings first, under AI.") }

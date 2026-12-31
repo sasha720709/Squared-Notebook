@@ -68,7 +68,7 @@ if [ -f app/Hands.swift ]; then cp more/deeds.swift app/Try-deeds.swift; else ec
 grep -q "func sweep" app/PageView.swift && cp more/ring.swift app/Try-ring.swift || echo 'extension Try { func ring() async {} }' > app/Try-ring.swift
 if [ -f app/Remarks.swift ]; then cp more/marks.swift app/Try-marks.swift; else echo 'extension Try { func marks() async {} }' > app/Try-marks.swift; fi
 if [ -f app/Remote.swift ]; then cp more/claude.swift app/Try-claude.swift; rm -rf cloud; mkdir cloud; cp -r "$R"/../cloud/src "$R"/../cloud/package.json "$R"/../cloud/package-lock.json "$R"/../cloud/wrangler.jsonc "$R"/../cloud/tsconfig.json cloud/; else echo 'extension Try { func claude() async {} }' > app/Try-claude.swift; fi
-[ -f try/ways.py ] && python3 try/ways.py
+[ -f try/ways.py ] && { python3 try/ways.py || exit 1; }
 git add -A && git commit -qm "The pages of the app, moved by a small program
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>

@@ -14,6 +14,7 @@ enum Front {
 
     /// - Parameter place: where its arrow points on an iPad, from the size of the window.
     static func show(_ sheet: UIViewController, at place: (CGRect) -> CGRect) {
+        if let stage = Stage.now { stage.sheets += 1; return }
         guard let window, var top = window.rootViewController else { return }
         while let next = top.presentedViewController, !next.isBeingDismissed { top = next }
         sheet.popoverPresentationController?.sourceView = window

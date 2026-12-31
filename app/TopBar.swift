@@ -533,6 +533,7 @@ struct BarEditor: View {
 
     private func sign(_ item: BarItem, _ size: Double) -> some View {
         BarSign(item: item, size: size)
+            .background { Truth(item: item) }
             .background { if picked == item { RoundedRectangle(cornerRadius: 10).strokeBorder(.tint, lineWidth: 2) } }
             .opacity(loose == item ? 0.2 : 1)
             .lies(.sign(item))
@@ -734,6 +735,15 @@ private struct Grip: UIViewRepresentable {
     func makeUIView(context: Context) -> Pad { Pad() }
     func updateUIView(_ pad: Pad, context: Context) {
         map.boxes = boxes
+        Spots.signs = Spots.signs.filter { boxes[.sign($0.key)] != nil }
+        for (spot, box) in boxes {
+            switch spot {
+            case .sign(let item): Spots.note(item, box)
+            case .zone(let zone): Spots.zones[zone.rawValue] = box
+            case .bar: Spots.zones["bar"] = box
+            case .tray: Spots.zones["tray"] = box
+            }
+        }
         pad.grip = self
     }
 

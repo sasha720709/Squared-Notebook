@@ -20,5 +20,5 @@ enum Kit {
 
 /// On an iPhone notebooks are read and asked about, sorted, scanned and imported. They are written on an iPad.
 @MainActor enum Phone {
-    static let here = UIDevice.current.userInterfaceIdiom == .phone
+    static let here = CommandLine.arguments.contains("iphone")
 }

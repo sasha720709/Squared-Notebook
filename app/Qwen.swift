@@ -49,7 +49,7 @@ struct LocalModel: Identifiable, Equatable, Sendable {
     /// The one that this device got when there was no choice. It stays where it was.
     static let usual = all[ProcessInfo.processInfo.physicalMemory > 5_500_000_000 ? 1 : 0]
     /// Those that this device can hold.
-    static let fitting = all.filter { LocalAI.fits && ProcessInfo.processInfo.physicalMemory > $0.memory }
+    static let fitting = all.filter { LocalAI.fits && (CommandLine.arguments.contains("small") ? 4_000_000_000 : 8_000_000_000) > $0.memory }
 
     private var mark: String { self == Self.usual ? "qwen.ready" : "local." + id + ".ready" }
     var folder: URL { URL.applicationSupportDirectory.appending(path: self == Self.usual ? "Qwen" : "Local/" + id) }
@@ -234,12 +234,12 @@ final class LocalAI {
     nonisolated static var ready: Bool { chosen.here }
     static var device: String { UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone" }
     /// With less memory the system would close the app.
-    nonisolated static let fits = ProcessInfo.processInfo.physicalMemory > 3_400_000_000 && MTLCreateSystemDefaultDevice()?.supportsFamily(.apple7) == true
+    nonisolated static let fits = CommandLine.arguments.contains("models") || ProcessInfo.processInfo.physicalMemory > 3_400_000_000 && MTLCreateSystemDefaultDevice()?.supportsFamily(.apple7) == true
 
     enum State: Equatable { case away, coming(Double), checking, here }
-    private(set) var state: State = LocalAI.ready ? .here : .away
+    var state: State = LocalAI.ready ? .here : .away
     /// The one that is coming.
-    private(set) var coming: LocalModel?
+    var coming: LocalModel?
     /// Those that are here, and the one of them that works.
     private(set) var here = LocalModel.fitting.filter(\.here)
     private(set) var using = LocalAI.chosen

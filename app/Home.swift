@@ -244,7 +244,7 @@ struct HeaderBar<Field: View, More: View>: View {
                         .labelStyle(.iconOnly).font(.system(size: 18, weight: .medium)).buttonStyle(Round())
                         .modifier(Glass(shape: Circle(), lively: true)).modifier(Near.round)
                 } else if leading {
-                    Lever(home: home, narrow: narrow, beside: true).modifier(Glass(shape: Circle(), lively: true)).modifier(Near.round).besideWindowButtons()
+                    Lever(home: home, narrow: narrow, beside: true).background { Behind(name: "header") }.modifier(Glass(shape: Circle(), lively: true)).modifier(Near.round).besideWindowButtons()
                         .transition(.scale(scale: 0.6).combined(with: .opacity))
                 }
                 search(short)

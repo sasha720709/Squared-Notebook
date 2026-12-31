@@ -20,7 +20,7 @@ struct LibraryView: View {
     /// What is open in this window.
     @State private var tabs = Tabs()
     @Environment(\.scenePhase) private var phase
-    static let pad = UIDevice.current.userInterfaceIdiom == .pad
+    static let pad = !CommandLine.arguments.contains("iphone")
 
     /// Both as one way, for everything that goes somewhere.
     private var way: Binding<[Route]> {
@@ -186,7 +186,7 @@ struct FolderView: View {
     @State private var moving: Moving?
     @State private var deleting: [Item]?
     /// What is selected, while several are being selected.
-    @State private var chosen: Set<Item>?
+    @State private var chosen: Set<Item>? = Stage.chosen
     @State private var importing = false
     @State private var scanning = false
     @State private var picked: [URL] = []
@@ -619,7 +619,7 @@ struct FolderView: View {
     /// The main page, what is pinned, all folders, and the settings below.
     private var side: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Lever(home: home, narrow: narrow).padding(.horizontal, 12).padding(.vertical, 8).besideWindowButtons()
+            Lever(home: home, narrow: narrow).background { Behind(name: "menu") }.padding(.horizontal, 12).padding(.vertical, 8).besideWindowButtons()
             ScrollView {
                 VStack(spacing: 2) {
                     SideRow(name: String(localized: "Main"), symbol: "house", on: id == nil, folder: nil, drops: true) { go([]) }

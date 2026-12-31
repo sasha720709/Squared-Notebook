@@ -99,7 +99,7 @@ struct Hop: ViewModifier {
     let count: Int
     /// Nothing is to be seen of it.
     var hidden = false
-    @Environment(\.accessibilityReduceMotion) private var still
+    private var still: Bool { false }
 
     private struct Pose {
         var up = 0.0
@@ -150,7 +150,7 @@ struct Hopping: ViewModifier {
 struct Welcome: View {
     /// How much of it has come already.
     @State private var step = 0
-    @Environment(\.accessibilityReduceMotion) private var still
+    private var still: Bool { false }
     @Environment(\.verticalSizeClass) private var height
     /// An iPhone on its side: the words stand beside the name.
     private var low: Bool { height == .compact }

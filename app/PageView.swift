@@ -92,7 +92,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     private let marks = UIView()
     /// What the AI points at: light and words between the paper and the ink, and how each of them is drawn.
     private let shine = UIView()
-    private var signs: [RemarkSign] = []
+    private(set) var signs: [RemarkSign] = []
     /// The words that were tapped last. Several gestures hear of one tap, and it means only this.
     private var away = (place: CGRect.null, time: Date.distantPast)
     /// A tool of the app has touched down on such words.
@@ -219,7 +219,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     }
 
     /// The circled strokes, by their place in the drawing. None, if there is only paper or print inside.
-    private struct Picked {
+    struct Picked {
         var path: UIBezierPath
         var strokes: [Int]
     }
@@ -240,7 +240,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         let tip: Tip
     }
 
-    private var picked: Picked?
+    private(set) var picked: Picked?
     private var lifted: Lifted?
     private var carrying = false
     /// The drawing before the eraser went over it, where the eraser was last, whether it took something, and what is
@@ -671,6 +671,9 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
 
     /// Undo brings this ink back, and redo what is there by then.
     private func back(to old: PKDrawing) {
+        let apart = CommandLine.arguments.contains("ring")
+        if apart { canvas.undo.groupsByEvent = false; canvas.undo.beginUndoGrouping() }
+        defer { if apart { canvas.undo.endUndoGrouping() } }
         canvas.undo.registerUndo(withTarget: self) { page in
             page.deselect()
             page.merge()
@@ -680,6 +683,9 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
 
     /// Undo takes the last strokes off again.
     private func written(_ count: Int) {
+        let apart = CommandLine.arguments.contains("ring")
+        if apart { canvas.undo.groupsByEvent = false; canvas.undo.beginUndoGrouping() }
+        defer { if apart { canvas.undo.endUndoGrouping() } }
         canvas.undo.registerUndo(withTarget: self) { page in
             page.deselect()
             page.merge()
@@ -987,7 +993,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         let new = fresh
         fresh = []
         for wet in new { wet.settle() }
-        if !Pen.plain, new.contains(where: { $0.line.feel.much == 0 && !$0.line.exact }) {
+        if Offers.numb, !Pen.plain, new.contains(where: { $0.line.feel.much == 0 && !$0.line.exact }) {
             // This pen doesn't feel the hand.
             Pen.plain = true
             // Another tool in the hand would let go of what was just circled.
@@ -1362,6 +1368,9 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     private func turn(_ wide: Bool, _ ink: PKDrawing, _ pictures: [Picture], _ things: [Thing]) {
         guard let strip, let desk = strip.desk else { return }
         let old = (wide: size == Paper.wide, ink: canvas.drawing, pictures: self.pictures, things: self.things)
+        let apart = CommandLine.arguments.contains("ring")
+        if apart { canvas.undo.groupsByEvent = false; canvas.undo.beginUndoGrouping() }
+        defer { if apart { canvas.undo.endUndoGrouping() } }
         canvas.undo.registerUndo(withTarget: self) { page in
             page.bareAll()
             page.turn(old.wide, old.ink, old.pictures, old.things)
@@ -1421,6 +1430,9 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     private func set(_ new: [Picture]) {
         let old = pictures
         guard new != old else { return }
+        let apart = CommandLine.arguments.contains("ring")
+        if apart { canvas.undo.groupsByEvent = false; canvas.undo.beginUndoGrouping() }
+        defer { if apart { canvas.undo.endUndoGrouping() } }
         canvas.undo.registerUndo(withTarget: self) { page in
             page.letGo()
             page.set(old)
@@ -1475,6 +1487,9 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     private func set(_ new: [Thing]) {
         let old = things
         guard new != old else { return }
+        let apart = CommandLine.arguments.contains("ring")
+        if apart { canvas.undo.groupsByEvent = false; canvas.undo.beginUndoGrouping() }
+        defer { if apart { canvas.undo.endUndoGrouping() } }
         canvas.undo.registerUndo(withTarget: self) { page in
             page.letGo()
             page.set(old)
@@ -2056,7 +2071,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     /// Light goes around the circle from where it was tapped, both ways at once, and leaves the dashes behind.
     private func sweep(_ around: [CGPoint], from tap: CGPoint) {
         dim()
-        guard !UIAccessibility.isReduceMotionEnabled, let start = around.indices.min(by: { hypot(around[$0].x - tap.x, around[$0].y - tap.y) < hypot(around[$1].x - tap.x, around[$1].y - tap.y) }) else { return }
+        guard let start = around.indices.min(by: { hypot(around[$0].x - tap.x, around[$0].y - tap.y) < hypot(around[$1].x - tap.x, around[$1].y - tap.y) }) else { return }
         let light = CAShapeLayer()
         light.path = Stroke.outline(Array(around[start...] + around[..<start])).cgPath
         (light.fillColor, light.strokeColor, light.lineWidth, light.lineJoin) = (nil, line.strokeColor, 2 * line.lineWidth, .round)
@@ -2220,6 +2235,9 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     // MARK: The menu
 
     private func present(_ name: String, at point: CGPoint) {
+        Offers.all.append((name, CACurrentMediaTime()))
+        say("  offered \(name)")
+        if CommandLine.arguments.contains("unseen") { return }
         menu.presentEditMenu(with: UIEditMenuConfiguration(identifier: name as NSString, sourcePoint: place(of: CGRect(origin: point, size: .zero)).origin))
     }
 
