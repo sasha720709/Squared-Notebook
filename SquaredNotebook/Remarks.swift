@@ -118,7 +118,9 @@ final class RemarkSign {
         (arrow.fillColor, arrow.strokeColor, arrow.lineCap, arrow.lineJoin) = (nil, color.cgColor, .round, .round)
     }
 
-    private static func part(_ zoom: Double) -> Double { min(max(zoom, 0.6), 1.2) }
+    static let most = 1.2
+    /// A page is seen from further away on an iPhone, and there too the words have to be readable.
+    private static func part(_ zoom: Double) -> Double { min(max(zoom, Phone.here ? 0.8 : 0.6), most) }
     /// How much of the page the words take.
     private func size(_ zoom: Double) -> CGSize {
         let part = Self.part(zoom) / max(zoom, 0.01)
@@ -238,6 +240,12 @@ final class RemarkWords: UIView {
     override func accessibilityActivate() -> Bool {
         gone()
         return true
+    }
+
+    /// The page may be shown larger than it is, and the words with it, up to `RemarkSign.most`.
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        label.contentScaleFactor = traitCollection.displayScale * RemarkSign.most
     }
 
     /// On dark paper the ink is light: over white words it couldn't be seen.

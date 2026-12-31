@@ -598,7 +598,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         let on = tone != nil && (tool == .marker || lights) && !sunk && !sinking
         guard on != soaked else { return }
         soaked = on
-        for part in canvas.subviews where part !== paper && part !== marks && part !== holder { part.layer.compositingFilter = on ? "multiplyBlendMode" : nil }
+        for part in canvas.subviews where ![paper, shine, marks, holder].contains(part) { part.layer.compositingFilter = on ? "multiplyBlendMode" : nil }
     }
 
     /// Looks at the ink once it rests, beside the main thread: there can be very much of it.
