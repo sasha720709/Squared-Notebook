@@ -38455,144 +38455,6 @@
         }
       }
     },
-    "Tidy up my files" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Навести порядок в файлах"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "לסדר את הקבצים שלי"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "رتّب ملفاتي"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Meine Dateien aufräumen"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ranger mes fichiers"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ordenar mis archivos"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Riordina i miei file"
-          }
-        }
-      }
-    },
-    "Name my quick notes" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Назвать мои быстрые заметки"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "לתת שמות לפתקים המהירים שלי"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "سمِّ ملاحظاتي السريعة"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Meine schnellen Notizen benennen"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nommer mes notes rapides"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Poner nombre a mis notas rápidas"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dai un nome alle mie note rapide"
-          }
-        }
-      }
-    },
-    "Where did I write about…" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Где у меня написано про…"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "איפה כתבתי על…"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "أين كتبت عن…"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wo habe ich etwas geschrieben über…"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Où ai-je écrit sur…"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "¿Dónde escribí sobre…"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dove ho scritto di…"
-          }
-        }
-      }
-    },
     "The round button, on the iPad too" : {
       "localizations" : {
         "ru" : {
@@ -38639,94 +38501,48 @@
         }
       }
     },
-    "At the lower right of the home screen. Hold it and say what to find, open, move or type up. Tap it, then “Tidy up my files”, for what Organize did." : {
+    "At the lower right of the home screen. Hold it and say what to find, open, move or type up. “Tidy up my files” does what Organize did." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Справа внизу на главном экране. Удерживайте её и скажите, что найти, открыть, переместить или набрать. Коснитесь её, затем «Навести порядок в файлах»: это вместо «Упорядочить»."
+            "value" : "Справа внизу на главном экране. Удерживайте её и скажите, что найти, открыть, переместить или набрать. Скажите «Наведи порядок в файлах»: это вместо «Упорядочить»."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "בפינה התחתונה של מסך הבית. החזיקו אותו ואמרו מה למצוא, לפתוח, להעביר או להקליד. הקישו עליו ואז על ״לסדר את הקבצים שלי״ במקום ״סידור״."
+            "value" : "בפינה התחתונה של מסך הבית. החזיקו אותו ואמרו מה למצוא, לפתוח, להעביר או להקליד. אמרו ״סדר את הקבצים שלי״ במקום ״סידור״."
           }
         },
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "في الزاوية السفلية من الشاشة الرئيسية. اضغط عليه مطولًا وقل ما تريد إيجاده أو فتحه أو نقله أو تحويله إلى نص مطبوع. اضغط عليه ثم «رتّب ملفاتي» بدلًا من «ترتيب»."
+            "value" : "في الزاوية السفلية من الشاشة الرئيسية. اضغط عليه مطولًا وقل ما تريد إيجاده أو فتحه أو نقله أو تحويله إلى نص مطبوع. قل «رتّب ملفاتي» بدلًا من «ترتيب»."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Unten rechts auf dem Startbildschirm. Halte ihn gedrückt und sag, was gefunden, geöffnet, verschoben oder abgetippt werden soll. Tippe ihn an und dann auf „Meine Dateien aufräumen“: Das ersetzt „Ordnen“."
+            "value" : "Unten rechts auf dem Startbildschirm. Halte ihn gedrückt und sag, was gefunden, geöffnet, verschoben oder abgetippt werden soll. Sag „Meine Dateien aufräumen“: Das ersetzt „Ordnen“."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En bas à droite de l’écran d’accueil. Maintenez-le et dites quoi trouver, ouvrir, déplacer ou taper à l’ordinateur. Touchez-le, puis « Ranger mes fichiers », qui remplace « Ranger »."
+            "value" : "En bas à droite de l’écran d’accueil. Maintenez-le et dites quoi trouver, ouvrir, déplacer ou taper à l’ordinateur. Dites « Ranger mes fichiers », qui remplace « Ranger »."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abajo a la derecha en la pantalla de inicio. Mantenlo pulsado y di qué buscar, abrir, mover o pasar a máquina. Tócalo y luego «Ordenar mis archivos», que sustituye a «Ordenar»."
+            "value" : "Abajo a la derecha en la pantalla de inicio. Mantenlo pulsado y di qué buscar, abrir, mover o pasar a máquina. Di «Ordenar mis archivos», que sustituye a «Ordenar»."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In basso a destra nella schermata iniziale. Tienilo premuto e di' cosa trovare, aprire, spostare o trascrivere. Toccalo, poi «Riordina i miei file», che sostituisce «Riordina»."
-          }
-        }
-      }
-    },
-    "Undo the last tidying up" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Отменить последнее наведение порядка"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "לבטל את הסידור האחרון"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "التراجع عن آخر ترتيب"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Letztes Aufräumen rückgängig machen"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Annuler le dernier rangement"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deshacer la última ordenación"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Annulla l'ultimo riordino"
+            "value" : "In basso a destra nella schermata iniziale. Tienilo premuto e di' cosa trovare, aprire, spostare o trascrivere. Di' «Riordina i miei file», che sostituisce «Riordina»."
           }
         }
       }
