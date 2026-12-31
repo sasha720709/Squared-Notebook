@@ -111,7 +111,7 @@ struct Dice: RandomNumberGenerator {
 @MainActor
 final class Gadget {
     static var now: Gadget?
-    private static let own = [Disk.root, Disk.bin, Disk.outbox, Disk.library, URL.applicationSupportDirectory.appending(path: "icloud.json")]
+    private static let own = [Disk.root, Disk.bin, Disk.outbox, Disk.library, URL.applicationSupportDirectory.appending(path: "icloud.json"), URL.applicationSupportDirectory.appending(path: "versions.json")]
     let name: String
     private(set) var store: Store!
     private(set) var icloud: ICloud!

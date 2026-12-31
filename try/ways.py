@@ -103,10 +103,14 @@ for a,b in (('    private func ready() async throws -> Bool {\n','''    private 
 '''),
             ('NSFileVersion.unresolvedConflictVersionsOfItem(at: url) ?? []','Sky.versions(url)'),
             ('try NSFileVersion.removeOtherVersionsOfItem(at: url)','Sky.forget(url)'),
-            ('    private static let me = String(Data((UIDevice.current.identifierForVendor ?? UUID()).uuidString.utf8).sum.prefix(8))','    private static var me: String { Gadget.now?.name ?? "" }'),
-            ('guard let news = new.writers, let olds = old.writers else','guard !Sky.blind, let news = new.writers, let olds = old.writers else'),
-            ('        guard state.writers?[key] != nil ||','        guard !Sky.blind, state.writers?[key] != nil ||'),
             ('    private func stop() {\n','    func stop() {\n')):
+    assert s.count(a)==1, a; s=s.replace(a,b)
+open(p,'w').write(s)
+# Which version came out of which is told in a file of its own since there are several clouds.
+p='app/Versions.swift'; s=open(p).read()
+for a,b in (('    private static let me = String(Data((UIDevice.current.identifierForVendor ?? UUID()).uuidString.utf8).sum.prefix(8))','    private static var me: String { Gadget.now?.name ?? "" }'),
+            ('guard let news = new.writers, let olds = old.writers else','guard !Sky.blind, let news = new.writers, let olds = old.writers else'),
+            ('        guard state.writers[key] != nil ||','        guard !Sky.blind, state.writers[key] != nil ||')):
     assert s.count(a)==1, a; s=s.replace(a,b)
 open(p,'w').write(s)
 # Clocks that are wrong, and the dates of notebooks as they were while a clock could set them back.

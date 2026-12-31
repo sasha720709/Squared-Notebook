@@ -1,4 +1,3 @@
-import CryptoKit
 import Foundation
 import Observation
 import SwiftUI
@@ -31,6 +30,7 @@ final class ICloud {
     /// Called when notebooks have come.
     @ObservationIgnored var fetched: () -> Void = {}
     @ObservationIgnored private let store: Store
+    private var versions: Versions { .shared }
     @ObservationIgnored private var place: URL?
     @ObservationIgnored private var query: NSMetadataQuery?
     @ObservationIgnored private var since = Date.distantFuture
@@ -76,11 +76,8 @@ final class ICloud {
         var marks: [String: Mark] = [:]
         /// Deleted here, and iCloud doesn't know yet.
         var gone: Set<String> = []
-        /// When notebooks had been changed last, each time both sides agreed. A version with one of these dates is
-        /// only an older one: nothing was written in it that isn't in the newer.
+        /// Both are only read, from before they had a file of their own: see Versions.swift.
         var past: [String: [Date]]?
-        /// When each device wrote last in the version that is here. Of two versions, one came out of the other if it
-        /// has everything that was written in that one.
         var writers: [String: [String: Date]]?
 
         static let file = URL.applicationSupportDirectory.appending(path: "icloud.json")
@@ -94,6 +91,10 @@ final class ICloud {
     init(_ store: Store) {
         self.store = store
         known = !state.marks.isEmpty
+        let past = state.marks.reduce(into: state.past ?? [:]) { all, mark in if all[mark.key] == nil, let date = mark.value.changed { all[mark.key] = [date] } }
+        Versions.shared.begin(store, past: past, writers: state.writers)
+        (state.past, state.writers) = (nil, nil)
+        Versions.shared.ask { [weak self] in self?.buried($0) == true }
         let before = store.changed
         store.changed = { [weak self] in
             before()
@@ -255,7 +256,7 @@ final class ICloud {
         var came = false
         coming = 0
         try await tellGone()
-        let marks = await prints()
+        let marks = await versions.prints()
         try await hearGone(marks)
         try await each { try await self.setup() }
         for folder in Set(store.folders.map(\.id)).union(ids("Folders")) { try await each { try await self.folder(folder) } }
@@ -268,7 +269,7 @@ final class ICloud {
             try await each { try await self.file(id) }
         }
         going = list.values.filter { !$0.up }.count
-        state.keep()
+        keep()
         if came { fetched() }
         thin()
     }
@@ -311,47 +312,12 @@ final class ICloud {
 
     private func agree(_ key: String, _ mark: Mark) {
         state.marks[key] = mark
-        guard let date = mark.changed, state.past?[key]?.last != date else { return }
-        var past = state.past ?? [:]
-        past[key] = Array(((past[key] ?? []) + [date]).suffix(200))
-        state.past = past
+        if let date = mark.changed, let id = UUID(uuidString: String(key.split(separator: "/").last ?? "")) { versions.agree(id, date) }
     }
 
-    private func knew(_ key: String, _ date: Date) -> Bool { state.marks[key]?.changed == date || state.past?[key]?.contains(date) == true }
-
-    /// This device, as it signs what is written on it. After it was installed again it is another one.
-    private static var me: String { Gadget.now?.name ?? "" }
-
-    /// Who has written in the version that is here, and when. How a notebook was at first, on every device or before
-    /// they signed, is nobody's.
-    private func writers(of book: Notebook) -> [String: Date] {
-        let key = "Notebooks/" + book.id.uuidString
-        var all = state.writers?[key] ?? (state.marks[key]?.changed ?? (book.id == Guide.id ? Guide.born : nil)).map { ["": $0] } ?? [:]
-        if !all.values.contains(book.changed) { all[Self.me] = book.changed }
-        return all
-    }
-
-    private func sign(_ key: String, _ writers: [String: Date]?) {
-        var all = state.writers ?? [:]
-        all[key] = writers
-        state.writers = all
-    }
-
-    /// The version that is here, with who has written in it. Nil if that isn't known: builds before 209 didn't sign.
-    private func signed(_ book: Notebook) -> Notebook? {
-        let key = "Notebooks/" + book.id.uuidString
-        guard !Sky.blind, state.writers?[key] != nil || state.marks[key] == nil && book.id == Guide.id else { return nil }
-        var book = book
-        book.writers = writers(of: book)
-        return book
-    }
-
-    /// Everything that was written in the old version is in the new one too, or in a notebook of its own.
-    private func holds(_ key: String, _ new: Notebook, _ old: Notebook) -> Bool {
-        if new.changed == old.changed { return true }
-        let after = new.changed > old.changed && knew(key, old.changed)
-        guard !Sky.blind, let news = new.writers, let olds = old.writers else { return after }
-        return olds.allSatisfy { news[$0.key] ?? .distantPast >= $0.value } || after && Set(olds.keys) == [""]
+    private func keep() {
+        versions.keep()
+        state.keep()
     }
 
     // MARK: Deleted
@@ -372,7 +338,7 @@ final class ICloud {
             }
             state.marks[key] = nil
             state.gone.remove(key)
-            state.keep()
+            keep()
         }
     }
 
@@ -395,11 +361,11 @@ final class ICloud {
                 if same, store.inUse.contains(id) { continue }
                 if same { store.delete(.notebook(id)) }
             } else if key.hasPrefix("Folders/"), let folder = store.folder(UUID(uuidString: id)) {
-                (here, same) = (true, agreed == nil ? folder.drive != nil : agreed == Self.print(folder))
+                (here, same) = (true, agreed == nil ? folder.drive != nil : agreed == Versions.print(folder))
                 // What is still in it moves to the top.
                 if same { store.forget(folder: folder.id) }
             } else if key.hasPrefix("Files/"), let document = store.document(id) {
-                (here, same) = (true, agreed == nil ? UUID(uuidString: String(id.dropFirst(4))) == nil : agreed == Self.print(document))
+                (here, same) = (true, agreed == nil ? UUID(uuidString: String(id.dropFirst(4))) == nil : agreed == Versions.print(document))
                 if same { store.delete(.document(id)) }
             }
             if here, !same {
@@ -474,11 +440,11 @@ final class ICloud {
         guard mark?.mine != print || list[key] == nil, !unsure(key) else { return }
         if print != there || list[key] == nil { try await write(try Setup.pack(mine), key) }
         state.marks[key] = Mark(mine: print, bytes: "")
-        state.keep()
+        keep()
     }
 
     private func folder(_ id: UUID) async throws {
-        let key = "Folders/" + id.uuidString, mine = store.folder(id), print = mine.map { Self.print($0) }
+        let key = "Folders/" + id.uuidString, mine = store.folder(id), print = mine.map { Versions.print($0) }
         guard ask(key, mine != nil) else { return }
         switch try await theirs(key) {
         case .waiting: return
@@ -486,17 +452,17 @@ final class ICloud {
             guard var new = try? JSONDecoder().decode(Folder.self, from: data), store.folder(id) == mine else { return }
             (new.drive, new.brief, new.briefVersion) = (mine?.drive, mine?.brief, mine?.briefVersion)
             store.adopt(new)
-            state.marks[key] = Mark(mine: Self.print(new), bytes: bytes, theirs: list[key]?.date)
+            state.marks[key] = Mark(mine: Versions.print(new), bytes: bytes, theirs: list[key]?.date)
         default:
             guard let mine, let print, state.marks[key]?.mine != print || list[key] == nil, !unsure(key) else { return }
-            let data = try Self.plain(mine)
+            let data = try Versions.plain(Versions.bare(mine))
             try await write(data, key)
             state.marks[key] = Mark(mine: print, bytes: data.sum)
         }
     }
 
     private func file(_ id: String) async throws {
-        let key = "Files/" + id, body = "Data/" + id, mine = store.document(id), print = mine.map { Self.print($0) }
+        let key = "Files/" + id, body = "Data/" + id, mine = store.document(id), print = mine.map { Versions.print($0) }
         guard ask(key, mine != nil) else { return }
         guard mine == nil || mine?.waiting == true else { return }
         switch try await theirs(key) {
@@ -512,7 +478,7 @@ final class ICloud {
             }
             guard store.document(id) == mine else { return }
             store.adopt(new)
-            state.marks[key] = Mark(mine: Self.print(new), bytes: bytes, theirs: list[key]?.date)
+            state.marks[key] = Mark(mine: Versions.print(new), bytes: bytes, theirs: list[key]?.date)
         default:
             guard let mine, let print, state.marks[key]?.mine != print || list[key] == nil, !unsure(key) else { return }
             if list[body] == nil {
@@ -520,7 +486,7 @@ final class ICloud {
                 guard let file = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil).first else { return }
                 try await write(try await Self.off { try Data(contentsOf: file, options: .mappedIfSafe) }, body)
             }
-            let data = try Self.plain(mine)
+            let data = try Versions.plain(mine)
             try await write(data, key)
             state.marks[key] = Mark(mine: print, bytes: data.sum)
         }
@@ -543,36 +509,13 @@ final class ICloud {
             let new = try await Self.off { try Export.notebook(in: data) }
             guard new.id == id, try await papers(of: new) else { return false }
             let mark = state.marks[key], mine = store[id]
-            // Another device has sent an older version once more.
-            if let mine, mine.changed > new.changed, knew(key, new.changed) {
-                try await Self.off { try Export.takeChat(data) }
-                return try await up(mine, print)
-            }
             if let mine {
-                // Something was written here that isn't in the other: then there are two notebooks.
-                var apart = false
-                if let all = signed(mine), new.writers != nil, mine.changed != new.changed {
-                    // One that has become a notebook of its own already counts as older too. If both have, the newer wins.
-                    let own = doubled(new) && (mine.changed > new.changed || !doubled(mine))
-                    if holds(key, all, new) || !holds(key, new, all) && own {
-                        try await Self.off { try Export.takeChat(data) }
-                        return try await up(mine, print)
-                    }
-                    apart = !holds(key, new, all)
-                } else if mark?.mine != print || print == nil {
-                    // Changed on both sides. Only a name or a place is no reason for two notebooks, what was written is.
-                    // Every device makes the same welcome notebook by itself, so there both sides know how it was at first.
-                    let base = mark?.changed ?? (id == Guide.id ? Guide.born : nil)
-                    if mark == nil, base == nil, mine.stamp > new.stamp || mine.changed > new.changed { return try await up(mine, print) }
-                    if let base, new.changed == base, mine.changed != base { return try await up(mine, print) }
-                    // One that is just as it came here holds nothing that could get lost.
-                    let safe = Guide.fresh(mine) || mine.saved == mine.stamp
-                    if safe, mine.changed > new.changed { return try await up(mine, print) }
-                    apart = !safe && mine.changed != new.changed && base != mine.changed
-                }
-                if apart {
-                    let old = try await Self.off { try Export.pack(mine) }
-                    try await double(old)
+                switch versions.choose(mine, new, touched: mark?.mine != print || print == nil, agreed: mark != nil, base: mark?.changed) {
+                case .mine(let asked):
+                    if asked { try await Self.off { try Export.takeChat(data) } }
+                    return try await up(mine, print)
+                case .theirs(let apart):
+                    if apart { try await double(try await Self.off { try Export.pack(mine) }) }
                 }
             }
             let files = try await Self.off { try Export.lay(data).files }
@@ -590,9 +533,9 @@ final class ICloud {
             book.seen = [mine?.seen, new.seen].compactMap { $0 }.max()
             book.open = min(mine?.open ?? new.open, max(new.pages.count - 1, 0))
             store.adopt(book)
-            sign(key, new.writers)
-            agree(key, Mark(mine: try await Self.off { [book] in Self.print(book) }, bytes: bytes, theirs: list[key]?.date, changed: book.changed))
-            state.keep()
+            versions.sign(id, new.writers)
+            agree(key, Mark(mine: try await Self.off { [book] in Versions.print(book) }, bytes: bytes, theirs: list[key]?.date, changed: book.changed))
+            keep()
             return true
         case .same, .none:
             guard let mine = store[id], let print else { return false }
@@ -612,15 +555,15 @@ final class ICloud {
         for paper in book.papers where list["Papers/\(book.id.uuidString)/\(paper)"] == nil {
             try await write(try await Self.off { try Data(contentsOf: Papers.file(book.id, paper), options: .mappedIfSafe) }, "Papers/\(book.id.uuidString)/\(paper)")
         }
-        var bare = Self.bare(book)
-        (bare.open, bare.seen, bare.writers) = (book.open, book.seen, writers(of: book))
+        var bare = Versions.bare(book)
+        (bare.open, bare.seen, bare.writers) = (book.open, book.seen, versions.writers(of: book))
         let data = try await Self.off { [bare] in try Export.pack(bare) }
         let key = "Notebooks/" + book.id.uuidString
         try await write(data, key)
         saved[book.id] = .now
-        sign(key, bare.writers)
+        versions.sign(book.id, bare.writers)
         agree(key, Mark(mine: print, bytes: data.sum, changed: book.changed))
-        state.keep()
+        keep()
         return false
     }
 
@@ -648,11 +591,11 @@ final class ICloud {
             let data = try await read(version.url)
             let now = try await read(url)
             let (other, chosen) = try await Self.off { (try Export.notebook(in: data), try Export.notebook(in: now)) }
-            if holds(key, chosen, other) {
+            if versions.holds(chosen, other) {
                 if store[id] != nil, !store.inUse.contains(id) { try await Self.off { try Export.takeChat(data) } }
-            } else if holds(key, other, chosen) {
+            } else if versions.holds(other, chosen) {
                 try await write(data, key)
-            } else if chosen.writers != nil, let mine = store[id].flatMap(signed), holds(key, mine, other) {
+            } else if chosen.writers != nil, let mine = store[id].flatMap(versions.signed), versions.holds(mine, other) {
                 // It is still here, maybe with more in it: what becomes of it is seen when the chosen one comes in.
             } else {
                 guard try await papers(of: other) else { return }
@@ -663,27 +606,7 @@ final class ICloud {
         try await Self.off { Sky.forget(url) }
     }
 
-    /// Makes a second notebook out of a version, once.
-    private func double(_ data: Data) async throws {
-        let version = try await Self.off { try Export.notebook(in: data) }, new = Self.twin(version)
-        guard !doubled(version) else { return }
-        store.adopt(try await Self.off { try Export.double(data, as: new) })
-        sign("Notebooks/" + new.uuidString, ["": version.changed])
-        state.keep()
-        fetched()
-    }
-
-    private func doubled(_ version: Notebook) -> Bool {
-        let id = Self.twin(version)
-        return store[id] != nil || buried(id) || store.bin.contains { $0.id == id }
-    }
-
-    /// The id of the second notebook goes by when the version was changed last, so that two devices make the same one,
-    /// and one device makes it only once: the same version is never packed into the same bytes twice.
-    private static func twin(_ version: Notebook) -> UUID {
-        let bytes = Array(Insecure.MD5.hash(data: Data("\(version.id.uuidString) \(version.changed.timeIntervalSinceReferenceDate)".utf8)))
-        return UUID(uuid: (bytes[0], bytes[1], bytes[2], bytes[3], bytes[4], bytes[5], bytes[6], bytes[7], bytes[8], bytes[9], bytes[10], bytes[11], bytes[12], bytes[13], bytes[14], bytes[15]))
-    }
+    private func double(_ data: Data) async throws { if try await versions.double(data) { fetched() } }
 
     /// The PDFs lie here twice: once beside the notebook, and once for iCloud. The second goes once it has arrived there.
     private func thin() {
@@ -692,51 +615,6 @@ final class ICloud {
             guard parts.count == 3, let id = UUID(uuidString: parts[1]), store[id] != nil, FileManager.default.fileExists(atPath: Papers.file(id, parts[2]).path) else { continue }
             try? FileManager.default.evictUbiquitousItem(at: spot.url)
         }
-    }
-
-    // MARK: What it is like
-
-    /// Without what matters on this device only.
-    nonisolated private static func bare(_ book: Notebook) -> Notebook {
-        var bare = book
-        (bare.open, bare.seen, bare.drive, bare.original, bare.saved, bare.taken, bare.writers) = (0, nil, nil, nil, nil, nil, nil)
-        return bare
-    }
-
-    nonisolated private static func plain(_ thing: some Encodable) throws -> Data {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = .sortedKeys
-        return try encoder.encode(thing)
-    }
-
-    nonisolated private static func plain(_ folder: Folder) throws -> Data {
-        var bare = folder
-        (bare.drive, bare.brief, bare.briefVersion) = (nil, nil, nil)
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = .sortedKeys
-        return try encoder.encode(bare)
-    }
-
-    nonisolated private static func print(_ folder: Folder) -> String { (try? plain(folder))?.sum ?? "" }
-    nonisolated private static func print(_ document: Document) -> String { (try? plain(document))?.sum ?? "" }
-
-    /// The questions and the typed text have no date in the notebook: those of their files count.
-    nonisolated private static func print(_ book: Notebook) -> String {
-        var bare = bare(book)
-        // A set has another order every time.
-        let sets = (bare.grays ?? []).sorted().joined(separator: ",") + (bare.wides.map { "|" + $0.sorted().joined(separator: ",") } ?? "") + (bare.darks.map { "/" + $0.sorted().joined(separator: ",") } ?? "")
-        (bare.grays, bare.wides, bare.darks) = (nil, nil, nil)
-        let files = ["chat.json", "copy.json"].map { name -> String in
-            let about = try? FileManager.default.attributesOfItem(atPath: Disk.folder(book.id).appending(path: name).path)
-            return "\(about?[.size] as? Int ?? 0) \((about?[.modificationDate] as? Date)?.timeIntervalSince1970 ?? 0)"
-        }
-        return (((try? plain(bare)) ?? Data()) + Data((sets + files.joined()).utf8)).sum
-    }
-
-    /// Of all notebooks, beside what moves on the screen.
-    private func prints() async -> [UUID: String] {
-        let books = store.notebooks
-        return await Task.detached(priority: .utility) { Dictionary(books.map { ($0.id, Self.print($0)) }) { one, _ in one } }.value
     }
 
     // MARK: Files
@@ -787,10 +665,6 @@ final class ICloud {
         list[key] = nil
         done[key] = .some(nil)
     }
-}
-
-private extension Data {
-    var sum: String { Insecure.MD5.hash(data: self).map { String(format: "%02x", $0) }.joined() }
 }
 
 /// iCloud in the settings.
