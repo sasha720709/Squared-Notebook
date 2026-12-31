@@ -495,7 +495,7 @@ struct FolderView: View {
             .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 18 } action: { _, low in
                 withAnimation(.glide) { top.low = low }
             }
-            HeaderBar(home: home, top: top, narrow: true, phone: true, back: id == nil ? nil : { if !path.isEmpty { path.removeLast() } }, title: heading, symbol: id == nil ? "house" : "folder",
+            HeaderBar(home: home, top: top, narrow: true, phone: true, back: id == nil ? nil : { if !path.isEmpty { path.removeLast() } }, title: heading(id), symbol: id == nil ? "house" : "folder",
                       asked: !request.isEmpty, typing: $typing, field: finder, more: phoneButtons)
                 .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             TalkLayer(folder: id, front: path.last == id.map { .folder($0) }, busy: chosen != nil || typing || top.seeking || !request.isEmpty, search: seek, follow: follow)
@@ -534,7 +534,7 @@ struct FolderView: View {
             .modifier(Glass(shape: Circle(), lively: true)).modifier(Near.round).accessibilityLabel("Settings")
     }
 
-    private var heading: String { id.map { store.folder($0)?.name ?? "" } ?? String(localized: "Main") }
+    private func heading(_ id: UUID?) -> String { id.map { store.folder($0)?.name ?? "" } ?? String(localized: "Main") }
 
     // MARK: On an iPad
 
@@ -567,10 +567,10 @@ struct FolderView: View {
                 // The folder above is made ready when nothing else happens.
                 .task(id: id) {
                     guard drawer == nil else { return }
-                    repeat { try? await Task.sleep(for: .seconds(0.7)) } while Upward.busy && !Task.isCancelled
+                    repeat { try? await Task.sleep(for: .seconds(0.4)) } while Upward.busy && !Task.isCancelled
                     if !Task.isCancelled { ascent.held = id == nil ? [nil] : [id, above?.id] }
                 }
-            header
+            Ahead(ascent: ascent) { header($0 ? above?.id : id) }
             // An open notebook has the AI in its own bar.
             if drawer == nil {
                 TalkLayer(folder: id, front: path.last == id.map { .folder($0) }, busy: chosen != nil || typing || home.top.seeking || !request.isEmpty, wide: !narrow, search: seek, follow: follow)
@@ -578,10 +578,9 @@ struct FolderView: View {
         }
     }
 
-    /// The folder that is open. Below it the one above, ready for a swipe, or on top of it the one that was just left.
+    /// The folder that is open, and below it the one above, ready for a swipe.
     private var levels: [UUID?] {
-        if let gone = ascent.leaving, gone != id { return [id, gone] }
-        return id != nil && drawer == nil && ascent.held.contains(above?.id) ? [above?.id, id] : [id]
+        id != nil && drawer == nil && ascent.held.contains(above?.id) ? [above?.id, id] : [id]
     }
 
     /// What lies in one folder.
@@ -608,7 +607,6 @@ struct FolderView: View {
             if here { withAnimation(.glide) { home.top.low = low } }
         }
         .modifier(Level(ascent: ascent, below: folder != levels.last))
-        .allowsHitTesting(here)
         .accessibilityElement(children: .contain).accessibilityHidden(!here)
         .transition(.opacity)
         .onDisappear { ascent.low.remove(folder) }
@@ -616,20 +614,20 @@ struct FolderView: View {
 
     /// By a swipe.
     private func climb() {
-        path = Route.to(above?.id, in: store)
-        home.top.low = ascent.low.contains(above?.id)
+        // Something else may have opened meanwhile.
+        if path == Route.to(id, in: store) { path = Route.to(above?.id, in: store) }
     }
 
     /// The folder that this one lies in. Nil for the main page.
     private var above: Folder? { store.path(id).dropLast().last }
 
-    private var header: some View {
-        HeaderBar(home: home, top: home.top, narrow: narrow, title: heading, symbol: id == nil ? "house" : "folder", asked: !request.isEmpty, typing: $typing, field: finder, more: buttons)
+    private func header(_ id: UUID?) -> some View {
+        HeaderBar(home: home, top: home.top, narrow: narrow, title: heading(id), symbol: id == nil ? "house" : "folder", asked: !request.isEmpty, typing: $typing, field: finder, more: buttons(id))
             // It has one height, so its words don't grow out of it.
             .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 
-    @ViewBuilder private var buttons: some View {
+    @ViewBuilder private func buttons(_ id: UUID?) -> some View {
         if id != nil {
             Button("Instructions for \(Job.answers.name)", systemImage: "list.clipboard") { course = true }
                 .labelStyle(.iconOnly).font(.system(size: 17, weight: .medium)).buttonStyle(Round())
