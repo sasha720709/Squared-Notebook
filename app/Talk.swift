@@ -294,39 +294,58 @@ struct TalkLayer: View {
 private struct Fingertip: UIViewRepresentable {
     let down: () -> Void, moved: (CGSize) -> Void, up: (CGSize) -> Void, lost: () -> Void
 
-    func makeUIView(context: Context) -> Pad { Pad() }
-    func updateUIView(_ pad: Pad, context: Context) { pad.finger = self }
-
-    /// The touch is its own: nothing that lies around it, such as the swipe back, may take it away or begin with it.
-    private final class Press: UILongPressGestureRecognizer {
-        override func canBePrevented(by other: UIGestureRecognizer) -> Bool { false }
+    func makeUIView(context: Context) -> UIView {
+        let pad = UIView()
+        pad.addGestureRecognizer(Press())
+        return pad
     }
 
-    final class Pad: UIView {
-        var finger: Fingertip?
-        private var from = CGPoint.zero
+    func updateUIView(_ pad: UIView, context: Context) { (pad.gestureRecognizers?.first as? Press)?.finger = self }
 
-        init() {
-            super.init(frame: .zero)
-            let press = Press(target: self, action: #selector(pressed))
-            (press.minimumPressDuration, press.allowableMovement) = (0, .greatestFiniteMagnitude)
-            addGestureRecognizer(press)
+    /// It begins at once, also with a finger that rests. The touch is its own: nothing that lies around it, such as the
+    /// swipe back, may take it away or begin with it.
+    private final class Press: UIGestureRecognizer {
+        var finger: Fingertip?
+        private var touch: UITouch?, from = CGPoint.zero
+        /// Counted in the window: the button grows under the finger.
+        private var way: CGSize { touch.map { CGSize(width: $0.location(in: nil).x - from.x, height: $0.location(in: nil).y - from.y) } ?? .zero }
+
+        init() { super.init(target: nil, action: nil) }
+
+        override func canBePrevented(by other: UIGestureRecognizer) -> Bool { false }
+
+        override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+            for new in touches {
+                guard touch == nil else { ignore(new, for: event); continue }
+                (touch, from, state) = (new, new.location(in: nil), .began)
+                finger?.down()
+            }
         }
 
-        required init?(coder: NSCoder) { nil }
+        override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
+            guard let touch, touches.contains(touch) else { return }
+            state = .changed
+            finger?.moved(way)
+        }
 
-        /// Counted in the window: the button grows under the finger.
-        @objc private func pressed(_ press: UILongPressGestureRecognizer) {
-            let at = press.location(in: nil), way = CGSize(width: at.x - from.x, height: at.y - from.y)
-            switch press.state {
-            case .began:
-                from = at
-                finger?.down()
-            case .changed: finger?.moved(way)
-            case .ended: finger?.up(way)
-            case .cancelled, .failed: finger?.lost()
-            default: break
-            }
+        override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
+            guard let touch, touches.contains(touch) else { return }
+            let last = way
+            (self.touch, state) = (nil, .ended)
+            finger?.up(last)
+        }
+
+        override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
+            guard let touch, touches.contains(touch) else { return }
+            (self.touch, state) = (nil, .cancelled)
+            finger?.lost()
+        }
+
+        override func reset() {
+            super.reset()
+            guard touch != nil else { return }
+            touch = nil
+            finger?.lost()
         }
     }
 }

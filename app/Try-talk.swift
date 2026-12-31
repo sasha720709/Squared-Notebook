@@ -213,7 +213,7 @@ extension Try {
 extension Try {
     /// A real touch on the button: short, long, slid away, taken away, and while the app is busy.
     func touched(_ talk: Talk, _ all: UIView, _ store: Store, _ shot: @escaping () -> Void) async {
-        func pads(_ view: UIView) -> [UIView] { ("\(type(of: view))" == "Pad" ? [view] : []) + view.subviews.flatMap(pads) }
+        func pads(_ view: UIView) -> [UIView] { (view.gestureRecognizers?.contains { "\(type(of: $0))" == "Press" } == true ? [view] : []) + view.subviews.flatMap(pads) }
         let ear = Ear(), some = Talk.some
         // A swipe that lies around everything, as the one back does: a finger on the button doesn't begin it.
         let around = Around(), pan = UIPanGestureRecognizer(target: around, action: #selector(Around.seen))
