@@ -3,15 +3,23 @@
 import { spawn } from 'node:child_process';
 import { createHash, createSign, generateKeyPairSync, randomBytes } from 'node:crypto';
 import { createServer } from 'node:http';
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 
 const here = 'http://localhost:8787', helper = 'http://localhost:8799', spot = '/tmp/vault';
 rmSync(spot, { recursive: true, force: true });
 mkdirSync(spot, { recursive: true });
 const more = { ORIGIN: here, PLACE: '', APPLE_KEYS: helper, GOOGLE_KEYS: helper, GOOGLE_APPS: 'ours.apps.googleusercontent.com', MASTER: 'only-for-tries-0123456789abcdef0123456789' };
-const server = spawn('npx', ['wrangler', 'dev', '--port', '8787', '--persist-to', spot + '/kept', ...Object.entries(more).flatMap(([name, value]) => ['--var', name + ':' + value])], { cwd: process.argv[2], detached: true, env: { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' } });
+// Who pays: an Apple that signs what somebody has bought (since there is the page for the subscription).
+const papers = existsSync('cloud/apple.mjs') ? new (await import('../cloud/apple.mjs')).Apple() : null;
+if (papers) more.APPLE_ROOT = papers.root;
 let log = '';
-for (const out of [server.stdout, server.stderr]) out.on('data', (data) => (log += data));
+const start = () => {
+  const server = spawn('npx', ['wrangler', 'dev', '--port', '8787', '--persist-to', spot + '/kept', ...Object.entries(more).flatMap(([name, value]) => ['--var', name + ':' + value])], { cwd: process.argv[2], detached: true, env: { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' } });
+  for (const out of [server.stdout, server.stderr]) out.on('data', (data) => (log += data));
+  return server;
+};
+let server = start();
+const up = async () => { for (let i = 0; ; i++) { try { await fetch(here); break; } catch { if (i > 160) { console.log('the cloud does not start: ' + log.slice(-900)); end(1); } await wait(500); } } };
 const wait = (time) => new Promise((done) => setTimeout(done, time));
 const end = (code) => { try { process.kill(-server.pid); } catch { /* It is gone. */ } process.exit(code); };
 setTimeout(() => { console.log('the cloud ran out of time: ' + log.slice(-600)); end(1); }, 900_000).unref();
@@ -63,6 +71,11 @@ const does = {
   '/token': (ask) => ({ token: token(ask.get('by'), ask.get('sub'), ask.get('nonce')) }),
   '/connect': async (ask) => ({ status: await (claude = new Claude()).connect(ask.get('code')) }),
   '/call': async (ask) => { const { said, shots, failed } = await claude.call(ask.get('name'), JSON.parse(ask.get('args') ?? '{}')); return { said, failed, shots: shots.map((one) => one.data) }; },
+  // From now on it is sold.
+  '/sold': async () => { process.kill(-server.pid); await wait(1500); more.SOLD = 'yes'; server = start(); await up(); return {}; },
+  '/bought': (ask) => ({ proof: papers.bought({ originalTransactionId: ask.get('deal'), transactionId: ask.get('deal') + ask.get('month'), expiresDate: Number(ask.get('until')) }) }),
+  // The money was given back, and Apple says so to the cloud.
+  '/back': async (ask) => ({ status: (await fetch(here + '/apple', { method: 'POST', body: JSON.stringify({ signedPayload: papers.sign({ data: { signedTransactionInfo: papers.bought({ originalTransactionId: ask.get('deal'), transactionId: ask.get('deal') + ask.get('month'), expiresDate: Number(ask.get('until')), revocationDate: Date.now() - 9 * 24 * 3600_000 }) } }) }) })).status }),
   '/log': () => ({ said: log.slice(-1500) }),
   '/end': () => { setTimeout(() => end(0), 200); return {}; },
 };
@@ -70,5 +83,5 @@ createServer(async (request, answer) => {
   const way = new URL(request.url, helper);
   try { answer.end(JSON.stringify(await does[way.pathname](way.searchParams))); } catch (error) { answer.writeHead(500); answer.end(String(error.stack)); }
 }).listen(8799);
-for (let i = 0; ; i++) { try { await fetch(here); break; } catch { if (i > 160) { console.log('the cloud does not start: ' + log.slice(-900)); end(1); } await wait(500); } }
+await up();
 writeFileSync(spot + '/up', '');

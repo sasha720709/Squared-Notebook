@@ -2,6 +2,7 @@ import { DurableObject } from 'cloudflare:workers';
 import type { Tool } from './tools';
 import { Library, words, type Input } from './library';
 import { newKey, read, seal, unseal, type Device, type Key } from './lock';
+import type { Deal } from './paid';
 import { gather, Vault, type Kind, type Put, type Sent } from './vault';
 
 /** What the app shows of a page. `sight` is its own note of which part the picture shows: it gets it back when Claude points at something. */
@@ -20,6 +21,8 @@ const room = 1_900_000;
 
 type Asked = Pick<Tool, 'app' | 'waits' | 'title'>;
 type Job = { id: string; message: string; title: string };
+/** `back`: payments that were given back. */
+type Paid = { id: string; until: number; back: string[] };
 
 /**
  * Everything that is kept about one person: the page they had open last, for a day, and for a week the list of what
@@ -241,6 +244,26 @@ export class Person extends DurableObject<Env> {
     this.sql.exec("UPDATE jobs SET state = 'done', said = ? WHERE id = ? AND state NOT IN ('done', 'told')", seal(this.key(device), answer.said.slice(0, 4000)), answer.id);
   }
 
+  // Who pays. While nothing is sold (SOLD is empty), everybody with an account has everything.
+
+  /** Apple's word about the subscription of this account. */
+  pays(deal: Deal) {
+    const known = this.get('paid'), last = known ? JSON.parse(known.value as string) as Paid : { id: deal.id, until: 0, back: [] };
+    // What was given back stays so, whoever brings the old paper.
+    if (last.back.includes(deal.payment)) return;
+    if (deal.ended) last.back = [...last.back, deal.payment].slice(-20);
+    // Papers from before what is known already come late, or from another device. Only for the last payment it counts that it was given back.
+    if (deal.ended ? deal.id === last.id && deal.until >= last.until : deal.until > last.until) [last.id, last.until] = [deal.id, deal.ended ?? deal.until];
+    this.set('paid', JSON.stringify(last));
+  }
+  /** Whether new things are kept here, and Claude may come in. What is here already can always be read and taken along. */
+  paid(): boolean {
+    if (!this.env.SOLD) return true;
+    const paid = this.get('paid');
+    // A few days more: the app may be without a connection, or the news from Apple late.
+    return !!paid && (JSON.parse(paid.value as string) as Paid).until + 3 * day > Date.now();
+  }
+
   // Whole notebooks, for who has an account. The app does the comparing: here only the last version of each thing counts.
 
   private place(blob: string) { return `${this.ctx.id.name}/${blob}`; }
@@ -298,6 +321,8 @@ export class Person extends DurableObject<Env> {
   async act(tool: Asked, input: Record<string, unknown>, theirs?: Key): Promise<Outcome> {
     // Claude's keys take up to a minute until they stop working everywhere. This is at once.
     if (!this.linked) return { said: 'Open Write isn’t connected any more: this was ended in the settings of the app. It can be connected again there.', shots: [], failed: true };
+    // Who connected Claude before there were subscriptions, and has no account, keeps it.
+    if (this.get('account') && !this.paid()) return { said: 'The subscription to Open Write has ended, so Claude can’t see or change anything there now. Nothing is lost: all notebooks are on the user’s devices, and what was in the Open Write cloud is still there. It can be renewed in the app, in Settings under “Your notebooks”. Tell the user that, and don’t try again before.', shots: [], failed: true };
     await this.tidyLater();
     const key = theirs ?? this.get('handover')?.value as string | undefined;
     if (!key) {
@@ -479,6 +504,7 @@ export class Codes extends DurableObject<Env> {
       CREATE TABLE IF NOT EXISTS taken (code TEXT NOT NULL, asked TEXT NOT NULL, person TEXT NOT NULL, until INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS doors (who TEXT PRIMARY KEY, account TEXT NOT NULL, at INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS sizes (account TEXT PRIMARY KEY, size INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS deals (deal TEXT PRIMARY KEY, account TEXT NOT NULL);
     `);
   }
 
@@ -527,7 +553,14 @@ export class Codes extends DurableObject<Env> {
   }
   /** Who can open it: apple, google. */
   ways(account: string): string[] { return this.sql.exec<{ who: string }>('SELECT who FROM doors WHERE account = ? ORDER BY at', account).toArray().map((one) => one.who.split(':')[0]); }
-  close(account: string) { this.sql.exec('DELETE FROM doors WHERE account = ?', account); }
+  close(account: string) { for (const table of ['doors', 'deals']) this.sql.exec(`DELETE FROM ${table} WHERE account = ?`, account); }
+
+  /** One subscription is for one account: the first that brings it. Another one gets it only when that is deleted. */
+  owner(deal: string, account: string): string {
+    this.sql.exec('INSERT OR IGNORE INTO deals VALUES (?, ?)', deal, account);
+    return this.whose(deal)!;
+  }
+  whose(deal: string): string | undefined { return this.sql.exec<{ account: string }>('SELECT account FROM deals WHERE deal = ?', deal).toArray()[0]?.account; }
 
   /** Whether somebody may take so much. All together never take more than was decided, so that no bill comes as a surprise. */
   grow(account: string, size: number): boolean {
