@@ -14,10 +14,6 @@ struct Shelf {
     let tags: Tags
     /// What it was shown of the open page.
     var sight: Sight?
-    /// Where new things go if no notebook is open: the folder on the screen.
-    var spot: UUID?
-    /// The list says when each thing was changed or came, for “the PDFs from today”.
-    var dated = false
     /// Hears what was done, and what is to be opened after the answer.
     var did: @MainActor (Deed) -> Void = { _ in }
     var goes: @MainActor (Goal) -> Void = { _ in }
@@ -117,11 +113,9 @@ struct Shelf {
             case .document(let id):
                 guard let document = store.document(id), able || !document.isText else { continue }
                 line = "[\(tag)] document “\(document.name)”" + place(document.folder)
-                if dated, let came = try? cloud.file(document).resourceValues(forKeys: [.addedToDirectoryDateKey]).addedToDirectoryDate { line += ", came \(Self.day(came))" }
             case .notebook(let id):
                 guard let notebook = store[id] else { continue }
                 line = "[\(tag)] notebook “\(notebook.name)”, \(notebook.pages.count) pages" + place(notebook.folder)
-                if dated { line += ", changed \(Self.day(notebook.changed))" }
                 let about = notebook.pages.enumerated().compactMap { index, page in
                     (reading.texts[notebook.id]?[page.uuidString]?.about).flatMap { $0.isEmpty ? nil : "\(index + 1) \($0.split(separator: "|")[0].trimmingCharacters(in: .whitespaces))" }
                 }
@@ -132,19 +126,8 @@ struct Shelf {
         }
         guard !lines.isEmpty else { return nil }
         if left > 0, able { lines.append("And \(left) more, which find looks through too.") }
-        if tags.lasting || id == nil { return lines.joined(separator: "\n") }
+        if tags.lasting { return lines.joined(separator: "\n") }
         return "# What else the user has in the app\nWhen a question is about one of these, or needs what a lecture or a sheet says, open it with the tools, without asking and without announcing it. Say in the answer where it is from, with the page. Otherwise leave them closed.\n" + lines.joined(separator: "\n")
-    }
-
-    /// What goes along with a request on the home screen.
-    var surroundings: String {
-        "Today is \(Self.day(.now)). The user is " + (spot.flatMap { store.folder($0) } == nil ? "on the main page" : "in the folder “\(store.pathName(spot))”")
-            + ".\n# Everything in the app\n" + (list ?? "There is nothing in it yet.")
-    }
-
-    private static func day(_ date: Date) -> String {
-        let parts = Calendar(identifier: .gregorian).dateComponents([.year, .month, .day], from: date)
-        return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
     }
 
     private func place(_ folder: UUID?) -> String {

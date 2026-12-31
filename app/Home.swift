@@ -9,9 +9,6 @@ final class Home {
     /// The menu stands beside the notebooks. In a narrow window it lies over them, and starts closed.
     var open: Bool { didSet { keep(open, "menu") } }
     var over = false
-    /// How far a finger has pulled the closed menu in, or, below 0, the open one out. Only the menu itself looks at this:
-    /// it changes with every step.
-    var pull: Double?
     var width: Double
     /// Everything in the menu is folded away until it is opened, and stays as it was left.
     var pinsOpen: Bool { didSet { keep(pinsOpen, "menu.pinned"); pass(\.pinsOpen) } }
@@ -54,10 +51,7 @@ final class Home {
     func isOpen(_ narrow: Bool) -> Bool { narrow ? over : open }
 
     func toggle(_ narrow: Bool) {
-        withAnimation(.glide) {
-            pull = nil
-            if narrow { over.toggle() } else { open.toggle() }
-        }
+        withAnimation(.glide) { if narrow { over.toggle() } else { open.toggle() } }
     }
 
     func say(_ text: LocalizedStringResource, undo: (() -> Void)? = nil) { say(plain: String(localized: text), undo: undo) }
@@ -121,19 +115,17 @@ struct Split<Side: View, Main: View>: View {
                     .environment(\.lead, lead)
                     .environment(\.room, whole - lead)
                 if narrow {
-                    Color.black.opacity(open ? 0.35 : 0).ignoresSafeArea().onTapGesture { home.toggle(true) }.modifier(Outward(home: home, narrow: true)).allowsHitTesting(open)
+                    Color.black.opacity(open ? 0.35 : 0).ignoresSafeArea().onTapGesture { home.toggle(true) }.allowsHitTesting(open)
                 }
                 side
                     .frame(width: wide)
                     .frame(maxHeight: .infinity)
                     .background(Color.menu, ignoresSafeAreaEdges: [.vertical, .leading])
                     .contentShape(Rectangle())
-                    // Under its edge, which has a pull of its own.
-                    .modifier(Outward(home: home, narrow: narrow))
                     .overlay(alignment: .trailing) { edge }
                     // The keyboard lies over it and pushes nothing up.
                     .ignoresSafeArea(.keyboard, edges: .bottom)
-                    .modifier(Drawn(home: home, open: open, wide: wide))
+                    .offset(x: open ? 0 : -wide - 40)
                     // One thing with others in it. Or, once it was closed, its first button is as large as all of it to VoiceOver.
                     .accessibilityElement(children: .contain)
                     // It is read before what is beside it.
@@ -171,16 +163,6 @@ struct Split<Side: View, Main: View>: View {
             .offset(x: 14)
             .accessibilityLabel("Width of the menu")
     }
-}
-
-/// Where the menu is: beside the files, away, or as far in or out as a finger has pulled it. Only this is made anew at every
-/// step of the finger.
-private struct Drawn: ViewModifier {
-    let home: Home
-    let open: Bool
-    let wide: Double
-
-    func body(content: Content) -> some View { content.offset(x: open ? min(home.pull ?? 0, 0) : min(home.pull ?? -40, wide) - wide) }
 }
 
 /// A round button of the header.
