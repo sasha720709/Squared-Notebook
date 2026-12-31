@@ -90,9 +90,23 @@ final class Remote {
         Self.secret.save(nil)
         code = nil
         if out {
-            (on, linked, leaving) = (false, false, false)
-            UserDefaults.standard.set(false, forKey: "remote")
+            leaving = false
+            rest()
         } else if UIApplication.shared.applicationState != .background { arrive() }
+    }
+
+    /// It is off, but nobody has said so. If Claude is connected to the account that somebody signs in to here, it goes on again.
+    private func rest() {
+        (on, linked) = (false, false)
+        UserDefaults.standard.removeObject(forKey: "remote")
+    }
+
+    /// Installed again, or another device of the same account: Claude is connected already, and nobody has to switch it on
+    /// here too.
+    private func join() async {
+        func may() -> Bool { !on && !leaving && Account.shared.pass != nil && UserDefaults.standard.object(forKey: "remote") == nil }
+        guard may(), let there = try? await ask("/app/state", "GET")["linked"] as? Bool, there, may() else { return }
+        turn(true)
     }
 
     /// A new one each time: it is good for ten minutes, and once. The cloud knows only the one that it made last, so
@@ -191,11 +205,11 @@ final class Remote {
     func arrive() {
         guard Self.home != nil, !Phone.here else { return }
         guard on else {
-            if leaving { Task { await forget() } }
+            Task { if leaving { await forget() } else { await join() } }
             return
         }
         // On a new device the settings came along, but not the secret: nothing is connected there.
-        guard pass != nil else { return turn(false) }
+        guard pass != nil else { return rest() }
         guard run == nil else { return }
         run = Task { [weak self] in
             var pause = 1.0

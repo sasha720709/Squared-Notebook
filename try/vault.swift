@@ -440,6 +440,34 @@ extension Try {
         check(look.first.flatMap { Data(base64Encoded: $0) }.flatMap(UIImage.init) != nil, "it doesn't see the page")
         if let picture = look.first.flatMap({ Data(base64Encoded: $0) }).flatMap(UIImage.init) { shots.append(("claude sees page 3", picture)) }
         check(await ask("find_in_notebooks", "{\"words\":\"page 21\"}").said.contains("Waves"), "it isn't found")
+        // Installed again: nobody has to switch it on once more.
+        func comes(_ on: Bool, _ what: String) async {
+            remote.arrive()
+            for _ in 0..<(on ? 50 : 10) where !(on && remote.linked) { await wait(0.1) }
+            check(remote.on == on && remote.linked == on, "\(what): on \(remote.on), connected \(remote.linked)")
+        }
+        one.wipe()
+        await comes(true, "Claude after installing again")
+        // A new iPad: the settings came along from a backup, but not who is signed in. Signing in must not end it for the others.
+        let new = Gadget("from a backup").take()
+        UserDefaults.standard.set(true, forKey: "remote")
+        remote.on = true
+        await comes(false, "Claude on a new iPad before signing in")
+        await new.signIn("first")
+        await comes(true, "Claude on a new iPad after signing in")
+        // Signed out and in again.
+        Account.shared.signOut()
+        await comes(false, "Claude after signing out")
+        await new.signIn("first")
+        await comes(true, "Claude after signing in again")
+        // Switched off by hand, it stays off, also for the first one.
+        remote.turn(false)
+        await wait(1)
+        await comes(false, "Claude after switching it off")
+        one.take()
+        await wait(0.5)
+        one.wipe()
+        await comes(false, "Claude after switching it off elsewhere and installing again")
     }
 
     // MARK: Everything at once
