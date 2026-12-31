@@ -84,8 +84,8 @@ phones() {
   [ $busy -ge 2 ] && [ $(ls $N/out/busy-* 2>/dev/null | wc -l) -lt 8 ] && { sample $1 3 -file $N/out/busy-$(date +%H%M%S).txt; busy=0; }
 done) > /dev/null 2>&1 &
 M=-only-testing:Hands/MonkeyTests; U=-only-testing:Hands/UseTests
-# One share of the tests that use the app like a person, such as every third one. The two parts with the random tapping have less room. Not those that need an older app, a phone, a window of their own, or only measure something.
-hands() { for f in UseTests NewTests; do grep -oE 'func test[A-Za-z]+' ../kit/Hands/$f.swift | sed "s#func #-only-testing:Hands/$f/#"; done | grep -vE '/test(Probe|Make(Library|Drive)|LeavingDrive|LibraryOfBefore|Pinched|Phone|Window|TabsHome)' | awk -v n=$1 -v k=$2 'NR % n == k'; }
+# Shares of the tests that use the app like a person: `0 3` are those whose number ends with 0 or 3. The two parts with the random tapping have less room. Not those that need an older app, a phone, a window of their own, or only measure something.
+hands() { for f in UseTests NewTests; do grep -oE 'func test[A-Za-z]+' ../kit/Hands/$f.swift | sed "s#func #-only-testing:Hands/$f/#"; done | grep -vE '/test(Probe|Make(Library|Drive)|LeavingDrive|LibraryOfBefore|Pinched|Phone|Window|TabsHome)' | awk -v s=" $* " 'index(s, " " NR % 10 " ")'; }
 # An older app (before.txt) makes a library first, and the one that is tested is put over it.
 case "$mine" in *testLibraryOfBefore*|*testLeavingDrive*)
   make=testMakeLibrary; case "$mine" in *testLeavingDrive*) make=testMakeDrive ;; esac
@@ -112,10 +112,10 @@ elif [ -s ../kit/which.txt ]; then
   [ -z "$mine" ] || one $PART $on $mine
 else
   case $PART in
-    inside) one inside $pad -only-testing:Inside; one hands $pad $(hands 3 0) ;;
+    inside) one inside $pad -only-testing:Inside; one hands $pad $(hands 0 3 6) ;;
     # Windows last and by themselves: a small window stays small for the next test.
-    use) one use $pad $(hands 3 1); one windows $pad $U/testTabsHome $U/testWindow $U/testWindowWidths ;;
-    random) one random $pad $M/testHome $M/testNotebook $M/testWhiteboard; one hands $pad $(hands 6 2) ;;
-    more) one more $pad $M/testWithSlides $M/testWithBadAnswers; one phone $phone $M/testPhone $U/testPhoneReads $U/testPhoneHeader; one hands $pad $(hands 6 5) ;;
+    use) one use $pad $(hands 1 4 7); one windows $pad $U/testTabsHome $U/testWindow $U/testWindowWidths ;;
+    random) one random $pad $M/testHome $M/testNotebook $M/testWhiteboard; one hands $pad $(hands 2 5) ;;
+    more) one more $pad $M/testWithSlides $M/testWithBadAnswers; one phone $phone $M/testPhone $U/testPhoneReads $U/testPhoneHeader; one hands $pad $(hands 8 9) ;;
   esac
 fi
