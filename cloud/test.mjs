@@ -15,9 +15,10 @@ const wait = (time) => new Promise((done) => setTimeout(done, time));
 const passed = (what) => console.log('✓', what);
 
 /** Apple and Google, who say who somebody is. The real ones can't be played: against it, everything with accounts is left out,
- *  unless KEY is a file with a private key, and APPLE_KEYS and GOOGLE_KEYS there lead to its public half for a moment. */
+ *  unless KEY is a file with a private key, and APPLE_KEYS and GOOGLE_KEYS there lead to its public half. That is for a
+ *  copy of the cloud that is made for the test (SMALL: with a ROOM of 120000000), never for the real one. */
 const privateKey = process.env.KEY ? createPrivateKey(readFileSync(process.env.KEY)) : generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey, publicKey = createPublicKey(privateKey);
-const accounts = server || process.env.KEY, people = server ? '' : randomBytes(8).toString('hex'), entered = [];
+const accounts = server || process.env.KEY, small = server || process.env.SMALL, people = server ? '' : randomBytes(8).toString('hex'), entered = [];
 const keys = server && createServer((_, answer) => answer.end(JSON.stringify({ keys: [{ ...publicKey.export({ format: 'jwk' }), kid: 'one', alg: 'RS256', use: 'sig' }] }))).listen(8799);
 const sign = (sub, more = {}, by = 'apple') => {
   const nonce = randomBytes(16).toString('hex'), part = (what) => Buffer.from(JSON.stringify(what)).toString('base64url');
@@ -344,9 +345,9 @@ try {
     const third = new App();
     await third.signIn('cem');
     assert.equal((await somebody.blob('b'.repeat(32), 'PUT', randomBytes(100))).status, 204);
-    if (server) assert.equal((await third.blob('c'.repeat(32), 'PUT', randomBytes(100))).status, 507);
+    if (small) assert.equal((await third.blob('c'.repeat(32), 'PUT', randomBytes(100))).status, 507);
     assert.equal((await app.blob('d'.repeat(32), 'PUT', randomBytes(100))).status, 204);
-    if (server) passed('it stops before anything costs money');
+    if (small) passed('it stops before anything costs money');
 
     const lies = () => execFileSync('sh', ['-c', `cat $(find ${folder} -type f)`], { maxBuffer: 1e9 });
     if (server) {
