@@ -92,7 +92,11 @@ final class Voice {
         defer { early?.hearing.cancel() }
         let file = recording.url
         defer { try? FileManager.default.removeItem(at: file) }
-        guard long > 0.4 else { return nil }
+        guard long > 0.4 else {
+            // It was on, and nothing came from it.
+            if long == 0 { trouble = String(localized: "The microphone didn't start. Try again.") }
+            return nil
+        }
         let terms = Self.useful(terms)
         var heard: [(language: String, text: String, sure: Double)] = []
         var failed: Failure?, late = 0

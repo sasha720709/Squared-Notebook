@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit.UIGestureRecognizerSubclass
 
 /// One request, typed or said, from the round button at the lower right of the home screen. An AI that can use the app
 /// does it. With the one on this device, which can't, what is typed or said is searched, and it can still tidy up.
@@ -147,12 +148,14 @@ struct TalkLayer: View {
         }
         .foregroundStyle(Color.sign)
         .frame(width: 62, height: 62).contentShape(Circle())
-        .modifier(Glass(shape: Circle())).modifier(Near.round)
+        .modifier(Glass(shape: Circle()))
         .overlay(alignment: .topTrailing) { if talk.unread { Circle().fill(Color.vivid).frame(width: 13, height: 13).offset(x: -3, y: 3) } }
         .scaleEffect(talk.held ? 1.2 : press == .down ? 0.92 : 1)
         .animation(.spring(duration: 0.35, bounce: 0.4), value: press)
         .animation(.spring(duration: 0.35, bounce: 0.4), value: talk.held)
         .overlay { Fingertip(down: down, moved: { way = $0 }, up: up, lost: lost).clipShape(Circle()) }
+        // Around the one above, or that would keep a hovering Pencil from it.
+        .modifier(Near.round)
         .padding(.trailing, 20).padding(.bottom, Home.shared.word == nil ? 14 : 84)
         .animation(.glide, value: Home.shared.word?.id)
         .accessibilityElement()
@@ -293,14 +296,19 @@ private struct Fingertip: UIViewRepresentable {
     func makeUIView(context: Context) -> Pad { Pad() }
     func updateUIView(_ pad: Pad, context: Context) { pad.finger = self }
 
-    final class Pad: UIView, UIGestureRecognizerDelegate {
+    /// The touch is its own: nothing that lies around it, such as the swipe back, may take it away or begin with it.
+    private final class Press: UILongPressGestureRecognizer {
+        override func canBePrevented(by other: UIGestureRecognizer) -> Bool { false }
+    }
+
+    final class Pad: UIView {
         var finger: Fingertip?
         private var from = CGPoint.zero
 
         init() {
             super.init(frame: .zero)
-            let press = UILongPressGestureRecognizer(target: self, action: #selector(pressed))
-            (press.minimumPressDuration, press.allowableMovement, press.delegate) = (0, .greatestFiniteMagnitude, self)
+            let press = Press(target: self, action: #selector(pressed))
+            (press.minimumPressDuration, press.allowableMovement) = (0, .greatestFiniteMagnitude)
             addGestureRecognizer(press)
         }
 
@@ -319,9 +327,6 @@ private struct Fingertip: UIViewRepresentable {
             default: break
             }
         }
-
-        /// Nothing that lies around it, such as the swipe back, may take the touch away.
-        func gestureRecognizer(_ one: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
     }
 }
 
