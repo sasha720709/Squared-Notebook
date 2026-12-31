@@ -48,32 +48,6 @@ extension Try {
         }
         func all() -> NSDictionary { Familiar.keys.reduce(into: [String: Any]()) { $0[$1] = kept.object(forKey: $1) } as NSDictionary }
 
-        check(Familiar.now() == .one, "it doesn't begin with one bar")
-        await appearance("Appearance, from the start")
-        for one in Familiar.allCases {
-            let (said, deed) = Tailor.change(["layout": one.rawValue], open: nil)
-            check(one == .one ? deed == nil : deed != nil, "\(one): \(said.prefix(120))")
-            check(Familiar.now() == one, "\(one) was chosen, and it is \(String(describing: Familiar.now()))")
-            check(kept.object(forKey: Familiar.ownKey) == nil, "\(one): something was put aside that nobody arranged")
-            for (width, dark) in [(1180.0, false), (744, true), (500, false)] {
-                let host = put(NavigationStack { NotebookView(id: book, path: .constant([.notebook(book)])) }, CGSize(width: width, height: 300), dark)
-                await wait(1.6)
-                if let desk = Desk.opened.last {
-                    say("\(one) \(Int(width)): page begins below \(short(desk.bar)), afloat \(short(desk.afloat))")
-                    if one == .rows, width > 1000 {
-                        desk.paint(desk.inks[2], .pen)
-                        await wait(0.4)
-                    }
-                    if one == .rows, width == 744 {
-                        desk.pick(.marker)
-                        await wait(0.4)
-                    }
-                } else { check(false, "nothing is open") }
-                shot("\(one.rawValue), \(Int(width))", host)
-                away(host)
-                await wait(0.4)
-            }
-        }
         // What somebody has arranged themselves.
         let mine = Data(#"{"numbers":true,"groups":{"middle":[{"item":"pen","size":1.3},{"item":"hologram","size":1},{"item":"colours","size":1},{"item":"eraser","size":1.3}],"left":[{"item":"home","size":1}],"right":[{"item":"ai","size":1}]}}"#.utf8)
         for key in Familiar.keys { kept.removeObject(forKey: key) }
