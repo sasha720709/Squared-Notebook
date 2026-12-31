@@ -149,6 +149,10 @@ struct News: View {
             Change(sign: "sparkles", title: "Your AI has its own place", text: "In the menu on the left, no longer in Settings: the AI in your notebook, and Open Write in your Claude chats."),
             Change(sign: "mic", title: "The round button, on the iPad too", text: "At the lower right of the home screen. Hold it and say what to find, open, move or type up. Tap it, then “Tidy up my files”, for what Organize did."),
         ],
+        [
+            Change(sign: "rectangle.3.group", title: "What are you used to?", text: "Choose a layout in Appearance, or ask the AI for one. What you have arranged yourself is kept."),
+            Change(sign: "paintpalette", title: "Colours in the bar", text: "Your colours and three widths, one tap away. You find both under “Arrange the buttons”."),
+        ],
     ]
 
     /// How many of the updates are known already.

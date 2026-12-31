@@ -157,7 +157,7 @@ final class Desk {
     @ObservationIgnored private var quiet: Task<Void, Never>?
     @ObservationIgnored private var before = Tool.pen
     /// The pen or the highlighter, whichever was in the hand last.
-    @ObservationIgnored private var writer = Tool.pen
+    @ObservationIgnored private(set) var writer = Tool.pen
     @ObservationIgnored private var painted: [String] = []
     @ObservationIgnored private var closed = Date.distantPast
     @ObservationIgnored private var pause: Task<Void, Never>?

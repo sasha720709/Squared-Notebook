@@ -36,7 +36,7 @@ const file = {
 const kinds = ['notebook', 'whiteboard', 'canvas'];
 const buttons = [
   'home', 'pages', 'read', 'pen', 'fountain_pen', 'fineliner', 'pencil', 'brush', 'highlighter', 'eraser', 'lasso', 'shape', 'ruler', 'text', 'note', 'laser_pointer',
-  'insert', 'add_page', 'paper', 'share', 'ai', 'undo', 'redo', 'paste', 'bookmark', 'page_number', 'zoom_level', 'zoom_in', 'zoom_out', 'show_all',
+  'insert', 'add_page', 'paper', 'share', 'ai', 'undo', 'redo', 'paste', 'bookmark', 'page_number', 'zoom_level', 'zoom_in', 'zoom_out', 'show_all', 'colours', 'widths',
 ];
 
 export const tools: Tool[] = [
@@ -158,6 +158,7 @@ export const tools: Tool[] = [
           },
         },
       },
+      layout: one(['one_bar', 'two_rows', 'floating', 'own'], 'A whole arrangement at once, for people who are used to another notes app. one_bar: everything in one bar at the top, as it is from the start. two_rows: tabs and a bar with tools, and below it a row with the pens, their widths and colours. floating: no bar and no tabs, one short row of tools floating over the page. own: what the user had arranged before they took one of these. Asked to look like another app, take the nearest and call it a layout they may find familiar: never say that it is that app’s or a copy of it, and don’t imitate its colours. Everything else in the same call comes after it'),
       button_size: number('The size of all buttons in percent, from 70 to 160'),
       settings: {
         type: 'object', description: 'Only those that change', properties: {
