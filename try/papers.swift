@@ -44,7 +44,7 @@ extension Try {
         say("ten pages: \(last.count - 1) pictures, \((last.first?["text"] as? String ?? "").replacingOccurrences(of: "\n", with: " / ")). The app stood still for \(still.longest) ms")
         check(last.count == 11, "the AI sees \(last.count - 1) of ten pages")
         if let deed = chat.deeds.last { chat.takeBack(deed) }
-        for (name, text) in [("much", Self.much), ("Hebrew", Self.hebrew), ("loose", Self.loose)] {
+        for (name, text) in [("much", Self.much), ("Hebrew", Self.hebrew), ("loose", Self.loose), ("whole", Self.whole)] {
             let begun = CACurrentMediaTime()
             guard let made = try? await Typeset.whole(name, front: name == "much", "A title", "Somebody\n2027", text, ink: nil) else { check(false, "\(name) wasn't made"); continue }
             say("\(name): \(made.document.pageCount) pages in \(String(format: "%.2f", CACurrentMediaTime() - begun)) s, busy \(made.busy), faults \(made.faults)")
@@ -53,9 +53,18 @@ extension Try {
             if name == "loose" {
                 // Half of it is no LaTeX at all, and nothing of that may be seen or be lost.
                 let said = (made.document.string ?? "").replacingOccurrences(of: "\n", with: " ")
-                for left in ["**", "##", "`", "|--", "\\", "- каждая"] where said.contains(left) { check(false, "“\(left)” is left on the page") }
+                for left in ["**", "##", "`", "|--", "\\", "- каждая", "> ", "(a)"] where said.contains(left) { check(false, "“\(left)” is left on the page") }
                 for there in ["50%", "5%", "n % 2 == 0", "is_even(7)", "[5 баллов]", "(2)", "Можно работать"] where !said.contains(there) { check(false, "“\(there)” isn't on the page") }
                 check(made.faults.isEmpty, "something couldn't be set: \(made.faults)")
+            }
+            if name == "whole" {
+                // A whole LaTeX file: nothing of what it says to LaTeX is on the page, and its table begins at the right.
+                let said = (made.document.string ?? "").replacingOccurrences(of: "\n", with: " ")
+                for left in ["David", "hebrew", "english", "mathbb", "\\"] where said.contains(left) { check(false, "“\(left)” is left on the page") }
+                check(made.faults.isEmpty, "something couldn't be set: \(made.faults)")
+                if let one = made.document.findString("Insert", withOptions: []).first, let page = one.pages.first {
+                    check(one.bounds(for: page).midX > page.bounds(for: .mediaBox).midX, "the first column of a Hebrew table stands at the left")
+                } else { check(false, "“Insert” isn't on the page") }
             }
             say("words: \((made.document.string ?? "").prefix(200).replacingOccurrences(of: "\n", with: " / "))")
         }
@@ -139,6 +148,14 @@ def f(x):  # 100% kept
 - за ошибку в `count_words` снимается до 10 баллов
 \end{minipage}}
 
+> **Совет:** начните с малого.
+> И не спешите.
+
+- порядок такой:
+  1. прочитать
+  2. решить
+- и сдать
+
 ## Вопрос 1 (25 баллов)
 
 Напишите функцию \verb|is_even(n)|, которая возвращает `n % 2 == 0`. Пусть
@@ -164,6 +181,66 @@ def is_even(n):
 \paragraph{Подсказка.} Слово «остаток» по-английски — `remainder'. Ответ: \fbox{42}\\ [5 баллов]
 
 \fcolorbox{blue!60}{blue!6}{\parbox{\linewidth}{\textbf{Замечание.} Можно работать в парах.}}
+"""#
+    private static let whole = #"""
+\documentclass[11pt]{article}
+\usepackage{fontspec}
+\usepackage{polyglossia}
+\setmainlanguage{hebrew}
+\setotherlanguage{english}
+\newfontfamily\hebrewfont{David CLM}
+\usepackage{amsmath,amssymb,enumitem,tcolorbox,listings,booktabs}
+\newcommand{\N}{\mathbb{N}}
+\begin{document}
+\begin{center}
+{\Large \textbf{מבני נתונים -- תרגיל 4}}\\[4pt]
+\LR{Data Structures, Exercise 4} \quad להגשה עד \LR{07.01.2027}
+\end{center}
+\hrule
+\section*{שאלה 1 (30 נקודות)}
+יהי $T=(V,E)$ עץ בינארי מלא. לכל צומת $v \in V$ יש מספר $k_v$. נאמר ש-$T$ הוא \textbf{ערימה} (\textenglish{heap}) אם $k_v \le k_u$ לכל בן $u$ של $v$.
+\begin{enumerate}[label=\alph*.]
+\item כתבו אלגוריתם שבודק האם $T$ הוא ערימה. מה זמן הריצה שלו? הוכיחו שהוא $O(n)$.
+\item הוכיחו באינדוקציה ש-$\sum_{i=0}^{h} 2^i = 2^{h+1}-1$ לכל $h \in \N$.
+\begin{itemize}
+\item מקרה בסיס: $h=0$.
+\item צעד: נניח עבור $h$ ונוכיח עבור $h+1$.
+\end{itemize}
+\item נתון המערך \texttt{A = [3, 1, 4, 1, 5]}. הריצו עליו את \foreignlanguage{english}{Build-Heap} וציירו את העץ אחרי כל שלב.
+\end{enumerate}
+\begin{tcolorbox}[title=הגדרה]
+פונקציה $f$ היא \emph{מונוטונית עולה} אם $x<y \Rightarrow f(x) \le f(y)$. ראו גם \LR{CLRS, chapter 6}.
+\end{tcolorbox}
+\section*{שאלה 2}
+\begin{align*}
+T(n) &= 2T\left(\frac{n}{2}\right) + n \\
+     &= \Theta(n \log n)
+\end{align*}
+השלימו את הטבלה (\textbf{שימו לב}: 50\% מהניקוד על הנימוק!):
+\begin{center}
+\begin{tabular}{|c|c|c|}
+\hline
+\textbf{פעולה} & \textbf{רשימה מקושרת} & \textbf{ערימה} \\ \hline
+\LR{Insert} & $O(1)$ & $O(\log n)$ \\ \hline
+\LR{Extract-Min} & $O(n)$ & $O(\log n)$ \\ \hline
+בנייה & $O(n)$ & $O(n)$ \\ \hline
+\end{tabular}
+\end{center}
+\begin{LTR}
+\begin{lstlisting}[language=Python]
+def is_heap(a, i=0):
+    # every child is at least as large
+    n = len(a)
+    return all(a[i] <= a[c] for c in (2*i+1, 2*i+2) if c < n)
+\end{lstlisting}
+\end{LTR}
+\begin{english}
+\textbf{Hint.} Use the array representation: the children of $i$ are $2i+1$ and $2i+2$.
+\end{english}
+\begin{flushleft}
+בהצלחה!
+\end{flushleft}
+\end{document}
 """#
     private static let hebrew = #"""
 \lhead{תשפ"ז}\rhead{אוניברסיטה כלשהי \\ המחלקה למדעי המחשב}\chead{מבני נתונים}
