@@ -259,17 +259,20 @@ struct DrawerPull: UIViewRepresentable {
         (judge.on, judge.sign, judge.folder) = (on, reads == .rightToLeft ? -1 : 1, folder)
     }
 
+    static func dismantleUIView(_ view: UIView, coordinator: Judge) {
+        for one in [coordinator.pan, coordinator.line] { one.view?.removeGestureRecognizer(one) }
+    }
+
     /// Puts the gesture onto what all of the window lies in. Sheets lie beside that.
     private final class Root: UIView {
         weak var judge: Judge?
 
         override func didMoveToWindow() {
             super.didMoveToWindow()
-            guard let pan = judge?.pan else { return }
-            for one in [pan, judge?.line].compactMap({ $0 }) {
-                one.view?.removeGestureRecognizer(one)
-                if let window { (window.rootViewController?.view ?? window).addGestureRecognizer(one) }
-            }
+            // Taken off and put on again, a gesture would lose the finger that is on its way.
+            guard let judge, let window else { return }
+            let all: UIView = window.rootViewController?.view ?? window
+            for one in [judge.pan, judge.line] where one.view !== all { all.addGestureRecognizer(one) }
         }
     }
 
@@ -341,7 +344,8 @@ struct DrawerPull: UIViewRepresentable {
                 view = one.superview
             }
             if drawer.open { return true }
-            guard touch.type == .direct, let desk, !desk.writing else { return false }
+            // Nor for a hand that lies down there to write.
+            guard touch.type == .direct, touch.majorRadius < 40, let desk, !desk.writing else { return false }
             edge = atEdge(touch)
             if edge {
                 // On the page itself fingers may write.
