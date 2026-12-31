@@ -261,17 +261,21 @@ struct DrawerPull: UIViewRepresentable {
         (judge.on, judge.sign, judge.folder) = (on, reads == .rightToLeft ? -1 : 1, folder)
     }
 
+    static func dismantleUIView(_ view: UIView, coordinator: Judge) {
+        for one in [coordinator.pan, coordinator.line] { one.view?.removeGestureRecognizer(one) }
+    }
+
     /// Puts the gesture onto what all of the window lies in. Sheets lie beside that.
     private final class Root: UIView {
         weak var judge: Judge?
 
         override func didMoveToWindow() {
             super.didMoveToWindow()
-            guard let pan = judge?.pan else { return }
-            for one in [pan, judge?.line].compactMap({ $0 }) {
-                one.view?.removeGestureRecognizer(one)
-                if let window { (window.rootViewController?.view ?? window).addGestureRecognizer(one) }
-            }
+            say("    the pull moves to a window: \(window != nil)")
+            // Taken off and put on again, a gesture would lose the finger that is on its way.
+            guard let judge, let window else { return }
+            let all: UIView = window.rootViewController?.view ?? window
+            for one in [judge.pan, judge.line] where one.view !== all { all.addGestureRecognizer(one) }
         }
     }
 
@@ -312,6 +316,7 @@ struct DrawerPull: UIViewRepresentable {
         private var desk: Desk? { Desk.opened.last { $0.strip.window != nil && $0.strip.window === pan.view?.window } }
 
         @objc private func pulled() {
+            if pan.state != .changed { say("    pull \(pan.state.rawValue) at \(Int(pan.translation(in: nil).x)), speed \(Int(pan.velocity(in: nil).x)), there \(drawer.there)") }
             switch pan.state {
             case .began:
                 Upward.busy = true
@@ -331,7 +336,7 @@ struct DrawerPull: UIViewRepresentable {
         }
 
         func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
-            say("    lands: on \(on), sign \(sign), writing \(desk?.writing == true), desk \(desk != nil), at \(touch.location(in: pan.view).x)")
+            say("    lands: writing \(desk?.writing == true), desk \(desk != nil), at \(touch.location(in: pan.view).x) on \(touch.view.map { "\(type(of: $0))" } ?? "nothing"), fingers \(desk?.strip.fingers == true), pair \(desk?.strip.pair == true)")
             guard on, !First.shared.open, let all = pan.view else { return false }
             (self.touch, landed, edge) = (touch, touch.timestamp, false)
             var strip: StripView?, view = touch.view
@@ -344,7 +349,8 @@ struct DrawerPull: UIViewRepresentable {
                 view = one.superview
             }
             if drawer.open { return true }
-            guard touch.type == .direct, let desk, !desk.writing else { return false }
+            // Nor for a hand that lies down there to write.
+            guard touch.type == .direct, touch.majorRadius < 40, let desk, !desk.writing else { return false }
             edge = atEdge(touch)
             if edge {
                 // On the page itself fingers may write.
@@ -359,6 +365,7 @@ struct DrawerPull: UIViewRepresentable {
 
         func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
             let speed = pan.velocity(in: nil), way = speed.x * sign
+            say("    begins? speed \(Int(speed.x)) \(Int(speed.y)), edge \(edge), goal \(drawer.goal), after \((touch?.timestamp ?? landed) - landed)")
             guard abs(speed.x) > 1.4 * abs(speed.y), way > 0 ? drawer.goal < 2 : drawer.open else { return false }
             // One that has rested for a while holds something: a file to drag it, or a word to select it.
             // Counted by the touch itself: the app may have been busy meanwhile.
@@ -385,6 +392,7 @@ struct DrawerPull: UIViewRepresentable {
         // MARK: Where fingers write
 
         private func follows(_ touch: UITouch) -> Bool {
+            say("    follows? in the strip \(desk.map { touch.view?.isDescendant(of: $0.strip) == true } ?? false), edge \(atEdge(touch)), writing \(desk?.writing == true)")
             guard on, !First.shared.open, !drawer.open, touch.type == .direct, let desk, desk.strip.fingers, !desk.writing, touch.view?.isDescendant(of: desk.strip) == true, atEdge(touch) else { return false }
             (from, last, pulls) = (touch.location(in: nil), [], nil)
             return true
@@ -396,6 +404,7 @@ struct DrawerPull: UIViewRepresentable {
             let x = now.at.x - from.x, y = now.at.y - from.y
             if pulls == true { return drawer.move(by: sign * x) }
             guard hypot(x, y) > 10 else { return }
+            say("    goes \(Int(x)) \(Int(y)), pair \(desk?.strip.pair == true)")
             // Two fingers move the page, and a line that goes up or down is one.
             guard let desk, !desk.strip.pair, sign * x > 1.4 * abs(y) else { return pulls = false }
             pulls = true
@@ -407,6 +416,7 @@ struct DrawerPull: UIViewRepresentable {
         }
 
         private func ends(_ whole: Bool) {
+            say("    ends \(whole), pulls \(pulls == true), \(last.count) points")
             guard pulls == true, let now = last.last, let old = last.first else { return }
             pulls = nil
             let time = now.time - old.time
