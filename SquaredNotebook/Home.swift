@@ -9,11 +9,9 @@ final class Home {
     /// The menu stands beside the notebooks. In a narrow window it lies over them, and starts closed.
     var open: Bool { didSet { keep(open, "menu") } }
     var over = false
-    /// How far a finger has pulled the closed menu in, or, below 0, the open one out. Only what moves with it looks at
-    /// this: it changes with every step.
-    var pull: Double? { didSet { if pulls != (pull != nil) { pulls = pull != nil } } }
-    /// A finger pulls it. This changes only when that begins and ends.
-    private(set) var pulls = false
+    /// A finger pulls it in or out. It is opened or closed as soon as that begins, and the finger says how much of the way
+    /// there everything has gone.
+    @ObservationIgnored private var rein: Rein?
     /// How wide the menu is, so how far it can be pulled.
     @ObservationIgnored var reach = 280.0
     /// How everything goes to its new place when the menu opens or closes.
@@ -59,17 +57,48 @@ final class Home {
 
     func isOpen(_ narrow: Bool) -> Bool { narrow ? over : open }
 
-    /// Which part of its way it has been pulled.
-    var part: Double { pull.map { min(abs($0) / max(reach, 1), 1) } ?? 0 }
+    func toggle(_ narrow: Bool) {
+        letGo()
+        glide = .glide
+        withAnimation(glide) { turn(narrow) }
+    }
 
-    /// Thrown, it goes on as fast as the finger was.
-    func toggle(_ narrow: Bool, speed: Double = 0) {
-        let left = (1 - part) * reach
-        glide = speed > 0 ? .thrown(speed, over: left) : .glide
-        withAnimation(glide) {
-            pull = nil
-            if narrow { over.toggle() } else { open.toggle() }
-        } completion: { self.glide = .glide }
+    private func turn(_ narrow: Bool) { if narrow { over.toggle() } else { open.toggle() } }
+
+    /// How far a finger has pulled it. Nil while none does.
+    var pull: Double? { rein.map { $0.part * reach } }
+
+    /// A finger begins to pull it.
+    func grab(_ narrow: Bool) {
+        letGo()
+        let new = Rein(narrow)
+        (rein, glide) = (new, Animation(new))
+        withAnimation(glide) { turn(narrow) }
+    }
+
+    /// The finger is so far from where it began.
+    func pull(to way: Double) { rein?.part = min(max(way / max(reach, 1), 0), 1) }
+
+    /// The finger has left: all the way, as fast as it was, or back.
+    func release(_ meant: Bool, speed: Double) {
+        guard let rein, !rein.free else { return }
+        rein.leave(for: meant ? 1 : 0, speed: speed / max(reach, 1))
+        if meant { self.rein = nil }
+        Task {
+            try? await Task.sleep(for: .seconds(meant ? 0.1 : 0.5))
+            // What moves from now on has nothing to do with this finger.
+            if meant { if self.rein == nil { glide = .glide } } else if self.rein === rein { letGo() }
+        }
+    }
+
+    /// One that was pulled and not meant is as it was before.
+    private func letGo() {
+        guard let rein else { return }
+        self.rein = nil
+        glide = .glide
+        var plain = Transaction()
+        plain.disablesAnimations = true
+        withTransaction(plain) { turn(rein.narrow) }
     }
 
     func say(_ text: LocalizedStringResource, undo: (() -> Void)? = nil) { say(plain: String(localized: text), undo: undo) }
@@ -94,36 +123,57 @@ extension EnvironmentValues {
     /// ends, not where it is right now: so everything knows its new place at once, and goes there by itself.
     @Entry var lead = 0.0
     @Entry var room: Double?
-    /// Both as they are once the menu is opened or closed. A finger that pulls it takes everything there with it, step by
-    /// step. Nil where nothing makes room for a menu.
-    @Entry var aside: MenuWay?
+    /// The menu beside it, which says how everything goes to its new place.
+    @Entry var home: Home?
     /// Nobody sees it: it needn't glide anywhere.
     @Entry var unseen = false
 }
 
-struct MenuWay: Equatable {
-    let home: Home
-    let lead: Double
-    let room: Double
+/// Moves everything as far as a finger has pulled. SwiftUI asks it in every picture, as it does with any other animation:
+/// nothing is made anew at the steps of the finger. When that leaves, all of it goes on by itself.
+final class Rein: CustomAnimation, @unchecked Sendable {
+    let narrow: Bool
+    /// Which part of the way it has gone.
+    var part = 0.0
+    private(set) var free = false
+    private var goal = 1.0, speed = 0.0, seen = 0.0
 
-    static func == (one: MenuWay, other: MenuWay) -> Bool { one.home === other.home && one.lead == other.lead && one.room == other.room }
+    init(_ narrow: Bool) { self.narrow = narrow }
 
-    /// Where something is that goes from one place to another while the menu is pulled.
-    @MainActor func between(_ here: Double, _ there: Double) -> Double { home.pulls ? here + (there - here) * home.part : here }
+    /// Not so fast that it flies past its goal.
+    func leave(for goal: Double, speed: Double) {
+        let way = Self.pace * (goal - part)
+        (self.goal, self.speed, free) = (goal, goal > part ? min(max(speed, 0), way) : max(min(speed, 0), way), true)
+    }
+
+    private static let pace = 17.0
+
+    nonisolated func animate<V: VectorArithmetic>(value: V, time: TimeInterval, context: inout AnimationContext<V>) -> V? {
+        guard free else {
+            seen = time
+            return value.scaled(by: part)
+        }
+        let since = max(0, time - seen)
+        // At its goal it is over. One that goes back waits until everything is closed or opened again.
+        if goal == 1, since > 0.7 { return nil }
+        let far = part - goal
+        return value.scaled(by: goal + (far + (speed + Self.pace * far) * since) * exp(-Self.pace * since))
+    }
+
+    static func == (one: Rein, other: Rein) -> Bool { one === other }
+    func hash(into hasher: inout Hasher) { hasher.combine(ObjectIdentifier(self)) }
 }
 
 /// Makes room for the menu.
 struct Beside: ViewModifier {
     @Environment(\.lead) private var lead
-    @Environment(\.aside) private var aside
-    func body(content: Content) -> some View { content.padding(.leading, aside.map { $0.between(lead, $0.lead) } ?? lead) }
+    func body(content: Content) -> some View { content.padding(.leading, lead) }
 }
 
 /// The same for a line of words, which only moves: nothing around it is laid out again.
 struct Along: ViewModifier {
     @Environment(\.lead) private var lead
-    @Environment(\.aside) private var aside
-    func body(content: Content) -> some View { content.offset(x: aside.map { $0.between(lead, $0.lead) } ?? lead) }
+    func body(content: Content) -> some View { content.offset(x: lead) }
 }
 
 /// The menu and what is beside it. Only this is made anew when the menu opens or is pulled wider. What is
@@ -150,7 +200,7 @@ struct Split<Side: View, Main: View>: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .environment(\.lead, lead)
                     .environment(\.room, whole - lead)
-                    .environment(\.aside, narrow ? nil : MenuWay(home: home, lead: wide - lead, room: whole - wide + lead))
+                    .environment(\.home, home)
                 if narrow {
                     Color.black.opacity(open ? 0.35 : 0).ignoresSafeArea().onTapGesture { home.toggle(true) }.modifier(Outward(home: home, narrow: true)).allowsHitTesting(open)
                 }
@@ -164,7 +214,8 @@ struct Split<Side: View, Main: View>: View {
                     .overlay(alignment: .trailing) { edge }
                     // The keyboard lies over it and pushes nothing up.
                     .ignoresSafeArea(.keyboard, edges: .bottom)
-                    .modifier(Drawn(home: home, open: open, wide: wide))
+                    // Closed, a little further away, for the handle at its edge.
+                    .offset(x: open ? 0 : -wide - 40)
                     // One thing with others in it. Or, once it was closed, its first button is as large as all of it to VoiceOver.
                     .accessibilityElement(children: .contain)
                     // It is read before what is beside it.
@@ -203,16 +254,6 @@ struct Split<Side: View, Main: View>: View {
             .offset(x: 14)
             .accessibilityLabel("Width of the menu")
     }
-}
-
-/// Where the menu is: beside the files, away, or as far in or out as a finger has pulled it. Only this is made anew at every
-/// step of the finger.
-private struct Drawn: ViewModifier {
-    let home: Home
-    let open: Bool
-    let wide: Double
-
-    func body(content: Content) -> some View { content.offset(x: open ? min(home.pull ?? 0, 0) : min(home.pull ?? -40, wide) - wide) }
 }
 
 /// A round button of the header.

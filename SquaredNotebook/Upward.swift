@@ -137,19 +137,15 @@ struct Upward: ViewModifier {
         content
             .overlay(alignment: Self.way > 0 ? .leading : .trailing) { UpwardSign(ascent: ascent, name: above?.name ?? String(localized: "Main")) }
             // The menu always comes from its own side.
-            .gesture(Swipe(sign: (first ? 1 : Self.way) * (reads == .rightToLeft ? -1 : 1), on: go != nil || opens, lands: { if ascent.goes { ascent.rest() } }, begins: { if go != nil { ascent.begin(from: folder, to: above?.id) } }, moves: { way in
-                if first { home.pull = opens ? max(0, way) : nil } else if ascent.swiping { ascent.pull = max(0, way) }
-            }, leaves: leave))
-            .onChange(of: first) { home.pull = nil }
-            .onDisappear { if first { home.pull = nil } }
+            .gesture(Swipe(sign: (first ? 1 : Self.way) * (reads == .rightToLeft ? -1 : 1), on: go != nil || opens, lands: { if ascent.goes { ascent.rest() } }, begins: {
+                if first { if opens { home.grab(narrow) } } else if go != nil { ascent.begin(from: folder, to: above?.id) }
+            }, moves: { if first { home.pull(to: $0) } else if ascent.swiping { ascent.pull = max(0, $0) } }, leaves: leave))
+            .onDisappear { if first { home.release(false, speed: 0) } }
             .accessibilityAction(.escape) { go?() }
     }
 
     private func leave(_ meant: Bool, _ speed: Double) {
-        if first {
-            if meant, opens { return home.toggle(narrow, speed: speed) }
-            return withAnimation(.glide) { home.pull = nil }
-        }
+        if first { return home.release(meant, speed: speed) }
         guard ascent.swiping else { return }
         guard meant, let go else { return ascent.stay() }
         guard !calm else {
@@ -204,11 +200,8 @@ struct Outward: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .gesture(Swipe(sign: reads == .rightToLeft ? 1 : -1, on: open, moves: { home.pull = open ? min(0, -$0) : nil }) { meant, speed in
-                if open, meant { return home.toggle(narrow, speed: speed) }
-                withAnimation(.glide) { home.pull = nil }
-            })
-            .onDisappear { if on { home.pull = nil } }
+            .gesture(Swipe(sign: reads == .rightToLeft ? 1 : -1, on: open, begins: { if open { home.grab(narrow) } }, moves: { home.pull(to: $0) }, leaves: { home.release($0, speed: $1) }))
+            .onDisappear { if on { home.release(false, speed: 0) } }
     }
 }
 
