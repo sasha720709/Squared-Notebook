@@ -125,7 +125,7 @@ if os.path.exists('app/Hands.swift'):
 # "marks": the check sees the marks of a page, and nothing ever reaches the real cloud (more/marks.swift).
 if os.path.exists('app/Remarks.swift'):
     for p,pairs in (('app/PageView.swift',[('    private var signs: [RemarkSign] = []','    private(set) var signs: [RemarkSign] = []')]),
-                    ('app/Remote.swift',[('URL(string: "https://mcp.open-write.workers.dev")','URL(string: Calls.on ? "https://nowhere.invalid" : "http://localhost:8787")'),
+                    ('app/Remote.swift',[('URL(string: "https://mcp.open-write.app")','URL(string: Calls.on ? "https://nowhere.invalid" : "http://localhost:8787")'),
                                          ('.replacingOccurrences(of: "https:", with: "wss:")','.replacingOccurrences(of: "https:", with: "wss:").replacingOccurrences(of: "http:", with: "ws:")'),
                                          ('UIApplication.shared.applicationState == .background','(Calls.away || UIApplication.shared.applicationState == .background)'),
                                          ('    private(set) var linked = ','    var linked = '), ('    private(set) var on = ','    var on = '), ('    private func hangUp() {','    func hangUp() {'),
