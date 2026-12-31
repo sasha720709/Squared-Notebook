@@ -257,7 +257,7 @@ struct CopyView: View {
     /// Into the notebook's folder, instead of one with the same name that is there already.
     private func save(_ url: URL) {
         let folder = store[id]?.folder
-        for old in store.documents(in: folder) where old.name == url.lastPathComponent { store.replaced(document: old.id) }
+        for old in store.documents(in: folder) where old.name == url.lastPathComponent { store.delete(.document(old.id)) }
         do {
             try store.take([url], into: folder)
             dismiss()

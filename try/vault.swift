@@ -269,18 +269,9 @@ extension Try {
         two.take()
         await two.sync()
         check(two.store.folder(optics.id) == nil && two.store[waves] == nil && two.store.documents.isEmpty, "a folder with everything in it: still \(two.names), \(two.store.documents.map(\.name))")
-        check(two.store.thrownFiles.count == 2 && one.store.thrownFiles.count == 2, "files in the trash: \(one.store.thrownFiles.count) here, \(two.store.thrownFiles.count) there")
         one.take()
         one.store.putBack(waves)
-        let file = one.store.thrownFiles[0].id
-        one.store.putBack(document: file)
         await one.sync()
-        two.take()
-        await two.sync()
-        check(two.store.document(file) != nil && !two.store.thrownFiles.contains { $0.id == file } && (try? FileManager.default.contentsOfDirectory(atPath: Disk.outbox.appending(path: file).path))?.count == 1, "a file that was put back isn't on the other device")
-        one.take()
-        await one.sync()
-        check(one.store.document(file) != nil, "a file that was put back is gone again")
 
         // The app is deleted and installed again. Nobody has to sign in.
         let before = one.all

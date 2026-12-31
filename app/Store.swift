@@ -129,14 +129,6 @@ struct Thrown: Codable, Identifiable, Hashable {
     var id: UUID { notebook.id }
 }
 
-/// Another file in the bin.
-struct ThrownFile: Codable, Identifiable, Hashable {
-    var document: Document
-    var from: String
-    var date = Date()
-    var id: String { document.id }
-}
-
 /// Everything lives in Documents. Notebooks/<notebook>/ holds notebook.json, chat.json,
 /// pages.json and one PencilKit file for each page; library.json holds the folders.
 enum Disk {
@@ -198,7 +190,6 @@ final class Store {
         didSet { if !oldValue.isEmpty { tell("Files/", Set(oldValue.filter(\.waiting).map(\.id)).subtracting(documents.map(\.id))) } }
     }
     private(set) var bin: [Thrown] = []
-    private(set) var thrownFiles: [ThrownFile] = []
     /// What was deleted here and may still be on Drive, so that it isn't brought back from there: files, and notebooks.
     private(set) var goneFiles: [String] = []
     private(set) var goneBooks: [UUID] = []
@@ -216,8 +207,6 @@ final class Store {
         var folders: [Folder]
         var documents: [Document]
         var bin: [Thrown]
-        /// Not there in what older builds have written.
-        var thrownFiles: [ThrownFile]?
         var goneFiles: [String]
         var goneBooks: [UUID]
     }
@@ -235,14 +224,11 @@ final class Store {
             return
         }
         (folders, documents, bin) = (saved.folders, saved.documents, saved.bin)
-        (thrownFiles, goneFiles, goneBooks) = (saved.thrownFiles ?? [], saved.goneFiles, saved.goneBooks)
-        let since = Date.now.addingTimeInterval(-30 * 86_400), old = thrownFiles.filter { $0.date < since }.map(\.id)
-        for name in bin.filter({ $0.date < since }).map(\.id.uuidString) + old {
-            Disk.queue.async { try? FileManager.default.removeItem(at: Disk.bin.appending(path: name)) }
+        (goneFiles, goneBooks) = (saved.goneFiles, saved.goneBooks)
+        for old in bin where old.date < .now.addingTimeInterval(-30 * 86_400) {
+            Disk.queue.async { try? FileManager.default.removeItem(at: Disk.bin.appending(path: old.id.uuidString)) }
         }
-        old.forEach(Typed.forget)
-        bin.removeAll { $0.date < since }
-        thrownFiles.removeAll { $0.date < since }
+        bin.removeAll { $0.date < .now.addingTimeInterval(-30 * 86_400) }
     }
 
     private func sort() { notebooks.sort { $0.changed > $1.changed } }
@@ -255,7 +241,7 @@ final class Store {
     }
 
     private func keep(quietly: Bool = false) {
-        let saved = Saved(folders: folders, documents: documents, bin: bin, thrownFiles: thrownFiles, goneFiles: goneFiles, goneBooks: goneBooks)
+        let saved = Saved(folders: folders, documents: documents, bin: bin, goneFiles: goneFiles, goneBooks: goneBooks)
         if let data = try? JSONEncoder().encode(saved) { Disk.queue.async { try? Disk.write(data, to: Disk.library) } }
         if !quietly { changed() }
     }
@@ -530,11 +516,6 @@ final class Store {
         let old = document.id.dropFirst(4)
         if document.waiting, documents.contains(where: { $0.id == old }) { documents.removeAll { $0.id == old } }
         if let index = documents.firstIndex(where: { $0.id == document.id }) { documents[index] = document } else { documents.append(document) }
-        // Another device has taken it out of the bin.
-        if thrownFiles.contains(where: { $0.id == document.id }) {
-            thrownFiles.removeAll { $0.id == document.id }
-            Disk.queue.async { try? FileManager.default.removeItem(at: Disk.bin.appending(path: document.id)) }
-        }
         keep()
     }
 
@@ -584,25 +565,23 @@ final class Store {
         }
     }
 
-    /// Notebooks and files go to the bin for 30 days. Nothing if it isn't there any more.
+    /// Notebooks go to the bin for 30 days.
     @discardableResult func delete(_ item: Item) -> Gone? {
-        let gone: Gone
+        var gone: Gone?
         switch item {
         case .notebook(let id):
-            guard self[id] != nil else { return nil }
             gone = Gone(name: name(item), books: [id])
             throwAway(id)
         case .document(let id):
-            guard document(id) != nil else { return nil }
-            gone = Gone(name: name(item), files: [id])
-            throwAway(document: id)
+            remove(document: id)
         case .folder(let id):
-            guard folder(id) != nil else { return nil }
             let all = inside(id)
-            gone = Gone(name: name(item), books: notebooks.filter { $0.folder.map(all.contains) ?? false }.map(\.id),
-                        files: documents.filter { $0.folder.map(all.contains) ?? false }.map(\.id), folders: folders.filter { all.contains($0.id) })
-            for book in gone.books { throwAway(book) }
-            for file in gone.files { throwAway(document: file) }
+            // Other files are gone at once, so that can't be taken back.
+            if !documents.contains(where: { $0.folder.map(all.contains) ?? false }) {
+                gone = Gone(name: name(item), books: notebooks.filter { $0.folder.map(all.contains) ?? false }.map(\.id), folders: folders.filter { all.contains($0.id) })
+            }
+            for notebook in notebooks where notebook.folder.map(all.contains) ?? false { throwAway(notebook.id) }
+            for document in documents where document.folder.map(all.contains) ?? false { remove(document: document.id) }
             goneFiles += folders.filter { all.contains($0.id) }.compactMap { $0.drive?.file }
             folders.removeAll { all.contains($0.id) }
         }
@@ -613,8 +592,7 @@ final class Store {
     /// What was just deleted, as long as it can be taken back.
     struct Gone: Equatable {
         var name: String
-        var books: [UUID] = []
-        var files: [String] = []
+        var books: [UUID]
         var folders: [Folder] = []
     }
 
@@ -625,7 +603,6 @@ final class Store {
             folders.append(folder)
         }
         for book in gone.books { putBack(book) }
-        for file in gone.files { putBack(document: file) }
         keep()
     }
 
@@ -647,8 +624,7 @@ final class Store {
         }
     }
 
-    /// Another file takes its place: this one isn't kept.
-    func replaced(document id: String) {
+    private func remove(document id: String) {
         documents.removeAll { $0.id == id }
         Typed.forget(id)
         if id.hasPrefix("new-") {
@@ -656,32 +632,6 @@ final class Store {
         } else {
             goneFiles.append(id)
         }
-        keep()
-    }
-
-    private func throwAway(document id: String) {
-        guard let document = document(id) else { return }
-        documents.removeAll { $0.id == id }
-        thrownFiles.insert(ThrownFile(document: document, from: pathName(document.folder)), at: 0)
-        guard document.waiting else { return goneFiles.append(id) }
-        Disk.queue.async {
-            try? FileManager.default.createDirectory(at: Disk.bin, withIntermediateDirectories: true)
-            try? FileManager.default.moveItem(at: Disk.outbox.appending(path: id), to: Disk.bin.appending(path: id))
-        }
-    }
-
-    /// The same for a file.
-    func putBack(document id: String) {
-        guard let thrown = thrownFiles.first(where: { $0.id == id }) else { return }
-        thrownFiles.removeAll { $0.id == id }
-        goneFiles.removeAll { $0 == id }
-        if thrown.document.waiting {
-            Disk.queue.sync {
-                try? FileManager.default.createDirectory(at: Disk.outbox, withIntermediateDirectories: true)
-                try? FileManager.default.moveItem(at: Disk.bin.appending(path: id), to: Disk.outbox.appending(path: id))
-            }
-        }
-        adopt(thrown.document)
     }
 
     private func throwAway(_ id: UUID) {
