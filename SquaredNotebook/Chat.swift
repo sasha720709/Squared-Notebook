@@ -186,6 +186,8 @@ struct Turn: Codable, Identifiable {
     var hand: Data?
     var answer = ""
     var trouble: String?
+    /// What was done for it on the home screen, for the next request.
+    var did: String?
 
     /// The answers of two devices together: theirs, then the ones that only this one has.
     static func joined(_ theirs: Data?, _ mine: Data?) -> Data? {
@@ -262,8 +264,8 @@ final class Chat {
     func ask(_ turn: Turn, page: Task<Data, Never>?, sight: Sight? = nil, along: [String], shelf: Shelf? = nil, alone: Bool = false) {
         guard !busy else { return }
         // `alone`: what was asked before doesn't go along.
-        let before = turns.suffix(alone ? 0 : 6).filter { !$0.answer.isEmpty }.flatMap { old -> [[String: Any]] in
-            [["role": "user", "content": Self.content(old, page: nil)], ["role": "assistant", "content": old.answer]]
+        let before = turns.suffix(alone ? 0 : 6).filter { !$0.answer.isEmpty || $0.did != nil }.flatMap { old -> [[String: Any]] in
+            [["role": "user", "content": Self.content(old, page: nil)], ["role": "assistant", "content": old.answer.isEmpty ? "Done: " + (old.did ?? "") : old.answer]]
         }
         turns.append(turn)
         (busy, deeds, goal, next) = (true, [], nil, nil)
@@ -283,12 +285,16 @@ final class Chat {
             }
             show(id)
             if Task.isCancelled { change(id) { if $0.answer.isEmpty { $0.trouble = String(localized: "Stopped.") } } }
+            if notebook == nil {
+                let did = deeds.filter { $0.back != nil }.flatMap { [$0.text] + $0.more } + (next == nil ? [] : [String("opened what was asked for")])
+                if !did.isEmpty { change(id) { $0.did = did.joined(separator: "; ") } }
+            }
             (busy, doing) = (false, nil)
             save()
             if let notebook, Self.going[notebook] === self { Self.going[notebook] = nil }
-            // A moment to read what it says about it.
             guard let next, !Task.isCancelled else { return }
-            try? await Task.sleep(for: .seconds(1.2))
+            // A moment to read what it says about it.
+            if turns.last?.answer.isEmpty == false || !deeds.isEmpty { try? await Task.sleep(for: .seconds(1.2)) }
             if !Task.isCancelled, !busy { goal = next }
         }
     }
@@ -298,12 +304,13 @@ final class Chat {
         if deed.names != nil, let last = deeds.firstIndex(where: { $0.names != nil }) { deed = deeds.remove(at: last).with(deed) }
         deeds.append(deed)
         // The notebook was closed in the meantime, or the card of the home screen: then it is said on the home screen.
-        if notebook.map({ id in !Desk.opened.contains { $0.notebook == id } }) ?? (away() && deed.back != nil) { Home.shared.say(plain: deed.text, undo: deed.back) }
+        if notebook.map({ id in !Desk.opened.contains { $0.notebook == id } }) ?? (away() && deed.back != nil) { Home.shared.say(plain: deed.text, more: deed.more, undo: deed.back) }
     }
 
     func takeBack(_ deed: Deed) {
         deeds.removeAll { $0.id == deed.id }
         deed.back?()
+        if notebook == nil, let last = turns.last { change(last.id) { $0.did = ($0.did ?? "") + "; then the user took it back" } }
     }
 
     /// The answer comes in many small pieces. Shown ten times a second they look the same, and cost far less.
