@@ -151,7 +151,7 @@ extension Shelf {
             if book == id, page == nil { return "It is open already." }
             goes(.notebook(book, page: page.map { $0 - 1 }))
         }
-        return "“\(store.name(item))” is shown as soon as your answer is finished."
+        return "“\(store.name(item))” is shown " + (tags.lasting ? "in the app now." : "as soon as your answer is finished.")
     }
 
     // MARK: Putting in order
@@ -226,7 +226,7 @@ extension Shelf {
 
     /// The folder that was asked for, or that of the open notebook.
     private func place(_ input: [String: Any], _ made: inout [UUID]) -> UUID? {
-        guard let folder = input["folder"] as? [String] else { return store.parent(.notebook(id)) }
+        guard let folder = input["folder"] as? [String] else { return id.flatMap { store.parent(.notebook($0)) } }
         return Organizer.place(folder, &made, store)
     }
 
@@ -234,7 +234,7 @@ extension Shelf {
 
     private func page(_ input: [String: Any]) -> String {
         guard !Phone.here else { return "On an iPhone the pages are only read." }
-        guard let desk = Desk.opened.last(where: { $0.notebook == id }), let book = store[id] else { return "The notebook was closed in the meantime." }
+        guard let id, let desk = Desk.opened.last(where: { $0.notebook == id }), let book = store[id] else { return "No notebook is open." }
         let what = input["do"] as? String ?? ""
         if what != "bookmark", what != "unbookmark", book.isBoard { return "A whiteboard has only one page, without paper." }
         switch what {
@@ -259,8 +259,9 @@ extension Shelf {
     // MARK: Pointing at the page
 
     private func point(_ input: [String: Any]) -> String {
-        guard let desk = Desk.opened.last(where: { $0.notebook == id }) else { return "The notebook was closed in the meantime." }
-        guard let sight, let drawing = desk.drawing(sight.page) else { return "This page isn't there any more." }
+        guard let sight, let book = id.flatMap({ store[$0] }).flatMap({ $0.pages.contains(sight.page) ? $0 : nil }) ?? store.notebooks.first(where: { $0.pages.contains(sight.page) }) else { return "This page isn't there any more." }
+        let desk = Desk.opened.last { $0.notebook == book.id }
+        guard let drawing = desk?.drawing(sight.page) ?? (desk == nil ? Disk.queue.sync { Disk.drawing(book.id, sight.page) } : nil) else { return "This page isn't there any more." }
         var new: [Remark] = [], wrong = 0
         for one in (input["places"] as? [[String: Any]] ?? []).prefix(8) {
             let edges = ["left", "top", "right", "bottom"].compactMap { (one[$0] as? NSNumber)?.doubleValue }, words = Self.words(one["words"])
@@ -271,6 +272,11 @@ extension Shelf {
             new.append(Remark((one["kind"] as? String).flatMap(Remark.Kind.init) ?? .note, String(words.prefix(240)), near: rough, page: sight.page, on: drawing))
         }
         guard !new.isEmpty else { return "Nothing was marked. Each place needs left, top, right, bottom and words, and has to be inside the picture of \(sight.words) pixels." }
+        guard let desk else {
+            // It is closed: the marks are there when it is opened.
+            Remark.keep(Remark.kept(book.id).filter { $0.page != sight.page } + new, book.id)
+            return "\(new.count) marked. The user sees them when they open “\(book.name)”."
+        }
         desk.point(new)
         did(Deed(sign: "scope", text: String(localized: "Marks on the page: \(new.count)")) { [weak desk, new] in desk?.remove(new) })
         return "\(new.count) marked." + (wrong > 0 ? " \(wrong) were left out: they are not inside the picture of \(sight.words) pixels, or have no words." : "")
@@ -319,7 +325,7 @@ extension Shelf {
         guard case .document(let old)? = item(input["item"]), let document = store.document(old) else { return "Only a document can be changed. " + Self.unknown }
         guard var typed = Typed.of(old) else { return "This file wasn't made by you on this device, so it can't be changed. Read it, and write a new one if that helps." }
         let wish = Self.words(input["remarks"])
-        guard !wish.isEmpty, let notebook = typed.notebook.flatMap({ store[$0] }) ?? store[id] else { return "Say what should be different." }
+        guard !wish.isEmpty, let notebook = typed.notebook.flatMap({ store[$0] }) ?? id.flatMap({ store[$0] }) else { return "Say what should be different." }
         let pages = typed.notebook == notebook.id ? typed.pages.filter(notebook.pages.contains) : []
         let body = typed.body, wishes = typed.wishes
         typed.body = try await awake { try await Typist(notebook: notebook, pages: pages, wishes: wishes, hints: "", progress: Self.calmly(doing)).change(body, wish) }

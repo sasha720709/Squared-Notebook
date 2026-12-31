@@ -2,7 +2,7 @@ import PencilKit
 import SwiftUI
 
 /// What the AI was shown of a page: which part of it, and how it counts places there.
-struct Sight {
+struct Sight: Codable {
     let page: UUID
     let area: CGRect
     /// How large the picture is, in pixels. Google's models count every picture as 1000 by 1000.
@@ -19,6 +19,9 @@ struct Sight {
         (self.page, self.area) = (page, area)
         size = thousand ? CGSize(width: 1000, height: 1000) : CGSize(width: (area.width * scale).rounded(), height: (area.height * scale).rounded())
     }
+
+    /// For a picture that was made smaller than that.
+    init(page: UUID, area: CGRect, size: CGSize) { (self.page, self.area, self.size) = (page, area, size) }
 
     /// Said with the picture.
     var words: String { "\(Int(size.width)) × \(Int(size.height))" }
