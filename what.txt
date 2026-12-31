@@ -1,3 +1,6 @@
-back 12
-menu 40 sampled
 menu 40 stops
+upward held
+menu 40 beside right -AppleLanguages (he)
+upward held right -AppleLanguages (he)
+upward held quick
+back 12 right -AppleLanguages (he)
