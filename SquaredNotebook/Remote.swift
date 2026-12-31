@@ -171,7 +171,9 @@ final class Remote {
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
             if (request.httpBody?.count ?? 0) > 200_000 { request.timeoutInterval = 60 }
         }
-        return (try? JSONSerialization.jsonObject(with: try await done(request))) as? [String: Any] ?? [:]
+        // Not in one line: "try?" would keep quiet about it when the cloud says no.
+        let data = try await done(request)
+        return (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
     }
 
     /// A piece of a notebook. What is `large` waits for a connection that costs nothing.
