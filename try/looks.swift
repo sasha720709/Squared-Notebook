@@ -41,7 +41,7 @@ extension Try {
             shots.append((name, UIGraphicsImageRenderer(size: host.view.bounds.size, format: format).image { _ in host.view.drawHierarchy(in: host.view.bounds, afterScreenUpdates: false) }))
         }
         func appearance(_ name: String, _ language: String = "en") async {
-            let host = put(Customize().environment(\.locale, Locale(identifier: language)).environment(\.layoutDirection, language == "he" ? .rightToLeft : .leftToRight), CGSize(width: 588, height: 620))
+            let host = put(Customize().environment(\.locale, Locale(identifier: language)).environment(\.layoutDirection, language == "he" ? .rightToLeft : .leftToRight), CGSize(width: 588, height: 900))
             await wait(1)
             shot(name, host)
             away(host)
