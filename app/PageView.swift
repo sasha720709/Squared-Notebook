@@ -1920,11 +1920,13 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     private func circles(_ tap: PKStroke, _ old: [PKStroke]) -> ((PageView) -> Void)? {
         guard old.count > 1, let ring = Stroke.ring(old[old.count - 1]) else { return nil }
         let spot = tap.renderBounds, middle = CGPoint(x: spot.midX, y: spot.midY)
-        let near = ring.cgPath.copy(strokingWithWidth: 18, lineCap: .round, lineJoin: .round, miterLimit: 1)
+        // Not as far from a small one: a 0 or a number in a circle may have a point behind it.
+        let box = ring.bounds, near = ring.cgPath.copy(strokingWithWidth: min(18, min(box.width, box.height) / 2), lineCap: .round, lineJoin: .round, miterLimit: 1)
         guard ring.contains(middle) || near.contains(middle) else { return nil }
         let rest = Array(old.dropLast()), shape = ring.cgPath
-        let chosen = rest.indices.filter { rest[$0].renderBounds.intersects(ring.bounds) && Self.share(rest[$0], in: shape) >= 0.5 }
-        guard !chosen.isEmpty || printed != nil else { return nil }
+        let chosen = rest.indices.filter { rest[$0].renderBounds.intersects(box) && Self.share(rest[$0], in: shape) >= 0.5 }
+        // Without ink in it, it is around something printed, or it is a letter.
+        guard !chosen.isEmpty || printed != nil && tone?.empty(box) != true else { return nil }
         return { page in
             // The circle goes as if it had never been written.
             page.merge()
