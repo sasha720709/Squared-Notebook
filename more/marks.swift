@@ -2,9 +2,13 @@ import PencilKit
 import SwiftUI
 import UIKit
 
-/// Stands in for the cloud: it gives codes, each only good until the next.
+/// Stands in for the cloud: it gives codes, each only good until the next. "claude" has the real one, on this Mac.
 enum Calls {
-    static let on = true
+    static let on = !CommandLine.arguments.contains("claude")
+    /// As if the app wasn't on the screen.
+    static var away = false
+    /// There is no Keychain for this small program.
+    static var secrets: [String: String] = [:]
     static var codes = 0, others: [String] = []
     @MainActor static func answer(_ path: String, _ method: String) async throws -> [String: Any] {
         guard path == "/app/code" else { others.append(method + " " + path); return [:] }

@@ -147,9 +147,17 @@ if os.path.exists('app/Hands.swift'):
 # "marks": the check sees the marks of a page, and nothing ever reaches the real cloud (more/marks.swift).
 if os.path.exists('app/Remarks.swift'):
     for p,pairs in (('app/PageView.swift',[('    private var signs: [RemarkSign] = []','    private(set) var signs: [RemarkSign] = []')]),
-                    ('app/Remote.swift',[('https://mcp.open-write.workers.dev','https://nowhere.invalid'),
+                    ('app/Remote.swift',[('URL(string: "https://mcp.open-write.workers.dev")','URL(string: Calls.on ? "https://nowhere.invalid" : "http://localhost:8787")'),
+                                         ('.replacingOccurrences(of: "https:", with: "wss:")','.replacingOccurrences(of: "https:", with: "wss:").replacingOccurrences(of: "http:", with: "ws:")'),
+                                         ('UIApplication.shared.applicationState == .background','(Calls.away || UIApplication.shared.applicationState == .background)'),
                                          ('    private(set) var linked = ','    var linked = '),
                                          ('secret: String? = nil) async throws -> [String: Any] {\n','secret: String? = nil) async throws -> [String: Any] {\n        if Calls.on { return try await Calls.answer(path, method) }\n')])):
         s=open(p).read()
         for a,b in pairs: assert s.count(a)==1, a; s=s.replace(a,b)
         open(p,'w').write(s)
+    # "claude": the secret of this device is kept without a Keychain.
+    p='app/Chat.swift'; s=open(p).read()
+    for a,b in (('    var saved: String? {\n        var ask = query','    var saved: String? {\n        if !Calls.on { return Calls.secrets[name] }\n        var ask = query'),
+                ('func save(_ secret: String?) -> Bool {\n','func save(_ secret: String?) -> Bool {\n        if !Calls.on { Calls.secrets[name] = secret; return true }\n')):
+        assert s.count(a)==1, a; s=s.replace(a,b)
+    open(p,'w').write(s)

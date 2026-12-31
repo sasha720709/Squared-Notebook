@@ -30,12 +30,17 @@ jobs:
           fi
           mkdir -p Sheet.app/Contents/Resources && cp answers.html Guide.json Sheet.app/Contents/Resources/ && xcrun xcstringstool compile Localizable.xcstrings --output-directory Sheet.app/Contents/Resources 2>&1 | tail -3 | sed 's/^/Z L /'
           codesign --force --sign - Sheet.app
+          # "claude": the cloud between Claude and the app runs on this Mac.
+          if grep -q "^claude" what.txt; then (cd cloud && npm ci --no-audit --no-fund > /tmp/npm.txt 2>&1) || tail -5 /tmp/npm.txt | sed 's/^/Z L /'; fi
           (sleep 1500; echo "Z W stopped after 1500 s"; pkill -x Sheet) &
           while read -r what; do
             # What takes longer than this hangs: where is it?
             case "$what" in iphone*|shelf*|lever*|row*|hello*|arrange*|far*) most=100;; visit*|haunt*) most=1000;; *) most=420;; esac
             (sleep $most; pgrep -x Sheet > /dev/null && { sample Sheet 2 -file where.txt > /dev/null 2>&1; sed -n '/Call graph/,/Total number/p' where.txt | head -120 | cut -c1-230 | sed 's/^/Z S /'; pkill -x Sheet; }) & dog=$!
-            echo "Z W ===== $what"; ./Sheet.app/Contents/MacOS/Sheet $what > out.txt 2>&1 || echo "Z W ended with $?"
+            echo "Z W ===== $what"
+            case "$what" in claude*) node more/claude.mjs cloud > /tmp/claude.txt 2>&1 & sleep 2;; esac
+            ./Sheet.app/Contents/MacOS/Sheet $what > out.txt 2>&1 || echo "Z W ended with $?"
+            case "$what" in claude*) sleep 2; sed 's/^/Z W /' /tmp/claude.txt | cut -c1-420;; esac
             kill $dog 2> /dev/null || true
             grep -E "^Z " out.txt || true
             grep -E "^P:" out.txt >> pictures.txt || true

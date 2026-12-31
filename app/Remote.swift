@@ -8,7 +8,7 @@ import SwiftUI
 final class Remote {
     static let shared = Remote()
     /// Where that cloud is. Without one, nothing of this can be seen or switched on.
-    static let home = URL(string: "https://nowhere.invalid")
+    static let home = URL(string: Calls.on ? "https://nowhere.invalid" : "http://localhost:8787")
 
     private(set) var on = UserDefaults.standard.bool(forKey: "remote")
     /// Claude is connected. The cloud says so.
@@ -117,7 +117,7 @@ final class Remote {
     /// The same way as a line that stays open.
     private func call() throws -> URLRequest {
         var request = try request("/app/socket", "GET")
-        request.url = request.url.flatMap { URL(string: $0.absoluteString.replacingOccurrences(of: "https:", with: "wss:")) }
+        request.url = request.url.flatMap { URL(string: $0.absoluteString.replacingOccurrences(of: "https:", with: "wss:").replacingOccurrences(of: "http:", with: "ws:")) }
         return request
     }
 
@@ -191,7 +191,7 @@ final class Remote {
             page["shots"] = nil
             if page["shot"] != nil { _ = try? await ask("/app/page", "PUT", page) }
             // It may be back on the screen by now.
-            if run == ours, UIApplication.shared.applicationState == .background { hangUp() }
+            if run == ours, (Calls.away || UIApplication.shared.applicationState == .background) { hangUp() }
             done()
         }
     }

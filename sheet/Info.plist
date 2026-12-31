@@ -8,5 +8,6 @@
 <key>CFBundleShortVersionString</key><string>1</string>
 <key>CFBundleVersion</key><string>1</string>
 <key>LSMinimumSystemVersion</key><string>15.0</string>
+<key>NSAppTransportSecurity</key><dict><key>NSAllowsArbitraryLoads</key><true/></dict>
 <key>UIDeviceFamily</key><array><integer>2</integer><integer>6</integer></array>
 </dict></plist>

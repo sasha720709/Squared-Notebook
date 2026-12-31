@@ -1,0 +1,20 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "mcp",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["global_fetch_strictly_public"],
+  // Where it can be reached. It has to be exactly the address that is typed into Claude, without /mcp.
+  "vars": { "ORIGIN": "https://mcp.open-write.workers.dev" },
+  // Who is connected. Only hashes of the keys are in it.
+  "kv_namespaces": [{ "binding": "OAUTH_KV" }],
+  "durable_objects": {
+    "bindings": [
+      { "name": "PERSON", "class_name": "Person" },
+      { "name": "CODES", "class_name": "Codes" }
+    ]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Person", "Codes"] }],
+  // Requests are not logged: their addresses are harmless, but nobody needs to see who asks when.
+  "observability": { "enabled": false }
+}
