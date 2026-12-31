@@ -223,7 +223,7 @@ async function cloud(request: Request, env: Env, path: string, id: string, devic
 
 async function claude(request: Request, env: Env, path: string, id: string, device: Device): Promise<Response> {
   if (large(request, 4_000_000)) return empty(413);
-  const me = path === '/app/socket' ? await settled(env, id) : person(env, id);
+  const me = path === '/app/socket' || path === '/app/state' ? await settled(env, id) : person(env, id);
   switch (`${request.method} ${path}`) {
     case 'POST /app/code':
       return Response.json({ code: await codes(env).make(id, await me.invite(device)), seconds: 600, connector: `${origin}/mcp` });

@@ -149,7 +149,10 @@ final class Gadget {
         if Self.onDrive { for (key, on) in [("icloud", false), ("ondrive", true)] { UserDefaults.standard.set(on, forKey: key) } }
         icloud = ICloud(store)
         drive = OnDrive(store)
-        if Self.vault { began() } else { Guide.begin(store) }
+        if Self.vault { began() } else {
+            Keeping.shared.begin([.icloud: icloud, .drive: drive])
+            Guide.begin(store)
+        }
         return self
     }
 
