@@ -27,18 +27,16 @@ enum AI {
     }
 
     /// The answer to a question, piece by piece as it is written. On the way the model may open other notebooks.
-    @MainActor static func answer(_ messages: [[String: Any]], along: [String], shelf: Shelf?, doing: @escaping @MainActor (String?) -> Void, piece: @escaping @MainActor (String) -> Void) async throws {
-        var system: [[String: Any]] = [["type": "text", "text": rules]], messages = messages, said = false, acted = false
-        let model = Job.answers.model, able = shelf != nil && !model.here
-        if able { system.append(["type": "text", "text": Shelf.manners]) }
+    @MainActor static func answer(_ messages: [[String: Any]], along: [String], shelf: Shelf?, doing: (String?) -> Void, piece: @escaping @MainActor (String) -> Void) async throws {
+        var system: [[String: Any]] = [["type": "text", "text": rules]], messages = messages, said = false
         // Kept ready on Claude's side for a few minutes, so the next questions cost less.
         for text in along { system.append(["type": "text", "text": text, "cache_control": ["type": "ephemeral"]]) }
         // At the end it has to answer with what it has.
-        for step in 0..<14 {
-            let last = step == 13
+        for step in 0..<7 {
+            let model = Job.answers.model, last = step == 6
             if last { messages.append(["role": "user", "content": [["type": "text", "text": "Answer now with what you have seen."]]]) }
             var fresh = said
-            let reply = try await run(model, system, messages, tools: able ? Shelf.tools + Shelf.hands : []) { text in
+            let reply = try await run(model, system, messages, tools: shelf == nil || model.here ? [] : Shelf.tools) { text in
                 // What was said before looking something up is a paragraph of its own.
                 if fresh { piece("\n\n") }
                 (fresh, said) = (false, true)
@@ -46,24 +44,15 @@ enum AI {
                 piece(text)
             }
             guard let shelf, !reply.calls.isEmpty, !last else {
-                // What it has done is shown below the answer, also if it says nothing about it.
-                if !said, !acted { throw Trouble(text: "No answer came back. Try again.") }
+                if !said { throw Trouble(text: "No answer came back. Try again.") }
                 return
             }
             messages.append(["role": "assistant", "content": reply.parts])
             var results: [[String: Any]] = []
             for call in reply.calls {
                 try Task.checkCancellation()
-                let hand = Shelf.does(call.name), content: [[String: Any]]
-                if hand {
-                    acted = true
-                    content = [["type": "text", "text": await shelf.act(call.name, call.input, doing)]]
-                    try Task.checkCancellation()
-                } else {
-                    doing(shelf.title(call.input))
-                    content = await shelf.look(call.name, call.input)
-                }
-                results.append(["type": "tool_result", "tool_use_id": call.id, "name": call.name, "content": content])
+                doing(shelf.title(call.input))
+                results.append(["type": "tool_result", "tool_use_id": call.id, "name": call.name, "content": await shelf.look(call.name, call.input)])
             }
             messages.append(["role": "user", "content": results])
         }
@@ -103,7 +92,6 @@ enum AI {
     }
 
     private static func run(_ model: Model, _ system: [[String: Any]], _ messages: [[String: Any]], effort: String? = nil, room: Int = 16000, tools: [[String: Any]] = [], _ piece: (String) async -> Void) async throws -> Reply {
-        if let stage = await Stage.now { return try await stage.play(system, messages, tools, piece) }
         if model.here { return try await Qwen.run(system, messages, room: room, piece) }
         let provider = Provider(rawValue: Helper.of(model.id).rawValue) ?? .gemini
         guard let key = Key.saved(provider) else { throw Trouble(text: "Add an API key in Settings first, under AI.") }

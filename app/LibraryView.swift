@@ -185,7 +185,7 @@ struct FolderView: View {
     @State private var moving: Moving?
     @State private var deleting: [Item]?
     /// What is selected, while several are being selected.
-    @State private var chosen: Set<Item>? = Stage.chosen
+    @State private var chosen: Set<Item>?
     @State private var importing = false
     @State private var scanning = false
     @State private var picked: [URL] = []
@@ -384,12 +384,17 @@ struct FolderView: View {
             .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 18 } action: { _, low in
                 withAnimation(.glide) { home.top.low = low }
             }
+            // Not while things are selected or searched: they would be gone.
+            .modifier(Upward(name: above?.name ?? String(localized: "Main"), go: id == nil || chosen != nil || !request.isEmpty ? nil : { go(Route.to(above?.id, in: store)) }))
             // Another folder comes in softly, from its top.
             .id(id)
             .transition(.opacity)
             header
         }
     }
+
+    /// The folder that this one lies in. Nil for the main page.
+    private var above: Folder? { store.path(id).dropLast().last }
 
     private var header: some View {
         HeaderBar(home: home, top: home.top, narrow: narrow, title: heading, symbol: id == nil ? "house" : "folder", asked: !request.isEmpty, typing: $typing, field: finder, more: buttons)
@@ -464,7 +469,7 @@ struct FolderView: View {
     private func tile<Face: View>(_ item: Item, _ open: @escaping () -> Void, @ViewBuilder label: () -> Face) -> some View {
         let on = chosen?.contains(item)
         return label()
-        .environment(\.touch, Touch(open: { if chosen != nil { choose(item) } else { open() } }, rename: chosen == nil ? { store.rename(item, to: $0) } : nil))
+        .environment(\.touch, Touch(open: { if Upward.busy {} else if chosen != nil { choose(item) } else { open() } }, rename: chosen == nil ? { store.rename(item, to: $0) } : nil))
         .opacity(on == false ? 0.75 : 1)
         .overlay(alignment: .topLeading) {
             if let on {
@@ -514,10 +519,13 @@ struct FolderView: View {
 
     /// The bar below while several are being selected.
     private var selection: some View {
-        // On an iPhone there is not enough room for all the words.
-        ViewThatFits(in: .horizontal) {
-            selection(short: false)
-            selection(short: true)
+        let items = selected, every = !here.isEmpty && Set(here).isSubset(of: chosen ?? [])
+        return HStack(spacing: 2) {
+            Text(items.isEmpty ? "Tap to select" : "\(items.count) selected").monospacedDigit().foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7).padding(.trailing, 6)
+            Button(every ? "Select none" : "Select all") { withAnimation(.snappy(duration: 0.2)) { chosen = every ? [] : (chosen ?? []).union(here) } }
+            Button("Move to…", systemImage: "folder") { moving = Moving(items: items) }.labelStyle(.iconOnly).disabled(items.isEmpty)
+            Button("Delete", systemImage: "trash", role: .destructive) { remove(items) }.labelStyle(.iconOnly).disabled(items.isEmpty)
+            Button("Done") { withAnimation(.glide) { chosen = nil } }.fontWeight(.semibold)
         }
         .font(.body)
         .buttonStyle(Reach(high: 54))
@@ -526,49 +534,9 @@ struct FolderView: View {
         .transition(.move(edge: .bottom).combined(with: .opacity))
     }
 
-    private func selection(short: Bool) -> some View {
-        let items = selected, every = !here.isEmpty && Set(here).isSubset(of: chosen ?? [])
-        let all = { withAnimation(.snappy(duration: 0.2)) { chosen = every ? [] : (chosen ?? []).union(here) } }
-        return HStack(spacing: 2) {
-            let count = Text(items.isEmpty ? "Tap to select" : "\(items.count) selected")
-            Group { if short { Text(items.count, format: .number).accessibilityLabel(count) } else { count } }
-                .monospacedDigit().foregroundStyle(.secondary).lineLimit(1).padding(.trailing, 6)
-            if short {
-                Button(every ? "Select none" : "Select all", systemImage: every ? "circle" : "checkmark.circle", action: all).labelStyle(.iconOnly)
-            } else {
-                Button(every ? "Select none" : "Select all", action: all)
-            }
-            Button("Share", systemImage: "square.and.arrow.up") { share(items) }.labelStyle(.iconOnly).disabled(!shareable(items))
-            Button("Move to…", systemImage: "folder") { moving = Moving(items: items) }.labelStyle(.iconOnly).disabled(items.isEmpty)
-            Button("Delete", systemImage: "trash", role: .destructive) { remove(items) }.labelStyle(.iconOnly).disabled(items.isEmpty)
-            Button("Done") { withAnimation(.glide) { chosen = nil } }.fontWeight(.semibold)
-        }
-    }
-
     /// Notebooks can be taken back, so nothing is asked first when there is nothing else.
     private func remove(_ items: [Item]) {
         if items.allSatisfy({ if case .notebook = $0 { true } else { false } }) { delete(items) } else { deleting = items }
-    }
-
-    // MARK: Handing it to another app
-
-    /// The notebooks and files among these, and those in their folders.
-    private func files(_ items: [Item]) -> (notebooks: [Notebook], documents: [Document]) {
-        let folders = items.reduce(into: Set<UUID>()) { if case .folder(let id) = $1 { $0.formUnion(store.inside(id)) } }
-        let within = { (folder: UUID?) in folder.map(folders.contains) ?? false }
-        return (store.notebooks.filter { items.contains(.notebook($0.id)) || within($0.folder) },
-                store.documents.filter { items.contains(.document($0.id)) || within($0.folder) && !$0.brief })
-    }
-
-    private func shareable(_ items: [Item]) -> Bool {
-        let all = files(items)
-        return !all.notebooks.isEmpty || !all.documents.isEmpty
-    }
-
-    private func share(_ items: [Item]) {
-        let all = files(items)
-        withAnimation(.glide) { chosen = nil }
-        Share.files(all.notebooks, all.documents, cloud) { trouble = $0 }
     }
 
     // MARK: The menu on the left
@@ -881,7 +849,6 @@ struct FolderView: View {
             name = store.name(item)
             prompt = .rename(item)
         }
-        Button("Share", systemImage: "square.and.arrow.up") { share([item]) }.disabled(!shareable([item]))
         Button("Move to…", systemImage: "folder") { moving = Moving(items: [item]) }
         if case .notebook(let id) = item, let book = store[id], !book.isBoard, !book.isCanvas { Button("Cover", systemImage: "book.closed") { covering = item } }
         if case .notebook = item { Button("Typed, in LaTeX", systemImage: "function") { copying = item } }

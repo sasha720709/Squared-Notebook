@@ -88,7 +88,7 @@ struct NotebookView: View {
             // The page for the answers is ready before the first question.
             try? await Task.sleep(for: .seconds(1))
             guard !Task.isCancelled else { return }
-            chat.answers.show(chat.turns, busy: chat.busy, doing: chat.doing)
+            chat.answers.show(chat.turns, busy: chat.busy)
             chat.answers.warm()
             chat.knows = Shelf.along(id, at: desk.at, store, cloud, reading).names
         }
@@ -135,7 +135,6 @@ struct NotebookView: View {
         } message: {
             Text(desk.trouble ?? "")
         }
-        .modifier(Going(id: id, desk: desk, chat: chat, go: go))
         .modifier(Adding(desk: desk, importing: $importing, shooting: $shooting, choosing: $choosing))
     }
 
