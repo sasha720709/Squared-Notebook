@@ -276,6 +276,18 @@ final class NewTests: HandsCase {
         }
         again(); shot("home-after", wait: 2); note("in the end: \(books.map { "\($0.name): \($0.pages.count)" })")
     }
+    /// Leaves of a calendar, dragged into another order that stays.
+    func testNewHomeworkOrder() {
+        drive("do=campus&valid=1&down=0&many=0&slow=0"); begin("sk-ant-demo", ["-moodle", "secret+/token"]); XCTAssertTrue(says("Homework", 12)); make("Notebook", "Waves"); home(); shot("start", wait: 1.5)
+        func leaf(_ name: String) -> XCUIElement { app.buttons.matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch }
+        func order() -> [String] { ["Homework 5", "עבודת בית", "תרגיל 3", "Homework 6"].filter { leaf($0).exists }.sorted { let a = leaf($0).frame, b = leaf($1).frame; return (a.minY, a.minX) < (b.minY, b.minX) } }
+        let before = order(); note("order: \(before), \(before.map { leaf($0).frame })"); guard let first = before.first, let last = before.last, before.count > 2 else { shot("too-few"); return XCTFail("only \(before)") }
+        leaf(last).press(forDuration: 1, thenDragTo: leaf(first)); Thread.sleep(forTimeInterval: 1.5); shot("dragged"); let after = order(); note("dragged: \(after)"); XCTAssertNotEqual(after, before, "dragging changes nothing"); again(); Thread.sleep(forTimeInterval: 2); XCTAssertEqual(order(), after, "the order is gone after a restart"); shot("restarted")
+        leaf(first).press(forDuration: 1.3); shot("held", wait: 1); if app.buttons["Sort by deadline"].firstMatch.exists { tap("Sort by deadline"); Thread.sleep(forTimeInterval: 1); XCTAssertEqual(order(), before) } else { XCTFail("no way back to the order by deadline"); at(0.5, 0.95).tap() }
+        leaf(first).press(forDuration: 1.3); tap("Hide"); shot("hidden", wait: 1); XCTAssertFalse(leaf(first).exists, "it isn't hidden"); settings("Moodle"); tap("Show hidden homework"); again(); XCTAssertTrue(leaf(first).waitForExistence(timeout: 8), "it doesn't come back")
+        // Onto a notebook and away: nothing is lost.
+        leaf(first).press(forDuration: 1, thenDragTo: button(from: "Waves")); shot("on-a-notebook", wait: 1); XCTAssertTrue(leaf(first).exists); line((0.3, 0.7), (0.8, 0.7)); shot("with-the-menu", wait: 1); XCUIDevice.shared.orientation = .landscapeLeft; shot("lying", wait: 1.5); again(["-look", "dark"]); shot("dark", wait: 2); again(["-AppleLanguages", "(he)", "-AppleLocale", "he_IL"]); shot("hebrew", wait: 2); here("the order of the homework")
+    }
     /// The university is slow, away, or doesn't take the sign-in any more. And the app is closed in the middle.
     func testNewHomeworkInTrouble() {
         drive("do=campus&valid=1&down=0&many=1&slow=0"); begin("sk-ant-demo", ["-moodle", "secret+/token"]); XCTAssertTrue(says("Homework", 12)); let all = app.buttons["Show all"].firstMatch; if all.exists { all.tap() }; shot("many", wait: 1.5); for _ in 0..<4 { app.swipeUp() }; shot("many-below"); here("fifty of them")
