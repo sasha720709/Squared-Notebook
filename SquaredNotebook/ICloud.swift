@@ -1,12 +1,21 @@
 import Foundation
+import Observation
 import UIKit
 
 /// The user's own iCloud. Everything lies in the app's hidden place there, with a ~ for every / in its name.
-@MainActor
+@MainActor @Observable
 final class ICloud: Keeper {
-    private var place: URL?
-    private var query: NSMetadataQuery?
-    private var ears: [NSObjectProtocol] = []
+    @ObservationIgnored private var place: URL?
+    @ObservationIgnored private var query: NSMetadataQuery?
+    @ObservationIgnored private var ears: [NSObjectProtocol] = []
+    /// Another device keeps its notebooks somewhere else now, and says so here: see Keeping.Place.
+    private(set) var moved: String?
+    private static let note = "Moved/Place"
+    /// This device keeps them here again, so that note has to go.
+    @ObservationIgnored private var returns: Bool {
+        get { UserDefaults.standard.bool(forKey: "icloud.returns") }
+        set { UserDefaults.standard.set(newValue, forKey: "icloud.returns") }
+    }
 
     /// They want it until they say no.
     init(_ store: Store) {
@@ -99,6 +108,32 @@ final class ICloud: Keeper {
                 full: error?.domain == NSCocoaErrorDomain && error?.code == NSUbiquitousFileNotUploadedDueToQuotaError)
         }
         recall()
+        try await heed()
+    }
+
+    /// What this device and the others say about where they keep their notebooks now.
+    private func heed() async throws {
+        if returns, list[Self.note] != nil { try await remove(Self.note) }
+        if returns { returns = false }
+        if moved != nil, list[Self.note] == nil { moved = nil }
+        if let spot = list[Self.note] {
+            if spot.here { moved = (try? await read(spot.url)).map { String(decoding: $0, as: UTF8.self) } } else { try? bring(spot) }
+        }
+    }
+
+    /// They are kept here again. Another device's word stays, unless somebody has decided about it.
+    func welcome(decided: Bool) {
+        if decided || UserDefaults.standard.bool(forKey: "icloud.noted") { returns = true }
+        UserDefaults.standard.removeObject(forKey: "icloud.noted")
+    }
+
+    /// Everything is in another place now, and nothing more is saved here. What is here stays.
+    func leave(for other: String) {
+        if let place {
+            UserDefaults.standard.set(true, forKey: "icloud.noted")
+            Task { _ = try? await Self.write(Data(other.utf8), Self.note, in: place) }
+        }
+        turn(false)
     }
 
     override func bring(_ spot: Spot) throws { try FileManager.default.startDownloadingUbiquitousItem(at: spot.url) }
@@ -115,8 +150,12 @@ final class ICloud: Keeper {
 
     override func put(_ data: Data, _ key: String) async throws -> Spot {
         guard let place else { throw CancellationError() }
+        return try await Self.write(data, key, in: place)
+    }
+
+    private static func write(_ data: Data, _ key: String, in place: URL) async throws -> Spot {
         let url = place.appending(path: key.replacingOccurrences(of: "/", with: "~"))
-        try await Self.off {
+        try await off {
             var trouble: NSError?, failed: Error?
             NSFileCoordinator().coordinate(writingItemAt: url, options: .forReplacing, error: &trouble) { url in
                 do { try data.write(to: url, options: .atomic) } catch { failed = error }

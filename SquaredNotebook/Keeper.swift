@@ -593,7 +593,7 @@ class Keeper {
         done[key] = .some(spot)
     }
 
-    private func remove(_ key: String) async throws {
+    func remove(_ key: String) async throws {
         guard let spot = list[key] else { return }
         try Task.checkCancellation()
         try await drop(spot)

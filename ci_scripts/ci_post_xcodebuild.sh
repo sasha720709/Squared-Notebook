@@ -10,6 +10,10 @@ look() { # app
     *iCloud.com.sasha.squarednotebook*) ;;
     *) echo "error: iCloud is missing in the signature of $1"; exit 1 ;;
   esac
+  case "$rights" in
+    *com.apple.developer.applesignin*) ;;
+    *) echo "error: Sign in with Apple is missing in the signature of $1"; exit 1 ;;
+  esac
   # The share menu puts files into a folder that both have to be able to reach.
   for one in "$1" "$1/PlugIns/ShareMenu.appex"; do
     codesign -d --entitlements - --xml "$one" 2>/dev/null | grep -q group.com.sasha.squarednotebook ||
