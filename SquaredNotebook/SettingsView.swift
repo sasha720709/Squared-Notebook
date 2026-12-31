@@ -21,8 +21,8 @@ struct SettingsView: View {
                         }
                     }
                 } footer: { if !Phone.here { Text("Who answers and what the AI may do, and the languages you write in, to find your words. The colours, the pen and the buttons are under Appearance, in the menu.") } }
-                ICloudSection()
-                LeavingSection()
+                if Remote.home != nil, !Phone.here { RemoteSection() }
+                KeepingRow()
                 Section {
                     Button { trash = true } label: {
                         LabeledContent { Text("\(store.bin.count)") } label: { Label("Trash", systemImage: store.bin.isEmpty ? "trash" : "trash.fill") }

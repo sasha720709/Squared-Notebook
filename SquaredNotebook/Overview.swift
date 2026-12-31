@@ -93,12 +93,13 @@ private struct Shelves: UIViewRepresentable {
 
         func show(_ pages: [UUID]) {
             guard let source, case let old = source.snapshot().itemIdentifiers, old != pages else { return }
-            let first = old.isEmpty, added = pages.count == old.count + 1 && pages.last.map(old.contains) == false
+            let first = old.isEmpty, more = pages.count == old.count + 1
+            let end = !more ? nil : pages.last.map(old.contains) == false ? pages.count - 1 : pages.first.map(old.contains) == false ? 0 : nil
             var new = NSDiffableDataSourceSnapshot<Int, UUID>()
             new.appendSections([0])
             new.appendItems(pages)
             source.apply(new, animatingDifferences: !first) { [view] in
-                if added, !first { view.scrollToItem(at: IndexPath(item: pages.count - 1, section: 0), at: .bottom, animated: true) }
+                if let end, !first { view.scrollToItem(at: IndexPath(item: end, section: 0), at: end == 0 ? .top : .bottom, animated: true) }
             }
             guard first else { return }
             DispatchQueue.main.async { [view, desk] in

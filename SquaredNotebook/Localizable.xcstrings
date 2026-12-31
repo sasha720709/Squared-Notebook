@@ -193,6 +193,98 @@
       },
       "extractionState" : "manual"
     },
+    "Ask it in the Claude app to make, move or rename notebooks. It is done as soon as you open Open Write, and you can undo it." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اطلب منه في تطبيق Claude أن ينشئ دفاتر أو ينقلها أو يغيّر أسماءها. يتم ذلك بمجرد أن تفتح Open Write، ويمكنك التراجع عنه."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bitte Claude in der Claude-App, Notizbücher anzulegen, zu verschieben oder umzubenennen. Das passiert, sobald du Open Write öffnest, und du kannst es widerrufen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pídele en la app de Claude que cree o mueva cuadernos, o que les cambie el nombre. Se hace en cuanto abres Open Write, y puedes deshacerlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demandez-lui dans l’app Claude de créer, de déplacer ou de renommer des carnets. C’est fait dès que vous ouvrez Open Write, et vous pouvez l’annuler."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "בקשו ממנו באפליקציה של Claude ליצור מחברות, להעביר אותן או לשנות להן שם. זה נעשה ברגע שאתם פותחים את Open Write, ואפשר לבטל את זה."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiedigli nell’app Claude di creare, spostare o rinominare quaderni. Viene fatto appena apri Open Write, e puoi annullarlo."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Попросите его в приложении Claude создать, переместить или переименовать блокноты. Это будет сделано, как только вы откроете Open Write, и это можно отменить."
+          }
+        }
+      }
+    },
+    "Ask it to check your page. It lights up the places it means, with an arrow and a few words, over your notes and never in them. Tap one and it is gone." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Попросите проверить страницу. ИИ подсветит нужные места, со стрелкой и парой слов, поверх записей и никогда не в них. Нажмите на пометку, и она исчезнет."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "בקשו ממנו לבדוק את הדף. הוא מאיר את המקומות שהוא מתכוון אליהם, עם חץ וכמה מילים, מעל הרשימות ואף פעם לא בתוכן. הקשה על סימון מעלימה אותו."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اطلب منه أن يراجع صفحتك. يضيء المواضع التي يقصدها مع سهم وبضع كلمات، فوق ملاحظاتك وليس داخلها أبدًا. اضغط على العلامة فتختفي."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bitte sie, deine Seite zu prüfen. Sie beleuchtet die Stellen, die sie meint, mit einem Pfeil und ein paar Worten, über deinen Notizen und nie darin. Tippe auf eine Markierung, und sie ist weg."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demandez-lui de vérifier votre page. Elle éclaire les endroits dont elle parle, avec une flèche et quelques mots, par-dessus vos notes et jamais dedans. Touchez une marque et elle disparaît."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pídele que revise tu página. Ilumina los sitios a los que se refiere, con una flecha y unas palabras, sobre tus notas y nunca dentro de ellas. Toca una marca y desaparece."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiedile di controllare la tua pagina. Illumina i punti a cui si riferisce, con una freccia e qualche parola, sopra i tuoi appunti e mai dentro. Tocca un segno e sparisce."
+          }
+        }
+      }
+    },
     "Ask the AI on your computer about the page that is open here" : {
       "localizations" : {
         "ru" : {
@@ -333,6 +425,98 @@
         }
       },
       "extractionState" : "manual"
+    },
+    "Claude sees your page" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude видит вашу страницу"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏Claude רואה את הדף שלכם"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏Claude يرى صفحتك"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude sieht deine Seite"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude voit votre page"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude ve tu página"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude vede la tua pagina"
+          }
+        }
+      }
+    },
+    "Claude works while the app is closed" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏Claude يعمل والتطبيق مغلق"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude arbeitet, auch wenn die App zu ist"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude trabaja aunque la app esté cerrada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude travaille même quand l’app est fermée"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏Claude עובד גם כשהאפליקציה סגורה"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude lavora anche con l’app chiusa"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude работает, пока приложение закрыто"
+          }
+        }
+      }
     },
     "Draw a circle and keep the pen still at the end. It becomes a perfect one." : {
       "localizations" : {
@@ -894,6 +1078,52 @@
         }
       }
     },
+    "In Settings, tap “Connect to Claude”. Then write “check” in the Claude app: it looks at the page you have open here, answers there, and points at the places on your page." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В настройках нажмите «Подключить к Claude». Потом напишите в приложении Claude «check» («проверь»): он посмотрит на страницу, которая открыта здесь, ответит там и покажет места на вашей странице."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "בהגדרות, הקישו על ״חיבור ל-Claude״. אחר כך כתבו באפליקציה של Claude ״תבדוק״: הוא מסתכל על הדף שפתוח כאן, עונה שם ומצביע על המקומות בדף שלכם."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "في الإعدادات، اضغط على «الاتصال بـ Claude». ثم اكتب «تحقّق» في تطبيق Claude: ينظر إلى الصفحة المفتوحة هنا، ويجيب هناك، ويشير إلى المواضع في صفحتك."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippe in den Einstellungen auf „Mit Claude verbinden“. Schreib dann in der Claude-App „prüf das“: Claude sieht sich die Seite an, die hier offen ist, antwortet dort und zeigt auf die Stellen auf deiner Seite."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans Réglages, touchez « Connecter à Claude ». Écrivez ensuite « vérifie » dans l’app Claude : il regarde la page ouverte ici, répond là-bas et montre les endroits sur votre page."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En Ajustes, toca «Conectar con Claude». Después escribe «revisa» en la app de Claude: mira la página que tienes abierta aquí, responde allí y señala los sitios en tu página."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Impostazioni, tocca «Collega a Claude». Poi scrivi «controlla» nell’app Claude: guarda la pagina aperta qui, risponde lì e indica i punti sulla tua pagina."
+          }
+        }
+      }
+    },
     "In Settings, the steps for Notability are now next to those for GoodNotes." : {
       "localizations" : {
         "ru" : {
@@ -1172,6 +1402,144 @@
         }
       }
     },
+    "%@ couldn't answer (error %lld). Try again." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ не смог ответить (ошибка %2$lld). Попробуйте ещё раз."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏%1$@ לא הצליח לענות (שגיאה %2$lld). נסו שוב."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لم يتمكن %1$@ من الإجابة (خطأ %2$lld). حاول مرة أخرى."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ konnte nicht antworten (Fehler %2$lld). Versuch es noch einmal."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ n'a pas pu répondre (erreur %2$lld). Réessayez."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ no pudo responder (error %2$lld). Inténtalo de nuevo."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ non è riuscito a rispondere (errore %2$lld). Riprova."
+          }
+        }
+      }
+    },
+    "%@ declined to answer that one. Try asking differently." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ не стал отвечать на этот вопрос. Попробуйте спросить иначе."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏%@ סירב לענות על זה. נסו לשאול אחרת."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "رفض %@ الإجابة عن هذا. جرّب السؤال بطريقة أخرى."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ wollte das nicht beantworten. Versuch es mit einer anderen Frage."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ n'a pas voulu répondre. Posez la question autrement."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ no quiso responder a eso. Prueba a preguntarlo de otra forma."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ non ha voluto rispondere. Prova a chiederlo in un altro modo."
+          }
+        }
+      }
+    },
+    "%@ didn't accept the API key. Check it in Settings, under AI." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ не принимает этот ключ API. Проверьте его в настройках, в разделе «ИИ»."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏%@ לא קיבל את מפתח ה-API. בדקו אותו בהגדרות, תחת AI."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لم يقبل %@ مفتاح API. تحقّق منه في الإعدادات، ضمن الذكاء الاصطناعي."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ hat den API-Schlüssel nicht angenommen. Prüf ihn in den Einstellungen unter KI."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ n'a pas accepté la clé API. Vérifiez-la dans Réglages, sous IA."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ no aceptó la clave de API. Revísala en Ajustes, en IA."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ non ha accettato la chiave API. Controllala in Impostazioni, sotto IA."
+          }
+        }
+      }
+    },
     "%@ does all of this better, and costs money. Who does what is chosen under AI." : {
       "localizations" : {
         "ru" : {
@@ -1398,6 +1766,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ sta riordinando i tuoi quaderni…"
+          }
+        }
+      }
+    },
+    "%@ is overloaded right now. Try again in a moment." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ сейчас перегружен. Попробуйте чуть позже."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏%@ עמוס כרגע. נסו שוב עוד רגע."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يتعرض %@ لضغط كبير الآن. حاول بعد قليل."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bei %@ ist gerade viel los. Versuch es gleich noch einmal."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est très sollicité en ce moment. Réessayez dans un instant."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ está muy ocupado ahora mismo. Inténtalo dentro de un momento."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ è molto occupato in questo momento. Riprova tra poco."
           }
         }
       }
@@ -5691,52 +6105,6 @@
         }
       }
     },
-    "Bring my files here" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Перенести мои файлы сюда"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "העברת הקבצים שלי לכאן"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "نقل ملفاتي إلى هنا"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Meine Dateien hierher holen"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Transférer mes fichiers ici"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Traer mis archivos aquí"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Trasferisci qui i miei file"
-          }
-        }
-      }
-    },
     "Bring your own AI" : {
       "localizations" : {
         "ru" : {
@@ -5871,52 +6239,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Trasferisci i quaderni"
-          }
-        }
-      }
-    },
-    "Bringing your files here" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Файлы переносятся сюда"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "הקבצים שלכם עוברים לכאן"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "جارٍ نقل ملفاتك إلى هنا"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deine Dateien werden hierher geholt"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Transfert de vos fichiers ici"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Trayendo tus archivos aquí"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Trasferimento dei tuoi file qui"
           }
         }
       }
@@ -6377,6 +6699,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Verifica del download"
+          }
+        }
+      }
+    },
+    "Choose" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выбрать"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "בחירה"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اختر"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auswählen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisir"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elegir"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli"
           }
         }
       }
@@ -7849,6 +8217,98 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Scuro"
+          }
+        }
+      }
+    },
+    "DeepSeek and Kimi" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DeepSeek и Kimi"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏DeepSeek ו-Kimi"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DeepSeek وKimi"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DeepSeek und Kimi"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DeepSeek et Kimi"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DeepSeek y Kimi"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DeepSeek e Kimi"
+          }
+        }
+      }
+    },
+    "DeepSeek keeps what is sent on servers in China and may use it to improve its AI." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DeepSeek хранит отправленное на серверах в Китае и может использовать его для улучшения своего ИИ."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏DeepSeek שומרת את מה שנשלח בשרתים בסין ורשאית להשתמש בו כדי לשפר את ה-AI שלה."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تحتفظ DeepSeek بما يُرسل على خوادم في الصين، وقد تستخدمه لتحسين ذكائها الاصطناعي."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DeepSeek speichert, was gesendet wird, auf Servern in China und darf es nutzen, um seine KI zu verbessern."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DeepSeek conserve ce qui est envoyé sur des serveurs en Chine et peut s'en servir pour améliorer son IA."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DeepSeek guarda lo que se envía en servidores en China y puede usarlo para mejorar su IA."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DeepSeek conserva ciò che viene inviato su server in Cina e può usarlo per migliorare la sua IA."
           }
         }
       }
@@ -9418,52 +9878,6 @@
         }
       }
     },
-    "Everything stays on your Drive, in the folder “Squared”. The app won't ask again." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Всё остаётся на вашем Диске, в папке «Squared». Приложение больше не спросит."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "הכול נשאר ב-Drive שלכם, בתיקייה ״Squared״. האפליקציה לא תשאל שוב."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "يبقى كل شيء على Drive لديك، في المجلد «Squared». لن يسألك التطبيق مرة أخرى."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alles bleibt in deinem Drive, im Ordner „Squared“. Die App fragt nicht noch einmal."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tout reste dans votre Drive, dans le dossier « Squared ». L'app ne demandera plus."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Todo se queda en tu Drive, en la carpeta «Squared». La app no volverá a preguntar."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tutto resta nel tuo Drive, nella cartella «Squared». L'app non lo chiederà più."
-          }
-        }
-      }
-    },
     "Explain this" : {
       "localizations" : {
         "ru" : {
@@ -10292,6 +10706,98 @@
         }
       }
     },
+    "Swipe back to the folder above" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Назад смахиванием"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "החלקה חזרה לתיקייה שמעל"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "السحب للرجوع إلى المجلد الأعلى"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zurückwischen zum Ordner darüber"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Balayer pour revenir au dossier parent"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desliza para volver a la carpeta superior"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scorri per tornare alla cartella superiore"
+          }
+        }
+      }
+    },
+    "On the home screen, swipe sideways over your files. From a folder that lies in no other, it leads to Main." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На главном экране проведите пальцем вбок по файлам, и откроется папка уровнем выше. Из папки верхнего уровня вы попадёте на страницу «Главная»."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "במסך הבית מחליקים הצידה על הקבצים, ועוברים לתיקייה שמעל. מתיקייה שאינה בתוך תיקייה אחרת מגיעים אל ״ראשי״."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "في الشاشة الرئيسية، اسحب جانبيًا فوق ملفاتك لتنتقل إلى المجلد الأعلى. ومن مجلد ليس داخل مجلد آخر تصل إلى «الرئيسية»."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wische auf dem Startbildschirm der App seitlich über deine Dateien, und du bist im Ordner darüber. Von einem Ordner der obersten Ebene geht es zu „Start“."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sur l’écran d’accueil de l’app, balayez vos fichiers sur le côté pour passer au dossier parent. Depuis un dossier du premier niveau, vous arrivez à « Accueil »."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En la pantalla principal de la app, desliza de lado sobre tus archivos y pasarás a la carpeta superior. Desde una carpeta del primer nivel llegas a «Inicio»."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nella schermata iniziale dell’app, scorri di lato sui file e passi alla cartella superiore. Da una cartella del primo livello arrivi a «Principale»."
+          }
+        }
+      }
+    },
     "Folders go with everything in them." : {
       "localizations" : {
         "ru" : {
@@ -10890,6 +11396,52 @@
         }
       }
     },
+    "Get a key from DeepSeek" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Получить ключ DeepSeek"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "קבלת מפתח מ-DeepSeek"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "احصل على مفتاح من DeepSeek"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schlüssel von DeepSeek holen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obtenir une clé de DeepSeek"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conseguir una clave de DeepSeek"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ottieni una chiave da DeepSeek"
+          }
+        }
+      }
+    },
     "Get a key from Gemini" : {
       "localizations" : {
         "ru" : {
@@ -10932,6 +11484,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ottieni una chiave da Gemini"
+          }
+        }
+      }
+    },
+    "Get a key from Kimi" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Получить ключ Kimi"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "קבלת מפתח מ-Kimi"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "احصل على مفتاح من Kimi"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schlüssel von Kimi holen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obtenir une clé de Kimi"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conseguir una clave de Kimi"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ottieni una chiave da Kimi"
           }
         }
       }
@@ -11392,52 +11990,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Google non ha nessun modello per questa chiave."
-          }
-        }
-      }
-    },
-    "Google wasn't allowed to share your Drive with the app." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Google не получил разрешения открыть приложению ваш Диск."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "‏Google לא קיבלה אישור לשתף את ה-Drive שלכם עם האפליקציה."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "لم يُسمح لـ Google بمشاركة Drive مع التطبيق."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Google durfte deinen Drive nicht für die App freigeben."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Google n'a pas été autorisé à partager votre Drive avec l'app."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Google no recibió permiso para compartir tu Drive con la app."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Google non ha avuto il permesso di condividere il tuo Drive con l'app."
           }
         }
       }
@@ -12130,52 +12682,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Non si è capito. Riprova o scrivilo."
-          }
-        }
-      }
-    },
-    "I need nothing from there" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Мне оттуда ничего не нужно"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "לא נחוץ לי משם כלום"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "لا أحتاج إلى شيء من هناك"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ich brauche nichts von dort"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Je n'ai besoin de rien là-bas"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No necesito nada de allí"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Non mi serve niente da lì"
           }
         }
       }
@@ -14252,98 +14758,6 @@
         }
       }
     },
-    "Leave it there" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Оставить там"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "להשאיר שם"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "تركه هناك"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dort lassen"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Laisser là-bas"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dejarlo allí"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lascia lì"
-          }
-        }
-      }
-    },
-    "Leave the rest on Google Drive?" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Оставить остальное на Google Drive?"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "להשאיר את השאר ב-Google Drive?"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "هل تريد ترك الباقي على Google Drive؟"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Den Rest in Google Drive lassen?"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Laisser le reste dans Google Drive ?"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "¿Dejar el resto en Google Drive?"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lasciare il resto su Google Drive?"
-          }
-        }
-      }
-    },
     "Let the AI read my pages" : {
       "localizations" : {
         "ru" : {
@@ -14847,6 +15261,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gomma media"
+          }
+        }
+      }
+    },
+    "Moonshot AI may use what is sent to improve its AI." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moonshot AI может использовать отправленное для улучшения своего ИИ."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏Moonshot AI רשאית להשתמש במה שנשלח כדי לשפר את ה-AI שלה."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "قد تستخدم Moonshot AI ما يُرسل لتحسين ذكائها الاصطناعي."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moonshot AI darf nutzen, was gesendet wird, um seine KI zu verbessern."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moonshot AI peut se servir de ce qui est envoyé pour améliorer son IA."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moonshot AI puede usar lo que se envía para mejorar su IA."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moonshot AI può usare ciò che viene inviato per migliorare la sua IA."
           }
         }
       }
@@ -18902,48 +19362,48 @@
         }
       }
     },
-    "Paste your key from Claude or Gemini" : {
+    "Paste your key" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Вставьте ключ Claude или Gemini"
+            "value" : "Вставьте ключ"
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "הדביקו מפתח של Claude או Gemini"
+            "value" : "הדביקו את המפתח"
           }
         },
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ألصق مفتاحك من Claude أو Gemini"
+            "value" : "ألصق مفتاحك"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Schlüssel von Claude oder Gemini einfügen"
+            "value" : "Schlüssel einfügen"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Collez votre clé de Claude ou de Gemini"
+            "value" : "Collez votre clé"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pega tu clave de Claude o Gemini"
+            "value" : "Pega tu clave"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Incolla la tua chiave di Claude o Gemini"
+            "value" : "Incolla la tua chiave"
           }
         }
       }
@@ -19549,48 +20009,140 @@
       },
       "extractionState" : "manual"
     },
-    "Pull past the last page and let go." : {
+    "Pull past the first or the last page and let go." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Потяните дальше последней страницы и отпустите."
+            "value" : "Потяните дальше первой или последней страницы и отпустите."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "מושכים מעבר לדף האחרון ומשחררים."
+            "value" : "מושכים מעבר לדף הראשון או האחרון ומשחררים."
           }
         },
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "اسحب إلى ما بعد الصفحة الأخيرة ثم ارفع إصبعك."
+            "value" : "اسحب إلى ما قبل الصفحة الأولى أو ما بعد الأخيرة ثم ارفع إصبعك."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zieh über die letzte Seite hinaus und lass los."
+            "value" : "Zieh über die erste oder die letzte Seite hinaus und lass los."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tirez au-delà de la dernière page et relâchez."
+            "value" : "Tirez au-delà de la première ou de la dernière page et relâchez."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tira más allá de la última página y suelta."
+            "value" : "Tira más allá de la primera o de la última página y suelta."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tira oltre l'ultima pagina e lascia."
+            "value" : "Tira oltre la prima o l'ultima pagina e lascia."
+          }
+        }
+      }
+    },
+    "Pages at the beginning" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Страницы в начале"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "דפים בהתחלה"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "صفحات في البداية"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seiten am Anfang"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Des pages au début"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Páginas al principio"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pagine all'inizio"
+          }
+        }
+      }
+    },
+    "Pull past the first page and let go, and there is a new one before it. It is the same as at the end." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Потяните дальше первой страницы и отпустите: перед ней появится новая. Так же, как в конце."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מושכים מעבר לדף הראשון ומשחררים, ולפניו מופיע דף חדש. בדיוק כמו בסוף."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اسحب إلى ما قبل الصفحة الأولى ثم ارفع إصبعك، فتظهر قبلها صفحة جديدة. تمامًا كما في النهاية."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zieh über die erste Seite hinaus und lass los, und davor liegt eine neue. Genau wie am Ende."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tirez au-delà de la première page et relâchez : une nouvelle apparaît avant elle. Comme à la fin."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tira más allá de la primera página y suelta, y aparece una nueva delante. Igual que al final."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tira oltre la prima pagina e lascia: ne compare una nuova prima. Proprio come alla fine."
           }
         }
       }
@@ -20837,52 +21389,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Salvale nell'app File, poi sceglile qui. Puoi sceglierne più d'una alla volta."
-          }
-        }
-      }
-    },
-    "Save to iCloud" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Сохранять в iCloud"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "שמירה ב-iCloud"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "الحفظ في iCloud"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In iCloud sichern"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enregistrer dans iCloud"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Guardar en iCloud"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Salva in iCloud"
           }
         }
       }
@@ -22327,52 +22833,6 @@
         }
       }
     },
-    "Sign in again and tick the box for Google Drive: without it the app can't see your files there." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Войдите ещё раз и поставьте галочку у Google Drive: без неё приложение не видит ваши файлы там."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "היכנסו שוב וסמנו את התיבה של Google Drive: בלעדיה האפליקציה לא רואה את הקבצים שלכם שם."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "سجّل الدخول مجددًا وحدّد مربع Google Drive: من دونه لا يستطيع التطبيق رؤية ملفاتك هناك."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Melde dich noch einmal an und setze das Häkchen bei Google Drive: Ohne das kann die App deine Dateien dort nicht sehen."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reconnectez-vous et cochez la case Google Drive : sans elle, l'app ne peut pas y voir vos fichiers."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Inicia sesión de nuevo y marca la casilla de Google Drive: sin ella, la app no puede ver tus archivos allí."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Accedi di nuovo e spunta la casella di Google Drive: senza, l'app non può vedere i tuoi file lì."
-          }
-        }
-      }
-    },
     "Sign in to Google again in Settings." : {
       "localizations" : {
         "ru" : {
@@ -22415,52 +22875,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Accedi di nuovo a Google in Impostazioni."
-          }
-        }
-      }
-    },
-    "Sign in to Google and bring them" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Войти в Google и перенести файлы"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "כניסה ל-Google והעברת הקבצים"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "تسجيل الدخول إلى Google ونقلها"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bei Google anmelden und Dateien holen"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Se connecter à Google et les transférer"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Iniciar sesión en Google y traerlos"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Accedi a Google e trasferiscili"
           }
         }
       }
@@ -23617,48 +24031,48 @@
         }
       }
     },
-    "Tap the name above the chat to take Claude, Gemini or Qwen. The sign changes with it, everywhere." : {
+    "Tap the name above the chat to take Claude, Gemini or Qwen." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Коснитесь имени над чатом, чтобы выбрать Claude, Gemini или Qwen. Значок меняется везде."
+            "value" : "Коснитесь имени над чатом, чтобы выбрать Claude, Gemini или Qwen."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "נוגעים בשם שמעל הצ׳אט כדי לבחור את Claude, Gemini או Qwen. הסימן משתנה בכל מקום."
+            "value" : "נוגעים בשם שמעל הצ׳אט כדי לבחור את Claude, Gemini או Qwen."
           }
         },
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "اضغط على الاسم أعلى المحادثة لاختيار Claude أو Gemini أو Qwen. تتغير العلامة معه في كل مكان."
+            "value" : "اضغط على الاسم أعلى المحادثة لاختيار Claude أو Gemini أو Qwen."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tippe oben in der Unterhaltung auf den Namen und wähle Claude, Gemini oder Qwen. Das Zeichen ändert sich überall mit."
+            "value" : "Tippe oben in der Unterhaltung auf den Namen und wähle Claude, Gemini oder Qwen."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Touchez le nom en haut de la conversation pour choisir Claude, Gemini ou Qwen. Le signe change partout avec lui."
+            "value" : "Touchez le nom en haut de la conversation pour choisir Claude, Gemini ou Qwen."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toca el nombre en la parte de arriba de la conversación para elegir Claude, Gemini o Qwen. El símbolo cambia con él en todas partes."
+            "value" : "Toca el nombre en la parte de arriba de la conversación para elegir Claude, Gemini o Qwen."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tocca il nome in cima alla conversazione per scegliere Claude, Gemini o Qwen. Il simbolo cambia con lui ovunque."
+            "value" : "Tocca il nome in cima alla conversazione per scegliere Claude, Gemini o Qwen."
           }
         }
       }
@@ -24309,6 +24723,52 @@
         }
       }
     },
+    "The AI points at the place" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ИИ показывает нужное место"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏ה-AI מצביע על המקום"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الذكاء الاصطناعي يشير إلى المكان"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die KI zeigt auf die Stelle"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’IA montre l’endroit"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La IA señala el lugar"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’IA indica il punto"
+          }
+        }
+      }
+    },
     "The answer broke off. Check the connection and ask again." : {
       "localizations" : {
         "ru" : {
@@ -24397,52 +24857,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La risposta era troppo lunga e si interrompe qui. Chiedi il resto."
-          }
-        }
-      }
-    },
-    "The app no longer uses Google Drive. If you have files there that aren't here, bring them over now. Nothing on your Drive is changed or deleted." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Приложение больше не использует Google Drive. Если там есть файлы, которых нет здесь, перенесите их сейчас. На вашем Диске ничего не меняется и не удаляется."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "האפליקציה כבר לא משתמשת ב-Google Drive. אם יש לכם שם קבצים שאינם כאן, העבירו אותם עכשיו. שום דבר ב-Drive שלכם לא משתנה ולא נמחק."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "لم يعد التطبيق يستخدم Google Drive. إذا كانت لديك هناك ملفات ليست هنا، فانقلها الآن. لا يتغيّر شيء على Drive لديك ولا يُحذف."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die App nutzt Google Drive nicht mehr. Wenn du dort Dateien hast, die nicht hier sind, hol sie jetzt herüber. In deinem Drive wird nichts geändert oder gelöscht."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L'app n'utilise plus Google Drive. Si vous y avez des fichiers qui ne sont pas ici, transférez-les maintenant. Rien n'est modifié ni supprimé dans votre Drive."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La app ya no usa Google Drive. Si tienes allí archivos que no están aquí, tráelos ahora. En tu Drive no se cambia ni se elimina nada."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L'app non usa più Google Drive. Se lì hai file che non sono qui, trasferiscili ora. Nel tuo Drive non viene cambiato né eliminato niente."
           }
         }
       }
@@ -25414,6 +25828,52 @@
         }
       }
     },
+    "There is no money left in your %@ account. Add some there and ask again." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На вашем счёте %@ закончились деньги. Пополните его там и спросите снова."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "נגמר הכסף בחשבון ה-%@ שלכם. הוסיפו שם כסף ושאלו שוב."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "نفد الرصيد في حسابك لدى %@. أضف رصيدًا هناك واسأل مجددًا."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Guthaben bei %@ ist aufgebraucht. Lade es dort auf und frag noch einmal."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre compte %@ est vide. Rechargez-le là-bas et réessayez."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No queda saldo en tu cuenta de %@. Recárgala allí y vuelve a preguntar."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il credito del tuo account %@ è finito. Ricaricalo lì e chiedi di nuovo."
+          }
+        }
+      }
+    },
     "There is nothing to paste. Copy a page, a picture or something you circled first." : {
       "localizations" : {
         "ru" : {
@@ -25876,6 +26336,52 @@
         }
       },
       "extractionState" : "manual"
+    },
+    "This key is from" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чей это ключ"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "המפתח הוא של"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "هذا المفتاح من"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Schlüssel ist von"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette clé vient de"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta clave es de"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa chiave è di"
+          }
+        }
+      }
     },
     "This page" : {
       "localizations" : {
@@ -26888,6 +27394,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Due metà"
+          }
+        }
+      }
+    },
+    "Two more AIs that you can use with your own key. Add it in Settings, under AI." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ещё два ИИ, которыми можно пользоваться со своим ключом. Добавьте его в настройках, в разделе «ИИ»."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "עוד שני סוגי AI שאפשר להשתמש בהם עם מפתח משלכם. מוסיפים אותו בהגדרות, תחת AI."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "نموذجان آخران للذكاء الاصطناعي يمكنك استخدامهما بمفتاحك الخاص. أضفه في الإعدادات، ضمن الذكاء الاصطناعي."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zwei weitere KIs, die du mit deinem eigenen Schlüssel nutzen kannst. Füge ihn in den Einstellungen unter KI hinzu."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deux IA de plus, à utiliser avec votre propre clé. Ajoutez-la dans Réglages, sous IA."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dos IA más que puedes usar con tu propia clave. Añádela en Ajustes, en IA."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Altre due IA da usare con la tua chiave. Aggiungila in Impostazioni, sotto IA."
           }
         }
       }
@@ -30024,52 +30576,6 @@
         }
       }
     },
-    "Your notebooks are in your iCloud, but saving to iCloud is off. Switch it on in Settings." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ваши блокноты в вашем iCloud, но сохранение в iCloud выключено. Включите его в Настройках."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "המחברות שלכם ב-iCloud שלכם, אבל השמירה ל-iCloud כבויה. הפעילו אותה בהגדרות."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "دفاترك في iCloud الخاص بك، لكن الحفظ في iCloud متوقف. فعّله في الإعدادات."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deine Notizbücher sind in deiner iCloud, aber das Sichern in iCloud ist aus. Schalte es in den Einstellungen ein."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vos carnets sont dans votre iCloud, mais l'enregistrement dans iCloud est désactivé. Activez-le dans Réglages."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tus cuadernos están en tu iCloud, pero guardar en iCloud está desactivado. Actívalo en Ajustes."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "I tuoi quaderni sono nel tuo iCloud, ma il salvataggio in iCloud è disattivato. Attivalo in Impostazioni."
-          }
-        }
-      }
-    },
     "Your notebooks on your iPhone" : {
       "localizations" : {
         "ru" : {
@@ -31082,52 +31588,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "«%@» è danneggiato."
-          }
-        }
-      }
-    },
-    "“%@” is still on Google Drive. Bring it here in Settings." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "«%@» пока на Google Drive. Перенесите файл сюда в Настройках."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "״%@״ עדיין ב-Google Drive. אפשר להעביר לכאן בהגדרות."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ما زال «%@» على Google Drive. انقله إلى هنا في الإعدادات."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%@“ ist noch in Google Drive. Hol es in den Einstellungen hierher."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "« %@ » est encore dans Google Drive. Transférez-le ici dans Réglages."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "«%@» sigue en Google Drive. Tráelo aquí en Ajustes."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "«%@» è ancora su Google Drive. Trasferiscilo qui in Impostazioni."
           }
         }
       }
@@ -35090,6 +35550,2953 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Il riconoscimento vocale di Apple non risponde. Controlla la connessione e riprova."
+          }
+        }
+      }
+    },
+    "Looking for “%@”…" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Поиск: «%@»…"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מחפש את ״%@״…"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "جارٍ البحث عن «%@»…"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sucht „%@“…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recherche de « %@ »…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buscando «%@»…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerca «%@»…"
+          }
+        }
+      }
+    },
+    "“%@” moved to “%@”" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%1$@» теперь в папке «%2$@»"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "״%1$@״ הועבר אל ״%2$@״"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "نُقل «%1$@» إلى «%2$@»"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%1$@“ nach „%2$@“ bewegt"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %1$@ » déplacé vers « %2$@ »"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%1$@» se ha movido a «%2$@»"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%1$@» spostato in «%2$@»"
+          }
+        }
+      }
+    },
+    "“%@” moved to the main page" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» теперь на главной странице"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "״%@״ הועבר לעמוד הראשי"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "نُقل «%@» إلى الصفحة الرئيسية"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ auf die Startseite bewegt"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %@ » déplacé vers l'accueil"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» se ha movido a Inicio"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» spostato nella pagina principale"
+          }
+        }
+      }
+    },
+    "“%@” is now called “%@”" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%1$@» теперь называется «%2$@»"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "השם של ״%1$@״ הוא עכשיו ״%2$@״"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اسم «%1$@» الآن «%2$@»"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%1$@“ heißt jetzt „%2$@“"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %1$@ » s’appelle maintenant « %2$@ »"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%1$@» ahora se llama «%2$@»"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%1$@» ora si chiama «%2$@»"
+          }
+        }
+      }
+    },
+    "New folder “%@”" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Новая папка «%@»"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "תיקייה חדשה ״%@״"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مجلد جديد «%@»"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neuer Ordner „%@“"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouveau dossier « %@ »"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carpeta nueva «%@»"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuova cartella «%@»"
+          }
+        }
+      }
+    },
+    "New: “%@”" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Создано: «%@»"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "חדש: ״%@״"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "جديد: «%@»"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neu: „%@“"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouveau : « %@ »"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuevo: «%@»"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuovo: «%@»"
+          }
+        }
+      }
+    },
+    "“%@” saved in “%@”" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%1$@» сохранено в папке «%2$@»"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "״%1$@״ נשמר בתיקייה ״%2$@״"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "حُفظ «%1$@» في «%2$@»"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%1$@“ in „%2$@“ gesichert"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %1$@ » enregistré dans « %2$@ »"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%1$@» se ha guardado en «%2$@»"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%1$@» salvato in «%2$@»"
+          }
+        }
+      }
+    },
+    "“%@” saved on the main page" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» сохранено на главной странице"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "״%@״ נשמר בעמוד הראשי"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "حُفظ «%@» في الصفحة الرئيسية"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ auf der Startseite gesichert"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %@ » enregistré dans l'accueil"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» se ha guardado en Inicio"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» salvato nella pagina principale"
+          }
+        }
+      }
+    },
+    "“%@” changed" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» изменено"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "״%@״ שונה"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تم تغيير «%@»"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ geändert"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %@ » modifié"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» se ha cambiado"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» modificato"
+          }
+        }
+      }
+    },
+    "Type up the notebook" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Набрать блокнот"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הקלדת המחברת"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اكتب الدفتر طباعةً"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notizbuch abtippen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taper le carnet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pasar el cuaderno a máquina"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Digita il quaderno"
+          }
+        }
+      }
+    },
+    "Type up this whole notebook and save it in its folder." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Набери весь этот блокнот и сохрани файл в его папке."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "להקליד את כל המחברת הזאת ולשמור את הקובץ בתיקייה שלה."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اكتب هذا الدفتر كاملًا طباعةً واحفظ الملف في مجلده."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippe dieses ganze Notizbuch ab und sichere die Datei in seinem Ordner."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tape tout ce carnet et enregistre le fichier dans son dossier."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pasa a máquina todo este cuaderno y guarda el archivo en su carpeta."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Digita tutto questo quaderno e salva il file nella sua cartella."
+          }
+        }
+      }
+    },
+    "Ask the AI to do it" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Попросите ИИ это сделать"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "בקשו מה-AI לעשות זאת"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اطلب من الذكاء الاصطناعي أن يفعلها"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lass es die KI machen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demandez à l’IA de le faire"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pide a la IA que lo haga"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiedi all’IA di farlo"
+          }
+        }
+      }
+    },
+    "From inside a notebook: “Type up this notebook, short, without the examples”, “Open the lecture on graphs” or “Put this into Algorithms”. What it made or moved is shown below the answer, with Undo." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прямо из блокнота: «Набери этот блокнот, коротко, без примеров», «Открой лекцию о графах» или «Положи это в Алгоритмы». Под ответом видно, что создано или перемещено, и есть кнопка «Отменить»."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מתוך המחברת: ״להקליד את המחברת הזאת, בקצרה, בלי הדוגמאות״, ״לפתוח את ההרצאה על גרפים״ או ״להעביר את זה לאלגוריתמים״. מה שנוצר או הועבר מופיע מתחת לתשובה, עם ״ביטול הפעולה״."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "من داخل الدفتر: «اكتب هذا الدفتر طباعةً باختصار ومن دون الأمثلة» أو «افتح محاضرة الرسوم البيانية» أو «ضع هذا في الخوارزميات». يظهر ما أُنشئ أو نُقل أسفل الإجابة مع زر «تراجع»."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Direkt im Notizbuch: „Tippe dieses Notizbuch ab, kurz, ohne die Beispiele“, „Öffne die Vorlesung über Graphen“ oder „Leg das in Algorithmen“. Was erstellt oder bewegt wurde, steht unter der Antwort, mit „Widerrufen“."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Depuis un carnet : « Tape ce carnet, en bref, sans les exemples », « Ouvre le cours sur les graphes » ou « Range ça dans Algorithmes ». Ce qui a été créé ou déplacé s’affiche sous la réponse, avec « Annuler »."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desde un cuaderno: «Pasa a máquina este cuaderno, breve y sin los ejemplos», «Abre la clase sobre grafos» o «Pon esto en Algoritmos». Lo que ha creado o movido aparece debajo de la respuesta, con «Deshacer»."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Da dentro un quaderno: «Digita questo quaderno, in breve, senza gli esempi», «Apri la lezione sui grafi» o «Metti questo in Algoritmi». Ciò che ha creato o spostato appare sotto la risposta, con «Annulla»."
+          }
+        }
+      }
+    },
+    "Getting ready to share…" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подготовка к отправке…"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מתכונן לשיתוף…"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "جارٍ التحضير للمشاركة…"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird zum Teilen vorbereitet…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Préparation du partage…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparando para compartir…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparazione alla condivisione…"
+          }
+        }
+      }
+    },
+    "“%@” is not completely on this device yet. Try again in a moment." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» ещё не полностью на этом устройстве. Повторите чуть позже."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "״%@״ עדיין לא נמצא במלואו במכשיר הזה. נסו שוב בעוד רגע."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» ليس كاملًا على هذا الجهاز بعد. حاول مرة أخرى بعد قليل."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ ist noch nicht vollständig auf diesem Gerät. Versuche es gleich noch einmal."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %@ » n'est pas encore entièrement sur cet appareil. Réessayez dans un instant."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» todavía no está completo en este dispositivo. Inténtalo de nuevo en un momento."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» non è ancora completo su questo dispositivo. Riprova tra un attimo."
+          }
+        }
+      }
+    },
+    "Share from the home screen" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Поделиться с главного экрана"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "שיתוף ממסך הבית"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "المشاركة من الشاشة الرئيسية"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teilen von der Startseite aus"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partager depuis l'accueil"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compartir desde el inicio"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Condividere dalla schermata iniziale"
+          }
+        }
+      }
+    },
+    "Hold a notebook, a file or a folder and tap Share. Notebooks go out as PDFs, to Telegram or any other app. Select several to send them together." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удерживайте блокнот, файл или папку и нажмите «Поделиться». Блокноты отправляются как PDF, в Telegram или любое другое приложение. Выберите несколько, чтобы отправить их вместе."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "לחצו לחיצה ארוכה על מחברת, קובץ או תיקייה והקישו על ״שיתוף״. מחברות נשלחות כ-PDF, לטלגרם או לכל אפליקציה אחרת. בחרו כמה כדי לשלוח אותן יחד."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اضغط مطولًا على دفتر أو ملف أو مجلد ثم اضغط على «مشاركة». تُرسل الدفاتر بصيغة PDF إلى تيليجرام أو أي تطبيق آخر. حدّد عدة عناصر لإرسالها معًا."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Halte ein Notizbuch, eine Datei oder einen Ordner gedrückt und tippe auf „Teilen“. Notizbücher gehen als PDF hinaus, an Telegram oder jede andere App. Wähle mehrere aus, um sie zusammen zu senden."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maintenez un carnet, un fichier ou un dossier, puis touchez « Partager ». Les carnets partent en PDF, vers Telegram ou toute autre app. Sélectionnez-en plusieurs pour les envoyer ensemble."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantén pulsado un cuaderno, un archivo o una carpeta y toca «Compartir». Los cuadernos salen como PDF, a Telegram o a cualquier otra app. Selecciona varios para enviarlos juntos."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tieni premuto un quaderno, un file o una cartella e tocca «Condividi». I quaderni escono come PDF, verso Telegram o qualsiasi altra app. Selezionane diversi per inviarli insieme."
+          }
+        }
+      }
+    },
+    "Marks on the page: %lld" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пометок на странице: %lld"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "סימונים בדף: %lld"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "العلامات في الصفحة: %lld"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Markierungen auf der Seite: %lld"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repères sur la page : %lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marcas en la página: %lld"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Segni sulla pagina: %lld"
+          }
+        }
+      }
+    },
+    "Removes this mark" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Убирает эту пометку"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הסרת הסימון הזה"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يزيل هذه العلامة"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entfernt diese Markierung"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retire ce repère"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quita esta marca"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimuove questo segno"
+          }
+        }
+      }
+    },
+    "Connected" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подключено"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מחובר"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "متصل"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbunden"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecté"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectado"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collegato"
+          }
+        }
+      }
+    },
+    "Not connected yet" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ещё не подключено"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "עדיין לא מחובר"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "غير متصل بعد"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch nicht verbunden"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas encore connecté"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún sin conectar"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non ancora collegato"
+          }
+        }
+      }
+    },
+    "Connect to Claude" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подключить к Claude"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "חיבור ל-Claude"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الاتصال بـ Claude"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit Claude verbinden"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecter à Claude"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectar con Claude"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collega a Claude"
+          }
+        }
+      }
+    },
+    "Write “check” in Claude, and it sees the page you have open here." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Напишите «проверь» в Claude, и он увидит страницу, открытую здесь."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "כתבו ״תבדוק״ ב-Claude, והוא יראה את הדף שפתוח כאן."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اكتب «تحقّق» في Claude وسيرى الصفحة المفتوحة هنا."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schreib in Claude „prüf das“, und es sieht die Seite, die hier offen ist."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Écrivez « vérifie » dans Claude, et il voit la page ouverte ici."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escribe «revisa» en Claude y verá la página que tienes abierta aquí."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scrivi «controlla» in Claude e vedrà la pagina aperta qui."
+          }
+        }
+      }
+    },
+    "Claude can use Open Write" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude может пользоваться Open Write"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude יכול להשתמש ב-Open Write"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يمكن لـ Claude استخدام Open Write"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude darf Open Write benutzen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude peut utiliser Open Write"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude puede usar Open Write"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude può usare Open Write"
+          }
+        }
+      }
+    },
+    "Claude made %lld changes" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Изменений от Claude: %lld"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏Claude ביצע %lld שינויים"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تغييرات Claude: %lld"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Änderungen von Claude"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld modifications par Claude"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld cambios de Claude"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld modifiche di Claude"
+          }
+        }
+      }
+    },
+    "Claude then sees the page you have open, finds and reads your notebooks, points at places on the page, and makes, moves and renames things when you ask for it there. It never changes your handwriting, and what it deletes goes to the trash.\n\nFor this, pages pass through our server when Claude asks for one and when you leave the app. The last page stays there for a day at most, and the list of your notebooks, with a few words about each, for a week: so Claude can also make and move things while the app is closed. When you switch this off, everything there is deleted at once." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude видит открытую страницу, находит и читает ваши блокноты, показывает места на странице, а также создаёт, перемещает и переименовывает, когда вы просите его об этом. Он никогда не меняет написанное от руки, а удалённое попадает в корзину.\n\nДля этого страницы проходят через наш сервер, когда их запрашивает Claude и когда вы выходите из приложения. Последняя страница хранится там не дольше суток, а список ваших блокнотов, с парой слов о каждом, неделю: так Claude может создавать и перемещать их, и когда приложение закрыто. Если выключить это, там сразу всё удаляется."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude רואה את הדף הפתוח, מוצא וקורא את המחברות שלכם, מצביע על מקומות בדף, ויוצר, מעביר ומשנה שמות כשמבקשים ממנו שם. הוא לעולם לא משנה את כתב היד, ומה שהוא מוחק עובר לפח.\n\nלשם כך דפים עוברים דרך השרת שלנו כש-Claude מבקש אותם וכשיוצאים מהאפליקציה. הדף האחרון נשמר שם יממה לכל היותר, ורשימת המחברות שלכם, עם כמה מילים על כל אחת, שבוע: כך Claude יכול ליצור ולהעביר דברים גם כשהאפליקציה סגורה. כשמכבים את זה, הכול נמחק משם מיד."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يرى Claude الصفحة المفتوحة، ويجد دفاترك ويقرؤها، ويشير إلى مواضع في الصفحة، وينشئ الأشياء وينقلها ويعيد تسميتها عندما تطلب منه ذلك هناك. لا يغيّر خط يدك أبدًا، وما يحذفه ينتقل إلى سلة المهملات.\n\nلهذا تمرّ الصفحات عبر خادمنا عندما يطلبها Claude وعندما تغادر التطبيق. تبقى الصفحة الأخيرة هناك يومًا واحدًا على الأكثر، وتبقى قائمة دفاترك مع بضع كلمات عن كل منها أسبوعًا: هكذا يستطيع Claude إنشاء الأشياء ونقلها حتى عندما يكون التطبيق مغلقًا. عند إيقاف هذا الخيار يُحذف كل شيء هناك فورًا."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude sieht dann die offene Seite, findet und liest deine Notizbücher, zeigt auf Stellen der Seite und erstellt, verschiebt und benennt um, wenn du es dort darum bittest. Deine Handschrift ändert es nie, und was es löscht, kommt in den Papierkorb.\n\nDafür gehen Seiten über unseren Server, wenn Claude eine anfordert und wenn du die App verlässt. Die letzte Seite bleibt dort höchstens einen Tag, die Liste deiner Notizbücher, mit ein paar Worten zu jedem, eine Woche: So kann Claude auch etwas erstellen und verschieben, während die App geschlossen ist. Schaltest du das aus, wird dort sofort alles gelöscht."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude voit alors la page ouverte, trouve et lit vos carnets, montre des endroits sur la page, et crée, déplace et renomme quand vous le lui demandez. Il ne modifie jamais votre écriture, et ce qu’il supprime va dans la corbeille.\n\nPour cela, des pages passent par notre serveur quand Claude en demande une et quand vous quittez l’app. La dernière page y reste un jour au plus, et la liste de vos carnets, avec quelques mots sur chacun, une semaine : ainsi, Claude peut aussi créer et déplacer quand l’app est fermée. Si vous désactivez cette option, tout y est supprimé aussitôt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude ve entonces la página abierta, encuentra y lee tus cuadernos, señala sitios de la página, y crea, mueve y cambia nombres cuando se lo pides allí. Nunca cambia tu letra, y lo que borra va a la papelera.\n\nPara ello, las páginas pasan por nuestro servidor cuando Claude pide una y cuando sales de la app. La última página se queda allí un día como máximo, y la lista de tus cuadernos, con unas palabras sobre cada uno, una semana: así Claude también puede crear y mover cosas con la app cerrada. Si lo desactivas, todo se borra allí al momento."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude vede allora la pagina aperta, trova e legge i tuoi quaderni, indica punti della pagina, e crea, sposta e rinomina quando glielo chiedi lì. Non cambia mai la tua scrittura, e ciò che elimina va nel cestino.\n\nPer questo le pagine passano dal nostro server quando Claude ne chiede una e quando esci dall’app. L’ultima pagina resta lì al massimo un giorno, e l’elenco dei tuoi quaderni, con qualche parola su ciascuno, una settimana: così Claude può creare e spostare anche quando l’app è chiusa. Se lo disattivi, lì viene eliminato subito tutto."
+          }
+        }
+      }
+    },
+    "Connect another Claude account" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подключить другой аккаунт Claude"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "חיבור חשבון Claude נוסף"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ربط حساب Claude آخر"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weiteres Claude-Konto verbinden"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecter un autre compte Claude"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectar otra cuenta de Claude"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collega un altro account Claude"
+          }
+        }
+      }
+    },
+    "New code" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Новый код"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "קוד חדש"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "رمز جديد"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neuer Code"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouveau code"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Código nuevo"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuovo codice"
+          }
+        }
+      }
+    },
+    "Connect" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подключение"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "חיבור"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الاتصال"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbinden"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connexion"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectar"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collegamento"
+          }
+        }
+      }
+    },
+    "Copy the code and open Claude. Add the connector there, tap Connect, and type in the code. It is good for ten minutes. Never give it to anyone." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скопируйте код и откройте Claude. Добавьте там коннектор, нажмите Connect и введите код. Он действует десять минут. Никому его не сообщайте."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "העתיקו את הקוד ופתחו את Claude. הוסיפו שם את המחבר, הקישו על Connect והזינו את הקוד. הוא תקף לעשר דקות. אל תמסרו אותו לאיש."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "انسخ الرمز وافتح Claude. أضف الموصل هناك، واضغط على Connect، ثم أدخل الرمز. يبقى صالحًا لعشر دقائق. لا تعطه لأي شخص."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopiere den Code und öffne Claude. Füge dort den Konnektor hinzu, tippe auf Connect und gib den Code ein. Er gilt zehn Minuten. Gib ihn niemandem."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copiez le code et ouvrez Claude. Ajoutez-y le connecteur, touchez Connect et saisissez le code. Il est valable dix minutes. Ne le donnez à personne."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copia el código y abre Claude. Añade allí el conector, toca Connect y escribe el código. Vale durante diez minutos. No se lo des a nadie."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copia il codice e apri Claude. Aggiungi lì il connettore, tocca Connect e inserisci il codice. Vale dieci minuti. Non darlo a nessuno."
+          }
+        }
+      }
+    },
+    "This didn’t work. Try again." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не получилось. Попробуйте ещё раз."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "זה לא הצליח. נסו שוב."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لم ينجح ذلك. حاول مرة أخرى."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das hat nicht geklappt. Versuch es noch einmal."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cela n’a pas fonctionné. Réessayez."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No ha funcionado. Inténtalo de nuevo."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non ha funzionato. Riprova."
+          }
+        }
+      }
+    },
+    "Claude" : {
+      "shouldTranslate" : false
+    },
+    "Your files over the page" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Файлы поверх страницы"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הקבצים שלכם מעל הדף"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ملفاتك فوق الصفحة"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Dateien über der Seite"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos fichiers par-dessus la page"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus archivos sobre la página"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I tuoi file sopra la pagina"
+          }
+        }
+      }
+    },
+    "Swipe in from the left edge of the screen, and your files slide over the notebook. Swipe once more for the folders. If the pages scroll downwards and you write with a Pencil, you can swipe with a finger anywhere on the page." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проведите пальцем от левого края экрана, и поверх блокнота выедут ваши файлы. Проведите ещё раз, и появятся папки. Если страницы листаются вниз, а пишете вы Pencil, провести пальцем можно в любом месте страницы."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "החליקו מהקצה הימני של המסך, והקבצים שלכם ייכנסו מעל המחברת. החליקו שוב כדי לראות את התיקיות. אם הדפים נגללים למטה ואתם כותבים עם Pencil, אפשר להחליק באצבע בכל מקום בדף."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اسحب من الحافة اليمنى للشاشة، فتظهر ملفاتك فوق الدفتر. اسحب مرة أخرى لترى المجلدات. إذا كانت الصفحات تُمرَّر إلى الأسفل وتكتب بقلم Pencil، يمكنك السحب بإصبعك في أي مكان من الصفحة."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Streiche vom linken Rand des Bildschirms nach innen, und deine Dateien schieben sich über das Notizbuch. Streiche noch einmal für die Ordner. Wenn die Seiten nach unten scrollen und du mit dem Pencil schreibst, kannst du mit dem Finger überall auf der Seite streichen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Balayez depuis le bord gauche de l’écran, et vos fichiers glissent par-dessus le carnet. Balayez encore une fois pour voir les dossiers. Si les pages défilent vers le bas et que vous écrivez avec un Pencil, vous pouvez balayer avec un doigt n’importe où sur la page."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desliza el dedo desde el borde izquierdo de la pantalla y tus archivos aparecen sobre el cuaderno. Desliza otra vez para ver las carpetas. Si las páginas se desplazan hacia abajo y escribes con un Pencil, puedes deslizar el dedo en cualquier parte de la página."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scorri dal bordo sinistro dello schermo e i tuoi file scivolano sopra il quaderno. Scorri ancora una volta per vedere le cartelle. Se le pagine scorrono verso il basso e scrivi con la Pencil, puoi scorrere con un dito in qualsiasi punto della pagina."
+          }
+        }
+      }
+    },
+    "%@ thinks of a name" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ придумает название"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏%@ יבחר שם"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏سيختار %@ اسمًا"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ denkt sich einen Namen aus"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ trouvera un nom"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ pensará un nombre"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ penserà a un nome"
+          }
+        }
+      }
+    },
+    "Clear the name" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Стереть название"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ניקוי השם"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مسح الاسم"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Namen leeren"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effacer le nom"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Borrar el nombre"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancella il nome"
+          }
+        }
+      }
+    },
+    "Let %@ decide" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пусть решит %@"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏לתת ל-%@ להחליט"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏دع %@ يقرر"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ entscheiden lassen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laisser %@ décider"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Que decida %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lascia decidere a %@"
+          }
+        }
+      }
+    },
+    "Add to “%@”" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добавить в «%@»"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הוספה אל ״%@״"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إضافة إلى «%@»"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu „%@“ hinzufügen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter à « %@ »"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir a «%@»"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiungi a «%@»"
+          }
+        }
+      }
+    },
+    "Hide what is in it" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скрыть содержимое"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הסתרת התוכן"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إخفاء ما بداخله"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inhalt ausblenden"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masquer le contenu"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar el contenido"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nascondi il contenuto"
+          }
+        }
+      }
+    },
+    "Show what is in it" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показать содержимое"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הצגת התוכן"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إظهار ما بداخله"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inhalt zeigen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher le contenu"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar el contenido"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra il contenuto"
+          }
+        }
+      }
+    },
+    "Added to “%@”" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добавлено в «%@»"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "נוסף אל ״%@״"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أُضيف إلى «%@»"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu „%@“ hinzugefügt"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouté à « %@ »"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadido a «%@»"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiunto a «%@»"
+          }
+        }
+      }
+    },
+    "“%@” stays on the main page for now. %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%1$@» пока остаётся на главной. %2$@"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "״%1$@״ נשאר בינתיים בדף הראשי. %2$@"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يبقى «%1$@» في الصفحة الرئيسية حاليًا. %2$@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%1$@“ bleibt vorerst auf der Startseite. %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %1$@ » reste pour l'instant sur la page d'accueil. %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%1$@» se queda por ahora en la página de inicio. %2$@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%1$@» resta per ora nella pagina principale. %2$@"
+          }
+        }
+      }
+    },
+    "“%@” is on the main page. No folder fits it." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» лежит на главной: подходящей папки нет."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "״%@״ נמצא בדף הראשי. אין תיקייה שמתאימה לו."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» في الصفحة الرئيسية. لا يوجد مجلد مناسب له."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ liegt auf der Startseite. Kein Ordner passt dazu."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %@ » est sur la page d'accueil. Aucun dossier ne convient."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» está en la página de inicio. Ninguna carpeta encaja."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» è nella pagina principale. Nessuna cartella è adatta."
+          }
+        }
+      }
+    },
+    "%@ put “%@” into “%@”" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: «%2$@» теперь в папке «%3$@»"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏%1$@ שם את ״%2$@״ ב״%3$@״"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "وضع %1$@ «%2$@» في «%3$@»"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ hat „%2$@“ in „%3$@“ gelegt"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ a mis « %2$@ » dans « %3$@ »"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ puso «%2$@» en «%3$@»"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ ha messo «%2$@» in «%3$@»"
+          }
+        }
+      }
+    },
+    "Choose where shared files go" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выбирайте, куда попадут файлы"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "בחרו לאן הקבצים מגיעים"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اختر أين تُحفظ الملفات"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bestimme, wohin Dateien kommen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez où vont les fichiers"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige adónde van los archivos"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli dove vanno i file"
+          }
+        }
+      }
+    },
+    "Share a PDF or slides from another app and tap Open Write. Now you can change the name, pick the folder, add the pages to the notebook you opened last, or let the AI find the right place." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Поделитесь PDF или слайдами из другого приложения и нажмите Open Write. Теперь можно изменить название, выбрать папку, добавить страницы в последний открытый блокнот или поручить ИИ найти подходящее место."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "שתפו PDF או מצגת מאפליקציה אחרת והקישו על Open Write. עכשיו אפשר לשנות את השם, לבחור תיקייה, להוסיף את הדפים למחברת שפתחתם אחרונה, או לתת ל-AI למצוא את המקום המתאים."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "شارك ملف PDF أو شرائح من تطبيق آخر واضغط على Open Write. يمكنك الآن تغيير الاسم، أو اختيار المجلد، أو إضافة الصفحات إلى آخر دفتر فتحته، أو ترك الذكاء الاصطناعي يجد المكان المناسب."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teile ein PDF oder Folien aus einer anderen App und tippe auf Open Write. Jetzt kannst du den Namen ändern, den Ordner wählen, die Seiten zum zuletzt geöffneten Notizbuch hinzufügen oder die KI den richtigen Platz finden lassen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partagez un PDF ou des diapositives depuis une autre app et touchez Open Write. Vous pouvez maintenant changer le nom, choisir le dossier, ajouter les pages au dernier carnet ouvert, ou laisser l'IA trouver le bon endroit."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comparte un PDF o unas diapositivas desde otra app y toca Open Write. Ahora puedes cambiar el nombre, elegir la carpeta, añadir las páginas al último cuaderno que abriste o dejar que la IA encuentre el lugar adecuado."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Condividi un PDF o delle slide da un'altra app e tocca Open Write. Ora puoi cambiare il nome, scegliere la cartella, aggiungere le pagine all'ultimo quaderno aperto o lasciare che l'IA trovi il posto giusto."
+          }
+        }
+      }
+    },
+    "Circle it, tap it, move it" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Обвести, коснуться, переместить"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "להקיף, לגעת, להזיז"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أحِطه، اضغط، انقله"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einkreisen, antippen, verschieben"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entourer, toucher, déplacer"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rodear, tocar, mover"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerchia, tocca, sposta"
+          }
+        }
+      }
+    },
+    "Draw a circle around something with the pen, then tap the circle. What is inside is selected: move it, copy it or ask about it. If you hold the pen on the circle, you can move it right away." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Обведите что-нибудь ручкой, затем коснитесь обводки. Всё, что внутри, выделится: это можно переместить, скопировать или спросить об этом. Если задержать ручку на обводке, перемещать можно сразу."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מקיפים משהו עם העט ונוגעים בהקפה. מה שבפנים נבחר: אפשר להזיז אותו, להעתיק אותו או לשאול עליו. אם מחזיקים את העט על ההקפה, אפשר להזיז מיד."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أحِط شيئًا بدائرة بالقلم، ثم اضغط على الدائرة. يُحدَّد ما بداخلها: انقله أو انسخه أو اسأل عنه. وإذا أبقيت القلم على الدائرة، يمكنك نقله فورًا."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kreise etwas mit dem Stift ein und tippe dann auf den Kreis. Was darin liegt, ist ausgewählt: verschiebe es, kopiere es oder frag danach. Hältst du den Stift auf dem Kreis, kannst du es sofort verschieben."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entourez quelque chose avec le stylo, puis touchez le cercle. Ce qui est à l’intérieur est sélectionné : déplacez-le, copiez-le ou posez une question dessus. Si vous maintenez le stylo sur le cercle, vous pouvez le déplacer aussitôt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rodea algo con el bolígrafo y toca el círculo. Lo que hay dentro queda seleccionado: muévelo, cópialo o pregunta sobre ello. Si mantienes el bolígrafo sobre el círculo, puedes moverlo enseguida."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerchia qualcosa con la penna, poi tocca il cerchio. Quello che c’è dentro è selezionato: spostalo, copialo o fai una domanda. Se tieni la penna sul cerchio, puoi spostarlo subito."
+          }
+        }
+      }
+    },
+    "Only on this device" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Только на этом устройстве"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "רק במכשיר הזה"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "على هذا الجهاز فقط"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur auf diesem Gerät"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seulement sur cet appareil"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo en este dispositivo"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo su questo dispositivo"
+          }
+        }
+      }
+    },
+    "Your notebooks are being copied to the new place. Until all of them have arrived, they are saved in the old one too. What is there then stays there, and you can delete it yourself." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ваши блокноты копируются на новое место. Пока все не перенесены, они сохраняются и на старом. То, что там есть, там и останется, и вы можете удалить это сами."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "המחברות שלכם מועתקות למקום החדש. עד שכולן יגיעו, הן נשמרות גם במקום הישן. מה שנמצא שם יישאר שם, ואפשר למחוק אותו בעצמכם."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يجري نسخ دفاترك إلى المكان الجديد. وإلى أن تصل كلها، تُحفظ في المكان القديم أيضًا. ما هو موجود هناك يبقى هناك، ويمكنك حذفه بنفسك."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Notizbücher werden an den neuen Ort kopiert. Bis alle angekommen sind, werden sie auch am alten gesichert. Was dort liegt, bleibt dort, und du kannst es selbst löschen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos carnets sont en cours de copie vers le nouvel emplacement. Jusqu'à ce qu'ils soient tous arrivés, ils sont aussi enregistrés dans l'ancien. Ce qui s'y trouve y reste, et vous pouvez le supprimer vous-même."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus cuadernos se están copiando al nuevo lugar. Hasta que lleguen todos, también se guardan en el anterior. Lo que hay allí se queda allí, y puedes eliminarlo tú."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I tuoi quaderni vengono copiati nel nuovo posto. Finché non sono arrivati tutti, vengono salvati anche in quello vecchio. Ciò che si trova lì resta lì, e puoi eliminarlo tu."
+          }
+        }
+      }
+    },
+    "Keep them only on this device?" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Хранить только на этом устройстве?"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "לשמור רק במכשיר הזה?"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "هل تريد حفظها على هذا الجهاز فقط؟"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur auf diesem Gerät behalten?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les garder seulement sur cet appareil ?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Guardarlos solo en este dispositivo?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tenerli solo su questo dispositivo?"
+          }
+        }
+      }
+    },
+    "If you delete the app or lose this device, what you write from now on can't come back." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Если вы удалите приложение или потеряете это устройство, вернуть то, что вы напишете с этого момента, будет нельзя."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "אם תמחקו את האפליקציה או תאבדו את המכשיר הזה, לא יהיה אפשר להחזיר את מה שתכתבו מעכשיו."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إذا حذفت التطبيق أو فقدت هذا الجهاز، فلن يمكن استعادة ما تكتبه من الآن فصاعدًا."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn du die App löschst oder dieses Gerät verlierst, kommt nicht zurück, was du ab jetzt schreibst."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si vous supprimez l'app ou perdez cet appareil, ce que vous écrivez à partir de maintenant ne pourra pas revenir."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si eliminas la app o pierdes este dispositivo, lo que escribas a partir de ahora no se podrá recuperar."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se elimini l'app o perdi questo dispositivo, ciò che scrivi da ora in poi non si potrà recuperare."
+          }
+        }
+      }
+    },
+    "If you delete the app or lose this device, your notebooks can't come back." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Если вы удалите приложение или потеряете это устройство, вернуть блокноты будет нельзя."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "אם תמחקו את האפליקציה או תאבדו את המכשיר הזה, לא יהיה אפשר להחזיר את המחברות."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إذا حذفت التطبيق أو فقدت هذا الجهاز، فلن يمكن استعادة دفاترك."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn du die App löschst oder dieses Gerät verlierst, kommen deine Notizbücher nicht zurück."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si vous supprimez l'app ou perdez cet appareil, vos carnets ne pourront pas revenir."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si eliminas la app o pierdes este dispositivo, tus cuadernos no se podrán recuperar."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se elimini l'app o perdi questo dispositivo, i tuoi quaderni non si potranno recuperare."
+          }
+        }
+      }
+    },
+    "They are in the folder “Open Write” on your own Google Drive, not on a server of ours. The app sees only the files it has put there itself. On your other devices, and after you install the app again, choose Google Drive here too, with the same account. Please don't change these files on Drive." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Они лежат в папке «Open Write» на вашем Google Диске, а не на нашем сервере. Приложение видит только те файлы, которые само туда положило. На других устройствах и после переустановки тоже выберите здесь Google Диск с тем же аккаунтом. Пожалуйста, не меняйте эти файлы на Диске."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הן נמצאות בתיקייה ״Open Write״ ב-Google Drive שלכם, ולא בשרת שלנו. האפליקציה רואה רק את הקבצים שהיא עצמה שמה שם. במכשירים האחרים שלכם, וגם אחרי התקנה מחדש, בחרו כאן ב-Google Drive עם אותו חשבון. נא לא לשנות את הקבצים האלה ב-Drive."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "توجد في المجلد «Open Write» على Google Drive الخاص بك، وليس على خادم تابع لنا. لا يرى التطبيق إلا الملفات التي وضعها هناك بنفسه. على أجهزتك الأخرى، وبعد إعادة تثبيت التطبيق، اختر Google Drive هنا أيضًا بالحساب نفسه. يُرجى عدم تغيير هذه الملفات على Drive."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sie liegen im Ordner „Open Write“ in deinem eigenen Google Drive, nicht auf einem Server von uns. Die App sieht nur die Dateien, die sie selbst dort abgelegt hat. Wähle auf deinen anderen Geräten und nach einer Neuinstallation hier wieder Google Drive, mit demselben Konto. Bitte ändere diese Dateien in Drive nicht."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ils sont dans le dossier « Open Write » de votre propre Google Drive, pas sur un serveur à nous. L'app ne voit que les fichiers qu'elle y a mis elle-même. Sur vos autres appareils, et après une réinstallation, choisissez aussi Google Drive ici, avec le même compte. Merci de ne pas modifier ces fichiers dans Drive."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Están en la carpeta «Open Write» de tu propio Google Drive, no en un servidor nuestro. La app solo ve los archivos que ella misma ha puesto allí. En tus otros dispositivos, y después de volver a instalar la app, elige también Google Drive aquí, con la misma cuenta. No cambies estos archivos en Drive."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sono nella cartella «Open Write» del tuo Google Drive, non su un nostro server. L'app vede solo i file che ha messo lì lei stessa. Sugli altri tuoi dispositivi, e dopo aver reinstallato l'app, scegli anche qui Google Drive, con lo stesso account. Non modificare questi file su Drive."
+          }
+        }
+      }
+    },
+    "Account" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Аккаунт"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "חשבון"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الحساب"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konto"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compte"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuenta"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Account"
+          }
+        }
+      }
+    },
+    "Sign in to Google" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Войти в Google"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "כניסה ל-Google"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تسجيل الدخول إلى Google"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bei Google anmelden"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se connecter à Google"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Iniciar sesión en Google"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accedi a Google"
+          }
+        }
+      }
+    },
+    "“%@” is still on Google Drive. Choose Google Drive in Settings to bring it here." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» пока на Google Диске. Чтобы перенести файл сюда, выберите Google Диск в Настройках."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "״%@״ עדיין ב-Google Drive. כדי להעביר לכאן, בחרו ב-Google Drive בהגדרות."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ما زال «%@» على Google Drive. اختر Google Drive في الإعدادات لنقله إلى هنا."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ ist noch in Google Drive. Wähle in den Einstellungen Google Drive, um es hierher zu holen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %@ » est encore dans Google Drive. Choisissez Google Drive dans Réglages pour le transférer ici."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» sigue en Google Drive. Elige Google Drive en Ajustes para traerlo aquí."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» è ancora su Google Drive. Scegli Google Drive in Impostazioni per trasferirlo qui."
+          }
+        }
+      }
+    },
+    "%lld on the way from your Google Drive." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Загружается с вашего Google Диска: %lld."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏%lld בדרך מה-Google Drive שלכם."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "في الطريق من Google Drive الخاص بك: %lld."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld auf dem Weg aus deinem Google Drive."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld en route depuis votre Google Drive."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld en camino desde tu Google Drive."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld in arrivo dal tuo Google Drive."
+          }
+        }
+      }
+    },
+    "Your notebooks are kept only on this iPhone. To see those from your iPad, choose the same place in Settings that the iPad uses." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ваши блокноты хранятся только на этом iPhone. Чтобы видеть блокноты с iPad, выберите в Настройках то же место, что и на iPad."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "המחברות שלכם נשמרות רק ב-iPhone הזה. כדי לראות את אלה שב-iPad, בחרו בהגדרות באותו מקום שבו ה-iPad משתמש."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "دفاترك محفوظة على هذا الـ iPhone فقط. لرؤية دفاتر الـ iPad، اختر في الإعدادات المكان نفسه الذي يستخدمه الـ iPad."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Notizbücher sind nur auf diesem iPhone. Um die von deinem iPad zu sehen, wähle in den Einstellungen denselben Ort wie auf dem iPad."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos carnets sont seulement sur cet iPhone. Pour voir ceux de votre iPad, choisissez dans Réglages le même emplacement que sur l'iPad."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus cuadernos están solo en este iPhone. Para ver los de tu iPad, elige en Ajustes el mismo lugar que usa el iPad."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I tuoi quaderni sono solo su questo iPhone. Per vedere quelli dell'iPad, scegli in Impostazioni lo stesso posto usato dall'iPad."
+          }
+        }
+      }
+    },
+    "Looking for your notebooks on your Google Drive…" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ищем ваши блокноты на вашем Google Диске…"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מחפשים את המחברות שלכם ב-Google Drive…"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "جارٍ البحث عن دفاترك في Google Drive الخاص بك…"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sucht deine Notizbücher in deinem Google Drive…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recherche de vos carnets dans votre Google Drive…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buscando tus cuadernos en tu Google Drive…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ricerca dei tuoi quaderni nel tuo Google Drive…"
+          }
+        }
+      }
+    },
+    "What you write on your iPad appears here, if it uses the same Google Drive. The plus scans or imports something on this iPhone." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Всё, что вы пишете на iPad, появляется здесь, если на нём тот же Google Диск. Плюс сканирует или импортирует что-нибудь на этом iPhone."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מה שאתם כותבים ב-iPad מופיע כאן, אם הוא משתמש באותו Google Drive. הפלוס סורק או מייבא משהו ב-iPhone הזה."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ما تكتبه على iPad يظهر هنا إذا كان يستخدم Google Drive نفسه. علامة الزائد تمسح شيئًا ضوئيًا أو تستورده على هذا الـ iPhone."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was du auf deinem iPad schreibst, erscheint hier, wenn es dasselbe Google Drive nutzt. Mit dem Plus scannst oder importierst du etwas auf diesem iPhone."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce que vous écrivez sur votre iPad apparaît ici s'il utilise le même Google Drive. Le plus numérise ou importe quelque chose sur cet iPhone."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo que escribes en tu iPad aparece aquí si usa el mismo Google Drive. El botón más escanea o importa algo en este iPhone."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ciò che scrivi su iPad appare qui, se usa lo stesso Google Drive. Il più scansiona o importa qualcosa su questo iPhone."
+          }
+        }
+      }
+    },
+    "Sign in again and tick the box for Google Drive: without it the app can't save your notebooks there." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Войдите ещё раз и поставьте галочку у Google Диска: без неё приложение не сможет сохранять там блокноты."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "היכנסו שוב וסמנו את התיבה של Google Drive: בלעדיה האפליקציה לא יכולה לשמור שם את המחברות."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "سجّل الدخول مرة أخرى وضع علامة في مربع Google Drive: من دونها لا يستطيع التطبيق حفظ دفاترك هناك."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melde dich noch einmal an und setze das Häkchen bei Google Drive: Ohne das kann die App deine Notizbücher dort nicht sichern."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reconnectez-vous et cochez la case Google Drive : sans elle, l'app ne peut pas y enregistrer vos carnets."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inicia sesión de nuevo y marca la casilla de Google Drive: sin ella, la app no puede guardar allí tus cuadernos."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accedi di nuovo e spunta la casella di Google Drive: senza, l'app non può salvare lì i tuoi quaderni."
+          }
+        }
+      }
+    },
+    "Google didn't get your permission. Try again if you want to use it." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google не получил вашего разрешения. Попробуйте ещё раз, если хотите им пользоваться."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏Google לא קיבלה את האישור שלכם. נסו שוב אם תרצו להשתמש בה."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لم يحصل Google على إذنك. حاول مرة أخرى إذا أردت استخدامه."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google hat deine Erlaubnis nicht bekommen. Versuch es noch einmal, wenn du es nutzen möchtest."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google n'a pas reçu votre autorisation. Réessayez si vous voulez l'utiliser."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google no recibió tu permiso. Inténtalo de nuevo si quieres usarlo."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google non ha ricevuto il tuo permesso. Riprova se vuoi usarlo."
+          }
+        }
+      }
+    },
+    "Google Drive, if you prefer it" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Диск, если вам так удобнее"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Drive, אם נוח לכם יותר"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Drive، إذا كنت تفضله"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Drive, wenn dir das lieber ist"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Drive, si vous préférez"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Drive, si lo prefieres"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Drive, se lo preferisci"
+          }
+        }
+      }
+    },
+    "In Settings, under “Your notebooks”, you choose where they are kept: in your iCloud, on your Google Drive, or only on this device. The app sees only the files on your Drive that it has put there itself." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В Настройках, в разделе «Ваши блокноты», вы выбираете, где они хранятся: в вашем iCloud, на вашем Google Диске или только на этом устройстве. На вашем Диске приложение видит только те файлы, которые само туда положило."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "בהגדרות, תחת ״המחברות שלכם״, בוחרים איפה הן נשמרות: ב-iCloud שלכם, ב-Google Drive שלכם או רק במכשיר הזה. ב-Drive שלכם האפליקציה רואה רק את הקבצים שהיא עצמה שמה שם."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "في الإعدادات، تحت «دفاترك»، تختار أين تُحفظ: في iCloud الخاص بك، أو على Google Drive الخاص بك، أو على هذا الجهاز فقط. لا يرى التطبيق على Drive إلا الملفات التي وضعها هناك بنفسه."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In den Einstellungen wählst du unter „Deine Notizbücher“, wo sie liegen: in deiner iCloud, in deinem Google Drive oder nur auf diesem Gerät. In deinem Drive sieht die App nur die Dateien, die sie selbst dort abgelegt hat."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans Réglages, sous « Vos carnets », vous choisissez où ils sont conservés : dans votre iCloud, dans votre Google Drive ou seulement sur cet appareil. Dans votre Drive, l'app ne voit que les fichiers qu'elle y a mis elle-même."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En Ajustes, en «Tus cuadernos», eliges dónde se guardan: en tu iCloud, en tu Google Drive o solo en este dispositivo. En tu Drive, la app solo ve los archivos que ella misma ha puesto allí."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Impostazioni, sotto «I tuoi quaderni», scegli dove tenerli: nel tuo iCloud, nel tuo Google Drive o solo su questo dispositivo. Nel tuo Drive l'app vede solo i file che ha messo lì lei stessa."
           }
         }
       }

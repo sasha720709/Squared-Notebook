@@ -282,13 +282,11 @@ enum Job: String, CaseIterable, Identifiable {
 
     var ready: Bool { LocalAI.ready || Key.saved != nil }
     var name: String { ready ? helper.name : "AI" }
-    var helper: Helper { picked.map(Helper.of) ?? (local ? .qwen : Provider.current == .gemini ? .gemini : .claude) }
-    /// The picture of its sign.
-    var sign: String { helper.sign }
+    var helper: Helper { picked.map(Helper.of) ?? (local ? .qwen : Provider.current.helper) }
     var model: Model {
         if local { return .qwen }
         if let picked {
-            let all = Model.all(Helper.of(picked) == .gemini ? .gemini : .claude)
+            let all = Model.all(Provider(rawValue: Helper.of(picked).rawValue) ?? .claude)
             return all.first { $0.id == picked } ?? all[0]
         }
         return switch self {
@@ -301,16 +299,12 @@ enum Job: String, CaseIterable, Identifiable {
 
 /// Those who can work for the app: whoever there is a key for, and the one on this device.
 enum Helper: String, CaseIterable, Identifiable {
-    case claude, gemini, qwen
+    case claude, gemini, deepseek, kimi, qwen
     var id: String { rawValue }
-    var name: String { self == .qwen ? LocalAI.chosen.family : rawValue.capitalized }
-    /// The picture of its sign.
-    /// The App Store's version is built without the companies' signs, which need their permission. It has the app's own.
-    var sign: String { Self.signs ? ["claude": "Mark", "gemini": "Gemini"][rawValue] ?? (LocalAI.chosen.family == "Qwen" ? "Qwen" : "Own") : "Own" }
-    private static let signs = UIImage(named: "Mark") != nil
+    var name: String { self == .qwen ? LocalAI.chosen.family : Provider(rawValue: rawValue)?.name ?? rawValue.capitalized }
 
     /// Whose model it is.
-    static func of(_ model: String) -> Helper { model == Model.qwen.id ? .qwen : model.hasPrefix("claude") ? .claude : .gemini }
+    static func of(_ model: String) -> Helper { model == Model.qwen.id ? .qwen : model.hasPrefix("claude") ? .claude : model.hasPrefix("deepseek") ? .deepseek : model.hasPrefix("kimi") ? .kimi : .gemini }
 
     static var able: [Helper] {
         allCases.filter { one in Provider(rawValue: one.rawValue).map { Key.saved($0) != nil } ?? LocalAI.ready }
@@ -327,7 +321,7 @@ enum Helper: String, CaseIterable, Identifiable {
 
     @MainActor static func answer(with model: String) {
         let one = of(model)
-        if one != .qwen { UserDefaults.standard.set(model, forKey: one == .claude ? "model" : "gemini.model") }
+        if let provider = Provider(rawValue: one.rawValue) { UserDefaults.standard.set(model, forKey: provider.chosen) }
         answers = one
     }
 }
@@ -341,6 +335,8 @@ enum Helper: String, CaseIterable, Identifiable {
     @AppStorage(LocalAI.choice) private var which = ""
     @AppStorage("model") private var claude = ""
     @AppStorage("gemini.model") private var gemini = ""
+    @AppStorage("deepseek.model") private var deepseek = ""
+    @AppStorage("kimi.model") private var kimi = ""
     @AppStorage(Job.rest) private var rest = ""
     @AppStorage private var local: Bool?
     @AppStorage private var own: String?
@@ -353,7 +349,7 @@ enum Helper: String, CaseIterable, Identifiable {
 
     var wrappedValue: Job {
         // Read, so that the view is drawn again when one of them changes.
-        _ = (provider, keys, here, which, claude, gemini, rest, local, own)
+        _ = (provider, keys, here, which, claude, gemini, deepseek, kimi, rest, local, own)
         return job
     }
 }

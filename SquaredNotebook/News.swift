@@ -31,7 +31,7 @@ struct News: View {
         ],
         [
             Change(sign: "sidebar.right", title: "The AI beside the page", text: "It comes in from the right, and the page makes room. The button next to the X makes it a window again."),
-            Change(sign: "arrow.left.arrow.right", title: "Choose who answers, right there", text: "Tap the name above the chat to take Claude, Gemini or Qwen. The sign changes with it, everywhere."),
+            Change(sign: "arrow.left.arrow.right", title: "Choose who answers, right there", text: "Tap the name above the chat to take Claude, Gemini or Qwen."),
             Change(sign: "scribble.variable", title: "Write across the AI window", text: "What you write lands on the page below, and a trace of it shows where. Then it fades."),
             Change(sign: "gearshape", title: "Shorter settings", text: "Everything about the AI is behind one row: the keys, who answers, and the AI on this device."),
             Change(sign: "cpu", title: "Qwen on more iPads", text: "A smaller one runs on iPads with 4 GB of memory too, such as the iPad Air 4."),
@@ -116,6 +116,28 @@ struct News: View {
         ],
         [
             Change(sign: "rectangle.topthird.inset.filled", title: "Tabs in the shape of tabs", text: "The open one now runs into the bar. The home button stands in the same row while there are tabs. If you want it back among the buttons, switch that off in Appearance."),
+        ],
+        [
+            Change(sign: "key", title: "DeepSeek and Kimi", text: "Two more AIs that you can use with your own key. Add it in Settings, under AI."),
+        ],
+        [
+            Change(sign: "square.and.arrow.up", title: "Share from the home screen", text: "Hold a notebook, a file or a folder and tap Share. Notebooks go out as PDFs, to Telegram or any other app. Select several to send them together."),
+            Change(sign: "wand.and.stars", title: "Ask the AI to do it", text: "From inside a notebook: “Type up this notebook, short, without the examples”, “Open the lecture on graphs” or “Put this into Algorithms”. What it made or moved is shown below the answer, with Undo."),
+            Change(sign: "scope", title: "The AI points at the place", text: "Ask it to check your page. It lights up the places it means, with an arrow and a few words, over your notes and never in them. Tap one and it is gone."),
+            Change(sign: "cloud", title: "Claude sees your page", text: "In Settings, tap “Connect to Claude”. Then write “check” in the Claude app: it looks at the page you have open here, answers there, and points at the places on your page."),
+            Change(sign: "arrow.uturn.backward", title: "Swipe back to the folder above", text: "On the home screen, swipe sideways over your files. From a folder that lies in no other, it leads to Main."),
+        ],
+        [
+            Change(sign: "lasso", title: "Circle it, tap it, move it", text: "Draw a circle around something with the pen, then tap the circle. What is inside is selected: move it, copy it or ask about it. If you hold the pen on the circle, you can move it right away."),
+            Change(sign: "doc.badge.plus", title: "Pages at the beginning", text: "Pull past the first page and let go, and there is a new one before it. It is the same as at the end."),
+            Change(sign: "folder.badge.plus", title: "Choose where shared files go", text: "Share a PDF or slides from another app and tap Open Write. Now you can change the name, pick the folder, add the pages to the notebook you opened last, or let the AI find the right place."),
+            Change(sign: "clock.badge.checkmark", title: "Claude works while the app is closed", text: "Ask it in the Claude app to make, move or rename notebooks. It is done as soon as you open Open Write, and you can undo it."),
+        ],
+        [
+            Change(sign: "sidebar.left", title: "Your files over the page", text: "Swipe in from the left edge of the screen, and your files slide over the notebook. Swipe once more for the folders. If the pages scroll downwards and you write with a Pencil, you can swipe with a finger anywhere on the page."),
+        ],
+        [
+            Change(sign: "externaldrive.badge.icloud", title: "Google Drive, if you prefer it", text: "In Settings, under “Your notebooks”, you choose where they are kept: in your iCloud, on your Google Drive, or only on this device. The app sees only the files on your Drive that it has put there itself."),
         ],
     ]
 
