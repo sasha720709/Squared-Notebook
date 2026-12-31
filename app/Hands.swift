@@ -166,11 +166,6 @@ extension Shelf {
                 continue
             }
             guard seen.insert(item).inserted else { continue }
-            // It was asked for while the app was closed, and the user has moved it themselves since then.
-            if one["folder"] != nil, let from = one["from"] as? [String], from != store.path(store.parent(item)).map(\.name) {
-                said.append("“\(title)”: not moved. It isn’t in “\(from.joined(separator: " › "))” any more: the user has moved it, or named the folder differently, in the meantime.")
-                continue
-            }
             guard let change = Organizer.change(item, name: one["name"] as? String, folder: one["folder"] as? [String], pin: one["pin"] as? Bool, store) else {
                 said.append("“\(title)”: it is so already, or can't be done with this.")
                 continue
@@ -179,8 +174,8 @@ extension Shelf {
         }
         var made: [UUID] = [], back: () -> Void = {}
         withAnimation(.glide) {
-            if !changes.isEmpty { back = Organizer.apply(changes, ids: Self.ids(input), store) }
-            for way in input["folders"] as? [[String]] ?? [] { _ = Organizer.place(way, &made, ids: Self.ids(input), store) }
+            if !changes.isEmpty { back = Organizer.apply(changes, store) }
+            for way in input["folders"] as? [[String]] ?? [] { _ = Organizer.place(way, &made, store) }
         }
         for change in changes { said.append("“\(change.old)”: now “\(store.name(change.item))” in \(way(store.parent(change.item)))") }
         for folder in made { said.append("New folder: \(way(folder))") }
@@ -212,15 +207,13 @@ extension Shelf {
 
     private func make(_ input: [String: Any]) -> String {
         guard !Phone.here else { return "Notebooks are only read on an iPhone. New ones are made on the iPad." }
-        let name = String(Self.words(input["name"]).prefix(80)), kind = input["kind"] as? String, id = Self.id(input) ?? UUID()
-        // It came a second time, because the answer got lost.
-        guard store[id] == nil, !store.bin.contains(where: { $0.id == id }) else { return "“\(name)” was made already." }
+        let name = String(Self.words(input["name"]).prefix(80)), kind = input["kind"] as? String
         var made: [UUID] = []
         let folder = place(input, &made), new: Notebook
         if kind == "canvas" {
-            new = store.sketch(in: folder, id: id)
+            new = store.sketch(in: folder)
             if !name.isEmpty { store.rename(.notebook(new.id), to: name) }
-        } else { new = store.add(name.isEmpty ? String(localized: "Notebook") : name, in: folder, board: kind == "whiteboard", id: id) }
+        } else { new = store.add(name.isEmpty ? String(localized: "Notebook") : name, in: folder, board: kind == "whiteboard") }
         did(Deed(sign: "plus.rectangle.portrait", text: String(localized: "New: “\(store.name(.notebook(new.id)))”"), goal: .notebook(new.id, page: nil)) { [store, made] in
             withAnimation(.glide) {
                 // Into the trash, with whatever was written in it since.
@@ -235,16 +228,7 @@ extension Shelf {
     /// The folder that was asked for, or that of the open notebook.
     private func place(_ input: [String: Any], _ made: inout [UUID]) -> UUID? {
         guard let folder = input["folder"] as? [String] else { return id.flatMap { store.parent(.notebook($0)) } }
-        return Organizer.place(folder, &made, ids: Self.ids(input), store)
-    }
-
-    /// While the app is closed, Claude goes on working with what it makes. So the cloud decides the ids, and the app takes them.
-    private static func id(_ input: [String: Any]) -> UUID? { (input["id"] as? String).flatMap(UUID.init) }
-    private static func ids(_ input: [String: Any]) -> [[String]: UUID] {
-        Dictionary((input["made"] as? [[String: Any]] ?? []).compactMap { one in
-            guard let way = one["way"] as? [String], let id = id(one) else { return nil }
-            return (way.map { $0.lowercased() }, id)
-        }) { first, _ in first }
+        return Organizer.place(folder, &made, store)
     }
 
     // MARK: Pages
@@ -320,8 +304,6 @@ extension Shelf {
     private func write(_ input: [String: Any], _ doing: @escaping @MainActor (String?) -> Void) async throws -> String {
         let typed = Typed(body: (input["text"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines), title: Self.words(input["title"]), lines: input["lines"] as? String ?? "")
         guard !typed.body.isEmpty else { return "The text is missing." }
-        // It came a second time, because the answer got lost.
-        if let id = Self.id(input), store.document("new-" + id.uuidString) != nil { return "This was saved already." }
         return try await save(typed, input, doing)
     }
 
@@ -330,7 +312,7 @@ extension Shelf {
         let new = try await file(typed, Self.bare(Self.words(input["name"])), tex, doing)
         // Only now, so that no empty folder is left if it doesn't work.
         var made: [UUID] = []
-        let folder = place(input, &made), document = try put(new, free: folder, tex, typed, Self.id(input)), name = store.name(.document(document))
+        let folder = place(input, &made), document = try put(new, free: folder, tex, typed), name = store.name(.document(document))
         did(Deed(sign: "doc.richtext", text: folder.flatMap { store.folder($0) }.map { String(localized: "“\(name)” saved in “\($0.name)”") } ?? String(localized: "“\(name)” saved on the main page"), goal: .document(document)) { [store] in
             withAnimation(.glide) {
                 store.delete(.document(document))
@@ -383,7 +365,7 @@ extension Shelf {
     }
 
     /// Puts it into the folder. Nothing that is there already is replaced: then it gets a number.
-    private func put(_ file: URL, free folder: UUID?, _ tex: Bool, _ typed: Typed, _ id: UUID?) throws -> String {
+    private func put(_ file: URL, free folder: UUID?, _ tex: Bool, _ typed: Typed) throws -> String {
         let taken = Set(store.documents(in: folder).map { $0.name.lowercased() }), base = file.deletingPathExtension().lastPathComponent, ending = "." + file.pathExtension
         var name = base + ending, number = 1
         while taken.contains(name.lowercased()) {
@@ -392,7 +374,7 @@ extension Shelf {
         }
         let spot = file.deletingLastPathComponent().appending(path: name)
         if spot != file { try FileManager.default.moveItem(at: file, to: spot) }
-        let document = try store.put(spot, into: folder, id: id.flatMap { store.document("new-" + $0.uuidString) == nil ? $0 : nil } ?? UUID())
+        let document = try store.put(spot, into: folder)
         typed.keep(for: document)
         return document
     }

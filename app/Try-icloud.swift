@@ -5,6 +5,7 @@ import UIKit
 /// A pretend iCloud: a folder that several devices share. ways.py puts it where the app asks for the real one.
 /// Everything else is the app's own code.
 enum Sky {
+    static let used = ["icloud", "drive"].contains { CommandLine.arguments.contains($0) }
     nonisolated(unsafe) static var on = true
     /// Since when its list is known.
     nonisolated(unsafe) static var since = Date.now - 600
@@ -111,10 +112,12 @@ struct Dice: RandomNumberGenerator {
 @MainActor
 final class Gadget {
     static var now: Gadget?
-    private static let own = [Disk.root, Disk.bin, Disk.outbox, Disk.library, URL.applicationSupportDirectory.appending(path: "icloud.json"), URL.applicationSupportDirectory.appending(path: "versions.json")]
+    private static let own = [Disk.root, Disk.bin, Disk.outbox, Disk.library, URL.applicationSupportDirectory.appending(path: "icloud.json"), URL.applicationSupportDirectory.appending(path: "ondrive.json"), URL.applicationSupportDirectory.appending(path: "versions.json")]
     let name: String
     private(set) var store: Store!
     private(set) var icloud: ICloud!
+    private(set) var drive: OnDrive!
+    static var onDrive = false
     private var kept: [String: Any] = [:]
     private var place: URL { URL(fileURLWithPath: "/tmp/devices").appending(path: name) }
 
@@ -136,7 +139,9 @@ final class Gadget {
         Themes.shared.read()
         if kept[Themes.key] == nil { UserDefaults.standard.removeObject(forKey: Themes.key) }
         store = Store()
+        if Self.onDrive { for (key, on) in [("icloud", false), ("ondrive", true)] { UserDefaults.standard.set(on, forKey: key) } }
         icloud = ICloud(store)
+        drive = OnDrive(store)
         Guide.begin(store, icloud)
         return self
     }
@@ -144,6 +149,7 @@ final class Gadget {
     /// It is closed and put away.
     private func away() {
         icloud.stop()
+        drive.stop()
         Disk.queue.sync {}
         kept = UserDefaults.standard.persistentDomain(forName: Self.domain) ?? [:]
         try? FileManager.default.removeItem(at: place)
@@ -162,7 +168,7 @@ final class Gadget {
 
     func sync(_ seconds: Double = 600) async {
         Sky.since = .now - seconds
-        await icloud.sync()?.value
+        await (Self.onDrive ? drive : icloud).sync()?.value
         Disk.queue.sync {}
     }
 

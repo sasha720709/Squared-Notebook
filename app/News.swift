@@ -133,6 +133,9 @@ struct News: View {
             Change(sign: "folder.badge.plus", title: "Choose where shared files go", text: "Share a PDF or slides from another app and tap Open Write. Now you can change the name, pick the folder, add the pages to the notebook you opened last, or let the AI find the right place."),
             Change(sign: "clock.badge.checkmark", title: "Claude works while the app is closed", text: "Ask it in the Claude app to make, move or rename notebooks. It is done as soon as you open Open Write, and you can undo it."),
         ],
+        [
+            Change(sign: "externaldrive.badge.icloud", title: "Google Drive, if you prefer it", text: "In Settings, under “Your notebooks”, you choose where they are kept: in your iCloud, on your Google Drive, or only on this device. The app sees only the files on your Drive that it has put there itself."),
+        ],
     ]
 
     /// How many of the updates are known already.

@@ -11,10 +11,11 @@ actor Google {
     static var ready: Bool { client.hasSuffix(".apps.googleusercontent.com") }
     /// Where Google sends the answer: the client's name, back to front.
     static var scheme: String { client.split(separator: ".").reversed().joined(separator: ".") }
-    static var signedIn: Bool { ready && ticket.saved != nil }
+    static var signedIn: Bool { CommandLine.arguments.contains("drive") || ready && ticket.saved != nil }
 
     private static let ticket = Secret(name: "google", whenLocked: true)
-    private static let scope = "https://www.googleapis.com/auth/drive"
+    /// Only the files that this app has made on the user's Drive.
+    static let files = "https://www.googleapis.com/auth/drive.file"
 
     struct SignedOut: LocalizedError {
         var errorDescription: String? { String(localized: "Sign in to Google again in Settings.") }
@@ -24,9 +25,11 @@ actor Google {
         let url: URL
         let verifier: String
         let state: String
+        let scope: String
     }
 
-    static func start(scope: String = scope, nonce: String? = nil) -> Start {
+    /// `nonce` comes back inside of what Google says about who it is.
+    static func start(scope: String = files, nonce: String? = nil) -> Start {
         let verifier = random(), state = random()
         var parts = URLComponents(string: "https://accounts.google.com/o/oauth2/v2/auth")!
         parts.queryItems = [
@@ -40,21 +43,22 @@ actor Google {
             // Who has several accounts chooses each time: the files are in only one of them.
             URLQueryItem(name: "prompt", value: "select_account"),
         ] + (nonce.map { [URLQueryItem(name: "nonce", value: $0)] } ?? [])
-        return Start(url: parts.url!, verifier: verifier, state: state)
+        return Start(url: parts.url!, verifier: verifier, state: state, scope: scope)
     }
 
+    /// Signs in to the user's Drive, and keeps that.
     func finish(_ callback: URL, _ start: Start) async throws {
         let answer = try await answer(callback, start)
-        guard answer.scope?.contains(Self.scope) ?? true else {
-            throw Trouble(text: "Sign in again and tick the box for Google Drive: without it the app can't see your files there.")
+        guard answer.scope?.split(separator: " ").contains(Substring(start.scope)) ?? true else {
+            throw Trouble(text: "Sign in again and tick the box for Google Drive: without it the app can't save your notebooks there.")
         }
         guard let ticket = answer.refresh_token, Self.ticket.save(ticket) else { throw Trouble(text: "The sign-in couldn't be kept on this device. Try again.") }
         access = (answer.access_token, .now.addingTimeInterval(Double(answer.expires_in) - 120))
     }
 
-    /// Only who somebody is, for our own cloud. Nothing of it is kept.
-    func identity(_ callback: URL, _ start: Start) async throws -> String {
-        guard let token = try await answer(callback, start).id_token else { throw Trouble(text: String(localized: "This didn’t work. Try again.")) }
+    /// Only who it is, as a token that Google has signed. Nothing of it is kept.
+    static func identity(_ callback: URL, _ start: Start) async throws -> String {
+        guard let token = try await shared.answer(callback, start).id_token else { throw Trouble(text: "Google didn't finish the sign-in. Try again.") }
         return token
     }
 
@@ -62,13 +66,12 @@ actor Google {
         let items = URLComponents(url: callback, resolvingAgainstBaseURL: false)?.queryItems ?? []
         func value(_ name: String) -> String? { items.first { $0.name == name }?.value }
         guard value("state") == start.state, let code = value("code") else {
-            throw Trouble(text: value("error") == "access_denied" ? "Google wasn't allowed to share your Drive with the app." : "Google didn't finish the sign-in. Try again.")
+            throw Trouble(text: value("error") == "access_denied" ? "Google didn't get your permission. Try again if you want to use it." : "Google didn't finish the sign-in. Try again.")
         }
         return try await exchange(["code": code, "code_verifier": start.verifier, "redirect_uri": Self.scheme + ":/signedin", "grant_type": "authorization_code"])
     }
 
-    /// Forgets the sign-in on this device. It isn't revoked at Google: that would sign out the user's other devices
-    /// too, which may still be bringing their files over.
+    /// Forgets the sign-in on this device. It isn't revoked at Google: that would sign out the user's other devices too.
     func forget() {
         Self.ticket.save(nil)
         access = nil
@@ -81,6 +84,7 @@ actor Google {
 
     /// `fresh` after Google has turned the last one down.
     func token(fresh: Bool = false) async throws -> String {
+        if CommandLine.arguments.contains("drive") { return "pass" }
         if fresh { access = nil }
         if let access, access.until > .now { return access.token }
         if let renewing { return try await renewing.value }

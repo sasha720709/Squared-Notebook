@@ -293,8 +293,8 @@ final class Store {
 
     // MARK: Notebooks
 
-    func add(_ name: String, in folder: UUID?, board: Bool = false, cover: String? = nil, id: UUID = UUID()) -> Notebook {
-        var notebook = Notebook(id: id, name: name, folder: folder)
+    func add(_ name: String, in folder: UUID?, board: Bool = false, cover: String? = nil) -> Notebook {
+        var notebook = Notebook(name: name, folder: folder)
         if board { (notebook.board, notebook.endless) = (true, true) } else {
             let page = notebook.pages[0].uuidString
             if Sheet.usual != .squares { notebook.sheets = [page: Sheet.usual] }
@@ -309,12 +309,12 @@ final class Store {
     }
 
     /// A canvas to sketch on right away. A name can wait.
-    func sketch(in folder: UUID?, id: UUID = UUID()) -> Notebook {
+    func sketch(in folder: UUID?) -> Notebook {
         let names = Set(notebooks.map(\.name))
         let first = String(localized: "Canvas")
         var name = first, number = 1
         while names.contains(name) { number += 1; name = first + " \(number)" }
-        var notebook = Notebook(id: id, name: name, folder: folder)
+        var notebook = Notebook(name: name, folder: folder)
         notebook.canvas = true
         if Kit.lies { notebook.wides = [notebook.pages[0].uuidString] }
         adopt(notebook)
@@ -443,8 +443,8 @@ final class Store {
 
     // MARK: Folders
 
-    @discardableResult func addFolder(_ name: String, in parent: UUID?, id: UUID = UUID()) -> Folder {
-        let folder = Folder(id: id, name: name, parent: parent)
+    @discardableResult func addFolder(_ name: String, in parent: UUID?) -> Folder {
+        let folder = Folder(name: name, parent: parent)
         folders.append(folder)
         keep()
         return folder
@@ -487,16 +487,16 @@ final class Store {
     }
 
     /// Copies one file in, and says which one it is now.
-    func put(_ url: URL, into folder: UUID?, id: UUID = UUID()) throws -> String {
-        let id = try bring(url, into: folder, id)
+    func put(_ url: URL, into folder: UUID?) throws -> String {
+        let id = try bring(url, into: folder)
         keep()
         return id
     }
 
-    private func bring(_ url: URL, into folder: UUID?, _ new: UUID = UUID()) throws -> String {
+    private func bring(_ url: URL, into folder: UUID?) throws -> String {
         let open = url.startAccessingSecurityScopedResource()
         defer { if open { url.stopAccessingSecurityScopedResource() } }
-        let id = "new-" + new.uuidString, spot = Disk.outbox.appending(path: id)
+        let id = "new-" + UUID().uuidString, spot = Disk.outbox.appending(path: id)
         try FileManager.default.createDirectory(at: spot, withIntermediateDirectories: true)
         try FileManager.default.copyItem(at: url, to: spot.appending(path: url.lastPathComponent))
         let type = UTType(filenameExtension: url.pathExtension)?.preferredMIMEType ?? "application/octet-stream"

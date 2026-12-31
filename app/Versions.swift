@@ -34,7 +34,6 @@ final class Versions {
     }
 
     func ask(_ buried: @escaping (UUID) -> Bool) { graves.append(buried) }
-    func buried(_ id: UUID) -> Bool { graves.contains { $0(id) } }
 
     func keep() {
         guard let data = try? JSONEncoder().encode(state) else { return }
@@ -131,7 +130,7 @@ final class Versions {
 
     private func doubled(_ version: Notebook) -> Bool {
         let id = Self.twin(version)
-        return store[id] != nil || buried(id) || store.bin.contains { $0.id == id }
+        return store[id] != nil || graves.contains { $0(id) } || store.bin.contains { $0.id == id }
     }
 
     /// The id of the second notebook goes by when the version was changed last, so that two devices make the same one,
