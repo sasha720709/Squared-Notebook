@@ -774,7 +774,9 @@ final class Desk {
 
     /// Whoever writes something else at a place has seen what was said about it.
     private func answered(_ page: UUID, _ drawing: PKDrawing) {
-        let done = remarks(page).filter { Remark.ink(drawing, in: $0.box) != $0.ink }
+        let here = remarks(page)
+        guard !here.isEmpty else { return }
+        let ink = Remark.places(drawing), done = here.filter { Remark.ink(ink, in: $0.box) != $0.ink }
         if !done.isEmpty { remove(done) }
     }
 
