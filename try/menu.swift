@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 /// How long the main thread works while the menu opens and closes, picture by picture.
-private final class Meter: NSObject {
+final class Meter: NSObject {
     var gaps: [Double] = [], work: [Double] = []
     var each: (() -> Void)?
     private var link: CADisplayLink?, last = 0.0, spent = 0.0
