@@ -159,7 +159,7 @@ struct NotebookView: View {
                     }
                     Spacer(minLength: 0)
                 }
-                .onGeometryChange(for: Double.self) { $0.size.width } action: { room = $0 }
+                .onGeometryChange(for: Double.self) { $0.size.width } action: { take(room: $0) }
                 toolbox
                 ZStack { floating }.frame(maxWidth: .infinity, maxHeight: .infinity).padding(.top, head)
                 TraceCanvas(desk: desk).ignoresSafeArea().allowsHitTesting(false)
@@ -170,7 +170,7 @@ struct NotebookView: View {
             if desk.still || !writes, !isBoard, !desk.panel || stands { Counter(desk: desk) }
             if writes { LaserCanvas(desk: desk).ignoresSafeArea().allowsHitTesting(false) }
         }
-        .onGeometryChange(for: Double.self) { $0.size.width } action: { if !writes { room = $0 } }
+        .onGeometryChange(for: Double.self) { $0.size.width } action: { if !writes { take(room: $0) } }
         .coordinateSpace(.named(Self.space))
     }
 
@@ -228,19 +228,24 @@ struct NotebookView: View {
 
     // MARK: The buttons
 
+    /// What was measured counts only if it really is another size. A row that is as wide as the window can be wider by the
+    /// very last digit. Its buttons would then be of another size, which gives another last digit, and so on without end.
+    private func take(room new: Double) { if abs(new - room) > 0.5 { room = new } }
+    private func take(start new: Double) { if abs(new - start) > 0.5 { start = new } }
+
     /// In one bar, up to the edge of the screen. The tools lie on it, until they are taken to another side.
     private var across: some View {
         let bar = bar, fit = fit
         return VStack(spacing: 0) {
             if !tabsLow { tabRow }
             HStack(spacing: 0) {
-                row(bar, .left, fit).onGeometryChange(for: Double.self) { $0.frame(in: .named(Self.space)).minX } action: { start = $0 }
+                row(bar, .left, fit).onGeometryChange(for: Double.self) { $0.frame(in: .named(Self.space)).minX } action: { take(start: $0) }
                 Spacer(minLength: 0)
                 row(bar, .right, fit)
             }
             .padding(.horizontal, 12)
-            .besideWindowButtons()
             .frame(height: stacked ? above : buttons)
+            .rowBesideWindowButtons()
             .frame(height: buttons, alignment: .top)
             if tabsLow { tabRow }
         }
@@ -286,11 +291,11 @@ struct NotebookView: View {
     private var pills: some View {
         let bar = bar, fit = fit
         return ZStack(alignment: .top) {
-            pill(bar, .left, fit).onGeometryChange(for: Double.self) { $0.frame(in: .named(Self.space)).minX } action: { start = $0 }
+            pill(bar, .left, fit).onGeometryChange(for: Double.self) { $0.frame(in: .named(Self.space)).minX } action: { take(start: $0) }
                 .covers(desk, "left")
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.leading, 12)
-                .besideWindowButtons()
+                .rowBesideWindowButtons()
             pill(bar, .right, fit).covers(desk, "right").frame(maxWidth: .infinity, alignment: .trailing).padding(.trailing, 12 + side)
         }
         .padding(.top, 2)
