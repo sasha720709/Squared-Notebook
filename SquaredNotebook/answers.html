@@ -364,14 +364,16 @@ function paper(title,lines,body,high){
   return laid(o,high,body)}
 /* On the way to paper there is the sheet, on it the part of the text that it shows, and above and below what stands on every page. */
 let view=null,tall=0,over=34;
+/* A font that is still on its way leaves its letters out of the PDF. WebKit fetches one only once a laid out text needs it. */
+const settled=async o=>{o.offsetHeight;await Promise.allSettled([...document.fonts].filter(f=>/^['"]?Sq /.test(f.family)||f.status==='loading').map(f=>f.load()));o.offsetHeight;await document.fonts.ready};
 function laid(o,high,body){
   const all=make('div','all-of-it');all.style.height=high+'px';view=make('div','view');log.append(all);all.append(view);view.append(o);tall=high;let under=34;over=34;
   const three=(k,rule)=>{if(!['l','c','r'].some(x=>run[x+k]?.trim())&&!run[k+'rule'])return null;const e=make('div','run'),g=make('div','three');for(const x of['l','c','r'])words(g.appendChild(make('div')),run[x+k]||'');const line=make('div'),r=run[k+'rule']===undefined?(k==='head'?{high:.5}:null):run[k+'rule'];if(r)line.style.cssText=`border-top:${Math.min(r.high,4)}px solid ${r.colour||run.headrule?.colour||'#000'};margin:4px 0`;e.append(...(k==='head'?[g,line]:[line,g]));all.append(e);return e};
   const head=body&&!o.matches('.book,.front')?three('head'):null,foot=body&&!o.matches('.book,.front')?three('foot'):null;
-  return document.fonts.ready.then(()=>{o.offsetHeight;
+  return settled(o).then(async()=>{
     if(head){head.style.top=0;over=Math.max(34,head.offsetHeight+16)}if(foot){foot.style.bottom=0;under=Math.max(34,foot.offsetHeight+14)}
     for(const e of o.querySelectorAll('.katex-display,table')){const wide=e.closest('.mini,.box,td')||o,k=(e.tagName==='TABLE'?wide:e).clientWidth/e.scrollWidth;if(k<.995){e.style.fontSize=Math.max(.5,k*.98)+'em';if(k<.7)fault((e.tagName==='TABLE'?'A table':'A formula')+' is wider than the page and became small. Break it up.')}}
-    labels(o);const room=high-over-under;pages=body?cuts(o,room):[[0,high-68]];return pages})}
+    labels(o);await settled(o);const room=high-over-under;pages=body?cuts(o,room):[[0,high-68]];return pages})}
 /* What came out of it: what couldn't be set, and which pages have more on them than words. */
 let pages=[];
 function outcome(){const zero=log.querySelector('.paper').getBoundingClientRect().top,busy=[];for(const e of log.querySelectorAll('.paper .fig,.paper table,.paper .algo,.paper .side')){const y=e.getBoundingClientRect().top-zero+1,n=pages.findIndex(p=>y>=p[0]&&y<=p[1]);if(n>=0&&!busy.includes(n))busy.push(n)}return{faults,busy:busy.sort((a,b)=>a-b)}}
