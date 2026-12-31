@@ -1,2 +1,2 @@
-drawer
+drawer right -AppleLanguages (he)
 drawer right -AppleLanguages (he)
