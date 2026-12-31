@@ -131,6 +131,7 @@ private struct Swipe: UIGestureRecognizerRepresentable {
         /// Where and when the finger came down.
         private(set) var place = 0.0
         private var landed = 0.0
+        private weak var touch: UITouch?
 
         func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
             // A swipe may have been lost together with its folder, when another one was opened in the menu meanwhile.
@@ -142,15 +143,16 @@ private struct Swipe: UIGestureRecognizerRepresentable {
                 if one is UITextInput { return false }
                 view = one.superview
             }
-            (place, landed) = (touch.location(in: nil).x, touch.timestamp)
+            (self.touch, place, landed) = (touch, touch.location(in: nil).x, touch.timestamp)
             return true
         }
 
         func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
             guard on, let pan = gesture as? UIPanGestureRecognizer else { return false }
             let speed = pan.velocity(in: nil)
-            // One that has rested for a while holds a tile, for its menu or to drag it.
-            return speed.x * sign > 1.4 * abs(speed.y) && ProcessInfo.processInfo.systemUptime - landed < 0.35
+            // One that has rested for a while holds a tile, for its menu or to drag it. Counted by the touch itself: the app
+            // may have been busy meanwhile.
+            return speed.x * sign > 1.4 * abs(speed.y) && (touch?.timestamp ?? landed) - landed < 0.35
         }
 
         /// The scrolling waits until it is clear that this is no swipe, which it is as soon as the finger moves.
