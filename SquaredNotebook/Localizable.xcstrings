@@ -10118,7 +10118,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "או פשוט מבקשים. ה-AI משנה כפתורים, כרטיסיות וצבעים."
+            "value" : "או פשוט מבקשים. ה-AI משנה כפתורים, לשוניות וצבעים."
           }
         },
         "ar" : {
@@ -10130,7 +10130,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Oder sag es einfach. Die KI ändert Knöpfe, Tabs und Farben."
+            "value" : "Oder sag es einfach. Die KI ändert Tasten, Tabs und Farben."
           }
         },
         "fr" : {
