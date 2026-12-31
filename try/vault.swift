@@ -106,6 +106,13 @@ extension Try {
         open()
         for _ in 0..<600 where !FileManager.default.fileExists(atPath: "/tmp/vault/up") { await wait(0.2) }
         guard FileManager.default.fileExists(atPath: "/tmp/vault/up") else { return check(false, "the cloud isn't there") }
+        if CommandLine.arguments.contains("pocket") {
+            await pocket()
+            say("vault pocket: \(wrong) things wrong")
+            if wrong > 0 { say("the cloud said: \((await Net.helper("/log")["said"] as? String ?? "").suffix(700))") }
+            _ = await Net.helper("/end")
+            return
+        }
         if CommandLine.arguments.contains("pays") {
             await pays()
             say("vault: \(wrong) things wrong")
@@ -492,6 +499,121 @@ extension Try {
         one.wipe()
         await comes(false, "Claude after switching it off elsewhere and installing again")
         await one.settle()
+    }
+
+    // MARK: An iPad and an iPhone
+
+    /// "vault pocket": Claude is connected on the iPad, and the iPhone comes into the same account. What is added there has to be
+    /// there for Claude too, and what Claude was asked for is done by whichever is opened first.
+    private func pocket() async {
+        let remote = Remote.shared, vault = Vault.shared
+        func ask(_ name: String, _ args: String = "{}", fails: Bool = false) async -> (said: String, shots: [String]) {
+            let answer = await Net.helper("/call", ["name": name, "args": args]), said = answer["said"] as? String ?? "nothing", shots = answer["shots"] as? [String] ?? []
+            check(answer["failed"] as? Bool == fails, "\(name) \(args) \(fails ? "works" : "fails"): \(said.prefix(300))")
+            say("  Claude \(name): \(said.replacing("\n", with: " / ").prefix(300)), \(shots.count) pictures")
+            return (said, shots)
+        }
+        func tag(_ list: String, _ name: String) -> String { String(list.split(separator: "\n").first { $0.contains("“\(name)") }?.firstMatch(of: /\[(\w+)\]/)?.output.1 ?? "") }
+        /// As SquaredApp does it: both at once.
+        func opened(_ one: Gadget, phone: Bool) {
+            Phone.here = phone
+            one.take()
+            Calls.away = false
+            Keeping.shared.sync()
+            remote.arrive()
+        }
+        func left() async {
+            Calls.away = true
+            Keeping.shared.finish()
+            remote.leave()
+            await wait(2.5)
+        }
+        let pad = Gadget("pad").take(), phone = Gadget("phone")
+        let physics = pad.store.addFolder("Physics", in: nil), waves = make(3, down: true, into: pad.store)
+        pad.store.update(waves) { ($0.name, $0.folder, $0.seen) = ("Waves", physics.id, .now) }
+        await pad.signIn("pocket")
+        remote.turn(true)
+        await remote.newCode()
+        let status = await Net.helper("/connect", ["code": remote.code ?? ""])["status"] as? Int
+        check(status == 200, "Claude can't connect: \(status ?? 0), \(remote.trouble ?? "")")
+        for _ in 0..<50 where !remote.linked { await wait(0.1) }
+        await pad.settle()
+        await left()
+
+        // The iPhone: nobody has to switch it on there.
+        opened(phone, phone: true)
+        check(!remote.on, "it is on before anybody signed in")
+        await phone.signIn("pocket")
+        for _ in 0..<80 where !(remote.on && remote.linked) { await wait(0.1) }
+        check(remote.on && remote.linked, "the iPhone doesn't join: on \(remote.on), connected \(remote.linked)")
+        await phone.settle()
+        check(phone.store[waves] != nil, "the notebook isn't on the iPhone: \(phone.names)")
+
+        // Something is added there.
+        let sheet = URL.temporaryDirectory.appending(path: "Sheet.pdf"), scan = URL.temporaryDirectory.appending(path: "Scan.pdf")
+        for (file, words) in [(sheet, "Exercise about pendulums"), (scan, "Notes about springs")] {
+            try! UIGraphicsPDFRenderer(bounds: CGRect(x: 0, y: 0, width: 500, height: 700)).pdfData { context in
+                context.beginPage()
+                NSString(string: words).draw(at: CGPoint(x: 60, y: 80), withAttributes: [.font: UIFont.systemFont(ofSize: 30)])
+            }.write(to: file)
+        }
+        do {
+            try phone.store.take([sheet], into: physics.id)
+            _ = try await phone.store.importPages(scan, in: nil)
+        } catch { check(false, "it can't be brought in: \(error)") }
+        let live = await ask("list_library").said
+        check(live.contains("Sheet.pdf") && live.contains("“Scan”"), "Claude doesn't see it while the iPhone is open")
+        await left()
+        await wait(3)
+        Gadget("nobody").take()
+
+        // Both are closed.
+        let list = await ask("list_library").said
+        check(list.contains("Sheet.pdf") && list.contains("“Scan”") && list.contains("“Waves”"), "what was added on the iPhone isn't in the list")
+        for (name, words) in [("Sheet.pdf", "pendulums"), ("Scan", "springs")] {
+            check(await ask("read_pages", "{\"item\":\"\(tag(list, name))\"}").said.contains(words), "\(name) can't be read")
+            let look = await ask("look_at_page", "{\"item\":\"\(tag(list, name))\",\"page\":1}").shots
+            if let picture = look.first.flatMap({ Data(base64Encoded: $0) }).flatMap(UIImage.init) { shots.append(("\(name) from the iPhone, as Claude sees it", picture)) } else { check(false, "\(name) can't be seen") }
+        }
+        check(await ask("find_in_notebooks", "{\"words\":\"pendulums\"}").said.contains("Sheet"), "it isn't found")
+
+        // On the iPad something new is made, which the iPhone doesn't know. Claude is asked for something with it, and the iPhone is opened first.
+        opened(pad, phone: false)
+        await pad.settle()
+        let fresh = pad.store.add("Fresh", in: nil).id
+        await pad.sync()
+        await left()
+        await wait(2)
+        Gadget("nobody").take()
+        let now = await ask("list_library").said
+        _ = await ask("organize_library", "{\"changes\":[{\"item\":\"\(tag(now, "Fresh"))\",\"title\":\"Fresh\",\"name\":\"Optics\",\"folder\":[\"Physics\"]}]}")
+        _ = await ask("create_notebook", "{\"name\":\"Week 1\",\"folder\":[\"Lectures\"]}")
+        _ = await ask("save_document", "{\"name\":\"Formulas\",\"text\":\"A wave is $y = 1$.\",\"folder\":[\"Physics\"]}")
+        opened(phone, phone: true)
+        for _ in 0..<150 where !(phone.store[fresh]?.name == "Optics" && phone.names.contains("Week 1") && phone.store.documents.contains { $0.name.hasPrefix("Formulas") }) { await wait(0.1) }
+        check(phone.store[fresh]?.name == "Optics" && phone.store[fresh]?.folder == physics.id, "what was made on the iPad isn't moved by the iPhone: \(phone.names)")
+        check(phone.names.contains("Week 1") && phone.store.documents.contains { $0.name.hasPrefix("Formulas") }, "the iPhone doesn't make it: \(phone.names), \(phone.store.documents.map(\.name))")
+        let told = await ask("list_library").said
+        check(told.contains("finished in the meantime") && !told.contains("not done"), "Claude isn't told")
+        await left()
+        await wait(3)
+        opened(pad, phone: false)
+        await pad.settle()
+        for _ in 0..<50 where pad.store[fresh]?.name != "Optics" { await wait(0.1) }
+        check(pad.store[fresh]?.name == "Optics" && pad.names.filter { $0 == "Week 1" }.count == 1 && pad.store.documents.contains { $0.name.hasPrefix("Formulas") }, "the iPad doesn't get it: \(pad.names), \(pad.store.documents.map(\.name))")
+        check(vault.trouble == nil, "trouble: \(vault.trouble ?? "")")
+        // The page that is open on the iPad stays the one for a “check”, when the iPhone was only looked at.
+        await left()
+        let page = await ask("see_open_page")
+        check(page.shots.count == 1, "no page")
+        opened(phone, phone: true)
+        for _ in 0..<50 where !remote.linked { await wait(0.1) }
+        await wait(1)
+        await left()
+        let again = await ask("see_open_page")
+        check(again.shots.count == 1 && again.said.prefix(60) == page.said.prefix(60), "after a look at the iPhone “check” shows something else")
+        // Without an iPad's buttons.
+        Phone.here = false
     }
 
     // MARK: Who pays

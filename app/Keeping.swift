@@ -186,8 +186,7 @@ struct KeepingPage: View {
             } footer: { note(entering ? .cloud : keeping.now) }
             .disabled(busy || account.busy)
             if entering {
-                // The corners of a list are cut off, so the buttons keep away from them.
-                Section { Doors().listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 10, leading: 0, bottom: 10, trailing: 0)) } footer: {
+                Section { Doors().listRowBackground(Color.clear).listRowInsets(EdgeInsets()) } footer: {
                     if let trouble = account.trouble { Text(trouble).foregroundStyle(.red) }
                 }
             } else {

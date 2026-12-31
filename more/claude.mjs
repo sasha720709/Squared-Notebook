@@ -66,6 +66,61 @@ class Claude {
   }
 }
 
+/** "claude iphone": the app on an iPhone, with nothing else beside it. */
+async function pocket(claude) {
+  let now, seen = await claude.call('see_open_page');
+  check(seen.said.includes('Page 1 of 3 of the notebook “Lecture 5”') && seen.said.includes('on the iPhone') && seen.shots.length === 1, 'the open page isn’t shown');
+  const [, wide, high] = (seen.said.match(/picture is (\d+) × (\d+) pixels/) ?? []).map(Number);
+  await claude.call('point_at_page', { picture: seen.shots[0]?.name, places: [{ left: Math.round(290 * wide / 840), top: Math.round(172 * high / 1188), right: Math.round(312 * wide / 840), bottom: Math.round(188 * high / 1188), words: 'The sign is wrong', kind: 'mistake' }] });
+  now = await until('a mark', (now) => now.marks.length === 1 && now.signs === 1, 4000);
+  await phase('picture: pointed at on an iPhone');
+  let list = await claude.call('list_library');
+  const tag = (name) => list.said.split('\n').find((line) => line.includes(`“${name}”`))?.match(/\[(\w+)\]/)?.[1];
+  check((await claude.call('find_in_notebooks', { words: 'Old' })).said.includes('“Old”'), 'it isn’t found');
+  await claude.call('read_pages', { item: 'this' });
+  check((await claude.call('look_at_page', { item: tag('Lecture 5'), page: 2 })).shots.length === 1, 'page 2 isn’t shown');
+  await claude.call('open_in_app', { item: 'this', page: 2 });
+  await until('page 2 is open', (now) => now.at === 1, 5000);
+  check((await claude.call('edit_pages', { do: 'add_after' })).said.includes('only read'), 'a page is added on an iPhone');
+  const set = await claude.call('change_settings', { settings: { tabs: false, theme: 'mint' } });
+  check(set.said.includes('only on the iPad') && state().theme === 'mint', 'the theme: ' + state().theme);
+  await claude.call('change_settings', { back: true });
+  await claude.call('see_settings');
+  await claude.call('organize_library', { changes: [{ item: tag('Old'), title: 'Old', name: 'Waves', folder: ['Physics', 'Optics'] }], folders: [['Empty']] });
+  await until('moved and renamed', (now) => now.things.includes('Physics › Optics/Waves') && now.folders.includes('Empty'), 4000);
+  await claude.call('save_document', { name: 'Summary', text: 'A wave is $y = 1$.', folder: ['Physics'] });
+  await until('a file', (now) => now.things.includes('Physics/Summary.pdf'), 8000);
+  check((await claude.call('create_notebook', { name: 'Week 1', folder: ['Lectures'] })).said.includes('on an iPad'), 'it doesn’t say where one can write in it');
+  await until('a notebook', (now) => now.things.includes('Lectures/Week 1'), 4000);
+  list = await claude.call('list_library');
+  await claude.call('open_in_app', { item: tag('Physics') });
+  await until('the folder is shown, and it says what was done', (now) => !now.open && now.word.includes('changes') && !now.told, 7000);
+  await phase('picture: the iPhone says what Claude did');
+
+  // Left without a notebook open: there is a list, and no page.
+  await phase('leave');
+  await wait(2500);
+  check((await claude.call('see_open_page')).failed, 'a page that nobody has open');
+  const closed = await claude.call('list_library');
+  check(closed.said.includes('as it was left') && closed.said.includes('“Week 1”'), 'the list as it was left isn’t there');
+  for (const [name, args] of [['create_notebook', { name: 'Week 2', folder: ['Lectures'] }], ['move_to_trash', { items: [{ item: tag('Waves'), title: 'Waves' }] }]]) check((await claude.call(name, args)).said.startsWith('Taken on'), name + ' isn’t taken on');
+  await phase('back');
+  await until('done once it is open', (now) => now.things.includes('Lectures/Week 2') && !now.things.some((name) => name.endsWith('/Waves')), 8000);
+  await until('told', (now) => now.word && !now.told, 6000);
+  await phase('lecture');
+  await until('the lecture is open', (now) => now.open === 'Lecture 5', 6000);
+  await phase('leave');
+  await wait(2500);
+  seen = await claude.call('see_open_page');
+  check(seen.said.includes('Lecture 5') && seen.said.includes('as it was left') && seen.shots.length === 1, 'the page as it was left isn’t there');
+  await phase('back');
+  await wait(500);
+  await phase('off');
+  await wait(1500);
+  const left = await claude.call('see_open_page');
+  check(left.status === 401 || left.said.includes('isn’t connected any more'), 'Claude still sees the page');
+}
+
 try {
   for (let i = 0; ; i++) { try { await fetch(here); break; } catch { if (i > 160) throw new Error('the cloud does not start'); await wait(500); } }
   say('the cloud runs');
@@ -78,6 +133,8 @@ try {
   check(!now.linked, 'it is connected already');
   check(await claude.connect(now.code.toLowerCase()) === 200, 'the code isn’t taken');
   now = await until('connected', (now) => now.linked && !now.code, 5000);
+
+  if (now.phone) { await pocket(claude); say(`Claude on an iPhone: ${wrong} things wrong`); await phase('end'); end(0); }
 
   // "check"
   let seen = await claude.call('see_open_page');

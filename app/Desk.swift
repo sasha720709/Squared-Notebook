@@ -191,6 +191,7 @@ final class Desk {
         if !lights.contains(light) { keep(lights + [light], light: true) }
         count = notebook.pages.count
         at = min(max(notebook.open, 0), count - 1)
+        Remote.shared.used()
         // Whoever comes back to it from another notebook finds it as it was.
         if others, let left = Self.left[id] {
             (panel, panelLeft, circled) = (left.panel, left.panelLeft, left.circled)
@@ -262,6 +263,7 @@ final class Desk {
     /// The strip has come to another page.
     func turned(to index: Int) {
         Steps.log("page \(index + 1)")
+        Remote.shared.used()
         at = index
         circled = nil
         undoChanged()
@@ -457,10 +459,10 @@ final class Desk {
         } else if let images = board.images, !images.isEmpty { for image in images { insert(image, at: spot) } }
         else if board.hasImages || board.contains(pasteboardTypes: [UTType.fileURL.identifier]) {
             // A photo that is still in its file, or one that iPadOS doesn't hand over.
-            take(board.itemProviders, at: spot, else: String(localized: "Allow pasting in the Settings app: Apps, Open Write, Paste from Other Apps."))
+            take(board.itemProviders, at: spot, else: String(localized: "iPadOS didn't hand over the picture. Allow it in the Settings of the iPad: Apps, Open Write, Paste from Other Apps. Or drag the photo onto the page."))
         }
         else if !Self.clip.isEmpty { strip.page?.paste(at: spot) }
-        else { trouble = String(localized: "There is nothing to paste.") }
+        else { trouble = String(localized: "There is nothing to paste. Copy a page, a picture or something you circled first.") }
     }
 
     /// Lays down the pictures that were dropped or copied somewhere else.
@@ -817,6 +819,7 @@ final class Desk {
     func changed(_ page: PageView) {
         guard !gone else { return }
         Steps.log("page changed")
+        Remote.shared.used()
         unsaved[page.id] = page
         pending?.cancel()
         pending = Task { [weak self] in
@@ -975,7 +978,7 @@ final class Desk {
     func sight(ring: UIBezierPath? = nil) -> Sight? {
         guard let current, let book else { return nil }
         let area = reading ? book.area(current) : strip.page?.area(ring?.bounds) ?? CGRect(origin: .zero, size: Paper.size)
-        return Sight(page: current, area: area, thousand: [.gemini, .chatgpt].contains(Provider.current))
+        return Sight(page: current, area: area, thousand: Provider.current == .gemini)
     }
 
     private func closeUp(_ part: CGRect) -> Task<Data, Never> { draw(part, min(3, 1500 / max(part.width, part.height)), ring: nil) }

@@ -22,9 +22,9 @@ extension Try {
         remote.begin(store, cloud, reading)
         let host = UIHostingController(rootView: AnyView(LibraryView().environment(store).environment(cloud).environment(icloud).environment(reading).environment(\.scenePhase, .active)))
         host.traitOverrides.activeAppearance = .active
-        host.traitOverrides.horizontalSizeClass = .regular
+        host.traitOverrides.horizontalSizeClass = Phone.here ? .compact : .regular
         addChild(host)
-        host.view.frame = view.bounds
+        host.view.frame = Phone.here ? CGRect(x: 0, y: 0, width: 393, height: 852) : view.bounds
         view.addSubview(host.view)
         host.didMove(toParent: self)
         await wait(1.5)
@@ -43,7 +43,7 @@ extension Try {
             let desk = Desk.opened.last, book = desk?.notebook.flatMap { store[$0] }
             func way(_ folder: UUID?, _ name: String) -> String { store.pathName(folder) + "/" + name }
             let all: [String: Any] = [
-                "phase": done, "word": Home.shared.word?.text ?? "", "told": remote.deeds.count, "on": remote.on, "linked": remote.linked, "code": remote.code ?? "", "trouble": remote.trouble ?? "",
+                "phase": done, "phone": Phone.here, "theme": ColorTheme.now.rawValue, "word": Home.shared.word?.text ?? "", "told": remote.deeds.count, "on": remote.on, "linked": remote.linked, "code": remote.code ?? "", "trouble": remote.trouble ?? "",
                 "open": book?.name ?? "", "at": desk?.at ?? -1, "count": desk?.count ?? 0, "dark": desk?.dark ?? false,
                 "size": [Double(desk?.strip.page?.size.width ?? 840), Double(desk?.strip.page?.size.height ?? 1188)], "signs": desk?.strip.page?.signs.count ?? 0,
                 "marks": (desk?.remarks ?? []).map { mark in ["page": book?.pages.firstIndex(of: mark.page) ?? -1, "words": mark.words, "kind": mark.kind.rawValue, "box": [mark.box.minX, mark.box.minY, mark.box.width, mark.box.height].map { Double($0) }] as [String: Any] },

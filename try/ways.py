@@ -38,7 +38,7 @@ if os.path.exists(p):
     assert s.count(a)==2; open(p,'w').write(s.replace(a,'private var still: Bool { false }'))
 
 # With "iphone" at the start, the app thinks that it is on one.
-for p,a,b in (('app/Kit.swift','static let here = UIDevice.current.userInterfaceIdiom == .phone','static let here = CommandLine.arguments.contains("iphone")'),
+for p,a,b in (('app/Kit.swift','static let here = UIDevice.current.userInterfaceIdiom == .phone','nonisolated(unsafe) static var here = CommandLine.arguments.contains("iphone")'),
               ('app/LibraryView.swift','static let pad = UIDevice.current.userInterfaceIdiom == .pad','static let pad = !CommandLine.arguments.contains("iphone")')):
     s=open(p).read(); assert s.count(a)==1; open(p,'w').write(s.replace(a,b))
 

@@ -4,7 +4,7 @@
 </style>
 <style>
 body{margin:0;padding:14px 16px 20px;font:17px/1.45 -apple-system,system-ui;color:#1b2230;-webkit-text-size-adjust:none;overflow-wrap:break-word}
-.bare .q{display:none}.q{width:fit-content;max-width:86%;box-sizing:border-box;margin:26px 0 14px auto;padding:9px 14px;border-radius:19px;background:#efeff1}.q:first-child{margin-top:0}.q:has(img){padding:9px}.q img+div{padding:0 5px 1px}
+.q{width:fit-content;max-width:86%;box-sizing:border-box;margin:26px 0 14px auto;padding:9px 14px;border-radius:19px;background:#efeff1}.q:first-child{margin-top:0}.q:has(img){padding:9px}.q img+div{padding:0 5px 1px}
 .q img{display:block;max-width:100%;max-height:150px;border-radius:8px;background:#fff;margin:0 0 8px}.q img:last-child{margin-bottom:0}
 p{margin:0 0 .6em}ul,ol{margin:0 0 .6em;padding-inline-start:1.4em}li{margin:.2em 0}
 pre{overflow-x:auto;padding:10px;border-radius:10px;background:#f3f4f7;font:14px/1.4 ui-monospace,Menlo,monospace}code{font-family:ui-monospace,Menlo,monospace;font-size:.9em}
@@ -96,8 +96,8 @@ function fade(e){const w=document.createTreeWalker(e,NodeFilter.SHOW_TEXT,{accep
   let left=20;for(let i=all.length-1;i>=0&&left>0;i--){let n=all[i];while(n.data.length&&left>0){const k=Math.min(5,left,n.data.length),s=document.createElement('span'),r=n.splitText(n.data.length-k);s.style.opacity=1-left/24;r.replaceWith(s);s.append(r);left-=k}}}
 /* Only the questions from here on; the earlier ones are put away. */
 let hiddenUpTo=0;
-function only(n,bare){hiddenUpTo=n*2;log.className=bare?'bare':'';veil();stick=true;end()}
-function veil(){[...log.children].forEach((e,i)=>{e.style.display=i<hiddenUpTo?'none':'';e.style.marginTop=hiddenUpTo&&i===hiddenUpTo||log.className==='bare'&&i===hiddenUpTo+1?'0':''})}
+function only(n){hiddenUpTo=n*2;veil();stick=true;end()}
+function veil(){[...log.children].forEach((e,i)=>{e.style.display=i<hiddenUpTo?'none':'';e.style.marginTop=hiddenUpTo&&i===hiddenUpTo?'0':''})}
 function wipe(){log.replaceChildren();hiddenUpTo=0;for(const k in boxes)delete boxes[k];for(const k in flow)delete flow[k]}
 function end(soft){if(!soft)stick=true;if(!soft||stick)scrollTo(0,document.documentElement.scrollHeight)}
 const away=()=>document.documentElement.scrollHeight-innerHeight-scrollY;

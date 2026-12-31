@@ -1540,48 +1540,48 @@
         }
       }
     },
-    "%@ gets this with every question in “%@”." : {
+    "%@ gets this with every question you ask in “%@”, so you never have to repeat it." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ получает это с каждым вопросом в «%2$@»."
+            "value" : "%1$@ получает это с каждым вопросом, который вы задаёте в «%2$@», так что повторять не нужно."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "‏%1$@ מקבל את זה עם כל שאלה ב״%2$@״."
+            "value" : "‏%1$@ מקבל את זה עם כל שאלה שתשאלו ב״%2$@״, כך שלא צריך לחזור על זה."
           }
         },
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "يحصل %1$@ على هذا مع كل سؤال في «%2$@»."
+            "value" : "يحصل %1$@ على هذا مع كل سؤال تطرحه في «%2$@»، فلا تحتاج إلى تكراره."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ bekommt das mit jeder Frage in „%2$@“."
+            "value" : "%1$@ bekommt das mit jeder Frage, die du in „%2$@“ stellst, du musst es also nicht wiederholen."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ reçoit ceci avec chaque question dans « %2$@ »."
+            "value" : "%1$@ reçoit ceci avec chaque question posée dans « %2$@ », vous n'avez donc pas à le répéter."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ recibe esto con cada pregunta en «%2$@»."
+            "value" : "%1$@ recibe esto con cada pregunta que haces en «%2$@», así que no tienes que repetirlo."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ riceve questo con ogni domanda in «%2$@»."
+            "value" : "%1$@ riceve questo con ogni domanda che fai in «%2$@», quindi non devi ripeterlo."
           }
         }
       }
@@ -3712,48 +3712,48 @@
         }
       }
     },
-    "Add an API key, or download a free AI." : {
+    "Add an API key from Claude or Gemini once, or download a free AI, and you can ask." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Добавьте ключ API или загрузите бесплатный ИИ."
+            "value" : "Один раз добавьте ключ API Claude или Gemini или загрузите бесплатный ИИ, и можно спрашивать."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "מוסיפים מפתח API, או מורידים AI חינמי."
+            "value" : "מוסיפים פעם אחת מפתח API של Claude או Gemini, או מורידים AI חינמי, ואפשר לשאול."
           }
         },
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "أضف مفتاح API، أو نزّل ذكاءً اصطناعيًا مجانيًا."
+            "value" : "أضف مفتاح API من Claude أو Gemini مرة واحدة، أو نزّل ذكاءً اصطناعيًا مجانيًا، ثم اسأل."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Füge einen API-Schlüssel hinzu oder lade eine kostenlose KI."
+            "value" : "Füge einmal einen API-Schlüssel von Claude oder Gemini hinzu oder lade eine kostenlose KI, dann kannst du fragen."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ajoutez une clé API ou téléchargez une IA gratuite."
+            "value" : "Ajoutez une fois une clé API de Claude ou de Gemini, ou téléchargez une IA gratuite, puis posez vos questions."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Añade una clave de API o descarga una IA gratuita."
+            "value" : "Añade una vez una clave de API de Claude o Gemini, o descarga una IA gratuita, y pregunta."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aggiungi una chiave API o scarica un'IA gratuita."
+            "value" : "Aggiungi una volta una chiave API di Claude o Gemini, o scarica un'IA gratuita, poi chiedi."
           }
         }
       }
@@ -10338,48 +10338,48 @@
         }
       }
     },
-    "For example: Explain in English. Use only what we have proved." : {
+    "For example: Explain in English, but use the Hebrew terms from the lectures. Never use a theorem we haven't proved. We write δ(s,v) for the distance." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Например: объясняй по-русски. Используй только то, что мы доказали."
+            "value" : "Например: объясняй по-русски, но используй термины из лекций на иврите. Никогда не используй теорему, которую мы не доказали. Расстояние мы обозначаем δ(s,v)."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "לדוגמה: תסביר בעברית. תשתמש רק במה שהוכחנו."
+            "value" : "לדוגמה: תסביר בעברית, אבל השתמש במונחים מההרצאות. לעולם אל תשתמש במשפט שלא הוכחנו. את המרחק אנחנו מסמנים δ(s,v)."
           }
         },
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "مثال: اشرح بالعربية. استخدم فقط ما أثبتناه."
+            "value" : "مثال: اشرح بالعربية، لكن استخدم مصطلحات المحاضرات. لا تستخدم أبدًا مبرهنة لم نثبتها. نكتب المسافة على شكل δ(s,v)."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zum Beispiel: Erkläre auf Deutsch. Verwende nur, was wir bewiesen haben."
+            "value" : "Zum Beispiel: Erkläre auf Deutsch, aber mit den Begriffen aus der Vorlesung. Verwende nie einen Satz, den wir nicht bewiesen haben. Abstände schreiben wir als δ(s,v)."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Par exemple : explique en français. N'utilise que ce que nous avons démontré."
+            "value" : "Par exemple : explique en français, mais garde les termes du cours. N'utilise jamais un théorème que nous n'avons pas démontré. Nous notons les distances δ(s,v)."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Por ejemplo: explica en español. Usa solo lo que hemos demostrado."
+            "value" : "Por ejemplo: explica en español, pero con los términos de las clases. Nunca uses un teorema que no hayamos demostrado. Escribimos las distancias como δ(s,v)."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Per esempio: spiega in italiano. Usa solo ciò che abbiamo dimostrato."
+            "value" : "Per esempio: spiega in italiano, ma usa i termini delle lezioni. Non usare mai un teorema che non abbiamo dimostrato. Scriviamo le distanze come δ(s,v)."
           }
         }
       }
@@ -17338,48 +17338,48 @@
         }
       }
     },
-    "Or your instructions. Typing again also replaces your changes in the text." : {
+    "Or your instructions have, since %@ typed them. Typing again replaces the typed text and what was changed in it." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Или ваши инструкции. При новом наборе ваши правки в тексте пропадут."
+            "value" : "Или изменились ваши инструкции с тех пор, как их набрал %@. Новый набор заменит набранный текст и всё, что в нём было исправлено."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "או ההנחיות שלכם. הקלדה מחדש תחליף גם את השינויים שלכם בטקסט."
+            "value" : "או שההנחיות שלכם השתנו מאז ש-%@ הקליד אותם. הקלדה מחדש תחליף את הטקסט המוקלד ואת מה ששונה בו."
           }
         },
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "أو تعليماتك. الكتابة من جديد تستبدل أيضًا تعديلاتك في النص."
+            "value" : "أو تغيّرت تعليماتك منذ أن كتبها %@. الكتابة من جديد تستبدل النص المطبوع وما عُدّل فيه."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Oder deine Anweisungen. Beim neuen Abtippen gehen auch deine Änderungen im Text verloren."
+            "value" : "Oder deine Anweisungen wurden geändert, seit %@ das geschrieben hat. Beim neuen Abtippen wird der getippte Text samt Änderungen ersetzt."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ou vos consignes. Taper de nouveau remplace aussi vos modifications du texte."
+            "value" : "Ou vos consignes ont changé depuis que %@ l'a écrit. Taper de nouveau remplace le texte tapé et ses modifications."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O tus instrucciones. Al volver a pasarlo también se sustituyen tus cambios en el texto."
+            "value" : "O tus instrucciones han cambiado desde que %@ lo escribió. Al volver a pasarlo se sustituyen el texto a máquina y sus cambios."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O le tue istruzioni. Digitare di nuovo sostituisce anche le tue modifiche al testo."
+            "value" : "Oppure le tue istruzioni sono cambiate da quando %@ l'ha scritto. Digitare di nuovo sostituisce il testo digitato e le sue modifiche."
           }
         }
       }
@@ -24678,48 +24678,48 @@
         }
       }
     },
-    "There is nothing to paste." : {
+    "There is nothing to paste. Copy a page, a picture or something you circled first." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Вставлять нечего."
+            "value" : "Вставлять нечего. Сначала скопируйте страницу, картинку или что-то обведённое."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "אין מה להדביק."
+            "value" : "אין מה להדביק. קודם העתיקו דף, תמונה או משהו שהקפתם."
           }
         },
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "لا يوجد ما يُلصق."
+            "value" : "لا يوجد ما يُلصق. انسخ أولًا صفحة أو صورة أو شيئًا أحطته بدائرة."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nichts zum Einfügen da."
+            "value" : "Nichts zum Einfügen da. Kopiere zuerst eine Seite, ein Bild oder etwas Eingekreistes."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il n'y a rien à coller."
+            "value" : "Il n'y a rien à coller. Copiez d'abord une page, une image ou quelque chose que vous avez entouré."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No hay nada que pegar."
+            "value" : "No hay nada que pegar. Primero copia una página, una imagen o algo que hayas rodeado."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Non c'è niente da incollare."
+            "value" : "Non c'è niente da incollare. Prima copia una pagina, un'immagine o qualcosa che hai cerchiato."
           }
         }
       }
@@ -25509,48 +25509,48 @@
         }
       }
     },
-    "Or circle a part with the pen and tap it." : {
+    "To ask about one part, draw a circle around it with the pen and tap the circle." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Или обведите часть ручкой и коснитесь её."
+            "value" : "Чтобы спросить об одной части, обведите её ручкой и коснитесь обводки."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "או הקיפו חלק עם העט והקישו עליו."
+            "value" : "כדי לשאול על חלק אחד, מקיפים אותו עם העט ונוגעים בהקפה."
           }
         },
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "أو أحِط جزءًا بالقلم واضغط عليه."
+            "value" : "للسؤال عن جزء واحد، أحِطه بدائرة بالقلم ثم اضغط على الدائرة."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Oder kreise eine Stelle mit dem Stift ein und tippe darauf."
+            "value" : "Für eine einzelne Stelle kreist du sie mit dem Stift ein und tippst auf den Kreis."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ou entourez une partie avec le stylo et touchez-la."
+            "value" : "Pour une partie précise, entourez-la avec le stylo puis touchez le cercle."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O rodea una parte con el bolígrafo y tócala."
+            "value" : "Para preguntar por una parte, rodéala con el bolígrafo y toca el círculo."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O cerchia una parte con la penna e toccala."
+            "value" : "Per una parte sola, cerchiala con la penna e tocca il cerchio."
           }
         }
       }
@@ -26198,52 +26198,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Altre due IA da usare con la tua chiave. Aggiungila sotto «La tua IA»."
-          }
-        }
-      }
-    },
-    "Use it with your own key. Add it under “Your AI”." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Пользуйтесь им со своим ключом. Добавьте его в разделе «Ваш ИИ»."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "משתמשים בו עם מפתח משלכם. מוסיפים אותו תחת ״ה-AI שלכם״."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "استخدمه بمفتاحك الخاص. أضفه ضمن «ذكاؤك الاصطناعي»."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nutze es mit deinem eigenen Schlüssel. Füge ihn unter „Deine KI“ hinzu."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "À utiliser avec votre propre clé. Ajoutez-la sous « Votre IA »."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Úsalo con tu propia clave. Añádela en «Tu IA»."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Usalo con la tua chiave. Aggiungila sotto «La tua IA»."
           }
         }
       }
@@ -28828,48 +28782,48 @@
         }
       }
     },
-    "Instructions, if you have any" : {
+    "Your instructions. Without any, everything is typed as you wrote it." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Инструкции, если они есть"
+            "value" : "Ваши инструкции. Без них всё набирается так, как вы написали."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "הנחיות, אם יש"
+            "value" : "ההנחיות שלכם. בלעדיהן הכול מוקלד כמו שכתבתם."
           }
         },
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "تعليمات، إن وُجدت"
+            "value" : "تعليماتك. من دونها يُكتب كل شيء كما كتبته."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Anweisungen, wenn du welche hast"
+            "value" : "Deine Anweisungen. Ohne sie wird alles so getippt, wie du es geschrieben hast."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Consignes, si vous en avez"
+            "value" : "Vos consignes. Sans elles, tout est tapé comme vous l'avez écrit."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Instrucciones, si las tienes"
+            "value" : "Tus instrucciones. Sin ellas, todo se pasa tal como lo escribiste."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Istruzioni, se ne hai"
+            "value" : "Le tue istruzioni. Senza, tutto viene digitato come l'hai scritto."
           }
         }
       }
@@ -29104,48 +29058,48 @@
         }
       }
     },
-    "Send the request to your project and paste its answer here." : {
+    "Your project for the course knows most of this already. Send it the request in a new chat, copy its answer and paste it here." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Отправьте запрос своему проекту и вставьте его ответ сюда."
+            "value" : "Ваш проект по этому курсу уже знает почти всё. Отправьте ему запрос в новом чате, скопируйте ответ и вставьте его сюда."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "שלחו את הבקשה לפרויקט שלכם והדביקו כאן את התשובה."
+            "value" : "הפרויקט שלכם לקורס כבר יודע את רוב זה. שלחו לו את הבקשה בצ׳אט חדש, העתיקו את התשובה והדביקו אותה כאן."
           }
         },
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "أرسل الطلب إلى مشروعك وألصق إجابته هنا."
+            "value" : "مشروعك لهذا المقرر يعرف معظم ذلك. أرسل إليه الطلب في محادثة جديدة، وانسخ إجابته وألصقها هنا."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Schick die Bitte an dein Projekt und füge seine Antwort hier ein."
+            "value" : "Dein Projekt zu diesem Kurs weiß das meiste schon. Schick ihm die Bitte in einem neuen Chat, kopiere seine Antwort und füge sie hier ein."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Envoyez la demande à votre projet et collez sa réponse ici."
+            "value" : "Votre projet pour ce cours en connaît déjà l'essentiel. Envoyez-lui la demande dans une nouvelle conversation, copiez sa réponse et collez-la ici."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Envía la petición a tu proyecto y pega su respuesta aquí."
+            "value" : "Tu proyecto de esta asignatura ya sabe casi todo esto. Envíale la petición en un chat nuevo, copia su respuesta y pégala aquí."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Manda la richiesta al tuo progetto e incolla qui la sua risposta."
+            "value" : "Il tuo progetto per questo corso sa già quasi tutto. Mandagli la richiesta in una nuova chat, copia la sua risposta e incollala qui."
           }
         }
       }
@@ -29337,48 +29291,48 @@
     "iCloud" : {
       "shouldTranslate" : false
     },
-    "Allow pasting in the Settings app: Apps, Open Write, Paste from Other Apps." : {
+    "iPadOS didn't hand over the picture. Allow it in the Settings of the iPad: Apps, Open Write, Paste from Other Apps. Or drag the photo onto the page." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Разрешите вставку в «Настройках»: «Приложения», «Open Write», «Вставка из других приложений»."
+            "value" : "iPadOS не передала картинку. Разрешите это в «Настройках» iPad: «Приложения», «Open Write», «Вставка из других приложений». Или перетащите фото на страницу."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "אפשרו הדבקה באפליקציית ההגדרות: אפליקציות, Open Write, הדבקה מאפליקציות אחרות."
+            "value" : "‏iPadOS לא העביר את התמונה. אפשרו זאת בהגדרות ה-iPad: אפליקציות, Open Write, הדבקה מאפליקציות אחרות. או גררו את התמונה אל הדף."
           }
         },
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "اسمح باللصق في تطبيق الإعدادات: التطبيقات، ثم Open Write، ثم اللصق من التطبيقات الأخرى."
+            "value" : "لم يسلّم iPadOS الصورة. اسمح بذلك في إعدادات iPad: التطبيقات، ثم Open Write، ثم اللصق من التطبيقات الأخرى. أو اسحب الصورة إلى الصفحة."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Erlaube das Einfügen in den Einstellungen: Apps, Open Write, „Aus anderen Apps einsetzen“."
+            "value" : "iPadOS hat das Bild nicht herausgegeben. Erlaube es in den iPad-Einstellungen: Apps, Open Write, „Aus anderen Apps einsetzen“. Oder zieh das Bild auf die Seite."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Autorisez le collage dans Réglages : Apps, Open Write, « Coller depuis d'autres apps »."
+            "value" : "iPadOS n'a pas transmis l'image. Autorisez-le dans les Réglages de l'iPad : Apps, Open Write, « Coller depuis d'autres apps ». Ou faites glisser l'image sur la page."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Permite pegar en Ajustes: Apps, Open Write, «Pegar desde otras apps»."
+            "value" : "iPadOS no entregó la imagen. Permítelo en los Ajustes del iPad: Apps, Open Write, «Pegar desde otras apps». O arrastra la imagen a la página."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Consenti di incollare in Impostazioni: App, Open Write, «Incolla da altre app»."
+            "value" : "iPadOS non ha consegnato l'immagine. Consentilo nelle Impostazioni di iPad: App, Open Write, «Incolla da altre app». Oppure trascina l'immagine sulla pagina."
           }
         }
       }
@@ -35051,9 +35005,6 @@
     "Claude" : {
       "shouldTranslate" : false
     },
-    "ChatGPT" : {
-      "shouldTranslate" : false
-    },
     "Your files over the page" : {
       "localizations" : {
         "ru" : {
@@ -38504,6 +38455,144 @@
         }
       }
     },
+    "Tidy up my files" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Навести порядок в файлах"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "לסדר את הקבצים שלי"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "رتّب ملفاتي"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meine Dateien aufräumen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ranger mes fichiers"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordenar mis archivos"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riordina i miei file"
+          }
+        }
+      }
+    },
+    "Name my quick notes" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Назвать мои быстрые заметки"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "לתת שמות לפתקים המהירים שלי"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "سمِّ ملاحظاتي السريعة"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meine schnellen Notizen benennen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nommer mes notes rapides"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poner nombre a mis notas rápidas"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dai un nome alle mie note rapide"
+          }
+        }
+      }
+    },
+    "Where did I write about…" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Где у меня написано про…"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "איפה כתבתי על…"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أين كتبت عن…"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wo habe ich etwas geschrieben über…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Où ai-je écrit sur…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Dónde escribí sobre…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dove ho scritto di…"
+          }
+        }
+      }
+    },
     "The round button, on the iPad too" : {
       "localizations" : {
         "ru" : {
@@ -38550,48 +38639,94 @@
         }
       }
     },
-    "At the lower right of the home screen. Hold it and say what to find, open, move or type up. “Tidy up my files” does what Organize did." : {
+    "At the lower right of the home screen. Hold it and say what to find, open, move or type up. Tap it, then “Tidy up my files”, for what Organize did." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Справа внизу на главном экране. Удерживайте её и скажите, что найти, открыть, переместить или набрать. Скажите «Наведи порядок в файлах»: это вместо «Упорядочить»."
+            "value" : "Справа внизу на главном экране. Удерживайте её и скажите, что найти, открыть, переместить или набрать. Коснитесь её, затем «Навести порядок в файлах»: это вместо «Упорядочить»."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "בפינה התחתונה של מסך הבית. החזיקו אותו ואמרו מה למצוא, לפתוח, להעביר או להקליד. אמרו ״סדר את הקבצים שלי״ במקום ״סידור״."
+            "value" : "בפינה התחתונה של מסך הבית. החזיקו אותו ואמרו מה למצוא, לפתוח, להעביר או להקליד. הקישו עליו ואז על ״לסדר את הקבצים שלי״ במקום ״סידור״."
           }
         },
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "في الزاوية السفلية من الشاشة الرئيسية. اضغط عليه مطولًا وقل ما تريد إيجاده أو فتحه أو نقله أو تحويله إلى نص مطبوع. قل «رتّب ملفاتي» بدلًا من «ترتيب»."
+            "value" : "في الزاوية السفلية من الشاشة الرئيسية. اضغط عليه مطولًا وقل ما تريد إيجاده أو فتحه أو نقله أو تحويله إلى نص مطبوع. اضغط عليه ثم «رتّب ملفاتي» بدلًا من «ترتيب»."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Unten rechts auf dem Startbildschirm. Halte ihn gedrückt und sag, was gefunden, geöffnet, verschoben oder abgetippt werden soll. Sag „Meine Dateien aufräumen“: Das ersetzt „Ordnen“."
+            "value" : "Unten rechts auf dem Startbildschirm. Halte ihn gedrückt und sag, was gefunden, geöffnet, verschoben oder abgetippt werden soll. Tippe ihn an und dann auf „Meine Dateien aufräumen“: Das ersetzt „Ordnen“."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En bas à droite de l’écran d’accueil. Maintenez-le et dites quoi trouver, ouvrir, déplacer ou taper à l’ordinateur. Dites « Ranger mes fichiers », qui remplace « Ranger »."
+            "value" : "En bas à droite de l’écran d’accueil. Maintenez-le et dites quoi trouver, ouvrir, déplacer ou taper à l’ordinateur. Touchez-le, puis « Ranger mes fichiers », qui remplace « Ranger »."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abajo a la derecha en la pantalla de inicio. Mantenlo pulsado y di qué buscar, abrir, mover o pasar a máquina. Di «Ordenar mis archivos», que sustituye a «Ordenar»."
+            "value" : "Abajo a la derecha en la pantalla de inicio. Mantenlo pulsado y di qué buscar, abrir, mover o pasar a máquina. Tócalo y luego «Ordenar mis archivos», que sustituye a «Ordenar»."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In basso a destra nella schermata iniziale. Tienilo premuto e di' cosa trovare, aprire, spostare o trascrivere. Di' «Riordina i miei file», che sostituisce «Riordina»."
+            "value" : "In basso a destra nella schermata iniziale. Tienilo premuto e di' cosa trovare, aprire, spostare o trascrivere. Toccalo, poi «Riordina i miei file», che sostituisce «Riordina»."
+          }
+        }
+      }
+    },
+    "Undo the last tidying up" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отменить последнее наведение порядка"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "לבטל את הסידור האחרון"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "التراجع عن آخر ترتيب"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letztes Aufräumen rückgängig machen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annuler le dernier rangement"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deshacer la última ordenación"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annulla l'ultimo riordino"
           }
         }
       }
@@ -40620,94 +40755,232 @@
         }
       }
     },
-    "The round button gets it done" : {
+    "In Open Write" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Круглая кнопка сразу делает дело"
+            "value" : "В Open Write"
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "הכפתור העגול פשוט עושה"
+            "value" : "ב-Open Write"
           }
         },
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "الزر الدائري ينجز المطلوب"
+            "value" : "في Open Write"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Der runde Knopf erledigt es"
+            "value" : "In Open Write"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le bouton rond passe à l’action"
+            "value" : "Dans Open Write"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El botón redondo lo hace"
+            "value" : "En Open Write"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il pulsante rotondo lo fa"
+            "value" : "In Open Write"
           }
         }
       }
     },
-    "Ask it for something, and it goes straight to the page or folder. Let it name or tidy up, and it tells you in a few words what is where now, with Undo. Only a question gets an answer in text." : {
+    "Claude manages your notes and files on your phone. Or your own private AI." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Попросите что-нибудь найти, и она сразу откроет нужную страницу или папку. Попросите назвать или разложить файлы, и она коротко скажет, что где теперь лежит, а «Отменить» вернёт всё назад. Текстом она отвечает только на вопросы."
+            "value" : "Claude наводит порядок в ваших записях и файлах на телефоне. Или ваш собственный приватный ИИ."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "בקשו למצוא משהו, והוא עובר ישר לעמוד או לתיקייה. בקשו לתת שם או לסדר, והוא אומר בכמה מילים מה נמצא איפה עכשיו, ואפשר לבטל. רק שאלה מקבלת תשובה בטקסט."
+            "value" : "Claude מנהל את הרשימות והקבצים בטלפון שלכם. או בינה מלאכותית פרטית משלכם."
           }
         },
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "اطلب منه العثور على شيء، فينتقل مباشرة إلى الصفحة أو المجلد. اطلب منه التسمية أو الترتيب، فيخبرك بكلمات قليلة أين أصبح كل شيء، ويمكنك التراجع. السؤال وحده يحصل على إجابة نصية."
+            "value" : "يدير Claude ملاحظاتك وملفاتك على هاتفك. أو ذكاء اصطناعي خاص بك وحدك."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Such etwas, und er geht direkt zur Seite oder zum Ordner. Lass ihn benennen oder aufräumen, und er sagt in wenigen Worten, was jetzt wo ist, und du kannst es widerrufen. Nur eine Frage bekommt eine Antwort als Text."
+            "value" : "Claude verwaltet deine Notizen und Dateien auf dem Handy. Oder deine eigene private KI."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Demandez-lui de trouver quelque chose, et il va droit à la page ou au dossier. Demandez-lui de nommer ou de ranger, et il dit en quelques mots où se trouve quoi, avec la possibilité d’annuler. Seule une question reçoit une réponse écrite."
+            "value" : "Claude gère vos notes et vos fichiers sur votre téléphone. Ou votre propre IA privée."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pídele que encuentre algo y va directo a la página o a la carpeta. Pídele que ponga nombres u ordene, y te dice en pocas palabras qué está dónde ahora, y puedes deshacerlo. Solo una pregunta recibe una respuesta escrita."
+            "value" : "Claude gestiona tus notas y archivos en el teléfono. O tu propia IA privada."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Chiedigli di trovare qualcosa e va dritto alla pagina o alla cartella. Chiedigli di dare nomi o riordinare, e ti dice in poche parole che cosa si trova dove, e puoi annullare. Solo una domanda riceve una risposta scritta."
+            "value" : "Claude gestisce i tuoi appunti e i tuoi file sul telefono. Oppure la tua IA privata."
+          }
+        }
+      }
+    },
+    "Ask Claude to find, read or tidy up what is here." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Попросите Claude найти, прочитать или разложить по местам то, что здесь есть."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "בקשו מ-Claude למצוא, לקרוא או לסדר את מה שיש כאן."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اطلب من Claude أن يجد ما هنا أو يقرأه أو يرتّبه."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bitte Claude, etwas hier zu finden, zu lesen oder aufzuräumen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demandez à Claude de trouver, de lire ou de ranger ce qui est ici."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pídele a Claude que busque, lea u ordene lo que hay aquí."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiedi a Claude di trovare, leggere o riordinare ciò che c’è qui."
+          }
+        }
+      }
+    },
+    "Finds and reads your pages" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Находит и читает ваши страницы"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מוצא וקורא את הדפים שלכם"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يجد صفحاتك ويقرؤها"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Findet und liest deine Seiten"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trouve et lit vos pages"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encuentra y lee tus páginas"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trova e legge le tue pagine"
+          }
+        }
+      }
+    },
+    "For iPad and iPhone together, use the Open Write cloud on both." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чтобы Claude работал с iPad и iPhone вместе, включите облако Open Write на обоих."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "כדי ש-Claude יעבוד עם ה-iPad וה-iPhone יחד, השתמשו בענן של Open Write בשניהם."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ليعمل Claude مع iPad وiPhone معًا، استخدم سحابة Open Write على كليهما."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für iPad und iPhone zusammen: Nutze die Open-Write-Cloud auf beiden."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour l’iPad et l’iPhone ensemble, utilisez le cloud Open Write sur les deux."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para el iPad y el iPhone a la vez, usa la nube de Open Write en ambos."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per iPad e iPhone insieme, usa il cloud di Open Write su entrambi."
           }
         }
       }

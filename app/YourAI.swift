@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Everything about AI, behind one row of the settings: first what it is good for, then the two places where it can be
-/// used. Each place has its page.
+/// used. Each place has its page. On an iPhone nobody writes: there it is about the files, and Claude comes first.
 struct YourAI: View {
     @Doer(.answers) private var doer
 
@@ -9,32 +9,45 @@ struct YourAI: View {
         Sheeted {
             Section {
                 VStack(spacing: 8) {
-                    Marked().padding(.bottom, 24)
+                    if !Phone.here { Marked().padding(.bottom, 24) }
                     Text("More than another AI feature").font(.title2.bold()).accessibilityAddTraits(.isHeader)
-                    Text("It searches, checks, organizes and answers. Feels like magic.").font(.subheadline).foregroundStyle(.secondary)
+                    Text(Phone.here ? "Claude manages your notes and files on your phone. Or your own private AI." : "It searches, checks, organizes and answers. Feels like magic.").font(.subheadline).foregroundStyle(.secondary)
                 }
                 .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity)
             }
             .listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 4, trailing: 4))
-            Section {
-                NavigationLink { AISettings() } label: {
-                    Way(sign: "pencil.line", name: "In your notebook", text: doer.local ? "The private one on this \(LocalAI.device)" : "The one with your own API key", state: doer.ready ? doer.name : nil)
-                }
-                .accessibilityIdentifier("ai.notebook")
-            }
-            if Remote.home != nil {
-                Section {
-                    NavigationLink { RemoteSettings() } label: {
-                        Way(sign: "text.bubble", name: "In your Claude app", text: "The one you use every day", state: Remote.shared.on && Remote.shared.linked ? String(localized: "Connected") : nil)
-                    }
-                    .accessibilityIdentifier("ai.app")
-                } footer: { Text("Write “check” in Claude, and it sees the page you have open here.") }
+            if Phone.here {
+                claude
+                own
+            } else {
+                own
+                claude
             }
         }
         .listSectionSpacing(14)
         .navigationTitle("Your AI").navigationBarTitleDisplayMode(.inline)
         .onAppear { First.shared.found(.ai) }
+    }
+
+    private var own: some View {
+        Section {
+            NavigationLink { AISettings() } label: {
+                Way(sign: Phone.here ? "iphone" : "pencil.line", name: Phone.here ? "In Open Write" : "In your notebook", text: doer.local ? "The private one on this \(LocalAI.device)" : "The one with your own API key", state: doer.ready ? doer.name : nil)
+            }
+            .accessibilityIdentifier("ai.notebook")
+        }
+    }
+
+    @ViewBuilder private var claude: some View {
+        if Remote.home != nil {
+            Section {
+                NavigationLink { RemoteSettings() } label: {
+                    Way(sign: "text.bubble", name: "In your Claude app", text: "The one you use every day", state: Remote.shared.on && Remote.shared.linked ? String(localized: "Connected") : nil)
+                }
+                .accessibilityIdentifier("ai.app")
+            } footer: { Text(Phone.here ? "Ask Claude to find, read or tidy up what is here." : "Write “check” in Claude, and it sees the page you have open here.") }
+        }
     }
 }
 
