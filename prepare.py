@@ -81,7 +81,7 @@ extension Notification.Name {
 # 3. A file can be handed over with a launch argument, as another app would do it.
 file = code / 'LibraryView.swift'
 text = file.read_text()
-new, n = re.subn(r'(\n[ \t]*)(\.onOpenURL \{)', r'\1.onAppear { if arrived.isEmpty, let p = UserDefaults.standard.string(forKey: "import") { arrived = [URL(fileURLWithPath: p)] } }\1\2', text, count=1)
+new, n = re.subn(r'(\n[ \t]*)(\.onOpenURL \{)', r'\1.onAppear { if arrived.isEmpty, let p = UserDefaults.standard.string(forKey: "import") { arrived = [URL(fileURLWithPath: p)] } }\1.task { if let p = UserDefaults.standard.string(forKey: "asks") { try? await Task.sleep(for: .seconds(1)); asked = [URL(fileURLWithPath: p)] } }\1\2', text, count=1)
 if n: file.write_text(new)
 else: missing.append('LibraryView.swift: .onOpenURL')
 

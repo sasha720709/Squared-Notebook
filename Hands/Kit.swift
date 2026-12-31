@@ -43,7 +43,6 @@ class HandsCase: XCTestCase {
         app.launch()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 60))
         Thread.sleep(forTimeInterval: 1.5)
-        take(more)
     }
     /// Closes the app and opens it with what is in it.
     func again(_ more: [String] = []) {
@@ -51,15 +50,6 @@ class HandsCase: XCTestCase {
         app.launchArguments = more + (greeted ? ["-welcomed", "YES"] : [])
         app.launch()
         Thread.sleep(forTimeInterval: 1.5)
-        take(more)
-    }
-    /// Since build 220 a file that comes in is asked where it goes. It goes where it always went, unless a test wants to choose.
-    private func take(_ more: [String]) {
-        guard more.contains("-import"), !name.contains("ImportChoices") else { return }
-        let save = app.buttons["Save"].firstMatch
-        guard save.waitForExistence(timeout: 4) else { return }
-        app.buttons.matching(NSPredicate(format: "label == 'Main'")).allElementsBoundByIndex.last?.tap()
-        save.tap(); Thread.sleep(forTimeInterval: 1.5)
     }
 
     func here(_ what: String, _ file: StaticString = #filePath, _ line: UInt = #line) {
