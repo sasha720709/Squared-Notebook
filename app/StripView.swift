@@ -211,7 +211,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         if hints(at: point) { return desk?.addPage(.last) ?? () }
         let pages = down ? Array(views.values) : [page].compactMap { $0 }
         // Where fingers write, this was a dot, and the page knows what that means.
-        if !fingers || desk?.tool.writes != true || desk?.still == true || desk?.reading == true, pages.contains(where: { $0.putAway(at: $0.spot(from: self, point)) }) { return }
+        if !fingers || desk?.tool.writes != true || desk?.still == true || desk?.reading == true, pages.contains(where: { $0.putAway(at: $0.spot(from: self, point)) || $0.peel(at: $0.spot(from: self, point)) }) { return }
         if pages.contains(where: { $0.tapsWords(at: $0.spot(from: self, point)) }) { return }
         if desk?.still == true { leaves() } else { desk?.closePanel() }
     }

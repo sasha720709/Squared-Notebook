@@ -1,4 +1,2 @@
-talk iphone key
-talk pad key
-talk touch key
-colours ai key
+extras
+arrange
