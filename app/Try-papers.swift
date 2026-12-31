@@ -35,6 +35,7 @@ extension Try {
             guard let made = try? await Typeset.whole(name, front: name == "much", "A title", "Somebody\n2027", text, ink: nil) else { check(false, "\(name) wasn't made"); continue }
             say("\(name): \(made.document.pageCount) pages in \(String(format: "%.2f", CACurrentMediaTime() - begun)) s, busy \(made.busy), faults \(made.faults)")
             for page in 0..<made.document.pageCount { if let one = made.document.page(at: page) { shots.append((name, one.thumbnail(of: CGSize(width: 600, height: 850), for: .mediaBox))) } }
+            if name == "Hebrew" { check((made.document.string ?? "").contains { ("א"..."ת").contains($0) }, "no Hebrew letter on the page") }
             say("words: \((made.document.string ?? "").prefix(200).replacingOccurrences(of: "\n", with: " / "))")
         }
         say("papers: \(wrong) things wrong")
