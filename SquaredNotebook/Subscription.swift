@@ -39,6 +39,8 @@ final class Subscription {
 
     /// Somebody wants what only subscribers get.
     var missing: Bool { Self.sold && !paid }
+    /// Before our cloud or connecting Claude: the page has to come first. Who is signed in already goes straight on.
+    var asks: Bool { missing && Account.shared.pass == nil }
     /// Paid, but not signed in: nothing is saved in the cloud yet.
     var waits: Bool { Self.sold && paid && Account.shared.pass == nil }
 
@@ -150,11 +152,11 @@ struct SubscriptionPage: View {
 
     private var offer: some View {
         ScrollView {
-            VStack(spacing: Phone.here ? 20 : 26) {
-                Solved().padding(.top, Phone.here ? 60 : 50)
+            VStack(spacing: Phone.here ? 18 : 26) {
+                Solved().padding(.top, Phone.here ? 42 : 50)
                 VStack(spacing: 8) {
-                    Text("Your notebooks in your own AI").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
-                    Text("Connect the Claude you already talk to. It runs on your own plan, without an API key.").font(.body).foregroundStyle(.secondary)
+                    Text("Your notebooks in your own AI").font((Phone.here ? Font.title : .largeTitle).bold()).accessibilityAddTraits(.isHeader)
+                    Text("Connect the Claude you already talk to. It runs on your own plan, without an API key.").font(Phone.here ? .subheadline : .body).foregroundStyle(.secondary)
                 }
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
@@ -185,7 +187,7 @@ struct SubscriptionPage: View {
             Image(systemName: sign).font(.system(size: 21, weight: .medium)).frame(width: 32, height: 26).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.headline)
-                Text(text).font(.subheadline).foregroundStyle(.secondary)
+                Text(text).font(Phone.here ? .footnote : .subheadline).foregroundStyle(.secondary)
             }
             .fixedSize(horizontal: false, vertical: true)
         }
@@ -232,8 +234,8 @@ struct SubscriptionPage: View {
 
     @ViewBuilder private var links: some View {
         Button("Already subscribed?") { returning = true }.buttonStyle(.plain).accessibilityIdentifier("subscription-returning")
-        Link("Terms of use", destination: Subscription.terms)
-        Link("Privacy policy", destination: SettingsView.privacy)
+        Link("Terms", destination: Subscription.terms)
+        Link("Privacy", destination: SettingsView.privacy)
     }
 
     private func plan(_ offer: Subscription.Offer, on: Bool) -> some View {
@@ -316,16 +318,17 @@ private struct Solved: View {
                         .background(.white, in: .rect(cornerRadius: 11))
                         .overlay { RoundedRectangle(cornerRadius: 11).strokeBorder(Color(uiColor: Remark.Kind.mistake.color).opacity(0.75), lineWidth: 1.3) }
                         // Right below the marked place in the picture.
-                        .position(x: room.size.width * 0.66, y: room.size.height + 4)
+                        .position(x: room.size.width * 0.66, y: room.size.height + 2)
                 }
             }
             .overlay(alignment: .topTrailing) {
                 said("check").background(Self.dark, in: UnevenRoundedRectangle(topLeadingRadius: 17, bottomLeadingRadius: 17, bottomTrailingRadius: 5, topTrailingRadius: 17))
-                    .offset(x: 8, y: -20)
+                    // Not under the button that closes the page.
+                    .offset(x: Phone.here ? -30 : 8, y: -18)
             }
             .overlay(alignment: .bottomLeading) {
                 said("Sort my notes").background(Self.dark, in: UnevenRoundedRectangle(topLeadingRadius: 17, bottomLeadingRadius: 5, bottomTrailingRadius: 17, topTrailingRadius: 17))
-                    .offset(x: -8, y: 20)
+                    .offset(x: -8, y: 15)
             }
             .frame(maxWidth: Phone.here ? 340 : 410)
             // Formulas are written from left to right everywhere.
