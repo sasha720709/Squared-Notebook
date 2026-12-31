@@ -194,10 +194,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         guard !selecting, Date.now.timeIntervalSince(selected) > 0.2, Date.now.timeIntervalSince(caught) > 0.5 else { return }
         let point = tap.location(in: self)
         if hints(at: point) { return desk?.addPage(.last) ?? () }
-        let pages = down ? Array(views.values) : [page].compactMap { $0 }
-        // Where fingers write, this was a dot, and the page knows what that means.
-        if !fingers || desk?.tool.writes != true || desk?.still == true || desk?.reading == true, pages.contains(where: { $0.putAway(at: $0.spot(from: self, point)) }) { return }
-        if pages.contains(where: { $0.tapsWords(at: $0.spot(from: self, point)) }) { return }
+        if (down ? Array(views.values) : [page].compactMap { $0 }).contains(where: { $0.tapsWords(at: $0.spot(from: self, point)) }) { return }
         if desk?.still == true { leaves() } else { desk?.closePanel() }
     }
 

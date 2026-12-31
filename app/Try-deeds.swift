@@ -25,6 +25,11 @@ import UIKit
             return AI.Reply(parts: [["type": "text", "text": typed]])
         }
         // Other jobs of the AI, such as reading a page that was closed, get nothing of what was written for the question.
+        if let said = Saves.answer(system) {
+            try await Task.sleep(for: .seconds(0.3))
+            await piece(said)
+            return AI.Reply(parts: [["type": "text", "text": said]])
+        }
         guard !tools.isEmpty else {
             await piece("-")
             return AI.Reply(parts: [["type": "text", "text": "-"]])

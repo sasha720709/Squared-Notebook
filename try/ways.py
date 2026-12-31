@@ -153,3 +153,18 @@ if os.path.exists('app/Remarks.swift'):
         s=open(p).read()
         for a,b in pairs: assert s.count(a)==1, a; s=s.replace(a,b)
         open(p,'w').write(s)
+
+# "saves": files from other apps (try/saves.swift).
+import json
+p='app/Handed.swift'; s=open(p).read()
+for a,n in (('FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group)?',1),('FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: Handed.group)?',1)):
+    assert s.count(a)==n,a; s=s.replace(a,'Optional(Saves.group)?')
+open(p,'w').write(s)
+p='app/ShareController.swift'; s=open(p).read(); a='private struct HandingView'; assert s.count(a)==1; open(p,'w').write(s.replace(a,'struct HandingView'))
+p='app/LibraryView.swift'; s=open(p).read()
+for a,b in (('            .onOpenURL { if $0.isFileURL {','            .onReceive(NotificationCenter.default.publisher(for: Notification.Name("opened"))) { note in if let file = note.object as? URL { if Asking.can { asked.append(file) } else { arrived.append(file) } } }\n            .onOpenURL { if $0.isFileURL {'),
+            ('            Self.shown = true\n','            Self.shown = true\n            Saves.save = { if let choice { save(choice) } }\n')):
+    assert s.count(a)==1,a; s=s.replace(a,b)
+open(p,'w').write(s)
+p='app/Try-deeds.swift'; s=open(p).read(); a='        guard !tools.isEmpty else {\n'; assert s.count(a)==1
+open(p,'w').write(s.replace(a,'        if let said = Saves.answer(system) {\n            try await Task.sleep(for: .seconds(0.3))\n            await piece(said)\n            return AI.Reply(parts: [["type": "text", "text": said]])\n        }\n'+a))

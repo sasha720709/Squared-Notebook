@@ -15,8 +15,6 @@ final class Remote {
     var linked = UserDefaults.standard.bool(forKey: "remote.linked") { didSet { UserDefaults.standard.set(linked, forKey: "remote.linked") } }
     /// What has to be typed in when it is connected.
     private(set) var code: String?
-    /// There is no code, or it isn't good any more.
-    var stale: Bool { code == nil || until < .now }
     private(set) var trouble: String?
     /// What Claude wants to show the user.
     var goal: Goal?
@@ -24,8 +22,6 @@ final class Remote {
     @ObservationIgnored private var store: Store!
     @ObservationIgnored private var cloud: Cloud!
     @ObservationIgnored private var reading: Reading!
-    @ObservationIgnored private var until = Date.distantPast
-    @ObservationIgnored private var asking = false
     @ObservationIgnored private var run: Task<Void, Never>?
     @ObservationIgnored private var line: URLSessionWebSocketTask?
     /// What came in already. After a bad connection something may come twice.
@@ -76,24 +72,13 @@ final class Remote {
         Self.secret.save(nil)
     }
 
-    /// A new one each time: it is good for ten minutes, and once. The cloud knows only the one that it made last, so
-    /// never two questions at once.
+    /// A new one each time: it is good for ten minutes, and once.
     func newCode() async {
-        guard !asking else { return }
-        asking = true
-        defer { asking = false }
-        while on {
-            let secret = Self.secret.saved
-            var new: String?, trouble: String?
-            do {
-                new = try await ask("/app/code", "POST", secret: secret)["code"] as? String
-                if new?.count != 8 { throw Trouble(text: "This didn’t work. Try again.") }
-            } catch { (new, trouble) = (nil, error.localizedDescription) }
-            // Who switched it off and on again meanwhile has another secret, and this code is for the old one.
-            guard secret == Self.secret.saved else { continue }
-            (until, code, self.trouble) = (.now + 570, new.map { $0.prefix(4) + "-" + $0.suffix(4) }, trouble)
-            return
-        }
+        do {
+            let answer = try await ask("/app/code", "POST")
+            guard let new = answer["code"] as? String, new.count == 8 else { throw Trouble(text: "This didn’t work. Try again.") }
+            (code, trouble) = (new.prefix(4) + "-" + new.suffix(4), nil)
+        } catch { (code, trouble) = (nil, error.localizedDescription) }
     }
 
     /// Opens Claude where the connector is added, filled in already.
@@ -175,7 +160,7 @@ final class Remote {
     func leave() {
         guard on, Self.home != nil, run != nil else { return }
         // Or it is just being connected, and the first "check" comes right after that.
-        guard linked || !stale else { return hangUp() }
+        guard linked || code != nil else { return hangUp() }
         var ticket = UIBackgroundTaskIdentifier.invalid
         func done() {
             guard ticket != .invalid else { return }
@@ -376,11 +361,9 @@ struct RemoteSection: View {
 
 struct RemoteSettings: View {
     @Environment(\.openURL) private var openURL
-    @Environment(\.scenePhase) private var phase
     @State private var copied = false
     @State private var more = false
     private var remote: Remote { .shared }
-    private var connecting: Bool { remote.on && (!remote.linked || more) }
 
     var body: some View {
         Sheeted {
@@ -390,18 +373,12 @@ struct RemoteSettings: View {
             } footer: {
                 Text("Claude then sees the page you have open, finds and reads your notebooks, points at places on the page, and makes, moves and renames things when you ask for it there. It never changes your handwriting, and what it deletes goes to the trash.\n\nFor this, pages pass through our server when Claude asks for one and when you leave the app. The last page stays there for a day at most. When you switch this off, everything there is deleted at once.")
             }
-            if connecting { connect } else if remote.on { Section { Button("Connect another Claude account") { more = true; fresh() } } }
+            if remote.on {
+                if !remote.linked || more { connect } else { Section { Button("Connect another Claude account") { more = true } } }
+            }
         }
         .navigationTitle("Connect to Claude").navigationBarTitleDisplayMode(.inline)
         .onChange(of: remote.linked) { more = false }
-        // Not on the section: there it runs once for every row. And a new one when the old one isn't good any more, as
-        // after a long while in Claude.
-        .task(id: [connecting, phase == .active]) {
-            while connecting, !Task.isCancelled {
-                if remote.stale { fresh() }
-                try? await Task.sleep(for: .seconds(20))
-            }
-        }
     }
 
     private var connect: some View {
@@ -425,6 +402,7 @@ struct RemoteSettings: View {
         } header: { Text("Connect") } footer: {
             Text("Copy the code and open Claude. Add the connector there, tap Connect, and type in the code. It is good for ten minutes. Never give it to anyone.")
         }
+        .task { if remote.code == nil { fresh() } }
     }
 
     private func fresh() {

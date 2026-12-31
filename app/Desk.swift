@@ -295,18 +295,22 @@ final class Desk {
         Steps.log("file added")
         preparing = Papers.slides(url)
         defer { preparing = false }
-        let new = try await Papers.take(url, into: id)
+        add(try await Papers.take(url, into: id))
+    }
+
+    /// Lays in pages whose file is beside the notebook already: behind the open one, or behind this one. Returns the last.
+    @discardableResult func add(_ new: [(page: UUID, print: Print)], behind last: UUID? = nil) -> UUID? {
         flush()
-        guard let book else { return }
-        store?.update(book.id) { book in
-            book.pages.insert(contentsOf: new.map(\.page), at: at + 1)
-            book.prints = (book.prints ?? [:]).merging(new.map { ($0.page.uuidString, $0.print) }) { $1 }
-            book.changed = .now
-        }
+        guard let book else { return nil }
+        let spot = (last.flatMap { book.pages.firstIndex(of: $0) } ?? at) + 1
+        store?.update(book.id) { $0.lay(new, at: spot) }
         count = book.pages.count + new.count
-        strip.arrange(self.book?.pages ?? [], at: at + 1)
-        turned(to: at + 1)
+        // Of several files, the first one is what is looked at.
+        let shown = last == nil ? spot : at < spot ? at : at + new.count
+        strip.arrange(self.book?.pages ?? [], at: shown)
+        turned(to: shown)
         rested()
+        return new.last?.page
     }
 
     func print(_ page: UUID) -> Print? { book?.print(page) }
@@ -747,8 +751,7 @@ final class Desk {
     // MARK: What the AI points at
 
     func remarks(_ page: UUID) -> [Remark] { remarks.filter { $0.page == page } }
-    /// Who asks before the notebook is open hears of the first ones too.
-    var remarksHere: Int { remarks.isEmpty ? 0 : current.map { remarks($0).count } ?? 0 }
+    var remarksHere: Int { current.map { remarks($0).count } ?? 0 }
     /// The ink of a page, with what was written a moment ago.
     func drawing(_ page: UUID) -> PKDrawing? {
         guard let book, book.pages.contains(page) else { return nil }
@@ -775,9 +778,7 @@ final class Desk {
 
     /// Whoever writes something else at a place has seen what was said about it.
     private func answered(_ page: UUID, _ drawing: PKDrawing) {
-        let here = remarks(page)
-        guard !here.isEmpty else { return }
-        let ink = Remark.places(drawing), done = here.filter { Remark.ink(ink, in: $0.box) != $0.ink }
+        let done = remarks(page).filter { Remark.ink(drawing, in: $0.box) != $0.ink }
         if !done.isEmpty { remove(done) }
     }
 
