@@ -262,8 +262,8 @@ final class Remote {
             page["id"] = nil
             if let shot = (page["shots"] as? [[String: Any]])?.first { page["shot"] = shot }
             page["shots"] = nil
-            // Who has the notebooks there has the list there too.
             page["setup"] = Tailor.story(open: nil)
+            // Who has the notebooks there has the list there too.
             if !Vault.shared.on { page["library"] = Shelf(store: store, cloud: cloud, reading: reading, id: nil, lasting: true).list ?? "" }
             _ = try? await ask("/app/page", "PUT", page)
             // It may be back on the screen by now.
