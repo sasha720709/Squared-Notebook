@@ -51,11 +51,17 @@ one() { # name, device, what to run
   xcrun xcresulttool get test-results summary --path /tmp/$name.xcresult > $N/out/$name.json 2>&1
   grep -E "^Test Case .*(passed|failed)|error: |Restarting after|TEST EXECUTE" /tmp/$name.log | sed -E "s#/Users/runner/work/[^ ]*/app/##" > $N/out/$name.txt
   tail -c 3000000 /tmp/$name.log | gzip > $N/out/$name.log.gz
+  # What the Mac itself says about its graphics.
+  if grep -q "Timed out while requesting screenshot" /tmp/$name.log; then
+    log show --last 12m --style compact --predicate 'process == "kernel" OR process == "backboardd" OR process == "WindowServer"' 2>/dev/null | grep -iE "gpu|hang|hung|stall|restart|reset|metal|paravirt|timed out|watchdog" | tail -400 | cut -c1-400 > $N/out/$name-graphics.txt
+  fi
 }
 # And while a question to it (the file "asking", made by a test) has no answer yet.
 (while sleep 1; do [ -f $N/asking ] && [ $(($(date +%s) - $(stat -f %m $N/asking))) -ge 3 ] && [ $(ls $N/out/asked-* 2>/dev/null | wc -l) -lt 12 ] || continue
   at=$(date +%H%M%S); for one in SquaredNotebook SpringBoard backboardd; do p=$(pgrep -x $one | tail -1); [ -z "$p" ] || { ps -o pcpu= -p $p > $N/out/asked-$at-$one.cpu; sample $p 2 -file $N/out/asked-$at-$one.txt; }; done; uptime >> $N/out/asked-load.txt
 done) > /dev/null 2>&1 &
+# Once a second: a gap means that the whole Mac stood still, and not only the app.
+(last=$(date +%s); while sleep 1; do now=$(date +%s); [ $((now - last)) -le 3 ] || echo "$(date -u +%H:%M:%S) after a gap of $((now - last)) s, load $(sysctl -n vm.loadavg)" >> $N/out/gaps.txt; last=$now; done) > /dev/null 2>&1 &
 # Tests on several iPhones, one after the other: a line in phones.txt for each, "random iPhone 16".
 phones() {
   awk -v p=$PART '$1 == p { $1 = ""; print substr($0, 2) }' ../kit/phones.txt | while read -r kind; do
