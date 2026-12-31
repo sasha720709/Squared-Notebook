@@ -106,6 +106,13 @@ extension Try {
         open()
         for _ in 0..<600 where !FileManager.default.fileExists(atPath: "/tmp/vault/up") { await wait(0.2) }
         guard FileManager.default.fileExists(atPath: "/tmp/vault/up") else { return check(false, "the cloud isn't there") }
+        if CommandLine.arguments.contains("pays") {
+            await pays()
+            say("vault: \(wrong) things wrong")
+            if wrong > 0 { say("the cloud said: \((await Net.helper("/log")["said"] as? String ?? "").suffix(700))") }
+            _ = await Net.helper("/end")
+            return
+        }
         await whole()
         // The first part alone, a minute: without the ways between the places and the storms.
         if CommandLine.arguments.contains("short") {
@@ -301,6 +308,11 @@ extension Try {
         // The account is deleted: what is on the devices stays.
         one.take()
         let last = one.names
+        Net.online = false
+        await Account.shared.delete()
+        check(vault.on && Account.shared.trouble != nil, "deleting the account without a connection looks done")
+        Net.online = true
+        Account.shared.trouble = nil
         await Account.shared.delete()
         check(!vault.on && one.names == last, "deleted: \(vault.on), \(one.names)")
         two.take()
@@ -468,15 +480,24 @@ extension Try {
         await new.signIn("first")
         await comes(true, "Claude after signing in again")
         // Switched off by hand, it stays off, also for the first one.
+        Net.online = false
         remote.turn(false)
-        await wait(1)
+        await wait(0.5)
+        check(UserDefaults.standard.bool(forKey: "remote.leaving"), "switched off without a connection, and the cloud will never know")
+        Net.online = true
         await comes(false, "Claude after switching it off")
+        for _ in 0..<50 where UserDefaults.standard.bool(forKey: "remote.leaving") { await wait(0.1) }
+        check(!UserDefaults.standard.bool(forKey: "remote.leaving"), "the cloud still doesn't know that Claude has to go")
         one.take()
         await wait(0.5)
         one.wipe()
         await comes(false, "Claude after switching it off elsewhere and installing again")
         await one.settle()
     }
+
+    // MARK: Who pays
+
+    private func pays() async {}
 
     // MARK: Everything at once
 

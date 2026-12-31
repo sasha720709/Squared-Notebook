@@ -119,14 +119,9 @@ final class Remote {
             let secret = pass
             var new: String?, trouble: String?
             do {
-                do { new = try await ask("/app/code", "POST", secret: secret)["code"] as? String } catch let refused as Refused where refused.status == 402 {
-                    say("    a code: 402")
-                    // Paid a moment ago, and the cloud hasn't heard of it yet.
-                    try await Vault.shared.bring()
-                    new = try await ask("/app/code", "POST", secret: secret)["code"] as? String
-                }
+                new = try await ask("/app/code", "POST", secret: secret)["code"] as? String
                 if new?.count != 8 { throw Trouble(text: "This didn’t work. Try again.") }
-            } catch { say("    a code: \(error)"); (new, trouble) = (nil, error.localizedDescription) }
+            } catch { (new, trouble) = (nil, error.localizedDescription) }
             // Who switched it off and on again meanwhile has another secret, and this code is for the old one.
             guard secret == pass else { continue }
             (until, code, self.trouble) = (.now + 570, new.map { $0.prefix(4) + "-" + $0.suffix(4) }, trouble)
@@ -177,7 +172,9 @@ final class Remote {
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
             if (request.httpBody?.count ?? 0) > 200_000 { request.timeoutInterval = 60 }
         }
-        return (try? JSONSerialization.jsonObject(with: try await done(request))) as? [String: Any] ?? [:]
+        // Not in one line: "try?" would keep quiet about it when the cloud says no.
+        let data = try await done(request)
+        return (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
     }
 
     /// A piece of a notebook. What is `large` waits for a connection that costs nothing.
@@ -502,15 +499,13 @@ struct RemoteSettings: View {
     @Environment(\.scenePhase) private var phase
     @State private var copied = false
     @State private var more = false
-    /// Connecting is for subscribers. Who is connected already stays so.
-    @State private var offering = false
     private var remote: Remote { .shared }
     private var connecting: Bool { remote.on && (!remote.linked || more) }
 
     var body: some View {
         Sheeted {
             Section {
-                Toggle("Claude can use Open Write", isOn: Binding(get: { remote.on }, set: { if $0, Subscription.shared.needed { offering = true } else { remote.turn($0) } }))
+                Toggle("Claude can use Open Write", isOn: Binding(get: { remote.on }, set: { remote.turn($0) }))
                 if remote.on, remote.linked { LabeledContent("Claude") { Text("Connected") } }
             } footer: {
                 Text("Claude then sees the page you have open, finds and reads your notebooks, points at places on the page, and makes, moves and renames things and sets up the app when you ask for it there. It never changes your handwriting, and what it deletes goes to the trash.\n\nFor this, pages pass through our server when Claude asks for one and when you leave the app. The last page stays there for a day at most, and the list of your notebooks, with a few words about each, and how the app is set up, for a week: so Claude can also make and move things while the app is closed. When you switch this off, everything there is deleted at once.")
@@ -523,7 +518,6 @@ struct RemoteSettings: View {
             if connecting { connect } else if remote.on { Section { Button("Connect another Claude account") { more = true; fresh() } } }
         }
         .navigationTitle("Connect to Claude").navigationBarTitleDisplayMode(.inline)
-        .sheet(isPresented: $offering) { if !Subscription.shared.needed, Account.shared.pass != nil || !Subscription.sold { remote.turn(true) } } content: { SubscriptionPage() }
         .onChange(of: remote.linked && remote.code == nil) { if $1 { more = false } }
         // Not on the section: there it runs once for every row. And a new one when the old one isn't good any more, as
         // after a long while in Claude.
