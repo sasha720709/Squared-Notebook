@@ -4,14 +4,21 @@ import UIKit
 /// How long the main thread works while the menu opens and closes, picture by picture.
 final class Meter: NSObject {
     var gaps: [Double] = [], work: [Double] = []
+    /// When each picture came.
+    var times: [Double] = []
     var each: (() -> Void)?
+    /// All stops while something moves: from the first touch until everything has come to rest, and when, seen from the lift.
+    func stops(_ lift: Double, until rest: Double = 400) -> String {
+        let long = zip(times, gaps).filter { $0.1 > 24 && $0.0 - $0.1 < lift + rest }.map { "\(Int($0.1)) ms at \(Int($0.0 - $0.1 - lift))" }
+        return long.isEmpty ? "none" : long.joined(separator: ", ")
+    }
     private var link: CADisplayLink?, last = 0.0, spent = 0.0
     static var now: Double { Double(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)) / 1e6 }
     func start() { link = CADisplayLink(target: self, selector: #selector(step)); link?.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120); link?.add(to: .main, forMode: .common) }
     func stop() { link?.invalidate() }
     @objc func step(_ link: CADisplayLink) {
         let time = CACurrentMediaTime() * 1000, now = Self.now
-        if last > 0 { gaps.append(time - last); work.append(now - spent) }
+        if last > 0 { times.append(time); gaps.append(time - last); work.append(now - spent) }
         each?()
         (last, spent) = (time, now)
     }
@@ -61,6 +68,28 @@ extension Try {
         await wait(3)
         func at(_ all: [Double], _ part: Double) -> String { let sorted = all.sorted(); return sorted.isEmpty ? "-" : short(sorted[min(sorted.count - 1, Int(Double(sorted.count) * part))]) }
         func tell(_ name: String, _ work: [Double], _ gaps: [Double]) { say("MENU \(name): \(work.count) pictures; work for each, ms: middle \(at(work, 0.5)), slow \(at(work, 0.9)), most \(at(work, 1)); from one to the next: middle \(at(gaps, 0.5)), slow \(at(gaps, 0.9)), most \(at(gaps, 1))") }
+        if CommandLine.arguments.contains("sampled") {
+            say("SAMPLE now")
+            for _ in 0..<60 { home.toggle(false); await wait(0.15) }
+            return say("sampled")
+        }
+        if CommandLine.arguments.contains("stops") {
+            for (name, long) in [("fast", 0.1), ("slow", 0.4)] {
+                for round in 0..<8 {
+                    let opens = !home.open, meter = Meter()
+                    meter.start()
+                    await wait(0.1)
+                    let from = opens ? 200.0 : 620, to = opens ? 440.0 : 380
+                    await play([Glide(from: CGPoint(x: right ? size.width - from : from, y: 700), to: CGPoint(x: right ? size.width - to : to, y: 703), start: 0.02, long: long, lift: 0)])
+                    let lift = CACurrentMediaTime() * 1000
+                    await wait(0.8)
+                    meter.stop()
+                    say("STOPS menu \(name) \(opens ? "in" : "out") \(round + 1): \(meter.stops(lift))")
+                    await wait(0.5)
+                }
+            }
+            return
+        }
         for (name, long) in [("fast", 0.1), ("slow", 0.45), ("button", 0)] {
             var pulled = Meter(), after = Meter(), work = [[Double](), []], gaps = [[Double](), []], most = -1000.0, seen = 0
             for round in 0..<8 {
