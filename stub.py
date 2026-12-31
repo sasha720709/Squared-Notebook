@@ -143,14 +143,14 @@ class H(BaseHTTPRequestHandler):
             for k in ('valid','down','many'):
                 if k in q:campus.state[k]=q[k]=='1'
             if 'slow' in q:campus.state['slow']=float(q['slow'])
-            return s.send(200,{})
+            return s.send(200,{'files':'campus'})
         if do=='linked':
             state['linked']=q['to']=='1'
             for one in H.lines:one.word({'linked':state['linked'],'now':int(time.time()*1000)})
-            return s.send(200,{})
+            return s.send(200,{'files':'linked'})
         if do=='claude':
             for one in H.lines[-1:]:one.word({'id':uuid.uuid4().hex,'tool':q['tool'],'input':json.loads(q.get('input') or '{}')})
-            return s.send(200,{'lines':len(H.lines)})
+            return s.send(200,{'files':'claude','lines':len(H.lines)})
         do=q['do'];f=named(q.get('name',''))
         if do=='rename':f['name']=q['to'];f['modifiedTime']=now()
         if do=='who':

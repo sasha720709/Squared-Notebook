@@ -6,6 +6,7 @@ A push to `night` starts the workflow. It takes the newest `main`, makes a copy 
 
 - `Inside`: tests that call the app's own code (files, names, pages, search, slides, keys, damaged data).
 - `Hands/UseTests`: goes through the app like a person, with pictures. `inside` and `use` take a third of them each, the other two parts share the rest.
+- `Hands/NewTests`: the same for what came on the last day of 2026. The made-up university is `campus.py`, and the made-up AI that uses the app's tools `deeds.py`: "Delete Waves", "Two rows", "Write a summary". Launch arguments: `-moodle <token>`, `-withkey kimi:sk-demo`.
 - `Hands/MonkeyTests`: presses everything in random order. `seed.txt` decides the order, so a night can be repeated.
 - `static.py`: looks through the source.
 

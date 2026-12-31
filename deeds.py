@@ -40,6 +40,8 @@ def plan(ask,all_,tools):
     elif x:=m(r'make a folder (.+)'):out=[('arrange',{'folders':[[x[1].strip(' .')]]})]
     elif x:=m(r'(?:make|new) a? ?(whiteboard|canvas|notebook) (?:called )?(.+)'):out=[('new',{'name':x[2].strip(' .'),'kind':x[1].lower(),'open':True})]
     elif m(r'tidy up'):out=[('tidy',{'wish':'by subject'})]
+    elif x:=m(r'put the (.+?) in the bar'):out=[('customize',{'buttons':[{'button':n.strip().replace(' ','_'),'do':'put'} for n in re.split(r',| and ',x[1])]})]
+    elif x:=m(r'take the (.+?) out of the bar'):out=[('customize',{'buttons':[{'button':x[1].replace(' ','_'),'do':'remove'}]})]
     elif m(r'i need a ruler'):out=[('customize',{'buttons':[{'button':'ruler','do':'put'}]})]
     elif m(r'get rid of the tabs'):out=[('customize',{'settings':{'tabs':False}})]
     elif m(r'like it was'):out=[('customize',{'back':True})]

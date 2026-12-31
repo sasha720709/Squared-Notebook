@@ -82,7 +82,7 @@ phones() {
 done) > /dev/null 2>&1 &
 M=-only-testing:Hands/MonkeyTests; U=-only-testing:Hands/UseTests
 # One share of the tests that use the app like a person, such as every third one. The two parts with the random tapping have less room. Not those that need an older app, a phone, a window of their own, or only measure something.
-hands() { grep -oE 'func test[A-Za-z]+' ../kit/Hands/UseTests.swift | sed 's/func //' | grep -vE '^test(Probe|Make(Library|Drive)|LeavingDrive|LibraryOfBefore|Pinched|Phone|Window|TabsHome)' | awk -v n=$1 -v k=$2 -v u=$U 'NR % n == k { print u "/" $1 }'; }
+hands() { for f in UseTests NewTests; do grep -oE 'func test[A-Za-z]+' ../kit/Hands/$f.swift | sed "s#func #-only-testing:Hands/$f/#"; done | grep -vE '/test(Probe|Make(Library|Drive)|LeavingDrive|LibraryOfBefore|Pinched|Phone|Window|TabsHome)' | awk -v n=$1 -v k=$2 'NR % n == k'; }
 # An older app (before.txt) makes a library first, and the one that is tested is put over it.
 case "$mine" in *testLibraryOfBefore*|*testLeavingDrive*)
   make=testMakeLibrary; case "$mine" in *testLeavingDrive*) make=testMakeDrive ;; esac

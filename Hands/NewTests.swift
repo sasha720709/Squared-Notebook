@@ -1,0 +1,332 @@
+import XCTest
+
+/// What came on the last day of 2026: the round button, asking the AI to do things, familiar layouts, new tools, the library over a page, homework from a (made-up) university, typed documents.
+final class NewTests: HandsCase {
+    // MARK: Helpers
+
+    var buttons: String { app.buttons.allElementsBoundByIndex.prefix(70).map(\.label).filter { !$0.isEmpty }.joined(separator: " | ") }
+    /// What Apple's own windows ask, such as for the microphone.
+    func allow(_ yes: Bool) -> Int {
+        var count = 0
+        for _ in 0..<3 {
+            let window = board.alerts.firstMatch; guard window.waitForExistence(timeout: 2.5) else { break }
+            count += 1; note("the system asks: \(window.label)")
+            let one = (yes ? ["Allow", "Allow While Using App", "OK"] : ["Don’t Allow", "Don't Allow"]).map { window.buttons[$0].firstMatch }.first { $0.exists }
+            (one ?? window.buttons.element(boundBy: yes ? 1 : 0)).tap(); Thread.sleep(forTimeInterval: 0.8)
+        }
+        return count
+    }
+    /// Says something to the round button.
+    func errand(_ text: String, _ wait: Double = 3) {
+        let round = any("talk"); guard round.waitForExistence(timeout: 8) else { shot("no-round-button"); return XCTFail("no round button for “\(text)”: \(buttons)") }
+        let type = any("talk-type"); if !type.exists { round.tap() }
+        guard type.waitForExistence(timeout: 5) else { shot("no-card"); return XCTFail("a tap on the round button opens nothing") }
+        type.tap(); type.typeText(text)
+        let send = any("talk-send"); guard send.waitForExistence(timeout: 3) else { shot("no-send"); return XCTFail("nothing to send with") }
+        send.tap(); Thread.sleep(forTimeInterval: wait)
+    }
+    /// Says something to the AI in an open notebook.
+    func ask(_ text: String, _ wait: Double = 4) {
+        if !any("type").exists { let ai = app.buttons.matching(NSPredicate(format: "label IN {'Claude', 'ChatGPT', 'Gemini', 'DeepSeek', 'Kimi', 'Ask'}")).firstMatch; if ai.waitForExistence(timeout: 4) { ai.tap() } else { shot("no-ai"); return XCTFail("no button for the AI: \(buttons)") } }
+        let field = any("type"); guard field.waitForExistence(timeout: 5) else { shot("no-line"); return XCTFail("nowhere to type a question") }
+        field.tap(); field.typeText(text); any("send").tap(); Thread.sleep(forTimeInterval: wait)
+    }
+    func undo() { let one = app.buttons["Undo"]; let all = app.buttons.matching(NSPredicate(format: "label == 'Undo'")).allElementsBoundByIndex.filter { $0.isHittable && $0.isEnabled }; if let last = all.last { last.tap() } else { shot("no-undo"); XCTFail("no Undo to tap: \(one.exists)") }; Thread.sleep(forTimeInterval: 1.5) }
+    func putAway() { if any("talk-type").exists || app.buttons["Close"].firstMatch.exists { at(0.3, 0.06).tap(); Thread.sleep(forTimeInterval: 0.8) } }
+    /// A picture from while a finger is still down.
+    func during(_ seconds: Double, _ what: String) { DispatchQueue.global().asyncAfter(deadline: .now() + seconds) { [weak self] in self?.shot(what, wait: 0) } }
+    var bins: Int { ((try? FileManager.default.contentsOfDirectory(at: (documents ?? URL(filePath: "/none")).appending(path: "Trash"), includingPropertiesForKeys: nil)) ?? []).count }
+    func file(_ name: String) -> [String] { let all = FileManager.default.enumerator(at: documents ?? URL(filePath: "/none"), includingPropertiesForKeys: nil)?.compactMap { ($0 as? URL)?.lastPathComponent } ?? []; return all.filter { $0.contains(name) } }
+
+    // MARK: The round button
+
+    func testNewRoundButton() {
+        for (name, key) in [("without", String?.none), ("with", "sk-ant-demo")] {
+            app.resetAuthorizationStatus(for: .microphone)
+            begin(key); make("Notebook", "Linear algebra"); home(); make("Folder", "Physics"); if any("home").exists { home() }
+            let round = any("talk"); guard round.waitForExistence(timeout: 6) else { shot("no-button"); XCTFail("no round button \(name) an AI"); continue }
+            note("\(name): the button at \(round.frame), \(round.label)"); shot(name + "-home")
+            let f = round.frame, size = app.windows.firstMatch.frame.size, place = (f.midX / size.width, f.midY / size.height)
+            // A real tap, by place and not by name.
+            at(place.0, place.1).tap(); Thread.sleep(forTimeInterval: 1.5); shot(name + "-tapped")
+            if key == nil { XCTAssertTrue(app.keyboards.firstMatch.exists, "a tap without an AI doesn't lead to the search"); app.typeText("linear"); shot("without-search", wait: 2); XCTAssertTrue(button(from: "Linear algebra").exists); again() } else {
+                XCTAssertTrue(any("talk-type").exists, "a tap opens no card"); XCTAssertTrue(app.keyboards.firstMatch.exists, "a tap doesn't bring the keyboard"); putAway(); XCTAssertFalse(any("talk-type").exists, "a tap beside the card doesn't close it")
+            }
+            // Held, the first time: the system asks for the microphone.
+            during(1.5, name + "-held-first"); at(place.0, place.1).press(forDuration: 2.2); let asked = allow(false); shot(name + "-not-allowed", wait: 1); note("\(name): \(asked) questions of the system"); here("the microphone isn't allowed"); again()
+            during(1.5, name + "-held-again"); at(place.0, place.1).press(forDuration: 2.2); shot(name + "-held-lifted", wait: 1); here("held without the microphone"); again()
+            // Held and slid away, quick taps, a held one while the card is open.
+            during(1.2, name + "-slid"); touch([[place, place, place, (place.0 - 0.3, place.1 - 0.3)]], seconds: 2); shot(name + "-slid-away", wait: 1); XCTAssertFalse(any("talk-type").exists, "sliding away leaves the card open"); here("slid away")
+            for _ in 0..<7 { at(place.0, place.1).tap() }; shot(name + "-many-taps"); here("many quick taps"); again()
+        }
+        // In a folder, sideways, and above the bar that shows after something was done.
+        open("Physics"); shot("in-a-folder"); XCTAssertTrue(any("talk").isHittable); XCUIDevice.shared.orientation = .landscapeLeft; shot("lying", wait: 1.5); errand("Open Linear algebra"); shot("went-there", wait: 1); XCTAssertTrue(any("home").waitForExistence(timeout: 6), "asked for a notebook it doesn't go there")
+        XCUIDevice.shared.orientation = .portrait; home(); hold("Linear algebra"); tap("Delete"); Thread.sleep(forTimeInterval: 0.5); shot("above-the-bar", wait: 0.3)
+        let undo = app.buttons["Undo"].firstMatch, round = any("talk"); if undo.exists, round.exists { XCTAssertFalse(undo.frame.intersects(round.frame), "the round button lies on Undo") }
+    }
+    /// With the microphone allowed, and nobody saying a word.
+    func testNewRoundButtonHears() {
+        app.resetAuthorizationStatus(for: .microphone); begin("sk-ant-demo"); make("Notebook", "Waves"); home()
+        let f = any("talk").frame, size = app.windows.firstMatch.frame.size, x = f.midX / size.width, y = f.midY / size.height
+        at(x, y).press(forDuration: 1); _ = allow(true); shot("allowed", wait: 1); again()
+        for (n, long) in [0.5, 1, 3].enumerated() { during(long * 0.8, "hears-\(n)"); at(x, y).press(forDuration: long); shot("silence-\(n)", wait: 2.5); let red = says("didn't work", 0.5) || says("couldn't", 0.5); XCTAssertFalse(red, "silence for \(long) s shows an error"); here("silence"); again() }
+        any("talk").tap(); tap("Say it"); shot("listening", wait: 1.5); if app.buttons["Cancel"].firstMatch.exists { tap("Cancel") }; shot("cancelled", wait: 1); here("cancelled")
+    }
+    /// Files are found, opened, named, moved, pinned, covered and deleted by asking. Whatever was done can be taken back.
+    func testNewErrands() {
+        begin("sk-ant-demo"); make("Folder", "Physics"); if any("home").exists { home() }; for name in ["Waves", "Optics", "Lists"] { make("Notebook", name); word(0.2, 0.3, 0.4); home() }
+        Thread.sleep(forTimeInterval: 1.5); let ink = book("Waves")?.bytes ?? 0; XCTAssertGreaterThan(ink, 0)
+        errand("Rename Waves to Oscillations"); shot("renamed"); XCTAssertNotNil(book("Oscillations")); undo(); shot("renamed-back"); XCTAssertNotNil(book("Waves"), "Undo doesn't bring the name back"); again()
+        errand("Move Waves to Physics"); shot("moved"); putAway(); XCTAssertFalse(button(from: "Waves").exists, "it is still on the main page"); open("Physics"); shot("in-physics"); XCTAssertTrue(button(from: "Waves").exists); again()
+        errand("Give Optics a rose cover"); shot("cover"); undo(); shot("cover-back"); again()
+        errand("Make a folder Chemistry"); shot("folder"); putAway(); XCTAssertTrue(button(from: "Chemistry").waitForExistence(timeout: 3)); again()
+        errand("Pin Lists"); shot("pinned"); again()
+        errand("Open Lists"); shot("opened"); XCTAssertTrue(any("home").waitForExistence(timeout: 4), "it doesn't go there"); home()
+        // A notebook, then a folder with one in it.
+        errand("Delete Lists"); shot("deleted"); XCTAssertNil(book("Lists")); undo(); XCTAssertNotNil(book("Lists"), "Undo doesn't bring the notebook back"); again()
+        errand("Delete Lists and Physics"); shot("two-deleted"); XCTAssertNil(book("Lists")); XCTAssertNil(book("Waves"), "what was in the folder is still there"); undo(); shot("two-back"); XCTAssertNotNil(book("Lists")); XCTAssertEqual(book("Waves")?.bytes, ink, "the ink of what was in the folder isn't what it was"); again()
+        open("Physics"); XCTAssertTrue(button(from: "Waves").waitForExistence(timeout: 4), "it isn't in its folder any more"); again()
+        // Deleted and left like that: the trash gives it back.
+        errand("Delete Waves"); XCTAssertNil(book("Waves")); again(); settings(); for _ in 0..<5 where !(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Trash'")).firstMatch.isHittable) { app.swipeUp() }; app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Trash'")).firstMatch.tap(); shot("trash", wait: 1.5); open("Waves"); tap("Put back"); Thread.sleep(forTimeInterval: 1); XCTAssertEqual(book("Waves")?.bytes, ink, "the trash doesn't give the ink back"); again()
+        // What isn't there, a tool that isn't there, and both at once.
+        errand("Delete Nothing like this"); shot("nothing"); XCTAssertEqual(books.count, 3); again(); errand("Use a tool that is not there"); shot("no-tool"); here("a tool that isn't there"); again()
+        errand("Make a whiteboard called Plans", 4); shot("whiteboard"); XCTAssertNotNil(book("Plans")); here("errands")
+    }
+    /// The open notebook is deleted by asking in it, and comes back whole.
+    func testNewDeleteTheOpenOne() {
+        begin("sk-ant-demo"); make("Notebook", "Waves"); word(0.2, 0.25, 0.4); Thread.sleep(forTimeInterval: 1.5); let ink = book("Waves")?.bytes ?? 0; word(0.2, 0.35, 0.4)
+        ask("Delete Waves", 0.4); shot("asked"); Thread.sleep(forTimeInterval: 5); shot("gone", wait: 1); XCTAssertNil(book("Waves"), "the open notebook is not deleted"); here("the open notebook is deleted"); undo(); shot("back"); XCTAssertGreaterThan(book("Waves")?.bytes ?? 0, ink, "the last words are lost"); open("Waves"); shot("open-again", wait: 1.5)
+        ask("Rename Waves to Optics"); shot("renamed-open"); ask("Add a page"); shot("page-added"); XCTAssertEqual(book("Optics")?.pages.count, 2); ask("Where is the mistake"); shot("remarks", wait: 1.5); word(0.3, 0.6, 0.2); shot("wrote-with-remarks"); home(); shot("home"); here("asking in a notebook")
+    }
+
+    // MARK: Set up by asking, layouts, new tools
+
+    func testNewSetUp() {
+        begin("sk-ant-demo"); make("Notebook", "One"); home(); make("Notebook", "Waves"); word(0.2, 0.3, 0.4)
+        ask("I need a ruler"); shot("ruler"); XCTAssertTrue(app.buttons["Ruler"].firstMatch.exists, "no ruler in the bar"); undo(); shot("ruler-back"); XCTAssertFalse(app.buttons["Ruler"].firstMatch.exists, "Undo leaves the ruler")
+        ask("Get rid of the tabs"); shot("no-tabs"); XCTAssertFalse(any("tabs").exists); undo(); shot("tabs-back"); XCTAssertTrue(any("tabs").exists, "Undo doesn't bring the tabs back")
+        ask("Make it dark"); shot("dark"); undo(); shot("light")
+        ask("Two rows"); shot("two-rows"); undo(); shot("one-row"); ask("Two rows"); ask("I want it like it was"); shot("like-it-was"); word(0.2, 0.5, 0.3); shot("written"); home(); open("Waves"); shot("again", wait: 1); here("set up by asking")
+    }
+    func testNewLayouts() {
+        begin("sk-ant-demo"); for name in ["One", "Two", "Three"] { make("Notebook", name); word(0.2, 0.35, 0.3); home() }
+        for (n, layout) in ["two_rows", "floating", "one_bar", "two_rows"].enumerated() {
+            appearance(); let card = any("layout-" + layout); for _ in 0..<6 where !(card.exists && card.isHittable) { app.swipeUp(velocity: .slow) }
+            guard card.exists else { shot("no-layouts"); return XCTFail("no familiar layouts in Appearance") }
+            card.tap(); shot("\(n)-\(layout)-chosen", wait: 0.8); XCTAssertTrue(card.isSelected, "\(layout) isn't marked"); clear(); open("Two"); shot("\(n)-\(layout)-open", wait: 1)
+            let before = book("Two")?.bytes ?? 0; word(0.3, 0.5, 0.3); shot("\(n)-\(layout)-written"); Thread.sleep(forTimeInterval: 1.5); XCTAssertGreaterThan(book("Two")?.bytes ?? 0, before, "in \(layout) a word isn't kept")
+            XCUIDevice.shared.orientation = .landscapeLeft; shot("\(n)-\(layout)-lying", wait: 1.5); word(0.4, 0.6, 0.2); XCUIDevice.shared.orientation = .portrait; Thread.sleep(forTimeInterval: 1)
+            if layout == "two_rows" {
+                for name in ["Colours", "Width"] { let one = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch; note("\(name): \(one.exists)") }; note("two rows: \(buttons)")
+                if n == 3 { for tool in ["marker", "pen", "eraser", "pen"] { any("tool-" + tool).tap(); shot("two-rows-" + tool); word(0.2, 0.7, 0.3) } }
+            }
+            home()
+        }
+        // Something of it is changed: then it is "Yours", and stays that after another one was tried.
+        open("Two"); ask("Take the tape out of the bar"); home(); appearance(); let own = any("layout-own"); for _ in 0..<6 where !(own.exists && own.isHittable) { app.swipeUp(velocity: .slow) }; XCTAssertTrue(own.exists, "a changed bar isn't “Yours”"); shot("yours"); if own.exists { any("layout-one_bar").tap(); Thread.sleep(forTimeInterval: 0.8); own.tap(); shot("yours-again", wait: 0.8); XCTAssertTrue(own.isSelected) }; clear(); open("Two"); shot("yours-open", wait: 1); here("layouts")
+    }
+    func testNewTools() {
+        begin("sk-ant-demo", ["-AppleLocale", "en_US"]); make("Notebook", "Extras"); word(0.2, 0.4, 0.4); ask("Put the tape, stickers, timer, speech to text, colours and widths in the bar"); shot("bar"); note("bar: \(buttons)")
+        if app.buttons["Close"].firstMatch.exists, app.buttons["Close"].firstMatch.isHittable { app.buttons["Close"].firstMatch.tap() } else { home(); open("Extras") }; Thread.sleep(forTimeInterval: 1); shot("room")
+        let tape = any("tool-tape"); if tape.waitForExistence(timeout: 3) {
+            tape.tap(); line((0.15, 0.4), (0.65, 0.4), .slow); shot("taped", wait: 1); any("tool-pen").tap(); at(0.4, 0.4).tap(); shot("lifted", wait: 1); at(0.4, 0.4).tap(); shot("down-again", wait: 1); tape.tap(); at(0.4, 0.4).tap(); shot("in-the-hand", wait: 1); at(0.5, 0.85).tap(); tap("Undo"); shot("undone", wait: 1); tap("Redo"); shot("redone", wait: 1)
+            tape.tap(); shot("tape-choices", wait: 1); at(0.5, 0.85).tap(); Thread.sleep(forTimeInterval: 0.6)
+        } else { XCTFail("no tape in the bar") }
+        any("tool-pen").tap(); let stickers = app.buttons["Stickers"].firstMatch; if stickers.waitForExistence(timeout: 3) {
+            let things = book("Extras")?.things ?? 0; stickers.tap(); shot("stickers", wait: 1); let one = app.popovers.buttons.element(boundBy: 4); if one.exists { note("sticker \(one.label)"); one.tap() } else { note("no popover: \(buttons)"); at(0.5, 0.2).tap() }; shot("stuck", wait: 1.5); note("things: \(things) then \(book("Extras")?.things ?? -1)"); at(0.5, 0.9).tap()
+        } else { XCTFail("no stickers") }
+        let timer = app.buttons["Timer"].firstMatch; if timer.waitForExistence(timeout: 3) {
+            timer.tap(); shot("timer", wait: 1); let wheel = app.pickerWheels.firstMatch; if wheel.exists { wheel.adjust(toPickerWheelValue: "1 min") }; tap("Start"); _ = allow(true); shot("running", wait: 1.5); word(0.2, 0.6, 0.3); home(); shot("home-while-running"); again(); open("Extras"); shot("still-running", wait: 1); let began = Date.now
+            for _ in 0..<70 { Thread.sleep(forTimeInterval: 1); if board.otherElements["NotificationShortLookView"].exists || app.alerts.firstMatch.exists || says("Time", 0.1) { break } }; shot("rings", wait: 0); note("something after \(Date.now.timeIntervalSince(began)) s"); clear(); shot("after-the-ring", wait: 3)
+        } else { XCTFail("no timer") }
+        let speech = app.buttons["Speech"].firstMatch; if speech.waitForExistence(timeout: 3) { app.resetAuthorizationStatus(for: .microphone); app.activate(); Thread.sleep(forTimeInterval: 2); if !speech.exists { again(); open("Extras") }; speech.tap(); _ = allow(false); shot("speech-not-allowed", wait: 1.5); here("speech without the microphone") } else { XCTFail("no speech") }
+        // All of it is still there after the next start.
+        again(); open("Extras"); shot("next-start", wait: 1.5)
+    }
+
+    // MARK: The library over a page, pages at both ends, the menu
+
+    func testNewLibraryPanel() {
+        for (name, more, edge, far) in [("left", [String](), 0.004, 0.55), ("hebrew", ["-AppleLanguages", "(he)", "-AppleLocale", "he_IL"], 0.996, 0.45)] {
+            begin(); make("Folder", "Physics"); if any("home").exists { home() }; for n in 1...4 { make("Notebook", "Book \(n)"); word(0.2, 0.3, 0.4); home() }; make("Notebook", "Down", ["Downwards"]); word(0.2, 0.3, 0.4); home()
+            again(more); if button(from: "Book 2").waitForExistence(timeout: 8) { open("Book 2") } else { shot(name + "-no-book"); XCTFail("no Book 2"); continue }
+            let pages = book("Book 2")?.pages.count ?? 0, bytes = book("Book 2")?.bytes ?? 0
+            func there() -> Bool { button(from: "Book 3").exists && button(from: "Book 3").isHittable }
+            for (n, speed) in [XCUIGestureVelocity.slow, .default, .fast].enumerated() {
+                line((edge, 0.5), (far, 0.5), speed); shot("\(name)-pulled-\(n)", wait: 1); let came = there(); note("\(name), pull \(n): the files are \(came ? "there" : "not there")"); XCTAssertTrue(came, "\(name): pull \(n) from the edge doesn't bring the files")
+                if came { if n == 0 { line((edge == 0.004 ? 0.05 : 0.95, 0.6), (far, 0.6), .default); shot(name + "-folders", wait: 1) }; for _ in 0..<2 where there() { at(edge == 0.004 ? 0.95 : 0.05, 0.6).tap(); Thread.sleep(forTimeInterval: 1) }; XCTAssertFalse(there(), "\(name): a tap beside doesn't close them") }
+            }
+            // Only a little, and back.
+            line((edge, 0.5), (edge == 0.004 ? 0.1 : 0.9, 0.5), .slow); shot(name + "-a-little", wait: 1); XCTAssertFalse(there(), "\(name): a small pull opens the files"); XCTAssertEqual(book("Book 2")?.pages.count, pages, "\(name): a pull from the edge makes a page"); XCTAssertEqual(book("Book 2")?.bytes, bytes, "\(name): a pull from the edge writes")
+            line((edge, 0.5), (far, 0.5)); Thread.sleep(forTimeInterval: 1); if there() { button(from: "Book 3").tap(); shot(name + "-other", wait: 1.5); word(0.3, 0.6, 0.3); Thread.sleep(forTimeInterval: 1.5); XCTAssertGreaterThan(book("Book 3")?.bytes ?? 0, bytes, "\(name): after changing over the page nothing is written") }
+            XCUIDevice.shared.orientation = .landscapeLeft; Thread.sleep(forTimeInterval: 1.5); line((edge, 0.5), (far, 0.5)); shot(name + "-lying", wait: 1); XCUIDevice.shared.orientation = .portrait; again(more); open("Down"); line((edge, 0.5), (far, 0.5)); shot(name + "-downwards", wait: 1); here("the library over a page")
+        }
+    }
+    func testNewPagesAtBothEnds() {
+        for (name, more) in [("side", [String]()), ("down", ["Downwards"])] {
+            begin(); make("Notebook", "Ends", more); word(0.3, 0.4, 0.3); Thread.sleep(forTimeInterval: 1); let first = book("Ends")?.pages.first ?? ""
+            func count() -> Int { book("Ends")?.pages.count ?? 0 }
+            /// By two fingers: one would write.
+            func pull(_ a: (Double, Double), _ b: (Double, Double), _ seconds: Double, _ rest: Double = 0) { touch([[a, b], [(a.0, a.1 + 0.08), (b.0, b.1 + 0.08)]], seconds: seconds, rest: rest); Thread.sleep(forTimeInterval: 1.5) }
+            let back: ((Double, Double), (Double, Double)) = name == "side" ? ((0.2, 0.5), (0.85, 0.5)) : ((0.5, 0.25), (0.5, 0.8)), on = (back.1, back.0)
+            pull(back.0, back.1, 0.8, 0.3); shot(name + "-before-slowly"); note("\(name): \(count()) pages after a slow pull past the first"); XCTAssertEqual(count(), 2, "\(name): pulling past the first page adds none"); XCTAssertEqual(book("Ends")?.pages.last, first, "\(name): the new page isn't before the first")
+            pull(on.0, on.1, 0.4); pull(on.0, on.1, 0.8, 0.3); shot(name + "-after"); note("\(name): \(count()) pages after going on past the last"); let now = count(); XCTAssertEqual(now, 3, "\(name): pulling past the last page")
+            // Let go early, and very quickly.
+            let short: (Double, Double) = name == "side" ? (on.0.0 - 0.1, on.0.1) : (on.0.0, on.0.1 - 0.08)
+            touch([[on.0, short], [(on.0.0, on.0.1 + 0.08), (short.0, short.1 + 0.08)]], seconds: 0.5, rest: 0.3); Thread.sleep(forTimeInterval: 1.5); shot(name + "-early"); XCTAssertEqual(count(), now, "\(name): let go early, a page came all the same")
+            for _ in 0..<4 { pull(on.0, on.1, 0.12) }; note("\(name): \(count()) pages after four flicks past the end"); shot(name + "-flicks"); word(0.3, 0.6, 0.2); home(); here("pages at both ends"); shot(name + "-home")
+        }
+    }
+    func testNewSwipesOnTheHomeScreen() {
+        for (name, more, way) in [("left", [String](), 1.0), ("hebrew", ["-AppleLanguages", "(he)", "-AppleLocale", "he_IL"], -1.0)] {
+            begin(); make("Folder", "Physics"); open("Physics"); for n in 1...3 { make("Notebook", "Wave \(n)"); home() }; again(); for n in 1...5 { make("Notebook", "Book \(n)"); home() }; again(more); Thread.sleep(forTimeInterval: 1)
+            func x(_ a: Double) -> Double { way > 0 ? a : 1 - a }
+            func tile(_ n: Int) -> CGRect { button(from: "Book \(n)").frame }
+            shot(name + "-start"); let closed = tile(1)
+            // The menu may be open from the start: closed first.
+            line((x(0.8), 0.7), (x(0.2), 0.7)); shot(name + "-closed", wait: 1); let away = tile(1)
+            for (n, speed) in [XCUIGestureVelocity.slow, .default, .fast].enumerated() {
+                line((x(0.3), 0.7), (x(0.8), 0.7), speed); shot("\(name)-menu-\(n)", wait: 1); let open = tile(1); note("\(name) \(n): start \(closed), closed \(away), open \(open)"); XCTAssertNotEqual(open.minX, away.minX, "\(name): the files don't move along with the menu, swipe \(n)")
+                line((x(0.8), 0.7), (x(0.3), 0.7), speed); Thread.sleep(forTimeInterval: 1); XCTAssertEqual(tile(1).minX, away.minX, accuracy: 2, "\(name): the menu doesn't close, swipe \(n)")
+            }
+            line((x(0.3), 0.7), (x(0.36), 0.7), .slow); shot(name + "-half", wait: 1); XCTAssertEqual(tile(1).minX, away.minX, accuracy: 2)
+            // Out of a folder, right after it was opened too.
+            for (n, wait) in [1.0, 0].enumerated() { button(from: "Physics").tap(); Thread.sleep(forTimeInterval: wait); line((x(0.2), 0.7), (x(0.9), 0.7), n == 0 ? .slow : .fast); shot("\(name)-back-\(n)", wait: 1.2); if !button(from: "Book 1").exists { note("\(name) \(n): still in the folder"); if n == 0 { XCTFail("\(name): the swipe back doesn't leave the folder") }; again(more) } }
+            // Two fingers, one later; and while the files move.
+            touch([[(x(0.3), 0.7), (x(0.8), 0.7)], [(x(0.4), 0.5), (x(0.5), 0.5)]], late: 0.3); shot(name + "-two-fingers", wait: 1); app.swipeUp(velocity: .fast); line((x(0.3), 0.7), (x(0.8), 0.7), .fast); shot(name + "-scrolling", wait: 1); here("swipes on the home screen"); again(more); button(from: "Book 2").tap(); XCTAssertTrue(any("home").waitForExistence(timeout: 6), "\(name): after all that a notebook doesn't open")
+        }
+    }
+    func testNewCircle() {
+        begin("sk-ant-demo"); make("Notebook", "Ring"); word(0.35, 0.4, 0.15); word(0.35, 0.5, 0.15); Thread.sleep(forTimeInterval: 1)
+        func ring(_ x: Double, _ y: Double, _ rx: Double, _ ry: Double) { touch([(0...36).map { let a = Double($0) / 36 * 2 * .pi - .pi / 2; return (x + rx * cos(a), y + ry * sin(a)) }], seconds: 1.2) }
+        ring(0.42, 0.4, 0.14, 0.035); at(0.42, 0.366).tap(); shot("tapped", wait: 0.5); shot("menu", wait: 1); let bytes = book("Ring")?.bytes ?? 0
+        line((0.42, 0.4), (0.62, 0.6), .slow); shot("carried", wait: 1.2); at(0.5, 0.88).tap(); shot("put-down", wait: 0.6); tap("Undo"); shot("undo-1"); if app.buttons["Undo"].firstMatch.isEnabled { tap("Undo") }; shot("undo-2"); note("ink \(bytes) then \(book("Ring")?.bytes ?? 0)")
+        // On an empty page nothing is circled, and the tap leaves a dot or nothing.
+        ring(0.5, 0.75, 0.12, 0.04); at(0.5, 0.71).tap(); shot("empty", wait: 1.2)
+        // Held.
+        ring(0.42, 0.5, 0.14, 0.035); at(0.42, 0.466).press(forDuration: 1, thenDragTo: at(0.6, 0.7)); shot("held", wait: 1.5); here("circles")
+        again(["-import", "/tmp/night/files/Lecture 5.pptx"]); choose(); for _ in 0..<60 where book("Lecture 5") == nil { Thread.sleep(forTimeInterval: 1) }; Thread.sleep(forTimeInterval: 2); if !any("home").exists { open("Lecture 5") }; ring(0.4, 0.4, 0.2, 0.05); at(0.4, 0.35).tap(); shot("on-a-slide", wait: 1.5); here("a circle on a slide")
+    }
+
+    // MARK: Files that come in, where notebooks are kept, your AI
+
+    /// The window that asks where a file goes.
+    func choose(_ place: String? = nil) {
+        let save = app.buttons["Save"].firstMatch; guard save.waitForExistence(timeout: 8) else { return note("nobody asks where the file goes") }
+        if let place { tap(place) }; save.tap(); Thread.sleep(forTimeInterval: 2)
+    }
+    func testNewImportChoices() {
+        let file = "/tmp/night/files/Homework 3.pdf"
+        begin("sk-ant-demo"); make("Folder", "Physics"); open("Physics"); make("Folder in here", "Waves"); again(); make("Notebook", "Lecture"); word(0.2, 0.3, 0.4); home(); let pages = book("Lecture")?.pages.count ?? 0
+        again(["-import", file]); shot("asks", wait: 1); note("choices: \(buttons)"); let name = app.textFields.firstMatch; if name.exists { name.tap(); app.buttons["Clear the name"].firstMatch.tap(); name.typeText("עבודה 3"); shot("named") }; choose("Physics"); shot("in-physics", wait: 1); XCTAssertNotNil(book("עבודה 3"), "it isn't there under its new name: \(books.map(\.name))"); XCTAssertEqual(book("עבודה 3")?.pages.count, 3)
+        again(["-import", "/tmp/night/files/Second.pdf"]); shot("asks-again", wait: 1); choose("Add to “Lecture”"); shot("added", wait: 1); note("Lecture has \(book("Lecture")?.pages.count ?? 0) pages, and had \(pages)"); XCTAssertEqual(book("Lecture")?.pages.count, pages + 3, "its pages don't come into the notebook")
+        again(["-import", "/tmp/night/files/שיעור 3.pdf"]); shot("asks-third", wait: 1); choose("Let Claude decide"); shot("claude-decides", wait: 5); note("then: \(books.map { "\($0.name): \($0.pages.count)" })"); XCTAssertEqual(books.count, 3, "the third file isn't there")
+        again(["-import", "/tmp/night/files/Second.pdf"]); Thread.sleep(forTimeInterval: 2); if app.buttons["Close"].firstMatch.exists { tap("Close") } else { clear() }; shot("not-taken", wait: 1); XCTAssertEqual(books.count, 3, "it came in although nobody saved it"); again(); XCTAssertFalse(app.buttons["Save"].firstMatch.waitForExistence(timeout: 3), "it asks again after the next start"); here("choices for a file")
+    }
+    func testNewKeeping() {
+        begin(); make("Folder", "Physics"); if any("home").exists { home() }; for n in 1...3 { make("Notebook", "Book \(n)"); word(0.2, 0.3, 0.4); home() }; Thread.sleep(forTimeInterval: 2); let before = books.map { "\($0.name) \($0.bytes)" }.sorted()
+        for (n, place) in ["Only on this device", "iCloud", "Only on this device", "iCloud"].enumerated() {
+            settings("Your notebooks"); shot("\(n)-places"); if n == 0 { note("places: \(buttons)") }
+            let row = app.collectionViews.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@ OR label CONTAINS[c] %@", place == "iCloud" ? "iCloud" : "this device", place == "iCloud" ? "iCloud" : "this iPad")).firstMatch
+            guard row.waitForExistence(timeout: 4) else { shot("no-\(place)"); XCTFail("no row for \(place): \(buttons)"); return }
+            row.tap(); Thread.sleep(forTimeInterval: 0.8); shot("\(n)-asked"); let sure = app.buttons.matching(NSPredicate(format: "label == 'Only on this device'")).allElementsBoundByIndex.last; if place != "iCloud", app.alerts.firstMatch.exists || app.sheets.firstMatch.exists { (app.alerts.buttons["Only on this device"].firstMatch.exists ? app.alerts.buttons["Only on this device"].firstMatch : sure)?.tap() }
+            shot("\(n)-chosen", wait: 1.5); again(); Thread.sleep(forTimeInterval: 2); XCTAssertEqual(books.map { "\($0.name) \($0.bytes)" }.sorted(), before, "after “\(place)” the notebooks aren't what they were"); shot("\(n)-home")
+        }
+        // Our cloud and Drive: seen, but nobody signs in.
+        settings("Your notebooks"); for place in ["Open Write", "Google"] { let row = app.collectionViews.buttons.matching(NSPredicate(format: "label CONTAINS %@", place)).firstMatch; if row.exists { row.tap(); shot("place-" + place.filter(\.isLetter), wait: 1.5); board.buttons["Cancel"].firstMatch.exists ? board.buttons["Cancel"].firstMatch.tap() : clear() } }; again(); XCTAssertEqual(books.count, 3); here("where notebooks are kept")
+    }
+    func testNewYourAI() {
+        for (name, more) in [("english", [String]()), ("german", ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]), ("hebrew", ["-AppleLanguages", "(he)", "-AppleLocale", "he_IL"]), ("dark", ["-look", "dark"])] {
+            begin(nil, more); let gear = app.buttons.matching(NSPredicate(format: "label IN {'Settings', 'Einstellungen', 'הגדרות'}")).firstMatch; guard gear.waitForExistence(timeout: 6) else { shot(name + "-no-settings"); XCTFail("no settings, \(name)"); continue }
+            gear.tap(); shot(name + "-settings", wait: 1); app.collectionViews.buttons.element(boundBy: 1).exists ? note("\(name): \(app.collectionViews.buttons.allElementsBoundByIndex.prefix(14).map(\.label))") : ()
+            let row = app.collectionViews.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Your AI' OR label BEGINSWITH 'Deine KI' OR label BEGINSWITH 'ה-AI של' OR label CONTAINS 'AI' OR label CONTAINS 'KI'")).firstMatch; guard row.waitForExistence(timeout: 4) else { shot(name + "-no-ai"); XCTFail("no row for the AI, \(name)"); continue }
+            row.tap(); shot(name + "-your-ai", wait: 1); any("ai.notebook").tap(); shot(name + "-keys", wait: 1.2); app.swipeUp(); shot(name + "-keys-below"); app.swipeUp(); app.navigationBars.buttons.firstMatch.tap(); Thread.sleep(forTimeInterval: 1); any("ai.app").tap(); shot(name + "-claude-app", wait: 1.2)
+            let on = app.switches.firstMatch; if on.waitForExistence(timeout: 3) { on.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap(); XCTAssertTrue(any("remote.code").waitForExistence(timeout: 6), "\(name): no code to connect Claude with"); shot(name + "-claude-on", wait: 1); drive("do=linked&to=1"); shot(name + "-claude-linked", wait: 1); drive("do=linked&to=0"); on.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap(); shot(name + "-claude-off", wait: 1) } else { XCTFail("\(name): no switch for Claude") }; here("your AI, \(name)")
+        }
+        // A key of each company.
+        begin(); make("Notebook", "Keys"); home()
+        for (company, key) in [("Claude", "sk-ant-demo"), ("ChatGPT", "sk-proj-demo"), ("DeepSeek", "sk-demo"), ("Kimi", "sk-demo"), ("Gemini", "AIza-demo"), ("ChatGPT", "sk-proj-wrong")] {
+            settings("Your AI"); any("ai.notebook").tap(); let field = app.secureTextFields["key"]; for _ in 0..<4 where !(field.exists && field.isHittable) { app.swipeUp(velocity: .slow) }; guard field.exists else { shot("no-field-" + company); XCTFail("nowhere to put the key of \(company)"); again(); continue }
+            field.tap(); field.typeText(key); shot("typed-\(company)")
+            if key == "sk-demo" { let from = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'This key is from'")).firstMatch; if from.waitForExistence(timeout: 3) { from.tap(); Thread.sleep(forTimeInterval: 0.6); shot("whose-" + company); tap(company) } else { XCTFail("it doesn't ask whose key it is") } }
+            tap("Save"); shot("terms-" + company, wait: 1); let yes = app.alerts.buttons.matching(NSPredicate(format: "label != 'Not now'")).firstMatch; note("\(company) asks: \(app.alerts.firstMatch.label), \(yes.label)"); if yes.exists { yes.tap() }; shot("saved-" + company + (key.hasSuffix("wrong") ? "-wrong" : ""), wait: 2.5); XCTAssertEqual(app.alerts.firstMatch.exists, key.hasSuffix("wrong"), "\(company): \(app.alerts.firstMatch.label)"); again()
+        }
+        here("keys")
+    }
+    /// Every company's AI does what it is asked for with the app's tools.
+    func testNewCompanies() {
+        for key in ["chatgpt:sk-proj-demo", "deepseek:sk-demo", "kimi:sk-demo", "gemini:AIza-demo"] {
+            let who = String(key.split(separator: ":")[0]); begin(key); make("Notebook", "Waves"); word(0.2, 0.3, 0.4); shot(who + "-notebook"); ask("What is x?"); shot(who + "-answer", wait: 2); if who != "gemini" { XCTAssertTrue(says("made-up AI", 5), "no answer from \(who)"); home(); errand("Rename Waves to Optics"); shot(who + "-renamed"); XCTAssertNotNil(book("Optics"), "\(who) can't use the app") }; here(who)
+        }
+        for key in ["chatgpt:sk-proj-wrong", "deepseek:sk-wrong", "kimi:sk-wrong"] { let who = String(key.split(separator: ":")[0]); begin(key); make("Notebook", "Waves"); ask("What is x?"); shot(who + "-wrong-key"); XCTAssertTrue(says("didn't accept", 4), "\(who): nobody says that the key is wrong") }
+    }
+
+    // MARK: Homework from the made-up university
+
+    func testNewHomework() {
+        drive("do=campus&valid=1&down=0&many=0&slow=0"); begin("sk-ant-demo", ["-moodle", "secret+/token"]); XCTAssertTrue(says("Homework", 12), "no homework on the main page"); shot("list", wait: 1.5); note("home: \(buttons)")
+        let all = app.buttons["Show all"].firstMatch; if all.exists { all.tap(); shot("all", wait: 1) }; app.swipeUp(); shot("all-below"); again()
+        func row(_ name: String) -> XCUIElement { app.buttons.matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch }
+        func bring(_ name: String, _ wait: Double = 4) { let all = app.buttons["Show all"].firstMatch; if all.waitForExistence(timeout: 5) { all.tap(); Thread.sleep(forTimeInterval: 0.8) }; let one = row(name); for _ in 0..<5 where !(one.exists && one.isHittable) { app.swipeUp(velocity: .slow) }; guard one.exists else { shot("no-" + name.filter(\.isLetter)); return XCTFail("no homework “\(name)”: \(buttons)") }; one.tap(); Thread.sleep(forTimeInterval: wait) }
+        bring("Homework 5"); shot("hw5", wait: 1); XCTAssertTrue(any("home").exists, "a tap doesn't open the homework"); note("after hw5: \(books.map { "\($0.name): \($0.pages.count)" })"); word(0.3, 0.5, 0.3); Thread.sleep(forTimeInterval: 1.5); let count = books.count, bytes = books.map(\.bytes).max() ?? 0; XCTAssertGreaterThan(bytes, 0)
+        again(); bring("Homework 5"); shot("hw5-again"); XCTAssertEqual(books.count, count, "a second tap makes a second notebook"); XCTAssertEqual(books.map(\.bytes).max(), bytes)
+        again(); bring("Homework 6", 3); shot("which-files"); if app.buttons["Open"].firstMatch.exists { tap("Open"); shot("hw6", wait: 3) } else { XCTFail("it doesn't ask which files belong to Homework 6") }
+        for (name, what) in [("Jupyter", "jupyter"), ("Broken", "broken"), ("One missing", "one-missing"), ("Not really Jupyter", "odd"), ("Empty file", "empty-file"), ("Not a PDF", "liar"), ("תרגיל 3", "words-only"), ("עבודת בית", "long-hebrew")] {
+            again(); let before = books.count; bring(name, 5); shot(what); note("\(name): \(books.count - before) new, alert “\(app.alerts.firstMatch.exists ? app.alerts.firstMatch.label + " " + app.alerts.staticTexts.allElementsBoundByIndex.map(\.label).joined(separator: " / ") : "none")”"); if app.alerts.buttons["OK"].firstMatch.exists { app.alerts.buttons["OK"].firstMatch.tap(); shot(what + "-then", wait: 1.5) }; if what == "jupyter" { line((0.8, 0.5), (0.2, 0.5)); shot("jupyter-2", wait: 1) }; here(name)
+        }
+        again(); shot("home-after", wait: 2); note("in the end: \(books.map { "\($0.name): \($0.pages.count)" })")
+    }
+    /// The university is slow, away, or doesn't take the sign-in any more. And the app is closed in the middle.
+    func testNewHomeworkInTrouble() {
+        drive("do=campus&valid=1&down=0&many=1&slow=0"); begin("sk-ant-demo", ["-moodle", "secret+/token"]); XCTAssertTrue(says("Homework", 12)); let all = app.buttons["Show all"].firstMatch; if all.exists { all.tap() }; shot("many", wait: 1.5); for _ in 0..<4 { app.swipeUp() }; shot("many-below"); here("fifty of them")
+        drive("do=campus&slow=2"); again(); make("Notebook", "Meanwhile"); word(0.2, 0.3, 0.5); word(0.2, 0.4, 0.5); Thread.sleep(forTimeInterval: 2); shot("writing-while-it-looks"); XCTAssertGreaterThan(book("Meanwhile")?.bytes ?? 0, 100); home()
+        let one = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Homework 5'")).firstMatch; if one.waitForExistence(timeout: 20) { one.tap(); Thread.sleep(forTimeInterval: 1); shot("being-brought", wait: 0); let books = self.books.count; app.terminate(); again(); shot("closed-in-the-middle", wait: 1); note("\(books) before, \(self.books.count) after closing in the middle"); drive("do=campus&slow=0"); Thread.sleep(forTimeInterval: 3); if one.waitForExistence(timeout: 15) { one.tap(); shot("then-it-comes", wait: 4); XCTAssertTrue(any("home").exists) } } else { XCTFail("no homework while the university is slow") }
+        drive("do=campus&slow=0&down=1"); again(); shot("down", wait: 3); here("the university is away"); home2(); settings("Moodle"); shot("settings-down", wait: 1); again()
+        drive("do=campus&down=0&valid=0"); again(); shot("ended", wait: 4); settings("Moodle"); shot("settings-ended", wait: 1); let out = app.buttons["Sign out"].firstMatch; if out.waitForExistence(timeout: 3) { out.tap(); shot("signed-out", wait: 1) }; again(); shot("home-signed-out", wait: 2); XCTAssertFalse(says("Homework 5", 1), "the homework is still there after signing out"); XCTAssertNotNil(book("Meanwhile")); drive("do=campus&valid=1&down=0&many=0&slow=0"); here("homework in trouble")
+    }
+    private func home2() { if any("home").exists { home() } }
+    func testNewHomeworkByAsking() {
+        drive("do=campus&valid=1&down=0&many=0&slow=0"); begin("sk-ant-demo", ["-moodle", "secret+/token"]); XCTAssertTrue(says("Homework", 12)); errand("What homework do I have?", 5); shot("told"); XCTAssertTrue(says("You have homework open", 4), "it can't look into the courses"); again(); errand("Get homework 11", 6); shot("brought"); note("brought: \(books.map(\.name))"); XCTAssertGreaterThan(books.count, 0, "it can't bring a homework"); undo(); shot("taken-back"); here("homework by asking")
+    }
+
+    // MARK: Documents that the AI types
+
+    func testNewDocuments() {
+        begin("sk-ant-demo", ["-AppleLocale", "en_US"]); make("Notebook", "Waves"); word(0.2, 0.3, 0.4); home(); errand("Write a summary", 14); shot("written"); note("files: \(file("Summary"))"); let open = app.buttons.matching(NSPredicate(format: "label == 'Open'")).allElementsBoundByIndex.last; XCTAssertNotNil(open, "nothing to open")
+        open?.tap(); shot("title", wait: 3); app.swipeUp(); shot("page", wait: 1); app.swipeUp(); shot("page-2", wait: 1); here("a document of the AI"); again(); shot("home", wait: 1)
+        again(["-look", "dark"]); errand("Write a summary", 14); shot("dark"); undo(); shot("undone"); again(); self.open("Waves"); ask("Type up Waves", 12); shot("typed-up"); home(); shot("home-typed", wait: 1); here("typed documents")
+    }
+
+    // MARK: How it looks at the top edge
+
+    func testNewTopEdge() {
+        for (name, more) in [("light", ["-look", "light"]), ("dark", ["-look", "dark"])] {
+            begin("sk-ant-demo", more); make("Notebook", "White"); word(0.2, 0.3, 0.4); shot(name + "-white", wait: 1); home(); make("Notebook", "Second"); shot(name + "-tabs", wait: 1)
+            for layout in ["floating", "one_bar"] { home(); appearance(); let card = any("layout-" + layout); for _ in 0..<6 where !(card.exists && card.isHittable) { app.swipeUp(velocity: .slow) }; if card.exists { card.tap(); Thread.sleep(forTimeInterval: 0.8) }; clear(); open("White"); shot("\(name)-\(layout)", wait: 1); pinch(0.5, 0.5, from: 0.05, to: 0.25); shot("\(name)-\(layout)-near", wait: 1) }
+            home()
+        }
+        here("the top edge")
+    }
+
+    // MARK: On an iPhone
+
+    func testPhoneNew() throws {
+        try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "only on an iPhone")
+        app.resetAuthorizationStatus(for: .microphone); begin("sk-ant-demo", ["-import", "/tmp/night/files/Homework 3.pdf"]); choose(); shot("home", wait: 2); note("phone: \(buttons)"); if any("home").exists { home() }
+        let round = any("talk"); XCTAssertTrue(round.waitForExistence(timeout: 6), "no round button"); let f = round.frame, size = app.windows.firstMatch.frame.size, x = f.midX / size.width, y = f.midY / size.height
+        at(x, y).tap(); shot("tapped", wait: 1.5); XCTAssertTrue(any("talk-type").exists, "a tap on the round button does nothing"); XCTAssertTrue(app.keyboards.firstMatch.exists); at(0.5, 0.1).tap(); Thread.sleep(forTimeInterval: 1)
+        during(1.6, "held"); at(x, y).press(forDuration: 2.2); _ = allow(true); shot("after-the-question", wait: 1); again(); during(1.6, "held-allowed"); at(x, y).press(forDuration: 2.2); shot("silence", wait: 2); again()
+        errand("Rename Homework 3 to Sheet 3"); shot("renamed"); XCTAssertNotNil(book("Sheet 3")); undo(); XCTAssertNotNil(book("Homework 3")); again(); errand("Delete Homework 3"); shot("deleted"); undo(); XCTAssertNotNil(book("Homework 3")); again(); errand("Make it dark"); shot("dark", wait: 1); again(); errand("Open Homework 3"); shot("opened", wait: 1.5); again()
+        XCUIDevice.shared.orientation = .landscapeLeft; shot("lying", wait: 1.5); any("talk").tap(); shot("lying-card", wait: 1.5); XCUIDevice.shared.orientation = .portrait; again()
+        settings("Your AI"); shot("your-ai", wait: 1); any("ai.app").tap(); shot("claude-app", wait: 1); let on = app.switches.firstMatch; if on.waitForExistence(timeout: 4) { on.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap(); XCTAssertTrue(any("remote.code").waitForExistence(timeout: 6), "no code"); shot("claude-on", wait: 1); app.swipeUp(); shot("claude-on-below") } else { XCTFail("no switch for Claude on the iPhone") }; again()
+        settings("Your AI"); any("ai.notebook").tap(); shot("keys", wait: 1); app.swipeUp(); shot("keys-below"); again(); settings("Your notebooks"); shot("keeping", wait: 1); here("the iPhone")
+    }
+    func testPhoneWelcomes() throws {
+        try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "only on an iPhone")
+        let start = app.descendants(matching: .any)["welcome-start"].firstMatch
+        for (name, words) in [("english", ["(en)", "en_US"]), ("german", ["(de)", "de_DE"]), ("russian", ["(ru)", "ru_RU"]), ("arabic", ["(ar)", "ar_SA"]), ("hebrew", ["(he)", "he_IL"]), ("french", ["(fr)", "fr_FR"])] {
+            app.terminate(); app.launchArguments = ["-wipe", "-AppleLanguages", words[0], "-AppleLocale", words[1]]; app.launch(); Thread.sleep(forTimeInterval: 2.5)
+            shot(name + "-welcome"); guard start.waitForExistence(timeout: 6) else { XCTFail("no welcome, \(name)"); continue }; XCTAssertTrue(start.isHittable, "Start can't be reached, \(name)"); note("\(name): Start at \(start.frame) of \(app.windows.firstMatch.frame)"); start.tap(); shot(name + "-then", wait: 1.5); XCTAssertFalse(start.exists, "the welcome stays, \(name)"); here("the welcome, \(name)")
+        }
+    }
+}
