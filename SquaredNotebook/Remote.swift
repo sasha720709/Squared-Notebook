@@ -3,7 +3,8 @@ import SwiftUI
 
 /// Claude from outside: in its own app or in the browser it sees the open page and does things here. It can't reach
 /// this device by itself, so both meet in a small cloud of ours (the folder `cloud`). While the app is on the screen it
-/// keeps a line to there and answers at once; when it is left, it sends the open page along, for a "check" in Claude.
+/// keeps a line to there and answers at once; when it is left, it sends the open page along, for a "check" in Claude,
+/// and the list of what is here. What Claude is asked for meanwhile waits there, and is done as soon as the app is back.
 @MainActor @Observable
 final class Remote {
     static let shared = Remote()
@@ -20,6 +21,8 @@ final class Remote {
     private(set) var trouble: String?
     /// What Claude wants to show the user.
     var goal: Goal?
+    /// What Claude did here and the user hasn't been told yet, with the way back.
+    private(set) var deeds: [Deed] = []
 
     @ObservationIgnored private var store: Store!
     @ObservationIgnored private var cloud: Cloud!
@@ -172,7 +175,7 @@ final class Remote {
         (run, line) = (nil, nil)
     }
 
-    /// The app is left: the open page goes along, and iOS gives half a minute for it.
+    /// The app is left: the open page and the list of what is here go along, and iOS gives half a minute for it.
     func leave() {
         guard on, Self.home != nil, run != nil else { return }
         // Or it is just being connected, and the first "check" comes right after that.
@@ -190,7 +193,8 @@ final class Remote {
             page["id"] = nil
             if let shot = (page["shots"] as? [[String: Any]])?.first { page["shot"] = shot }
             page["shots"] = nil
-            if page["shot"] != nil { _ = try? await ask("/app/page", "PUT", page) }
+            page["library"] = Shelf(store: store, cloud: cloud, reading: reading, id: nil, lasting: true).list ?? ""
+            _ = try? await ask("/app/page", "PUT", page)
             // It may be back on the screen by now.
             if run == ours, UIApplication.shared.applicationState == .background { hangUp() }
             done()
@@ -231,6 +235,8 @@ final class Remote {
         var shelf = Shelf(store: store, cloud: cloud, reading: reading, id: Desk.opened.last?.notebook, lasting: true)
         shelf.sight = sight
         shelf.goes = { [weak self] in self?.goal = $0 }
+        // Marks are seen on the page, and are put away there.
+        shelf.did = { [weak self] in if $0.sign != "scope" { self?.deeds.append($0) } }
         switch tool {
         case "see": return await see()
         case "library": return ["said": shelf.list ?? "There is nothing in the app yet."]
@@ -261,9 +267,20 @@ final class Remote {
             let title = one["title"] as? String ?? ""
             guard let item = shelf.item(one["item"]), Organizer.named(item, title, store) else { return "“\(title)”: not done, there is nothing with this tag and this name." }
             guard case .notebook = item else { return "“\(title)”: not done. Only notebooks can be deleted from here; the user can delete it by holding it on the home screen." }
-            withAnimation(.glide) { _ = store.delete(item) }
+            if let gone = withAnimation(.glide, { store.delete(item) }) {
+                deeds.append(Deed(sign: "trash", text: String(localized: "“\(gone.name)” deleted")) { [store] in store?.takeBack(gone) })
+            }
             return "“\(title)”: in the trash. It can be put back for 30 days, in Settings under Trash."
         }.joined(separator: "\n")
+    }
+
+    /// What to tell the user on the home screen, once nothing more is going on.
+    func told() -> (text: String, undo: () -> Void)? {
+        let done = deeds
+        deeds = []
+        guard let first = done.first else { return nil }
+        // The last one first, or a folder is taken away before what was moved into it.
+        return (done.count == 1 ? first.text : String(localized: "Claude made \(done.count) changes"), { for deed in done.reversed() { deed.back?() } })
     }
 
     // MARK: Pages as Claude sees them
@@ -343,6 +360,18 @@ struct Called: ViewModifier {
                 Remote.shared.goal = nil
                 follow(goal)
             }
+            .task(id: news) {
+                // Several things often come right after each other: they are told together, and taken back together.
+                guard news > 0, (try? await Task.sleep(for: .seconds(1.5))) != nil, let (text, undo) = Remote.shared.told() else { return }
+                Home.shared.say(plain: text, undo: undo)
+            }
+    }
+
+    /// How much there is to tell. Inside a notebook it waits until the user is back on the home screen.
+    private var news: Int {
+        if phase != .active { return 0 }
+        if case .notebook? = path.last { return 0 }
+        return Remote.shared.deeds.count
     }
 
     private func follow(_ goal: Goal) {
@@ -390,7 +419,7 @@ struct RemoteSettings: View {
                 Toggle("Claude can use Open Write", isOn: Binding(get: { remote.on }, set: { remote.turn($0) }))
                 if remote.on, remote.linked { LabeledContent("Claude") { Text("Connected") } }
             } footer: {
-                Text("Claude then sees the page you have open, finds and reads your notebooks, points at places on the page, and makes, moves and renames things when you ask for it there. It never changes your handwriting, and what it deletes goes to the trash.\n\nFor this, pages pass through our server when Claude asks for one and when you leave the app. The last page stays there for a day at most. When you switch this off, everything there is deleted at once.")
+                Text("Claude then sees the page you have open, finds and reads your notebooks, points at places on the page, and makes, moves and renames things when you ask for it there. It never changes your handwriting, and what it deletes goes to the trash.\n\nFor this, pages pass through our server when Claude asks for one and when you leave the app. The last page stays there for a day at most, and the list of your notebooks, with a few words about each, for a week: so Claude can also make and move things while the app is closed. When you switch this off, everything there is deleted at once.")
             }
             if connecting { connect } else if remote.on { Section { Button("Connect another Claude account") { more = true; fresh() } } }
         }

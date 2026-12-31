@@ -37072,48 +37072,94 @@
         }
       }
     },
-    "Claude then sees the page you have open, finds and reads your notebooks, points at places on the page, and makes, moves and renames things when you ask for it there. It never changes your handwriting, and what it deletes goes to the trash.\n\nFor this, pages pass through our server when Claude asks for one and when you leave the app. The last page stays there for a day at most. When you switch this off, everything there is deleted at once." : {
+    "Claude made %lld changes" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Claude видит открытую страницу, находит и читает ваши блокноты, показывает места на странице, а также создаёт, перемещает и переименовывает, когда вы просите его об этом. Он никогда не меняет написанное от руки, а удалённое попадает в корзину.\n\nДля этого страницы проходят через наш сервер, когда их запрашивает Claude и когда вы выходите из приложения. Последняя страница хранится там не дольше суток. Если выключить это, там сразу всё удаляется."
+            "value" : "Изменений от Claude: %lld"
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Claude רואה את הדף הפתוח, מוצא וקורא את המחברות שלכם, מצביע על מקומות בדף, ויוצר, מעביר ומשנה שמות כשמבקשים ממנו שם. הוא לעולם לא משנה את כתב היד, ומה שהוא מוחק עובר לפח.\n\nלשם כך דפים עוברים דרך השרת שלנו כש-Claude מבקש אותם וכשיוצאים מהאפליקציה. הדף האחרון נשמר שם יממה לכל היותר. כשמכבים את זה, הכול נמחק משם מיד."
+            "value" : "‏Claude ביצע %lld שינויים"
           }
         },
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "يرى Claude الصفحة المفتوحة، ويجد دفاترك ويقرؤها، ويشير إلى مواضع في الصفحة، وينشئ الأشياء وينقلها ويعيد تسميتها عندما تطلب منه ذلك هناك. لا يغيّر خط يدك أبدًا، وما يحذفه ينتقل إلى سلة المهملات.\n\nلهذا تمرّ الصفحات عبر خادمنا عندما يطلبها Claude وعندما تغادر التطبيق. تبقى الصفحة الأخيرة هناك يومًا واحدًا على الأكثر. عند إيقاف هذا الخيار يُحذف كل شيء هناك فورًا."
+            "value" : "تغييرات Claude: %lld"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Claude sieht dann die offene Seite, findet und liest deine Notizbücher, zeigt auf Stellen der Seite und erstellt, verschiebt und benennt um, wenn du es dort darum bittest. Deine Handschrift ändert es nie, und was es löscht, kommt in den Papierkorb.\n\nDafür gehen Seiten über unseren Server, wenn Claude eine anfordert und wenn du die App verlässt. Die letzte Seite bleibt dort höchstens einen Tag. Schaltest du das aus, wird dort sofort alles gelöscht."
+            "value" : "%lld Änderungen von Claude"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Claude voit alors la page ouverte, trouve et lit vos carnets, montre des endroits sur la page, et crée, déplace et renomme quand vous le lui demandez. Il ne modifie jamais votre écriture, et ce qu’il supprime va dans la corbeille.\n\nPour cela, des pages passent par notre serveur quand Claude en demande une et quand vous quittez l’app. La dernière page y reste un jour au plus. Si vous désactivez cette option, tout y est supprimé aussitôt."
+            "value" : "%lld modifications par Claude"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Claude ve entonces la página abierta, encuentra y lee tus cuadernos, señala sitios de la página, y crea, mueve y cambia nombres cuando se lo pides allí. Nunca cambia tu letra, y lo que borra va a la papelera.\n\nPara ello, las páginas pasan por nuestro servidor cuando Claude pide una y cuando sales de la app. La última página se queda allí un día como máximo. Si lo desactivas, todo se borra allí al momento."
+            "value" : "%lld cambios de Claude"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Claude vede allora la pagina aperta, trova e legge i tuoi quaderni, indica punti della pagina, e crea, sposta e rinomina quando glielo chiedi lì. Non cambia mai la tua scrittura, e ciò che elimina va nel cestino.\n\nPer questo le pagine passano dal nostro server quando Claude ne chiede una e quando esci dall’app. L’ultima pagina resta lì al massimo un giorno. Se lo disattivi, lì viene eliminato subito tutto."
+            "value" : "%lld modifiche di Claude"
+          }
+        }
+      }
+    },
+    "Claude then sees the page you have open, finds and reads your notebooks, points at places on the page, and makes, moves and renames things when you ask for it there. It never changes your handwriting, and what it deletes goes to the trash.\n\nFor this, pages pass through our server when Claude asks for one and when you leave the app. The last page stays there for a day at most, and the list of your notebooks, with a few words about each, for a week: so Claude can also make and move things while the app is closed. When you switch this off, everything there is deleted at once." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude видит открытую страницу, находит и читает ваши блокноты, показывает места на странице, а также создаёт, перемещает и переименовывает, когда вы просите его об этом. Он никогда не меняет написанное от руки, а удалённое попадает в корзину.\n\nДля этого страницы проходят через наш сервер, когда их запрашивает Claude и когда вы выходите из приложения. Последняя страница хранится там не дольше суток, а список ваших блокнотов, с парой слов о каждом, неделю: так Claude может создавать и перемещать их, и когда приложение закрыто. Если выключить это, там сразу всё удаляется."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude רואה את הדף הפתוח, מוצא וקורא את המחברות שלכם, מצביע על מקומות בדף, ויוצר, מעביר ומשנה שמות כשמבקשים ממנו שם. הוא לעולם לא משנה את כתב היד, ומה שהוא מוחק עובר לפח.\n\nלשם כך דפים עוברים דרך השרת שלנו כש-Claude מבקש אותם וכשיוצאים מהאפליקציה. הדף האחרון נשמר שם יממה לכל היותר, ורשימת המחברות שלכם, עם כמה מילים על כל אחת, שבוע: כך Claude יכול ליצור ולהעביר דברים גם כשהאפליקציה סגורה. כשמכבים את זה, הכול נמחק משם מיד."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يرى Claude الصفحة المفتوحة، ويجد دفاترك ويقرؤها، ويشير إلى مواضع في الصفحة، وينشئ الأشياء وينقلها ويعيد تسميتها عندما تطلب منه ذلك هناك. لا يغيّر خط يدك أبدًا، وما يحذفه ينتقل إلى سلة المهملات.\n\nلهذا تمرّ الصفحات عبر خادمنا عندما يطلبها Claude وعندما تغادر التطبيق. تبقى الصفحة الأخيرة هناك يومًا واحدًا على الأكثر، وتبقى قائمة دفاترك مع بضع كلمات عن كل منها أسبوعًا: هكذا يستطيع Claude إنشاء الأشياء ونقلها حتى عندما يكون التطبيق مغلقًا. عند إيقاف هذا الخيار يُحذف كل شيء هناك فورًا."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude sieht dann die offene Seite, findet und liest deine Notizbücher, zeigt auf Stellen der Seite und erstellt, verschiebt und benennt um, wenn du es dort darum bittest. Deine Handschrift ändert es nie, und was es löscht, kommt in den Papierkorb.\n\nDafür gehen Seiten über unseren Server, wenn Claude eine anfordert und wenn du die App verlässt. Die letzte Seite bleibt dort höchstens einen Tag, die Liste deiner Notizbücher, mit ein paar Worten zu jedem, eine Woche: So kann Claude auch etwas erstellen und verschieben, während die App geschlossen ist. Schaltest du das aus, wird dort sofort alles gelöscht."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude voit alors la page ouverte, trouve et lit vos carnets, montre des endroits sur la page, et crée, déplace et renomme quand vous le lui demandez. Il ne modifie jamais votre écriture, et ce qu’il supprime va dans la corbeille.\n\nPour cela, des pages passent par notre serveur quand Claude en demande une et quand vous quittez l’app. La dernière page y reste un jour au plus, et la liste de vos carnets, avec quelques mots sur chacun, une semaine : ainsi, Claude peut aussi créer et déplacer quand l’app est fermée. Si vous désactivez cette option, tout y est supprimé aussitôt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude ve entonces la página abierta, encuentra y lee tus cuadernos, señala sitios de la página, y crea, mueve y cambia nombres cuando se lo pides allí. Nunca cambia tu letra, y lo que borra va a la papelera.\n\nPara ello, las páginas pasan por nuestro servidor cuando Claude pide una y cuando sales de la app. La última página se queda allí un día como máximo, y la lista de tus cuadernos, con unas palabras sobre cada uno, una semana: así Claude también puede crear y mover cosas con la app cerrada. Si lo desactivas, todo se borra allí al momento."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude vede allora la pagina aperta, trova e legge i tuoi quaderni, indica punti della pagina, e crea, sposta e rinomina quando glielo chiedi lì. Non cambia mai la tua scrittura, e ciò che elimina va nel cestino.\n\nPer questo le pagine passano dal nostro server quando Claude ne chiede una e quando esci dall’app. L’ultima pagina resta lì al massimo un giorno, e l’elenco dei tuoi quaderni, con qualche parola su ciascuno, una settimana: così Claude può creare e spostare anche quando l’app è chiusa. Se lo disattivi, lì viene eliminato subito tutto."
           }
         }
       }
