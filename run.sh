@@ -19,6 +19,7 @@ store=; case "$mine" in *Hands/Pictures*) store=store; rm -r app/SquaredNotebook
 [ -n "$store" ] || rm kit/Hands/Pictures.swift
 # Tests that aren't asked for can't stop the others from being built: they may be about a newer app.
 case "$mine" in ''|*:Inside*) ;; *) rm kit/Inside/*.swift; echo 'import XCTest' > kit/Inside/None.swift ;; esac
+case "$mine" in ''|*Hands/NewTests*) ;; *) rm -f kit/Hands/NewTests.swift ;; esac
 python3 kit/prepare.py app kit $store > $N/out/prepare.txt 2>&1
 (cd $N && exec python3 "$OLDPWD/kit/stub.py" > $N/out/stub.txt 2>&1) &
 cd app
