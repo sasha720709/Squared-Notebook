@@ -316,7 +316,7 @@ struct FolderView: View {
     @Binding var path: [Route]
     @Environment(Store.self) private var store
     @Environment(Cloud.self) private var cloud
-    @Environment(ICloud.self) private var icloud
+    private var keeper: Keeper? { Keeping.shared.keeper }
     @Environment(Reading.self) private var reading
 
     private enum Prompt { case board, folder, top, rename(Item) }
@@ -383,7 +383,7 @@ struct FolderView: View {
             .overlay(alignment: .bottom) { if chosen != nil { selection } else { taken } }
             .sheet(isPresented: $settings) { SettingsView() }
             .sheet(isPresented: $organizing) { OrganizeView(narrow: narrow) }
-            .sheet(isPresented: $customizing, onDismiss: { icloud.sync() }) { Customize() }
+            .sheet(isPresented: $customizing, onDismiss: { Keeping.shared.sync() }) { Customize() }
             .sheet(isPresented: $teaching, onDismiss: { ask() }) {
                 NavigationStack {
                     Sheeted { HandwritingSection() }.navigationTitle("Handwriting").navigationBarTitleDisplayMode(.inline).toolbar { Button("Done") { teaching = false } }
@@ -569,8 +569,8 @@ struct FolderView: View {
             }
             label("Folders and notebooks").padding(.bottom, -12).modifier(Along())
         } else if store.folders.isEmpty, store.documents.isEmpty {
-            if icloud.coming > 0 {
-                ContentUnavailableView("Your notebooks are coming back", systemImage: "icloud.and.arrow.down", description: Text("\(icloud.coming) on the way from your iCloud.")).padding(.top, 60).modifier(Beside())
+            if let coming = keeper?.coming, coming > 0 {
+                ContentUnavailableView("Your notebooks are coming back", systemImage: "icloud.and.arrow.down", description: keeper is OnDrive ? Text("\(coming) on the way from your Google Drive.") : Text("\(coming) on the way from your iCloud.")).padding(.top, 60).modifier(Beside())
             } else {
                 ContentUnavailableView("Nothing here yet", systemImage: "book.closed", description: Text("The plus makes your first notebook.")).padding(.top, 60).modifier(Beside())
             }
@@ -941,17 +941,21 @@ struct FolderView: View {
         Group {
             if id != nil || !store.folders.isEmpty {
                 Text("Nothing here yet.")
-            } else if !icloud.on {
-                Text("Your notebooks are in your iCloud, but saving to iCloud is off. Switch it on in Settings.")
-            } else if icloud.reachable == false {
+            } else if keeper == nil {
+                Text("Your notebooks are kept only on this iPhone. To see those from your iPad, choose the same place in Settings that the iPad uses.")
+            } else if keeper?.reachable == false, keeper is OnDrive {
+                Text("Sign in to Google again in Settings.")
+            } else if keeper?.reachable == false {
                 Text("What you write on your iPad comes here through your iCloud. Sign in to iCloud in the Settings app of this iPhone, with the same Apple Account as on your iPad, and switch on iCloud Drive.")
-            } else if let trouble = icloud.trouble {
+            } else if let trouble = keeper?.trouble {
                 Text(trouble)
-            } else if icloud.coming > 0 || !icloud.compared {
+            } else if let keeper, keeper.coming > 0 || !keeper.compared {
                 VStack(spacing: 14) {
                     ProgressView()
-                    Text("Looking for your notebooks in your iCloud…")
+                    if keeper is OnDrive { Text("Looking for your notebooks on your Google Drive…") } else { Text("Looking for your notebooks in your iCloud…") }
                 }
+            } else if keeper is OnDrive {
+                Text("What you write on your iPad appears here, if it uses the same Google Drive. The plus scans or imports something on this iPhone.")
             } else {
                 Text("What you write on your iPad appears here, if it uses the same Apple Account. The plus scans or imports something on this iPhone.")
             }
