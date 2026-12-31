@@ -173,11 +173,11 @@ struct Welcome: View {
                         // Here files are looked after. The AI on the device can't do that, it only answers.
                         row("folder", "Claude manages your notes and files", "Just ask in your Claude app.", 1)
                         row("sparkles", "Or your own AI does", "Add your key, hold the round button and talk.", 2)
-                        if LocalAI.fits { row("lock", "Or ask in private", "A private AI on this iPhone answers questions about your pages.", 3) }
+                        if true { row("lock", "Or ask in private", "With an AI on this iPhone.", 3) }
                     } else {
-                        row("paintbrush", "Set it up your way", "Colours, pens and buttons.", 1)
+                        row("paintbrush", "Set it up your way", "Or just ask. The AI changes buttons, tabs and colours.", 1)
                         row("text.bubble", "Works with your Claude app", "It checks your page and tidies your files.", 2)
-                        row("sparkles", "Or bring your own AI", LocalAI.fits ? "With your own key, or a private one on this iPad." : "With your own key.", 3)
+                        row("sparkles", "Or bring your own AI", true ? "With your own key, or a private one on this iPad." : "With your own key.", 3)
                     }
                 }
                 .frame(maxWidth: 430, alignment: .leading)

@@ -99,52 +99,6 @@
         }
       }
     },
-    "A private AI on this iPhone answers questions about your pages." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Приватный ИИ на этом iPhone ответит на вопросы о ваших страницах."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AI פרטי על ה-iPhone הזה עונה על שאלות על העמודים שלכם."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ذكاء اصطناعي خاص على هذا الـ iPhone يجيب عن أسئلتك حول صفحاتك."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eine private KI auf diesem iPhone beantwortet Fragen zu deinen Seiten."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Une IA privée sur cet iPhone répond aux questions sur vos pages."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Una IA privada en este iPhone responde preguntas sobre tus páginas."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Un'IA privata su questo iPhone risponde alle domande sulle tue pagine."
-          }
-        }
-      }
-    },
     "Add your key, hold the round button and talk." : {
       "localizations" : {
         "ru" : {
@@ -605,52 +559,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Claude работает, пока приложение закрыто"
-          }
-        }
-      }
-    },
-    "Colours, pens and buttons." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Цвета, ручки и кнопки."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "צבעים, עטים וכפתורים."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "الألوان والأقلام والأزرار."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Farben, Stifte und Knöpfe."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Couleurs, stylos et boutons."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Colores, bolígrafos y botones."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Colori, penne e pulsanti."
           }
         }
       }
@@ -10379,6 +10287,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Oppure porta la tua IA"
+          }
+        }
+      }
+    },
+    "Or just ask. The AI changes buttons, tabs and colours." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Или просто попросите. ИИ поменяет кнопки, вкладки и цвета."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "או פשוט מבקשים. ה-AI משנה כפתורים, לשוניות וצבעים."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أو اطلب فقط. يغيّر الذكاء الاصطناعي الأزرار وعلامات التبويب والألوان."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oder sag es einfach. Die KI ändert Tasten, Tabs und Farben."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ou demandez simplement. L'IA change les boutons, les onglets et les couleurs."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O solo pídelo. La IA cambia botones, pestañas y colores."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oppure chiedilo. L'IA cambia pulsanti, schede e colori."
           }
         }
       }
@@ -28545,6 +28499,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Con una chiave gratuita, Google può usare ciò che viene inviato per migliorare i suoi prodotti, e delle persone possono leggerlo. Nello Spazio economico europeo, in Svizzera e nel Regno Unito serve una chiave a pagamento."
+          }
+        }
+      }
+    },
+    "With an AI on this iPhone." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "С ИИ прямо на этом iPhone."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "עם AI על ה-iPhone הזה."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "بذكاء اصطناعي على هذا الـ iPhone."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit einer KI auf diesem iPhone."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avec une IA sur cet iPhone."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con una IA en este iPhone."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con un'IA su questo iPhone."
           }
         }
       }
