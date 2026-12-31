@@ -125,6 +125,7 @@ struct News: View {
             Change(sign: "wand.and.stars", title: "Ask the AI to do it", text: "From inside a notebook: “Type up this notebook, short, without the examples”, “Open the lecture on graphs” or “Put this into Algorithms”. What it made or moved is shown below the answer, with Undo."),
             Change(sign: "scope", title: "The AI points at the place", text: "Ask it to check your page. It lights up the places it means, with an arrow and a few words, over your notes and never in them. Tap one and it is gone."),
             Change(sign: "cloud", title: "Claude sees your page", text: "In Settings, tap “Connect to Claude”. Then write “check” in the Claude app: it looks at the page you have open here, answers there, and points at the places on your page."),
+            Change(sign: "arrow.uturn.backward", title: "Swipe back to the folder above", text: "On the home screen, swipe sideways over your files. From a folder that lies in no other, it leads to Main."),
         ],
     ]
 

@@ -10752,6 +10752,98 @@
         }
       }
     },
+    "Swipe back to the folder above" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Назад смахиванием"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "החלקה חזרה לתיקייה שמעל"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "السحب للرجوع إلى المجلد الأعلى"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zurückwischen zum Ordner darüber"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Balayer pour revenir au dossier parent"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desliza para volver a la carpeta superior"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scorri per tornare alla cartella superiore"
+          }
+        }
+      }
+    },
+    "On the home screen, swipe sideways over your files. From a folder that lies in no other, it leads to Main." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На главном экране проведите пальцем вбок по файлам, и откроется папка уровнем выше. Из папки верхнего уровня вы попадёте на страницу «Главная»."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "במסך הבית מחליקים הצידה על הקבצים, ועוברים לתיקייה שמעל. מתיקייה שאינה בתוך תיקייה אחרת מגיעים אל ״ראשי״."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "في الشاشة الرئيسية، اسحب جانبيًا فوق ملفاتك لتنتقل إلى المجلد الأعلى. ومن مجلد ليس داخل مجلد آخر تصل إلى «الرئيسية»."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wische auf dem Startbildschirm der App seitlich über deine Dateien, und du bist im Ordner darüber. Von einem Ordner der obersten Ebene geht es zu „Start“."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sur l’écran d’accueil de l’app, balayez vos fichiers sur le côté pour passer au dossier parent. Depuis un dossier du premier niveau, vous arrivez à « Accueil »."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En la pantalla principal de la app, desliza de lado sobre tus archivos y pasarás a la carpeta superior. Desde una carpeta del primer nivel llegas a «Inicio»."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nella schermata iniziale dell’app, scorri di lato sui file e passi alla cartella superiore. Da una cartella del primo livello arrivi a «Principale»."
+          }
+        }
+      }
+    },
     "Folders go with everything in them." : {
       "localizations" : {
         "ru" : {
