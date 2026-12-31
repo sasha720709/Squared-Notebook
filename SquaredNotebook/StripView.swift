@@ -67,7 +67,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
     /// When a touch last stopped the pages. It was no tap.
     private var caught = Date.distantPast
     /// How a notebook was left: its open page, how near that was, and which point of it was at the upper left of what is
-    /// seen, below the header.
+    /// seen, where a page begins.
     struct Look {
         var page: UUID
         var near: Double
@@ -84,6 +84,15 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
 
     /// How much of the top lies under the header. While it is only read, there is no header.
     private var head: CGFloat { desk?.still == true ? 0 : safeAreaInsets.top + (desk?.bar ?? 0) }
+    /// How much of that are glasses that float over the paper: a page begins behind them, and can be pulled down until its
+    /// first line is clear of them. Without a bar of tabs it begins at the very top of the screen. A whiteboard is behind
+    /// everything anyway.
+    private var lap: CGFloat {
+        guard let desk, !desk.still, !board, desk.afloat > 0 else { return 0 }
+        return desk.afloat < desk.bar ? desk.afloat : head
+    }
+    /// The same, as the pages were laid out with it.
+    private var lapped = 0.0
     /// A whiteboard is one page, and it moves in all directions by itself.
     private var board: Bool { desk?.board == true }
     /// Where the Pencil touched last.
@@ -339,6 +348,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         self.at = at
         down = desk?.down == true && !board
         (places, near, top, lead, goal, written) = ([], 1, .zero, nil, nil, nil)
+        lapped = lap
         (ready, fetching, fetched) = ([:], [], [])
         scroll.isScrollEnabled = !board && !down
         ghost.below = down
@@ -358,7 +368,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         guard places.indices.contains(at), let size = desk?.size(wanted.page) else { return }
         near = min(max(wanted.near, least), Self.most)
         let zoom = places[at].width / size.width * near
-        top = CGPoint(x: wanted.corner.x * zoom, y: places[at].minY * near + wanted.corner.y * zoom)
+        top = CGPoint(x: wanted.corner.x * zoom, y: places[at].minY * near + wanted.corner.y * zoom + lap)
         spread()
     }
 
@@ -515,8 +525,11 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
     func layOver() {
         ghost.top = safeAreaInsets.top + 10
         arranging = true
-        for view in views.values { view.head = head }
+        for view in views.values { view.cover(head, lap) }
         arranging = false
+        // What was at the top stays there, also if that is now behind glasses.
+        top.y += lap - lapped
+        lapped = lap
         if down { spread() }
         guard wanted != nil else { return }
         comeBack()
@@ -560,7 +573,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         view.alpha = 1
         view.transform = .identity
         view.frame = frame(index)
-        view.head = head
+        view.cover(head, lap)
         view.lie(above: down ? places[index].minY : 0, beyond: down ? sheet - places[index].maxY : 0)
         scroll.addSubview(view)
         view.layoutIfNeeded()
@@ -700,7 +713,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         guard down else { return scroll.setContentOffset(CGPoint(x: step * CGFloat(index), y: 0), animated: true) }
         guard places.indices.contains(index), let page else { return }
         halt()
-        let end = within(CGPoint(x: top.x, y: places[index].minY * near)).y, here = at
+        let end = within(CGPoint(x: top.x, y: places[index].minY * near + lap)).y, here = at
         if views[pages[index]] != nil { choose(index) }
         guard abs(end - top.y) > 1 else { return came(page) }
         (lead, goal) = (page, index)
@@ -747,8 +760,8 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
     /// How high the whole sheet is.
     private var sheet: Double { places.last.map { Double($0.maxY) } ?? 0 }
 
-    /// Where the top of what is seen is on the open page, as a part of its width.
-    private var part: Double { places.indices.contains(at) ? (top.y / near - places[at].minY) / places[at].width : 0 }
+    /// Where the top of what is seen is on the open page, as a part of its width: at 0 the page is where it begins.
+    private var part: Double { places.indices.contains(at) ? ((top.y - lap) / near - places[at].minY) / places[at].width : 0 }
 
     /// How far away the sheet can go: until the highest page is seen as a whole.
     var least: Double {
@@ -781,7 +794,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         }
         tallest = max(places.map(\.height).max() ?? 1, 1)
         near = min(max(near, least), Self.most)
-        top.y = min((places[at].minY + part * wide) * near, sheet * near)
+        top.y = min((places[at].minY + part * wide) * near + lap, sheet * near)
         fetched = []
         arranging = true
         scroll.contentSize = CGSize(width: step, height: bounds.height)

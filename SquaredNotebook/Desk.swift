@@ -101,8 +101,15 @@ final class Desk {
     var panelAt = UserDefaults.standard.string(forKey: "panel.at").map { NSCoder.cgPoint(for: $0) }
     /// Only the page is there, to be read. A tap ends it.
     private(set) var still = false
-    /// How much of the top the glasses above the pages take.
+    /// How much of the top what lies above the pages takes, and how much of that are glasses with the page behind them.
     @ObservationIgnored var bar = 0.0 { didSet { if bar != oldValue { strip.layOver() } } }
+    @ObservationIgnored private(set) var afloat = 0.0
+    func cover(_ bar: Double, afloat: Double) {
+        let other = afloat != self.afloat
+        self.afloat = afloat
+        // Both at once, or the page would go two ways.
+        if bar != self.bar { self.bar = bar } else if other { strip.layOver() }
+    }
     /// Something is being written, or was a moment ago.
     private(set) var writing = false
     /// Where the Pencil was squeezed, in the window; its menu is open there.
