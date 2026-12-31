@@ -20239,48 +20239,140 @@
       },
       "extractionState" : "manual"
     },
-    "Pull past the last page and let go." : {
+    "Pull past the first or the last page and let go." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Потяните дальше последней страницы и отпустите."
+            "value" : "Потяните дальше первой или последней страницы и отпустите."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "מושכים מעבר לדף האחרון ומשחררים."
+            "value" : "מושכים מעבר לדף הראשון או האחרון ומשחררים."
           }
         },
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "اسحب إلى ما بعد الصفحة الأخيرة ثم ارفع إصبعك."
+            "value" : "اسحب إلى ما قبل الصفحة الأولى أو ما بعد الأخيرة ثم ارفع إصبعك."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zieh über die letzte Seite hinaus und lass los."
+            "value" : "Zieh über die erste oder die letzte Seite hinaus und lass los."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tirez au-delà de la dernière page et relâchez."
+            "value" : "Tirez au-delà de la première ou de la dernière page et relâchez."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tira más allá de la última página y suelta."
+            "value" : "Tira más allá de la primera o de la última página y suelta."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tira oltre l'ultima pagina e lascia."
+            "value" : "Tira oltre la prima o l'ultima pagina e lascia."
+          }
+        }
+      }
+    },
+    "Pages at the beginning" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Страницы в начале"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "דפים בהתחלה"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "صفحات في البداية"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seiten am Anfang"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Des pages au début"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Páginas al principio"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pagine all'inizio"
+          }
+        }
+      }
+    },
+    "Pull past the first page and let go, and there is a new one before it. It is the same as at the end." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Потяните дальше первой страницы и отпустите: перед ней появится новая. Так же, как в конце."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מושכים מעבר לדף הראשון ומשחררים, ולפניו מופיע דף חדש. בדיוק כמו בסוף."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اسحب إلى ما قبل الصفحة الأولى ثم ارفع إصبعك، فتظهر قبلها صفحة جديدة. تمامًا كما في النهاية."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zieh über die erste Seite hinaus und lass los, und davor liegt eine neue. Genau wie am Ende."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tirez au-delà de la première page et relâchez : une nouvelle apparaît avant elle. Comme à la fin."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tira más allá de la primera página y suelta, y aparece una nueva delante. Igual que al final."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tira oltre la prima pagina e lascia: ne compare una nuova prima. Proprio come alla fine."
           }
         }
       }

@@ -4,8 +4,8 @@ import SwiftUI
 import UIKit.UIGestureRecognizerSubclass
 
 /// The pages of a notebook, side by side or below each other. Side by side, a finger slides them one at a time. Below
-/// each other they are one long sheet. Pulling past the last one adds a page. Only the open page and its neighbours are
-/// alive.
+/// each other they are one long sheet. Pulling past the first or the last one adds a page there. Only the open page and
+/// its neighbours are alive.
 final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate, UIGestureRecognizerDelegate, UIDropInteractionDelegate {
     weak var desk: Desk?
     private(set) var at = 0 {
@@ -25,6 +25,8 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
     private let mover = UIView()
     private let scroll = Rail()
     private let ghost = NewPageHint()
+    /// The same before the first page.
+    private let early = NewPageHint(early: true)
     private var book = UUID()
     private var pages: [UUID] = []
     private var views: [UUID: PageView] = [:]
@@ -64,6 +66,9 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
     /// them and how near it was.
     private var span: (at: CGPoint, long: Double)?
     private var grip: (on: CGPoint, near: Double)?
+    /// How near the sheet was when a finger began to move it. Whoever zooms it means no new page.
+    private var since = 1.0
+    private var zooms: Bool { abs(near / since - 1) > 0.08 }
     /// When a touch last stopped the pages. It was no tap.
     private var caught = Date.distantPast
     /// How a notebook was left: its open page, how near that was, and which point of it was at the upper left of what is
@@ -106,6 +111,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         if #available(iOS 26, *) { scroll.topEdgeEffect.isHidden = true }
         scroll.panGestureRecognizer.allowedTouchTypes = [UITouch.TouchType.direct, .indirectPointer].map { NSNumber(value: $0.rawValue) }
         scroll.addSubview(ghost)
+        scroll.addSubview(early)
         mover.layer.anchorPoint = .zero
         mover.addSubview(scroll)
         addSubview(mover)
@@ -243,7 +249,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
     static var gestures: Bool { UserDefaults.standard.object(forKey: "gestures") as? Bool ?? true }
     /// Once there is a Pencil, only it writes, and a hand can rest on the page. Turned off, fingers write too.
     static var palm: Bool { UserDefaults.standard.object(forKey: "palm") as? Bool ?? true }
-    /// Pulling past the last page adds one.
+    /// Pulling past the first or the last page adds one there.
     static var pulls: Bool { UserDefaults.standard.object(forKey: "pull.adds") as? Bool ?? true }
 
     /// Two fingers take back, three bring again.
@@ -341,7 +347,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         (places, near, top, lead, goal, written) = ([], 1, .zero, nil, nil, nil)
         (ready, fetching, fetched) = ([:], [], [])
         scroll.isScrollEnabled = !board && !down
-        ghost.below = down
+        (ghost.below, early.below) = (down, down)
         useTool()
         if wanted != nil { DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in self?.wanted = nil } }
         if laid != .zero {
@@ -368,7 +374,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         let penOnly = Self.palm && (UIPencilInteraction.prefersPencilOnlyDrawing || UserDefaults.standard.bool(forKey: "pencil"))
         let reading = desk.map { $0.reading || $0.still } ?? false
         fingers = !reading && !(penOnly && UIDevice.current.userInterfaceIdiom == .pad)
-        ghost.isHidden = reading || board || !Self.pulls
+        for hint in [ghost, early] { hint.isHidden = reading || board || !Self.pulls }
         if board { scroll.isScrollEnabled = false }
         // Two fingers on a page zoom it; they don't slide it away.
         scroll.panGestureRecognizer.minimumNumberOfTouches = fingers ? 2 : 1
@@ -513,7 +519,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
 
     /// What lies over the top of the pages is higher or lower now.
     func layOver() {
-        ghost.top = safeAreaInsets.top + 10
+        for hint in [ghost, early] { hint.top = safeAreaInsets.top + 10 }
         arranging = true
         for view in views.values { view.head = head }
         arranging = false
@@ -535,6 +541,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         scroll.contentSize = CGSize(width: step * CGFloat(pages.count), height: bounds.height)
         for (index, id) in pages.enumerated() { views[id]?.frame = frame(index) }
         ghost.frame = frame(pages.count)
+        early.frame = frame(-1)
         if !staying { scroll.contentOffset = CGPoint(x: step * CGFloat(at), y: 0) }
         arranging = false
     }
@@ -619,6 +626,8 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
             tile()
             return abs(index - at) > 1 ? go(to: index) : glide(to: index)
         }
+        // It may be on its way back from beyond the first page.
+        if index <= at, scroll.isDecelerating { scroll.setContentOffset(scroll.contentOffset, animated: false) }
         pages.insert(id, at: index)
         place(staying: true)
         if index <= at {
@@ -733,12 +742,13 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
             desk?.turned(to: index)
         }
         ghost.pull = scroll.contentOffset.x - step * CGFloat(pages.count - 1)
+        early.pull = -scroll.contentOffset.x
     }
 
     func scrollViewWillEndDragging(_ scrollView: UIScrollView, withVelocity velocity: CGPoint, targetContentOffset: UnsafeMutablePointer<CGPoint>) {
-        guard ghost.armed, !ghost.isHidden else { return }
+        guard let end = pulledEnd else { return }
         targetContentOffset.pointee = scroll.contentOffset
-        DispatchQueue.main.async { self.desk?.addPage(.last) }
+        DispatchQueue.main.async { self.desk?.addPage(end) }
     }
 
     func scrollViewDidEndDragging(_ scrollView: UIScrollView, willDecelerate: Bool) { if !willDecelerate { rest() } }
@@ -748,6 +758,8 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
     private func rest() {
         tile()
         prepare()
+        // A touch may have stopped the pages on the way to a new one before the open one.
+        if let desk, desk.at != at { desk.turned(to: at) }
         desk?.rested()
     }
 
@@ -929,6 +941,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
     /// A finger begins to move the pages. A second one on another page has nothing to add.
     func begins(_ view: PageView) {
         guard down else { return }
+        since = near
         others?.perform()
         others?.cancel()
         others = nil
@@ -991,22 +1004,34 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         return !hints(at: point) && page(at: point) === view
     }
 
-    // MARK: A new page at the end
+    // MARK: A new page at either end
 
-    /// Lets the hint for a new page go along, below the last one.
+    /// Lets the hints for a new page go along, below the last one and above the first.
     private func hint() {
-        guard let last = places.last else { return }
+        guard let first = places.first, let last = places.last else { return }
         ghost.frame = CGRect(x: Self.gap / 2 - top.x, y: (last.maxY + Self.slit) * near - top.y + head, width: last.width * near, height: last.height * near)
-        ghost.pull = top.y - within(top).y
+        early.frame = CGRect(x: Self.gap / 2 - top.x, y: head - top.y - Self.slit - first.height * near, width: first.width * near, height: first.height * near)
+        let pull = zooms ? 0 : top.y - within(top).y
+        (ghost.pull, early.pull) = (pull, -pull)
     }
 
     /// Below the last page a tap adds one.
     func hints(at point: CGPoint) -> Bool { down && !ghost.isHidden && ghost.spot.contains(ghost.convert(point, from: self)) }
 
-    /// The pages were let go. Far enough past the end, that adds one.
+    /// The end past which the pages are pulled far enough for a new one.
+    private var pulledEnd: Desk.Spot? {
+        guard !ghost.isHidden else { return nil }
+        return ghost.armed ? .last : early.armed ? .first : nil
+    }
+
+    /// The pages were let go. Far enough past an end, that adds one there.
     func pulled(_ view: PageView) -> Bool {
-        guard down, view === lead, ghost.armed, !ghost.isHidden else { return false }
-        DispatchQueue.main.async { self.desk?.addPage(.last) }
+        guard down, view === lead, let end = pulledEnd else { return false }
+        DispatchQueue.main.async {
+            // Low pages, like slides: another one than the first may be the open one.
+            if end == .first { self.choose(0) }
+            self.desk?.addPage(end)
+        }
         return true
     }
 
@@ -1018,7 +1043,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
     }
 }
 
-/// Waits past the last page: a dashed sheet with a plus that fills when letting go adds a page.
+/// Waits past the last page, or before the first: a dashed sheet with a plus that fills when letting go adds a page.
 private final class NewPageHint: UIView {
     private let sheet = CAShapeLayer()
     private let plus = UIImageView(image: UIImage(systemName: "plus", withConfiguration: UIImage.SymbolConfiguration(pointSize: 20, weight: .semibold)))
@@ -1039,17 +1064,26 @@ private final class NewPageHint: UIView {
 
     /// Where the pages begin.
     var top = 12.0 { didSet { setNeedsLayout() } }
-    /// It waits below the last page, and not beside it.
+    /// It waits before the first page. There it is only seen while it is pulled.
+    private let early: Bool
+    /// The pages are below each other, and so it isn't beside them.
     var below = false { didSet { setNeedsLayout() } }
 
     /// The plus and its words, below the last page.
     var spot: CGRect { CGRect(x: bounds.midX - 76, y: 0, width: 152, height: 72) }
 
     /// How far it is pulled into view.
-    var pull = 0.0 { didSet { armed = pull > 66 } }
+    var pull = 0.0 {
+        didSet {
+            armed = pull > 66
+            if early { alpha = min(max(pull / 40, 0), 1) }
+        }
+    }
 
-    init() {
+    init(early: Bool = false) {
+        self.early = early
         super.init(frame: .zero)
+        if early { alpha = 0 }
         isUserInteractionEnabled = false
         sheet.fillColor = UIColor.white.withAlphaComponent(0.35).cgColor
         sheet.strokeColor = UIColor.black.withAlphaComponent(0.3).cgColor
@@ -1072,10 +1106,10 @@ private final class NewPageHint: UIView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        sheet.path = UIBezierPath(rect: bounds.inset(by: UIEdgeInsets(top: below ? 1 : top, left: 1, bottom: 12, right: 1))).cgPath
+        sheet.path = UIBezierPath(rect: bounds.inset(by: UIEdgeInsets(top: below ? 1 : top, left: 1, bottom: below && early ? 1 : 12, right: 1))).cgPath
         plus.bounds = CGRect(x: 0, y: 0, width: 44, height: 44)
-        plus.center = below ? CGPoint(x: bounds.midX - 36, y: 35) : CGPoint(x: 36, y: bounds.midY)
-        label.frame = below ? CGRect(x: bounds.midX - 6, y: 27, width: 72, height: 16) : CGRect(x: 2, y: bounds.midY + 30, width: 68, height: 16)
+        plus.center = below ? CGPoint(x: bounds.midX - 36, y: early ? bounds.maxY - 30 : 35) : CGPoint(x: early ? bounds.maxX - 36 : 36, y: bounds.midY)
+        label.frame = below ? CGRect(x: bounds.midX - 6, y: plus.center.y - 8, width: 72, height: 16) : CGRect(x: plus.center.x - 34, y: bounds.midY + 30, width: 68, height: 16)
     }
 }
 
