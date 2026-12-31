@@ -78,6 +78,7 @@ try {
 
   await app.open();
   let { code } = await (await app.ask('/app/code', 'POST')).json();
+  assert.equal((await app.ask('/app/page', 'PUT', { said: 'Page 1 of “Analysis”' })).status, 204);
   assert.match(code, /^[A-Z2-9]{8}$/);
   await claude.begin();
   assert(claude.html.includes('claude.ai') && !claude.html.includes('Claude <b>'));

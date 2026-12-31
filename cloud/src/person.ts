@@ -48,13 +48,35 @@ export class Person extends DurableObject<Env> {
 
   // Whether Claude is connected
 
-  get linked() { return this.get('linked') !== undefined; }
+  private get linked() { return this.get('linked') !== undefined; }
   isLinked() { return this.linked; }
 
   async link() {
     this.set('linked', '1');
+    this.set('checked', '1');
     this.send({ linked: true });
     await this.tidyLater();
+  }
+
+  /** A code was asked for: Claude is about to be connected, and may be asked to check something right after that. */
+  async invite() {
+    this.set('invited', '1');
+    await this.tidyLater();
+  }
+
+  /** Whether it is time to see if Claude still has a key: once a day, and not right after it was connected. */
+  shallCheck() {
+    if (!this.linked || (this.get('checked')?.at ?? 0) > Date.now() - day) return false;
+    this.set('checked', '1');
+    return true;
+  }
+
+  /** The connection was ended in Claude. The app doesn't send anything any more. */
+  unlink() {
+    this.sql.exec("DELETE FROM kept WHERE key IN ('linked', 'page')");
+    this.sql.exec('DELETE FROM sights');
+    this.sql.exec('DELETE FROM jobs');
+    this.send({ linked: false });
   }
 
   /** The switch in the app is off: nothing is left. */
@@ -73,7 +95,8 @@ export class Person extends DurableObject<Env> {
     // One device at a time: the one that was opened last.
     for (const old of this.ctx.getWebSockets()) old.close(4000, 'another');
     this.ctx.acceptWebSocket(ours);
-    ours.send(JSON.stringify({ linked: this.linked }));
+    // The clock too: some devices are set wrong.
+    ours.send(JSON.stringify({ linked: this.linked, now: Date.now() }));
     for (const job of this.sql.exec<{ id: string; message: string }>("SELECT id, message FROM jobs WHERE state = 'waits' ORDER BY at").toArray()) ours.send(job.message);
     return new Response(null, { status: 101, webSocket: theirs });
   }
@@ -95,9 +118,9 @@ export class Person extends DurableObject<Env> {
     return true;
   }
 
-  /** The open page, as it is when the pen rests or the app is left. */
+  /** The open page, as it is when the app is left. */
   async keep(page: Page): Promise<number> {
-    if (!this.linked) return 409;
+    if (!this.linked && (this.get('invited')?.at ?? 0) < Date.now() - 10 * minute) return 409;
     const text = JSON.stringify(page);
     if (new TextEncoder().encode(text).length > room) return 413;
     this.set('page', text);
@@ -111,8 +134,9 @@ export class Person extends DurableObject<Env> {
     this.sql.exec('DELETE FROM sights WHERE name NOT IN (SELECT name FROM sights ORDER BY at DESC LIMIT 60)');
   }
 
-  answer(answer: Answer) {
+  async answer(answer: Answer) {
     this.remember(answer.shots ?? []);
+    await this.tidyLater();
     const waiting = this.waiting.get(answer.id);
     if (waiting) return waiting(answer);
     // Nobody waits any more: it is told with the next thing Claude does.
@@ -122,6 +146,7 @@ export class Person extends DurableObject<Env> {
   // Claude
 
   async act(tool: Pick<Tool, 'app' | 'waits' | 'title'>, input: Record<string, unknown>): Promise<Outcome> {
+    await this.tidyLater();
     const news = this.news(), outcome = await this.carryOut(tool, input);
     return news ? { ...outcome, said: `${news}\n\n${outcome.said}` } : outcome;
   }
@@ -140,8 +165,8 @@ export class Person extends DurableObject<Env> {
       if (!known) return { said: 'There is no picture of this name any more. Look at the page again, and point in the new picture.', shots: [], failed: true };
       sight = JSON.parse(known.sight);
     }
-    const id = crypto.randomUUID(), // What can't wait must not be done later either, when an iPad wakes up and finds it on the line.
-      message = JSON.stringify({ id, tool: tool.app, input, sight, until: tool.waits ? undefined : Date.now() + 15_000 });
+    // What can't wait must not be done later either, when an iPad wakes up and finds it on the line.
+    const id = crypto.randomUUID(), message = JSON.stringify({ id, tool: tool.app, input, sight, until: tool.waits ? undefined : Date.now() + 15_000 });
     const answered = new Promise<Answer>((done) => this.waiting.set(id, done)), came = new Promise<boolean>((done) => this.heard.set(id, () => done(true)));
     try {
       if (this.ctx.getWebSockets().length) {
@@ -188,10 +213,11 @@ export class Person extends DurableObject<Env> {
 
   override async alarm() {
     const now = Date.now();
-    this.sql.exec("DELETE FROM kept WHERE key = 'page' AND at < ?", now - day);
+    this.sql.exec("DELETE FROM kept WHERE key = 'page' AND at < ?", now - (this.linked ? day : 10 * minute));
+    this.sql.exec("DELETE FROM kept WHERE key = 'invited' AND at < ?", now - 10 * minute);
     this.sql.exec('DELETE FROM sights WHERE at < ?', now - day);
     this.sql.exec('DELETE FROM jobs WHERE at < ?', now - 7 * day);
-    const left = this.sql.exec<{ n: number }>("SELECT (SELECT count(*) FROM kept WHERE key = 'page') + (SELECT count(*) FROM sights) + (SELECT count(*) FROM jobs) AS n").one().n;
+    const left = this.sql.exec<{ n: number }>("SELECT (SELECT count(*) FROM kept WHERE key IN ('page', 'invited')) + (SELECT count(*) FROM sights) + (SELECT count(*) FROM jobs) AS n").one().n;
     if (left) await this.ctx.storage.setAlarm(now + 60 * minute);
   }
 }

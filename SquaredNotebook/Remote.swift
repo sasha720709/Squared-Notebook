@@ -26,6 +26,8 @@ final class Remote {
     @ObservationIgnored private var line: URLSessionWebSocketTask?
     /// What came in already. After a bad connection something may come twice.
     @ObservationIgnored private var seen: Set<String> = []
+    /// How far the clock of this device is ahead of the cloud's, in milliseconds.
+    @ObservationIgnored private var ahead = 0.0
     /// One after the other.
     @ObservationIgnored private var last: Task<Void, Never>?
     /// It was switched off, and the cloud hasn't heard of it yet.
@@ -148,7 +150,8 @@ final class Remote {
     /// The app is left: the open page goes along, and iOS gives half a minute for it.
     func leave() {
         guard on, Self.home != nil, run != nil else { return }
-        guard linked else { return hangUp() }
+        // Or it is just being connected, and the first "check" comes right after that.
+        guard linked || code != nil else { return hangUp() }
         var ticket = UIBackgroundTaskIdentifier.invalid
         func done() {
             guard ticket != .invalid else { return }
@@ -177,9 +180,10 @@ final class Remote {
             if now, !linked { code = nil }
             linked = now
         }
+        if let now = (message["now"] as? NSNumber)?.doubleValue { ahead = Date.now.timeIntervalSince1970 * 1000 - now }
         guard let id = message["id"] as? String, let tool = message["tool"] as? String else { return }
         // What can't wait isn't done later either, when the device was asleep.
-        if let until = (message["until"] as? NSNumber)?.doubleValue, Date.now.timeIntervalSince1970 * 1000 > until { return }
+        if let until = (message["until"] as? NSNumber)?.doubleValue, Date.now.timeIntervalSince1970 * 1000 - ahead > until { return }
         Task { try? await line.send(.string("got:" + id)) }
         guard seen.insert(id).inserted else { return }
         let input = message["input"] as? [String: Any] ?? [:], before = last
