@@ -508,7 +508,7 @@ struct RemoteSettings: View {
     var body: some View {
         Sheeted {
             Section {
-                Toggle("Claude can use Open Write", isOn: Binding(get: { remote.on }, set: { if $0, Subscription.shared.needed { offering = true } else { remote.turn($0) } }))
+                Toggle("Claude can use Open Write", isOn: Binding(get: { remote.on }, set: { if $0, Subscription.shared.asks { offering = true } else { remote.turn($0) } }))
                 if remote.on, remote.linked { LabeledContent("Claude") { Text("Connected") } }
             } footer: {
                 Text("Claude then sees the page you have open, finds and reads your notebooks, points at places on the page, and makes, moves and renames things and sets up the app when you ask for it there. It never changes your handwriting, and what it deletes goes to the trash.\n\nFor this, pages pass through our server when Claude asks for one and when you leave the app. The last page stays there for a day at most, and the list of your notebooks, with a few words about each, and how the app is set up, for a week: so Claude can also make and move things while the app is closed. When you switch this off, everything there is deleted at once.")
@@ -521,7 +521,7 @@ struct RemoteSettings: View {
             if connecting { connect } else if remote.on { Section { Button("Connect another Claude account") { more = true; fresh() } } }
         }
         .navigationTitle("Connect to Claude").navigationBarTitleDisplayMode(.inline)
-        .sheet(isPresented: $offering) { if !Subscription.shared.needed, Account.shared.pass != nil || !Subscription.sold { remote.turn(true) } } content: { SubscriptionPage() }
+        .sheet(isPresented: $offering) { if !Subscription.shared.asks, Account.shared.pass != nil || !Subscription.sold { remote.turn(true) } } content: { SubscriptionPage() }
         .onChange(of: remote.linked && remote.code == nil) { if $1 { more = false } }
         // Not on the section: there it runs once for every row. And a new one when the old one isn't good any more, as
         // after a long while in Claude.
