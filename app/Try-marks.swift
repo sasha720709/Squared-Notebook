@@ -173,6 +173,28 @@ extension Try {
                 lie("\(name), cleared", [])
                 check(desk.remarks.count == 3, "\(name): the marks of the other page went too")
             }
+            // Buttons that float over the top of the page: no words are under them where it begins.
+            let bar = desk.bar
+            desk.cover(bar, afloat: bar)
+            for down in [true, false] {
+                let name = down ? "floating, down" : "floating, side", book = written(2, down: down)
+                open(book)
+                await wait(1.2)
+                guard let page = strip.page, page.drawing.strokes.count > 60 else { check(false, "\(name): no notes"); continue }
+                check(abs(page.whole(in: strip).minY) < 1, "\(name): the page begins at \(short(page.whole(in: strip).minY))")
+                // The first line: at its beginning, in its middle and at its end.
+                let first = page.drawing.strokes.filter { $0.renderBounds.midY < 140 }, meant = [first[0], first[first.count / 2], first[first.count - 1]].map(box)
+                _ = await point(meant)
+                await wait(0.8)
+                lie(name, meant)
+                let head = Double(strip.safeAreaInsets.top) + bar, glass = [CGRect(x: 0, y: 0, width: strip.bounds.width, height: head), CGRect(x: 0, y: head, width: 110, height: 50)]
+                for sign in page.signs {
+                    let at = sign.words.convert(sign.words.bounds, to: strip)
+                    check(!glass.contains { $0.intersects(at) }, "\(name): words at \(at.integral), under the buttons that end at \(short(head))")
+                }
+                if down { shoot("words clear of the buttons", CGRect(x: 0, y: 0, width: strip.bounds.width, height: 420)) }
+            }
+            desk.cover(bar, afloat: 0)
 
             // Taps and lines, with made-up fingers and a made-up Pencil.
             let book = written(2, down: true)

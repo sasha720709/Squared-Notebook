@@ -159,7 +159,8 @@ try {
   check((await claude.call('list_library')).said.includes('finished in the meantime'), 'it doesn’t say what was done');
   await phase('picture: marked while it was closed');
 
-  check(now.word === '' && now.told === 3, `told while the notebook is open: “${now.word}”, ${now.told} left to tell`);
+  // What was told before may still stand there under the notebook.
+  check(!now.word.includes('3') && now.told === 3, `told while the notebook is open: “${now.word}”, ${now.told} left to tell`);
   await phase('home');
   now = await until('it says what was done meanwhile', (now) => now.word.includes('3') && !now.told, 5000);
   say('the home screen says: ' + now.word);
