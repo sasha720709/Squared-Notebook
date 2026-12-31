@@ -39604,6 +39604,98 @@
           }
         }
       }
+    },
+    "Your notebooks in the Open Write cloud" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "دفاترك في سحابة Open Write"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Notizbücher in der Open-Write-Cloud"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus cuadernos en la nube de Open Write"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos carnets dans le cloud Open Write"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "המחברות שלכם בענן של Open Write"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I tuoi quaderni nel cloud di Open Write"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ваши блокноты в облаке Open Write"
+          }
+        }
+      }
+    },
+    "You can also keep them with us now. Sign in with Apple or Google, and they come back on every device and take no space in your iCloud. If Claude is connected, it can read them while the app is closed." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يمكنك الآن حفظها لدينا أيضًا. سجّل الدخول باستخدام Apple أو Google، فتعود إليك على كل جهاز ولا تشغل مساحة في iCloud الخاص بك. وإذا كان Claude متصلًا، فيمكنه قراءتها والتطبيق مغلق."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du kannst sie jetzt auch bei uns aufbewahren. Melde dich mit Apple oder Google an, dann kommen sie auf jedem Gerät zurück und brauchen keinen Platz in deiner iCloud. Wenn Claude verbunden ist, kann es sie bei geschlossener App lesen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ahora también puedes guardarlos con nosotros. Inicia sesión con Apple o Google: vuelven en cada dispositivo y no ocupan espacio en tu iCloud. Si Claude está conectado, puede leerlos con la app cerrada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous pouvez maintenant aussi les garder chez nous. Connectez-vous avec Apple ou Google : ils reviennent sur chaque appareil et ne prennent pas de place dans votre iCloud. Si Claude est connecté, il peut les lire quand l’app est fermée."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "עכשיו אפשר לשמור אותן גם אצלנו. התחברו עם Apple או Google, והן יחזרו בכל מכשיר ולא יתפסו מקום ב-iCloud שלכם. אם Claude מחובר, הוא יכול לקרוא אותן כשהאפליקציה סגורה."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ora puoi tenerli anche da noi. Accedi con Apple o Google: tornano su ogni dispositivo e non occupano spazio nel tuo iCloud. Se Claude è collegato, può leggerli ad app chiusa."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Теперь их можно хранить и у нас. Войдите через Apple или Google, и они появятся на каждом устройстве и не займут места в вашем iCloud. Если подключён Claude, он сможет читать их, когда приложение закрыто."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
