@@ -282,7 +282,7 @@ function ask(details: ConsentDescription, handle: string, trouble = ''): string 
 ${details.redirectIsLoopback ? '<p class="wrong">This gives access to a program on this computer. Go on only if you have just started this there.</p>' : ''}
 ${trouble ? `<p class="wrong" role="alert">${escape(trouble)}</p>` : ''}
 <form method="post"><input type="hidden" name="handle" value="${escape(handle)}">
-<label for="code">The code from Settings, “Connect to Claude”, in the app</label>
+<label for="code">The code from “Connect to Claude” in the app</label>
 <input id="code" name="code" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="XXXX-XXXX" autofocus>
 <button name="decision" value="yes">Connect</button><button class="no" name="decision" value="no" formnovalidate>Not now</button></form>
 <script>let sent = false; onsubmit = (event) => { if (sent) event.preventDefault(); sent = true; }; onpageshow = () => { sent = false; };</script>`);
@@ -327,7 +327,7 @@ const pages: ExportedHandler<Env> = {
     const path = new URL(request.url).pathname;
     if (path === '/authorize') return authorize(request, env);
     if (path === '/app' || path.startsWith('/app/')) return app(request, env, path);
-    if (path === '/') return show(sheet('<h1>Open Write</h1><p>This is where Claude and the app Open Write meet. You turn it on in the settings of the app, under “Connect to Claude”.</p>'));
+    if (path === '/') return show(sheet('<h1>Open Write</h1><p>This is where Claude and the app Open Write meet. You turn it on in the app: in the menu, tap “Your AI”, then “In your AI app”.</p>'));
     return new Response(null, { status: 404 });
   },
 };

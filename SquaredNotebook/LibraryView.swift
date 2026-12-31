@@ -21,6 +21,8 @@ struct LibraryView: View {
     @State private var asked: [URL] = []
     /// What is open in this window.
     @State private var tabs = Tabs()
+    /// The round button of this window.
+    @State private var talk = Talk()
     /// The files over the open notebook.
     @State private var drawer = Drawer()
     @Environment(\.scenePhase) private var phase
@@ -44,6 +46,7 @@ struct LibraryView: View {
             .modifier(Moved())
             .modifier(Called(path: Self.pad ? way : $path))
             .environment(tabs)
+            .environment(talk)
             .onAppear {
                 tabs.begin()
                 Look.use()
@@ -335,6 +338,8 @@ struct FolderView: View {
     @Environment(Cloud.self) private var cloud
     private var keeper: (any Kept)? { Keeping.shared.keeper }
     @Environment(Reading.self) private var reading
+    /// While its card is there, what was done waits below it.
+    @Environment(Talk.self) private var talk
 
     private enum Prompt { case board, folder, top, rename(Item) }
     @State private var prompt: Prompt?
@@ -364,7 +369,6 @@ struct FolderView: View {
     @State private var shown: URL?
     @State private var paper: Shown?
     @State private var copying: Item?
-    @State private var organizing = false
     @State private var customizing = false
     /// The page about the AI.
     @State private var minding = false
@@ -401,9 +405,8 @@ struct FolderView: View {
 
     var body: some View {
         page
-            .overlay(alignment: .bottom) { if chosen != nil { selection } else { taken } }
+            .overlay(alignment: .bottom) { if chosen != nil { selection } else if !talk.open { taken } }
             .sheet(isPresented: $settings) { SettingsView() }
-            .sheet(isPresented: $organizing) { OrganizeView(narrow: narrow) }
             .sheet(isPresented: $minding) { YourAI() }
             .sheet(isPresented: $customizing, onDismiss: { Keeping.shared.sync() }) { Customize() }
             .sheet(isPresented: $teaching, onDismiss: { ask() }) {
@@ -502,7 +505,7 @@ struct FolderView: View {
     /// The round button without an AI: what was said is searched, or the keyboard comes.
     private func seek(_ said: String?) {
         if let said { return request = said }
-        withAnimation(.glide) { top.seeking = true }
+        withAnimation(.glide) { (LibraryView.pad ? home.top : top).seeking = true }
         // The field has to be there before it can be typed in.
         Task { typing = true }
     }
@@ -555,13 +558,14 @@ struct FolderView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 26) {
                     if request.isEmpty {
+                        if typing, drawer == nil { TalkHint().modifier(Beside()) }
                         if id == nil { first } else if drawer != nil { crumbs }
                         storage
                     } else { results.modifier(Beside()) }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 // No room for the menu here: with it, all of this would be laid out in every picture while it opens.
-                .padding(.horizontal, 26).padding(.bottom, 80)
+                .padding(.horizontal, 26).padding(.bottom, 100)
             }
             // Below the header, and so is the sign that shows when it is pulled down.
             .contentMargins(.top, 122, for: .scrollContent)
@@ -577,6 +581,10 @@ struct FolderView: View {
             .id(id)
             .transition(.opacity)
             header
+            // An open notebook has the AI in its own bar.
+            if drawer == nil {
+                TalkLayer(folder: id, front: path.last == id.map { .folder($0) }, busy: chosen != nil || typing || home.top.seeking || !request.isEmpty, wide: !narrow, search: seek, follow: follow)
+            }
         }
     }
 

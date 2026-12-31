@@ -1078,52 +1078,6 @@
         }
       }
     },
-    "In Settings, tap “Connect to Claude”. Then write “check” in the Claude app: it looks at the page you have open here, answers there, and points at the places on your page." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "В настройках нажмите «Подключить к Claude». Потом напишите в приложении Claude «check» («проверь»): он посмотрит на страницу, которая открыта здесь, ответит там и покажет места на вашей странице."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "בהגדרות, הקישו על ״חיבור ל-Claude״. אחר כך כתבו באפליקציה של Claude ״תבדוק״: הוא מסתכל על הדף שפתוח כאן, עונה שם ומצביע על המקומות בדף שלכם."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "في الإعدادات، اضغط على «الاتصال بـ Claude». ثم اكتب «تحقّق» في تطبيق Claude: ينظر إلى الصفحة المفتوحة هنا، ويجيب هناك، ويشير إلى المواضع في صفحتك."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tippe in den Einstellungen auf „Mit Claude verbinden“. Schreib dann in der Claude-App „prüf das“: Claude sieht sich die Seite an, die hier offen ist, antwortet dort und zeigt auf die Stellen auf deiner Seite."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dans Réglages, touchez « Connecter à Claude ». Écrivez ensuite « vérifie » dans l’app Claude : il regarde la page ouverte ici, répond là-bas et montre les endroits sur votre page."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En Ajustes, toca «Conectar con Claude». Después escribe «revisa» en la app de Claude: mira la página que tienes abierta aquí, responde allí y señala los sitios en tu página."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In Impostazioni, tocca «Collega a Claude». Poi scrivi «controlla» nell’app Claude: guarda la pagina aperta qui, risponde lì e indica i punti sulla tua pagina."
-          }
-        }
-      }
-    },
     "In Settings, the steps for Notability are now next to those for GoodNotes." : {
       "localizations" : {
         "ru" : {
@@ -4950,52 +4904,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chi risponde"
-          }
-        }
-      }
-    },
-    "Any wishes?" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Есть пожелания?"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "יש בקשות?"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "هل لديك رغبات؟"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wünsche?"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Des souhaits ?"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "¿Algún deseo?"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Qualche richiesta?"
           }
         }
       }
@@ -14570,98 +14478,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aperti di recente"
-          }
-        }
-      }
-    },
-    "Last time: %lld changes" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "В прошлый раз изменений: %lld"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "בפעם האחרונה: %lld שינויים"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "المرة الأخيرة، عدد التغييرات: %lld"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Letztes Mal: %lld Änderungen"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La dernière fois : %lld changements"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Última vez: %lld cambios"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L'ultima volta: %lld modifiche"
-          }
-        }
-      }
-    },
-    "Last time: 1 change" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "В прошлый раз: 1 изменение"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "בפעם האחרונה: שינוי אחד"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "المرة الأخيرة: تغيير واحد"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Letztes Mal: 1 Änderung"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La dernière fois : 1 changement"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Última vez: 1 cambio"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L'ultima volta: 1 modifica"
           }
         }
       }
@@ -27812,52 +27628,6 @@
         }
       }
     },
-    "Undo all of it" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Отменить всё это"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ביטול של הכול"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "التراجع عن كل ذلك"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alles widerrufen"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tout annuler"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deshacerlo todo"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Annulla tutto"
-          }
-        }
-      }
-    },
     "Undo and redo below the bar" : {
       "localizations" : {
         "ru" : {
@@ -28038,52 +27808,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Non fissare"
-          }
-        }
-      }
-    },
-    "Unpinned" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Откреплено"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "הנעיצה בוטלה"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "أُلغي التثبيت"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gelöst"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Désépinglé"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ya no está fijado"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Non più fissato"
           }
         }
       }
@@ -29466,52 +29190,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Con una chiave gratuita, Google può usare ciò che viene inviato per migliorare i suoi prodotti, e delle persone possono leggerlo. Nello Spazio economico europeo, in Svizzera e nel Regno Unito serve una chiave a pagamento."
-          }
-        }
-      }
-    },
-    "With an AI, your notebooks get names and folders by themselves. One tap undoes it." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "С ИИ блокноты сами получают названия и папки. Одно касание отменяет это."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "עם AI, המחברות מקבלות שמות ותיקיות לבד. נגיעה אחת מבטלת."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "مع الذكاء الاصطناعي تحصل دفاترك على أسماء ومجلدات تلقائيًا. لمسة واحدة تتراجع عن ذلك."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mit einer KI bekommen deine Notizbücher von selbst Namen und Ordner. Ein Tipp macht es rückgängig."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Avec une IA, vos carnets reçoivent d'eux-mêmes un nom et un dossier. Un toucher annule tout."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Con una IA, tus cuadernos reciben nombre y carpeta por sí solos. Un toque lo deshace."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Con un'IA, i tuoi quaderni ricevono da soli nomi e cartelle. Un tocco annulla tutto."
           }
         }
       }
@@ -40843,6 +40521,328 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tieni premuto il pulsante rotondo in basso a destra e di' cosa trovare, aprire, spostare o trascrivere. Senza IA, cerca."
+          }
+        }
+      }
+    },
+    "Tidy up my files" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Навести порядок в файлах"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "לסדר את הקבצים שלי"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "رتّب ملفاتي"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meine Dateien aufräumen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ranger mes fichiers"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordenar mis archivos"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riordina i miei file"
+          }
+        }
+      }
+    },
+    "Name my quick notes" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Назвать мои быстрые заметки"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "לתת שמות לפתקים המהירים שלי"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "سمِّ ملاحظاتي السريعة"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meine schnellen Notizen benennen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nommer mes notes rapides"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poner nombre a mis notas rápidas"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dai un nome alle mie note rapide"
+          }
+        }
+      }
+    },
+    "Where did I write about…" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Где у меня написано про…"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "איפה כתבתי על…"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أين كتبت عن…"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wo habe ich etwas geschrieben über…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Où ai-je écrit sur…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Dónde escribí sobre…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dove ho scritto di…"
+          }
+        }
+      }
+    },
+    "The round button, on the iPad too" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Круглая кнопка теперь и на iPad"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הכפתור העגול, גם ב-iPad"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الزر الدائري على iPad أيضًا"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der runde Knopf, jetzt auch auf dem iPad"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le bouton rond, aussi sur l’iPad"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El botón redondo, también en el iPad"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il pulsante rotondo, anche su iPad"
+          }
+        }
+      }
+    },
+    "At the lower right of the home screen. Hold it and say what to find, open, move or type up. Tap it, then “Tidy up my files”, for what Organize did." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Справа внизу на главном экране. Удерживайте её и скажите, что найти, открыть, переместить или набрать. Коснитесь её, затем «Навести порядок в файлах»: это вместо «Упорядочить»."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "בפינה התחתונה של מסך הבית. החזיקו אותו ואמרו מה למצוא, לפתוח, להעביר או להקליד. הקישו עליו ואז על ״לסדר את הקבצים שלי״ במקום ״סידור״."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "في الزاوية السفلية من الشاشة الرئيسية. اضغط عليه مطولًا وقل ما تريد إيجاده أو فتحه أو نقله أو تحويله إلى نص مطبوع. اضغط عليه ثم «رتّب ملفاتي» بدلًا من «ترتيب»."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unten rechts auf dem Startbildschirm. Halte ihn gedrückt und sag, was gefunden, geöffnet, verschoben oder abgetippt werden soll. Tippe ihn an und dann auf „Meine Dateien aufräumen“: Das ersetzt „Ordnen“."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En bas à droite de l’écran d’accueil. Maintenez-le et dites quoi trouver, ouvrir, déplacer ou taper à l’ordinateur. Touchez-le, puis « Ranger mes fichiers », qui remplace « Ranger »."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abajo a la derecha en la pantalla de inicio. Mantenlo pulsado y di qué buscar, abrir, mover o pasar a máquina. Tócalo y luego «Ordenar mis archivos», que sustituye a «Ordenar»."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In basso a destra nella schermata iniziale. Tienilo premuto e di' cosa trovare, aprire, spostare o trascrivere. Toccalo, poi «Riordina i miei file», che sostituisce «Riordina»."
+          }
+        }
+      }
+    },
+    "Undo the last tidying up" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отменить последнее наведение порядка"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "לבטל את הסידור האחרון"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "التراجع عن آخر ترتيب"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letztes Aufräumen rückgängig machen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annuler le dernier rangement"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deshacer la última ordenación"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annulla l'ultimo riordino"
+          }
+        }
+      }
+    },
+    "In the menu, tap “Your AI”, then “In your AI app”. Then write “check” in the Claude app: it looks at the page you have open here, answers there, and points at the places on your page." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В меню нажмите «Ваш ИИ», затем «В приложении вашего ИИ». Потом напишите в приложении Claude «check» («проверь»): он посмотрит на страницу, которая открыта здесь, ответит там и покажет места на вашей странице."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "בתפריט, הקישו על ״ה-AI שלכם״ ואז על ״באפליקציית ה-AI שלכם״. אחר כך כתבו באפליקציה של Claude ״תבדוק״: הוא מסתכל על הדף שפתוח כאן, עונה שם ומצביע על המקומות בדף שלכם."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "في القائمة، اضغط على «ذكاؤك الاصطناعي» ثم «في تطبيق ذكائك الاصطناعي». ثم اكتب «تحقّق» في تطبيق Claude: ينظر إلى الصفحة المفتوحة هنا، ويجيب هناك، ويشير إلى المواضع في صفحتك."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippe im Menü auf „Deine KI“, dann auf „In deiner KI-App“. Schreib dann in der Claude-App „prüf das“: Claude sieht sich die Seite an, die hier offen ist, antwortet dort und zeigt auf die Stellen auf deiner Seite."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans le menu, touchez « Votre IA », puis « Dans votre app d’IA ». Écrivez ensuite « vérifie » dans l’app Claude : il regarde la page ouverte ici, répond là-bas et montre les endroits sur votre page."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En el menú, toca «Tu IA» y luego «En tu app de IA». Después escribe «revisa» en la app de Claude: mira la página que tienes abierta aquí, responde allí y señala los sitios en tu página."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nel menu, tocca «La tua IA», poi «Nella tua app di IA». Poi scrivi «controlla» nell’app Claude: guarda la pagina aperta qui, risponde lì e indica i punti sulla tua pagina."
           }
         }
       }
