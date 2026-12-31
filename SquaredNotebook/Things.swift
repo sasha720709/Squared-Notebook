@@ -253,7 +253,6 @@ final class Dots: UIView {
         dot.cornerRadius = 1.2
         row.addSublayer(dot)
         rows.addSublayer(row)
-        layer.addSublayer(rows)
     }
 
     required init?(coder: NSCoder) { fatalError("not from a storyboard") }
