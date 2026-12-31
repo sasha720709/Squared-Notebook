@@ -387,6 +387,8 @@ struct FolderView: View {
     /// The header on an iPhone, where pages lie on top of each other.
     @State private var top = Top()
     @Environment(\.horizontalSizeClass) private var width
+    /// On an iPad: the way back to the folder above.
+    @State private var ascent = Ascent()
 
     private struct Moving: Identifiable {
         let id = UUID()
@@ -431,7 +433,7 @@ struct FolderView: View {
             .sheet(item: $copying) { if case .notebook(let id) = $0 { CopyView(id: id).presentationSizing(.page) } }
             .onChange(of: id) {
                 request = ""
-                home.top.low = false
+                home.top.low = ascent.low.contains(id)
                 chosen = nil
             }
             .onChange(of: request) { if !request.isEmpty, chosen != nil { withAnimation(.glide) { chosen = nil } } }
@@ -490,7 +492,7 @@ struct FolderView: View {
             .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 18 } action: { _, low in
                 withAnimation(.glide) { top.low = low }
             }
-            HeaderBar(home: home, top: top, narrow: true, phone: true, back: id == nil ? nil : { if !path.isEmpty { path.removeLast() } }, title: heading, symbol: id == nil ? "house" : "folder",
+            HeaderBar(home: home, top: top, narrow: true, phone: true, back: id == nil ? nil : { if !path.isEmpty { path.removeLast() } }, title: heading(id), symbol: id == nil ? "house" : "folder",
                       asked: !request.isEmpty, typing: $typing, field: finder, more: phoneButtons)
                 .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             TalkLayer(folder: id, front: path.last == id.map { .folder($0) }, busy: chosen != nil || typing || top.seeking || !request.isEmpty, search: seek, follow: follow)
@@ -529,7 +531,7 @@ struct FolderView: View {
             .modifier(Glass(shape: Circle(), lively: true)).modifier(Near.round).accessibilityLabel("Settings")
     }
 
-    private var heading: String { id.map { store.folder($0)?.name ?? "" } ?? String(localized: "Main") }
+    private func heading(_ id: UUID?) -> String { id.map { store.folder($0)?.name ?? "" } ?? String(localized: "Main") }
 
     // MARK: On an iPad
 
@@ -555,32 +557,17 @@ struct FolderView: View {
     /// What is chosen in the menu, under a header that stays.
     private var shelves: some View {
         ZStack(alignment: .top) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 26) {
-                    if request.isEmpty {
-                        if typing, drawer == nil { TalkHint().modifier(Beside()) }
-                        if id == nil { first } else if drawer != nil { crumbs }
-                        storage
-                    } else { results.modifier(Beside()) }
+            ZStack { ForEach(levels, id: \.self) { level($0) } }
+                // Not while things are selected or searched: they would be gone. Over a notebook, a swipe brings the folders.
+                .modifier(Upward(home: home, narrow: narrow, ascent: ascent, folder: id, above: above, first: id == nil && drawer == nil, go: id == nil || drawer != nil || chosen != nil || !request.isEmpty ? nil : climb))
+                .modifier(Outward(home: home, narrow: narrow, on: drawer == nil))
+                // The folder above is made ready when nothing else happens.
+                .task(id: id) {
+                    guard drawer == nil else { return }
+                    repeat { try? await Task.sleep(for: .seconds(0.4)) } while Upward.busy && !Task.isCancelled
+                    if !Task.isCancelled { ascent.held = id == nil ? [nil] : [id, above?.id] }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                // No room for the menu here: with it, all of this would be laid out in every picture while it opens.
-                .padding(.horizontal, 26).padding(.bottom, 100)
-            }
-            // Below the header, and so is the sign that shows when it is pulled down.
-            .contentMargins(.top, 122, for: .scrollContent)
-            .scrollDismissesKeyboard(.interactively)
-            .refreshable { await cloud.sync()?.value }
-            .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 18 } action: { _, low in
-                withAnimation(.glide) { home.top.low = low }
-            }
-            // Not while things are selected or searched: they would be gone. Over a notebook, a swipe brings the folders.
-            .modifier(Upward(home: home, narrow: narrow, first: id == nil && drawer == nil, name: above?.name ?? String(localized: "Main"), go: id == nil || drawer != nil || chosen != nil || !request.isEmpty ? nil : { go(Route.to(above?.id, in: store)) }))
-            .modifier(Outward(home: home, narrow: narrow, on: drawer == nil))
-            // Another folder comes in softly, from its top.
-            .id(id)
-            .transition(.opacity)
-            header
+            Ahead(ascent: ascent) { header($0 ? above?.id : id) }
             // An open notebook has the AI in its own bar.
             if drawer == nil {
                 TalkLayer(folder: id, front: path.last == id.map { .folder($0) }, busy: chosen != nil || typing || home.top.seeking || !request.isEmpty, wide: !narrow, search: seek, follow: follow)
@@ -588,16 +575,58 @@ struct FolderView: View {
         }
     }
 
+    /// The folder that is open, and below it the one above, ready for a swipe.
+    private var levels: [UUID?] {
+        id != nil && drawer == nil && ascent.held.contains(above?.id) ? [above?.id, id] : [id]
+    }
+
+    /// What lies in one folder.
+    private func level(_ folder: UUID?) -> some View {
+        let here = folder == id, count = store.folders(in: folder).count + store.notebooks(in: folder).count + store.documents(in: folder).count
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 26) {
+                if request.isEmpty || !here {
+                    if typing, here, drawer == nil { TalkHint().modifier(Beside()) }
+                    if folder == nil { first } else if drawer != nil { crumbs }
+                    Gradually(ascent: ascent, here: here, count: count) { storage(folder, $0) }
+                } else { results.modifier(Beside()) }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            // No room for the menu here: with it, all of this would be laid out in every picture while it opens.
+            .padding(.horizontal, 26).padding(.bottom, 100)
+        }
+        // Below the header, and so is the sign that shows when it is pulled down.
+        .contentMargins(.top, 122, for: .scrollContent)
+        .scrollDismissesKeyboard(.interactively)
+        .refreshable { await cloud.sync()?.value }
+        .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 18 } action: { _, low in
+            if low { ascent.low.insert(folder) } else { ascent.low.remove(folder) }
+            if here { withAnimation(.glide) { home.top.low = low } }
+        }
+        // Its line would come in at the side of the finger.
+        .scrollIndicators(here ? .automatic : .hidden)
+        .modifier(Level(ascent: ascent, below: folder != levels.last))
+        .accessibilityElement(children: .contain).accessibilityHidden(!here)
+        .transition(.opacity)
+        .onDisappear { ascent.low.remove(folder) }
+    }
+
+    /// By a swipe.
+    private func climb() {
+        // Something else may have opened meanwhile.
+        if path == Route.to(id, in: store) { path = Route.to(above?.id, in: store) }
+    }
+
     /// The folder that this one lies in. Nil for the main page.
     private var above: Folder? { store.path(id).dropLast().last }
 
-    private var header: some View {
-        HeaderBar(home: home, top: home.top, narrow: narrow, title: heading, symbol: id == nil ? "house" : "folder", asked: !request.isEmpty, typing: $typing, field: finder, more: buttons)
+    private func header(_ id: UUID?) -> some View {
+        HeaderBar(home: home, top: home.top, narrow: narrow, title: heading(id), symbol: id == nil ? "house" : "folder", asked: !request.isEmpty, typing: $typing, field: finder, more: buttons(id))
             // It has one height, so its words don't grow out of it.
             .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 
-    @ViewBuilder private var buttons: some View {
+    @ViewBuilder private func buttons(_ id: UUID?) -> some View {
         if id != nil {
             Button("Instructions for \(Job.answers.name)", systemImage: "list.clipboard") { course = true }
                 .labelStyle(.iconOnly).font(.system(size: 17, weight: .medium)).buttonStyle(Round())
@@ -633,9 +662,9 @@ struct FolderView: View {
     }
 
     /// Everything that lies in this place, side by side: folders, notebooks and other files.
-    private var storage: some View {
+    private func storage(_ id: UUID?, _ most: Int = .max) -> some View {
         // Over a notebook, more than can be seen comes once the finger has left.
-        let most = drawer?.whole == false ? 12 : Int.max, folders = store.folders(in: id).prefix(most)
+        let most = drawer?.whole == false ? 12 : most, folders = store.folders(in: id).prefix(most)
         let notebooks = store.notebooks(in: id).prefix(most - folders.count), documents = store.documents(in: id).prefix(most - folders.count - notebooks.count)
         return Tiles {
             ForEach(folders) { folder in
@@ -807,6 +836,7 @@ struct FolderView: View {
         if drawer != nil, Upward.busy { return }
         // On an iPhone, a folder is a page of its own.
         guard LibraryView.pad else { return path = new }
+        ascent.rest()
         withAnimation(.smooth(duration: 0.35)) {
             path = new
             request = ""
@@ -883,17 +913,12 @@ struct FolderView: View {
     private func delete(_ items: [Item]) {
         let gone = withAnimation(.glide) {
             chosen = nil
-            return items.map { store.delete($0) }
+            return items.compactMap { store.delete($0) }
         }
-        let back = gone.compactMap { $0 }
-        if items.count == 1 {
-            if let one = back.first { home.say("“\(one.name)” deleted") { store.takeBack(one) } }
-        } else if back.count == items.count {
-            home.say("\(items.count) items deleted") { for one in back { store.takeBack(one) } }
-        } else if !back.isEmpty {
-            // Other files don't come back.
-            home.say("\(items.count) items deleted. \(back.count) of them can come back.") { for one in back { store.takeBack(one) } }
-        } else { home.say("\(items.count) items deleted") }
+        guard let one = gone.first else { return }
+        if gone.count == 1 { home.say("“\(one.name)” deleted") { store.takeBack(one) } } else {
+            home.say("\(gone.count) items deleted") { for one in gone { store.takeBack(one) } }
+        }
     }
 
     /// For a few seconds, what was done can be taken back.
@@ -996,7 +1021,7 @@ struct FolderView: View {
                 .scrollClipDisabled()
             }
         }
-        storage
+        storage(id)
         if store.folders(in: id).isEmpty, store.notebooks(in: id).isEmpty, store.documents(in: id).isEmpty, id != nil || store.notebooks.isEmpty { empty }
     }
 
@@ -1141,24 +1166,11 @@ struct FolderView: View {
     }
 
     private func warning(_ items: [Item]) -> String {
-        guard items.count == 1 else {
-            var folders: Set<UUID> = [], files: [String] = []
-            for item in items {
-                if case .folder(let id) = item { folders.formUnion(store.inside(id)) }
-                if case .document(let id) = item { files.append(id) }
-            }
-            files += store.documents.filter { $0.folder.map(folders.contains) ?? false }.map(\.id)
-            var words = [folders.isEmpty ? "" : String(localized: "Folders go with everything in them."), String(localized: "Notebooks stay in the trash, in Settings, for 30 days.")]
-            if !files.isEmpty { words.append(String(localized: "Other files will be gone for good.")) }
-            return words.filter { !$0.isEmpty }.joined(separator: " ")
-        }
-        switch items[0] {
-        case .notebook: return String(localized: "It stays in the trash, in Settings, for 30 days.")
-        case .document: return String(localized: "It will be gone for good.")
-        case .folder(let id):
-            let all = store.inside(id), books = store.notebooks.filter { $0.folder.map(all.contains) ?? false }.count
-            return books == 0 ? String(localized: "And everything in it.") : books == 1 ? String(localized: "And everything in it. Its notebook will stay in the trash, in Settings, for 30 days.") : String(localized: "And everything in it. Its \(books) notebooks will stay in the trash, in Settings, for 30 days.")
-        }
+        let folders = items.contains { if case .folder = $0 { true } else { false } }
+        guard folders || items.count > 1 else { return String(localized: "It stays in the trash, in Settings, for 30 days.") }
+        let stay = String(localized: "Notebooks and files stay in the trash, in Settings, for 30 days.")
+        guard folders else { return stay }
+        return (items.count == 1 ? String(localized: "And everything in it.") : String(localized: "Folders go with everything in them.")) + " " + stay
     }
 
     private func open(_ notebook: UUID) { path = Route.to(store[notebook]?.folder, in: store) + [.notebook(notebook)] }

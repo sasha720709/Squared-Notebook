@@ -21,6 +21,8 @@ struct Shelf {
     /// Hears what was done, and what is to be opened after the answer.
     var did: @MainActor (Deed) -> Void = { _ in }
     var goes: @MainActor (Goal) -> Void = { _ in }
+    /// For what closes the open notebook: it waits until the answer is there.
+    var ends: @MainActor (@escaping @MainActor () -> Void) -> Void = { $0() }
     /// Puts everything in order, with what the user wants of it. It goes on by itself, in the bar at the bottom.
     var tidies: (@MainActor (String) -> Void)?
 
@@ -123,6 +125,7 @@ struct Shelf {
             case .notebook(let id):
                 guard let notebook = store[id] else { continue }
                 line = "[\(tag)] notebook “\(notebook.name)”, \(notebook.pages.count) pages" + place(notebook.folder)
+                if !notebook.isBoard, !notebook.isCanvas, let cover = CoverArt(notebook.cover) { line += ", cover \(cover.said)" }
                 if dated { line += (notebook.quick == true ? ", a quick note" : "") + ", changed \(Self.day(notebook.changed))" }
                 let about = notebook.pages.enumerated().compactMap { index, page in
                     (reading.texts[notebook.id]?[page.uuidString]?.about).flatMap { $0.isEmpty ? nil : "\(index + 1) \($0.split(separator: "|")[0].trimmingCharacters(in: .whitespaces))" }

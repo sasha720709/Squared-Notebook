@@ -16,6 +16,8 @@ enum Organizer {
         /// The names of the folders on the way down. Empty is the main page.
         var folder: [String]?
         var pin: Bool?
+        /// As it is kept with the notebook. Empty: none any more.
+        var cover: String?
         var why = ""
     }
 
@@ -27,6 +29,7 @@ enum Organizer {
             if change.name != nil { ways.append("“\(store.name(change.item))”") }
             if change.folder != nil { ways.append(store.parent(change.item).flatMap { store.folder($0) }?.name ?? String(localized: "Main")) }
             if change.pin == true { ways.append(String(localized: "Pinned")) }
+            if let cover = change.cover { ways.append(cover.isEmpty ? String(localized: "No cover") : String(localized: "New cover")) }
             return "“\(change.old)”" + (ways.isEmpty ? "" : to + ways.joined(separator: ", "))
         }
     }
@@ -95,13 +98,13 @@ enum Organizer {
     static func named(_ item: Item, _ title: String?, _ store: Store) -> Bool { plain(store.name(item)) == plain(title ?? "") }
 
     /// What would be different. Nothing if all of it is so already.
-    static func change(_ item: Item, name: String?, folder: [String]?, pin: Bool?, why: String = "", _ store: Store) -> Change? {
-        var change = Change(item: item, old: store.name(item), why: why)
+    static func change(_ item: Item, name: String?, folder: [String]?, pin: Bool?, cover: String? = nil, why: String = "", _ store: Store) -> Change? {
+        var change = Change(item: item, old: store.name(item), cover: cover, why: why)
         if let name = name?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty, name != change.old { change.name = String(name.prefix(80)) }
         if let folder = folder.map(way), folder != store.path(store.parent(item)).map(\.name), !within(item, folder, store) { change.folder = folder }
         if let pin, pin != store.pinned(item) { change.pin = pin }
         if case .document = item { change.pin = nil }
-        return change.name == nil && change.folder == nil && change.pin == nil ? nil : change
+        return change.name == nil && change.folder == nil && change.pin == nil && change.cover == nil ? nil : change
     }
 
     /// Nothing can go into itself.
@@ -153,7 +156,9 @@ enum Organizer {
     /// Makes the changes, and returns what takes all of them back.
     @discardableResult static func apply(_ changes: [Change], ids: [[String]: UUID] = [:], _ store: Store) -> () -> Void {
         var made: [UUID] = []
-        let before = changes.map { ($0, store.name($0.item), store.parent($0.item), store.pinned($0.item)) }
+        func cover(_ item: Item) -> String? { if case .notebook(let id) = item { store[id]?.cover } else { nil } }
+        func lay(_ cover: String?, on item: Item) { if case .notebook(let id) = item { store.update(id, quietly: true) { $0.cover = cover } } }
+        let before = changes.map { ($0, store.name($0.item), store.parent($0.item), store.pinned($0.item), cover($0.item)) }
         // New names of folders come first. The way to a folder may be told with its old name or its new one.
         var was: [UUID: String] = [:]
         for change in changes {
@@ -165,14 +170,16 @@ enum Organizer {
             if let folder = change.folder { store.move(change.item, to: place(folder, &made, was: was, ids: ids, store)) }
             if let name = change.name, store.name(change.item) != name { store.rename(change.item, to: name) }
             if let pin = change.pin { store.pin(change.item, pin) }
+            if let new = change.cover { lay(new.isEmpty ? nil : new, on: change.item) }
         }
-        let after = changes.map { (store.name($0.item), store.parent($0.item), store.pinned($0.item)) }
+        let after = changes.map { (store.name($0.item), store.parent($0.item), store.pinned($0.item), cover($0.item)) }
         return {
             // What the user has changed since then stays as it is.
-            for ((change, name, parent, pinned), new) in zip(before, after).reversed() {
+            for ((change, name, parent, pinned, old), new) in zip(before, after).reversed() {
                 if change.folder != nil, store.parent(change.item) == new.1 { store.move(change.item, to: parent) }
                 if change.name != nil, store.name(change.item) == new.0 { store.rename(change.item, to: name) }
                 if change.pin != nil, store.pinned(change.item) == new.2 { store.pin(change.item, pinned) }
+                if change.cover != nil, cover(change.item) == new.3 { lay(old, on: change.item) }
             }
             sweep(made, store)
         }

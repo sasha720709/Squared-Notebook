@@ -234,6 +234,41 @@ extension Try {
             check(!store.notebooks.contains { $0.name == "New \(kind)" } && !store.foldersTopDown.contains { $0.name == "New" }, "a new \(kind) wasn't taken back")
         }
 
+        // Covers: the one that most wear, one that was asked for, and another one later.
+        let bare = store.notebooks.map { ($0.id, $0.cover) }
+        for (id, _) in bare { store.update(id, quietly: true) { $0.cover = nil } }
+        func made(_ more: [String: Any]) async -> Notebook? {
+            await act("new", more.merging(["name": "Covered", "folder": ["Optics"]]) { $1 })
+            let new = store.notebooks.first { $0.name == "Covered" }
+            if let new { store.rename(.notebook(new.id), to: "Covered before") }
+            return new
+        }
+        var fresh = await made([:])
+        check(fresh != nil && fresh?.cover == nil, "nobody has a cover, and the new one has \(fresh?.cover ?? "nothing")")
+        store.update(lecture, quietly: true) { $0.cover = "dots.rose" }
+        store.update(light, quietly: true) { $0.cover = "dots.rose" }
+        store.update(other, quietly: true) { $0.cover = "waves.navy" }
+        fresh = await made([:])
+        check(fresh?.cover == "dots.rose", "the usual cover: \(fresh?.cover ?? "none")")
+        fresh = await made(["colour": "sage", "shape": "landscape", "scroll": "downwards", "sheet": "music", "tint": "gray"])
+        check(fresh?.cover == "dots.sage" && fresh.map { $0.wide($0.pages[0]) && $0.down == true && $0.sheet($0.pages[0]) == .music && $0.grays?.count == 1 } == true, "asked for: \(fresh?.cover ?? "none"), \(String(describing: fresh))")
+        fresh = await made(["cover": "none", "shape": "portrait", "scroll": "sideways", "sheet": "squares"])
+        check(fresh != nil && fresh?.cover == nil && fresh.map { !$0.wide($0.pages[0]) && $0.down != true && $0.sheet($0.pages[0]) == .squares } == true, "asked for none: \(fresh?.cover ?? "none")")
+        fresh = await made(["kind": "canvas", "cover": "waves", "shape": "portrait"])
+        check(fresh?.isCanvas == true && fresh?.cover == nil && fresh.map { !$0.wide($0.pages[0]) } == true, "a canvas has \(fresh?.cover ?? "no cover")")
+        let worn = one.list ?? ""
+        check(worn.contains("cover waves navy"), "the list doesn't say the covers")
+        await act("arrange", ["changes": [change(tag(.notebook(other)), store.name(.notebook(other))).merging(["colour": "plum"]) { $1 }]])
+        check(store[other]?.cover == "waves.plum" && done.last?.goal == .folder(graphs.id), "another colour: \(store[other]?.cover ?? "none")")
+        say("said: \(done.last?.text ?? "")")
+        done.last?.back?()
+        check(store[other]?.cover == "waves.navy", "taken back: \(store[other]?.cover ?? "none")")
+        await act("arrange", ["changes": [change("this", store.name(.notebook(lecture))).merging(["cover": "none"]) { $1 }, change(tag(.notebook(light)), store.name(.notebook(light))).merging(["cover": "arches", "colour": "sky"]) { $1 }, change(tag(.notebook(board)), store.name(.notebook(board))).merging(["cover": "arches"]) { $1 }]])
+        check(store[lecture]?.cover == nil && store[light]?.cover == "arches.sky" && store[board]?.cover == nil, "several covers: \(store[lecture]?.cover ?? "none"), \(store[light]?.cover ?? "none")")
+        say("said: \(done.last?.text ?? ""), \(done.last?.more ?? [])")
+        for gone in store.notebooks where gone.name == "Covered before" || gone.name == "Covered" { store.delete(.notebook(gone.id)) }
+        for (id, cover) in bare { store.update(id, quietly: true) { $0.cover = cover } }
+
         let text = "\\section*{Wellen}\nEine Welle mit $\\lambda = \\frac{v}{f}$ hat ein Ende.\n\\[ \\int_0^1 x^2\\,dx = \\frac13 \\]\n\\section*{גלים}\nאור הוא גל.\n\\begin{itemize}\n\\item eins\n\\item zwei\n\\end{itemize}"
         await act("write", ["name": "Zusammenfassung", "text": text, "title": "Optik", "lines": "Vorlesung 5\nSommer"])
         func pdf(_ document: Document?) -> PDFDocument? { document.flatMap { try? cloud.file($0) }.flatMap { PDFDocument(url: $0) } }
@@ -286,6 +321,50 @@ extension Try {
         await act("transcribe", ["item": "this", "name": "Empty"])
         check(!store.documents.contains { $0.name.hasPrefix("Empty") || $0.name.hasPrefix("x") }, "a file was made of nothing")
 
+        // Deleting: into the trash, and back.
+        let paper = back[0], itsTag = one.tags.tag(.document(paper.id)), typedOne = typed!
+        before = done.count
+        await act("trash", ["items": [change(tag(.notebook(light)), "Lecture 6"), change("n99", "Light")]])
+        await act("trash", [:])
+        check(store[light] != nil && done.count == before, "something with a wrong name was deleted")
+        await act("trash", ["items": [change(itsTag, paper.name), change(itsTag, paper.name)]])
+        check(store.document(paper.id) == nil && store.thrownFiles.first?.id == paper.id && done.count == before + 1 && done.last?.more.isEmpty == true, "the document isn't in the trash")
+        say("said: \(done.last?.text ?? "")")
+        done.last?.back?()
+        check(store.document(paper.id) == paper && !store.thrownFiles.contains { $0.id == paper.id } && pdf(paper)?.string?.contains("eins") == true && Typed.of(paper.id)?.body == text, "the document came back wrong")
+        await act("trash", ["items": [change(tag(.folder(optics.id)), "Optics"), change(tag(.notebook(other)), "Lecture 6")]])
+        check(store.folder(optics.id) == nil && store[light] == nil && store[other] == nil && store.document(typedOne.id) == nil && done.last?.more == ["Optics", "Lecture 6"], "a folder and a notebook: \(done.last?.more ?? [])")
+        say("said: \(done.last?.text ?? "")")
+        done.last?.back?()
+        check(place(.notebook(light)) == "Optics" && place(.notebook(other)) == "Algorithms/Graphs" && place(.document(typedOne.id)) == "Optics/Typed" && pdf(typedOne)?.pageCount == 4, "a folder came back wrong: \(place(.notebook(light))), \(place(.document(typedOne.id)))")
+        // By hand, looked at in the trash, and put back from there after the app was opened again.
+        store.delete(.document(paper.id))
+        store.delete(.notebook(light))
+        let bin = put(TrashView(), CGSize(width: 820, height: 560))
+        await wait(1)
+        shots.append(("the trash with a notebook and a file", shot(bin)))
+        away(bin)
+        Disk.queue.sync {}
+        let again = Store()
+        check(again.thrownFiles.map(\.id) == store.thrownFiles.map(\.id) && again.thrownFiles.contains { $0.id == paper.id }, "the trash isn't kept")
+        let list2 = try! Data(contentsOf: Disk.library)
+        var older = try! JSONSerialization.jsonObject(with: list2) as! [String: Any]
+        older["thrownFiles"] = nil
+        try! JSONSerialization.data(withJSONObject: older).write(to: Disk.library)
+        let earlier = Store()
+        check(earlier.documents.map(\.id) == store.documents.map(\.id) && !earlier.folders.isEmpty && earlier.thrownFiles.isEmpty, "a list of an older build isn't read")
+        // What has been there for more than 30 days goes.
+        var old = try! JSONSerialization.jsonObject(with: list2) as! [String: Any]
+        old["thrownFiles"] = (old["thrownFiles"] as! [[String: Any]]).map { $0["id"] == nil && ($0["document"] as? [String: Any])?["id"] as? String != paper.id ? $0.merging(["date": 0]) { $1 } : $0 }
+        try! JSONSerialization.data(withJSONObject: old).write(to: Disk.library)
+        let later = Store()
+        Disk.queue.sync {}
+        check(later.thrownFiles.map(\.id) == [paper.id], "\(later.thrownFiles.count) files are left in the trash after 30 days")
+        try! list2.write(to: Disk.library)
+        store.putBack(document: paper.id)
+        store.putBack(light)
+        check(pdf(paper)?.string?.contains("eins") == true && store[light] != nil, "it isn't put back")
+
         // Opening, finding, pages.
         await act("open", ["item": tag(.notebook(other)), "page": 2])
         check(goals.last == .notebook(other, page: 1), "it opens \(String(describing: goals.last))")
@@ -309,6 +388,14 @@ extension Try {
         await act("page", ["do": "paper", "sheet": "lines", "tint": "dark", "everywhere": true])
         await wait(0.5)
         check(store[lecture].map { book in book.pages.allSatisfy { book.sheet($0) == .lines && book.tint($0) == .dark } } == true, "the paper is wrong")
+        let upright = desk.wide
+        await act("page", ["do": "landscape"])
+        check(desk.wide && !upright, "the page doesn't lie")
+        await act("page", ["do": "portrait"])
+        await act("page", ["do": "downwards"])
+        check(!desk.wide && desk.down && store[lecture]?.down == true, "the page isn't upright, or its pages don't go down")
+        await act("page", ["do": "sideways"])
+        check(!desk.down && store[lecture]?.down == nil, "its pages don't go sideways")
         await act("page", ["do": "burn"])
         await act("nonsense", [:])
 
@@ -399,6 +486,28 @@ extension Try {
         for _ in 0..<100 where stage.sheets == 1 { await wait(0.2) }
         await wait(0.5)
         check(stage.sheets == 2 && Home.shared.word?.text == "Something else", "\(stage.sheets) sheets, and it says \(Home.shared.word?.text ?? "nothing")")
+        Home.shared.word = nil
+
+        // The open notebook: it stays until the answer is there, and is closed then.
+        open(lecture)
+        await wait(0.8)
+        stage.script = [("", [("trash", ["items": [change("this", store.name(.notebook(lecture)))]])]), ("It is in the trash.", [])]
+        chat = await ask("Delete this notebook")
+        check(store[lecture] != nil && chat.turns.last?.answer == "It is in the trash.", "it is gone before the answer can be read")
+        await wait(1.8)
+        check(store[lecture] == nil && store.bin.contains { $0.id == lecture } && desk.gone, "the open notebook isn't in the trash")
+        say("the home screen says \(Home.shared.word?.text ?? "nothing")")
+        Home.shared.word?.undo?()
+        check(store[lecture] != nil && place(.notebook(lecture)) == "Algorithms/Graphs", "the open notebook wasn't taken back")
+        Home.shared.word = nil
+        // Stopped before the end: nothing is deleted.
+        open(lecture)
+        await wait(0.8)
+        stage.script = [("", [("trash", ["items": [change(tag(.folder(algorithms.id)), "Algorithms")]])]), ("Done.", [])]
+        chat = await ask("Delete the folder with this")
+        chat.stop()
+        await wait(1.8)
+        check(store.folder(algorithms.id) != nil && store[lecture] != nil, "deleted although it was stopped")
         say("deeds: \(wrong) things wrong")
     }
 }

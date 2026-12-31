@@ -102,7 +102,7 @@ final class OnDrive: Keeper {
         guard watch == nil else { return }
         watch = Task { [weak self] in
             while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(45))
+                try? await Task.sleep(for: .seconds(Gadget.ear))
                 guard let self, !Task.isCancelled else { return }
                 guard UIApplication.shared.applicationState == .active, !busy, let news, let heard = try? await Drive.news(news), !Task.isCancelled else { continue }
                 self.news = heard.next

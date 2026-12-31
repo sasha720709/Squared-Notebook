@@ -7,11 +7,15 @@ final class Home {
     static let shared = Home()
 
     /// The menu stands beside the notebooks. In a narrow window it lies over them, and starts closed.
-    var open: Bool { didSet { keep(open, "menu") } }
+    var open: Bool { didSet { keepLater() } }
     var over = false
-    /// How far a finger has pulled the closed menu in, or, below 0, the open one out. Only the menu itself looks at this:
-    /// it changes with every step.
-    var pull: Double?
+    /// A finger pulls it in or out. It is opened or closed as soon as that begins, and the finger says how much of the way
+    /// there everything has gone.
+    @ObservationIgnored private var rein: Rein?
+    /// How wide the menu is, so how far it can be pulled.
+    @ObservationIgnored var reach = 280.0
+    /// How everything goes to its new place when the menu opens or closes.
+    @ObservationIgnored private(set) var glide = Animation.glide
     var width: Double
     /// Everything in the menu is folded away until it is opened, and stays as it was left.
     var pinsOpen: Bool { didSet { keep(pinsOpen, "menu.pinned"); pass(\.pinsOpen) } }
@@ -49,6 +53,15 @@ final class Home {
     }
 
     private func keep(_ value: Any, _ key: String) { UserDefaults.standard.set(value, forKey: key) }
+    @ObservationIgnored private var keeping: Task<Void, Never>?
+    /// Every page that looks at a setting is made anew when any of them is written. Not while the menu moves.
+    private func keepLater() {
+        keeping?.cancel()
+        keeping = Task {
+            try? await Task.sleep(for: .seconds(1))
+            if !Task.isCancelled { keep(open, "menu") }
+        }
+    }
     /// What is folded away is so in every menu.
     private func pass<Value>(_ part: ReferenceWritableKeyPath<Home, Value>) { if self !== Self.shared { Self.shared[keyPath: part] = self[keyPath: part] } }
     /// Takes over what was folded in the other menu meanwhile.
@@ -58,10 +71,47 @@ final class Home {
     func isOpen(_ narrow: Bool) -> Bool { narrow ? over : open }
 
     func toggle(_ narrow: Bool) {
-        withAnimation(.glide) {
-            pull = nil
-            if narrow { over.toggle() } else { open.toggle() }
+        letGo()
+        glide = .glide
+        withAnimation(glide) { turn(narrow) }
+    }
+
+    private func turn(_ narrow: Bool) { if narrow { over.toggle() } else { open.toggle() } }
+
+    /// How far a finger has pulled it. Nil while none does.
+    var pull: Double? { rein.map { $0.part * reach } }
+
+    /// A finger begins to pull it.
+    func grab(_ narrow: Bool) {
+        letGo()
+        let new = Rein(narrow)
+        (rein, glide) = (new, Animation(new))
+        withAnimation(glide) { turn(narrow) }
+    }
+
+    /// The finger is so far from where it began.
+    func pull(to way: Double) { rein?.part = min(max(way / max(reach, 1), 0), 1) }
+
+    /// The finger has left: all the way, as fast as it was, or back.
+    func release(_ meant: Bool, speed: Double) {
+        guard let rein, !rein.free else { return }
+        rein.leave(for: meant ? 1 : 0, speed: speed / max(reach, 1))
+        if meant { self.rein = nil }
+        Task {
+            try? await Task.sleep(for: .seconds(meant ? 0.1 : 0.5))
+            // What moves from now on has nothing to do with this finger.
+            if meant { if self.rein == nil { glide = .glide } } else if self.rein === rein { letGo() }
         }
+    }
+
+    /// One that was pulled and not meant is as it was before.
+    private func letGo() {
+        guard let rein else { return }
+        self.rein = nil
+        glide = .glide
+        var plain = Transaction()
+        plain.disablesAnimations = true
+        withTransaction(plain) { turn(rein.narrow) }
     }
 
     func say(_ text: LocalizedStringResource, undo: (() -> Void)? = nil) { say(plain: String(localized: text), undo: undo) }
@@ -86,6 +136,45 @@ extension EnvironmentValues {
     /// ends, not where it is right now: so everything knows its new place at once, and goes there by itself.
     @Entry var lead = 0.0
     @Entry var room: Double?
+    /// The menu beside it, which says how everything goes to its new place.
+    @Entry var home: Home?
+    /// Nobody sees it: it needn't glide anywhere.
+    @Entry var unseen = false
+}
+
+/// Moves everything as far as a finger has pulled. SwiftUI asks it in every picture, as it does with any other animation:
+/// nothing is made anew at the steps of the finger. When that leaves, all of it goes on by itself.
+final class Rein: CustomAnimation, @unchecked Sendable {
+    let narrow: Bool
+    /// Which part of the way it has gone.
+    var part = 0.0
+    private(set) var free = false
+    private var goal = 1.0, speed = 0.0, seen = 0.0
+
+    init(_ narrow: Bool) { self.narrow = narrow }
+
+    /// Not so fast that it flies past its goal.
+    func leave(for goal: Double, speed: Double) {
+        let way = Self.pace * (goal - part)
+        (self.goal, self.speed, free) = (goal, goal > part ? min(max(speed, 0), way) : max(min(speed, 0), way), true)
+    }
+
+    private static let pace = 17.0
+
+    nonisolated func animate<V: VectorArithmetic>(value: V, time: TimeInterval, context: inout AnimationContext<V>) -> V? {
+        guard free else {
+            seen = time
+            return value.scaled(by: part)
+        }
+        let since = max(0, time - seen)
+        // At its goal it is over. One that goes back waits until everything is closed or opened again.
+        if goal == 1, since > 0.7 { return nil }
+        let far = part - goal
+        return value.scaled(by: goal + (far + (speed + Self.pace * far) * since) * exp(-Self.pace * since))
+    }
+
+    static func == (one: Rein, other: Rein) -> Bool { one === other }
+    func hash(into hasher: inout Hasher) { hasher.combine(ObjectIdentifier(self)) }
 }
 
 /// Makes room for the menu.
@@ -124,11 +213,13 @@ struct Split<Side: View, Main: View>: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .environment(\.lead, lead)
                     .environment(\.room, whole - lead)
+                    .environment(\.home, home)
                 if narrow {
                     Color.black.opacity(open ? 0.35 : 0).ignoresSafeArea().onTapGesture { home.toggle(true) }.modifier(Outward(home: home, narrow: true)).allowsHitTesting(open)
                 }
                 side
                     .frame(width: wide)
+.background { if CommandLine.arguments.contains("beside") { Behind(name: "menu itself") } }
                     .frame(maxHeight: .infinity)
                     .background(Color.menu, ignoresSafeAreaEdges: [.vertical, .leading])
                     .contentShape(Rectangle())
@@ -137,13 +228,15 @@ struct Split<Side: View, Main: View>: View {
                     .overlay(alignment: .trailing) { edge }
                     // The keyboard lies over it and pushes nothing up.
                     .ignoresSafeArea(.keyboard, edges: .bottom)
-                    .modifier(Drawn(home: home, open: open, wide: wide))
+                    // Closed, a little further away, for the handle at its edge.
+                    .offset(x: open ? 0 : -wide - 40)
                     // One thing with others in it. Or, once it was closed, its first button is as large as all of it to VoiceOver.
                     .accessibilityElement(children: .contain)
                     // It is read before what is beside it.
                     .accessibilitySortPriority(1)
                     .accessibilityHidden(!open)
             }
+            .onChange(of: wide, initial: true) { home.reach = wide }
         }
     }
 
@@ -175,16 +268,6 @@ struct Split<Side: View, Main: View>: View {
             .offset(x: 14)
             .accessibilityLabel("Width of the menu")
     }
-}
-
-/// Where the menu is: beside the files, away, or as far in or out as a finger has pulled it. Only this is made anew at every
-/// step of the finger.
-private struct Drawn: ViewModifier {
-    let home: Home
-    let open: Bool
-    let wide: Double
-
-    func body(content: Content) -> some View { content.offset(x: open ? min(home.pull ?? 0, 0) : min(home.pull ?? -40, wide) - wide) }
 }
 
 /// A round button of the header.

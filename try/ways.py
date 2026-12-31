@@ -37,8 +37,11 @@ if os.path.exists(p):
     s=open(p).read(); a='@Environment(\\.accessibilityReduceMotion) private var still'
     assert s.count(a)==2; open(p,'w').write(s.replace(a,'private var still: Bool { false }'))
 
+p='app/Upward.swift'; s=open(p).read() if os.path.exists(p) else ''
+if 'var calm' in s: open(p,'w').write(s.replace('@Environment(\\.accessibilityReduceMotion) private var calm','private var calm: Bool { false }'))
+
 # With "iphone" at the start, the app thinks that it is on one.
-for p,a,b in (('app/Kit.swift','static let here = UIDevice.current.userInterfaceIdiom == .phone','static let here = CommandLine.arguments.contains("iphone")'),
+for p,a,b in (('app/Kit.swift','static let here = UIDevice.current.userInterfaceIdiom == .phone','nonisolated(unsafe) static var here = CommandLine.arguments.contains("iphone")'),
               ('app/LibraryView.swift','static let pad = UIDevice.current.userInterfaceIdiom == .pad','static let pad = !CommandLine.arguments.contains("iphone")')):
     s=open(p).read(); assert s.count(a)==1; open(p,'w').write(s.replace(a,b))
 
@@ -250,3 +253,7 @@ if os.path.exists('app/Countdown.swift'):
         assert s.count(a)==1, a; s=s.replace(a,a[8:])
     open(p,'w').write(s)
 else: open('app/Try-extras.swift','w').write('extension Try { func extras() async {} }\n')
+
+# "menu beside": behind every tile and behind the left menu is a view that knows where it is.
+for p,a,n in (('app/Tiles.swift','                            tile\n','tile'),('app/Home.swift','                side\n                    .frame(width: wide)\n','menu itself')):
+    s=open(p).read(); assert s.count(a)==1, a; open(p,'w').write(s.replace(a,a+'.background { if CommandLine.arguments.contains("beside") { Behind(name: "'+n+'") } }\n'))

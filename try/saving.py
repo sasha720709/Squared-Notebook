@@ -41,6 +41,9 @@ open(p,'w').write(s)
 # A device that was put away is closed, so nothing of it goes on. With "quick", what waits for seconds waits for thousandths.
 p='app/Keeper.swift'; s=open(p).read()
 for a,b in (('    private(set) var on: Bool\n','    var on: Bool\n'),('    @ObservationIgnored private var run: Task<Void, Never>?','    @ObservationIgnored var run: Task<Void, Never>?'),
-            ('            try? await Task.sleep(for: .seconds(seconds))\n','            try? await Task.sleep(for: .seconds(seconds * Gadget.pace))\n')):
+            ('            try? await Task.sleep(for: .seconds(seconds))\n','            try? await Task.sleep(for: .seconds(seconds * Gadget.pace))\n'),
+            ('            try Export.put(files, id)\n','            Gadget.writes(self, id)\n            try Export.put(files, id)\n')):
     assert s.count(a)==1, a; s=s.replace(a,b)
 open(p,'w').write(s)
+p='app/OnDrive.swift'; s=open(p).read(); a='try? await Task.sleep(for: .seconds(45))'
+assert s.count(a)==1; open(p,'w').write(s.replace(a,'try? await Task.sleep(for: .seconds(Gadget.ear))'))
