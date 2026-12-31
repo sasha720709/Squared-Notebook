@@ -112,6 +112,11 @@ try {
   now = await until('a page more', (now) => now.count === 4 && now.at === 2, 4000);
   await claude.call('edit_pages', { do: 'paper', sheet: 'lines', tint: 'dark' });
   now = await until('dark paper', (now) => now.dark, 4000);
+  const set = await claude.call('change_settings', { settings: { tabs: false, theme: 'mint' }, buttons: [{ button: 'bookmark', do: 'put', next_to: 'eraser' }] });
+  check(set.said.includes('eraser, bookmark') && set.said.includes('- tabs: off'), 'setting up: ' + short(set.said, 300));
+  check((await claude.call('see_settings')).said.includes('- theme: mint'), 'it isn’t mint');
+  await claude.call('change_settings', { back: true });
+  check((await claude.call('see_settings')).said.includes('- theme: classic'), 'it doesn’t go back');
   await claude.call('save_document', { name: 'Summary', text: '\\section*{Waves}\nA wave is $y = A\\sin(kx - \\omega t)$.\n\\begin{itemize}\\item one \\item two\\end{itemize}', folder: ['Physics'] });
   now = await until('a file', (now) => now.things.includes('Physics/Summary.pdf'), 8000);
   await claude.call('type_up_notebook', { item: 'this', name: 'Typed' });
@@ -145,6 +150,9 @@ try {
     return answer.said.match(/w[0-9a-f]{6}/)?.[0];
   };
   await taken('pointing', 'point_at_page', { picture: seen.shots[0]?.name, places: [place(180, 180, 'mistake', 'Said while it was closed')] });
+  const setup = await claude.call('see_settings');
+  check(!setup.failed && setup.said.includes('- theme: classic') && setup.said.includes('when it was left'), 'how it was set up isn’t there: ' + short(setup.said, 300));
+  await taken('setting up', 'change_settings', { settings: { theme: 'sand' } });
   const closed = await claude.call('list_library');
   check(!closed.failed && closed.said.includes('as it was left') && closed.said.includes('“Lecture 5”') && closed.said.includes('“Scrap”'), 'the list as it was left isn’t there: ' + short(closed.said, 600));
   await taken('a new notebook', 'create_notebook', { name: 'Algebra', folder: ['Monday'] });
@@ -156,6 +164,8 @@ try {
   await phase('back');
   now = await until('done once it is open', (now) => now.things.includes('Monday/Algebra') && now.things.includes('Monday/Geometry') && !now.things.some((name) => /Scrap|Twice|From Claude/.test(name)), 8000);
   now = await until('marked once it is open', (now) => now.marks.some((mark) => mark.words === 'Said while it was closed'), 6000);
+  check((await claude.call('see_settings')).said.includes('- theme: sand'), 'the theme that was asked for while it was closed isn’t there');
+  await claude.call('change_settings', { usual: ['theme'] });
   check((await claude.call('list_library')).said.includes('finished in the meantime'), 'it doesn’t say what was done');
   await phase('picture: marked while it was closed');
 

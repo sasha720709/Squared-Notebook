@@ -20,7 +20,7 @@ extension Try {
         tabs.came(second, store)
         func put(_ id: UUID, _ size: CGSize, _ dark: Bool = false) -> UIViewController {
             let host = UIHostingController(rootView: AnyView(NavigationStack { NotebookView(id: id, path: .constant([.notebook(id)])).id(id) }
-                .environment(store).environment(cloud).environment(icloud).environment(reading).environment(tabs)))
+                .environment(store).environment(cloud).environment(icloud).environment(reading).environment(tabs).environment(\.scenePhase, .active)))
             host.traitOverrides.activeAppearance = .active
             host.traitOverrides.horizontalSizeClass = .regular
             host.traitOverrides.userInterfaceStyle = dark ? .dark : .light
@@ -42,7 +42,7 @@ extension Try {
         }
         /// Everything that is kept, but for what only counts what was asked.
         func all() -> NSDictionary {
-            (kept.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "") ?? [:]).filter { !["setup.past", "tabs.open", "answers.beside"].contains($0.key) && !$0.key.hasPrefix("NS") } as NSDictionary
+            (kept.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "") ?? [:]).filter { !["setup.past", "tabs.open", "answers.beside", "clues"].contains($0.key) && !$0.key.hasPrefix("NS") } as NSDictionary
         }
         func differs(_ one: NSDictionary, _ other: NSDictionary) -> [String] {
             Set((one.allKeys + other.allKeys).compactMap { $0 as? String }).filter { (one[$0] as? NSObject) != (other[$0] as? NSObject) }.sorted()
@@ -125,7 +125,7 @@ extension Try {
         await act(["back": true])
         check(ColorTheme.now == .rose && row(.book, .below) == [.undo, .redo], "one step back: \(ColorTheme.now)")
         await act(["back": true])
-        check(differs(start, all()).filter { $0 != Themes.key }.isEmpty && ColorTheme.now == .classic, "two steps back: \(differs(start, all()))")
+        check(differs(start, all()).isEmpty && ColorTheme.now == .classic, "two steps back: \(differs(start, all()))")
         await act(["back": true])
 
         // Nonsense, and what is so already.
@@ -148,7 +148,7 @@ extension Try {
         check(chat.deeds.count == 1 && ColorTheme.now == .orange, "\(chat.deeds.count) below the answer")
         if let deed = chat.deeds.first { chat.takeBack(deed) }
         await wait(0.5)
-        check(differs(before, all()).filter { $0 != Themes.key }.isEmpty && ColorTheme.now == .classic, "both back: \(differs(before, all()))")
+        check(differs(before, all()).isEmpty && ColorTheme.now == .classic, "both back: \(differs(before, all()))")
 
         // From outside: told over the open page.
         Remote.shared.begin(store, cloud, reading)
@@ -157,6 +157,22 @@ extension Try {
         await wait(1)
         shot("asked for in the Claude app", host)
         check(Remote.shared.deeds.isEmpty, "it wasn't told over the page")
+        away(host)
+        await wait(0.5)
+
+        // The same with the answer beside the page.
+        kept.removeObject(forKey: TopBar.key)
+        let asked = Chat()
+        asked.open(book)
+        stage.script = [("", [("customize", ["settings": ["tabs": false], "buttons": [["button": "bookmark", "do": "put", "next_to": "eraser", "side": "after"]], "tools": [["tool": "pen", "colour": "2338B8"]]])]), ("The tabs are gone, there is a bookmark next to the eraser, and your pen is blue.", [])]
+        asked.ask(Turn(text: "Get rid of the tabs, put a bookmark next to the eraser and make my pen blue"), page: Task { try? await Task.sleep(for: .seconds(2)); return Data() }, along: [], shelf: Shelf(store: store, cloud: cloud, reading: reading, id: book))
+        host = put(book, CGSize(width: 1180, height: 820))
+        await wait(1)
+        if Desk.opened.last?.panel == false { Desk.opened.last?.togglePanel() }
+        for _ in 0..<60 where asked.busy { await wait(0.2) }
+        await wait(2)
+        shot("asked for beside the page", host)
+        for deed in asked.deeds { asked.takeBack(deed) }
         away(host)
         await wait(0.5)
 
