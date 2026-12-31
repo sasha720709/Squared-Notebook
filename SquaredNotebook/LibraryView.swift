@@ -370,7 +370,6 @@ struct FolderView: View {
     @State private var paper: Shown?
     @State private var copying: Item?
     @State private var customizing = false
-    /// The page about the AI.
     /// The languages of the handwriting are being chosen.
     @State private var teaching = false
     @AppStorage("handwriting") private var languages = ""
@@ -1277,8 +1276,6 @@ private struct SideRow: View {
     var folded = false
     /// Makes a new one.
     var add: (() -> Void)?
-    /// The sign is that of whoever does this.
-    var mark: Job?
     /// Its sign jumps when it is time to look here.
     var clue: First.Clue?
     let go: () -> Void
@@ -1294,7 +1291,7 @@ private struct SideRow: View {
         HStack(spacing: 0) {
             Button { if !Upward.busy { go() } } label: {
                 HStack(spacing: 12) {
-                    Group { if let mark { Mark(mark, size: 22) } else { Image(systemName: symbol).font(.system(size: 18)) } }.foregroundStyle(Color.sign).frame(width: 26).modifier(Hopping(clues: clue.map { [$0] } ?? []))
+                    Image(systemName: symbol).font(.system(size: 18)).foregroundStyle(Color.sign).frame(width: 26).modifier(Hopping(clues: clue.map { [$0] } ?? []))
                     Text(name).font(.body.weight(depth == 0 ? .medium : .regular)).lineLimit(1).truncationMode(.tail)
                     Spacer(minLength: 0)
                     if count > 0 { Text("\(count)").font(.subheadline).monospacedDigit().foregroundStyle(.secondary).padding(.trailing, 6) }
