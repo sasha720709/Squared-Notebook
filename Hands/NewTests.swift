@@ -46,7 +46,7 @@ final class NewTests: HandsCase {
             begin(key); make("Notebook", "Linear algebra"); home(); make("Folder", "Physics"); if any("home").exists { home() }
             let round = any("talk"); guard round.waitForExistence(timeout: 6) else { shot("no-button"); XCTFail("no round button \(name) an AI"); continue }
             note("\(name): the button at \(round.frame), \(round.label)"); shot(name + "-home")
-            let f = round.frame, size = app.windows.firstMatch.frame.size, place = (f.midX / size.width, f.midY / size.height)
+            let f = round.frame, size = app.windows.firstMatch.frame.size, place: (Double, Double) = (Double(f.midX / size.width), Double(f.midY / size.height))
             // A real tap, by place and not by name.
             at(place.0, place.1).tap(); Thread.sleep(forTimeInterval: 1.5); shot(name + "-tapped")
             if key == nil { XCTAssertTrue(app.keyboards.firstMatch.exists, "a tap without an AI doesn't lead to the search"); app.typeText("linear"); shot("without-search", wait: 2); XCTAssertTrue(button(from: "Linear algebra").exists); again() } else {
@@ -67,7 +67,7 @@ final class NewTests: HandsCase {
     /// With the microphone allowed, and nobody saying a word.
     func testNewRoundButtonHears() {
         app.resetAuthorizationStatus(for: .microphone); begin("sk-ant-demo"); make("Notebook", "Waves"); home()
-        let f = any("talk").frame, size = app.windows.firstMatch.frame.size, x = f.midX / size.width, y = f.midY / size.height
+        let f = any("talk").frame, size = app.windows.firstMatch.frame.size, x = Double(f.midX / size.width), y = Double(f.midY / size.height)
         at(x, y).press(forDuration: 1); _ = allow(true); shot("allowed", wait: 1); again()
         for (n, long) in [0.5, 1, 3].enumerated() { during(long * 0.8, "hears-\(n)"); at(x, y).press(forDuration: long); shot("silence-\(n)", wait: 2.5); let red = says("didn't work", 0.5) || says("couldn't", 0.5); XCTAssertFalse(red, "silence for \(long) s shows an error"); here("silence"); again() }
         any("talk").tap(); tap("Say it"); shot("listening", wait: 1.5); if app.buttons["Cancel"].firstMatch.exists { tap("Cancel") }; shot("cancelled", wait: 1); here("cancelled")
@@ -325,7 +325,7 @@ final class NewTests: HandsCase {
     func testPhoneNew() throws {
         try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "only on an iPhone")
         app.resetAuthorizationStatus(for: .microphone); begin("sk-ant-demo", ["-import", "/tmp/night/files/Homework 3.pdf"]); choose(); shot("home", wait: 2); note("phone: \(buttons)"); if any("home").exists { home() }
-        let round = any("talk"); XCTAssertTrue(round.waitForExistence(timeout: 6), "no round button"); let f = round.frame, size = app.windows.firstMatch.frame.size, x = f.midX / size.width, y = f.midY / size.height
+        let round = any("talk"); XCTAssertTrue(round.waitForExistence(timeout: 6), "no round button"); let f = round.frame, size = app.windows.firstMatch.frame.size, x = Double(f.midX / size.width), y = Double(f.midY / size.height)
         at(x, y).tap(); shot("tapped", wait: 1.5); XCTAssertTrue(any("talk-type").exists, "a tap on the round button does nothing"); XCTAssertTrue(app.keyboards.firstMatch.exists); at(0.5, 0.1).tap(); Thread.sleep(forTimeInterval: 1)
         during(1.6, "held"); at(x, y).press(forDuration: 2.2); _ = allow(true); shot("after-the-question", wait: 1); again(); during(1.6, "held-allowed"); at(x, y).press(forDuration: 2.2); shot("silence", wait: 2); again()
         errand("Rename Homework 3 to Sheet 3"); shot("renamed"); XCTAssertNotNil(book("Sheet 3")); undo(); XCTAssertNotNil(book("Homework 3")); again(); errand("Delete Homework 3"); shot("deleted"); undo(); XCTAssertNotNil(book("Homework 3")); again(); errand("Make it dark"); shot("dark", wait: 1); again(); errand("Open Homework 3"); shot("opened", wait: 1.5); again()
