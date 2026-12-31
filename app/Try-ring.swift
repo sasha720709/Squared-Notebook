@@ -9,12 +9,30 @@ enum Offers {
     static var numb = !CommandLine.arguments.contains("ring")
 }
 
+/// An exception in a touch is swallowed by the system, and whoever sent the touch waits for ever: so each one is told.
+enum Thrown {
+    typealias Way = @convention(c) (AnyObject) -> AnyObject
+    static func listen() {
+        guard let code = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "objc_setExceptionPreprocessor") else { return say("exceptions can't be heard") }
+        let way: Way = { error in
+            if let error = error as? NSException {
+                say("EXCEPTION \(error.name.rawValue): \(error.reason ?? "")")
+                for line in Thread.callStackSymbols.dropFirst(2).prefix(24) { say("    " + line.dropFirst(4).prefix(180)) }
+            }
+            return error
+        }
+        typealias Set = @convention(c) (Way) -> UnsafeRawPointer?
+        _ = unsafeBitCast(code, to: Set.self)(way)
+    }
+}
+
 extension Try {
     /// Circle something with the pen, tap the circle, and move what is inside, as in GoodNotes.
     func ring() async {
         UserDefaults.standard.set(true, forKey: "welcomed")
         UserDefaults.standard.set(News.updates.count, forKey: "news")
         First.shared.done()
+        Thrown.listen()
         high = true
 
         func words(_ seed: Int, shift: CGPoint = .zero) -> PKDrawing {
