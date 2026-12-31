@@ -2930,52 +2930,6 @@
         }
       }
     },
-    "A key stays in this device's Keychain and is sent only to its own company. Questions are paid from your account there." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ключ хранится в связке ключей этого устройства и отправляется только своей компании. Вопросы оплачиваются с вашего счёта там."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "מפתח נשמר בצרור המפתחות של המכשיר הזה ונשלח רק לחברה שלו. התשלום על שאלות הוא מהחשבון שלכם שם."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "يبقى المفتاح في سلسلة مفاتيح هذا الجهاز ولا يُرسل إلا إلى شركته. تُدفع تكلفة الأسئلة من حسابك هناك."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ein Schlüssel bleibt im Schlüsselbund dieses Geräts und geht nur an seinen Anbieter. Deine Fragen werden über dein Konto dort bezahlt."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Une clé reste dans le trousseau de cet appareil et n'est envoyée qu'à son fournisseur. Vos questions sont payées par votre compte chez lui."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Una clave se queda en el llavero de este dispositivo y solo se envía a su empresa. Tus preguntas se pagan con tu cuenta allí."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Una chiave resta nel portachiavi di questo dispositivo e viene inviata solo alla sua azienda. Le tue domande si pagano con il tuo account lì."
-          }
-        }
-      }
-    },
     "A laser pointer" : {
       "localizations" : {
         "ru" : {
@@ -7899,52 +7853,6 @@
         }
       }
     },
-    "DeepSeek keeps what is sent on servers in China and may use it to improve its AI." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "DeepSeek хранит отправленное на серверах в Китае и может использовать его для улучшения своего ИИ."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "‏DeepSeek שומרת את מה שנשלח בשרתים בסין ורשאית להשתמש בו כדי לשפר את ה-AI שלה."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "تحتفظ DeepSeek بما يُرسل على خوادم في الصين، وقد تستخدمه لتحسين ذكائها الاصطناعي."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "DeepSeek speichert, was gesendet wird, auf Servern in China und darf es nutzen, um seine KI zu verbessern."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "DeepSeek conserve ce qui est envoyé sur des serveurs en Chine et peut s'en servir pour améliorer son IA."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "DeepSeek guarda lo que se envía en servidores en China y puede usarlo para mejorar su IA."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "DeepSeek conserva ciò che viene inviato su server in Cina e può usarlo per migliorare la sua IA."
-          }
-        }
-      }
-    },
     "Delete" : {
       "localizations" : {
         "ru" : {
@@ -10886,190 +10794,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gemini si è fermato prima della fine. Prova a chiederlo in un altro modo."
-          }
-        }
-      }
-    },
-    "Get a key from Claude" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Получить ключ Claude"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "קבלת מפתח מ-Claude"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "احصل على مفتاح من Claude"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Schlüssel von Claude holen"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Obtenir une clé de Claude"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conseguir una clave de Claude"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ottieni una chiave da Claude"
-          }
-        }
-      }
-    },
-    "Get a key from DeepSeek" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Получить ключ DeepSeek"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "קבלת מפתח מ-DeepSeek"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "احصل على مفتاح من DeepSeek"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Schlüssel von DeepSeek holen"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Obtenir une clé de DeepSeek"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conseguir una clave de DeepSeek"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ottieni una chiave da DeepSeek"
-          }
-        }
-      }
-    },
-    "Get a key from Gemini" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Получить ключ Gemini"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "קבלת מפתח מ-Gemini"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "احصل على مفتاح من Gemini"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Schlüssel von Gemini holen"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Obtenir une clé de Gemini"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conseguir una clave de Gemini"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ottieni una chiave da Gemini"
-          }
-        }
-      }
-    },
-    "Get a key from Kimi" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Получить ключ Kimi"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "קבלת מפתח מ-Kimi"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "احصل على مفتاح من Kimi"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Schlüssel von Kimi holen"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Obtenir une clé de Kimi"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conseguir una clave de Kimi"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ottieni una chiave da Kimi"
           }
         }
       }
@@ -14571,52 +14295,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gomma media"
-          }
-        }
-      }
-    },
-    "Moonshot AI may use what is sent to improve its AI." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Moonshot AI может использовать отправленное для улучшения своего ИИ."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "‏Moonshot AI רשאית להשתמש במה שנשלח כדי לשפר את ה-AI שלה."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "قد تستخدم Moonshot AI ما يُرسل لتحسين ذكائها الاصطناعي."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Moonshot AI darf nutzen, was gesendet wird, um seine KI zu verbessern."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Moonshot AI peut se servir de ce qui est envoyé pour améliorer son IA."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Moonshot AI puede usar lo que se envía para mejorar su IA."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Moonshot AI può usare ciò che viene inviato per migliorare la sua IA."
           }
         }
       }
@@ -28366,52 +28044,6 @@
         }
       }
     },
-    "With a free key, Google may use what is sent to improve its products, and people may read it. In the European Economic Area, Switzerland and the United Kingdom you need a paid key." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "С бесплатным ключом Google может использовать отправленное для улучшения своих продуктов, и его могут читать люди. В Европейской экономической зоне, Швейцарии и Великобритании нужен платный ключ."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "עם מפתח חינמי, Google רשאית להשתמש במה שנשלח כדי לשפר את המוצרים שלה, ואנשים עשויים לקרוא אותו. באזור הכלכלי האירופי, בשווייץ ובבריטניה צריך מפתח בתשלום."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "مع المفتاح المجاني، قد تستخدم Google ما يُرسل لتحسين منتجاتها، وقد يقرؤه أشخاص. في المنطقة الاقتصادية الأوروبية وسويسرا والمملكة المتحدة تحتاج إلى مفتاح مدفوع."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mit einem kostenlosen Schlüssel darf Google das Gesendete nutzen, um seine Produkte zu verbessern, und Menschen können es lesen. Im Europäischen Wirtschaftsraum, in der Schweiz und im Vereinigten Königreich brauchst du einen bezahlten Schlüssel."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Avec une clé gratuite, Google peut utiliser ce qui est envoyé pour améliorer ses produits, et des personnes peuvent le lire. Dans l'Espace économique européen, en Suisse et au Royaume-Uni, il faut une clé payante."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Con una clave gratuita, Google puede usar lo que se envía para mejorar sus productos, y puede haber personas que lo lean. En el Espacio Económico Europeo, Suiza y el Reino Unido necesitas una clave de pago."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Con una chiave gratuita, Google può usare ciò che viene inviato per migliorare i suoi prodotti, e delle persone possono leggerlo. Nello Spazio economico europeo, in Svizzera e nel Regno Unito serve una chiave a pagamento."
-          }
-        }
-      }
-    },
     "With one finger. The page is as wide as the screen again." : {
       "localizations" : {
         "ru" : {
@@ -41027,6 +40659,98 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Trascina i pulsanti dove vuoi. Fai scorrere un pulsante fuori per toglierlo."
+          }
+        }
+      }
+    },
+    "With a free key, Google may use what is sent to improve its products, and people may read it." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "С бесплатным ключом Google может использовать отправленное для улучшения своих продуктов, и его могут читать люди."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "עם מפתח חינמי, Google רשאית להשתמש במה שנשלח כדי לשפר את המוצרים שלה, ואנשים עשויים לקרוא אותו."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مع المفتاح المجاني، قد تستخدم Google ما يُرسل لتحسين منتجاتها، وقد يقرؤه أشخاص."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit einem kostenlosen Schlüssel darf Google das Gesendete nutzen, um seine Produkte zu verbessern, und Menschen können es lesen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avec une clé gratuite, Google peut utiliser ce qui est envoyé pour améliorer ses produits, et des personnes peuvent le lire."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con una clave gratuita, Google puede usar lo que se envía para mejorar sus productos, y puede haber personas que lo lean."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con una chiave gratuita, Google può usare ciò che viene inviato per migliorare i suoi prodotti, e delle persone possono leggerlo."
+          }
+        }
+      }
+    },
+    "For %@. The key stays on this device and goes only to its company. You pay for questions there." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для %@. Ключ остаётся на этом устройстве и отправляется только своей компании. Вопросы вы оплачиваете там."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "עבור %@. המפתח נשאר במכשיר הזה ונשלח רק לחברה שלו. על השאלות משלמים שם."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لـ %@. يبقى المفتاح على هذا الجهاز ولا يُرسل إلا إلى شركته. تدفع ثمن الأسئلة هناك."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für %@. Der Schlüssel bleibt auf diesem Gerät und geht nur an seine Firma. Fragen bezahlst du dort."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour %@. La clé reste sur cet appareil et ne va qu’à son entreprise. Vous payez les questions là-bas."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para %@. La clave se queda en este dispositivo y solo va a su empresa. Las preguntas se pagan allí."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per %@. La chiave resta su questo dispositivo e va solo alla sua azienda. Le domande si pagano lì."
           }
         }
       }
