@@ -40846,6 +40846,98 @@
           }
         }
       }
+    },
+    "The round button gets it done" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Круглая кнопка сразу делает дело"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הכפתור העגול פשוט עושה"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الزر الدائري ينجز المطلوب"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der runde Knopf erledigt es"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le bouton rond passe à l’action"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El botón redondo lo hace"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il pulsante rotondo lo fa"
+          }
+        }
+      }
+    },
+    "Ask it for something, and it goes straight to the page or folder. Let it name or tidy up, and it tells you in a few words what is where now, with Undo. Only a question gets an answer in text." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Попросите что-нибудь найти, и она сразу откроет нужную страницу или папку. Попросите назвать или разложить файлы, и она коротко скажет, что где теперь лежит, а «Отменить» вернёт всё назад. Текстом она отвечает только на вопросы."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "בקשו למצוא משהו, והוא עובר ישר לעמוד או לתיקייה. בקשו לתת שם או לסדר, והוא אומר בכמה מילים מה נמצא איפה עכשיו, ואפשר לבטל. רק שאלה מקבלת תשובה בטקסט."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اطلب منه العثور على شيء، فينتقل مباشرة إلى الصفحة أو المجلد. اطلب منه التسمية أو الترتيب، فيخبرك بكلمات قليلة أين أصبح كل شيء، ويمكنك التراجع. السؤال وحده يحصل على إجابة نصية."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Such etwas, und er geht direkt zur Seite oder zum Ordner. Lass ihn benennen oder aufräumen, und er sagt in wenigen Worten, was jetzt wo ist, und du kannst es widerrufen. Nur eine Frage bekommt eine Antwort als Text."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demandez-lui de trouver quelque chose, et il va droit à la page ou au dossier. Demandez-lui de nommer ou de ranger, et il dit en quelques mots où se trouve quoi, avec la possibilité d’annuler. Seule une question reçoit une réponse écrite."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pídele que encuentre algo y va directo a la página o a la carpeta. Pídele que ponga nombres u ordene, y te dice en pocas palabras qué está dónde ahora, y puedes deshacerlo. Solo una pregunta recibe una respuesta escrita."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiedigli di trovare qualcosa e va dritto alla pagina o alla cartella. Chiedigli di dare nomi o riordinare, e ti dice in poche parole che cosa si trova dove, e puoi annullare. Solo una domanda riceve una risposta scritta."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

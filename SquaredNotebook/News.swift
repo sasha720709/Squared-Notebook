@@ -149,6 +149,9 @@ struct News: View {
             Change(sign: "sparkles", title: "Your AI has its own place", text: "In the menu on the left, no longer in Settings: the AI in your notebook, and Open Write in your Claude chats."),
             Change(sign: "mic", title: "The round button, on the iPad too", text: "At the lower right of the home screen. Hold it and say what to find, open, move or type up. Tap it, then “Tidy up my files”, for what Organize did."),
         ],
+        [
+            Change(sign: "arrow.right.circle", title: "The round button gets it done", text: "Ask it for something, and it goes straight to the page or folder. Let it name or tidy up, and it tells you in a few words what is where now, with Undo. Only a question gets an answer in text."),
+        ],
     ]
 
     /// How many of the updates are known already.

@@ -902,7 +902,11 @@ struct FolderView: View {
         if let word = home.word {
             HStack(spacing: 6) {
                 if word.stop != nil { ProgressView().padding(.trailing, 6) }
-                Text(word.text).lineLimit(3).padding(.trailing, word.stop == nil && word.undo == nil ? 10 : 0)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(word.text).lineLimit(3)
+                    Lines(all: word.more, most: 6)
+                }
+                .padding(.vertical, word.more.isEmpty ? 0 : 10).padding(.trailing, word.stop == nil && word.undo == nil ? 10 : 0)
                 if let stop = word.stop { Button("Stop", action: stop).fontWeight(.semibold) }
                 if let undo = word.undo {
                     Button("Undo") {
@@ -917,11 +921,12 @@ struct FolderView: View {
             .font(.subheadline)
             .buttonStyle(Reach(high: 48))
             .padding(.leading, 20).padding(.trailing, 10).frame(minHeight: 48)
-            .modifier(Below())
+            .modifier(Below(tall: !word.more.isEmpty))
             .transition(.move(edge: .bottom).combined(with: .opacity))
             .task(id: word.id) {
                 guard word.stop == nil else { return }
-                try? await Task.sleep(for: .seconds(7))
+                // Longer, the more there is to read.
+                try? await Task.sleep(for: .seconds(7 + 2 * Double(min(word.more.count, 6))))
                 if !Task.isCancelled, home.word?.id == word.id { withAnimation(.glide) { home.word = nil } }
             }
         }
