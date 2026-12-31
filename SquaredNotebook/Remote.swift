@@ -11,7 +11,7 @@ import SwiftUI
 final class Remote {
     static let shared = Remote()
     /// Where that cloud is. Without one, nothing of this can be seen or switched on.
-    static let home = URL(string: "https://mcp.open-write.workers.dev")
+    static let home = URL(string: "https://mcp.open-write.app")
 
     private(set) var on = UserDefaults.standard.bool(forKey: "remote")
     /// Claude is connected. The cloud says so.
