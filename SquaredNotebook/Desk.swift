@@ -297,18 +297,22 @@ final class Desk {
         Steps.log("file added")
         preparing = Papers.slides(url)
         defer { preparing = false }
-        let new = try await Papers.take(url, into: id)
+        add(try await Papers.take(url, into: id))
+    }
+
+    /// Lays in pages whose file is beside the notebook already: behind the open one, or behind this one. Returns the last.
+    @discardableResult func add(_ new: [(page: UUID, print: Print)], behind last: UUID? = nil) -> UUID? {
         flush()
-        guard let book else { return }
-        store?.update(book.id) { book in
-            book.pages.insert(contentsOf: new.map(\.page), at: at + 1)
-            book.prints = (book.prints ?? [:]).merging(new.map { ($0.page.uuidString, $0.print) }) { $1 }
-            book.changed = .now
-        }
+        guard let book else { return nil }
+        let spot = (last.flatMap { book.pages.firstIndex(of: $0) } ?? at) + 1
+        store?.update(book.id) { $0.lay(new, at: spot) }
         count = book.pages.count + new.count
-        strip.arrange(self.book?.pages ?? [], at: at + 1)
-        turned(to: at + 1)
+        // Of several files, the first one is what is looked at.
+        let shown = last == nil ? spot : at < spot ? at : at + new.count
+        strip.arrange(self.book?.pages ?? [], at: shown)
+        turned(to: shown)
         rested()
+        return new.last?.page
     }
 
     func print(_ page: UUID) -> Print? { book?.print(page) }
