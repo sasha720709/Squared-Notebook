@@ -376,6 +376,14 @@ enum Organizer {
         }
     }
 
+    /// The folder of a course that is called something else there. Not with the AI on this device: somebody is waiting.
+    static func fit(_ notebook: Notebook, course: String, _ store: Store) async -> UUID? {
+        guard Job.naming.ready, !Job.naming.local, !store.folders.isEmpty else { return nil }
+        var named = notebook
+        named.name = "\(notebook.name)”, homework of the course “\(course)"
+        return try? await place(named, false, store).folder
+    }
+
     /// Asks where it belongs.
     private static func place(_ notebook: Notebook, _ naming: Bool, _ store: Store) async throws -> (name: String?, folder: UUID?) {
         let folders = store.foldersTopDown
