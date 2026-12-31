@@ -142,6 +142,7 @@ final class Ear: NSObject {
         if state != "changed", let pan = gesture as? UIPanGestureRecognizer, let rail = gesture.view as? UIScrollView {
             return tell("\(name(gesture)) \(state) at \(Int(rail.contentOffset.x)), speed \(Int(pan.velocity(in: rail.superview).x))")
         }
+        if state != "changed", let pan = gesture as? UIPanGestureRecognizer { return tell("\(name(gesture)) \(state) after \(Int(pan.translation(in: nil).x)), speed \(Int(pan.velocity(in: nil).x))") }
         tell("\(name(gesture)) \(state) (\(gesture.numberOfTouches))")
     }
 
