@@ -35,8 +35,11 @@ struct Upward: ViewModifier {
             .accessibilityAction(.escape) { go?() }
     }
 
+    /// Whether it was far enough, or fast enough, and not turned back in the end.
+    static func meant(_ way: Double, _ speed: Double) -> Bool { speed > -200 && (way > far || way > 20 && speed > 500) }
+
     private func leave(_ way: Double, _ speed: Double) {
-        let meant = speed > -200 && (way > Self.far || way > 20 && speed > 500)
+        let meant = Self.meant(way, speed)
         if meant, opens { return home.toggle(narrow) }
         if meant, let go { return go() }
         withAnimation(.smooth(duration: 0.35)) {
@@ -59,6 +62,24 @@ struct Upward: ViewModifier {
             .padding(.horizontal, 20)
             .modifier(Beside())
             .allowsHitTesting(false).accessibilityHidden(true)
+    }
+}
+
+/// A finger that swipes towards the side of the open menu, over the menu or over the files, takes it away.
+struct Outward: ViewModifier {
+    let home: Home
+    let narrow: Bool
+    var on = true
+    @Environment(\.layoutDirection) private var reads
+    private var open: Bool { on && home.isOpen(narrow) }
+
+    func body(content: Content) -> some View {
+        content
+            .gesture(Swipe(sign: reads == .rightToLeft ? 1 : -1, on: open, moves: { home.pull = open ? min(0, -$0) : nil }) { way, speed in
+                if open, Upward.meant(way, speed) { return home.toggle(narrow) }
+                withAnimation(.smooth(duration: 0.35)) { home.pull = nil }
+            })
+            .onDisappear { if on { home.pull = nil } }
     }
 }
 
