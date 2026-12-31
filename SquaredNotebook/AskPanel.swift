@@ -342,28 +342,31 @@ struct AskPanel: View {
 
     /// Questions that are asked with one tap.
     private var ideas: some View {
-        ScrollView(.horizontal) {
+        let whole = desk.circled == nil
+        let all = whole ? [String(localized: "Explain this page"), String(localized: "Find my mistakes"), String(localized: "Quiz me on it")] : [String(localized: "Explain this"), String(localized: "Is this right?"), String(localized: "Solve this")]
+        return ScrollView(.horizontal) {
             HStack(spacing: 7) {
-                ForEach(desk.circled == nil ? [String(localized: "Explain this page"), String(localized: "Find my mistakes"), String(localized: "Quiz me on it")] : [String(localized: "Explain this"), String(localized: "Is this right?"), String(localized: "Solve this")], id: \.self) { idea in
-                    Button { send(idea) } label: {
-                        Text(idea).font(.subheadline).lineLimit(1).padding(.horizontal, 13).frame(height: 34)
-                            .background(.primary.opacity(0.06), in: Capsule()).contentShape(Capsule())
+                ForEach(all, id: \.self) { one in
+                    idea(one) { send(one) }
+                    // This one takes minutes, and remarks belong to it: it is written down first, and not asked yet.
+                    // Nobody would look for it at the end of the row, out of sight.
+                    if whole, one == all[0], !Job.answers.model.here, !store.boards.contains(id), !store.canvases.contains(id) {
+                        idea(String(localized: "Type up the notebook")) { chat.offer = String(localized: "Type up this whole notebook and save it in its folder.") }
                     }
-                    .buttonStyle(.plain)
-                }
-                // This one takes minutes, and remarks belong to it: it is written down first, and not asked yet.
-                if desk.circled == nil, !Job.answers.model.here, !store.boards.contains(id), !store.canvases.contains(id) {
-                    Button { chat.offer = String(localized: "Type up this whole notebook and save it in its folder.") } label: {
-                        Text("Type up the notebook").font(.subheadline).lineLimit(1).padding(.horizontal, 13).frame(height: 34)
-                            .background(.primary.opacity(0.06), in: Capsule()).contentShape(Capsule())
-                    }
-                    .buttonStyle(.plain)
                 }
             }
             .padding(.horizontal, 12)
         }
         .scrollIndicators(.hidden)
         .padding(.top, form == .low ? 2 : 10)
+    }
+
+    private func idea(_ words: String, _ act: @escaping () -> Void) -> some View {
+        Button(action: act) {
+            Text(words).font(.subheadline).lineLimit(1).padding(.horizontal, 13).frame(height: 34)
+                .background(.primary.opacity(0.06), in: Capsule()).contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
     }
 
     /// Words that are likely to come up: names, and what the pages are about.
