@@ -188,6 +188,7 @@ final class Try: UIViewController {
 
     func run() async {
         await wait(0.5)
+        if CommandLine.arguments.contains("deeds") { return await deeds() }
         if CommandLine.arguments.contains("iphone") { return await phone() }
         if CommandLine.arguments.contains("shelf") { return await shelf() }
         if CommandLine.arguments.contains("row") { return await rowOfTabs() }

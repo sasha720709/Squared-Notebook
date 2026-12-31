@@ -136,3 +136,10 @@ if 'squeeze' in open('what.txt').read():
     open(p,'w').write(s)
     p='app/TopBar.swift'; s=open(p).read(); a='{ containerCornerOffset(Tongue.backwards ? .all : .leading, sizeToFit: true) }'
     assert s.count(a)==1; open(p,'w').write(s.replace(a,'{ if CommandLine.arguments.contains("corner") '+a+' else { modifier(Played(tall: Beat.tall, wide: Beat.wide)) } }'))
+
+# "deeds": a made-up AI answers (more/deeds.swift), several things are selected from the start, and sheets for other apps are only counted.
+if os.path.exists('app/Hands.swift'):
+    for p,a,b in (('app/AI.swift','        if model.here { return try await Qwen.run(system, messages, room: room, piece) }\n','        if let stage = await Stage.now { return try await stage.play(system, messages, tools, piece) }\n        if model.here { return try await Qwen.run(system, messages, room: room, piece) }\n'),
+                  ('app/LibraryView.swift','@State private var chosen: Set<Item>?','@State private var chosen: Set<Item>? = Stage.chosen'),
+                  ('app/Share.swift','        guard let window, var top = window.rootViewController else { return }\n','        if let stage = Stage.now { stage.sheets += 1; return }\n        guard let window, var top = window.rootViewController else { return }\n')):
+        s=open(p).read(); assert s.count(a)==1, a; open(p,'w').write(s.replace(a,b))

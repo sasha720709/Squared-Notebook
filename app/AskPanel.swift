@@ -325,6 +325,7 @@ struct AskPanel: View {
     @ViewBuilder private var foot: some View {
         if doer.ready {
             VStack(spacing: 0) {
+                if !chat.deeds.isEmpty { DeedList(chat: chat).padding(.top, 10) }
                 if !chat.busy, desk.circled != nil || chat.turns.isEmpty { ideas }
                 Question(desk: desk, chat: chat, low: form == .low, earlier: form == .low && !open && !chat.turns.isEmpty ? { withAnimation(.smooth(duration: 0.3)) { earlier() } } : nil, terms: { terms }, send: send)
             }
@@ -350,6 +351,14 @@ struct AskPanel: View {
                     }
                     .buttonStyle(.plain)
                 }
+                // This one takes minutes, and remarks belong to it: it is written down first, and not asked yet.
+                if desk.circled == nil, !Job.answers.model.here, !store.boards.contains(id), !store.canvases.contains(id) {
+                    Button { chat.offer = String(localized: "Type up this whole notebook and save it in its folder.") } label: {
+                        Text("Type up the notebook").font(.subheadline).lineLimit(1).padding(.horizontal, 13).frame(height: 34)
+                            .background(.primary.opacity(0.06), in: Capsule()).contentShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                }
             }
             .padding(.horizontal, 12)
         }
@@ -365,7 +374,9 @@ struct AskPanel: View {
 
     private func send(_ words: String) {
         guard !chat.busy, !words.isEmpty || desk.circled != nil else { return }
-        let circled = desk.circled, along = Shelf.along(id, at: desk.at, for: words, store, cloud, reading), page = circled?.page ?? desk.picture()
+        // The list that goes along and what is done with it have the same tags.
+        let shelf = Shelf(store: store, cloud: cloud, reading: reading, id: id)
+        let circled = desk.circled, along = shelf.along(at: desk.at, for: words), page = circled?.page ?? desk.picture()
         chat.knows = along.names
         desk.circled = nil
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
@@ -373,7 +384,7 @@ struct AskPanel: View {
             chat.answers.only(from: chat.turns.count)
             withAnimation(.smooth(duration: 0.3)) { open = true }
         }
-        Task { chat.ask(Turn(text: words, part: await circled?.part.value), page: page, along: along.texts, shelf: Shelf(store: store, cloud: cloud, reading: reading, id: id)) }
+        Task { chat.ask(Turn(text: words, part: await circled?.part.value), page: page, along: along.texts, shelf: shelf) }
     }
 }
 
@@ -424,6 +435,12 @@ private struct Question: View {
             circled = await UIImage(data: data)?.byPreparingThumbnail(ofSize: Self.small(data))
         }
         .onChange(of: text) { chat.draft = text }
+        .onChange(of: chat.offer) {
+            guard let offer = chat.offer else { return }
+            chat.offer = nil
+            text = offer + " "
+            writing = true
+        }
         .onDisappear { voice.cancel() }
     }
 

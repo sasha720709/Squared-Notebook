@@ -1172,6 +1172,144 @@
         }
       }
     },
+    "%@ couldn't answer (error %lld). Try again." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ не смог ответить (ошибка %2$lld). Попробуйте ещё раз."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏%1$@ לא הצליח לענות (שגיאה %2$lld). נסו שוב."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لم يتمكن %1$@ من الإجابة (خطأ %2$lld). حاول مرة أخرى."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ konnte nicht antworten (Fehler %2$lld). Versuch es noch einmal."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ n'a pas pu répondre (erreur %2$lld). Réessayez."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ no pudo responder (error %2$lld). Inténtalo de nuevo."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ non è riuscito a rispondere (errore %2$lld). Riprova."
+          }
+        }
+      }
+    },
+    "%@ declined to answer that one. Try asking differently." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ не стал отвечать на этот вопрос. Попробуйте спросить иначе."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏%@ סירב לענות על זה. נסו לשאול אחרת."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "رفض %@ الإجابة عن هذا. جرّب السؤال بطريقة أخرى."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ wollte das nicht beantworten. Versuch es mit einer anderen Frage."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ n'a pas voulu répondre. Posez la question autrement."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ no quiso responder a eso. Prueba a preguntarlo de otra forma."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ non ha voluto rispondere. Prova a chiederlo in un altro modo."
+          }
+        }
+      }
+    },
+    "%@ didn't accept the API key. Check it in Settings, under AI." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ не принимает этот ключ API. Проверьте его в настройках, в разделе «ИИ»."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏%@ לא קיבל את מפתח ה-API. בדקו אותו בהגדרות, תחת AI."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لم يقبل %@ مفتاح API. تحقّق منه في الإعدادات، ضمن الذكاء الاصطناعي."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ hat den API-Schlüssel nicht angenommen. Prüf ihn in den Einstellungen unter KI."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ n'a pas accepté la clé API. Vérifiez-la dans Réglages, sous IA."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ no aceptó la clave de API. Revísala en Ajustes, en IA."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ non ha accettato la chiave API. Controllala in Impostazioni, sotto IA."
+          }
+        }
+      }
+    },
     "%@ does all of this better, and costs money. Who does what is chosen under AI." : {
       "localizations" : {
         "ru" : {
@@ -1398,6 +1536,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ sta riordinando i tuoi quaderni…"
+          }
+        }
+      }
+    },
+    "%@ is overloaded right now. Try again in a moment." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ сейчас перегружен. Попробуйте чуть позже."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏%@ עמוס כרגע. נסו שוב עוד רגע."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يتعرض %@ لضغط كبير الآن. حاول بعد قليل."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bei %@ ist gerade viel los. Versuch es gleich noch einmal."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est très sollicité en ce moment. Réessayez dans un instant."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ está muy ocupado ahora mismo. Inténtalo dentro de un momento."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ è molto occupato in questo momento. Riprova tra poco."
           }
         }
       }
@@ -6381,6 +6565,52 @@
         }
       }
     },
+    "Choose" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выбрать"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "בחירה"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اختر"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auswählen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisir"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elegir"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli"
+          }
+        }
+      }
+    },
     "Choose a photo" : {
       "localizations" : {
         "ru" : {
@@ -7849,6 +8079,98 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Scuro"
+          }
+        }
+      }
+    },
+    "DeepSeek and Kimi" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DeepSeek и Kimi"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏DeepSeek ו-Kimi"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DeepSeek وKimi"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DeepSeek und Kimi"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DeepSeek et Kimi"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DeepSeek y Kimi"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DeepSeek e Kimi"
+          }
+        }
+      }
+    },
+    "DeepSeek keeps what is sent on servers in China and may use it to improve its AI." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DeepSeek хранит отправленное на серверах в Китае и может использовать его для улучшения своего ИИ."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏DeepSeek שומרת את מה שנשלח בשרתים בסין ורשאית להשתמש בו כדי לשפר את ה-AI שלה."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تحتفظ DeepSeek بما يُرسل على خوادم في الصين، وقد تستخدمه لتحسين ذكائها الاصطناعي."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DeepSeek speichert, was gesendet wird, auf Servern in China und darf es nutzen, um seine KI zu verbessern."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DeepSeek conserve ce qui est envoyé sur des serveurs en Chine et peut s'en servir pour améliorer son IA."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DeepSeek guarda lo que se envía en servidores en China y puede usarlo para mejorar su IA."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DeepSeek conserva ciò che viene inviato su server in Cina e può usarlo per migliorare la sua IA."
           }
         }
       }
@@ -10890,6 +11212,52 @@
         }
       }
     },
+    "Get a key from DeepSeek" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Получить ключ DeepSeek"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "קבלת מפתח מ-DeepSeek"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "احصل على مفتاح من DeepSeek"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schlüssel von DeepSeek holen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obtenir une clé de DeepSeek"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conseguir una clave de DeepSeek"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ottieni una chiave da DeepSeek"
+          }
+        }
+      }
+    },
     "Get a key from Gemini" : {
       "localizations" : {
         "ru" : {
@@ -10932,6 +11300,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ottieni una chiave da Gemini"
+          }
+        }
+      }
+    },
+    "Get a key from Kimi" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Получить ключ Kimi"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "קבלת מפתח מ-Kimi"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "احصل على مفتاح من Kimi"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schlüssel von Kimi holen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obtenir une clé de Kimi"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conseguir una clave de Kimi"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ottieni una chiave da Kimi"
           }
         }
       }
@@ -14847,6 +15261,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gomma media"
+          }
+        }
+      }
+    },
+    "Moonshot AI may use what is sent to improve its AI." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moonshot AI может использовать отправленное для улучшения своего ИИ."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏Moonshot AI רשאית להשתמש במה שנשלח כדי לשפר את ה-AI שלה."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "قد تستخدم Moonshot AI ما يُرسل لتحسين ذكائها الاصطناعي."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moonshot AI darf nutzen, was gesendet wird, um seine KI zu verbessern."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moonshot AI peut se servir de ce qui est envoyé pour améliorer son IA."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moonshot AI puede usar lo que se envía para mejorar su IA."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moonshot AI può usare ciò che viene inviato per migliorare la sua IA."
           }
         }
       }
@@ -18902,48 +19362,48 @@
         }
       }
     },
-    "Paste your key from Claude or Gemini" : {
+    "Paste your key" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Вставьте ключ Claude или Gemini"
+            "value" : "Вставьте ключ"
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "הדביקו מפתח של Claude או Gemini"
+            "value" : "הדביקו את המפתח"
           }
         },
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ألصق مفتاحك من Claude أو Gemini"
+            "value" : "ألصق مفتاحك"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Schlüssel von Claude oder Gemini einfügen"
+            "value" : "Schlüssel einfügen"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Collez votre clé de Claude ou de Gemini"
+            "value" : "Collez votre clé"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pega tu clave de Claude o Gemini"
+            "value" : "Pega tu clave"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Incolla la tua chiave di Claude o Gemini"
+            "value" : "Incolla la tua chiave"
           }
         }
       }
@@ -25414,6 +25874,52 @@
         }
       }
     },
+    "There is no money left in your %@ account. Add some there and ask again." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На вашем счёте %@ закончились деньги. Пополните его там и спросите снова."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "נגמר הכסף בחשבון ה-%@ שלכם. הוסיפו שם כסף ושאלו שוב."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "نفد الرصيد في حسابك لدى %@. أضف رصيدًا هناك واسأل مجددًا."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Guthaben bei %@ ist aufgebraucht. Lade es dort auf und frag noch einmal."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre compte %@ est vide. Rechargez-le là-bas et réessayez."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No queda saldo en tu cuenta de %@. Recárgala allí y vuelve a preguntar."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il credito del tuo account %@ è finito. Ricaricalo lì e chiedi di nuovo."
+          }
+        }
+      }
+    },
     "There is nothing to paste. Copy a page, a picture or something you circled first." : {
       "localizations" : {
         "ru" : {
@@ -25876,6 +26382,52 @@
         }
       },
       "extractionState" : "manual"
+    },
+    "This key is from" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чей это ключ"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "המפתח הוא של"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "هذا المفتاح من"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Schlüssel ist von"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette clé vient de"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta clave es de"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa chiave è di"
+          }
+        }
+      }
     },
     "This page" : {
       "localizations" : {
@@ -26888,6 +27440,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Due metà"
+          }
+        }
+      }
+    },
+    "Two more AIs that you can use with your own key. Add it in Settings, under AI." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ещё два ИИ, которыми можно пользоваться со своим ключом. Добавьте его в настройках, в разделе «ИИ»."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "עוד שני סוגי AI שאפשר להשתמש בהם עם מפתח משלכם. מוסיפים אותו בהגדרות, תחת AI."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "نموذجان آخران للذكاء الاصطناعي يمكنك استخدامهما بمفتاحك الخاص. أضفه في الإعدادات، ضمن الذكاء الاصطناعي."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zwei weitere KIs, die du mit deinem eigenen Schlüssel nutzen kannst. Füge ihn in den Einstellungen unter KI hinzu."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deux IA de plus, à utiliser avec votre propre clé. Ajoutez-la dans Réglages, sous IA."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dos IA más que puedes usar con tu propia clave. Añádela en Ajustes, en IA."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Altre due IA da usare con la tua chiave. Aggiungila in Impostazioni, sotto IA."
           }
         }
       }
@@ -35090,6 +35688,788 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Il riconoscimento vocale di Apple non risponde. Controlla la connessione e riprova."
+          }
+        }
+      }
+    },
+    "Looking for “%@”…" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Поиск: «%@»…"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מחפש את ״%@״…"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "جارٍ البحث عن «%@»…"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sucht „%@“…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recherche de « %@ »…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buscando «%@»…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerca «%@»…"
+          }
+        }
+      }
+    },
+    "“%@” moved to “%@”" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%1$@» теперь в папке «%2$@»"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "״%1$@״ הועבר אל ״%2$@״"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "نُقل «%1$@» إلى «%2$@»"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%1$@“ nach „%2$@“ bewegt"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %1$@ » déplacé vers « %2$@ »"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%1$@» se ha movido a «%2$@»"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%1$@» spostato in «%2$@»"
+          }
+        }
+      }
+    },
+    "“%@” moved to the main page" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» теперь на главной странице"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "״%@״ הועבר לעמוד הראשי"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "نُقل «%@» إلى الصفحة الرئيسية"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ auf die Startseite bewegt"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %@ » déplacé vers l'accueil"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» se ha movido a Inicio"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» spostato nella pagina principale"
+          }
+        }
+      }
+    },
+    "“%@” is now called “%@”" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%1$@» теперь называется «%2$@»"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "השם של ״%1$@״ הוא עכשיו ״%2$@״"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اسم «%1$@» الآن «%2$@»"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%1$@“ heißt jetzt „%2$@“"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %1$@ » s’appelle maintenant « %2$@ »"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%1$@» ahora se llama «%2$@»"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%1$@» ora si chiama «%2$@»"
+          }
+        }
+      }
+    },
+    "New folder “%@”" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Новая папка «%@»"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "תיקייה חדשה ״%@״"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مجلد جديد «%@»"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neuer Ordner „%@“"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouveau dossier « %@ »"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carpeta nueva «%@»"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuova cartella «%@»"
+          }
+        }
+      }
+    },
+    "New: “%@”" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Создано: «%@»"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "חדש: ״%@״"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "جديد: «%@»"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neu: „%@“"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouveau : « %@ »"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuevo: «%@»"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuovo: «%@»"
+          }
+        }
+      }
+    },
+    "“%@” saved in “%@”" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%1$@» сохранено в папке «%2$@»"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "״%1$@״ נשמר בתיקייה ״%2$@״"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "حُفظ «%1$@» في «%2$@»"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%1$@“ in „%2$@“ gesichert"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %1$@ » enregistré dans « %2$@ »"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%1$@» se ha guardado en «%2$@»"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%1$@» salvato in «%2$@»"
+          }
+        }
+      }
+    },
+    "“%@” saved on the main page" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» сохранено на главной странице"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "״%@״ נשמר בעמוד הראשי"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "حُفظ «%@» في الصفحة الرئيسية"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ auf der Startseite gesichert"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %@ » enregistré dans l'accueil"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» se ha guardado en Inicio"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» salvato nella pagina principale"
+          }
+        }
+      }
+    },
+    "“%@” changed" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» изменено"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "״%@״ שונה"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تم تغيير «%@»"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ geändert"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %@ » modifié"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» se ha cambiado"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» modificato"
+          }
+        }
+      }
+    },
+    "Type up the notebook" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Набрать блокнот"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הקלדת המחברת"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اكتب الدفتر طباعةً"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notizbuch abtippen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taper le carnet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pasar el cuaderno a máquina"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Digita il quaderno"
+          }
+        }
+      }
+    },
+    "Type up this whole notebook and save it in its folder." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Набери весь этот блокнот и сохрани файл в его папке."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "להקליד את כל המחברת הזאת ולשמור את הקובץ בתיקייה שלה."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اكتب هذا الدفتر كاملًا طباعةً واحفظ الملف في مجلده."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippe dieses ganze Notizbuch ab und sichere die Datei in seinem Ordner."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tape tout ce carnet et enregistre le fichier dans son dossier."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pasa a máquina todo este cuaderno y guarda el archivo en su carpeta."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Digita tutto questo quaderno e salva il file nella sua cartella."
+          }
+        }
+      }
+    },
+    "Ask the AI to do it" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Попросите ИИ это сделать"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "בקשו מה-AI לעשות זאת"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اطلب من الذكاء الاصطناعي أن يفعلها"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lass es die KI machen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demandez à l’IA de le faire"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pide a la IA que lo haga"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiedi all’IA di farlo"
+          }
+        }
+      }
+    },
+    "From inside a notebook: “Type up this notebook, short, without the examples”, “Open the lecture on graphs” or “Put this into Algorithms”. What it made or moved is shown below the answer, with Undo." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прямо из блокнота: «Набери этот блокнот, коротко, без примеров», «Открой лекцию о графах» или «Положи это в Алгоритмы». Под ответом видно, что создано или перемещено, и есть кнопка «Отменить»."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מתוך המחברת: ״להקליד את המחברת הזאת, בקצרה, בלי הדוגמאות״, ״לפתוח את ההרצאה על גרפים״ או ״להעביר את זה לאלגוריתמים״. מה שנוצר או הועבר מופיע מתחת לתשובה, עם ״ביטול הפעולה״."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "من داخل الدفتر: «اكتب هذا الدفتر طباعةً باختصار ومن دون الأمثلة» أو «افتح محاضرة الرسوم البيانية» أو «ضع هذا في الخوارزميات». يظهر ما أُنشئ أو نُقل أسفل الإجابة مع زر «تراجع»."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Direkt im Notizbuch: „Tippe dieses Notizbuch ab, kurz, ohne die Beispiele“, „Öffne die Vorlesung über Graphen“ oder „Leg das in Algorithmen“. Was erstellt oder bewegt wurde, steht unter der Antwort, mit „Widerrufen“."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Depuis un carnet : « Tape ce carnet, en bref, sans les exemples », « Ouvre le cours sur les graphes » ou « Range ça dans Algorithmes ». Ce qui a été créé ou déplacé s’affiche sous la réponse, avec « Annuler »."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desde un cuaderno: «Pasa a máquina este cuaderno, breve y sin los ejemplos», «Abre la clase sobre grafos» o «Pon esto en Algoritmos». Lo que ha creado o movido aparece debajo de la respuesta, con «Deshacer»."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Da dentro un quaderno: «Digita questo quaderno, in breve, senza gli esempi», «Apri la lezione sui grafi» o «Metti questo in Algoritmi». Ciò che ha creato o spostato appare sotto la risposta, con «Annulla»."
+          }
+        }
+      }
+    },
+    "Getting ready to share…" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подготовка к отправке…"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מתכונן לשיתוף…"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "جارٍ التحضير للمشاركة…"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird zum Teilen vorbereitet…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Préparation du partage…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparando para compartir…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparazione alla condivisione…"
+          }
+        }
+      }
+    },
+    "“%@” is not completely on this device yet. Try again in a moment." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» ещё не полностью на этом устройстве. Повторите чуть позже."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "״%@״ עדיין לא נמצא במלואו במכשיר הזה. נסו שוב בעוד רגע."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» ليس كاملًا على هذا الجهاز بعد. حاول مرة أخرى بعد قليل."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ ist noch nicht vollständig auf diesem Gerät. Versuche es gleich noch einmal."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %@ » n'est pas encore entièrement sur cet appareil. Réessayez dans un instant."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» todavía no está completo en este dispositivo. Inténtalo de nuevo en un momento."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» non è ancora completo su questo dispositivo. Riprova tra un attimo."
+          }
+        }
+      }
+    },
+    "Share from the home screen" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Поделиться с главного экрана"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "שיתוף ממסך הבית"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "المشاركة من الشاشة الرئيسية"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teilen von der Startseite aus"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partager depuis l'accueil"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compartir desde el inicio"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Condividere dalla schermata iniziale"
+          }
+        }
+      }
+    },
+    "Hold a notebook, a file or a folder and tap Share. Notebooks go out as PDFs, to Telegram or any other app. Select several to send them together." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удерживайте блокнот, файл или папку и нажмите «Поделиться». Блокноты отправляются как PDF, в Telegram или любое другое приложение. Выберите несколько, чтобы отправить их вместе."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "לחצו לחיצה ארוכה על מחברת, קובץ או תיקייה והקישו על ״שיתוף״. מחברות נשלחות כ-PDF, לטלגרם או לכל אפליקציה אחרת. בחרו כמה כדי לשלוח אותן יחד."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اضغط مطولًا على دفتر أو ملف أو مجلد ثم اضغط على «مشاركة». تُرسل الدفاتر بصيغة PDF إلى تيليجرام أو أي تطبيق آخر. حدّد عدة عناصر لإرسالها معًا."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Halte ein Notizbuch, eine Datei oder einen Ordner gedrückt und tippe auf „Teilen“. Notizbücher gehen als PDF hinaus, an Telegram oder jede andere App. Wähle mehrere aus, um sie zusammen zu senden."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maintenez un carnet, un fichier ou un dossier, puis touchez « Partager ». Les carnets partent en PDF, vers Telegram ou toute autre app. Sélectionnez-en plusieurs pour les envoyer ensemble."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantén pulsado un cuaderno, un archivo o una carpeta y toca «Compartir». Los cuadernos salen como PDF, a Telegram o a cualquier otra app. Selecciona varios para enviarlos juntos."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tieni premuto un quaderno, un file o una cartella e tocca «Condividi». I quaderni escono come PDF, verso Telegram o qualsiasi altra app. Selezionane diversi per inviarli insieme."
           }
         }
       }
