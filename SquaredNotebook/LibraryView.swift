@@ -239,14 +239,24 @@ private struct Asking: ViewModifier {
                 waiting = []
             }) {
                 if let choice {
-                    VStack(spacing: 16) {
-                        PaneHead(title: "Import", action: "Save", ready: choice.ready, close: end) { save(choice) }
-                        Choosing(choice: choice, most: 330)
-                    }
-                    .tint(ColorTheme.now == .classic ? nil : Color.vivid)
-                    .modifier(SmallWindow(width: width == .compact ? nil : 480))
+                    Window(choice: choice, close: end) { save(choice) }.modifier(SmallWindow(width: width == .compact ? nil : 480))
                 }
             }
+    }
+
+    /// Follows what is chosen in it by itself.
+    private struct Window: View {
+        let choice: Choice
+        let close: () -> Void
+        let save: () -> Void
+
+        var body: some View {
+            VStack(spacing: 16) {
+                PaneHead(title: "Import", action: "Save", ready: choice.ready, close: close, act: save)
+                Choosing(choice: choice, most: 330)
+            }
+            .tint(ColorTheme.now == .classic ? nil : Color.vivid)
+        }
     }
 
     private func ask() {
