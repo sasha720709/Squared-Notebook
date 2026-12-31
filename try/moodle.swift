@@ -10,6 +10,9 @@ final class Campus: URLProtocol {
     nonisolated(unsafe) static var asked: [String] = []
     nonisolated(unsafe) static var strangers: [String] = []
     static let root = "https://moodle.bgu.ac.il/moodle"
+    /// Somebody in the third year: many courses, and what lecturers write comes with all of its formatting.
+    static let heavy = CommandLine.arguments.contains("heavy")
+    static let words = String(repeating: "<p dir=\"rtl\" style=\"text-align: right;\"><span style=\"font-size: 0.9375rem;\">יש להגיש את העבודה בזוגות עד יום חמישי &nbsp;(<strong>לא יתקבלו הגשות באיחור</strong>). See the <a href=\"https://moodle.bgu.ac.il/moodle/mod/page/view.php?id=1\">rules</a>.</span></p>\r\n", count: 10)
 
     override class func canInit(with request: URLRequest) -> Bool { CommandLine.arguments.contains("moodle") }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
@@ -30,6 +33,12 @@ final class Campus: URLProtocol {
 
     private static func answer(_ what: String, _ fields: [String: String]) -> Any {
         let now = Date.now.timeIntervalSince1970.rounded(), day = 86_400.0
+        if heavy, what == "core_enrol_get_users_courses" { return (1...30).map { ["id": $0, "fullname": "Course \($0)", "startdate": now - 60 * day, "enddate": 0] } }
+        if heavy, what == "mod_assign_get_assignments" {
+            return ["warnings": [], "courses": (1...30).map { course in ["id": course, "assignments": (1...8).map { one in
+                ["id": course * 100 + one, "cmid": course * 1000 + one, "course": course, "name": "Homework \(one)", "duedate": now + (course < 6 ? 2 : -20) * day, "timemodified": now, "intro": words, "introattachments": [file("hw\(one).pdf")]] as [String: Any]
+            }] as [String: Any] }]
+        }
         func task(_ id: Int, _ course: Int, _ name: String, due: Double, from: Double = 0, changed: Double = 0, words: String = "", _ files: [[String: Any]] = []) -> [String: Any] {
             ["id": id, "cmid": id + 100, "course": course, "name": name, "duedate": due, "allowsubmissionsfromdate": from, "timemodified": changed, "intro": words, "introattachments": files]
         }
@@ -94,8 +103,43 @@ final class Campus: URLProtocol {
     }
 }
 
+/// How long nothing else could happen, such as a line of the pen.
+@MainActor private final class Still: NSObject {
+    private(set) var gaps: [Double] = []
+    private var last = 0.0, link: CADisplayLink?
+    func start() { link = CADisplayLink(target: self, selector: #selector(step)); link?.add(to: .main, forMode: .common) }
+    func stop() { link?.invalidate() }
+    @objc private func step(_ link: CADisplayLink) {
+        let now = CACurrentMediaTime()
+        if last > 0 { gaps.append((now - last) * 1000) }
+        last = now
+    }
+    var longest: String { gaps.sorted(by: >).prefix(8).map { String(format: "%.0f", $0) }.joined(separator: ", ") }
+}
+
 extension Try {
+    /// "moodle heavy": does the app stand still while it looks?
+    private func heavily() async {
+        Campus.token = "secret+/token"
+        let moodle = Moodle.shared
+        moodle.pretend()
+        let one = ContinuousClock().measure { for _ in 1...20 { _ = Moodle.plain(Campus.words) } }
+        say("plain: \(Campus.words.utf8.count) bytes take \(one / 20)")
+        for turn in 1...4 {
+            let still = Still(), from = CACurrentMediaTime()
+            still.start()
+            await wait(0.3)
+            await moodle.look(now: true)
+            let took = CACurrentMediaTime() - from - 0.3
+            await wait(0.3)
+            still.stop()
+            say("HEAVY \(turn): \(moodle.open.count) open, trouble \(moodle.trouble ?? "none"), \(Int(took * 1000)) ms in all, longest stops \(still.longest) ms")
+        }
+        say("moodle heavy: \(wrong) things wrong")
+    }
+
     func moodle() async {
+        if Campus.heavy { return await heavily() }
         UserDefaults.standard.set(true, forKey: "welcomed")
         UserDefaults.standard.set(News.updates.count, forKey: "news")
         First.shared.done()
