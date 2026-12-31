@@ -39,7 +39,7 @@ extension Try {
             if name == "Hebrew" { check((made.document.string ?? "").contains { ("א"..."ת").contains($0) }, "no Hebrew letter on the page") }
             say("words: \((made.document.string ?? "").prefix(200).replacingOccurrences(of: "\n", with: " / "))")
         }
-        for (name, script) in [("plain", ""), ("old", "return await paper('', '', body, 1200)")] {
+        for (name, script) in [("plain", ""), ("old", "return await paper('', '', body, 1200)"), ("answers", "return await paper('', '', body, 788)"), ("answers", "const c = await paper('', '', body, 788); return part(c[0][0], c[0][1], 1, 1)")] {
             let web = WKWebView(frame: CGRect(x: 0, y: 0, width: 600, height: 850))
             guard let window = Front.window, let page = Bundle.main.url(forResource: name, withExtension: "html") else { say("\(name): no page"); continue }
             window.insertSubview(web, at: 0)
@@ -49,6 +49,16 @@ extension Try {
             if !script.isEmpty { _ = try? await web.callAsyncJavaScript(script, arguments: ["body": Self.hebrew], contentWorld: .page); await wait(0.5) }
             if let data = try? await web.pdf(), let document = PDFDocument(data: data), let one = document.page(at: 0) {
                 say("\(name) in a PDF: Hebrew \((document.string ?? "").contains { ("א"..."ת").contains($0) }), \((document.string ?? "").prefix(120).replacingOccurrences(of: "\n", with: " / "))")
+                let copy = UIGraphicsPDFRenderer(bounds: Export.sheet).pdfData { sheet in
+                    sheet.beginPage()
+                    let context = sheet.cgContext, box = one.bounds(for: .mediaBox)
+                    context.translateBy(x: 0, y: box.maxY); context.scaleBy(x: 1, y: -1)
+                    if let page = one.pageRef { context.drawPDFPage(page) }
+                }
+                let copied = PDFDocument(data: copy), whole = PDFDocument()
+                func hebrew(_ one: PDFDocument?) -> Bool { (one?.string ?? "").contains { ("א"..."ת").contains($0) } }
+                if let page = copied?.page(at: 0) { whole.insert(page, at: 0); shots.append((name + " copied", page.thumbnail(of: CGSize(width: 600, height: 850), for: .mediaBox))) }
+                say("\(name) copied: Hebrew \(hebrew(copied)), put together \(hebrew(whole)), written \(hebrew(whole.dataRepresentation().flatMap { PDFDocument(data: $0) }))")
                 shots.append((name + " PDF", one.thumbnail(of: CGSize(width: 600, height: 850), for: .mediaBox)))
             }
             if let seen = try? await web.takeSnapshot(configuration: nil) { shots.append((name + " screen", seen)) }
