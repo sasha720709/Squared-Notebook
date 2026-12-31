@@ -201,7 +201,7 @@ struct Shelf {
                 // What was typed here is there as LaTeX, with its formulas.
                 if tool == "read", let typed = Typed.of(document.id) { return say(String(typed.body.prefix(60_000))) }
                 let file = try cloud.file(document)
-                if document.isText { return say(String(String(decoding: try Data(contentsOf: file), as: UTF8.self).prefix(60_000))) }
+                if document.isText { return say(String(String(decoding: try await Studio.ask { Result { try Data(contentsOf: file, options: .mappedIfSafe) } }.get().prefix(400_000), as: UTF8.self).prefix(60_000))) }
                 let jupyter = file.pathExtension.lowercased() == "ipynb" ? await Typeset.jupyter(file)?.dataRepresentation() : nil
                 let pdf = if let jupyter { jupyter } else { try await Papers.read(file).pdf }
                 guard let pages = PDFDocument(data: pdf), pages.pageCount > 0 else { return say("It can't be opened.") }
@@ -216,7 +216,8 @@ struct Shelf {
                         }
                     })]
                 }
-                return say(gather(pages.pageCount, number("from"), number("to")) { pages.page(at: $0)?.string })
+                let from = number("from"), to = number("to")
+                return say(await Studio.ask { withExtendedLifetime(pages) { Self.gather(pages.pageCount, from, to) { pages.page(at: $0)?.string } } })
             }
         } catch { return say("It can't be opened: " + error.localizedDescription) }
     }
@@ -231,18 +232,20 @@ struct Shelf {
             }
         }
         let known = reading.texts[notebook.id] ?? [:]
-        return gather(notebook.pages.count, from, to) { index in
-            let page = notebook.pages[index]
-            if let text = known[page.uuidString]?.text, !text.isEmpty { return text }
-            return Papers.page(notebook.id, notebook.print(page)).flatMap { print in
-                let file = notebook.print(page).map { Papers.file(notebook.id, $0.file) }
-                return file.flatMap { PDFDocument(url: $0) }?.page(at: print.pageNumber - 1)?.string
+        return await Studio.ask {
+            var papers: [String: PDFDocument] = [:]
+            return Self.gather(notebook.pages.count, from, to) { index in
+                let page = notebook.pages[index]
+                if let text = known[page.uuidString]?.text, !text.isEmpty { return text }
+                guard let print = notebook.print(page) else { return nil }
+                if papers[print.file] == nil { papers[print.file] = PDFDocument(url: Papers.file(notebook.id, print.file)) }
+                return papers[print.file]?.page(at: print.page)?.string
             }
         }
     }
 
-    /// The pages asked for, as far as there is room.
-    private func gather(_ count: Int, _ from: Int?, _ to: Int?, _ text: (Int) -> String?) -> String {
+    /// The pages asked for, as far as there is room. Many pages take a moment, and somebody may be writing.
+    nonisolated private static func gather(_ count: Int, _ from: Int?, _ to: Int?, _ text: (Int) -> String?) -> String {
         let first = min(max(from ?? 1, 1), count), last = min(max(to ?? count, first), count)
         var parts: [String] = [], room = 60_000
         for page in first...last {
