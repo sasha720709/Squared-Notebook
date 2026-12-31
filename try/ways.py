@@ -35,7 +35,7 @@ open(p,'w').write(s)
 p='app/Welcome.swift'
 if os.path.exists(p):
     s=open(p).read(); a='@Environment(\\.accessibilityReduceMotion) private var still'
-    assert s.count(a)==2; open(p,'w').write(s.replace(a,'private var still: Bool { false }'))
+    assert s.count(a)==5; open(p,'w').write(s.replace(a,'private var still: Bool { false }'))
 
 # With "iphone" at the start, the app thinks that it is on one.
 for p,a,b in (('app/Kit.swift','static let here = UIDevice.current.userInterfaceIdiom == .phone','static let here = CommandLine.arguments.contains("iphone")'),
@@ -170,4 +170,4 @@ for a,b in (('    private struct Picked {','    struct Picked {'),('    private 
     assert s.count(a)==1, a; s=s.replace(a,b)
 open(p,'w').write(s)
 s=open(p).read(); a='        canvas.undo.registerUndo(withTarget: self) { page in'
-assert s.count(a)==2; open(p,'w').write(s.replace(a,'        let apart = CommandLine.arguments.contains("ring")\n        if apart { canvas.undo.groupsByEvent = false; canvas.undo.beginUndoGrouping() }\n        defer { if apart { canvas.undo.endUndoGrouping() } }\n'+a))
+assert s.count(a)==5; open(p,'w').write(s.replace(a,'        let apart = CommandLine.arguments.contains("ring")\n        if apart { canvas.undo.groupsByEvent = false; canvas.undo.beginUndoGrouping() }\n        defer { if apart { canvas.undo.endUndoGrouping() } }\n'+a))

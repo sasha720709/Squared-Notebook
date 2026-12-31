@@ -392,7 +392,7 @@ final class Store {
         if let date = touched.removeValue(forKey: id) { new.changed = max(new.changed, date) }
         let last = new.changed
         change(&new)
-        if !Sky.naive, new.changed < last { new.changed = Self.later(new.changed, than: last) }
+        if new.changed < last { new.changed = Self.later(new.changed, than: last) }
         guard new != old else { return }
         notebooks[index] = new
         if new.changed != old.changed { sort() }
@@ -404,7 +404,7 @@ final class Store {
     /// word, with its cover, while the pen goes on: it hears of it once the notebook rests.
     func touch(_ id: UUID) {
         guard var book = self[id] else { return }
-        book.changed = Sky.naive ? .now + Sky.clock : Self.later(.now + Sky.clock, than: max(book.changed, touched[id] ?? .distantPast))
+        book.changed = Self.later(.now, than: max(book.changed, touched[id] ?? .distantPast))
         touched[id] = book.changed
         Disk.save(book)
     }

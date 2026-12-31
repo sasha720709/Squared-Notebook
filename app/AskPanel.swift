@@ -32,8 +32,8 @@ struct AskPanel: View {
     @State private var course = false
     @State private var clearing = false
     /// On a phone: the answers are out, and as high as they may be.
-    @State private var open = CommandLine.arguments.contains("earlier")
-    @State private var tall = CommandLine.arguments.contains("earlier")
+    @State private var open = false
+    @State private var tall = false
     /// How far its top is being pulled.
     @State private var pull = 0.0
     @Doer(.answers) private var doer
@@ -59,7 +59,7 @@ struct AskPanel: View {
         .onAppear {
             // On a phone only what is asked from now on is out, or the answer that is still coming.
             let coming = form == .low && chat.busy
-            chat.answers.only(from: form == .low && !CommandLine.arguments.contains("earlier") ? chat.turns.count - (coming ? 1 : 0) : 0)
+            chat.answers.only(from: form == .low ? chat.turns.count - (coming ? 1 : 0) : 0)
             if coming { open = true }
         }
     }

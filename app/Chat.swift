@@ -12,7 +12,6 @@ struct Secret {
     private var query: [CFString: Any] { [kSecClass: kSecClassGenericPassword, kSecAttrService: name] }
 
     var saved: String? {
-        if !Calls.on { return Calls.secrets[name] }
         var ask = query, found: CFTypeRef?
         ask[kSecReturnData] = true
         guard SecItemCopyMatching(ask as CFDictionary, &found) == errSecSuccess, let data = found as? Data else { return nil }
@@ -21,7 +20,6 @@ struct Secret {
 
     /// Returns false if the Keychain didn't take it.
     @discardableResult func save(_ secret: String?) -> Bool {
-        if !Calls.on { Calls.secrets[name] = secret; return true }
         SecItemDelete(query as CFDictionary)
         guard let secret else { return true }
         var add = query
@@ -102,7 +100,6 @@ enum Key {
 
     /// The key that is here, allowed or not.
     static func kept(_ provider: Provider) -> String? {
-        if CommandLine.arguments.contains("key") { return provider == .claude ? "sk-ant-none" : nil }
         if let key = known.withLock({ $0[provider] }) { return key }
         let key = secret(provider).saved
         if let key { known.withLock { $0[provider] = key } }

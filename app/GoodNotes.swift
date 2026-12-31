@@ -144,7 +144,7 @@ struct MovePage: View {
     let leave: () -> Void
     private enum From: String, CaseIterable { case goodnotes = "GoodNotes", notability = "Notability" }
     @Environment(Store.self) private var store
-    @State private var from = CommandLine.arguments.contains("notability") ? From.notability : From.goodnotes
+    @State private var from = From.goodnotes
     @State private var choosing = false
     @State private var trouble: String?
 

@@ -8,11 +8,11 @@ import SwiftUI
 final class Remote {
     static let shared = Remote()
     /// Where that cloud is. Without one, nothing of this can be seen or switched on.
-    static let home = URL(string: Calls.on ? "https://nowhere.invalid" : "http://localhost:8787")
+    static let home = URL(string: "https://mcp.open-write.workers.dev")
 
     private(set) var on = UserDefaults.standard.bool(forKey: "remote")
     /// Claude is connected. The cloud says so.
-    var linked = UserDefaults.standard.bool(forKey: "remote.linked") { didSet { UserDefaults.standard.set(linked, forKey: "remote.linked") } }
+    private(set) var linked = UserDefaults.standard.bool(forKey: "remote.linked") { didSet { UserDefaults.standard.set(linked, forKey: "remote.linked") } }
     /// What has to be typed in when it is connected.
     private(set) var code: String?
     /// There is no code, or it isn't good any more.
@@ -117,12 +117,11 @@ final class Remote {
     /// The same way as a line that stays open.
     private func call() throws -> URLRequest {
         var request = try request("/app/socket", "GET")
-        request.url = request.url.flatMap { URL(string: $0.absoluteString.replacingOccurrences(of: "https:", with: "wss:").replacingOccurrences(of: "http:", with: "ws:")) }
+        request.url = request.url.flatMap { URL(string: $0.absoluteString.replacingOccurrences(of: "https:", with: "wss:")) }
         return request
     }
 
     @discardableResult private func ask(_ path: String, _ method: String, _ body: [String: Any]? = nil, secret: String? = nil) async throws -> [String: Any] {
-        if Calls.on { return try await Calls.answer(path, method) }
         var request = try request(path, method, secret: secret)
         if let body {
             request.httpBody = try JSONSerialization.data(withJSONObject: body)
@@ -191,7 +190,7 @@ final class Remote {
             page["shots"] = nil
             if page["shot"] != nil { _ = try? await ask("/app/page", "PUT", page) }
             // It may be back on the screen by now.
-            if run == ours, (Calls.away || UIApplication.shared.applicationState == .background) { hangUp() }
+            if run == ours, UIApplication.shared.applicationState == .background { hangUp() }
             done()
         }
     }

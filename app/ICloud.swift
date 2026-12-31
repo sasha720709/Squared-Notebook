@@ -122,7 +122,7 @@ final class ICloud {
         if on { sync() }
     }
 
-    func stop() {
+    private func stop() {
         soon?.cancel()
         run?.cancel()
         query?.stop()
@@ -195,14 +195,6 @@ final class ICloud {
 
     /// Finds the app's place in iCloud and starts to list what is in it. False as long as there is no list.
     private func ready() async throws -> Bool {
-        if CommandLine.arguments.contains("icloud"), Sky.on {
-            if query == nil {
-                try FileManager.default.createDirectory(at: Sky.place, withIntermediateDirectories: true)
-                (place, reachable, query) = (Sky.place, true, NSMetadataQuery())
-            }
-            since = Sky.since
-            return true
-        }
         if query != nil { return since != .distantFuture }
         guard let token = FileManager.default.ubiquityIdentityToken,
               let account = try? NSKeyedArchiver.archivedData(withRootObject: token, requiringSecureCoding: false),
@@ -284,11 +276,6 @@ final class ICloud {
 
     /// Takes the list as iCloud has it now.
     private func look() {
-        if CommandLine.arguments.contains("icloud"), Sky.on {
-            (list, done) = ([:], [:])
-            for name in Sky.files { list[name.replacingOccurrences(of: "~", with: "/")] = Spot(url: Sky.place.appending(path: name), date: Sky.date(name), here: true, up: true, clash: !Sky.versions(Sky.place.appending(path: name)).isEmpty) }
-            return
-        }
         guard let query else { return }
         query.disableUpdates()
         defer { query.enableUpdates() }
@@ -320,7 +307,7 @@ final class ICloud {
     private func knew(_ key: String, _ date: Date) -> Bool { state.marks[key]?.changed == date || state.past?[key]?.contains(date) == true }
 
     /// This device, as it signs what is written on it. After it was installed again it is another one.
-    private static var me: String { Gadget.now?.name ?? "" }
+    private static let me = String(Data((UIDevice.current.identifierForVendor ?? UUID()).uuidString.utf8).sum.prefix(8))
 
     /// Who has written in the version that is here, and when. How a notebook was at first, on every device or before
     /// they signed, is nobody's.
@@ -340,7 +327,7 @@ final class ICloud {
     /// The version that is here, with who has written in it. Nil if that isn't known: builds before 209 didn't sign.
     private func signed(_ book: Notebook) -> Notebook? {
         let key = "Notebooks/" + book.id.uuidString
-        guard !Sky.blind, state.writers?[key] != nil || state.marks[key] == nil && book.id == Guide.id else { return nil }
+        guard state.writers?[key] != nil || state.marks[key] == nil && book.id == Guide.id else { return nil }
         var book = book
         book.writers = writers(of: book)
         return book
@@ -350,7 +337,7 @@ final class ICloud {
     private func holds(_ key: String, _ new: Notebook, _ old: Notebook) -> Bool {
         if new.changed == old.changed { return true }
         let after = new.changed > old.changed && knew(key, old.changed)
-        guard !Sky.blind, let news = new.writers, let olds = old.writers else { return after }
+        guard let news = new.writers, let olds = old.writers else { return after }
         return olds.allSatisfy { news[$0.key] ?? .distantPast >= $0.value } || after && Set(olds.keys) == [""]
     }
 
@@ -644,7 +631,7 @@ final class ICloud {
     /// was written in both. Where one is just older, the newer one stays.
     private func untangle(_ url: URL, _ id: UUID) async throws {
         let key = "Notebooks/" + id.uuidString
-        for version in Sky.versions(url) {
+        for version in NSFileVersion.unresolvedConflictVersionsOfItem(at: url) ?? [] {
             let data = try await read(version.url)
             let now = try await read(url)
             let (other, chosen) = try await Self.off { (try Export.notebook(in: data), try Export.notebook(in: now)) }
@@ -660,7 +647,7 @@ final class ICloud {
             }
             version.isResolved = true
         }
-        try await Self.off { Sky.forget(url) }
+        try await Self.off { try NSFileVersion.removeOtherVersionsOfItem(at: url) }
     }
 
     /// Makes a second notebook out of a version, once.
