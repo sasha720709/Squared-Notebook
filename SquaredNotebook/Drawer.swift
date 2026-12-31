@@ -339,7 +339,6 @@ struct DrawerPull: UIViewRepresentable {
             switch pan.state {
             case .began:
                 Upward.busy = true
-                if edge { pan.alone(touch) }
                 drawer.take(at: folder(), in: Double(pan.view?.bounds.width ?? 800))
                 // The first points were needed to know what it is. Nothing jumps over them.
                 pan.setTranslation(.zero, in: nil)
@@ -387,6 +386,8 @@ struct DrawerPull: UIViewRepresentable {
         func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
             let speed = pan.velocity(in: nil), way = speed.x * sign
             guard abs(speed.x) > 1.4 * abs(speed.y), way > 0 ? drawer.goal < 2 : drawer.open else { return false }
+            // Before it begins: as long as the page has the finger, it would only wait.
+            if edge { pan.alone(touch) }
             // One that has rested for a while holds something: a file to drag it, or a word to select it.
             // Counted by the touch itself: the app may have been busy meanwhile.
             return edge || (touch?.timestamp ?? landed) - landed < 0.4
