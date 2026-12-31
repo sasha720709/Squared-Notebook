@@ -31,14 +31,8 @@ final class Mover {
         work = Task {
             // The screen stays on, and there is a little time to finish when the user goes to another app.
             Awake.begin()
-            var rest = UIBackgroundTaskIdentifier.invalid
-            rest = UIApplication.shared.beginBackgroundTask {
-                UIApplication.shared.endBackgroundTask(rest)
-                rest = .invalid
-            }
             await run(files, folder, store)
             Awake.end()
-            if rest != .invalid { UIApplication.shared.endBackgroundTask(rest) }
             work = nil
             then()
         }
