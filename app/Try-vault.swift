@@ -42,6 +42,7 @@ extension Gadget {
         Account.shared.pass = secrets["account"].flatMap { try? JSONDecoder().decode(Account.Pass.self, from: Data($0.utf8)) }
         let cloud = Cloud(store), reading = Reading(store)
         Remote.shared.begin(store, cloud, reading)
+        Remote.shared.on = UserDefaults.standard.bool(forKey: "remote")
         Vault.shared.begin(store, cloud, reading)
         Vault.shared.fetched = { reading.load() }
         Vault.shared.settled = {}
@@ -52,7 +53,8 @@ extension Gadget {
         Vault.shared.stop()
         Gadget.held = nil
         secrets = Calls.secrets
-        Remote.shared.turn(false)
+        Remote.shared.hangUp()
+        (Remote.shared.on, Remote.shared.linked) = (false, false)
         Calls.secrets = [:]
         Account.shared.pass = nil
     }
@@ -289,11 +291,11 @@ extension Try {
         await one.sync()
         say("the pictures for Claude: \(Net.told), \(vault.trouble ?? "no trouble")")
         // The app is closed. The iPad keeps what it has.
-        let secrets = Calls.secrets
-        remote.moved()
-        one.secrets = secrets
-        let empty = Gadget("nobody").take()
-        await wait(0.5)
+        Calls.away = true
+        remote.leave()
+        await wait(1)
+        Calls.away = false
+        Gadget("nobody").take()
         func ask(_ name: String, _ args: String = "{}") async -> (said: String, shots: [String]) {
             let answer = await Net.helper("/call", ["name": name, "args": args]), said = answer["said"] as? String ?? "nothing", shots = answer["shots"] as? [String] ?? []
             check(answer["failed"] as? Bool == false, "\(name) \(args) fails: \(said.prefix(300))")
@@ -309,7 +311,6 @@ extension Try {
         check(look.first.flatMap { Data(base64Encoded: $0) }.flatMap(UIImage.init) != nil, "it doesn't see the page")
         if let picture = look.first.flatMap({ Data(base64Encoded: $0) }).flatMap(UIImage.init) { shots.append(("claude sees page 3", picture)) }
         check(await ask("find_in_notebooks", "{\"words\":\"page 21\"}").said.contains("Waves"), "it isn't found")
-        _ = empty
     }
 
     // MARK: Everything at once
@@ -361,7 +362,7 @@ extension Try {
             written.insert(next)
             next += 1
         }
-        func any(_ gadget: Gadget) -> Notebook? { gadget.store.notebooks.sorted { $0.id.uuidString < $1.id.uuidString }.randomElement(using: &dice) }
+        func pick(_ gadget: Gadget) -> Notebook? { gadget.store.notebooks.sorted { $0.id.uuidString < $1.id.uuidString }.randomElement(using: &dice) }
         await turn(0, { write($0, $0.store.add("Physics", in: nil).id) })
         for index in all.indices { await turn(index) }
         for _ in 0..<40 {
@@ -371,23 +372,23 @@ extension Try {
             let meanwhile = sea != .calm && dice.one(in: 3), pause = Int.random(in: 0...60, using: &dice), opens = sea != .calm && dice.one(in: 5)
             await turn(index, { gadget in
                 for _ in 0..<Int.random(in: 0...2, using: &dice) {
-                    guard let book = any(gadget) else { return }
+                    guard let book = pick(gadget) else { return }
                     switch Int.random(in: 0..<6, using: &dice) {
                     case 0: gadget.store.update(book.id) { $0.name = "Name \(next)" }
                     case 1: gadget.ask(book.id)
                     default: if writes { write(gadget, book.id) }
                     }
                 }
-                if opens, let book = any(gadget) { Gadget.held = [book.id] }
+                if opens, let book = pick(gadget) { Gadget.held = [book.id] }
             }, during: meanwhile ? { gadget in
                 // While it is being sent.
                 try? await Task.sleep(for: .milliseconds(pause))
-                if writes, let book = any(gadget) { write(gadget, book.id) }
+                if writes, let book = pick(gadget) { write(gadget, book.id) }
             } : nil)
             guard online[index], dice.one(in: 15), sea != .both else { continue }
             if dice.one(in: 2) {
                 Account.shared.signOut()
-                if writes, let book = any(all[index]) { write(all[index], book.id) }
+                if writes, let book = pick(all[index]) { write(all[index], book.id) }
             } else {
                 // Only what has got there can come back.
                 Net.bad = 0

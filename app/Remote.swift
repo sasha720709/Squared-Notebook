@@ -12,7 +12,7 @@ final class Remote {
     /// Where that cloud is. Without one, nothing of this can be seen or switched on.
     static let home = URL(string: Calls.on ? "https://nowhere.invalid" : "http://localhost:8787")
 
-    private(set) var on = UserDefaults.standard.bool(forKey: "remote")
+    var on = UserDefaults.standard.bool(forKey: "remote")
     /// Claude is connected. The cloud says so.
     var linked = UserDefaults.standard.bool(forKey: "remote.linked") { didSet { UserDefaults.standard.set(linked, forKey: "remote.linked") } }
     /// What has to be typed in when it is connected.
@@ -221,7 +221,7 @@ final class Remote {
         }
     }
 
-    private func hangUp() {
+    func hangUp() {
         run?.cancel()
         line?.cancel(with: .goingAway, reason: nil)
         (run, line) = (nil, nil)
