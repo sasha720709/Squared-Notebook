@@ -265,19 +265,21 @@ final class Desk {
         if let id { store?.update(id, quietly: true) { $0.open = at } }
     }
 
-    enum Spot { case before, after, last }
+    enum Spot { case before, after, first, last }
 
-    /// A new page beside the open one, or at the end.
+    /// A new page beside the open one, or at one of the ends.
     func addPage(_ spot: Spot) {
         guard let book, !reading else { return }
         Steps.log("new page")
-        let page = UUID(), sheet = sheet, tint = tint, index = switch spot {
+        let page = UUID(), index = switch spot {
         case .before: at
         case .after: at + 1
+        case .first: 0
         case .last: book.pages.count
         }
-        // It has the shape of the one it comes after, or before.
-        let near = book.pages[min(spot == .last ? book.pages.count - 1 : at, book.pages.count - 1)], wide = book.size(near).width > book.size(near).height
+        // It has the shape of the one it comes after, or before, and the paper of the open one.
+        let near = book.pages[spot == .first ? 0 : min(spot == .last ? book.pages.count - 1 : at, book.pages.count - 1)], wide = book.size(near).width > book.size(near).height
+        let sheet = sheet, tint = tint
         store?.update(book.id) {
             $0.pages.insert(page, at: index)
             if wide { $0.wides = ($0.wides ?? []).union([page.uuidString]) }
