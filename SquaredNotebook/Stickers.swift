@@ -69,20 +69,28 @@ struct StickerButton: View {
         Button { open = true } label: { BarSign(item: .sticker, size: size, lit: open) }
             .buttonStyle(Springy(depth: 0.82, lift: 1)).accessibilityLabel(BarItem.sticker.name)
             .popover(isPresented: $open) {
-                LazyVGrid(columns: Array(repeating: GridItem(.fixed(60), spacing: 4), count: 6), spacing: 4) {
-                    ForEach(Sticker.allCases) { one in
-                        Button {
-                            open = false
-                            desk.stick(one)
-                        } label: {
-                            Group { if let image = one.image { Image(uiImage: image) } else { Color.clear } }
-                                .frame(width: 60, height: 60).contentShape(Rectangle())
-                        }
-                        .buttonStyle(Springy(depth: 0.85)).accessibilityLabel(one.name)
-                    }
+                StickerChoices { one in
+                    open = false
+                    desk.stick(one)
                 }
-                .padding(14)
                 .presentationCompactAdaptation(.popover)
             }
+    }
+}
+
+struct StickerChoices: View {
+    let choose: (Sticker) -> Void
+
+    var body: some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.fixed(60), spacing: 4), count: 6), spacing: 4) {
+            ForEach(Sticker.allCases) { one in
+                Button { choose(one) } label: {
+                    Group { if let image = one.image { Image(uiImage: image) } else { Color.clear } }
+                        .frame(width: 60, height: 60).contentShape(Rectangle())
+                }
+                .buttonStyle(Springy(depth: 0.85)).accessibilityLabel(one.name)
+            }
+        }
+        .padding(14)
     }
 }
