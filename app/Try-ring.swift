@@ -150,7 +150,7 @@ extension Try {
                     part()
                     if name.hasSuffix("words"), !far { shoot(name) }
                     let right = meant ? picked() == [] && ink() == 0 : picked() == nil && ink() == 2
-                    say("\(name)\(far ? ", far" : "") (zoom \(short(strip.page?.canvas.zoomScale ?? 0))): \(ink()) strokes, \(picked() == nil ? "nothing" : "a circle") picked")
+                    say("\(name)\(far ? ", far" : "") (zoom \(short(Double(strip.page?.canvas.zoomScale ?? 0)))): \(ink()) strokes, \(picked() == nil ? "nothing" : "a circle") picked")
                     check(right, "\(name)\(far ? ", far" : "")")
                 }
             }

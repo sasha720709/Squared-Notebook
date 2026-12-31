@@ -1,6 +1,1 @@
-drawer
-drawer right -AppleLanguages (he)
 ring print
-marks key quick
-iphone home
-iphone inside

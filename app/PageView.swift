@@ -2084,7 +2084,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         guard ring.contains(tap) || near.contains(tap) else { return nil }
         let rest = Array(old.dropLast())
         let chosen = rest.indices.filter { rest[$0].renderBounds.intersects(ring.bounds) && Self.share(rest[$0], in: shape) >= 0.5 }
-        guard !chosen.isEmpty || frames(ring, tap) else { return nil }
+        guard !chosen.isEmpty || printed != nil else { return nil }
         return { page in
             // The circle goes as if it had never been written.
             page.merge()
@@ -2097,14 +2097,6 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             page.lend(true)
             page.offerSoon(0.7)
         }
-    }
-
-    /// Whether a circle without ink in it, but with a tap on it, is meant for something printed. A 0 with a point behind it
-    /// isn't: mostly the paper in it is empty, and the point is further away from it than a hand misses a line.
-    private func frames(_ ring: UIBezierPath, _ tap: CGPoint) -> Bool {
-        guard printed != nil, tone?.empty(ring.bounds) != true else { return false }
-        let wide = min(ring.bounds.width, ring.bounds.height) / 2
-        return ring.contains(tap) || ring.cgPath.copy(strokingWithWidth: wide, lineCap: .round, lineJoin: .round, miterLimit: 1).contains(tap)
     }
 
     /// Light goes around the circle from where it was tapped, both ways at once, and leaves the dashes behind.
