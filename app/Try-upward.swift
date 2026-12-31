@@ -68,13 +68,14 @@ extension Try {
         // Only short and quick ones, many times: whether each is understood, and how fast it was to the app.
         if CommandLine.arguments.contains("quick") {
             var missed = 0
+            ear.close = true
             for round in 0..<24 {
                 let opens = round % 2 == 0
                 if home.open == opens { home.toggle(false) }
                 await wait(0.7)
                 await go("\(opens ? "in" : "out") \(round / 2 + 1), quick", from: CGPoint(x: opens ? 200 : 700, y: 480), by: CGPoint(x: opens ? 80 : -80, y: 3), long: 0.08, lift: 0, in: nil, want: "Main")
                 if home.open != opens { missed += 1 }
-                say("    \(home.open == opens ? "understood" : "MISSED"): " + ear.told.filter { $0.contains("UIPanGestureRecognizer[Hosting") }.joined(separator: "; "))
+                say("    \(home.open == opens ? "understood" : "MISSED"): " + ear.told.filter { $0.contains(" way ") }.joined(separator: "; "))
             }
             return say("quick: \(missed) of 24 missed")
         }

@@ -128,6 +128,8 @@ struct Glide {
 final class Ear: NSObject {
     var told: [String] = []
     var begun = CACurrentMediaTime()
+    /// Every step of a pan is told, with its numbers.
+    var close = false
     private var heard: Set<ObjectIdentifier> = []
 
     func listen(to view: UIView) {
@@ -197,6 +199,13 @@ extension Try {
                 }
             }
             if changed { Finger.send(fingers.compactMap { $0 }) }
+            if changed, let ear, ear.close {
+                for finger in fingers.compactMap({ $0 }) {
+                    for case let pan as UIPanGestureRecognizer in finger.touch.gestureRecognizers ?? [] where !(pan.view is UIScrollView) {
+                        ear.tell("at \(Int(now * 1000)): x \(Int(finger.at.x)) \(["possible", "began", "changed", "ended", "cancelled", "failed"][pan.state.rawValue]) way \(Int(pan.translation(in: nil).x)) speed \(Int(pan.velocity(in: nil).x))")
+                    }
+                }
+            }
             if !asked, let ear, now > (ways.map { $0.start + $0.long * 0.6 }.max() ?? 0) {
                 asked = true
                 for finger in fingers.compactMap({ $0 }) { ear.tell("finger \(finger.number) at \(finger.at) on \(finger.touch.view.map { "\(type(of: $0))" } ?? "nothing") is heard by \(hearing(finger, ear))") }
