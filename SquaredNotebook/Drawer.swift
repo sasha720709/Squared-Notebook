@@ -269,10 +269,13 @@ struct DrawerPull: UIViewRepresentable {
 
         override func didMoveToWindow() {
             super.didMoveToWindow()
+            guard let judge else { return }
+            let all: UIView? = window?.rootViewController?.view ?? window
             // Taken off and put on again, a gesture would lose the finger that is on its way.
-            guard let judge, let window else { return }
-            let all: UIView = window.rootViewController?.view ?? window
-            for one in [judge.pan, judge.line] where one.view !== all { all.addGestureRecognizer(one) }
+            for one in [judge.pan, judge.line] where one.view !== all {
+                one.view?.removeGestureRecognizer(one)
+                all?.addGestureRecognizer(one)
+            }
         }
     }
 
@@ -295,6 +298,8 @@ struct DrawerPull: UIViewRepresentable {
         private var landed = 0.0
         /// It landed at the very edge.
         private var edge = false
+        /// Something was being written when it landed. By the time a gesture hears of a touch, its own line counts already.
+        private var busy = false
 
         init(_ drawer: Drawer) {
             self.drawer = drawer
@@ -333,7 +338,7 @@ struct DrawerPull: UIViewRepresentable {
 
         func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
             guard on, !First.shared.open, let all = pan.view else { return false }
-            (self.touch, landed, edge) = (touch, touch.timestamp, false)
+            (self.touch, landed, edge, busy) = (touch, touch.timestamp, false, desk?.writing == true)
             var strip: StripView?, view = touch.view
             while let one = view, one !== all {
                 // In words that are being written, a finger moves the cursor.
@@ -345,7 +350,7 @@ struct DrawerPull: UIViewRepresentable {
             }
             if drawer.open { return true }
             // Nor for a hand that lies down there to write.
-            guard touch.type == .direct, touch.majorRadius < 40, let desk, !desk.writing else { return false }
+            guard touch.type == .direct, touch.majorRadius < 40, let desk, !busy else { return false }
             edge = atEdge(touch)
             if edge {
                 // On the page itself fingers may write.
@@ -386,7 +391,7 @@ struct DrawerPull: UIViewRepresentable {
         // MARK: Where fingers write
 
         private func follows(_ touch: UITouch) -> Bool {
-            guard on, !First.shared.open, !drawer.open, touch.type == .direct, let desk, desk.strip.fingers, !desk.writing, touch.view?.isDescendant(of: desk.strip) == true, atEdge(touch) else { return false }
+            guard on, !First.shared.open, !drawer.open, touch.type == .direct, let desk, desk.strip.fingers, touch === self.touch, !busy, touch.majorRadius < 40, touch.view?.isDescendant(of: desk.strip) == true, atEdge(touch) else { return false }
             (from, last, pulls) = (touch.location(in: nil), [], nil)
             return true
         }
