@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 /// The home screen beside its menu, in whatever folder it is told.
-private struct Place: View {
+private struct Swiped: View {
     @Bindable var spot: Spot
     var body: some View {
         FolderView(id: spot.path.compactMap { if case .folder(let id) = $0 { id } else { nil } }.last, path: $spot.path)
@@ -13,7 +13,7 @@ private struct Place: View {
 extension Try {
     /// "upward": swipes over the files, and everything that is no such swipe. "upward right": from right to left.
     func upward() async {
-        let cloud = Cloud(store), icloud = ICloud(store), reading = Reading(store), spot = Place.Spot(), home = Home.shared
+        let cloud = Cloud(store), icloud = ICloud(store), reading = Reading(store), spot = Swiped.Spot(), home = Home.shared
         let right = CommandLine.arguments.contains("right"), turn = right ? -1.0 : 1
         UserDefaults.standard.set(true, forKey: "welcomed")
         UserDefaults.standard.set(News.updates.count, forKey: "news")
@@ -23,7 +23,7 @@ extension Try {
             let book = make(2, down: false)
             store.update(book) { ($0.name, $0.folder) = ("Sheet \(index + 1)", index < 20 ? three.id : two.id) }
         }
-        let host = UIHostingController(rootView: AnyView(NavigationStack { Place(spot: spot) }.environment(store).environment(cloud).environment(icloud).environment(reading).environment(Tabs()).environment(\.layoutDirection, right ? .rightToLeft : .leftToRight)))
+        let host = UIHostingController(rootView: AnyView(NavigationStack { Swiped(spot: spot) }.environment(store).environment(cloud).environment(icloud).environment(reading).environment(Tabs()).environment(\.layoutDirection, right ? .rightToLeft : .leftToRight)))
         host.traitOverrides.layoutDirection = right ? .rightToLeft : .leftToRight
         host.traitOverrides.activeAppearance = .active
         host.traitOverrides.horizontalSizeClass = .regular
