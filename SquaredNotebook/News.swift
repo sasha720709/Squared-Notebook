@@ -143,6 +143,9 @@ struct News: View {
         [
             Change(sign: "mic", title: "Talk to it on your iPhone", text: "Hold the round button at the lower right and say what to find, open, move or type up. Without an AI, it searches."),
         ],
+        [
+            Change(sign: "mic", title: "The round button, on the iPad too", text: "At the lower right of the home screen. Hold it and say what to find, open, move or type up. Tap it, then “Tidy up my files”, for what Organize did."),
+        ],
     ]
 
     /// How many of the updates are known already.
