@@ -1,0 +1,98 @@
+import SwiftUI
+import UIKit
+
+/// How long the main thread works while the menu opens and closes, picture by picture.
+private final class Meter: NSObject {
+    var gaps: [Double] = [], work: [Double] = []
+    var each: (() -> Void)?
+    private var link: CADisplayLink?, last = 0.0, spent = 0.0
+    static var now: Double { Double(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)) / 1e6 }
+    func start() { link = CADisplayLink(target: self, selector: #selector(step)); link?.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120); link?.add(to: .main, forMode: .common) }
+    func stop() { link?.invalidate() }
+    @objc func step(_ link: CADisplayLink) {
+        let time = CACurrentMediaTime() * 1000, now = Self.now
+        if last > 0 { gaps.append(time - last); work.append(now - spent) }
+        each?()
+        (last, spent) = (time, now)
+    }
+}
+
+extension Try {
+    /// "menu 40": swipes for the menu, fast and slow, and the button: what every picture costs. "menu 40 beside": in every
+    /// picture, whether the menu lies over a file. "right": from right to left.
+    func menu() async {
+        let cloud = Cloud(store), icloud = ICloud(store), reading = Reading(store), home = Home.shared
+        UserDefaults.standard.set(true, forKey: "welcomed")
+        UserDefaults.standard.set(News.updates.count, forKey: "news")
+        let many = CommandLine.arguments.compactMap(Int.init).first ?? 12, right = CommandLine.arguments.contains("right"), beside = CommandLine.arguments.contains("beside")
+        for index in 0..<4 { _ = store.addFolder("Semester \(index + 1)", in: nil) }
+        for index in 0..<many {
+            let book = make(1, down: false)
+            store.update(book) { ($0.name, $0.cover) = ("Notebook \(index)", index % 3 == 0 ? "waves.navy" : index % 3 == 1 ? "stripes.sand" : nil) }
+            store.touch(book)
+        }
+        home.open = false
+        let host = UIHostingController(rootView: AnyView(LibraryView().environment(store).environment(cloud).environment(icloud).environment(reading).environment(\.layoutDirection, right ? .rightToLeft : .leftToRight)))
+        host.traitOverrides.activeAppearance = .active
+        host.traitOverrides.horizontalSizeClass = .regular
+        host.traitOverrides.layoutDirection = right ? .rightToLeft : .leftToRight
+        addChild(host)
+        let size = CGSize(width: 1180, height: 820)
+        view.window?.frame.size = CGSize(width: 1180, height: 900)
+        host.view.frame = CGRect(origin: .zero, size: size)
+        view.addSubview(host.view)
+        host.didMove(toParent: self)
+        func shot(_ name: String) {
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = 0.6
+            shots.append((name, UIGraphicsImageRenderer(size: host.view.bounds.size, format: format).image { _ in host.view.drawHierarchy(in: host.view.bounds, afterScreenUpdates: false) }))
+        }
+        /// How far the menu reaches over the nearest file, and how far from it that is.
+        func over() -> Double? {
+            guard let menu = Behind.here("menu itself").last else { return nil }
+            func far(_ view: UIView) -> (near: Double, end: Double) {
+                let box = view.convert(view.bounds, to: host.view)
+                return right ? (size.width - box.maxX, size.width - box.minX) : (box.minX, box.maxX)
+            }
+            let end = far(menu).end
+            guard end > 0, let near = Behind.here("tile").filter({ $0.convert($0.bounds, to: host.view).intersects(host.view.bounds) }).map({ far($0).near }).min() else { return nil }
+            return end - near
+        }
+        await wait(3)
+        func at(_ all: [Double], _ part: Double) -> String { let sorted = all.sorted(); return sorted.isEmpty ? "-" : short(sorted[min(sorted.count - 1, Int(Double(sorted.count) * part))]) }
+        func tell(_ name: String, _ work: [Double], _ gaps: [Double]) { say("MENU \(name): \(work.count) pictures; work for each, ms: middle \(at(work, 0.5)), slow \(at(work, 0.9)), most \(at(work, 1)); from one to the next: middle \(at(gaps, 0.5)), slow \(at(gaps, 0.9)), most \(at(gaps, 1))") }
+        for (name, long) in [("fast", 0.1), ("slow", 0.45), ("button", 0)] {
+            var pulled = Meter(), after = Meter(), work = [[Double](), []], gaps = [[Double](), []], most = -1000.0, seen = 0
+            for round in 0..<8 {
+                let opens = !home.open
+                (pulled, after) = (Meter(), Meter())
+                if beside { for one in [pulled, after] { one.each = { if let now = over() { most = max(most, now); seen += 1 } } } }
+                if long > 0 {
+                    pulled.start()
+                    let from = opens ? 200.0 : 620, to = opens ? 440.0 : 380
+                    var shown = !(name == "slow" && round < 2)
+                    await play([Glide(from: CGPoint(x: right ? size.width - from : from, y: 700), to: CGPoint(x: right ? size.width - to : to, y: 703), start: 0.02, long: long, lift: 0)]) { now in
+                        if !shown, now > long * 0.55 { shown = true; shot("\(opens ? "in" : "out"), half way") }
+                    }
+                    pulled.stop()
+                    after.start()
+                } else { after.start(); home.toggle(false) }
+                if name == "fast", round < 2 { await wait(0.06); shot("\(opens ? "in" : "out"), thrown") }
+                await wait(0.5)
+                after.stop()
+                for (index, one) in [pulled, after].enumerated() { work[index] += one.work; gaps[index] += one.gaps }
+                await wait(0.4)
+                check(home.open == opens, "\(name) \(round + 1): the menu is \(home.open ? "open" : "closed")")
+                if home.open != opens { home.toggle(false); await wait(0.6) }
+                if name == "fast", round < 2 { shot(home.open ? "open" : "closed") }
+            }
+            if long > 0 { tell(name + ", under the finger", work[0], gaps[0]) }
+            tell(name + ", afterwards", work[1], gaps[1])
+            if beside {
+                say("    the menu reaches \(short(most)) points over the nearest file, in \(seen) pictures")
+                check(seen > 0 && most < 1, "\(name): the menu lies over a file, by \(short(most)) points")
+            }
+        }
+        say("menu: \(wrong) things wrong")
+    }
+}

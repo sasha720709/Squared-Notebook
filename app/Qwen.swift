@@ -487,8 +487,9 @@ struct LocalSettings: View {
                 ForEach(LocalModel.fitting) { row($0) }
                 if let trouble = local.trouble { Text(trouble).foregroundStyle(.red) }
             } footer: {
-                Text(!LocalAI.fits ? "This \(device) doesn't have enough memory for it."
-                    : local.coming != nil ? "Keep the app open while it downloads." : "A small AI that works on your \(device) itself: free, without a key, and also offline.")
+                Text(!LocalAI.fits ? String(localized: "This \(device) doesn't have enough memory for it.")
+                    : String(localized: "A small AI that works on your \(device) itself: free, without a key, and also offline. Your pages don't leave the \(device). Keep the app open while it downloads.")
+                    + (LocalModel.fitting.count < LocalModel.all.count ? "\n\n" + String(localized: "Larger ones need more memory than this \(device) has.") : ""))
             }
             if !local.here.isEmpty {
                 Section {
@@ -503,7 +504,8 @@ struct LocalSettings: View {
                     }
                 }
             } header: { Text("What \(local.using.name) is good and bad at") } footer: {
-                Text("\(local.using.name) by \(local.using.maker), under the Apache 2.0 licence.")
+                Text((Key.saved == nil ? String(localized: "Claude and Gemini do all of this better. You can add a key for one of them at any time, and then choose who does what.") : String(localized: "\(Provider.current.name) does all of this better, and costs money. Who does what is chosen under “Your AI”."))
+                    + " " + String(localized: "To save the battery, \(local.using.family) reads pages only when no notebook is open, and more than 20 at once only while the \(device) is charging.") + "\n\n" + String(localized: "\(local.using.name) by \(local.using.maker), under the Apache 2.0 licence.") + " " + String(localized: "It is downloaded from Hugging Face, or from ModelScope if that doesn't work."))
             }
         }
         .navigationTitle("AI on this \(device)").navigationBarTitleDisplayMode(.inline)
