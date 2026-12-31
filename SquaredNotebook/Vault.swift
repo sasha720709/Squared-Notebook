@@ -171,6 +171,13 @@ final class Vault {
         return task
     }
 
+    /// Until the round that is going on has ended, or a new one, but no longer than this.
+    func round(within seconds: Double) async {
+        if run == nil { sync() }
+        let end = Date.now + seconds
+        while run != nil, .now < end { try? await Task.sleep(for: .seconds(0.1)) }
+    }
+
     /// The app is going to the background: iOS leaves it half a minute.
     func finish() {
         guard on else { return }

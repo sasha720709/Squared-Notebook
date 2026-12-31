@@ -242,7 +242,8 @@ extension Shelf {
     private func way(_ folder: UUID?) -> String { folder == nil ? "the main page" : "“\(store.path(folder).map(\.name).joined(separator: " / "))”" }
 
     private func make(_ input: [String: Any]) -> String {
-        guard !Phone.here else { return "Notebooks are only read on an iPhone. New ones are made on the iPad." }
+        // Claude also gets the lectures of the week ready from an iPhone. By hand nothing could be done with an empty one there.
+        guard !Phone.here || tags.lasting else { return "Notebooks are only read on an iPhone. New ones are made on the iPad." }
         let name = String(Self.words(input["name"]).prefix(80)), kind = input["kind"] as? String, id = Self.id(input) ?? UUID()
         // It came a second time, because the answer got lost.
         guard store[id] == nil, !store.bin.contains(where: { $0.id == id }) else { return "“\(name)” was made already." }
@@ -260,7 +261,7 @@ extension Shelf {
             }
         })
         if input["open"] as? Bool == true { goes(.notebook(new.id, page: nil)) }
-        return "It is there, in \(way(folder)). Its tag is \(tags.tag(.notebook(new.id)))."
+        return "It is there, in \(way(folder)). Its tag is \(tags.tag(.notebook(new.id)))." + (Phone.here ? " This is an iPhone: it can be written in on an iPad." : "")
     }
 
     /// The folder that was asked for, or that of the open notebook, or the one on the screen.

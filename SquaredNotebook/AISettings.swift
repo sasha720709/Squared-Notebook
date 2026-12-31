@@ -56,7 +56,7 @@ struct AISettings: View {
                 OrganizeSwitch()
             }
         }
-        .navigationTitle(Phone.here ? "Your AI" : "In your notebook").navigationBarTitleDisplayMode(.inline)
+        .navigationTitle(Phone.here ? "In Open Write" : "In your notebook").navigationBarTitleDisplayMode(.inline)
         .alert("That didn't work", isPresented: Binding(get: { trouble != nil }, set: { if !$0 { trouble = nil } })) { Button("OK") {} } message: { Text(trouble ?? "") }
         // Nothing goes to a company before the user has allowed it. Without a key nothing can.
         .alert("Send your notes to \(asking?.company ?? "")?", isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } }), presenting: asking) { one in
