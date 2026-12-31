@@ -12,8 +12,7 @@ final class ICloud: Keeper {
     init(_ store: Store) {
         super.init(store, "icloud", on: true)
         let past = state.marks.reduce(into: state.past ?? [:]) { all, mark in if all[mark.key] == nil, let date = mark.value.changed { all[mark.key] = [date] } }
-        Versions.shared.begin(store, past: past, writers: state.writers)
-        (state.past, state.writers) = (nil, nil)
+        Versions.shared.begin(store, past: past, writers: state.writers ?? [:])
         listen()
         ears.append(NotificationCenter.default.addObserver(forName: .NSUbiquityIdentityDidChange, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
@@ -21,6 +20,12 @@ final class ICloud: Keeper {
                 self?.sync()
             }
         })
+    }
+
+    /// With what older builds look for here, see Versions.swift.
+    override func keep() {
+        (state.past, state.writers) = Versions.shared.told
+        super.keep()
     }
 
     override func stop() {

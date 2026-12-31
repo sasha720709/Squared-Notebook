@@ -158,8 +158,23 @@ final class Gadget {
         Gadget.now = nil
     }
 
+    private var before: Data?
+    private var told: URL { place.appending(path: "versions.json") }
+
+    /// Until now an older build was used, which has all in icloud.json: either it was always older, or somebody went back to
+    /// it for a while, and the file of the newer one is as it was before.
+    func update(back: Bool) {
+        if Gadget.now === self { away() }
+        if back, let before { try? before.write(to: told) } else { try? FileManager.default.removeItem(at: told) }
+    }
+    func goBack() {
+        if Gadget.now === self { away() }
+        before = try? Data(contentsOf: told)
+    }
+
     /// The app is deleted and installed again.
     func wipe() {
+        before = nil
         away()
         try? FileManager.default.removeItem(at: place)
         kept = [:]
@@ -546,6 +561,11 @@ extension Try {
         for seed in 1...8 { (many, _) = (many + 1, await storm(UInt64(seed), .alone)) }
         for seed in 1...24 where mid.timeIntervalSinceNow > -150 { (many, _) = (many + 1, await storm(UInt64(seed), .clock)) }
         say("\(many) storms with wrong clocks: \(wrong - so) things wrong")
+        let same = wrong
+        many = 0
+        for seed in 1...8 { (many, _) = (many + 1, await storm(UInt64(seed), .quiet)) }
+        for seed in 1...16 { (many, _) = (many + 1, await storm(UInt64(seed), .rough)) }
+        say("\(many) storms with older builds in between: \(wrong - same) things wrong")
         Sky.clock = 0
         Sky.place = URL(fileURLWithPath: "/tmp/sky")
         Sky.online = true
@@ -554,8 +574,9 @@ extension Try {
     /// calm: every device always has a connection, and has what is new before it writes. one: only the first one
     /// writes, the others rename and ask.
     /// In both there is no reason for a second notebook. clock and alone: as storm and one, and now and then somebody
-    /// sets a clock by up to two days. back: the same, as the app was before.
-    private enum Weather: String { case old, calm, one, storm, back, clock, alone }
+    /// sets a clock by up to two days. back: the same, as the app was before. quiet and rough: as calm and storm, and now
+    /// and then a device had an older build until now.
+    private enum Weather: String { case old, calm, one, storm, back, clock, alone, quiet, rough }
 
     private func storm(_ seed: UInt64, _ weather: Weather) async -> Int {
         var dice = Dice(state: seed &* 7919), faults: [String] = [], copies = 0
@@ -565,6 +586,7 @@ extension Try {
         var clocks = Array(repeating: 0.0, count: all.count)
         let askew = weather == .back || weather == .clock || weather == .alone, single = weather == .one || weather == .alone
         func turn(_ index: Int, _ work: (Gadget) -> Void = { _ in }) async {
+            if weather == .quiet || weather == .rough { if dice.one(in: 4) { all[index].update(back: dice.one(in: 2)) } else if dice.one(in: 4) { all[index].goBack() } }
             let gadget = all[index].take()
             Wire.enter(gadget.name)
             Sky.online = online[index]
@@ -583,10 +605,10 @@ extension Try {
         for index in all.indices { await turn(index) }
         for _ in 0..<50 {
             let index = Int.random(in: 0..<all.count, using: &dice)
-            if weather != .calm, dice.one(in: 4) { online[index].toggle() }
+            if weather != .calm, weather != .quiet, dice.one(in: 4) { online[index].toggle() }
             if askew, dice.one(in: 4) { clocks[index] = Double.random(in: -2...2, using: &dice) * 86_400 }
             // Opened with what is new there, or used before anything has come.
-            if weather == .calm || dice.one(in: 2) { await turn(index) }
+            if weather == .calm || weather == .quiet || dice.one(in: 2) { await turn(index) }
             await turn(index) { gadget in
                 for _ in 0..<Int.random(in: 0...2, using: &dice) {
                     guard let book = gadget.store.notebooks.sorted(by: { $0.id.uuidString < $1.id.uuidString }).randomElement(using: &dice) else { return }
@@ -613,7 +635,7 @@ extension Try {
             shelves.append(shelf)
             let lost = written.subtracting(shelf.values.reduce(into: []) { $0.formUnion($1) })
             if !lost.isEmpty { faults.append("device \(index) has lost \(lost.sorted()) of \(written.count) strokes") }
-            if weather == .calm || single, shelf.count > 1 { faults.append("device \(index) has \(shelf.count) notebooks with \(shelf.values.map(\.count).sorted()) strokes") }
+            if weather == .calm || weather == .quiet || single, shelf.count > 1 { faults.append("device \(index) has \(shelf.count) notebooks with \(shelf.values.map(\.count).sorted()) strokes") }
             copies = shelf.count { one in shelf.contains { $0.key != one.key && one.value.isSubset(of: $0.value) } }
         }
         if Set(shelves).count > 1 { faults.append("the devices don't have the same: \(shelves.map(\.count))") }
