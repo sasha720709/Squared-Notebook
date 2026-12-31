@@ -241,17 +241,17 @@ enum Board {
 /// The dots of a whiteboard: only as many as fit on the screen, moved along with the page.
 /// From far away every second one goes, so that they never get dense.
 final class Dots: UIView {
-    private let dot = CALayer(), row = CAReplicatorLayer(), rows = CAReplicatorLayer()
+    /// One row is a picture that repeats downwards. As layers of their own, the dots would be two thousand.
+    private let row = CALayer(), rows = CAReplicatorLayer()
+    private var drawn = (step: 0.0, wide: 0.0)
+    private static let dot = 2.4, edge = 3.0
 
     init() {
         super.init(frame: .zero)
         backgroundColor = .white
         isUserInteractionEnabled = false
         clipsToBounds = true
-        dot.backgroundColor = UIColor(white: 0.78, alpha: 1).cgColor
-        dot.bounds = CGRect(x: 0, y: 0, width: 2.4, height: 2.4)
-        dot.cornerRadius = 1.2
-        row.addSublayer(dot)
+        row.anchorPoint = .zero
         rows.addSublayer(row)
         layer.addSublayer(rows)
     }
@@ -264,13 +264,27 @@ final class Dots: UIView {
         while step < 24 { step *= 2 }
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        let start = CGPoint(x: -offset.x.truncatingRemainder(dividingBy: step), y: -offset.y.truncatingRemainder(dividingBy: step))
-        dot.position = CGPoint(x: start.x - step, y: start.y - step)
-        row.instanceCount = Int(bounds.width / step) + 4
-        row.instanceTransform = CATransform3DMakeTranslation(step, 0, 0)
+        if step != drawn.step || bounds.width != drawn.wide { draw(step) }
+        row.position = CGPoint(x: -offset.x.truncatingRemainder(dividingBy: step) - step - Self.edge, y: -offset.y.truncatingRemainder(dividingBy: step) - step - Self.edge)
         rows.instanceCount = Int(bounds.height / step) + 4
         rows.instanceTransform = CATransform3DMakeTranslation(0, step, 0)
         CATransaction.commit()
+    }
+
+    /// The distance between them changes only while the page is zoomed.
+    private func draw(_ step: Double) {
+        drawn = (step, bounds.width)
+        let count = Int(bounds.width / step) + 4, sharp = traitCollection.displayScale > 0 ? traitCollection.displayScale : 2
+        // Whole pixels, or it would be stretched a little.
+        let size = CGSize(width: ceil((Double(count - 1) * step + 2 * Self.edge) * sharp) / sharp, height: 2 * Self.edge)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = sharp
+        row.contents = UIGraphicsImageRenderer(size: size, format: format).image { context in
+            UIColor(white: 0.78, alpha: 1).setFill()
+            for index in 0..<count { context.cgContext.fillEllipse(in: CGRect(x: Double(index) * step + Self.edge - Self.dot / 2, y: Self.edge - Self.dot / 2, width: Self.dot, height: Self.dot)) }
+        }.cgImage
+        row.contentsScale = sharp
+        row.bounds.size = size
     }
 }
 
