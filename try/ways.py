@@ -240,3 +240,7 @@ if os.path.exists('app/Tailor.swift'):
     p='app/Remote.swift'; s=open(p).read(); a='    private(set) var deeds: [Deed] = []'
     assert s.count(a)==1; open(p,'w').write(s.replace(a,'    var deeds: [Deed] = []'))
 else: open('app/Try-tailor.swift','w').write('extension Try { func tailor() async {} }\n')
+
+# "menu beside": behind every tile and behind the left menu is a view that knows where it is.
+for p,a,n in (('app/Tiles.swift','                            tile\n','tile'),('app/Home.swift','                side\n                    .frame(width: wide)\n','menu itself')):
+    s=open(p).read(); assert s.count(a)==1, a; open(p,'w').write(s.replace(a,a+'.background { if CommandLine.arguments.contains("beside") { Behind(name: "'+n+'") } }\n'))

@@ -1,8 +1,2 @@
-hello
-colours ai key
-talk iphone key
-talk pad key
-deeds key
-claude
-talk touch key
-talk pad qwen
+menu 40
+menu 40 beside
