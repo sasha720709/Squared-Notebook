@@ -4,7 +4,7 @@ import UIKit
 /// The top of a notebook without a bar, as small as it can be: what does the system's clock look like over the paper?
 let words = ProcessInfo.processInfo.arguments
 func has(_ word: String) -> Bool { words.contains(word) }
-func tell(_ text: String) { FileHandle.standardError.write(Data(("Z T " + text + "\n").utf8)) }
+func note(_ text: String) { FileHandle.standardError.write(Data(("Z T " + text + "\n").utf8)) }
 
 @main
 struct Tiny: App {
@@ -30,11 +30,11 @@ struct Tiny: App {
     @MainActor func tell() {
         guard let root = UIApplication.shared.connectedScenes.compactMap({ ($0 as? UIWindowScene)?.keyWindow }).first?.rootViewController else { return }
         func list(_ one: UIViewController, _ depth: Int) {
-            tell(String(repeating: "  ", count: depth) + "\(type(of: one))".prefix(60) + " style \(one.preferredStatusBarStyle.rawValue) hidden \(one.prefersStatusBarHidden) child \(one.childForStatusBarStyle.map { "\(type(of: $0))".prefix(40) } ?? "none")")
+            note(String(repeating: "  ", count: depth) + "\(type(of: one))".prefix(60) + " style \(one.preferredStatusBarStyle.rawValue) hidden \(one.prefersStatusBarHidden) child \(one.childForStatusBarStyle.map { "\(type(of: $0))".prefix(40) } ?? "none")")
             for next in one.children { list(next, depth + 1) }
         }
         list(root, 0)
-        if let bar = root.view.window?.windowScene?.statusBarManager { tell("the manager says style \(bar.statusBarStyle.rawValue), hidden \(bar.isStatusBarHidden), height \(bar.statusBarFrame.height), safe \(root.view.window?.safeAreaInsets.top ?? 0)") }
+        if let bar = root.view.window?.windowScene?.statusBarManager { note("the manager says style \(bar.statusBarStyle.rawValue), hidden \(bar.isStatusBarHidden), height \(bar.statusBarFrame.height), safe \(root.view.window?.safeAreaInsets.top ?? 0)") }
     }
 }
 
