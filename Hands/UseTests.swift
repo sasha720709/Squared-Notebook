@@ -170,6 +170,26 @@ final class UseTests: HandsCase {
         away("word"); tap("Show all"); shot("all", wait: 1)
         any("tool-note").tap(); line((0.3, 0.6), (0.55, 0.7), .slow); if app.keyboards.firstMatch.waitForExistence(timeout: 2) { app.typeText("Hello") }; at(0.85, 0.2).tap(); Thread.sleep(forTimeInterval: 0.5); tap("Show all"); away("note"); here("far away")
     }
+    /// Pinched together harder and harder, a whiteboard is still drawn.
+    func testPinchedWordFarAway() { pinched(things: []) }
+    func testPinchedThingsFarAway() { pinched(things: [("shape", 0.45), ("note", 0.6), ("text", 0.75)]) }
+    private func pinched(things: [(String, Double)]) {
+        begin(); make("Whiteboard", "Pinched"); word(0.3, 0.3)
+        for (tool, y) in things {
+            any("tool-" + tool).tap(); line((0.3, y), (0.55, y + 0.1), .slow); if app.keyboards.firstMatch.waitForExistence(timeout: 1.5) { app.typeText("Hello") }
+            at(0.85, 0.2).tap(); Thread.sleep(forTimeInterval: 0.5)
+        }
+        let asking = Self.folder.appending(path: "asking"); var slowest = 0.0
+        func seen(_ what: String) {
+            try? Data().write(to: asking); let since = Date.now; shot(what, wait: 0); let took = Date.now.timeIntervalSince(since); try? FileManager.default.removeItem(at: asking)
+            slowest = max(slowest, took); note("\(what): drawn after \(took) s")
+        }
+        for to in [0.2, 0.12, 0.08, 0.05, 0.03] {
+            tap("Show all"); Thread.sleep(forTimeInterval: 1); seen("all before \(to)")
+            for n in 1...2 { pinch(0.5, 0.5, from: 0.3, to: to); seen("pinched to \(to), \(n)") }
+        }
+        XCTAssertLessThan(slowest, 10, "a picture took \(slowest) s"); here("far away")
+    }
     func testWhiteboard() {
         begin(); make("Whiteboard", "Board"); word(0.3, 0.3)
         for (tool, y) in [("shape", 0.45), ("note", 0.6), ("text", 0.75)] {

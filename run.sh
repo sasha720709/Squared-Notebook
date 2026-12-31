@@ -54,7 +54,7 @@ one() { # name, device, what to run
 }
 # And while a question to it (the file "asking", made by a test) has no answer yet.
 (while sleep 1; do [ -f $N/asking ] && [ $(($(date +%s) - $(stat -f %m $N/asking))) -ge 3 ] && [ $(ls $N/out/asked-* 2>/dev/null | wc -l) -lt 12 ] || continue
-  at=$(date +%H%M%S); for one in SquaredNotebook SpringBoard; do p=$(pgrep -x $one | tail -1); [ -z "$p" ] || { ps -o pcpu= -p $p > $N/out/asked-$at-$one.cpu; sample $p 2 -file $N/out/asked-$at-$one.txt; }; done; uptime >> $N/out/asked-load.txt
+  at=$(date +%H%M%S); for one in SquaredNotebook SpringBoard backboardd; do p=$(pgrep -x $one | tail -1); [ -z "$p" ] || { ps -o pcpu= -p $p > $N/out/asked-$at-$one.cpu; sample $p 2 -file $N/out/asked-$at-$one.txt; }; done; uptime >> $N/out/asked-load.txt
 done) > /dev/null 2>&1 &
 # Tests on several iPhones, one after the other: a line in phones.txt for each, "random iPhone 16".
 phones() {
