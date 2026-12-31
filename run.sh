@@ -70,6 +70,8 @@ phones() {
   awk -v p=$PART '$1 == p { $1 = ""; print substr($0, 2) }' ../kit/phones.txt | while read -r kind; do
     at=$(echo "$kind" | tr -dc 'A-Za-z0-9')
     if [ -n "$old" ]; then on=$(made "$kind"); else on=$(find_one "$kind ("); fi
+    # Not every kind is there from the start.
+    [ -n "$on" ] || on=$(xcrun simctl create "$kind" "$kind" "$(xcrun simctl list runtimes available | grep "^iOS" | tail -1 | grep -oE 'com\.apple\.[A-Za-z0-9.-]+' | tail -1)" 2>> $N/out/device.txt)
     [ -n "$on" ] || { echo "no $kind" >> $N/out/device.txt; continue; }
     echo "== $kind" >> $N/notes.txt; one phone-$at $on "$@" < /dev/null; xcrun simctl shutdown $on
     mkdir -p $N/done; for f in $N/shots/*.jpg; do mv "$f" "$N/done/$at-$(basename "$f")"; done
