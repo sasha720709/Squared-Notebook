@@ -9,7 +9,7 @@ enum Familiar: String, CaseIterable, Identifiable {
     /// What somebody had arranged before they took one of these. It is never lost.
     static let ownKey = "bar.own", own = "own"
     /// What belongs to an arrangement. A canvas keeps its own bar.
-    static let keys = [TopBar.key, TopBar.boardKey, TopBar.solidKey, Dock.key, Tabs.key]
+    @MainActor static let keys = [TopBar.key, TopBar.boardKey, TopBar.solidKey, Dock.key, Tabs.key]
 
     var name: String { String(localized: label) }
     private var label: LocalizedStringResource {
@@ -49,7 +49,7 @@ enum Familiar: String, CaseIterable, Identifiable {
     }
 
     /// What is kept for it. Nothing stands for what is so from the start.
-    var values: [String: Any] {
+    @MainActor var values: [String: Any] {
         guard self != .one else { return [:] }
         return [TopBar.key: book.data, TopBar.boardKey: board.data].merging(self == .floating ? [TopBar.solidKey: false, Tabs.key: false] : [:]) { $1 }
     }
