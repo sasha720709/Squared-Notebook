@@ -534,6 +534,7 @@ extension Try {
         check(vault.unpaid && vault.elsewhere == .apple, "one subscription for two accounts: unpaid \(vault.unpaid), \(vault.elsewhere?.name ?? "nobody")")
         await look(three, KeepingPage())
         await look(three, KeepingPage(), "de", dark: true)
+        say("  so far: \((await Net.helper("/lines")["said"] as? String ?? ""))")
         // Paid a moment ago, and at once a code for Claude.
         Subscription.made = await Net.helper("/bought", ["deal": "2", "month": "1", "until": until])["proof"] as? String
         vault.stop()
@@ -541,6 +542,7 @@ extension Try {
         Remote.shared.turn(true)
         await Remote.shared.newCode()
         check(Remote.shared.code != nil, "paid, and no code: \(Remote.shared.trouble ?? "no trouble")")
+        say("  then: \((await Net.helper("/lines")["said"] as? String ?? "").suffix(300))")
         await three.sync()
         check(!vault.unpaid && vault.elsewhere == nil, "with one of its own: unpaid \(vault.unpaid)")
         // The money was given back.

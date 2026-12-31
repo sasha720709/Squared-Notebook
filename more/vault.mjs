@@ -76,6 +76,7 @@ const does = {
   '/bought': (ask) => ({ proof: papers.bought({ originalTransactionId: ask.get('deal'), transactionId: ask.get('deal') + ask.get('month'), expiresDate: Number(ask.get('until')) }) }),
   // The money was given back, and Apple says so to the cloud.
   '/back': async (ask) => ({ status: (await fetch(here + '/apple', { method: 'POST', body: JSON.stringify({ signedPayload: papers.sign({ data: { signedTransactionInfo: papers.bought({ originalTransactionId: ask.get('deal'), transactionId: ask.get('deal') + ask.get('month'), expiresDate: Number(ask.get('until')), revocationDate: Date.now() - 9 * 24 * 3600_000 }) } }) }) })).status }),
+  '/lines': () => ({ said: log.split('\n').filter((one) => /(paid|code|account|cloud|apple) \d/.test(one)).map((one) => one.replace(/^.*?info\] /, '').replace(/\u001b\[\d*m/g, '').replace(/ \(.*/, '')).slice(-45).join(', ') }),
   '/log': () => ({ said: log.slice(-1500) }),
   '/end': () => { setTimeout(() => end(0), 200); return {}; },
 };
