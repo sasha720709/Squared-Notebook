@@ -628,7 +628,7 @@ final class Vault {
         let texts = extras["pages.json"].flatMap { try? JSONDecoder().decode([String: PageText].self, from: $0.data) } ?? [:], pages = told ? nil : await Studio.make { Self.leaves(book, texts) }
         let rev = try await put(key, new, head: head(book, texts), pages: pages)
         saved[book.id] = .now
-        versions.sign(book.id, bare.writers)
+        if store[book.id]?.changed == book.changed || store.inUse.contains(book.id) { versions.sign(book.id, bare.writers) }
         versions.agree(book.id, book.changed)
         state.marks[key] = Mark(mine: print, rev: rev, changed: book.changed, seen: pictures)
         keep()
