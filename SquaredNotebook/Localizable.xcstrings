@@ -43655,6 +43655,52 @@
         }
       }
     },
+    "“%@” couldn't be brought from Moodle. The rest is here." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось загрузить «%@» из Moodle. Остальное здесь."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "לא ניתן היה להביא את ״%@״ מ־Moodle. כל השאר כאן."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تعذّر جلب «%@» من Moodle. الباقي موجود هنا."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ konnte nicht aus Moodle geholt werden. Der Rest ist da."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de récupérer « %@ » depuis Moodle. Le reste est là."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo traer «%@» de Moodle. El resto está aquí."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile recuperare “%@” da Moodle. Il resto è qui."
+          }
+        }
+      }
+    },
     "Looking in Moodle…" : {
       "localizations" : {
         "ru" : {

@@ -81,7 +81,12 @@ final class Moodle {
     private(set) var trouble: String?
     /// The homework that is being brought.
     private(set) var bringing: Int?
-    private var kept: Kept { didSet { if let data = try? JSONEncoder().encode(kept) { try? Disk.write(data, to: Self.file) } } }
+    private var kept: Kept {
+        didSet {
+            let now = kept, file = Self.file
+            Disk.queue.async { if let data = try? JSONEncoder().encode(now) { try? Disk.write(data, to: file) } }
+        }
+    }
     @ObservationIgnored private var looked = Date.distantPast
     /// What the AI was told of, by its tag.
     @ObservationIgnored private var known: [String: (file: File, course: Int)] = [:]
@@ -164,7 +169,7 @@ final class Moodle {
     static let scheme = "moodlemobile"
 
     /// The sign-in is sent nowhere else.
-    private static func own(_ url: URL) -> Bool { url.scheme == "https" && url.host() == URL(string: School.root)?.host() }
+    nonisolated private static func own(_ url: URL) -> Bool { url.scheme == "https" && url.host() == URL(string: School.root)?.host() }
 
     /// What comes back: whom it is for, and the sign-in.
     static func token(_ back: URL, _ start: Start) -> String? {
@@ -189,7 +194,10 @@ final class Moodle {
             kept.user = nil
             (signed, ended, busy) = (true, false, false)
             await look(now: true)
-            if let before, let new = kept.user, before != new { (kept.seen, kept.hidden, kept.made, kept.last) = ([], [], [:], [:]) }
+            if let before, let new = kept.user, before != new {
+                (kept.done, kept.seen, kept.hidden, kept.made, kept.last) = ([], [], [], [:], [:])
+                await look(now: true)
+            }
         } catch let error as ASWebAuthenticationSessionError where error.code == .canceledLogin {} catch { trouble = error.localizedDescription }
         busy = false
     }
@@ -208,7 +216,12 @@ final class Moodle {
         let exception: String?
     }
 
-    private func ask<Answer: Decodable>(_ what: String, _ fields: [(String, String)] = []) async throws -> Answer {
+    private func ask<Answer: Decodable & Sendable>(_ what: String, _ fields: [(String, String)] = []) async throws -> Answer {
+        try await ask(what, fields) { try JSONDecoder().decode(Answer.self, from: $0) }
+    }
+
+    /// Of all courses together it can be a megabyte. It is read beside the main thread, where somebody may be writing.
+    private func ask<Answer: Sendable>(_ what: String, _ fields: [(String, String)], _ read: @escaping @Sendable (Data) throws -> Answer) async throws -> Answer {
         guard let token = Self.ticket.saved else { throw Trouble(text: "Sign in to Moodle again in Settings.") }
         var ask = URLRequest(url: URL(string: School.root + "/webservice/rest/server.php")!, timeoutInterval: 40)
         ask.httpMethod = "POST"
@@ -219,12 +232,12 @@ final class Moodle {
         let (data, reply) = try await URLSession.own.data(for: ask)
         try refuse(data)
         guard (reply as? HTTPURLResponse)?.statusCode == 200 else { throw Trouble(text: "Moodle doesn't answer right now. Try again later.") }
-        return try JSONDecoder().decode(Answer.self, from: data)
+        return try await Task.detached { try read(data) }.value
     }
 
-    /// Moodle says no with a friendly 200.
+    /// Moodle says no with a friendly 200, and in few words.
     private func refuse(_ data: Data) throws {
-        guard let no = try? JSONDecoder().decode(Refused.self, from: data), let code = no.errorcode else { return }
+        guard data.count < 20_000, let no = try? JSONDecoder().decode(Refused.self, from: data), let code = no.errorcode else { return }
         if code == "invalidtoken" {
             ended = true
             throw Trouble(text: "Sign in to Moodle again in Settings.")
@@ -269,19 +282,13 @@ final class Moodle {
             }
             guard let user = new.user else { return }
             let classes: [Class] = try await ask("core_enrol_get_users_courses", [("userid", String(user))])
-            func date(_ seconds: Double?) -> Date? { seconds.flatMap { $0 > 0 ? Date(timeIntervalSince1970: $0) : nil } }
-            new.courses = classes.map { Course(id: $0.id, name: Self.plain($0.displayname ?? $0.fullname), start: date($0.startdate), end: date($0.enddate)) }
-            if classes.isEmpty { new.homework = [] } else {
-                let tasks: Tasks = try await ask("mod_assign_get_assignments", classes.enumerated().map { ("courseids[\($0)]", String($1.id)) })
-                new.homework = tasks.courses.flatMap(\.assignments).filter { (date($0.allowsubmissionsfromdate) ?? .distantPast) < .now || $0.introattachments?.isEmpty == false }.map { one in
-                    Homework(id: one.id, module: one.cmid, course: one.course, name: Self.plain(one.name), due: date(one.duedate), changed: date(one.timemodified) ?? .distantPast,
-                             words: Self.plain(one.intro ?? ""), files: Self.files(one.introattachments ?? [], nil))
-                }
-            }
+            new.courses = classes.map { Course(id: $0.id, name: Self.plain($0.displayname ?? $0.fullname), start: Self.date($0.startdate), end: Self.date($0.enddate)) }
+            new.homework = try await classes.isEmpty ? [] : ask("mod_assign_get_assignments", classes.enumerated().map { ("courseids[\($0)]", String($1.id)) }, Self.homework)
             // Signed out in the meantime.
             guard signed else { return }
             // What was tapped, hidden or made while Moodle was answering stays so.
-            (kept.user, kept.person, kept.courses, kept.homework) = (new.user, new.person, new.courses, new.homework)
+            (new.done, new.seen, new.hidden, new.made, new.last) = (kept.done, kept.seen, kept.hidden, kept.made, kept.last)
+            kept = new
             var done: Set<Int> = []
             for one in open.prefix(30) {
                 let state: State? = try? await ask("mod_assign_get_submission_status", [("assignid", String(one.id))])
@@ -291,6 +298,15 @@ final class Moodle {
             kept.done.formUnion(done)
             (looked, trouble) = (.now, nil)
         } catch is CancellationError {} catch { trouble = error.localizedDescription }
+    }
+
+    nonisolated private static func date(_ seconds: Double?) -> Date? { seconds.flatMap { $0 > 0 ? Date(timeIntervalSince1970: $0) : nil } }
+
+    @Sendable nonisolated private static func homework(_ data: Data) throws -> [Homework] {
+        try JSONDecoder().decode(Tasks.self, from: data).courses.flatMap(\.assignments).filter { (date($0.allowsubmissionsfromdate) ?? .distantPast) < .now || $0.introattachments?.isEmpty == false }.map { one in
+            Homework(id: one.id, module: one.cmid, course: one.course, name: plain(one.name), due: date(one.duedate), changed: date(one.timemodified) ?? .distantPast,
+                     words: plain(one.intro ?? ""), files: files(one.introattachments ?? [], nil))
+        }
     }
 
     /// Everything that is in a course.
@@ -303,7 +319,7 @@ final class Moodle {
         }
     }
 
-    private static func files(_ all: [Attached], _ title: String?) -> [File] {
+    nonisolated private static func files(_ all: [Attached], _ title: String?) -> [File] {
         all.compactMap { one in
             guard let name = one.filename, let link = one.fileurl, let url = URL(string: link), own(url) else { return nil }
             return File(name: name, link: link, size: one.filesize, title: title)
@@ -321,7 +337,7 @@ final class Moodle {
     static func numbers(_ text: String) -> Set<Int> { Set(text.matches(of: /[0-9]+/).compactMap { Int($0.output) }) }
 
     /// Without the tags of a web page.
-    static func plain(_ text: String) -> String {
+    nonisolated static func plain(_ text: String) -> String {
         var text = text.replacing(/(?is)<(style|script)\b.*?<\/\1>/, with: "").replacing(/(?i)<br\s*\/?>|<\/(p|div|li|h[1-6]|tr)>/, with: "\n").replacing(/<[^>]+>/, with: "")
         for (code, sign) in [("&nbsp;", " "), ("&quot;", "\""), ("&#039;", "'"), ("&#39;", "'"), ("&lt;", "<"), ("&gt;", ">"), ("&amp;", "&")] { text = text.replacingOccurrences(of: code, with: sign) }
         return text.replacing(/[ \t]+\n/, with: "\n").replacing(/\n{3,}/, with: "\n\n").trimmingCharacters(in: .whitespacesAndNewlines)
@@ -334,9 +350,9 @@ final class Moodle {
         guard let url = parts.url, Self.own(url) else { throw URLError(.badURL) }
         let (came, reply) = try await URLSession.own.download(from: url)
         defer { try? FileManager.default.removeItem(at: came) }
-        if reply.mimeType?.contains("json") == true, !file.name.lowercased().hasSuffix(".json") {
+        // A no from Moodle is JSON, but so is a Jupyter notebook: only what it says tells them apart.
+        if let size = try? came.resourceValues(forKeys: [.fileSizeKey]).fileSize, size < 20_000, let data = try? Data(contentsOf: came), (try? refuse(data)) == nil {
             // Only the end of the sign-in is worth its own words.
-            try? refuse(Data(contentsOf: came))
             throw ended ? Trouble(text: "Sign in to Moodle again in Settings.") : Trouble(text: "“\(file.name)” couldn't be brought from Moodle. Try again.")
         }
         guard (reply as? HTTPURLResponse)?.statusCode == 200 else { throw Trouble(text: "“\(file.name)” couldn't be brought from Moodle. Try again.") }
@@ -351,8 +367,8 @@ final class Moodle {
     // MARK: Into the notebooks
 
     /// Makes one notebook out of it, or opens the one that is there.
-    func bring(_ homework: Homework, _ files: [File], _ store: Store) async throws -> UUID {
-        if let there = notebook(homework, store) { return there }
+    func bring(_ homework: Homework, _ files: [File], _ store: Store) async throws -> (book: UUID, made: Made) {
+        if let there = notebook(homework, store) { return (there, Made(notebook: there, folder: store.parent(.notebook(there)))) }
         guard bringing == nil else { throw CancellationError() }
         bringing = homework.id
         defer { bringing = nil }
@@ -360,7 +376,7 @@ final class Moodle {
         kept.seen.insert(homework.id)
         kept.made[homework.id] = new.notebook
         guard let book = new.notebook else { throw CancellationError() }
-        return book
+        return (book, new)
     }
 
     struct Made {
@@ -368,6 +384,8 @@ final class Moodle {
         var documents: [String] = []
         var folders: [UUID] = []
         var folder: UUID?
+        /// The files that Moodle didn't give.
+        var lost: [String] = []
     }
 
     /// What can be written on becomes the pages of one notebook. Anything else lies beside it as it is, and so does everything
@@ -376,10 +394,26 @@ final class Moodle {
         var came: [URL] = []
         defer { for one in came { try? FileManager.default.removeItem(at: one.deletingLastPathComponent()) } }
         // Everything has to be here before anything is made of it.
-        for file in files { came.append(try await load(file)) }
-        var made = Made(), others = came.filter { !notebook || !Papers.fits($0) }
+        var made = Made(), no: Error?
+        for file in files {
+            do { came.append(try await load(file)) } catch let trouble as Trouble where !ended {
+                // One that Moodle doesn't give doesn't hold up the others. Without a network nothing is made.
+                made.lost.append(file.name)
+                no = no ?? trouble
+            }
+        }
+        if let no, came.isEmpty, words.isEmpty || !notebook { throw no }
+        var others = came.filter { !notebook || !Papers.fits($0) }
         if notebook {
-            var pages = came.filter(Papers.fits)
+            var pages: [URL] = []
+            for one in came {
+                if Papers.fits(one) { pages.append(one) } else if one.pathExtension.lowercased() == "ipynb", let sheets = await Typeset.jupyter(one)?.dataRepresentation() {
+                    // To read and write on. The file itself stays beside it, to work in.
+                    let spot = one.deletingPathExtension().appendingPathExtension("pdf")
+                    try Disk.write(sheets, to: spot)
+                    pages.append(spot)
+                }
+            }
             if pages.isEmpty, !words.isEmpty {
                 let sheet = try Self.sheet(name, words)
                 came.append(sheet)
@@ -485,8 +519,8 @@ extension Shelf {
                 let near = try await moodle.beside(homework).all
                 if !near.isEmpty { return "This homework has no files of its own. Take those that belong to it, with files:\n" + moodle.told(near, homework.course) }
             }
-            let book = try await moodle.bring(homework, homework.files, store)
-            return came(Moodle.Made(notebook: book, folder: store.parent(.notebook(book))))
+            let new = try await moodle.bring(homework, homework.files, store).made
+            return came(new)
         }
         let found = (input["files"] as? [String] ?? []).map { ($0, moodle.file($0)) }
         guard !found.isEmpty else { return "Say which files." }
@@ -510,7 +544,7 @@ extension Shelf {
                 Organizer.sweep(made.folders, store)
             }
         })
-        return "Here now, in \(way(made.folder)):\n" + all.map { "[\(tags.tag($0))] “\(store.name($0))”" }.joined(separator: "\n")
+        return "Here now, in \(way(made.folder)):\n" + all.map { "[\(tags.tag($0))] “\(store.name($0))”" }.joined(separator: "\n") + (made.lost.isEmpty ? "" : "\nMoodle didn't give: " + made.lost.joined(separator: ", ") + ". Tell the user.")
     }
 }
 
