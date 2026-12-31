@@ -91,7 +91,8 @@ struct Typist {
         let written = content.isEmpty
         content += looks.map(AI.picture)
         content.append(["type": "text", "text": (looks.isEmpty ? "" : "The pictures show how it looks now, as a finished document. ") + "This is what you typed\(written ? " from the student's pages" : " from these pages"):\n\n\(body)\n\nThe student wants a change: \(wish)\n\nMake this change and keep everything else exactly as it is. Reply with the whole LaTeX body."])
-        return try await AI.patiently { Self.clean(try await AI.talk(Job.typing.model, system, [["role": "user", "content": content]], effort: "high", room: 32_000)) }
+        // All of it is written once more, however long it is.
+        return try await AI.patiently { Self.clean(try await AI.talk(Job.typing.model, system, [["role": "user", "content": content]], effort: "high", room: 64_000)) }
     }
 
     private func piece(_ part: [UUID], _ index: Int, _ words: Words) async throws -> String {

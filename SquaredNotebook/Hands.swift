@@ -633,11 +633,9 @@ extension Shelf {
 
     // MARK: Small things
 
-    /// It takes minutes, in which nobody touches the screen, and an iPad that sleeps would stop it.
     private func awake<Result>(_ work: () async throws -> Result) async throws -> Result {
-        let app = UIApplication.shared, before = app.isIdleTimerDisabled
-        app.isIdleTimerDisabled = true
-        defer { app.isIdleTimerDisabled = before }
+        Awake.begin()
+        defer { Awake.end() }
         return try await work()
     }
 
@@ -656,6 +654,27 @@ extension Shelf {
     private static func number(_ value: Any?) -> Int? { (value as? NSNumber)?.intValue }
     /// A name without the ending of a file made here.
     private static func bare(_ name: String) -> String { [".pdf", ".tex"].contains { name.lowercased().hasSuffix($0) } ? String(name.dropLast(4)) : name }
+}
+
+/// The screen stays on while something takes minutes in which nobody touches it: an iPad that sleeps would stop it. A short
+/// look at another app doesn't stop it either: iOS lets it go on for about half a minute.
+/// Several things may do that at once, so the last one to end lets it sleep again.
+@MainActor
+enum Awake {
+    private static var count = 0
+    private static var ticket = UIBackgroundTaskIdentifier.invalid
+    static func begin() { change(1) }
+    static func end() { change(-1) }
+    private static func change(_ by: Int) {
+        count += by
+        UIApplication.shared.isIdleTimerDisabled = count > 0
+        if count == 0 { rest() } else if ticket == .invalid { ticket = UIApplication.shared.beginBackgroundTask { rest() } }
+    }
+    private static func rest() {
+        guard ticket != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(ticket)
+        ticket = .invalid
+    }
 }
 
 // MARK: What the user sees of it
