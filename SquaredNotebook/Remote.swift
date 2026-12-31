@@ -3,7 +3,8 @@ import SwiftUI
 
 /// Claude from outside: in its own app or in the browser it sees the open page and does things here. It can't reach
 /// this device by itself, so both meet in a small cloud of ours (the folder `cloud`). While the app is on the screen it
-/// keeps a line to there and answers at once; when it is left, it sends the open page along, for a "check" in Claude.
+/// keeps a line to there and answers at once; when it is left, it sends the open page along, for a "check" in Claude,
+/// and the list of what is here. What Claude is asked for meanwhile waits there, and is done as soon as the app is back.
 @MainActor @Observable
 final class Remote {
     static let shared = Remote()
@@ -15,13 +16,19 @@ final class Remote {
     private(set) var linked = UserDefaults.standard.bool(forKey: "remote.linked") { didSet { UserDefaults.standard.set(linked, forKey: "remote.linked") } }
     /// What has to be typed in when it is connected.
     private(set) var code: String?
+    /// There is no code, or it isn't good any more.
+    var stale: Bool { code == nil || until < .now }
     private(set) var trouble: String?
     /// What Claude wants to show the user.
     var goal: Goal?
+    /// What Claude did here and the user hasn't been told yet, with the way back.
+    private(set) var deeds: [Deed] = []
 
     @ObservationIgnored private var store: Store!
     @ObservationIgnored private var cloud: Cloud!
     @ObservationIgnored private var reading: Reading!
+    @ObservationIgnored private var until = Date.distantPast
+    @ObservationIgnored private var asking = false
     @ObservationIgnored private var run: Task<Void, Never>?
     @ObservationIgnored private var line: URLSessionWebSocketTask?
     /// What came in already. After a bad connection something may come twice.
@@ -72,13 +79,24 @@ final class Remote {
         Self.secret.save(nil)
     }
 
-    /// A new one each time: it is good for ten minutes, and once.
+    /// A new one each time: it is good for ten minutes, and once. The cloud knows only the one that it made last, so
+    /// never two questions at once.
     func newCode() async {
-        do {
-            let answer = try await ask("/app/code", "POST")
-            guard let new = answer["code"] as? String, new.count == 8 else { throw Trouble(text: "This didn’t work. Try again.") }
-            (code, trouble) = (new.prefix(4) + "-" + new.suffix(4), nil)
-        } catch { (code, trouble) = (nil, error.localizedDescription) }
+        guard !asking else { return }
+        asking = true
+        defer { asking = false }
+        while on {
+            let secret = Self.secret.saved
+            var new: String?, trouble: String?
+            do {
+                new = try await ask("/app/code", "POST", secret: secret)["code"] as? String
+                if new?.count != 8 { throw Trouble(text: "This didn’t work. Try again.") }
+            } catch { (new, trouble) = (nil, error.localizedDescription) }
+            // Who switched it off and on again meanwhile has another secret, and this code is for the old one.
+            guard secret == Self.secret.saved else { continue }
+            (until, code, self.trouble) = (.now + 570, new.map { $0.prefix(4) + "-" + $0.suffix(4) }, trouble)
+            return
+        }
     }
 
     /// Opens Claude where the connector is added, filled in already.
@@ -124,6 +142,8 @@ final class Remote {
             if leaving { Task { await forget() } }
             return
         }
+        // On a new device the settings came along, but not the secret: nothing is connected there.
+        guard Self.secret.saved != nil else { return turn(false) }
         guard run == nil else { return }
         run = Task { [weak self] in
             var pause = 1.0
@@ -155,11 +175,11 @@ final class Remote {
         (run, line) = (nil, nil)
     }
 
-    /// The app is left: the open page goes along, and iOS gives half a minute for it.
+    /// The app is left: the open page and the list of what is here go along, and iOS gives half a minute for it.
     func leave() {
         guard on, Self.home != nil, run != nil else { return }
         // Or it is just being connected, and the first "check" comes right after that.
-        guard linked || code != nil else { return hangUp() }
+        guard linked || !stale else { return hangUp() }
         var ticket = UIBackgroundTaskIdentifier.invalid
         func done() {
             guard ticket != .invalid else { return }
@@ -173,7 +193,8 @@ final class Remote {
             page["id"] = nil
             if let shot = (page["shots"] as? [[String: Any]])?.first { page["shot"] = shot }
             page["shots"] = nil
-            if page["shot"] != nil { _ = try? await ask("/app/page", "PUT", page) }
+            page["library"] = Shelf(store: store, cloud: cloud, reading: reading, id: nil, lasting: true).list ?? ""
+            _ = try? await ask("/app/page", "PUT", page)
             // It may be back on the screen by now.
             if run == ours, UIApplication.shared.applicationState == .background { hangUp() }
             done()
@@ -185,7 +206,8 @@ final class Remote {
     private func hear(_ text: String, _ line: URLSessionWebSocketTask) {
         guard let message = (try? JSONSerialization.jsonObject(with: Data(text.utf8))) as? [String: Any] else { return }
         if let now = message["linked"] as? Bool {
-            if now, !linked { code = nil }
+            // The first word on a line only says how things are. Any other means that a code was taken just now.
+            if now, !linked || message["now"] == nil { code = nil }
             linked = now
         }
         if let now = (message["now"] as? NSNumber)?.doubleValue { ahead = Date.now.timeIntervalSince1970 * 1000 - now }
@@ -213,6 +235,8 @@ final class Remote {
         var shelf = Shelf(store: store, cloud: cloud, reading: reading, id: Desk.opened.last?.notebook, lasting: true)
         shelf.sight = sight
         shelf.goes = { [weak self] in self?.goal = $0 }
+        // Marks are seen on the page, and are put away there.
+        shelf.did = { [weak self] in if $0.sign != "scope" { self?.deeds.append($0) } }
         switch tool {
         case "see": return await see()
         case "library": return ["said": shelf.list ?? "There is nothing in the app yet."]
@@ -243,9 +267,20 @@ final class Remote {
             let title = one["title"] as? String ?? ""
             guard let item = shelf.item(one["item"]), Organizer.named(item, title, store) else { return "“\(title)”: not done, there is nothing with this tag and this name." }
             guard case .notebook = item else { return "“\(title)”: not done. Only notebooks can be deleted from here; the user can delete it by holding it on the home screen." }
-            withAnimation(.glide) { _ = store.delete(item) }
+            if let gone = withAnimation(.glide, { store.delete(item) }) {
+                deeds.append(Deed(sign: "trash", text: String(localized: "“\(gone.name)” deleted")) { [store] in store?.takeBack(gone) })
+            }
             return "“\(title)”: in the trash. It can be put back for 30 days, in Settings under Trash."
         }.joined(separator: "\n")
+    }
+
+    /// What to tell the user on the home screen, once nothing more is going on.
+    func told() -> (text: String, undo: () -> Void)? {
+        let done = deeds
+        deeds = []
+        guard let first = done.first else { return nil }
+        // The last one first, or a folder is taken away before what was moved into it.
+        return (done.count == 1 ? first.text : String(localized: "Claude made \(done.count) changes"), { for deed in done.reversed() { deed.back?() } })
     }
 
     // MARK: Pages as Claude sees them
@@ -325,6 +360,18 @@ struct Called: ViewModifier {
                 Remote.shared.goal = nil
                 follow(goal)
             }
+            .task(id: news) {
+                // Several things often come right after each other: they are told together, and taken back together.
+                guard news > 0, (try? await Task.sleep(for: .seconds(1.5))) != nil, let (text, undo) = Remote.shared.told() else { return }
+                Home.shared.say(plain: text, undo: undo)
+            }
+    }
+
+    /// How much there is to tell. Inside a notebook it waits until the user is back on the home screen.
+    private var news: Int {
+        if phase != .active { return 0 }
+        if case .notebook? = path.last { return 0 }
+        return Remote.shared.deeds.count
     }
 
     private func follow(_ goal: Goal) {
@@ -360,9 +407,11 @@ struct RemoteSection: View {
 
 struct RemoteSettings: View {
     @Environment(\.openURL) private var openURL
+    @Environment(\.scenePhase) private var phase
     @State private var copied = false
     @State private var more = false
     private var remote: Remote { .shared }
+    private var connecting: Bool { remote.on && (!remote.linked || more) }
 
     var body: some View {
         Sheeted {
@@ -370,14 +419,20 @@ struct RemoteSettings: View {
                 Toggle("Claude can use Open Write", isOn: Binding(get: { remote.on }, set: { remote.turn($0) }))
                 if remote.on, remote.linked { LabeledContent("Claude") { Text("Connected") } }
             } footer: {
-                Text("Claude then sees the page you have open, finds and reads your notebooks, points at places on the page, and makes, moves and renames things when you ask for it there. It never changes your handwriting, and what it deletes goes to the trash.\n\nFor this, pages pass through our server when Claude asks for one and when you leave the app. The last page stays there for a day at most. When you switch this off, everything there is deleted at once.")
+                Text("Claude then sees the page you have open, finds and reads your notebooks, points at places on the page, and makes, moves and renames things when you ask for it there. It never changes your handwriting, and what it deletes goes to the trash.\n\nFor this, pages pass through our server when Claude asks for one and when you leave the app. The last page stays there for a day at most, and the list of your notebooks, with a few words about each, for a week: so Claude can also make and move things while the app is closed. When you switch this off, everything there is deleted at once.")
             }
-            if remote.on {
-                if !remote.linked || more { connect } else { Section { Button("Connect another Claude account") { more = true } } }
-            }
+            if connecting { connect } else if remote.on { Section { Button("Connect another Claude account") { more = true; fresh() } } }
         }
         .navigationTitle("Connect to Claude").navigationBarTitleDisplayMode(.inline)
-        .onChange(of: remote.linked) { more = false }
+        .onChange(of: remote.linked && remote.code == nil) { if $1 { more = false } }
+        // Not on the section: there it runs once for every row. And a new one when the old one isn't good any more, as
+        // after a long while in Claude.
+        .task(id: [connecting, phase == .active]) {
+            while connecting, !Task.isCancelled {
+                if remote.stale { fresh() }
+                try? await Task.sleep(for: .seconds(20))
+            }
+        }
     }
 
     private var connect: some View {
@@ -401,7 +456,6 @@ struct RemoteSettings: View {
         } header: { Text("Connect") } footer: {
             Text("Copy the code and open Claude. Add the connector there, tap Connect, and type in the code. It is good for ten minutes. Never give it to anyone.")
         }
-        .task { if remote.code == nil { fresh() } }
     }
 
     private func fresh() {

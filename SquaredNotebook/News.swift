@@ -31,7 +31,7 @@ struct News: View {
         ],
         [
             Change(sign: "sidebar.right", title: "The AI beside the page", text: "It comes in from the right, and the page makes room. The button next to the X makes it a window again."),
-            Change(sign: "arrow.left.arrow.right", title: "Choose who answers, right there", text: "Tap the name above the chat to take Claude, Gemini or Qwen. The sign changes with it, everywhere."),
+            Change(sign: "arrow.left.arrow.right", title: "Choose who answers, right there", text: "Tap the name above the chat to take Claude, Gemini or Qwen."),
             Change(sign: "scribble.variable", title: "Write across the AI window", text: "What you write lands on the page below, and a trace of it shows where. Then it fades."),
             Change(sign: "gearshape", title: "Shorter settings", text: "Everything about the AI is behind one row: the keys, who answers, and the AI on this device."),
             Change(sign: "cpu", title: "Qwen on more iPads", text: "A smaller one runs on iPads with 4 GB of memory too, such as the iPad Air 4."),
@@ -125,6 +125,7 @@ struct News: View {
             Change(sign: "wand.and.stars", title: "Ask the AI to do it", text: "From inside a notebook: “Type up this notebook, short, without the examples”, “Open the lecture on graphs” or “Put this into Algorithms”. What it made or moved is shown below the answer, with Undo."),
             Change(sign: "scope", title: "The AI points at the place", text: "Ask it to check your page. It lights up the places it means, with an arrow and a few words, over your notes and never in them. Tap one and it is gone."),
             Change(sign: "cloud", title: "Claude sees your page", text: "In Settings, tap “Connect to Claude”. Then write “check” in the Claude app: it looks at the page you have open here, answers there, and points at the places on your page."),
+            Change(sign: "arrow.uturn.backward", title: "Swipe back to the folder above", text: "On the home screen, swipe sideways over your files. From a folder that lies in no other, it leads to Main."),
         ],
     ]
 

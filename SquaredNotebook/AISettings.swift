@@ -84,7 +84,7 @@ struct AISettings: View {
                         refresh()
                     }
                     .buttonStyle(.borderless)
-                } label: { Label { Text(one.name) } icon: { Image(one.helper.sign).resizable().scaledToFit().frame(width: 22, height: 22) } }
+                } label: { Label { Text(one.name) } icon: { Image("Own").resizable().scaledToFit().frame(width: 22, height: 22) } }
             }
             SecureField(saved.isEmpty ? "Paste your key" : "Paste another key", text: $key).accessibilityIdentifier("key")
             if !typed.isEmpty {
@@ -156,7 +156,7 @@ struct AISettings: View {
     private var device: some View {
         Section {
             NavigationLink { LocalSettings() } label: {
-                LabeledContent { Text(state).monospacedDigit() } label: { Label { Text("AI on this \(LocalAI.device)") } icon: { Image(Helper.qwen.sign).resizable().scaledToFit().frame(width: 22, height: 22) } }
+                LabeledContent { Text(state).monospacedDigit() } label: { Label { Text("AI on this \(LocalAI.device)") } icon: { Image("Own").resizable().scaledToFit().frame(width: 22, height: 22) } }
             }
         } footer: { Text("Small AIs such as Qwen and Gemma are free and work offline. Download one, and choose above what it does.") }
     }

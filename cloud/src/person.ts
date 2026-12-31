@@ -3,20 +3,21 @@ import type { Tool } from './tools';
 
 /** What the app shows of a page. `sight` is its own note of which part the picture shows: it gets it back when Claude points at something. */
 export type Shot = { name: string; picture: string; sight: unknown };
-export type Page = { said: string; shot?: Shot };
+/** How the app was left: the open page, and the list of what is in the app. */
+export type Page = { said: string; shot?: Shot; library?: string };
 /** What comes back from the app. */
 export type Answer = { id: string; said: string; shots?: Shot[] };
 export type Outcome = { said: string; shots: Shot[]; failed?: boolean };
 
-const minute = 60_000, day = 24 * 60 * minute;
+const minute = 60_000, day = 24 * 60 * minute, week = 7 * day;
 /** Claude waits 240 seconds for a tool. */
 const patience = 200_000;
 /** One row holds at most 2 MB. */
 const room = 1_900_000;
 
 /**
- * Everything that is kept about one person: the page they had open last, for a day, and what is to be done once the app
- * is there again, for a week. The app is on the line as long as it is on the screen.
+ * Everything that is kept about one person: the page they had open last, for a day, and for a week the list of what
+ * is in the app and what is to be done once the app is there again. The app is on the line as long as it is on the screen.
  */
 export class Person extends DurableObject<Env> {
   private sql = this.ctx.storage.sql;
@@ -73,7 +74,7 @@ export class Person extends DurableObject<Env> {
 
   /** The connection was ended in Claude. The app doesn't send anything any more. */
   unlink() {
-    this.sql.exec("DELETE FROM kept WHERE key IN ('linked', 'page')");
+    this.sql.exec("DELETE FROM kept WHERE key IN ('linked', 'page', 'library')");
     this.sql.exec('DELETE FROM sights');
     this.sql.exec('DELETE FROM jobs');
     this.send({ linked: false });
@@ -97,7 +98,7 @@ export class Person extends DurableObject<Env> {
     this.ctx.acceptWebSocket(ours);
     // The clock too: some devices are set wrong.
     ours.send(JSON.stringify({ linked: this.linked, now: Date.now() }));
-    for (const job of this.sql.exec<{ id: string; message: string }>("SELECT id, message FROM jobs WHERE state = 'waits' ORDER BY at").toArray()) ours.send(job.message);
+    for (const job of this.jobs()) ours.send(job.message);
     return new Response(null, { status: 101, webSocket: theirs });
   }
 
@@ -118,12 +119,23 @@ export class Person extends DurableObject<Env> {
     return true;
   }
 
-  /** The open page, as it is when the app is left. */
-  async keep(page: Page): Promise<number> {
+  /** What is still to be done, in the order it was asked for. */
+  private jobs() {
+    const all = this.sql.exec<{ id: string; message: string; title: string }>("SELECT id, message, title FROM jobs WHERE state = 'waits' ORDER BY at, rowid").toArray();
+    // Nobody wants to be taken to another page hours later.
+    const late = all.filter((job) => (JSON.parse(job.message).until ?? Infinity) < Date.now());
+    for (const job of late) this.sql.exec('DELETE FROM jobs WHERE id = ?', job.id);
+    return all.filter((job) => !late.includes(job));
+  }
+
+  /** The open page and the list, as they are when the app is left. */
+  async keep({ library, ...page }: Page): Promise<number> {
     if (!this.linked && (this.get('invited')?.at ?? 0) < Date.now() - 10 * minute) return 409;
     const text = JSON.stringify(page);
-    if (new TextEncoder().encode(text).length > room) return 413;
-    this.set('page', text);
+    if (new TextEncoder().encode(text).length > room || (library ?? '').length > 100_000) return 413;
+    // Older versions of the app send no list, and without a page there is only the list.
+    if (library !== undefined) this.set('library', library);
+    if (page.shot || library === undefined) this.set('page', text);
     if (page.shot) this.remember([page.shot]);
     await this.tidyLater();
     return 204;
@@ -149,7 +161,7 @@ export class Person extends DurableObject<Env> {
     // Claude's keys take up to a minute until they stop working everywhere. This is at once.
     if (!this.linked) return { said: 'Open Write isn’t connected any more: this was ended in the settings of the app. It can be connected again there.', shots: [], failed: true };
     await this.tidyLater();
-    const news = this.news(), outcome = await this.carryOut(tool, input);
+    const news = this.news(), outcome = tool.app === 'cancel' ? this.cancel(input.numbers) : await this.carryOut(tool, input);
     return news ? { ...outcome, said: `${news}\n\n${outcome.said}` } : outcome;
   }
 
@@ -160,6 +172,22 @@ export class Person extends DurableObject<Env> {
     return done.length ? 'Asked for earlier and finished in the meantime:\n' + done.map((job) => `- ${job.title}: ${job.said}`).join('\n') : '';
   }
 
+  private cancel(numbers: unknown): Outcome {
+    const asked = Array.isArray(numbers) ? numbers.map(String) : [], gone = this.jobs().filter((job) => asked.includes(number(job.id)));
+    for (const job of gone) this.sql.exec("DELETE FROM jobs WHERE id = ? AND state = 'waits'", job.id);
+    const left = asked.filter((one) => !gone.some((job) => number(job.id) === one));
+    return {
+      said: [gone.length ? `Cancelled: ${gone.map((job) => number(job.id)).join(', ')}.` : '', left.length || !asked.length ? `Nothing is waiting with ${left.join(', ') || 'no number'}: it may be done already.` : '', this.queue()].filter(Boolean).join('\n'),
+      shots: [], failed: !gone.length,
+    };
+  }
+
+  /** What is waiting, for Claude. */
+  private queue() {
+    const all = this.jobs();
+    return all.length ? 'Waiting until the app is opened, in this order:\n' + all.map((job) => `- ${number(job.id)} ${job.title}: ${JSON.stringify(JSON.parse(job.message).input).slice(0, 300)}`).join('\n') : '';
+  }
+
   private async carryOut(tool: Pick<Tool, 'app' | 'waits' | 'title'>, input: Record<string, unknown>): Promise<Outcome> {
     let sight: unknown;
     if (tool.app === 'point') {
@@ -168,7 +196,7 @@ export class Person extends DurableObject<Env> {
       sight = JSON.parse(known.sight);
     }
     // What can't wait must not be done later either, when an iPad wakes up and finds it on the line.
-    const id = crypto.randomUUID(), message = JSON.stringify({ id, tool: tool.app, input, sight, until: tool.waits ? undefined : Date.now() + 15_000 });
+    const id = crypto.randomUUID(), message = JSON.stringify({ id, tool: tool.app, input, sight, until: tool.app === 'open' ? Date.now() + 60 * minute : tool.waits ? undefined : Date.now() + 15_000 });
     const answered = new Promise<Answer>((done) => this.waiting.set(id, done)), came = new Promise<boolean>((done) => this.heard.set(id, () => done(true)));
     try {
       if (this.ctx.getWebSockets().length) {
@@ -197,14 +225,24 @@ export class Person extends DurableObject<Env> {
     const kept = this.get('page');
     if (tool.app === 'see') {
       if (!kept) return { said: 'Open Write isn’t open on the iPad, and no page was sent in the last day. Ask the user to open the notebook there, and try again.', shots: [], failed: true };
-      const page = JSON.parse(kept.value) as Page, minutes = Math.round((Date.now() - kept.at) / minute);
-      return { said: `${page.said}\nThe app isn’t on the screen now. This is the page as it was left ${minutes < 1 ? 'a moment' : minutes < 90 ? `${minutes} minutes` : `${Math.round(minutes / 60)} hours`} ago.`, shots: page.shot ? [page.shot] : [] };
+      const page = JSON.parse(kept.value) as Page;
+      return { said: `${page.said}\nThe app isn’t on the screen now. This is the page as it was left ${ago(kept.at)} ago.`, shots: page.shot ? [page.shot] : [] };
     }
-    if (!tool.waits) return { said: 'Open Write isn’t on the screen of the iPad now, and this works only while it is. Ask the user to open it, next to Claude if they like, and try again.', shots: [], failed: true };
-    if (this.sql.exec<{ n: number }>("SELECT count(*) AS n FROM jobs WHERE state = 'waits'").one().n >= 50) return { said: 'Too much is waiting already. The user has to open Open Write first.', shots: [], failed: true };
+    if (tool.app === 'library' || tool.app === 'find') {
+      const list = this.get('library'), waits = this.queue();
+      const said = list
+        ? `The app isn’t on the screen now. This is the list as it was left ${ago(list.at)} ago.${tool.app === 'find' ? ' Look through it yourself: the pages can be searched only while the app is open.' : ''} Things in it can be renamed, moved and deleted now, and new ones made: that is done as soon as the app is opened.\n${list.value || 'There is nothing in the app yet.'}`
+        : 'The app isn’t on the screen now, and the list of what is in it wasn’t sent. What doesn’t need the list can be asked for all the same, and is done as soon as the app is opened: create_notebook and save_document, with folders by their names, and new folders with organize_library. Only for renaming, moving or deleting what is there already, the user has to open the app for a moment.';
+      return { said: [said, waits].filter(Boolean).join('\n\n'), shots: [] };
+    }
+    if (!tool.waits) return { said: 'Open Write isn’t on the screen of the iPad now, and this one thing works only while it is. The user can open it, next to Claude if they like. Making, renaming, moving, deleting and saving work all the same.', shots: [], failed: true };
+    if (this.jobs().length >= 50) return { said: 'Too much is waiting already. The user has to open Open Write first.', shots: [], failed: true };
     this.sql.exec("INSERT INTO jobs VALUES (?, ?, ?, 'waits', NULL, ?)", id, message, tool.title, Date.now());
     await this.tidyLater();
-    return { said: 'Open Write isn’t on the screen of the iPad now. This is not done yet: it is done as soon as the user opens the app. Tell them so.', shots: [] };
+    return {
+      said: `Taken on, with the number ${number(id)}. Open Write isn’t on the screen now, so the app does it by itself ${tool.app === 'open' ? 'if it is opened within the next hour' : 'as soon as it is opened'}. Nothing else is needed for it. Go on with the rest of what the user asked for, and tell them at the end that it will be there when they open Open Write. Something new has no tag before that: give it its right name and folder now.`,
+      shots: [],
+    };
   }
 
   // Nothing stays longer than it has to
@@ -217,9 +255,10 @@ export class Person extends DurableObject<Env> {
     const now = Date.now();
     this.sql.exec("DELETE FROM kept WHERE key = 'page' AND at < ?", now - (this.linked ? day : 10 * minute));
     this.sql.exec("DELETE FROM kept WHERE key = 'invited' AND at < ?", now - 10 * minute);
+    this.sql.exec("DELETE FROM kept WHERE key = 'library' AND at < ?", now - (this.linked ? week : 10 * minute));
     this.sql.exec('DELETE FROM sights WHERE at < ?', now - day);
-    this.sql.exec('DELETE FROM jobs WHERE at < ?', now - 7 * day);
-    const left = this.sql.exec<{ n: number }>("SELECT (SELECT count(*) FROM kept WHERE key IN ('page', 'invited')) + (SELECT count(*) FROM sights) + (SELECT count(*) FROM jobs) AS n").one().n;
+    this.sql.exec('DELETE FROM jobs WHERE at < ?', now - week);
+    const left = this.sql.exec<{ n: number }>("SELECT (SELECT count(*) FROM kept WHERE key IN ('page', 'library', 'invited')) + (SELECT count(*) FROM sights) + (SELECT count(*) FROM jobs) AS n").one().n;
     if (left) await this.ctx.storage.setAlarm(now + 60 * minute);
   }
 }
@@ -274,3 +313,11 @@ export class Codes extends DurableObject<Env> {
     return { person: found?.person };
   }
 }
+
+/** Short enough for Claude to say it again. */
+const number = (id: string) => 'w' + id.slice(0, 6);
+
+const ago = (at: number) => {
+  const minutes = Math.round((Date.now() - at) / minute);
+  return minutes < 1 ? 'a moment' : minutes < 90 ? `${minutes} minutes` : minutes < 2880 ? `${Math.round(minutes / 60)} hours` : `${Math.round(minutes / 1440)} days`;
+};
