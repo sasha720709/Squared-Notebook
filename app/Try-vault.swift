@@ -151,14 +151,28 @@ extension Try {
         store.update(waves) { ($0.name, $0.folder) = ("Waves", optics.id) }
         one.write(small, 100)
         one.ask(waves)
-        let texts = Dictionary(uniqueKeysWithValues: store[waves]!.pages.enumerated().map { ($1.uuidString, PageText(ink: "x", about: "Waves, part \($0 + 1) | wave", text: "A wave on page \($0 + 1).")) })
+        var texts: [String: PageText] = [:]
+        for (index, page) in store[waves]!.pages.enumerated() { texts[page.uuidString] = PageText(ink: "x", about: "Waves, part \(index + 1) | wave", text: "A wave on page \(index + 1).") }
         try! Disk.write(JSONEncoder().encode(texts), to: Disk.folder(waves).appending(path: "pages.json"))
         // A PDF with writing on it, and one that is only a file. A large file that goes in two parts.
         let paper = URL.temporaryDirectory.appending(path: "Slides.pdf"), book = URL.temporaryDirectory.appending(path: "Book.pdf"), large = URL.temporaryDirectory.appending(path: "Large.txt")
-        let made = UIGraphicsPDFRenderer(bounds: CGRect(x: 0, y: 0, width: 500, height: 700)).pdfData { context in for page in 1...3 { context.beginPage(); ("Slide number \(page)" as NSString).draw(at: CGPoint(x: 60, y: 80), withAttributes: [.font: UIFont.systemFont(ofSize: 30)]) } }
+        let made: Data = UIGraphicsPDFRenderer(bounds: CGRect(x: 0, y: 0, width: 500, height: 700)).pdfData { (context: UIGraphicsPDFRendererContext) in
+            for page in 1...3 {
+                context.beginPage()
+                let words = NSString(string: "Slide number \(page)")
+                words.draw(at: CGPoint(x: 60, y: 80), withAttributes: [.font: UIFont.systemFont(ofSize: 30)])
+            }
+        }
         try! made.write(to: paper)
         try! made.write(to: book)
-        try! Data((0..<20_000_000).map { UInt8(97 + ($0 * 7 + $0 / 1000) % 26) }).write(to: large)
+        var letters = Data(count: 20_000_000)
+        letters.withUnsafeMutableBytes { all in
+            for at in 0..<all.count {
+                let letter: Int = (at &* 7 &+ at / 1000) % 26
+                all[at] = UInt8(97 + letter)
+            }
+        }
+        try! letters.write(to: large)
         do {
             let slides = try await store.importPages(paper, in: physics.id)
             try! Disk.write(grid.dataRepresentation(), to: Disk.ink(slides.id, slides.pages[1]))
@@ -223,7 +237,7 @@ extension Try {
         await two.sync()
         check(two.store.folder(optics.id) == nil && two.store[waves] == nil && two.store.documents.isEmpty, "a folder with everything in it: still \(two.names), \(two.store.documents.map(\.name))")
         one.take()
-        for gone in one.store.bin where gone.name == "Waves" { one.store.putBack(gone.id) }
+        one.store.putBack(waves)
         await one.sync()
 
         // The app is deleted and installed again. Nobody has to sign in.
