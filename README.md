@@ -44,3 +44,6 @@ A run by day needs the words `by day` in the commit message: then only two Macs 
 - Words in the commit message: `one part` runs only `random`, `two parts` runs `inside` and `random`, `[skip ci]` nothing.
 - `old.txt` with `random 18.6` uses an older system for that part. `phones.txt` with lines like `random iPad mini (A17 Pro)` or `random iPhone SE (3rd generation)` runs the tests on each of those devices. Remove both afterwards, like `which.txt` and `before.txt`.
 - `busy-*.txt` in the results: where the app was when it used a whole processor for 40 seconds. `asked-*.txt`: where it was when a window test had no answer after 3 seconds. `asked-load.txt`: how busy the Mac was.
+
+## When the picture stands still on 26.5
+A whiteboard that is pinched far out can stop `SimMetalHost`, the process with which the simulator draws on the Mac: an assertion in `AppleParavirtGPUMetalIOGPUFamily`, the graphics driver of virtual Macs. Every test after it on that simulator then fails with "Timed out while requesting screenshot". Look for `SimMetalHost*.ips` in `crashes` first; if it is there, run the other tests again alone. Since 6b7c24c (fewer layers for the dots) it is rare. `testPinchedThingsFarAway` and `testPinchedWordFarAway` provoke it, so the night leaves them out; run them by name.
