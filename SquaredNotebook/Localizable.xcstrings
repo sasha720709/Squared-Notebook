@@ -26202,6 +26202,52 @@
         }
       }
     },
+    "Use it with your own key. Add it under “Your AI”." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пользуйтесь им со своим ключом. Добавьте его в разделе «Ваш ИИ»."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "משתמשים בו עם מפתח משלכם. מוסיפים אותו תחת ״ה-AI שלכם״."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "استخدمه بمفتاحك الخاص. أضفه ضمن «ذكاؤك الاصطناعي»."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nutze es mit deinem eigenen Schlüssel. Füge ihn unter „Deine KI“ hinzu."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À utiliser avec votre propre clé. Ajoutez-la sous « Votre IA »."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Úsalo con tu propia clave. Añádela en «Tu IA»."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usalo con la tua chiave. Aggiungila sotto «La tua IA»."
+          }
+        }
+      }
+    },
     "Type it" : {
       "localizations" : {
         "ru" : {
@@ -35003,6 +35049,9 @@
       }
     },
     "Claude" : {
+      "shouldTranslate" : false
+    },
+    "ChatGPT" : {
       "shouldTranslate" : false
     },
     "Your files over the page" : {
