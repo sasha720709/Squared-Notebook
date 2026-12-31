@@ -312,7 +312,6 @@ extension Try {
         await Account.shared.delete()
         check(vault.on && Account.shared.trouble != nil, "deleting the account without a connection looks done")
         Net.online = true
-        Account.shared.trouble = nil
         await Account.shared.delete()
         check(!vault.on && one.names == last, "deleted: \(vault.on), \(one.names)")
         two.take()
