@@ -7,7 +7,7 @@ final class First {
     static let shared = First()
 
     enum Clue: String {
-        /// On an iPhone the settings, where the AI is, and in them the row about it. On an iPad the AI is in the menu.
+        /// The settings, where the AI is, and in them the row about it.
         case settings, ai
         case customize
         /// On an iPhone: the AI in the first notebook that is opened.
@@ -46,14 +46,14 @@ final class First {
         // To someone who has just begun, everything is new. Notebooks may have come from iCloud in the meantime.
         UserDefaults.standard.set(News.updates.count, forKey: "news")
         // On an iPhone notebooks are read and asked about, and there are no tools to set up.
-        waiting = Phone.here ? [.settings, .ai, .ask] : [.ai, .customize]
+        waiting = Phone.here ? [.settings, .ai, .ask] : [.settings, .ai, .customize]
         withAnimation(.smooth(duration: 0.6)) { open = false }
         if asked { Guide.again() } else { Guide.welcome() }
         home()
     }
 
     /// The home screen is there, and nothing lies over it: the next one has its turn.
-    func home() { if !open { show(Phone.here ? [.settings] : [.ai, .customize]) } }
+    func home() { if !open { show([.settings, .customize]) } }
 
     /// A notebook was opened.
     func leave() {
@@ -81,7 +81,7 @@ final class First {
     func found(_ clue: Clue) {
         work?.cancel()
         waiting.removeAll { $0 == clue }
-        guard Phone.here, clue == .settings, waiting.contains(.ai) else { return }
+        guard clue == .settings, waiting.contains(.ai) else { return }
         work = Task {
             for pause in [0.9, 1.8] {
                 try? await Task.sleep(for: .seconds(pause))

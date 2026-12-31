@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit.UIGestureRecognizerSubclass
 
 /// One request, typed or said, from the round button at the lower right of the home screen. An AI that can use the app
-/// does it. With the one on this device, which can't, what is typed or said is searched, and it can still tidy up.
+/// does it. It is no chat: it goes where something is, or shows what it has done, and only a question gets an answer. With the one on this device, which can't, what is typed or said is searched, and it can still tidy up.
 /// Without any, the same button searches. Every window has its own.
 @MainActor @Observable
 final class Talk {
@@ -75,7 +75,7 @@ final class Talk {
         // What was said a while ago has nothing to do with it any more.
         let alone = Date.now.timeIntervalSince(last) > 600
         last = .now
-        chat.answers.only(from: chat.turns.count)
+        chat.answers.only(from: chat.turns.count, bare: true)
         chat.ask(Turn(text: words), page: nil, along: [shelf.surroundings], shelf: shelf, alone: alone)
         withAnimation(.smooth(duration: 0.3)) { out = true }
     }
@@ -158,7 +158,7 @@ struct TalkLayer: View {
         .overlay { Fingertip(down: down, moved: { way = $0 }, up: up, lost: lost).clipShape(Circle()) }
         // Around the one above, or that would keep a hovering Pencil from it.
         .modifier(Near.round)
-        .padding(.trailing, 20).padding(.bottom, Home.shared.word == nil ? 14 : 84)
+        .padding(.trailing, 20).padding(.bottom, Home.shared.word.map { 84 + Double(min($0.more.count, 7)) * 20 } ?? 14)
         .animation(.glide, value: Home.shared.word?.id)
         .accessibilityElement()
         .accessibilityLabel(some ? Text("Ask the AI") : Text("Search"))
@@ -221,9 +221,13 @@ struct TalkLayer: View {
                 .padding(16).frame(maxWidth: .infinity)
             } else {
                 if talk.out {
-                    AnswersView(answers: chat.answers, turns: chat.turns, busy: chat.busy, doing: chat.doing, desk: nil)
-                        .frame(height: max(min(chat.answers.long, 340), 40))
-                    if !chat.deeds.isEmpty { DeedList(chat: chat).padding(.top, 6) }
+                    if chat.turns.last.map({ $0.answer.isEmpty && $0.trouble == nil }) ?? true {
+                        if chat.busy { working }
+                    } else {
+                        AnswersView(answers: chat.answers, turns: chat.turns, busy: chat.busy, doing: chat.doing, desk: nil)
+                            .frame(height: max(min(chat.answers.long, 340), 40))
+                    }
+                    if !chat.deeds.isEmpty { DeedList(chat: chat).padding(.top, 10) }
                 }
                 if !talk.out, !chat.busy, talk.voice.state == .off, talk.text.isEmpty { ideas }
                 TalkLine(talk: talk, able: able, terms: { terms }, send: send)
@@ -236,6 +240,20 @@ struct TalkLayer: View {
         .frame(maxWidth: wide ? 400 : 560).frame(maxWidth: .infinity, alignment: wide ? .trailing : .center)
         .animation(.smooth(duration: 0.3), value: chat.answers.long)
         .accessibilityElement(children: .contain)
+    }
+
+    /// What it is doing for which request.
+    private var working: some View {
+        HStack(spacing: 12) {
+            ProgressView()
+            VStack(alignment: .leading, spacing: 2) {
+                Text(talk.chat.turns.last?.text ?? "").lineLimit(2)
+                if let doing = talk.chat.doing { Text(doing).font(.footnote).foregroundStyle(.secondary).lineLimit(1) }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.horizontal, 20).padding(.top, 16).padding(.bottom, 4)
+        .accessibilityElement(children: .combine)
     }
 
     /// What can be done with one tap.

@@ -162,16 +162,24 @@ extension Try {
         say("the list: \(stage.around.suffix(900))")
         check(stage.around.contains("Today is 20") && stage.around.contains(", changed 20") && stage.around.contains(", a quick note"), "no dates in the list")
         let sheet4 = store.notebooks.first { $0.name == "Exercise sheet 4" }!.id, eigen = store.notebooks.first { $0.name == "Eigenvalues lecture" }!.id, linear = store.notebooks.first { $0.name == "Linear algebra" }!.id
-        await ask("Put the eigenvalues lecture into Algebra", [("", [("arrange", ["changes": [["item": tag("Eigenvalues lecture"), "title": "Eigenvalues lecture", "folder": ["Algebra"]]]])]), ("Done, it is in Algebra now.", [])])
+        await ask("Put the eigenvalues lecture into Algebra", [("", [("arrange", ["changes": [["item": tag("Eigenvalues lecture"), "title": "Eigenvalues lecture", "folder": ["Algebra"]]]])]), ("", [])])
         check(store[eigen]?.folder == algebra.id, "it wasn't moved")
         check(talk.chat.deeds.count == 1, "\(talk.chat.deeds.count) deeds")
         shot()
         if let deed = talk.chat.deeds.first { talk.chat.takeBack(deed) }
         check(store[eigen]?.folder == nil, "it wasn't taken back")
-        await ask("Where did I write about eigenvalues?", [("", [("offer", ["places": [["item": tag("Eigenvalues lecture"), "page": 2], ["item": tag("Linear algebra"), "page": 3]]])]), ("In two places: the lecture defines them, and your notes have an example.", [])])
+        await ask("What is an eigenvalue?", [("I look first.", [("find", ["words": "eigenvalues"])]), ("An eigenvalue says by how much $A$ stretches its eigenvector: $Av = \\lambda v$.", [("offer", ["places": [["item": tag("Eigenvalues lecture"), "page": 2], ["item": tag("Linear algebra"), "page": 3]]])]), ("", [])])
+        check(talk.chat.turns.last?.answer.hasPrefix("An eigenvalue") == true && talk.chat.turns.last?.answer.hasSuffix("$.") == true, "the answer is wrong: \(talk.chat.turns.last?.answer ?? "")")
         await wait(1.5)
         check(talk.chat.deeds.count == 2 && talk.chat.deeds.last?.goal == .notebook(linear, page: 2), "the places are wrong: \(talk.chat.deeds.map(\.text))")
         shot()
+        // Several at once: what each is called and where it is.
+        let optics = store.notebooks.first { $0.name == "Optics" }!.id
+        await ask("Name the sheet and put the optics into Algebra", [("I'll do that.", [("arrange", ["changes": [["item": tag("Exercise sheet 4"), "title": "Exercise sheet 4", "name": "Eigenvalues, exercises"], ["item": tag("Optics"), "title": "Optics", "folder": ["Algebra"]]]])]), ("", [])])
+        check(talk.chat.turns.last?.answer == "" && talk.chat.deeds.last?.more == ["“Exercise sheet 4” → “Eigenvalues, exercises”", "“Optics” → Algebra"], "it doesn't say what it did: \(talk.chat.deeds.last?.more ?? []), \(talk.chat.turns.last?.answer ?? "")")
+        shot()
+        if let deed = talk.chat.deeds.last { talk.chat.takeBack(deed) }
+        check(store[optics]?.folder == term.id && store[sheet4]?.name == "Exercise sheet 4", "several aren't taken back")
         if !pad {
         // Another theme from here, with the way back. What belongs to the iPad stays as it is.
         await ask("Make it mint, and get rid of the tabs", [("", [("customize", ["settings": ["theme": "mint", "tabs": false], "buttons": [["button": "ruler", "do": "put"]]])]), ("It is mint now. Tabs and the ruler are set up on your iPad.", [])])
@@ -193,7 +201,7 @@ extension Try {
         await ask("Write a list of formulas", in: term.id, [("", [("write", ["name": "Formulas", "text": "\\section*{Formulas}\n$a^2$"])]), ("Saved.", [])])
         check(store.documents(in: term.id).contains { $0.name.hasPrefix("Formulas") }, "the file isn't in the folder on the screen: \(store.documents.map { "\($0.name) \(String(describing: $0.folder))" })")
         // Put away while it works: said on the home screen, with the way back, and nothing opens by itself.
-        stage.script = [("", [("arrange", ["changes": [["item": tag("Exercise sheet 4"), "title": "Exercise sheet 4", "folder": ["Algebra"]]]]), ("open", ["item": tag("Exercise sheet 4")])]), ("Moved.", [])]
+        stage.script = [("", [("arrange", ["changes": [["item": tag("Exercise sheet 4"), "title": "Exercise sheet 4", "folder": ["Algebra"]]]]), ("open", ["item": tag("Exercise sheet 4")])]), ("Not asked for.", [])]
         talk.show()
         talk.ask("Move the sheet", in: term.id, store, cloud, reading)
         talk.close()
@@ -201,10 +209,17 @@ extension Try {
         check(store[sheet4]?.folder == algebra.id, "not moved while the card was away")
         check(Home.shared.word?.undo != nil, "nothing was said on the home screen")
         check(Files.path == [.folder(term.id)], "it opened something though the card was away: \(Files.path)")
+        check(!talk.unread && stage.script.count == 1, "it was asked for more, though it is there: \(stage.script.count)")
+        stage.script = [("Seven.", [])]
+        talk.show()
+        talk.ask("How many are there?", in: term.id, store, cloud, reading)
+        talk.close()
+        await wait(1.5)
         check(talk.unread, "nothing says that the answer is there")
         // Opened.
-        await ask("Open page 3 of linear algebra", [("", [("open", ["item": tag("Linear algebra"), "page": 3])]), ("Here it is.", [])])
-        await wait(2.5)
+        await ask("Open page 3 of linear algebra", [("Let me look.", [("find", ["words": "algebra"])]), ("Here it is:", [("open", ["item": tag("Linear algebra"), "page": 3])]), ("Not asked for.", [])])
+        check(talk.chat.turns.last?.answer == "" && stage.script.count == 1, "it talks instead of going there: \(talk.chat.turns.last?.answer ?? "")")
+        await wait(1.5)
         check(Files.path == [.folder(algebra.id), .notebook(linear)] && store[linear]?.open == 2, "it isn't open: \(Files.path), page \(store[linear]?.open ?? -1)")
         check(!talk.open, "the card is still there")
         say("talk: \(wrong) things wrong")

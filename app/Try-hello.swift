@@ -68,12 +68,12 @@ extension Try {
             if now > 1.9 { frames.append((now, shot(home, CGRect(x: 0, y: 650, width: 300, height: 120)))) }
             await wait(0.03)
         }
-        say("jumps of the AI \(first.jumps[.ai] ?? 0), \(frames.count) pictures of it")
+        say("jumps of settings \(first.jumps[.settings] ?? 0), \(frames.count) pictures of it")
         // All of them on one sheet, four beside each other.
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         let shown = frames.filter { $0.0 > 1.95 }
-        shots.append(("the AI jumps", UIGraphicsImageRenderer(size: CGSize(width: 1180, height: Double((shown.count + 4) / 5) * 80), format: format).image { _ in
+        shots.append(("the settings jump", UIGraphicsImageRenderer(size: CGSize(width: 1180, height: Double((shown.count + 4) / 5) * 80), format: format).image { _ in
             for (index, one) in shown.enumerated() {
                 let at = CGPoint(x: Double(index % 5) * 236, y: Double(index / 5) * 80)
                 UIGraphicsGetCurrentContext()?.saveGState()
@@ -84,14 +84,17 @@ extension Try {
             }
         }))
         await wait(5.5)
-        say("jumps of the AI \(first.jumps[.ai] ?? 0), of customize \(first.jumps[.customize] ?? 0)")
-        check(first.jumps[.ai] == 3, "the AI jumped \(first.jumps[.ai] ?? 0) times")
+        say("jumps of settings \(first.jumps[.settings] ?? 0), of customize \(first.jumps[.customize] ?? 0)")
+        check(first.jumps[.settings] == 3, "the settings jumped \(first.jumps[.settings] ?? 0) times")
         // A notebook is opened and closed: now it is the turn of Appearance.
         first.leave()
         first.home()
         await wait(2.5)
         check((first.jumps[.customize] ?? 0) == 1, "customize jumped \(first.jumps[.customize] ?? 0) times")
         first.found(.customize)
+        first.found(.settings)
+        await wait(3)
+        check(first.jumps[.ai] == 2, "the AI jumped \(first.jumps[.ai] ?? 0) times")
         check((UserDefaults.standard.stringArray(forKey: "clues") ?? []).isEmpty, "something would come again: \(UserDefaults.standard.stringArray(forKey: "clues") ?? [])")
         first.begin(store)
         check(!first.open, "the welcome would come again")

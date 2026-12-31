@@ -202,7 +202,7 @@ struct AccountPage: View {
                 if account.ways.count > 1 || !more.isEmpty { Text("With a second way you also get in on a device that doesn’t have the first one.") }
             }
             Section { Button("Sign out") { leaving = true } } footer: {
-                Text("Your notebooks stay on this device and in the cloud. What you write from then on isn’t sent there any more.")
+                Text("Your notebooks stay on this device and in the cloud.")
             }
             Section { Button("Delete account", role: .destructive) { deleting = true }.disabled(account.busy) } footer: {
                 Text("Everything in the Open Write cloud is deleted at once. The notebooks on your devices and in your iCloud stay.")

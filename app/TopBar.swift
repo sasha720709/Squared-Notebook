@@ -489,7 +489,7 @@ struct BarEditor: View {
             }
             .pickerStyle(.segmented).frame(maxWidth: 380).padding(.bottom, 14)
             Group {
-                Text("Drag the buttons to where you want them: to the top, below it, or to the bottom of the page. Swipe one out of the bar to put it away. What is over the page goes away while you write. In a notebook, drag the tools by their handle to any side.")
+                Text("Drag the buttons to where you want them. Swipe one out to put it away.")
                     .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: 460).padding(.horizontal, 24)
                 Spacer(minLength: 0)
                 BarLayout { ForEach(TopBar.Zone.feet, id: \.self) { zone($0, bar.fit(width, TopBar.Zone.feet), glass: true) } }
