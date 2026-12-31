@@ -1,0 +1,21 @@
+name: Cloud try
+on: { push: { branches: [cloud-try] } }
+permissions: { contents: write }
+jobs:
+  try:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: |
+          # The private half never leaves this computer.
+          openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out /tmp/key.pem 2> /dev/null
+          mkdir /tmp/keys && cd /tmp/keys && git init -q -b cloud-try-keys
+          node -e "const c=require('crypto'),f=require('fs');f.writeFileSync('keys.json',JSON.stringify({keys:[{...c.createPublicKey(f.readFileSync('/tmp/key.pem')).export({format:'jwk'}),kid:'one',alg:'RS256',use:'sig'}]}))"
+          git add keys.json && git -c user.name=Claude -c user.email=noreply@anthropic.com commit -qm "The public half of a key for a test"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" cloud-try-keys
+      - run: |
+          for i in 1 2 3 4 5 6; do curl -sf https://raw.githubusercontent.com/sasha720709/squared-notebook/cloud-try-keys/keys.json > /dev/null && break; sleep 5; done
+          KEY=/tmp/key.pem SMALL=1 THERE=https://mcp-try.open-write.workers.dev timeout 300 node test.mjs
