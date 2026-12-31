@@ -168,6 +168,11 @@ struct NotebookView: View {
                 floating
             }
             if desk.still || !writes, !isBoard, !desk.panel || stands { Counter(desk: desk) }
+            RemarkBar(desk: desk)
+                .padding(.bottom, 60).padding(.trailing, side)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                .ignoresSafeArea(.keyboard)
+                .modifier(Shy(desk: desk))
             if writes { LaserCanvas(desk: desk).ignoresSafeArea().allowsHitTesting(false) }
         }
         .onGeometryChange(for: Double.self) { $0.size.width } action: { if !writes { take(room: $0) } }

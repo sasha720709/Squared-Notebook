@@ -389,6 +389,9 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         view.use(tool, color: Ink.color(desk.ink(of: tool ?? .pen)), eraser: desk.eraser, ruled: desk.ruled && !desk.still && view === page)
     }
 
+    /// What the AI points at has changed.
+    func layRemarks() { for (id, view) in views { view.show(desk?.remarks(id) ?? []) } }
+
     /// The pages have another template.
     func layPaper() { for (id, view) in views { view.lay(desk?.sheet(id) ?? .squares, desk?.tint(id) ?? .blue) } }
 
@@ -561,6 +564,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         if down { arranging = true }
         view.load(id, ink, print, Papers.page(book, print), desk?.size(id) ?? Paper.size, desk?.sheet(id) ?? .squares, desk?.tint(id) ?? .blue, desk?.pictures(id) ?? [], desk?.things(id) ?? [], board: board, at: down ? (near, offset(index)) : nil, as: id == wanted?.page ? wanted : nil)
         if down { arranging = false }
+        view.show(desk?.remarks(id) ?? [], slowly: false)
         view.slides(true)
         views[id] = view
         if down { hand(view) } else { useTool() }

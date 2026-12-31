@@ -36,6 +36,8 @@ struct Circled {
     let page: Task<Data, Never>
     /// The circled part from close by.
     let part: Task<Data, Never>
+    /// What of the page is in the first one.
+    let sight: Sight?
 }
 
 /// The open notebook: its pages, the tool in hand, saving, and what is asked about.
@@ -126,6 +128,8 @@ final class Desk {
     var trouble: String?
     /// Slides are being turned into pages.
     private(set) var preparing = false
+    /// The places the AI points at, on all pages.
+    private(set) var remarks: [Remark] = []
 
     /// What was cut or copied last.
     @ObservationIgnored static var clip: [PKStroke] = []
@@ -168,6 +172,7 @@ final class Desk {
         Kit.canvas = notebook.isCanvas
         guard self.id == nil else { return }
         (self.id, self.store, self.reading) = (id, store, reading)
+        remarks = Remark.kept(id).filter { notebook.pages.contains($0.page) }
         unpack()
         // What is laid down belongs to the last whiteboard; one starts with a pen. So does one whose tool was put away.
         let first = Tool.pens.first(where: has) ?? .pen
@@ -541,6 +546,7 @@ final class Desk {
         var pages = book.pages
         let gone = pages.remove(at: at), file = Disk.ink(book.id, gone)
         versions[gone] = nil
+        set(remarks.filter { $0.page != gone })
         if pages.isEmpty {
             // The paper stays.
             pages = [UUID()]
@@ -738,6 +744,40 @@ final class Desk {
         if canRedo != (undo?.canRedo ?? false) { canRedo.toggle() }
     }
 
+    // MARK: What the AI points at
+
+    func remarks(_ page: UUID) -> [Remark] { remarks.filter { $0.page == page } }
+    var remarksHere: Int { current.map { remarks($0).count } ?? 0 }
+    /// The ink of a page, with what was written a moment ago.
+    func drawing(_ page: UUID) -> PKDrawing? {
+        guard let book, book.pages.contains(page) else { return nil }
+        if let view = strip.page, view.id == page { return view.drawing }
+        flush()
+        return Disk.queue.sync { Disk.drawing(book.id, page) }
+    }
+
+    /// Points at these places. What was pointed at on the same pages before goes away.
+    func point(_ new: [Remark]) {
+        let pages = Set(new.map(\.page))
+        set(remarks.filter { !pages.contains($0.page) } + new)
+    }
+    func remove(_ remark: Remark) { set(remarks.filter { $0.id != remark.id }) }
+    func remove(_ some: [Remark]) { set(remarks.filter { one in !some.contains { $0.id == one.id } }) }
+    func clearRemarks() { if let current { set(remarks.filter { $0.page != current }) } }
+
+    private func set(_ new: [Remark]) {
+        guard let id, new != remarks else { return }
+        remarks = new
+        Remark.keep(new, id)
+        strip.layRemarks()
+    }
+
+    /// Whoever writes something else at a place has seen what was said about it.
+    private func answered(_ page: UUID, _ drawing: PKDrawing) {
+        let done = remarks(page).filter { Remark.ink(drawing, in: $0.box) != $0.ink }
+        if !done.isEmpty { remove(done) }
+    }
+
     // MARK: Saving
 
     func changed(_ page: PageView) {
@@ -764,6 +804,7 @@ final class Desk {
         guard let book, !unsaved.isEmpty else { return }
         for (id, page) in unsaved {
             let drawing = page.drawing, file = Disk.ink(book.id, id)
+            answered(id, drawing)
             Disk.queue.async { [weak self] in
                 do {
                     // It is kept as it looks on white.
@@ -789,7 +830,7 @@ final class Desk {
 
     func ask(_ ring: UIBezierPath, around part: CGRect) {
         Steps.log("something circled")
-        circled = Circled(page: picture(ring: ring), part: closeUp(part))
+        circled = Circled(page: picture(ring: ring), part: closeUp(part), sight: sight(ring: ring))
         let place = strip.page?.place(of: part) ?? .zero
         withAnimation(stands ? Self.glide : Self.slide) {
             if !panel { panelLeft = place.minX > strip.room.width * 0.42 && !overview }
@@ -886,14 +927,21 @@ final class Desk {
             let page = book.pages[at]
             return Task {
                 await Studio.ask {
-                    let whole = book.area(page), scale = min(1.6, 2300 / max(whole.width, whole.height)), size = CGSize(width: whole.width * scale, height: whole.height * scale)
+                    let whole = book.area(page), scale = Sight.scale(whole), size = CGSize(width: whole.width * scale, height: whole.height * scale)
                     let picture = Export.picture(book, page, scale: scale)
                     return Self.render(size) { _ in picture.draw(in: CGRect(origin: .zero, size: size)) }
                 }
             }
         }
         let whole = strip.page?.area(ring?.bounds) ?? CGRect(origin: .zero, size: Paper.size)
-        return draw(whole, min(1.6, 2300 / max(whole.width, whole.height)), ring: ring?.cgPath)
+        return draw(whole, Sight.scale(whole), ring: ring?.cgPath)
+    }
+
+    /// What that picture shows, so that the AI can point at a place in it.
+    func sight(ring: UIBezierPath? = nil) -> Sight? {
+        guard let current, let book else { return nil }
+        let area = reading ? book.area(current) : strip.page?.area(ring?.bounds) ?? CGRect(origin: .zero, size: Paper.size)
+        return Sight(page: current, area: area, thousand: Provider.current == .gemini)
     }
 
     private func closeUp(_ part: CGRect) -> Task<Data, Never> { draw(part, min(3, 1500 / max(part.width, part.height)), ring: nil) }

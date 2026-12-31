@@ -376,7 +376,7 @@ struct AskPanel: View {
         guard !chat.busy, !words.isEmpty || desk.circled != nil else { return }
         // The list that goes along and what is done with it have the same tags.
         let shelf = Shelf(store: store, cloud: cloud, reading: reading, id: id)
-        let circled = desk.circled, along = shelf.along(at: desk.at, for: words), page = circled?.page ?? desk.picture()
+        let circled = desk.circled, along = shelf.along(at: desk.at, for: words), page = circled?.page ?? desk.picture(), sight = circled.map(\.sight) ?? desk.sight()
         chat.knows = along.names
         desk.circled = nil
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
@@ -384,7 +384,7 @@ struct AskPanel: View {
             chat.answers.only(from: chat.turns.count)
             withAnimation(.smooth(duration: 0.3)) { open = true }
         }
-        Task { chat.ask(Turn(text: words, part: await circled?.part.value), page: page, along: along.texts, shelf: shelf) }
+        Task { chat.ask(Turn(text: words, part: await circled?.part.value), page: page, sight: sight, along: along.texts, shelf: shelf) }
     }
 }
 

@@ -257,7 +257,7 @@ final class Chat {
         save()
     }
 
-    func ask(_ turn: Turn, page: Task<Data, Never>, along: [String], shelf: Shelf? = nil) {
+    func ask(_ turn: Turn, page: Task<Data, Never>, sight: Sight? = nil, along: [String], shelf: Shelf? = nil) {
         guard !busy else { return }
         let before = turns.suffix(6).filter { !$0.answer.isEmpty }.flatMap { old -> [[String: Any]] in
             [["role": "user", "content": Self.content(old, page: nil)], ["role": "assistant", "content": old.answer]]
@@ -265,6 +265,7 @@ final class Chat {
         turns.append(turn)
         (busy, deeds, goal, next) = (true, [], nil, nil)
         var shelf = shelf
+        shelf?.sight = sight
         shelf?.did = { [weak self] in self?.did($0) }
         shelf?.goes = { [weak self] in self?.next = $0 }
         if let notebook { Self.going[notebook] = self }
@@ -273,7 +274,7 @@ final class Chat {
             do {
                 let page = await page.value
                 try Task.checkCancellation()
-                try await AI.answer(before + [["role": "user", "content": Self.content(turn, page: page)]], along: along, shelf: shelf, doing: { self.doing = $0 }) { self.take($0, for: id) }
+                try await AI.answer(before + [["role": "user", "content": Self.content(turn, page: page, sight)]], along: along, shelf: shelf, doing: { self.doing = $0 }) { self.take($0, for: id) }
             } catch {
                 if !Task.isCancelled { change(id) { $0.trouble = error.localizedDescription } }
             }
@@ -331,14 +332,16 @@ final class Chat {
         }
     }
 
-    private static func content(_ turn: Turn, page: Data?) -> [[String: Any]] {
+    private static func content(_ turn: Turn, page: Data?, _ sight: Sight? = nil) -> [[String: Any]] {
         var parts: [[String: Any]] = []
+        // To point at a place it has to know how large the picture is.
+        let size = sight.map { " (\($0.words) pixels)" } ?? ""
         func add(_ title: String, _ picture: Data?) {
             guard let picture else { return }
             parts.append(["type": "text", "text": title])
             parts.append(AI.picture(picture))
         }
-        add(turn.part == nil ? "The page I'm on:" : "The page I'm on, with what I circled in red:", page)
+        add(turn.part == nil ? "The page I'm on\(size):" : "The page I'm on, with what I circled in red\(size):", page)
         add("What I circled, from close by:", turn.part)
         add("My question, handwritten:", turn.hand)
         if !turn.text.isEmpty {

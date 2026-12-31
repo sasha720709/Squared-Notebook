@@ -11,6 +11,8 @@ struct Shelf {
     /// The notebook that is open.
     let id: UUID
     let tags: Tags
+    /// What it was shown of the open page.
+    var sight: Sight?
     /// Hears what was done, and what is to be opened after the answer.
     var did: @MainActor (Deed) -> Void = { _ in }
     var goes: @MainActor (Goal) -> Void = { _ in }

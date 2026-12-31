@@ -90,6 +90,9 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     /// so they stay with the ink while a zoom springs back.
     private let paper = UIView()
     private let marks = UIView()
+    /// What the AI points at: light between the paper and the ink, and how each of them is drawn.
+    private let lights = UIView()
+    private var signs: [RemarkSign] = []
     private let squares = CAShapeLayer(), filled = CAShapeLayer()
     private var sheet: Sheet?
     private var hue = Tint.blue
@@ -260,7 +263,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         paper.addSubview(print)
         squares.fillColor = nil
         lay(.squares, .blue, fresh: true)
-        for view in [paper, marks] {
+        for view in [paper, lights, marks] {
             view.isUserInteractionEnabled = false
             view.layer.anchorPoint = .zero
             view.center = .zero
@@ -287,6 +290,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         canvas.showsHorizontalScrollIndicator = false
         canvas.accessibilityIdentifier = "page"
         canvas.insertSubview(paper, at: 0)
+        canvas.insertSubview(lights, aboveSubview: paper)
         canvas.addSubview(marks)
         dots.isHidden = true
         addSubview(dots)
@@ -349,6 +353,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         (now, figure, fresh, drying) = (nil, nil, [], [])
         (exact, way, looks) = (nil, [], looks + 1)
         for old in ground.sublayers ?? [] { old.removeFromSuperlayer() }
+        for sign in signs { sign.leave(slowly: false) }
+        signs = []
         self.board = board
         self.id = id
         self.printed = printed
@@ -393,7 +399,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
 
     private func cut(to size: CGSize) {
         self.size = size
-        for view in [paper, marks] {
+        for view in [paper, lights, marks] {
             view.transform = .identity
             view.bounds = CGRect(origin: .zero, size: size)
         }
@@ -1023,7 +1029,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         var size = CGSize(width: self.size.width * zoom, height: self.size.height * zoom)
         // Exactly as wide as the screen, or the page would catch the sideways swipe.
         if abs(size.width - bounds.width) < 1 { size.width = bounds.width }
-        for view in [paper, marks] { view.transform = CGAffineTransform(scaleX: zoom, y: zoom) }
+        for view in [paper, lights, marks] { view.transform = CGAffineTransform(scaleX: zoom, y: zoom) }
         // Below each other, it scrolls over the whole sheet.
         let over = above * near, under = beyond * near
         let side = max(0, (bounds.width - size.width) / 2), below = bounds.height - head - over - size.height - under, half = max(below / 2, 0)
@@ -1040,6 +1046,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         // In the middle, if it is narrower than the screen. Its end can be pulled up a little.
         // What is lower than the room below the header, like a slide, is in the middle of the height too.
         canvas.contentInset = UIEdgeInsets(top: head + half + over, left: side, bottom: (below < 0 && head > 0 ? StripView.foot : half) + under + lifts, right: side)
+        laySigns()
     }
 
     /// The nearest place where the page may rest.
@@ -1139,6 +1146,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     func scrollViewDidScroll(_ scrollView: UIScrollView) {
         stayCentered()
         strip?.moved(self)
+        laySigns()
         if board { dots.follow(canvas.contentOffset, canvas.zoomScale) }
     }
 
@@ -1176,6 +1184,41 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             let now = self.canvas.contentOffset, rest = self.within(now)
             if hypot(rest.x - now.x, rest.y - now.y) > 0.5 { self.canvas.setContentOffset(rest, animated: true) } else { self.strip?.came(self) }
         }
+    }
+
+    // MARK: What the AI points at
+
+    /// - Parameter slowly: they come and go while one looks.
+    func show(_ new: [Remark], slowly: Bool = true) {
+        guard new.map(\.id) != signs.map(\.remark.id) else { return }
+        for sign in signs where !new.contains(where: { $0.id == sign.remark.id }) { sign.leave(slowly: slowly) }
+        signs.removeAll { sign in !new.contains { $0.id == sign.remark.id } }
+        let more = new.filter { one in !signs.contains { $0.remark.id == one.id } }
+        guard !more.isEmpty else { return }
+        layoutIfNeeded()
+        let zoom = canvas.zoomScale, page = CGRect(origin: .zero, size: size)
+        let taken = drawing.strokes.map(\.renderBounds) + pictures.map(\.box) + things.map(\.box)
+        for one in more {
+            let sign = RemarkSign(one) { [weak self] in self?.strip?.desk?.remove(one) }
+            lights.layer.addSublayer(sign.light)
+            marks.layer.addSublayer(sign.arrow)
+            addSubview(sign.words)
+            signs.append(sign)
+            if slowly { sign.appear() }
+        }
+        // All of them once more: none may lie over another one's place.
+        var others = new.map(\.box)
+        for sign in signs { others.append(sign.settle(on: page, zoom: zoom, taken: taken, others: others)) }
+        laySigns()
+    }
+
+    /// The words go along with the page.
+    private func laySigns() {
+        guard !signs.isEmpty else { return }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        for sign in signs { sign.lay(canvas.zoomScale, place) }
+        CATransaction.commit()
     }
 
     // MARK: Paper and pictures
