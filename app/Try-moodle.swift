@@ -31,14 +31,30 @@ final class Campus: URLProtocol {
         ["type": "file", "filename": name, "fileurl": "https://\(host)/moodle/webservice/pluginfile.php/1/\(name.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed)!)?forcedownload=1", "filesize": 34_000]
     }
 
+    private static func crowd(_ start: Double) -> [[String: Any]] {
+        var all: [[String: Any]] = []
+        for id in 1...30 { all.append(["id": id, "fullname": "Course \(id)", "startdate": start, "enddate": 0]) }
+        return all
+    }
+
+    private static func pile(_ now: Double) -> [String: Any] {
+        var courses: [[String: Any]] = []
+        for course in 1...30 {
+            var tasks: [[String: Any]] = []
+            let due = now + (course < 6 ? 2.0 : -20.0) * 86_400
+            for one in 1...8 {
+                let sheet = file("hw\(one).pdf")
+                tasks.append(["id": course * 100 + one, "cmid": course * 1000 + one, "course": course, "name": "Homework \(one)", "duedate": due, "timemodified": now, "intro": words, "introattachments": [sheet]])
+            }
+            courses.append(["id": course, "assignments": tasks])
+        }
+        return ["courses": courses]
+    }
+
     private static func answer(_ what: String, _ fields: [String: String]) -> Any {
         let now = Date.now.timeIntervalSince1970.rounded(), day = 86_400.0
-        if heavy, what == "core_enrol_get_users_courses" { return (1...30).map { ["id": $0, "fullname": "Course \($0)", "startdate": now - 60 * day, "enddate": 0] } }
-        if heavy, what == "mod_assign_get_assignments" {
-            return ["warnings": [], "courses": (1...30).map { course in ["id": course, "assignments": (1...8).map { one in
-                ["id": course * 100 + one, "cmid": course * 1000 + one, "course": course, "name": "Homework \(one)", "duedate": now + (course < 6 ? 2 : -20) * day, "timemodified": now, "intro": words, "introattachments": [file("hw\(one).pdf")]] as [String: Any]
-            }] as [String: Any] }]
-        }
+        if heavy, what == "core_enrol_get_users_courses" { return crowd(now - 60 * day) }
+        if heavy, what == "mod_assign_get_assignments" { return pile(now) }
         func task(_ id: Int, _ course: Int, _ name: String, due: Double, from: Double = 0, changed: Double = 0, words: String = "", _ files: [[String: Any]] = []) -> [String: Any] {
             ["id": id, "cmid": id + 100, "course": course, "name": name, "duedate": due, "allowsubmissionsfromdate": from, "timemodified": changed, "intro": words, "introattachments": files]
         }
