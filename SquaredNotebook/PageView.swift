@@ -780,12 +780,14 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     }
 
     /// Held on a circle that was just drawn, the pen has what is inside in its hand, without being lifted.
-    private func press(_ wet: Wet) {
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
+    private func press(_ wet: Wet, after wait: Double = 0.3) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + wait) { [weak self] in
             guard let self, self.now === wet, self.figure == nil, self.strip?.desk?.canvas != true else { return }
             let here = wet.line.pen, slack = Stroke.slack / min(self.canvas.zoomScale, 1)
-            guard CACurrentMediaTime() - self.still.since > 0.25, wet.line.nodes.allSatisfy({ hypot($0.at.x - here.x, $0.at.y - here.y) < slack }),
-                  let act = self.circles(here, self.drawing.strokes, held: true) else { return }
+            guard wet.line.nodes.allSatisfy({ hypot($0.at.x - here.x, $0.at.y - here.y) < slack }) else { return }
+            // It may have trembled when it came down.
+            guard CACurrentMediaTime() - self.still.since > 0.25 else { return self.press(wet, after: 0.05) }
+            guard let act = self.circles(here, self.drawing.strokes, held: true) else { return }
             self.now = nil
             wet.layer.removeFromSuperlayer()
             act(self)
@@ -1018,7 +1020,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
 
     /// This page is put away: nothing is left that isn't on the canvas.
     func finish() {
-        if now != nil {
+        if now != nil || grip != nil {
             pen.isEnabled = false
             lend(lent || tool == .lasso)
         }
@@ -1135,7 +1137,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     }
 
     /// Something of it is touched or in the hand: it can't be put away.
-    var clings: Bool { busy || pointing || held != nil || writing != nil || lifted != nil || canvas.isTracking || canvas.isDragging }
+    var clings: Bool { busy || pointing || held != nil || writing != nil || lifted != nil || grip != nil || canvas.isTracking || canvas.isDragging }
 
     /// Something of it is circled, selected or in the hand.
     var keeps: Bool { picked != nil || chosen.range != nil || held != nil || writing != nil }
