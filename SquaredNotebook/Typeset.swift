@@ -56,11 +56,23 @@ final class Typeset: NSObject, WKNavigationDelegate {
         return try await web.callAsyncJavaScript("return texFile(title, lines, body)", arguments: ["title": title, "lines": lines, "body": body], contentWorld: .page) as? String ?? body
     }
 
+    /// The pages of a Jupyter notebook. Nil if it isn't one, or is empty.
+    static func jupyter(_ file: URL) async -> PDFDocument? {
+        guard let source = await Studio.make({ (try? Data(contentsOf: file)).flatMap { $0.count < 40_000_000 ? String(data: $0, encoding: .utf8) : nil } }) else { return nil }
+        let setter = Typeset()
+        defer { setter.close() }
+        return try? await setter.print("return await book(source, high)", ["source": source], numbers: true)
+    }
+
     private func print(_ title: String, _ lines: String, _ body: String, numbers: Bool) async throws -> PDFDocument? {
+        try await print("return await paper(title, lines, body, high)", ["title": title, "lines": lines, "body": body], numbers: numbers)
+    }
+
+    private func print(_ script: String, _ what: [String: Any], numbers: Bool) async throws -> PDFDocument? {
         try await open()
         // The page itself says where its sheets begin and end. Each is taken alone: printing the
         // whole at once gave the right number of sheets, but empty ones.
-        let cuts = try await web.callAsyncJavaScript("return await paper(title, lines, body, high)", arguments: ["title": title, "lines": lines, "body": body, "high": web.bounds.height], contentWorld: .page) as? [[Double]] ?? []
+        let cuts = try await web.callAsyncJavaScript(script, arguments: what.merging(["high": web.bounds.height]) { $1 }, contentWorld: .page) as? [[Double]] ?? []
         var parts: [PDFPage] = []
         for cut in cuts where cut.count == 2 {
             try Task.checkCancellation()

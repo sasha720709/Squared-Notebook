@@ -197,7 +197,8 @@ struct Shelf {
                 if tool == "read", let typed = Typed.of(document.id) { return say(String(typed.body.prefix(60_000))) }
                 let file = try cloud.file(document)
                 if document.isText { return say(String(String(decoding: try Data(contentsOf: file), as: UTF8.self).prefix(60_000))) }
-                let pdf = try await Papers.read(file).pdf
+                let jupyter = file.pathExtension.lowercased() == "ipynb" ? await Typeset.jupyter(file)?.dataRepresentation() : nil
+                let pdf = if let jupyter { jupyter } else { try await Papers.read(file).pdf }
                 guard let pages = PDFDocument(data: pdf), pages.pageCount > 0 else { return say("It can't be opened.") }
                 if tool == "look" {
                     guard let page = number("page"), let one = pages.page(at: page - 1) else { return say("It has pages 1 to \(pages.pageCount).") }
