@@ -92,6 +92,13 @@ struct Notebook: Codable, Identifiable, Hashable {
     func sheet(_ page: UUID) -> Sheet { isCanvas ? .blank : sheets?[page.uuidString] ?? .squares }
     func wide(_ page: UUID) -> Bool { wides?.contains(page.uuidString) == true && print(page) == nil }
     func pictures(_ page: UUID) -> [Picture] { pictures?[page.uuidString] ?? [] }
+
+    /// Pages of a file that lies beside it already.
+    mutating func lay(_ new: [(page: UUID, print: Print)], at spot: Int) {
+        pages.insert(contentsOf: new.map(\.page), at: spot)
+        prints = (prints ?? [:]).merging(new.map { ($0.page.uuidString, $0.print) }) { $1 }
+        changed = .now
+    }
 }
 
 /// Any other file: a PDF, a picture, a Google Doc.
@@ -286,8 +293,8 @@ final class Store {
 
     // MARK: Notebooks
 
-    func add(_ name: String, in folder: UUID?, board: Bool = false, cover: String? = nil) -> Notebook {
-        var notebook = Notebook(name: name, folder: folder)
+    func add(_ name: String, in folder: UUID?, board: Bool = false, cover: String? = nil, id: UUID = UUID()) -> Notebook {
+        var notebook = Notebook(id: id, name: name, folder: folder)
         if board { (notebook.board, notebook.endless) = (true, true) } else {
             let page = notebook.pages[0].uuidString
             if Sheet.usual != .squares { notebook.sheets = [page: Sheet.usual] }
@@ -302,12 +309,12 @@ final class Store {
     }
 
     /// A canvas to sketch on right away. A name can wait.
-    func sketch(in folder: UUID?) -> Notebook {
+    func sketch(in folder: UUID?, id: UUID = UUID()) -> Notebook {
         let names = Set(notebooks.map(\.name))
         let first = String(localized: "Canvas")
         var name = first, number = 1
         while names.contains(name) { number += 1; name = first + " \(number)" }
-        var notebook = Notebook(name: name, folder: folder)
+        var notebook = Notebook(id: id, name: name, folder: folder)
         notebook.canvas = true
         if Kit.lies { notebook.wides = [notebook.pages[0].uuidString] }
         adopt(notebook)
@@ -351,6 +358,22 @@ final class Store {
         adopt(notebook)
         changed()
         return notebook
+    }
+
+    /// Lays the pages of a PDF or of slides into a notebook that is there: behind the page that was open last, or behind
+    /// this one. Returns the last of them, and nothing if the notebook is gone.
+    func addPages(_ url: URL, to id: UUID, behind last: UUID? = nil) async throws -> UUID? {
+        guard self[id] != nil else { return nil }
+        let new = try await Papers.take(url, into: id)
+        // It may be open, also since a moment ago. Then its desk has to know.
+        if let desk = Desk.opened.last(where: { $0.notebook == id && !$0.reading }) { return desk.add(new, behind: last) }
+        guard let book = self[id] else { return nil }
+        let spot = min((last.flatMap { book.pages.firstIndex(of: $0) } ?? book.open) + 1, book.pages.count)
+        update(id) {
+            $0.lay(new, at: spot)
+            if last == nil { $0.open = spot }
+        }
+        return new.last?.page
     }
 
     /// A notebook that was made out of the very same file.
@@ -420,8 +443,8 @@ final class Store {
 
     // MARK: Folders
 
-    @discardableResult func addFolder(_ name: String, in parent: UUID?) -> Folder {
-        let folder = Folder(name: name, parent: parent)
+    @discardableResult func addFolder(_ name: String, in parent: UUID?, id: UUID = UUID()) -> Folder {
+        let folder = Folder(id: id, name: name, parent: parent)
         folders.append(folder)
         keep()
         return folder
@@ -464,16 +487,16 @@ final class Store {
     }
 
     /// Copies one file in, and says which one it is now.
-    func put(_ url: URL, into folder: UUID?) throws -> String {
-        let id = try bring(url, into: folder)
+    func put(_ url: URL, into folder: UUID?, id: UUID = UUID()) throws -> String {
+        let id = try bring(url, into: folder, id)
         keep()
         return id
     }
 
-    private func bring(_ url: URL, into folder: UUID?) throws -> String {
+    private func bring(_ url: URL, into folder: UUID?, _ new: UUID = UUID()) throws -> String {
         let open = url.startAccessingSecurityScopedResource()
         defer { if open { url.stopAccessingSecurityScopedResource() } }
-        let id = "new-" + UUID().uuidString, spot = Disk.outbox.appending(path: id)
+        let id = "new-" + new.uuidString, spot = Disk.outbox.appending(path: id)
         try FileManager.default.createDirectory(at: spot, withIntermediateDirectories: true)
         try FileManager.default.copyItem(at: url, to: spot.appending(path: url.lastPathComponent))
         let type = UTType(filenameExtension: url.pathExtension)?.preferredMIMEType ?? "application/octet-stream"

@@ -5,7 +5,8 @@ import UIKit
 
 /// A spoken question. Nobody has to say in which language: the recording is written down in
 /// one language after the other until one fits, and if none clearly does, Claude puts
-/// together from all of them what was said.
+/// together from all of them what was said. The language spoken last is written down while
+/// somebody still speaks, so that it is there soon after the last word.
 @MainActor @Observable
 final class Voice {
     enum State { case off, listening, writing }
@@ -13,14 +14,25 @@ final class Voice {
     /// How loud it was lately, from 0 to 1.
     private(set) var levels: [Double] = []
     private(set) var trouble: String?
-    @ObservationIgnored private var recorder: AVAudioRecorder?
+    @ObservationIgnored private var recording: Recording?
+    @ObservationIgnored private var early: (language: String, hearing: Hearing)?
+    /// Goes up with every start and every cancel: a start that was called off on its way must not begin to listen.
+    @ObservationIgnored private var turn = 0
+    @ObservationIgnored private var starting = false
     @ObservationIgnored private var meter: Task<Void, Never>?
     /// Apple writes down a minute at a time.
-    private static let longest = 58.0
+    nonisolated private static let longest = 58.0
 
-    func start() async {
+    /// `terms` are words that are likely to come up.
+    func start(_ terms: [String] = []) async {
         guard state == .off else { return }
-        trouble = nil
+        turn += 1
+        let mine = turn
+        // One that was called off a moment ago has to let go of the microphone first.
+        while starting { try? await Task.sleep(for: .milliseconds(20)) }
+        guard mine == turn, state == .off else { return }
+        (trouble, starting) = (nil, true)
+        defer { starting = false }
         guard await AVAudioApplication.requestRecordPermission() else {
             trouble = String(localized: "Allow the microphone for Open Write in the Settings app, under Apps.")
             return
@@ -29,63 +41,80 @@ final class Voice {
             trouble = String(localized: "Allow speech recognition for Open Write in the Settings app, under Apps.")
             return
         }
+        guard mine == turn else { return }
+        let first = Self.languages.first, live = first.flatMap { Self.live($0.1, Self.useful(terms)) }
         do {
-            let session = AVAudioSession.sharedInstance()
-            try session.setCategory(.record, mode: .default)
-            try session.setActive(true)
-            let file = URL.temporaryDirectory.appending(path: "question.caf")
-            let recorder = try AVAudioRecorder(url: file, settings: [
-                AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: 16_000, AVNumberOfChannelsKey: 1,
-                AVLinearPCMBitDepthKey: 16, AVLinearPCMIsFloatKey: false, AVLinearPCMIsBigEndianKey: false,
-            ])
-            recorder.isMeteringEnabled = true
-            guard recorder.record(forDuration: Self.longest) else { throw Trouble(said: "") }
-            self.recorder = recorder
+            let recording = try await Recording.begin(live?.request, longest: Self.longest)
+            guard mine == turn else {
+                recording.end()
+                live?.hearing.cancel()
+                rest()
+                return
+            }
+            self.recording = recording
         } catch {
+            live?.hearing.cancel()
             rest()
+            guard mine == turn else { return }
             let code = (error as NSError).code
             trouble = String(localized: "The microphone didn't start. Try again.") + (error is Trouble ? "" : " (\(code))")
             return
         }
+        early = if let first, let live { (first.0, live.hearing) } else { nil }
         levels = []
         state = .listening
         meter = Task {
-            while !Task.isCancelled, let recorder {
-                recorder.updateMeters()
-                levels = levels.suffix(119) + [min(max((Double(recorder.averagePower(forChannel: 0)) + 48) / 42, 0), 1)]
+            while !Task.isCancelled, let recording {
+                levels = levels.suffix(119) + [min(max((recording.loud + 48) / 42, 0), 1)]
                 try? await Task.sleep(for: .milliseconds(70))
             }
         }
     }
 
     func cancel() {
-        recorder?.stop()
-        rest()
+        turn += 1
+        recording?.end()
+        early?.hearing.cancel()
+        early = nil
+        if let file = recording?.url { try? FileManager.default.removeItem(at: file) }
+        if recording != nil { rest() }
         state = .off
     }
 
     /// Stops listening and returns what was said. `terms` are words that are likely to come up.
     func finish(_ terms: [String]) async -> String? {
-        guard state == .listening, let recorder else { return nil }
-        let long = recorder.currentTime
-        recorder.stop()
+        guard state == .listening, let recording else { return nil }
+        let long = recording.end(), early = self.early
+        self.early = nil
         rest()
         state = .writing
         defer { state = .off }
-        let file = recorder.url
+        defer { early?.hearing.cancel() }
+        let file = recording.url
         defer { try? FileManager.default.removeItem(at: file) }
-        // It ends by itself after a minute, and then says that it took no time.
-        guard long == 0 || long > 0.4 else { return nil }
-        // A name that is empty or a whole sentence is no help, and may be refused.
-        let terms = terms.filter { !$0.isEmpty && $0.count <= 40 }
+        guard long > 0.4 else {
+            // It was on, and nothing came from it.
+            if long == 0 { trouble = String(localized: "The microphone didn't start. Try again.") }
+            return nil
+        }
+        let terms = Self.useful(terms)
         var heard: [(language: String, text: String, sure: Double)] = []
         var failed: Failure?, late = 0
         for (language, locale) in Self.languages {
             guard state == .writing else { return nil }
             do throws(Failure) {
-                let (text, sure) = try await Self.listen(to: file, locale, terms)
-                guard !text.isEmpty else { continue }
-                if sure > 0.85 {
+                var said: (String, Double)?
+                // It was listening all the while. If that went wrong, the recording is still there.
+                let live = early?.language == language
+                if live, let early {
+                    let end = await early.hearing.end(within: 5)
+                    if case .failure(.silence) = end { continue }
+                    said = try? end.get()
+                }
+                if said == nil { said = try await Self.listen(to: file, locale, terms) }
+                guard let (text, sure) = said, !text.isEmpty else { continue }
+                // People mostly go on in the language they spoke last.
+                if sure > (live ? 0.7 : 0.85) {
                     heard = [(language, text, sure)]
                     break
                 }
@@ -116,7 +145,7 @@ final class Voice {
 
     private func rest() {
         meter?.cancel()
-        recorder = nil
+        recording = nil
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
 
@@ -125,6 +154,9 @@ final class Voice {
     }
 
     // MARK: Writing it down
+
+    /// A name that is empty or a whole sentence is no help, and may be refused.
+    private static func useful(_ terms: [String]) -> [String] { terms.filter { !$0.isEmpty && $0.count <= 40 } }
 
     /// The languages of this device and its keyboards, and the three of its owner.
     private static var languages: [(String, Locale)] {
@@ -189,45 +221,124 @@ final class Voice {
         guard let recognizer = SFSpeechRecognizer(locale: locale) else { throw .silence }
         guard recognizer.isAvailable || recognizer.supportsOnDeviceRecognition else { throw .other("\(locale.identifier) unavailable") }
         let request = SFSpeechURLRecognitionRequest(url: file)
+        prepare(request, terms, plain: plain, recognizer)
+        return try await Hearing(recognizer, request).end(within: 12).get()
+    }
+
+    private static func prepare(_ request: SFSpeechRecognitionRequest, _ terms: [String], plain: Bool, _ recognizer: SFSpeechRecognizer) {
         // What was understood so far counts, if the end doesn't come.
         request.shouldReportPartialResults = true
         request.addsPunctuation = true
         request.taskHint = .dictation
         if plain { request.requiresOnDeviceRecognition = recognizer.supportsOnDeviceRecognition } else { request.contextualStrings = Array(terms.prefix(100)) }
-        final class Once: @unchecked Sendable {
-            private let lock = NSLock()
-            private var over = false
-            private var text = ""
-            func first() -> Bool { lock.withLock { defer { over = true }; return !over } }
-            var so: String {
-                get { lock.withLock { text } }
-                set { lock.withLock { text = newValue } }
-            }
-        }
-        let once = Once()
-        let end: Result<(String, Double), Failure> = await withCheckedContinuation { done in
-            let task = recognizer.recognitionTask(with: request) { result, error in
+    }
+
+    /// Written down while it is said. Nil if that language can't be asked now.
+    private static func live(_ locale: Locale, _ terms: [String]) -> (request: SFSpeechAudioBufferRecognitionRequest, hearing: Hearing)? {
+        guard let recognizer = SFSpeechRecognizer(locale: locale), recognizer.isAvailable else { return nil }
+        let request = SFSpeechAudioBufferRecognitionRequest()
+        prepare(request, terms, plain: false, recognizer)
+        return (request, Hearing(recognizer, request))
+    }
+
+    /// One recognition on its way.
+    nonisolated private final class Hearing: @unchecked Sendable {
+        private let lock = NSLock()
+        private var text = "", over: Result<(String, Double), Failure>?, waits: CheckedContinuation<Result<(String, Double), Failure>, Never>?
+        private var task: SFSpeechRecognitionTask?
+        /// It has to stay until the answer is there.
+        private let recognizer: SFSpeechRecognizer
+
+        init(_ recognizer: SFSpeechRecognizer, _ request: SFSpeechRecognitionRequest) {
+            self.recognizer = recognizer
+            task = recognizer.recognitionTask(with: request) { [self] result, error in
                 if let result {
                     let text = result.bestTranscription.formattedString
-                    if !text.isEmpty { once.so = text }
+                    if !text.isEmpty { lock.withLock { self.text = text } }
                     if result.isFinal {
                         let parts = result.bestTranscription.segments
-                        let sure = parts.isEmpty ? 0 : parts.map { Double($0.confidence) }.reduce(0, +) / Double(parts.count)
-                        if once.first() { done.resume(returning: .success((once.so, sure))) }
-                        return
+                        return done(nil, parts.isEmpty ? 0 : parts.map { Double($0.confidence) }.reduce(0, +) / Double(parts.count))
                     }
                 }
-                if let error, once.first() { done.resume(returning: once.so.isEmpty ? .failure(Failure(error)) : .success((once.so, 0))) }
+                if let error { done(Failure(error)) }
             }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 12) {
-                if once.first() {
-                    task.cancel()
-                    done.resume(returning: once.so.isEmpty ? .failure(.late) : .success((once.so, 0)))
+        }
+
+        /// What was understood so far counts more than why it ended.
+        private func done(_ failure: Failure?, _ sure: Double = 0) {
+            let (waiting, end) = lock.withLock {
+                let end = over ?? (text.isEmpty && failure != nil ? .failure(failure!) : .success((text, sure)))
+                defer { (over, waits) = (end, nil) }
+                return (waits, end)
+            }
+            waiting?.resume(returning: end)
+        }
+
+        func end(within seconds: Double) async -> Result<(String, Double), Failure> {
+            await withCheckedContinuation { waiting in
+                let end = lock.withLock {
+                    if over == nil { waits = waiting }
+                    return over
+                }
+                if let end { return waiting.resume(returning: end) }
+                DispatchQueue.main.asyncAfter(deadline: .now() + seconds) { [self] in
+                    guard lock.withLock({ over == nil }) else { return }
+                    done(.late)
+                    task?.cancel()
                 }
             }
         }
-        // It has to stay until the answer is there.
-        return try withExtendedLifetime(recognizer) { end }.get()
+
+        func cancel() { task?.cancel() }
+    }
+
+    /// The microphone: into a file, and to the one who writes it down meanwhile.
+    nonisolated private final class Recording: @unchecked Sendable {
+        let url = URL.temporaryDirectory.appending(path: "question-\(UUID().uuidString).caf")
+        private let engine = AVAudioEngine(), lock = NSLock()
+        private var file: AVAudioFile?, live: SFSpeechAudioBufferRecognitionRequest?, long = 0.0, power = -160.0
+        /// How loud it is now, in decibels.
+        var loud: Double { lock.withLock { power } }
+
+        /// Not on the main thread: waking the microphone takes a moment, and the button would stand still.
+        static func begin(_ live: SFSpeechAudioBufferRecognitionRequest?, longest: Double) async throws -> Recording {
+            let session = AVAudioSession.sharedInstance()
+            try session.setCategory(.record, mode: .default)
+            try session.setActive(true)
+            let one = Recording(), input = one.engine.inputNode, format = input.outputFormat(forBus: 0)
+            guard format.sampleRate > 0, format.channelCount > 0 else { throw Trouble(said: "") }
+            (one.file, one.live) = (try AVAudioFile(forWriting: one.url, settings: format.settings), live)
+            input.installTap(onBus: 0, bufferSize: 2048, format: format) { [weak one] buffer, _ in one?.take(buffer, longest) }
+            one.engine.prepare()
+            do { try one.engine.start() } catch {
+                input.removeTap(onBus: 0)
+                throw error
+            }
+            return one
+        }
+
+        private func take(_ buffer: AVAudioPCMBuffer, _ longest: Double) {
+            lock.withLock {
+                guard let file, long < longest else { return }
+                long += Double(buffer.frameLength) / buffer.format.sampleRate
+                try? file.write(from: buffer)
+                live?.append(buffer)
+                guard let wave = buffer.floatChannelData?[0], buffer.frameLength > 0 else { return }
+                let sum = (0..<Int(buffer.frameLength)).reduce(0.0) { $0 + Double(wave[$1] * wave[$1]) }
+                power = 10 * log10(max(sum / Double(buffer.frameLength), 1e-16))
+            }
+        }
+
+        /// How many seconds were said.
+        @discardableResult func end() -> Double {
+            engine.inputNode.removeTap(onBus: 0)
+            engine.stop()
+            return lock.withLock {
+                live?.endAudio()
+                (file, live) = (nil, nil)
+                return long
+            }
+        }
     }
 
     private static func choose(_ heard: [(language: String, text: String)], _ terms: [String]) async throws -> String {

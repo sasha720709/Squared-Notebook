@@ -38,7 +38,7 @@ struct News: View {
         ],
         [
             Change(sign: "wand.and.stars", title: "Organize starts at once", text: "Say how you want it, or say nothing and the AI decides. No plan to go through, and one tap undoes it."),
-            Change(sign: "person.2", title: "A model for each job", text: "In Settings, under AI: one model answers your questions, another does everything else. Or choose for each job."),
+            Change(sign: "person.2", title: "A model for each job", text: "Under “Your AI”: one model answers your questions, another does everything else. Or choose for each job."),
             Change(sign: "character.bubble", title: "Your handwriting languages", text: "In Settings, choose your language from a menu, and add more if you write in several."),
         ],
         [
@@ -101,7 +101,7 @@ struct News: View {
             Change(sign: "menubar.arrow.down.rectangle", title: "Swipe buttons out of the bar", text: "In Appearance, under “Arrange the buttons”. Swipe one down, or let go of it over the page, and it is put away. Swipe it up, and it is back."),
         ],
         [
-            Change(sign: "cpu", title: "Choose your private AI", text: "In Settings, under AI, there is now a larger Qwen that reads handwriting better, and Gemma by Google. Both need 8 GB of memory. Keep several and choose which one works."),
+            Change(sign: "cpu", title: "Choose your private AI", text: "Under “Your AI”, there is now a larger Qwen that reads handwriting better, and Gemma by Google. Both need 8 GB of memory. Keep several and choose which one works."),
         ],
         [
             Change(sign: "slider.horizontal.below.rectangle", title: "Your buttons stay in place", text: "How you arranged the buttons, and whatever else you set up in Appearance, is now saved to your iCloud too. If you delete the app and install it again, it comes back."),
@@ -118,14 +118,36 @@ struct News: View {
             Change(sign: "rectangle.topthird.inset.filled", title: "Tabs in the shape of tabs", text: "The open one now runs into the bar. The home button stands in the same row while there are tabs. If you want it back among the buttons, switch that off in Appearance."),
         ],
         [
-            Change(sign: "key", title: "DeepSeek and Kimi", text: "Two more AIs that you can use with your own key. Add it in Settings, under AI."),
+            Change(sign: "key", title: "DeepSeek and Kimi", text: "Two more AIs that you can use with your own key. Add it under “Your AI”."),
         ],
         [
             Change(sign: "square.and.arrow.up", title: "Share from the home screen", text: "Hold a notebook, a file or a folder and tap Share. Notebooks go out as PDFs, to Telegram or any other app. Select several to send them together."),
             Change(sign: "wand.and.stars", title: "Ask the AI to do it", text: "From inside a notebook: “Type up this notebook, short, without the examples”, “Open the lecture on graphs” or “Put this into Algorithms”. What it made or moved is shown below the answer, with Undo."),
             Change(sign: "scope", title: "The AI points at the place", text: "Ask it to check your page. It lights up the places it means, with an arrow and a few words, over your notes and never in them. Tap one and it is gone."),
-            Change(sign: "cloud", title: "Claude sees your page", text: "In Settings, tap “Connect to Claude”. Then write “check” in the Claude app: it looks at the page you have open here, answers there, and points at the places on your page."),
+            Change(sign: "cloud", title: "Claude sees your page", text: "In Settings, tap “Your AI”, then “In your Claude app”. Then write “check” in the Claude app: it looks at the page you have open here, answers there, and points at the places on your page."),
             Change(sign: "arrow.uturn.backward", title: "Swipe back to the folder above", text: "On the home screen, swipe sideways over your files. From a folder that lies in no other, it leads to Main."),
+        ],
+        [
+            Change(sign: "lasso", title: "Circle it, tap it, move it", text: "Draw a circle around something with the pen, then tap the circle. What is inside is selected: move it, copy it or ask about it. If you hold the pen on the circle, you can move it right away."),
+            Change(sign: "doc.badge.plus", title: "Pages at the beginning", text: "Pull past the first page and let go, and there is a new one before it. It is the same as at the end."),
+            Change(sign: "folder.badge.plus", title: "Choose where shared files go", text: "Share a PDF or slides from another app and tap Open Write. Now you can change the name, pick the folder, add the pages to the notebook you opened last, or let the AI find the right place."),
+            Change(sign: "clock.badge.checkmark", title: "Claude works while the app is closed", text: "Ask it in the Claude app to make, move or rename notebooks. It is done as soon as you open Open Write, and you can undo it."),
+        ],
+        [
+            Change(sign: "sidebar.left", title: "Your files over the page", text: "Swipe in from the left edge of the screen, and your files slide over the notebook. Swipe once more for the folders. If the pages scroll downwards and you write with a Pencil, you can swipe with a finger anywhere on the page."),
+        ],
+        [
+            Change(sign: "externaldrive.badge.icloud", title: "Google Drive, if you prefer it", text: "In Settings, under “Your notebooks”, you choose where they are kept: in your iCloud, on your Google Drive, or only on this device. The app sees only the files on your Drive that it has put there itself."),
+            Change(sign: "lock.icloud", title: "Your notebooks in the Open Write cloud", text: "You can also keep them with us now. Sign in with Apple or Google, and they come back on every device and take no space in your iCloud. If Claude is connected, it can read them while the app is closed."),
+        ],
+        [
+            Change(sign: "slider.horizontal.3", title: "Set up the app by asking", text: "Tell the AI in a notebook, or Claude if it is connected: “I need a ruler”, “Get rid of the tabs” or “A thinner blue pen”. You see it at once, and Undo brings everything back exactly as it was."),
+            Change(sign: "mic", title: "Talk to it on your iPhone", text: "Hold the round button at the lower right and say what to find, open, move or type up. Without an AI, it searches."),
+            Change(sign: "sidebar.left", title: "Swipe for the menu", text: "On Main, swipe to the right over your files, and the menu comes in from the left. Swipe to the left, and it is gone. In a folder, a swipe to the right goes back to the folder above."),
+        ],
+        [
+            Change(sign: "sparkles", title: "One place for your AI", text: "In Settings, under “Your AI”: the one in your notebook, and the one in your Claude app."),
+            Change(sign: "mic", title: "The round button, on the iPad too", text: "At the lower right of the home screen. Hold it and say what to find, open, move or type up. Tap it, then “Tidy up my files”, for what Organize did."),
         ],
     ]
 

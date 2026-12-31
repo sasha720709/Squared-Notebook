@@ -480,7 +480,7 @@ private struct Question: View {
                     .contentShape(Rectangle())
                     .onTapGesture { writing = true }
                     .accessibilityIdentifier("type")
-                button("Say it", "mic.fill", 17) { Task { await voice.start() } }.foregroundStyle(.secondary)
+                button("Say it", "mic.fill", 17) { Task { await voice.start(terms()) } }.foregroundStyle(.secondary)
             case .listening:
                 button("Cancel", "xmark", 14) { voice.cancel() }.foregroundStyle(.secondary)
                 Waves(levels: voice.levels).frame(maxWidth: .infinity).frame(height: 44)
@@ -527,7 +527,7 @@ private struct Question: View {
 }
 
 /// How loud the voice is, as bars that wander to the left.
-private struct Waves: View {
+struct Waves: View {
     let levels: [Double]
 
     var body: some View {
@@ -549,7 +549,7 @@ private struct Waves: View {
 
 // MARK: The answers, a small web page for the sake of the formulas
 
-private struct AnswersView: UIViewRepresentable {
+struct AnswersView: UIViewRepresentable {
     let answers: Answers
     let turns: [Turn]
     let busy: Bool

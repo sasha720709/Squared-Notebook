@@ -17,8 +17,14 @@ struct LibraryView: View {
     @State private var folder: UUID?
     @State private var open: [Route] = []
     @State private var arrived: [URL] = []
+    /// Files that another app has opened here. First it is asked where they go.
+    @State private var asked: [URL] = []
     /// What is open in this window.
     @State private var tabs = Tabs()
+    /// The round button of this window.
+    @State private var talk = Talk()
+    /// The files over the open notebook.
+    @State private var drawer = Drawer()
     @Environment(\.scenePhase) private var phase
     static let pad = UIDevice.current.userInterfaceIdiom == .pad
 
@@ -40,16 +46,19 @@ struct LibraryView: View {
             .modifier(Moved())
             .modifier(Called(path: Self.pad ? way : $path))
             .environment(tabs)
+            .environment(talk)
             .onAppear {
                 tabs.begin()
                 Look.use()
             }
             // Classic leaves the switches green, as the system has them.
             .tint(ColorTheme.now == .classic ? nil : Color.vivid)
-            .onOpenURL { if $0.isFileURL { arrived.append($0) } }
+            .onOpenURL { if $0.isFileURL { if Asking.can { asked.append($0) } else { arrived.append($0) } } }
             // What was put down in the share menu of another app meanwhile.
             .onChange(of: phase, initial: true) { if phase == .active { arrived += Handed.take() } }
             .onReceive(NotificationCenter.default.publisher(for: Handed.came)) { _ in if phase == .active { arrived += Handed.take() } }
+            .modifier(Asking(files: $asked, chosen: $arrived))
+            .modifier(Telling())
             .modifier(Importing(files: $arrived, folder: Self.pad ? store.folder(folder)?.id : path.compactMap { if case .folder(let id) = $0 { id } else { nil } }.last, path: Self.pad ? way : $path))
     }
 
@@ -61,7 +70,20 @@ struct LibraryView: View {
                     if case .notebook(let id) = route { NotebookView(id: id, path: way).id(id) }
                 }
         }
+        .overlay { DrawerView(drawer: drawer) { new in
+            var plain = Transaction()
+            // From one notebook to another without passing the folder.
+            plain.disablesAnimations = true
+            withTransaction(plain) { way.wrappedValue = new }
+        } }
+        .background { DrawerPull(drawer: drawer, on: !open.isEmpty) { store[book]?.folder }.accessibilityHidden(true) }
+        .onChange(of: open.isEmpty) { if open.isEmpty { drawer.drop() } }
+        // The first swipe from the edge is the app's own, where iPadOS has one there too.
+        .defersSystemGestures(on: open.isEmpty ? [] : .leading)
     }
+
+    /// The open notebook.
+    private var book: UUID { if case .notebook(let id) = open.last { id } else { UUID() } }
 
     private var phone: some View {
         NavigationStack(path: $path) {
@@ -128,9 +150,13 @@ private struct Importing: ViewModifier {
         files = []
         Task {
             var twins = 0, zips: [URL] = []
+            // Several files for one notebook come one behind the other.
+            var last: [UUID: UUID] = [:]
             for file in all {
                 if await Mover.fits(file) {
                     zips.append(file)
+                } else if case .book(let id)? = Asking.wish(file)?.goal, store[id] != nil {
+                    last[id] = await lay(file, into: id, behind: last[id], opens: all.count == 1)
                 } else if let old = store.twin(of: file) {
                     if all.count == 1 { twin = (file, old) } else {
                         twins += 1
@@ -152,8 +178,16 @@ private struct Importing: ViewModifier {
             done(file)
         }
         do {
+            let wish = Asking.wish(file)
+            // The folder that is open, unless another one was chosen. One that is gone by now is the main page.
+            let folder: UUID? = switch wish?.goal {
+            case nil: self.folder
+            case .folder(let id): store.folder(id)?.id
+            case .ai, .book: nil
+            }
             guard Papers.fits(file) else { return try store.take([file], into: folder) }
-            let new = try await store.importPages(file, in: folder)
+            let new = try await store.importPages(file, in: folder, named: wish?.name)
+            if wish?.goal == .ai { Organizer.house(new.id, naming: wish?.name == nil, store) }
             // A scan has no name of its own yet.
             if file.lastPathComponent.hasPrefix(Scanner.name) { store.update(new.id, quietly: true) { $0.quick = true } }
             if opens, opening { return open(new.id) }
@@ -162,12 +196,135 @@ private struct Importing: ViewModifier {
         } catch { trouble = error.localizedDescription }
     }
 
+    /// The pages go into a notebook that is there. Returns the last of them.
+    private func lay(_ file: URL, into id: UUID, behind last: UUID?, opens: Bool) async -> UUID? {
+        preparing = Papers.slides(file)
+        defer {
+            preparing = false
+            done(file)
+        }
+        do {
+            guard let new = try await store.addPages(file, to: id, behind: last), let book = store[id] else { return last }
+            if opens, opening { open(id) } else { Home.shared.say("Added to “\(book.name)”") }
+            // One that is open is read when it is closed.
+            if !store.inUse.contains(id) { Task { await reading.read(id) } }
+            return new
+        } catch {
+            trouble = error.localizedDescription
+            return last
+        }
+    }
+
     private func open(_ notebook: UUID) { path = Route.to(store[notebook]?.folder, in: store) + [.notebook(notebook)] }
 
     /// iOS leaves a copy of what another app handed over, which nobody needs afterwards.
     private func done(_ file: URL) {
         if file.path.contains("/Documents/Inbox/") { try? FileManager.default.removeItem(at: file) }
         Handed.done(file)
+        Asking.wishes[file] = nil
+    }
+}
+
+/// Another app has opened a file here: the same choice as in the share menu, in a small window.
+private struct Asking: ViewModifier {
+    @Binding var files: [URL]
+    @Binding var chosen: [URL]
+    @Environment(Store.self) private var store
+    @Environment(\.horizontalSizeClass) private var width
+    @Doer(.naming) private var namer
+    @State private var choice: Choice?
+    /// They are taken in once the window is gone: a question about one of them could not come while it goes.
+    @State private var waiting: [URL] = []
+
+    /// What was chosen here, until the file is in.
+    static var wishes: [URL: Wish] = [:]
+    /// What was chosen for a file, here or in the share menu.
+    static func wish(_ file: URL) -> Wish? { wishes[file] ?? Handed.wish(file) }
+
+    /// Not while something else lies over everything: then this window would never be seen.
+    static var can: Bool {
+        guard !First.shared.open else { return false }
+        guard let over = Front.window?.rootViewController?.presentedViewController else { return true }
+        return over.isBeingDismissed || shown
+    }
+    private static var shown = false
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: files) { if !files.isEmpty { ask() } }
+            .sheet(isPresented: Binding(get: { choice != nil }, set: { if !$0 { end() } }), onDismiss: {
+                chosen += waiting
+                waiting = []
+            }) {
+                if let choice {
+                    Window(choice: choice, close: end) { save(choice) }.modifier(SmallWindow(width: width == .compact ? nil : 480))
+                }
+            }
+    }
+
+    /// Follows what is chosen in it by itself.
+    private struct Window: View {
+        let choice: Choice
+        let close: () -> Void
+        let save: () -> Void
+
+        var body: some View {
+            VStack(spacing: 16) {
+                PaneHead(title: "Import", action: "Save", ready: choice.ready, close: close, act: save)
+                Choosing(choice: choice, most: 330)
+            }
+            .tint(ColorTheme.now == .classic ? nil : Color.vivid)
+        }
+    }
+
+    private func ask() {
+        // A whole library in a zip keeps its own folders.
+        let those = files.filter(Papers.fits), others = files.filter { !Papers.fits($0) }
+        files = []
+        chosen += others
+        guard !those.isEmpty else { return }
+        let new = those.map { Choice.File(id: $0.absoluteString, name: $0.deletingPathExtension().lastPathComponent) }
+        // Several come one after the other.
+        if let choice { choice.files += new } else {
+            choice = Choice(Rack(store, namer), new)
+            Self.shown = true
+        }
+    }
+
+    private func save(_ choice: Choice) {
+        let all = choice.files.compactMap { file in URL(string: file.id).map { ($0, choice.wish(file)) } }
+        for (file, wish) in all { Self.wishes[file] = wish }
+        Rack.keep(choice.goal)
+        waiting += all.map(\.0)
+        (self.choice, Self.shown) = (nil, false)
+    }
+
+    /// Nothing is taken in.
+    private func end() {
+        for file in choice?.files ?? [] {
+            if let url = URL(string: file.id), url.path.contains("/Documents/Inbox/") { try? FileManager.default.removeItem(at: url) }
+        }
+        (choice, Self.shown) = (nil, false)
+    }
+}
+
+/// Writes down for the share menu which folders there are, and what was opened last.
+private struct Telling: ViewModifier {
+    @Environment(Store.self) private var store
+    @Doer(.naming) private var namer
+
+    func body(content: Content) -> some View {
+        content.onChange(of: Rack(store, namer), initial: true) { _, new in new.write() }
+    }
+}
+
+extension Rack {
+    @MainActor init(_ store: Store, _ namer: Job) {
+        folders = store.folders.map { Folder(id: $0.id, name: $0.name, parent: store.folder($0.parent)?.id) }
+        // On an iPhone, notebooks are only read.
+        let last = Phone.here ? nil : store.notebooks.filter { $0.seen != nil && !$0.isBoard && !$0.isCanvas && !Guide.fresh($0) }.max { ($0.seen ?? .distantPast) < ($1.seen ?? .distantPast) }
+        book = last.map { Book(id: $0.id, name: $0.name) }
+        ai = namer.ready ? namer.name : nil
     }
 }
 
@@ -175,10 +332,14 @@ private struct Importing: ViewModifier {
 struct FolderView: View {
     let id: UUID?
     @Binding var path: [Route]
+    /// It lies over an open notebook.
+    let drawer: Drawer?
     @Environment(Store.self) private var store
     @Environment(Cloud.self) private var cloud
-    @Environment(ICloud.self) private var icloud
+    private var keeper: (any Kept)? { Keeping.shared.keeper }
     @Environment(Reading.self) private var reading
+    /// While its card is there, what was done waits below it.
+    @Environment(Talk.self) private var talk
 
     private enum Prompt { case board, folder, top, rename(Item) }
     @State private var prompt: Prompt?
@@ -208,8 +369,8 @@ struct FolderView: View {
     @State private var shown: URL?
     @State private var paper: Shown?
     @State private var copying: Item?
-    @State private var organizing = false
     @State private var customizing = false
+    /// The page about the AI.
     /// The languages of the handwriting are being chosen.
     @State private var teaching = false
     @AppStorage("handwriting") private var languages = ""
@@ -220,7 +381,7 @@ struct FolderView: View {
     /// Who names new notes.
     @Doer(.naming) private var namer
     @FocusState private var typing: Bool
-    private let home = Home.shared
+    private var home: Home { drawer?.home ?? .shared }
     /// The header on an iPhone, where pages lie on top of each other.
     @State private var top = Top()
     @Environment(\.horizontalSizeClass) private var width
@@ -239,26 +400,27 @@ struct FolderView: View {
     private static let row = 8
     private static let last = 3
 
+    init(id: UUID?, path: Binding<[Route]>, drawer: Drawer? = nil) { (self.id, _path, self.drawer) = (id, path, drawer) }
+
     var body: some View {
         page
-            .overlay(alignment: .bottom) { if chosen != nil { selection } else { taken } }
+            .overlay(alignment: .bottom) { if chosen != nil { selection } else if !talk.open { taken } }
             .sheet(isPresented: $settings) { SettingsView() }
-            .sheet(isPresented: $organizing) { OrganizeView(narrow: narrow) }
-            .sheet(isPresented: $customizing, onDismiss: { icloud.sync() }) { Customize() }
+            .sheet(isPresented: $customizing, onDismiss: { Keeping.shared.sync() }) { Customize() }
             .sheet(isPresented: $teaching, onDismiss: { ask() }) {
                 NavigationStack {
                     Sheeted { HandwritingSection() }.navigationTitle("Handwriting").navigationBarTitleDisplayMode(.inline).toolbar { Button("Done") { teaching = false } }
                 }
             }
             .sheet(isPresented: $creating) {
-                NewNotebook(namer: tidies && namer.ready ? namer.name : nil, narrow: narrow) { name, cover in
+                NewNotebook(namer: tidies && namer.ready ? namer.name : nil, narrow: width == .compact) { name, cover in
                     creating = false
                     // One without a name gets it from the AI, if that names notes.
                     let new = name.isEmpty && tidies && namer.ready ? store.quick(in: id, cover: cover) : store.add(name.isEmpty ? String(localized: "Notebook") : name, in: id, cover: cover)
                     path.append(.notebook(new.id))
                 }
             }
-            .sheet(item: $covering) { if case .notebook(let id) = $0 { ChangeCover(id: id, narrow: narrow) } }
+            .sheet(item: $covering) { if case .notebook(let id) = $0 { ChangeCover(id: id, narrow: width == .compact) } }
             .sheet(isPresented: $course) { if let id { CourseView(folder: id) } }
             .sheet(item: $moving) { MoveView(items: $0.items) { withAnimation(.glide) { chosen = nil } } }
             .quickLookPreview($shown)
@@ -311,12 +473,13 @@ struct FolderView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 28) {
                     if request.isEmpty {
+                        if typing { TalkHint() }
                         if id != nil { crumbs }
                         content
                     } else { results }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 28).padding(.bottom, 60)
+                .padding(.horizontal, 28).padding(.bottom, 100)
             }
             // Below the header, and so is the sign that shows when it is pulled down.
             .contentMargins(.top, 122, for: .scrollContent)
@@ -328,12 +491,33 @@ struct FolderView: View {
             HeaderBar(home: home, top: top, narrow: true, phone: true, back: id == nil ? nil : { if !path.isEmpty { path.removeLast() } }, title: heading, symbol: id == nil ? "house" : "folder",
                       asked: !request.isEmpty, typing: $typing, field: finder, more: phoneButtons)
                 .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+            TalkLayer(folder: id, front: path.last == id.map { .folder($0) }, busy: chosen != nil || typing || top.seeking || !request.isEmpty, search: seek, follow: follow)
         }
         .background(Color.desk.ignoresSafeArea())
         .background { SwipesBack().accessibilityHidden(true) }
         .navigationTitle(id.map { store.folder($0)?.name ?? "" } ?? "")
         .navigationBarTitleDisplayMode(.inline)
         .toolbarVisibility(.hidden, for: .navigationBar)
+    }
+
+    /// The round button without an AI: what was said is searched, or the keyboard comes.
+    private func seek(_ said: String?) {
+        if let said { return request = said }
+        withAnimation(.glide) { (LibraryView.pad ? home.top : top).seeking = true }
+        // The field has to be there before it can be typed in.
+        Task { typing = true }
+    }
+
+    /// Where the AI leads.
+    private func follow(_ goal: Goal) {
+        switch goal {
+        case .folder(let folder): path = Route.to(folder, in: store)
+        case .notebook(let book, let page):
+            guard let there = store[book] else { return }
+            if let page { store.update(book, quietly: true) { $0.open = min(page, there.pages.count - 1) } }
+            open(book)
+        case .document(let document): if let document = store.document(document) { show(document) }
+        }
     }
 
     @ViewBuilder private var phoneButtons: some View {
@@ -347,9 +531,11 @@ struct FolderView: View {
 
     // MARK: On an iPad
 
-    private var narrow: Bool { width == .compact }
+    private var narrow: Bool { width == .compact || drawer != nil }
 
-    private var desktop: some View { Split(home: home, narrow: narrow, least: least, side: side, main: shelves) }
+    @ViewBuilder private var desktop: some View {
+        if let drawer { DrawerSplit(drawer: drawer, least: least, side: side, main: shelves) } else { Split(home: home, narrow: narrow, least: least, side: side, main: shelves) }
+    }
 
     /// How wide the menu has to be so that no name in it is cut off. Only a very long one may be.
     private var least: Double {
@@ -358,7 +544,7 @@ struct FolderView: View {
             return 78 + Double(min(depth, 6)) * 16 + Double((name as NSString).size(withAttributes: [.font: font]).width.rounded(.up)) + more
         }
         // Behind a name: the arrow or its room, how many, and the plus.
-        var all = [line(String(localized: "Organize"), 0, 40), line(String(localized: "Appearance"), 0, 40), line(String(localized: "Settings"), 0, 40), line(String(localized: "Pinned"), 0, 76), line(String(localized: "Folders"), 0, 112)]
+        var all = [line(String(localized: "Appearance"), 0, 40), line(String(localized: "Settings"), 0, 40), line(String(localized: "Pinned"), 0, 76), line(String(localized: "Folders"), 0, 112)]
         if home.pinsOpen { all += pinnedFolders.map { line($0.name, 1, 40) } + pinnedNotebooks.map { line($0.name, 1, 40) } }
         if home.foldersOpen { all += tree.map { line($0.folder.name, $0.depth, 76) } }
         return min(max(all.max() ?? 0, 230), 400)
@@ -370,13 +556,14 @@ struct FolderView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 26) {
                     if request.isEmpty {
-                        if id == nil { first }
+                        if typing, drawer == nil { TalkHint().modifier(Beside()) }
+                        if id == nil { first } else if drawer != nil { crumbs }
                         storage
                     } else { results.modifier(Beside()) }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 // No room for the menu here: with it, all of this would be laid out in every picture while it opens.
-                .padding(.horizontal, 26).padding(.bottom, 80)
+                .padding(.horizontal, 26).padding(.bottom, 100)
             }
             // Below the header, and so is the sign that shows when it is pulled down.
             .contentMargins(.top, 122, for: .scrollContent)
@@ -385,12 +572,17 @@ struct FolderView: View {
             .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 18 } action: { _, low in
                 withAnimation(.glide) { home.top.low = low }
             }
-            // Not while things are selected or searched: they would be gone.
-            .modifier(Upward(name: above?.name ?? String(localized: "Main"), go: id == nil || chosen != nil || !request.isEmpty ? nil : { go(Route.to(above?.id, in: store)) }))
+            // Not while things are selected or searched: they would be gone. Over a notebook, a swipe brings the folders.
+            .modifier(Upward(home: home, narrow: narrow, first: id == nil && drawer == nil, name: above?.name ?? String(localized: "Main"), go: id == nil || drawer != nil || chosen != nil || !request.isEmpty ? nil : { go(Route.to(above?.id, in: store)) }))
+            .modifier(Outward(home: home, narrow: narrow, on: drawer == nil))
             // Another folder comes in softly, from its top.
             .id(id)
             .transition(.opacity)
             header
+            // An open notebook has the AI in its own bar.
+            if drawer == nil {
+                TalkLayer(folder: id, front: path.last == id.map { .folder($0) }, busy: chosen != nil || typing || home.top.seeking || !request.isEmpty, wide: !narrow, search: seek, follow: follow)
+            }
         }
     }
 
@@ -430,8 +622,8 @@ struct FolderView: View {
             }
             label("Folders and notebooks").padding(.bottom, -12).modifier(Along())
         } else if store.folders.isEmpty, store.documents.isEmpty {
-            if icloud.coming > 0 {
-                ContentUnavailableView("Your notebooks are coming back", systemImage: "icloud.and.arrow.down", description: Text("\(icloud.coming) on the way from your iCloud.")).padding(.top, 60).modifier(Beside())
+            if let coming = keeper?.coming, coming > 0 {
+                ContentUnavailableView("Your notebooks are coming back", systemImage: "icloud.and.arrow.down", description: keeper is Vault ? Text("\(coming) on the way from the Open Write cloud.") : keeper is OnDrive ? Text("\(coming) on the way from your Google Drive.") : Text("\(coming) on the way from your iCloud.")).padding(.top, 60).modifier(Beside())
             } else {
                 ContentUnavailableView("Nothing here yet", systemImage: "book.closed", description: Text("The plus makes your first notebook.")).padding(.top, 60).modifier(Beside())
             }
@@ -440,12 +632,15 @@ struct FolderView: View {
 
     /// Everything that lies in this place, side by side: folders, notebooks and other files.
     private var storage: some View {
-        Tiles {
-            ForEach(store.folders(in: id)) { folder in
+        // Over a notebook, more than can be seen comes once the finger has left.
+        let most = drawer?.whole == false ? 12 : Int.max, folders = store.folders(in: id).prefix(most)
+        let notebooks = store.notebooks(in: id).prefix(most - folders.count), documents = store.documents(in: id).prefix(most - folders.count - notebooks.count)
+        return Tiles {
+            ForEach(folders) { folder in
                 tile(folder)
             }
-            ForEach(store.notebooks(in: id)) { cover($0) }
-            ForEach(store.documents(in: id)) { card($0) }
+            ForEach(notebooks) { cover($0) }
+            ForEach(documents) { card($0) }
         }
     }
 
@@ -606,6 +801,8 @@ struct FolderView: View {
     }
 
     private func go(_ new: [Route]) {
+        // A finger that swipes over a row of the menu doesn't mean it.
+        if drawer != nil, Upward.busy { return }
         // On an iPhone, a folder is a page of its own.
         guard LibraryView.pad else { return path = new }
         withAnimation(.smooth(duration: 0.35)) {
@@ -628,12 +825,12 @@ struct FolderView: View {
                 }
                 .padding(.horizontal, 10).padding(.bottom, 20)
             }
-            VStack(spacing: 2) {
-                SideRow(name: String(localized: "Organize"), symbol: "", mark: .organizing) { organizing = true }
+            // Over a notebook there are only the files.
+            if drawer == nil { VStack(spacing: 2) {
                 SideRow(name: String(localized: "Appearance"), symbol: "paintbrush", clue: .customize) { customizing = true }
                 SideRow(name: String(localized: "Settings"), symbol: "gearshape", clue: .settings) { settings = true }
             }
-            .padding(.horizontal, 10).padding(.vertical, 6)
+            .padding(.horizontal, 10).padding(.vertical, 6) }
         }
     }
 
@@ -745,8 +942,8 @@ struct FolderView: View {
     private var finder: some View {
         HStack(spacing: 10) {
             Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-            // Beside the buttons of an iPhone there is room for one word.
-            TextField(Phone.here || !Job.finding.ready ? String(localized: "Search") : String(localized: "Ask \(Job.finding.name) to find anything"), text: $request)
+            // An AI that is there helps with it, and nothing on the home screen makes a point of that.
+            TextField("Search", text: $request)
                 .submitLabel(.search)
                 .onSubmit { ask(opening: true) }
                 .autocorrectionDisabled()
@@ -756,8 +953,6 @@ struct FolderView: View {
             if !request.isEmpty {
                 Button("Clear", systemImage: "xmark.circle.fill") { request = "" }.labelStyle(.iconOnly).foregroundStyle(.secondary)
             }
-            // Whoever looks for it.
-            if Job.finding.ready { Mark(.finding, size: 22).accessibilityHidden(true) }
         }
         .padding(.horizontal, 14).frame(height: 44)
         .onChange(of: request) {
@@ -802,19 +997,27 @@ struct FolderView: View {
         Group {
             if id != nil || !store.folders.isEmpty {
                 Text("Nothing here yet.")
-            } else if !icloud.on {
-                Text("Your notebooks are in your iCloud, but saving to iCloud is off. Switch it on in Settings.")
-            } else if icloud.reachable == false {
-                Text("What you write on your iPad comes here through your iCloud. Sign in to iCloud in the Settings app of this iPhone, with the same Apple Account as on your iPad, and switch on iCloud Drive.")
-            } else if let trouble = icloud.trouble {
+            } else if keeper == nil {
+                Text("Your notebooks are kept only on this iPhone. To see those from your iPad, choose the same place in Settings that the iPad uses.")
+            } else if keeper?.reachable == false, keeper is OnDrive {
+                Text("Sign in to Google again in Settings.")
+            } else if keeper?.reachable == false {
+                Text("Sign in to iCloud in the Settings app, with the same Apple Account as on your iPad, and switch on iCloud Drive.")
+            } else if let trouble = keeper?.trouble {
                 Text(trouble)
-            } else if icloud.coming > 0 || !icloud.compared {
+            } else if let moved = Keeping.shared.moved {
+                Elsewhere(place: moved)
+            } else if let keeper, keeper.coming > 0 || !keeper.compared {
                 VStack(spacing: 14) {
                     ProgressView()
-                    Text("Looking for your notebooks in your iCloud…")
+                    if keeper is Vault { Text("Looking for your notebooks in the Open Write cloud…") } else if keeper is OnDrive { Text("Looking for your notebooks on your Google Drive…") } else { Text("Looking for your notebooks in your iCloud…") }
                 }
+            } else if keeper is Vault {
+                Text("What you write on your iPad appears here, if it is signed in to the same Open Write account.")
+            } else if keeper is OnDrive {
+                Text("What you write on your iPad appears here, if it uses the same Google Drive.")
             } else {
-                Text("What you write on your iPad appears here, if it uses the same Apple Account. The plus scans or imports something on this iPhone.")
+                Text("What you write on your iPad appears here, if it uses the same Apple Account.")
             }
         }
         .multilineTextAlignment(.center).foregroundStyle(.secondary).frame(maxWidth: .infinity).padding(.top, 40)
@@ -1089,7 +1292,7 @@ private struct SideRow: View {
 
     private var row: some View {
         HStack(spacing: 0) {
-            Button(action: go) {
+            Button { if !Upward.busy { go() } } label: {
                 HStack(spacing: 12) {
                     Group { if let mark { Mark(mark, size: 22) } else { Image(systemName: symbol).font(.system(size: 18)) } }.foregroundStyle(Color.sign).frame(width: 26).modifier(Hopping(clues: clue.map { [$0] } ?? []))
                     Text(name).font(.body.weight(depth == 0 ? .medium : .regular)).lineLimit(1).truncationMode(.tail)
@@ -1099,12 +1302,12 @@ private struct SideRow: View {
                 .frame(minHeight: 46).contentShape(Rectangle())
             }
             if let add {
-                Button("New folder", systemImage: "plus", action: add).labelStyle(.iconOnly).font(.system(size: 16, weight: .medium))
+                Button("New folder", systemImage: "plus") { if !Upward.busy { add() } }.labelStyle(.iconOnly).font(.system(size: 16, weight: .medium))
                     .foregroundStyle(.tint).frame(width: 36, height: 46).contentShape(Rectangle())
             }
             // The arrow is a button of its own beside the name.
             if let fold {
-                Button(folded ? "Unfold" : "Fold", systemImage: "chevron.forward", action: fold)
+                Button(folded ? "Unfold" : "Fold", systemImage: "chevron.forward") { if !Upward.busy { fold() } }
                     .labelStyle(.iconOnly).font(.system(size: 14, weight: .semibold)).foregroundStyle(.tint)
                     .rotationEffect(.degrees(folded ? 0 : way == .rightToLeft ? -90 : 90))
                     .frame(width: 34, height: 46).contentShape(Rectangle())

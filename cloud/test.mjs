@@ -1,16 +1,38 @@
 // Plays both sides, the app and Claude. `npm test` runs the cloud on this computer; with THERE=https://… it tries the real one.
-import { spawn } from 'node:child_process';
-import { createHash, randomBytes } from 'node:crypto';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { execFileSync, spawn } from 'node:child_process';
+import { createCipheriv, createDecipheriv, createHash, createHmac, createPrivateKey, createPublicKey, createSign, generateKeyPairSync, randomBytes } from 'node:crypto';
+import { createServer } from 'node:http';
+import { deflateRawSync, inflateRawSync } from 'node:zlib';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import assert from 'node:assert/strict';
 
 const here = process.env.THERE ?? 'http://localhost:8787', folder = mkdtempSync(tmpdir() + '/cloud-');
-const server = process.env.THERE ? null : spawn('npx', ['wrangler', 'dev', '--port', '8787', '--persist-to', folder, '--var', 'ORIGIN:' + here], { cwd: import.meta.dirname, detached: true, env: { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' } });
+const server = process.env.THERE ? null : spawn('npx', ['wrangler', 'dev', '--port', '8787', '--persist-to', folder, '--var', 'ORIGIN:' + here, '--var', 'PLACE:', '--var', 'APPLE_KEYS:http://localhost:8799', '--var', 'GOOGLE_KEYS:http://localhost:8799', '--var', 'GOOGLE_APPS:somebody.else ours.apps.googleusercontent.com', '--var', 'ROOM:120000000', '--var', 'MASTER:' + randomBytes(32).toString('hex')], { cwd: import.meta.dirname, detached: true, env: { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' } });
 let log = '';
 for (const out of server ? [server.stdout, server.stderr] : []) out.on('data', (data) => (log += data));
 const wait = (time) => new Promise((done) => setTimeout(done, time));
 const passed = (what) => console.log('✓', what);
+
+/** Apple and Google, who say who somebody is. The real ones can't be played: against it, everything with accounts is left out,
+ *  unless KEY is a file with a private key, and APPLE_KEYS and GOOGLE_KEYS there lead to its public half. That is for a
+ *  copy of the cloud that is made for the test (SMALL: with a ROOM of 120000000), never for the real one. */
+const privateKey = process.env.KEY ? createPrivateKey(readFileSync(process.env.KEY)) : generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey, publicKey = createPublicKey(privateKey);
+const accounts = server || process.env.KEY, small = server || process.env.SMALL, people = server ? '' : randomBytes(8).toString('hex'), entered = [];
+const keys = server && createServer((_, answer) => answer.end(JSON.stringify({ keys: [{ ...publicKey.export({ format: 'jwk' }), kid: 'one', alg: 'RS256', use: 'sig' }] }))).listen(8799);
+const sign = (sub, more = {}, by = 'apple') => {
+  const nonce = randomBytes(16).toString('hex'), part = (what) => Buffer.from(JSON.stringify(what)).toString('base64url');
+  const text = part({ alg: 'RS256', kid: 'one' }) + '.' + part({ iss: 'https://appleid.apple.com', aud: 'com.sasha.squarednotebook', sub: sub + people, exp: Date.now() / 1000 + 600, nonce: createHash('sha256').update(nonce).digest('hex'), ...more });
+  return { [by]: { token: text + '.' + createSign('RSA-SHA256').update(text).sign(privateKey, 'base64url'), nonce } };
+};
+
+const google = (sub, more = {}) => sign(sub, { iss: 'https://accounts.google.com', aud: 'ours.apps.googleusercontent.com', ...more }, 'google');
+
+/** As the app locks things: twelve bytes to begin with, what it is, and sixteen that prove it. */
+const seal = (key, what) => { const start = randomBytes(12), lock = createCipheriv('aes-256-gcm', Buffer.from(key, 'base64url'), start); return Buffer.concat([start, lock.update(what), lock.final(), lock.getAuthTag()]); };
+const unseal = (key, all) => { const lock = createDecipheriv('aes-256-gcm', Buffer.from(key, 'base64url'), all.subarray(0, 12)); lock.setAuthTag(all.subarray(-16)); return Buffer.concat([lock.update(all.subarray(12, -16)), lock.final()]); };
+const shut = (key, what) => seal(key, deflateRawSync(JSON.stringify(what))).toString('base64');
+const open = (key, text) => JSON.parse(inflateRawSync(unseal(key, Buffer.from(text, 'base64'))).toString());
 
 /** An iPad. */
 class App {
@@ -31,6 +53,32 @@ class App {
     return new Promise((done, not) => ((this.line.onopen = done), (this.line.onerror = not)));
   }
   close() { return new Promise((done) => { this.line.onclose = done; this.line.close(); }); }
+
+  // With an account
+  async enter(who) {
+    const answer = await this.ask('/app/account', 'POST', who);
+    if (answer.ok) entered.push((await answer.clone().json()).token);
+    return answer;
+  }
+  async signIn(sub) {
+    const answer = await this.enter(sign(sub));
+    assert.equal(answer.status, 200, await answer.clone().text());
+    const { account, key, token } = await answer.json();
+    Object.assign(this, { account, lock: key, secret: token });
+  }
+  blob(id, method = 'GET', body, more) { return fetch(`${here}/app/cloud/blob/${id}`, { method, headers: { Authorization: 'Bearer ' + this.secret, ...more }, body }); }
+  /** Several things in one piece, each locked by itself. Returns where each one lies. */
+  async piece(...parts) {
+    const sealed = parts.map((part) => seal(this.lock, part)), id = createHmac('sha256', Buffer.from(this.lock, 'base64url')).update(parts.join('\u0000')).digest('hex').slice(0, 32);
+    assert.equal((await this.blob(id, 'PUT', Buffer.concat(sealed))).status, 204);
+    let from = 0;
+    return sealed.map((part) => { const spot = [id, from, part.length]; from += part.length; return [spot]; });
+  }
+  async put(kind, thing, base, { head, value = {}, blobs = [], pages }) {
+    const answer = await this.ask(`/app/cloud/thing/${kind}/${thing}?base=${base}`, 'PUT', { head: shut(this.lock, { id: thing, ...head }), value: shut(this.lock, value), blobs, pages: pages && shut(this.lock, pages) });
+    return { status: answer.status, ...await answer.json() };
+  }
+  async changes(since = 0) { return (await this.ask('/app/cloud?since=' + since)).json(); }
 }
 
 /** Claude. */
@@ -62,6 +110,13 @@ class Claude {
 
 try {
   for (let i = 0; ; i++) { try { await fetch(here); break; } catch { assert(i < 120, 'It does not start:\n' + log); await wait(500); } }
+  /** Claude's key opens nothing any more. */
+  const out = async () => {
+    if (server) return assert.equal((await claude.raw('tools/list')).status, 401);
+    // There the old key is known everywhere only after a minute, but it opens nothing.
+    const left = await claude.raw('tools/call', { name: 'see_open_page', arguments: {} });
+    assert(left.status === 401 || (await left.json()).result.content[0].text.includes('isn’t connected any more'));
+  };
   const app = new App(), claude = new Claude(), picture = Buffer.from('a picture').toString('base64');
 
   let answer = await fetch(here + '/mcp', { method: 'POST', body: '{}' });
@@ -155,6 +210,12 @@ try {
   assert.equal((await app.ask('/app/page', 'PUT', { said: 'No page', library: '[n1] notebook “Quick note”' })).status, 204);
   assert.match(await says('find_in_notebooks', { words: 'graphs' }), /^(?!No)[^]*Quick note/);
   assert((await says('see_open_page')).includes('Page 4'), 'a list alone leaves the page as it was');
+  assert.match(await says('see_settings'), /^(?!No)[^]*change_settings/);
+  assert.equal((await app.ask('/app/page', 'PUT', { said: 'No page', library: '[n1] notebook “Quick note”', setup: '- tabs: on' })).status, 204);
+  assert.match(await says('see_settings'), /^(?!No)[^]*- tabs: on/);
+  const set = (await says('change_settings', { settings: { tabs: false } })).match(/^Taken on, with the number (w\w{6})/)[1];
+  assert.match(await says('see_settings'), new RegExp(`${set}[^]*tabs`));
+  await says('cancel_waiting', { numbers: [set] });
   const taken = [];
   for (const [name, args] of [['create_notebook', { name: 'Algebra', folder: ['Monday'] }], ['create_notebook', { name: 'Twice' }], ['organize_library', { changes: [{ item: 'n1', title: 'Quick note', folder: ['Monday'] }] }], ['move_to_trash', { items: [{ item: 'n1', title: 'Quick note' }] }]]) taken.push((await says(name, args)).match(/^Taken on, with the number (w\w{6})/)[1]);
   assert.match(await says('cancel_waiting', { numbers: [taken[1]] }), new RegExp(`^Cancelled: ${taken[1]}[^]*Algebra[^]*Quick note`));
@@ -166,17 +227,170 @@ try {
   assert.deepEqual(app.jobs.map((job) => job.tool), ['new', 'arrange', 'trash']);
   passed('with the app closed: made, moved and deleted in order once it is open, and one thing cancelled');
 
+  // Whole notebooks.
+  if (accounts) {
+    const own = (kind, id) => ({ folder: 'f', notebook: 'n', document: 'd' })[kind] + createHash('sha256').update(`${kind}:${id}`).digest('hex').slice(0, 8);
+    const [algebra, note, lectures, sheet] = ['A1B2C3D4-0000-4000-8000-000000000001', 'A1B2C3D4-0000-4000-8000-000000000002', 'A1B2C3D4-0000-4000-8000-000000000003', 'new-A1B2C3D4-0000-4000-8000-000000000004'];
+    const before = app.secret;
+    assert.equal((await app.ask('/app/cloud')).status, 403, 'only with an account');
+    for (const wrong of [sign('ann', { aud: 'com.somebody.else' }), sign('ann', { exp: 1000 }), sign('ann', { nonce: 'x' }), { apple: { ...sign('ann').apple, nonce: 'n'.repeat(32) } }, { apple: { token: sign('ann').apple.token.replace(/.{8}$/, 'AAAAAAAA'), nonce: 'n'.repeat(32) } }]) assert.equal((await app.enter(wrong)).status, 403);
+    await app.signIn('ann');
+    assert.equal((await fetch(here + '/app/state', { headers: { Authorization: 'Bearer ' + before } })).status, 200);
+    assert.equal((await fetch(here + '/app/code', { method: 'POST', headers: { Authorization: 'Bearer ' + before } })).status, 401, 'the old key opens nothing any more');
+    assert.deepEqual(await (await app.ask('/app/state')).json(), { linked: true, account: true, ways: ['apple'] });
+    assert.equal((await fetch(here + '/app/cloud', { headers: { Authorization: 'Bearer ' + app.secret.replace(/.$/, (sign) => sign === 'A' ? 'E' : 'A') } })).status, 401);
+    const second = new App(), somebody = new App();
+    await second.signIn('ann');
+    await somebody.signIn('bob');
+    assert(second.account === app.account && second.lock === app.lock && second.secret !== app.secret && somebody.account !== app.account && somebody.lock !== app.lock);
+    // Another way into the same account.
+    for (const wrong of [google('anna', { iss: 'https://appleid.apple.com' }), google('anna', { aud: '' }), google('anna', { aud: 'com.sasha.squarednotebook' }), { google: sign('ann').apple }]) assert.equal((await app.enter(wrong)).status, 403);
+    const more = await (await app.enter(google('anna'))).json();
+    assert(more.account === app.account && more.key === app.lock);
+    assert.equal((await somebody.enter(google('anna'))).status, 409, 'it leads somewhere else already');
+    assert.equal((await (await new App().enter(google('anna'))).json()).account, app.account);
+    assert.notEqual((await (await new App().enter(google('ann'))).json()).account, app.account, 'Google and Apple may call two people the same');
+    assert.deepEqual((await (await app.ask('/app/state')).json()).ways, ['apple', 'google']);
+    passed('signing in: the same account on two devices, Claude stays connected, and nobody else gets in');
+
+    const sight = { page: 'P2', area: [[0, 0], [840, 1188]], size: [1344, 1901] };
+    const [ink, picture] = await app.piece('ink two', 'page two');
+    const pages = [{ id: 'P1', about: 'Groups', text: 'A group has an inverse for each element.' }, { id: 'P2', about: 'Кольца | rings', text: 'Каждое кольцо — это группа. הטבעת' }];
+    const book = { head: { name: 'Algebra', folder: lectures, pages: 2, used: 9, open: 2, about: '1 Groups; 2 Rings' }, value: { files: { 'P2.ink': ink, 'P2.jpg': picture }, sights: { P2: sight } }, blobs: [ink[0][0]], pages };
+    assert.deepEqual(await app.put('notebook', algebra, 0, { ...book, blobs: ['0'.repeat(32), ink[0][0]] }), { status: 422, missing: ['0'.repeat(32)] });
+    assert.deepEqual(await (await app.ask('/app/cloud/missing', 'POST', { blobs: ['0'.repeat(32), ink[0][0]] })).json(), { missing: ['0'.repeat(32)] });
+    assert.equal((await app.ask(`/app/cloud/thing/notebook/${encodeURIComponent('../x')}`, 'PUT', {})).status, 400);
+    assert.deepEqual(await app.put('folder', lectures, 0, { head: { name: 'Lectures' } }), { status: 200, rev: 1 });
+    assert.deepEqual(await app.put('notebook', algebra, 0, book), { status: 200, rev: 2 });
+    assert.equal((await app.put('notebook', note, 0, { head: { name: 'Quick note', pages: 1, used: 5 }, pages: [{ id: 'Q1', text: 'Milk, bread' }] })).rev, 3);
+    assert.equal((await app.put('file', sheet, 0, { head: { name: 'Sheet 1.pdf' }, pages: [{ id: '1', text: 'Exercise: show that every inverse is unique.' }] })).rev, 4);
+    const came = await second.changes();
+    assert(came.rev === 4 && !came.more);
+    assert.deepEqual(came.things.map((one) => [one.kind, one.id, one.gone]), [['folder', lectures, false], ['notebook', algebra, false], ['notebook', note, false], ['file', sheet, false]]);
+    const [[id, from, length]] = open(second.lock, came.things[1].value).files['P2.ink'];
+    assert.equal(unseal(second.lock, Buffer.from(await (await second.blob(id)).arrayBuffer()).subarray(from, from + length)).toString(), 'ink two');
+    const cut = await second.blob(id, 'GET', undefined, { Range: `bytes=${from}-${from + length - 1}` });
+    assert.equal(cut.status, 206);
+    assert.equal(unseal(second.lock, Buffer.from(await cut.arrayBuffer())).toString(), 'ink two');
+    assert.equal((await somebody.blob(id)).status, 404);
+    assert.deepEqual((await somebody.changes()).things, []);
+    passed('whole notebooks: saved by one iPad, all there on another, and nowhere else');
+
+    assert.deepEqual(await second.put('notebook', note, 3, { head: { name: 'Shopping', pages: 1, used: 6 }, pages: [{ id: 'Q1', text: 'Milk, bread, eggs' }] }), { status: 200, rev: 5 });
+    assert.deepEqual(await app.put('notebook', note, 3, { head: { name: 'Mine' } }), { status: 409, now: 5 }, 'the other one was first');
+    assert.deepEqual((await app.changes(4)).things.map((one) => one.id), [note]);
+    const old = (await (await app.ask(`/app/cloud/older/notebook/${note}`)).json()).versions;
+    assert(old.length === 1 && old[0].rev === 3);
+    assert.equal((await app.ask(`/app/cloud/thing/notebook/${note}?base=3`, 'DELETE')).status, 409);
+    assert.deepEqual(await (await app.ask(`/app/cloud/thing/notebook/${note}?base=5`, 'DELETE')).json(), { rev: 6 });
+    assert.deepEqual((await second.changes(5)).things.map((one) => [one.id, one.gone, one.value]), [[note, true, null]]);
+    assert.deepEqual((await (await app.ask('/app/cloud/older/notebook')).json()).versions.map((one) => [one.id, one.rev]), [[note, 5]], 'what was deleted can still be had');
+    assert.equal((await app.put('notebook', note, 6, { head: { name: 'Quick note', pages: 1, used: 5 }, pages: [{ id: 'Q1', text: 'Milk, bread' }] })).rev, 7);
+    passed('two iPads at once: nothing is written over, and older and deleted ones stay');
+
+    await app.ask('/app/cloud/even?since=' + Date.now(), 'POST');
+    await wait(5);
+    app.does = () => ({ said: 'Done.' });
+    // It was another line that had been opened with the old key.
+    await app.close();
+    await wait(200);
+    await says('list_library');
+    assert.match(await says('list_library'), new RegExp(`cloud[^]*\\[${own('folder', lectures)}\\] folder “Lectures”[^]*${own('notebook', algebra)}\\] notebook “Algebra”, 2 pages in “Lectures”: 1 Groups[^]*${own('notebook', note)}[^]*Sheet 1`));
+    assert.match(await says('find_in_notebooks', { words: 'inverse' }), new RegExp(`${own('notebook', algebra)}\\] page 1 of “Algebra”: Groups[^]*page 1 of “Sheet 1.pdf”|page 1 of “Sheet 1.pdf”[^]*page 1 of “Algebra”`));
+    assert.match(await says('find_in_notebooks', { words: 'кольца' }), /page 2 of “Algebra”/);
+    assert.match(await says('find_in_notebooks', { words: 'טבעת' }), /page 2 of “Algebra”/);
+    assert.match(await says('find_in_notebooks', { words: 'lectures algebra' }), /notebook “Algebra”: Lectures/);
+    assert.match(await says('find_in_notebooks', { words: 'zebra' }), /Nothing was found/);
+    assert.match(await says('read_pages', { item: own('notebook', algebra) }), /## Page 1 of 2\nA group[^]*## Page 2 of 2\nКаждое/);
+    assert(!(await says('read_pages', { item: own('notebook', algebra), from: 2 })).includes('A group'));
+    assert.match(await says('read_pages', { item: own('document', sheet) }), /every inverse is unique/);
+    assert.match(await says('read_pages', { item: 'n00000000' }), /^No: /);
+    const looked = await claude.call('look_at_page', { item: own('notebook', algebra), page: 2 });
+    assert.equal(Buffer.from(looked.content[2].data, 'base64').toString(), 'page two');
+    assert(looked.content[0].text.includes('1344 × 1901'));
+    assert.match(await says('look_at_page', { item: own('notebook', algebra), page: 3 }), /^No: It has pages 1 to 2/);
+    assert.match(await says('look_at_page', { item: own('notebook', note), page: 1 }), /Milk[^]*no picture/);
+    assert.match(await says('point_at_page', { picture: looked.content[1].text.match(/“(p\w+)”/)[1], places: [] }), /^Taken on/);
+    passed('with the app closed: list, find in three languages, read and look');
+
+    assert.match(await says('create_notebook', { name: 'Week 1', folder: ['Lectures', 'Monday'] }), /“Week 1” is made, in “Lectures \/ Monday”/);
+    let list = await says('list_library');
+    const week = list.match(/\[(n\w+)\] notebook “Week 1”, 1 pages in “Lectures › Monday”, not on the iPad yet/)[1], monday = list.match(/\[(f\w+)\] folder “Monday”/)[1];
+    assert.match(await says('organize_library', { changes: [{ item: week, title: 'Week 1', name: 'Week one', folder: ['monday'], pin: true }, { item: own('notebook', note), title: 'Quick note', folder: ['Lectures', 'Monday'] }, { item: own('notebook', algebra), title: 'Wrong', name: 'X' }], folders: [['Tuesday']] }), /“Week 1”: now “Week one” in “monday”, pinned[^]*“Quick note”: now[^]*Lectures \/ Monday|“Wrong”: not done/);
+    assert.match(await says('save_document', { name: 'Summary', text: 'Rings are \\textbf{groups}.', folder: ['Lectures'] }), /“Summary.pdf” is saved/);
+    assert.match(await says('find_in_notebooks', { words: 'textbf' }), /Summary.pdf/);
+    assert.match(await says('move_to_trash', { items: [{ item: own('notebook', algebra), title: 'Algebra' }] }), /goes to the trash/);
+    assert.match(await says('move_to_trash', { items: [{ item: own('notebook', algebra), title: 'Algebra' }] }), /^No: “Algebra”: not done/);
+    list = await says('list_library');
+    assert(!list.includes('“Algebra”') && list.includes('folder “Tuesday”') && list.includes('“Week one”') && list.includes('Summary.pdf') && list.includes(monday), list);
+    app.jobs = [];
+    await app.open();
+    await wait(500);
+    assert.deepEqual(app.jobs.map((job) => job.tool), ['point', 'new', 'arrange', 'write', 'trash']);
+    const [, made, moved, saved] = app.jobs.map((job) => job.input), first = made.made.at(-1).id;
+    assert.equal(own('notebook', made.id), week);
+    assert.equal(own('folder', first), monday);
+    assert.deepEqual(moved.changes[1].from, []);
+    assert(moved.made.some((one) => one.way[0] === 'Tuesday') && saved.id);
+    assert.deepEqual(app.jobs[0].sight, sight);
+    // The app has done it all, and has sent only a part of it when it is closed.
+    await app.put('folder', first, 0, { head: { name: 'Monday', parent: lectures } });
+    await app.put('notebook', made.id, 0, { head: { name: 'Week one', pages: 1, used: 20 } });
+    await app.close();
+    await wait(200);
+    await says('list_library');
+    list = await says('list_library');
+    assert(list.split('“Week one”').length === 2 && list.split('folder “Monday”').length === 2 && list.includes('Summary.pdf') && !list.includes('“Algebra”'), 'the rest still counts, and nothing twice: ' + list);
+    await app.ask(`/app/cloud/thing/notebook/${algebra}?base=2`, 'DELETE');
+    await app.ask('/app/cloud/even?since=' + Date.now(), 'POST');
+    list = await says('list_library');
+    assert(list.includes(week) && !list.includes('not on the iPad yet') && !list.includes('Summary.pdf') && !list.includes('Tuesday'), 'now only what the app sent counts: ' + list);
+    assert.match(await says('find_in_notebooks', { words: 'inverse' }), /^(?![^]*Algebra)[^]*Sheet 1/);
+    passed('with the app closed: Claude goes on with what it made, and the app gets the same ids');
+
+    const third = new App();
+    await third.signIn('cem');
+    assert.equal((await somebody.blob('b'.repeat(32), 'PUT', randomBytes(100))).status, 204);
+    if (small) assert.equal((await third.blob('c'.repeat(32), 'PUT', randomBytes(100))).status, 507);
+    assert.equal((await app.blob('d'.repeat(32), 'PUT', randomBytes(100))).status, 204);
+    if (small) passed('it stops before anything costs money');
+
+    const lies = () => execFileSync('sh', ['-c', `cat $(find ${folder} -type f)`], { maxBuffer: 1e9 });
+    if (server) {
+    let all = lies();
+    for (const word of ['Milk', 'Quick note', 'Monday', 'page two', 'ink two', 'Кольца']) assert(!all.includes(word), `“${word}” lies there unlocked`);
+    assert(all.includes(algebra));
+    passed('everything lies there locked');
+    }
+
+    // Claude is switched off, and the notebooks stay.
+    assert.equal((await app.ask('/app', 'DELETE')).status, 204);
+    await out();
+    assert(!(await (await app.ask('/app/state')).json()).linked && (await app.changes()).things.length > 4);
+    assert.equal((await second.ask('/app/cloud', 'DELETE')).status, 204);
+    for (const one of [app, second]) assert.equal((await one.ask('/app/cloud')).status, 401);
+    await third.blob('c'.repeat(32), 'PUT', randomBytes(100)).then((answer) => assert.equal(answer.status, 204, 'there is room again'));
+    await app.signIn('ann');
+    assert(app.account !== second.account && (await app.changes()).things.length === 0);
+    passed('Claude can go while the notebooks stay, and a deleted account is gone from everywhere');
+  }
+
+  for (const secret of server ? [] : entered) await fetch(here + '/app/cloud', { method: 'DELETE', headers: { Authorization: 'Bearer ' + secret } });
   const stranger = new App();
   assert.equal((await (await stranger.ask('/app/state')).json()).linked, false);
-  assert.equal((await app.ask('/app', 'DELETE')).status, 204);
-  if (server) {
-    assert.equal((await claude.raw('tools/list')).status, 401);
-    assert.notEqual(await claude.keys({ grant_type: 'refresh_token', refresh_token: claude.again }), 200);
-  } else {
-    // There the old key is known everywhere only after a minute, but it opens nothing.
-    const left = await claude.raw('tools/call', { name: 'see_open_page', arguments: {} });
-    assert(left.status === 401 || (await left.json()).result.content[0].text.includes('isn’t connected any more'));
+  if (accounts) {
+    // Once more without an account.
+    Object.assign(app, new App());
+    await app.open();
+    await claude.begin();
+    ({ code } = await (await app.ask('/app/code', 'POST')).json());
+    const back = new URL((await claude.send(code)).headers.get('Location'));
+    await claude.keys({ grant_type: 'authorization_code', code: back.searchParams.get('code'), redirect_uri: claude.back, code_verifier: claude.proof, resource: here + '/mcp' });
+    assert.equal((await claude.raw('tools/list')).status, 200);
   }
+  assert.equal((await app.ask('/app', 'DELETE')).status, 204);
+  await out();
+  if (server) assert.notEqual(await claude.keys({ grant_type: 'refresh_token', refresh_token: claude.again }), 200);
   assert.equal((await (await app.ask('/app/state')).json()).linked, false);
   assert.equal((await app.ask('/app/page', 'PUT', { said: 'secret' })).status, 409);
   passed('switched off: nothing is left, and Claude is out');
@@ -191,6 +405,7 @@ try {
   console.error(error, '\n' + log.slice(-3000));
   process.exitCode = 1;
 } finally {
+  keys?.close();
   if (server) process.kill(-server.pid);
   await wait(500);
   rmSync(folder, { recursive: true, force: true });

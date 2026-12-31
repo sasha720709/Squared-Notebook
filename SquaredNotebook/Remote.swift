@@ -5,6 +5,8 @@ import SwiftUI
 /// this device by itself, so both meet in a small cloud of ours (the folder `cloud`). While the app is on the screen it
 /// keeps a line to there and answers at once; when it is left, it sends the open page along, for a "check" in Claude,
 /// and the list of what is here. What Claude is asked for meanwhile waits there, and is done as soon as the app is back.
+/// Who also keeps their notebooks in our cloud lets Claude read all of them there: see Vault.swift.
+/// An iPhone does the same, except for what needs a pen. In one account Claude asks the device that was used last.
 @MainActor @Observable
 final class Remote {
     static let shared = Remote()
@@ -34,9 +36,15 @@ final class Remote {
     /// What came in already. After a bad connection something may come twice.
     @ObservationIgnored private var seen: Set<String> = []
     /// How far the clock of this device is ahead of the cloud's, in milliseconds.
-    @ObservationIgnored private var ahead = 0.0
+    @ObservationIgnored private var ahead: Double?
     /// One after the other.
     @ObservationIgnored private var last: Task<Void, Never>?
+    /// When it was last made sure that what other devices did is here too.
+    @ObservationIgnored private var met = Date.distantPast
+    /// Something that Claude asked for waits for that.
+    @ObservationIgnored private var meeting = false
+    /// When the cloud was last told that this device is being used.
+    @ObservationIgnored private var touched = Date.distantPast
     /// It was switched off, and the cloud hasn't heard of it yet.
     @ObservationIgnored private var leaving: Bool {
         get { UserDefaults.standard.bool(forKey: "remote.leaving") }
@@ -45,7 +53,9 @@ final class Remote {
 
     private static let secret = Secret(name: "remote", whenLocked: true)
 
-    func begin(_ store: Store, _ cloud: Cloud, _ reading: Reading) { (self.store, self.cloud, self.reading) = (store, cloud, reading) }
+    func begin(_ store: Store, _ cloud: Cloud, _ reading: Reading) {
+        (self.store, self.cloud, self.reading) = (store, cloud, reading)
+    }
 
     // MARK: On and off
 
@@ -56,7 +66,7 @@ final class Remote {
         (code, trouble) = (nil, nil)
         if on {
             // Whatever the cloud still has belongs to the old secret.
-            if Self.secret.saved == nil || leaving {
+            if Account.shared.pass == nil, Self.secret.saved == nil || leaving {
                 let old = leaving ? Self.secret.saved : nil
                 var bytes = [UInt8](repeating: 0, count: 32)
                 guard SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes) == errSecSuccess else { return }
@@ -64,6 +74,7 @@ final class Remote {
                 leaving = false
                 if let old { Task { _ = try? await ask("/app", "DELETE", secret: old) } }
             }
+            leaving = false
             arrive()
         } else {
             hangUp()
@@ -72,11 +83,37 @@ final class Remote {
         }
     }
 
-    /// Everything about this device goes away there, and Claude can't do anything any more.
+    /// Everything that is there for Claude goes away, and Claude can't do anything any more.
     private func forget() async {
         guard leaving, (try? await ask("/app", "DELETE")) != nil, leaving else { return }
         leaving = false
         Self.secret.save(nil)
+    }
+
+    /// From now on this device belongs to an account, or to none any more. In an account, other devices may go on using
+    /// what is connected.
+    func moved(out: Bool = false) {
+        hangUp()
+        Self.secret.save(nil)
+        code = nil
+        if out {
+            leaving = false
+            rest()
+        } else if UIApplication.shared.applicationState != .background { arrive() }
+    }
+
+    /// It is off, but nobody has said so. If Claude is connected to the account that somebody signs in to here, it goes on again.
+    private func rest() {
+        (on, linked) = (false, false)
+        UserDefaults.standard.removeObject(forKey: "remote")
+    }
+
+    /// Installed again, or another device of the same account: Claude is connected already, and nobody has to switch it on
+    /// here too.
+    private func join() async {
+        func may() -> Bool { !on && !leaving && Account.shared.pass != nil && UserDefaults.standard.object(forKey: "remote") == nil }
+        guard may(), let there = try? await ask("/app/state", "GET")["linked"] as? Bool, there, may() else { return }
+        turn(true)
     }
 
     /// A new one each time: it is good for ten minutes, and once. The cloud knows only the one that it made last, so
@@ -86,14 +123,14 @@ final class Remote {
         asking = true
         defer { asking = false }
         while on {
-            let secret = Self.secret.saved
+            let secret = pass
             var new: String?, trouble: String?
             do {
                 new = try await ask("/app/code", "POST", secret: secret)["code"] as? String
                 if new?.count != 8 { throw Trouble(text: "This didn’t work. Try again.") }
             } catch { (new, trouble) = (nil, error.localizedDescription) }
             // Who switched it off and on again meanwhile has another secret, and this code is for the old one.
-            guard secret == Self.secret.saved else { continue }
+            guard secret == pass else { continue }
             (until, code, self.trouble) = (.now + 570, new.map { $0.prefix(4) + "-" + $0.suffix(4) }, trouble)
             return
         }
@@ -109,42 +146,78 @@ final class Remote {
 
     // MARK: The line
 
+    /// By this the cloud knows who asks: the account, or without one only this device.
+    private var pass: String? { Account.shared.pass?.token ?? Self.secret.saved }
+
     private func request(_ path: String, _ method: String, secret: String? = nil) throws -> URLRequest {
-        guard let place = Self.home.flatMap({ URL(string: $0.absoluteString + path) }), let secret = secret ?? Self.secret.saved else { throw Trouble(text: "This didn’t work. Try again.") }
+        guard let place = Self.home.flatMap({ URL(string: $0.absoluteString + path) }) else { throw Trouble(text: "This didn’t work. Try again.") }
         var request = URLRequest(url: place, timeoutInterval: 20)
         request.httpMethod = method
-        request.setValue("Bearer " + secret, forHTTPHeaderField: "Authorization")
+        if let secret = secret ?? pass { request.setValue("Bearer " + secret, forHTTPHeaderField: "Authorization") }
         return request
     }
 
     /// The same way as a line that stays open.
     private func call() throws -> URLRequest {
-        var request = try request("/app/socket", "GET")
+        var request = try request("/app/socket" + (Phone.here ? "?phone" : ""), "GET")
         request.url = request.url.flatMap { URL(string: $0.absoluteString.replacingOccurrences(of: "https:", with: "wss:")) }
         return request
     }
 
-    @discardableResult private func ask(_ path: String, _ method: String, _ body: [String: Any]? = nil, secret: String? = nil) async throws -> [String: Any] {
+    /// The cloud said no.
+    struct Refused: LocalizedError {
+        let status: Int
+        var said = Data()
+        var errorDescription: String? { String(localized: "This didn’t work. Try again.") }
+    }
+
+    @discardableResult func ask(_ path: String, _ method: String, _ body: [String: Any]? = nil, secret: String? = nil) async throws -> [String: Any] {
         var request = try request(path, method, secret: secret)
         if let body {
             request.httpBody = try JSONSerialization.data(withJSONObject: body)
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            if (request.httpBody?.count ?? 0) > 200_000 { request.timeoutInterval = 60 }
         }
-        let (data, answer) = try await URLSession.own.data(for: request), status = (answer as? HTTPURLResponse)?.statusCode ?? 0
-        guard (200..<300).contains(status) else { throw Trouble(text: "This didn’t work. Try again.") }
+        // Not in one line: "try?" would keep quiet about it when the cloud says no.
+        let data = try await done(request)
         return (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
+    }
+
+    /// A piece of a notebook. What is `large` waits for a connection that costs nothing.
+    func send(_ path: String, _ piece: Data, large: Bool) async throws {
+        var request = try request(path, "PUT")
+        request.httpBody = piece
+        request.setValue("application/octet-stream", forHTTPHeaderField: "Content-Type")
+        // Even over a slow line, 16 MB have to get through.
+        request.timeoutInterval = 60
+        if large { (request.allowsExpensiveNetworkAccess, request.allowsConstrainedNetworkAccess) = (false, false) }
+        _ = try await done(request)
+    }
+
+    func fetch(_ path: String, _ part: Range<Int>? = nil) async throws -> Data {
+        var request = try request(path, "GET")
+        request.timeoutInterval = 60
+        if let part { request.setValue("bytes=\(part.lowerBound)-\(part.upperBound - 1)", forHTTPHeaderField: "Range") }
+        return try await done(request)
+    }
+
+    private func done(_ request: URLRequest) async throws -> Data {
+        let (data, answer) = try await URLSession.own.data(for: request), status = (answer as? HTTPURLResponse)?.statusCode ?? 0
+        guard (200..<300).contains(status) else { throw Refused(status: status, said: data) }
+        return data
     }
 
     /// The app is on the screen.
     func arrive() {
-        guard Self.home != nil, !Phone.here else { return }
+        guard Self.home != nil else { return }
         guard on else {
-            if leaving { Task { await forget() } }
+            Task { if leaving { await forget() } else { await join() } }
             return
         }
         // On a new device the settings came along, but not the secret: nothing is connected there.
-        guard Self.secret.saved != nil else { return turn(false) }
+        guard pass != nil else { return rest() }
         guard run == nil else { return }
+        met = .distantPast
         run = Task { [weak self] in
             var pause = 1.0
             while !Task.isCancelled, let self, let request = try? self.call() {
@@ -169,6 +242,16 @@ final class Remote {
         }
     }
 
+    /// Something is being written or read here. If the app is open on two devices, Claude looks at the one that was used last.
+    func used() {
+        guard on, Self.home != nil else { return }
+        // Clouds from before 2027 know only one line, and another device has taken it.
+        guard run != nil else { return UIApplication.shared.applicationState == .active ? arrive() : () }
+        guard touched < .now - 20, let line else { return }
+        touched = .now
+        Task { try? await line.send(.string("here")) }
+    }
+
     private func hangUp() {
         run?.cancel()
         line?.cancel(with: .goingAway, reason: nil)
@@ -189,12 +272,15 @@ final class Remote {
         ticket = UIApplication.shared.beginBackgroundTask { done() }
         let ours = run
         Task {
-            var page = await see()
-            page["id"] = nil
+            // A look at the files on the iPhone doesn't replace the page that was left on the iPad.
+            let apart = Phone.here && Desk.opened.isEmpty
+            var page = apart ? ["said": ""] : await see()
             if let shot = (page["shots"] as? [[String: Any]])?.first { page["shot"] = shot }
             page["shots"] = nil
-            page["library"] = Shelf(store: store, cloud: cloud, reading: reading, id: nil, lasting: true).list ?? ""
-            _ = try? await ask("/app/page", "PUT", page)
+            if !Phone.here { page["setup"] = Tailor.story(open: nil) }
+            // Who has the notebooks there has the list there too.
+            if !Vault.shared.on { page["library"] = Shelf(store: store, cloud: cloud, reading: reading, id: nil, lasting: true).list ?? "" }
+            if !apart || !Vault.shared.on { _ = try? await ask("/app/page", "PUT", page) }
             // It may be back on the screen by now.
             if run == ours, UIApplication.shared.applicationState == .background { hangUp() }
             done()
@@ -203,24 +289,55 @@ final class Remote {
 
     // MARK: What Claude asks for
 
+    /// Until everything is done that has come in so far. Returns what the clock of the cloud said before that.
+    func quiet() async -> Double? {
+        guard line != nil, let ahead, !meeting else { return nil }
+        let now = Date.now.timeIntervalSince1970 * 1000 - ahead
+        await last?.value
+        return now
+    }
+
+    /// Claude may speak of something that was made or moved on another device. That has to be here first, or it can't be
+    /// found. By itself it comes at once when the app is opened, and every few minutes after that.
+    private func meet(_ tool: String, _ input: [String: Any], looks: Bool) async {
+        guard Vault.shared.on, !["see", "point", "page", "setup", "customize"].contains(tool), met < .now - 15 else { return }
+        if met != .distantPast, !["library", "find"].contains(tool) {
+            let all = [input] + ["changes", "items"].flatMap { input[$0] as? [[String: Any]] ?? [] }, shelf = Shelf(store: store, cloud: cloud, reading: reading, id: Desk.opened.last?.notebook, lasting: true)
+            guard all.contains(where: { $0["item"] != nil && shelf.item($0["item"]) == nil }) else { return }
+        }
+        // The round doesn't wait for what is waiting for it. Then it doesn't tell the cloud that everything is done, and one more has to follow.
+        if !looks { meeting = true }
+        await Vault.shared.round(within: looks ? 10 : 60)
+        met = .now
+        guard !looks else { return }
+        meeting = false
+        Vault.shared.later()
+    }
+
     private func hear(_ text: String, _ line: URLSessionWebSocketTask) {
         guard let message = (try? JSONSerialization.jsonObject(with: Data(text.utf8))) as? [String: Any] else { return }
         if let now = message["linked"] as? Bool {
             // The first word on a line only says how things are. Any other means that a code was taken just now.
             if now, !linked || message["now"] == nil { code = nil }
             linked = now
+            if now != Vault.shared.linked {
+                Vault.shared.linked = now
+                // Now it needs pictures of the pages too.
+                if now { Vault.shared.later() }
+            }
         }
         if let now = (message["now"] as? NSNumber)?.doubleValue { ahead = Date.now.timeIntervalSince1970 * 1000 - now }
         guard let id = message["id"] as? String, let tool = message["tool"] as? String else { return }
         // What can't wait isn't done later either, when the device was asleep.
-        if let until = (message["until"] as? NSNumber)?.doubleValue, Date.now.timeIntervalSince1970 * 1000 - ahead > until { return }
+        if let until = (message["until"] as? NSNumber)?.doubleValue, Date.now.timeIntervalSince1970 * 1000 - (ahead ?? 0) > until { return }
         Task { try? await line.send(.string("got:" + id)) }
         guard seen.insert(id).inserted else { return }
         let input = message["input"] as? [String: Any] ?? [:], before = last
         let sight = message["sight"].flatMap { try? JSONSerialization.data(withJSONObject: $0, options: .fragmentsAllowed) }.flatMap { try? JSONDecoder().decode(Sight.self, from: $0) }
-        let work = Task {
+        let looks = ["see", "library", "find", "read", "look"].contains(tool), work = Task {
             // What only looks doesn't wait for a notebook that is being typed up.
-            if !["see", "library", "find", "read", "look"].contains(tool) { await before?.value }
+            if !looks { await before?.value }
+            await meet(tool, input, looks: looks)
             var answer = await act(tool, input, sight)
             answer["id"] = id
             for pause in [1.0, 4, 0] {
@@ -228,7 +345,7 @@ final class Remote {
                 if pause > 0 { try? await Task.sleep(for: .seconds(pause)) }
             }
         }
-        if !["see", "library", "find", "read", "look"].contains(tool) { last = work }
+        if !looks { last = work }
     }
 
     private func act(_ tool: String, _ input: [String: Any], _ sight: Sight?) async -> [String: Any] {
@@ -274,6 +391,15 @@ final class Remote {
         }.joined(separator: "\n")
     }
 
+    /// What was set up differently, for who has a notebook open.
+    var setUps: Int { deeds.count { $0.names != nil } }
+    func setUp() -> Deed? {
+        let done = deeds.filter { $0.names != nil }
+        guard let first = done.first else { return nil }
+        deeds.removeAll { $0.names != nil }
+        return done.dropFirst().reduce(first) { $0.with($1) }
+    }
+
     /// What to tell the user on the home screen, once nothing more is going on.
     func told() -> (text: String, undo: () -> Void)? {
         let done = deeds
@@ -295,7 +421,7 @@ final class Remote {
         var said = book.isBoard ? "The whiteboard “\(book.name)”" : book.isCanvas ? "The canvas “\(book.name)”" : "Page \(index + 1) of \(book.pages.count) of the notebook “\(book.name)”"
         let path = store.pathName(book.folder)
         if !path.isEmpty { said += ", in “\(path)”" }
-        said += desk == nil ? ". No notebook is open now: this is the page that was open last." : ". The user has it open."
+        said += desk == nil ? ". No notebook is open now: this is the page that was open last." : Phone.here ? ". The user has it open on the iPhone, where pages are only read." : ". The user has it open."
         said += " The tag of the notebook is \(shelf.tags.tag(.notebook(book.id)))."
         if let text = reading.texts[book.id]?[page.uuidString]?.text, !text.isEmpty {
             said += "\nThis was read from the page automatically, and perhaps before the last lines were written. Where it and the picture disagree, trust the picture:\n" + text.prefix(12_000)
@@ -317,7 +443,7 @@ final class Remote {
     private static var name: String { "p" + UUID().uuidString.prefix(6).lowercased() }
 
     /// Claude's app takes about 150,000 letters as an answer, pictures included: it is made smaller until it fits.
-    nonisolated private static func fit(_ image: UIImage) -> (data: Data, size: CGSize) {
+    nonisolated static func fit(_ image: UIImage) -> (data: Data, size: CGSize) {
         let whole = CGSize(width: image.size.width * image.scale, height: image.size.height * image.scale)
         // Things from elsewhere may be larger than any page.
         let most = min(1, 2300 / max(whole.width, whole.height, 1))
@@ -368,11 +494,8 @@ struct Called: ViewModifier {
     }
 
     /// How much there is to tell. Inside a notebook it waits until the user is back on the home screen.
-    private var news: Int {
-        if phase != .active { return 0 }
-        if case .notebook? = path.last { return 0 }
-        return Remote.shared.deeds.count
-    }
+    private var news: Int { phase != .active || inside ? 0 : Remote.shared.deeds.count }
+    private var inside: Bool { if case .notebook? = path.last { true } else { false } }
 
     private func follow(_ goal: Goal) {
         switch goal {
@@ -395,16 +518,6 @@ struct Called: ViewModifier {
 
 // MARK: Settings
 
-struct RemoteSection: View {
-    var body: some View {
-        Section {
-            NavigationLink { RemoteSettings() } label: {
-                LabeledContent { if Remote.shared.on { Text(Remote.shared.linked ? "Connected" : "Not connected yet") } } label: { Label("Connect to Claude", systemImage: "link") }
-            }
-        } footer: { Text("Write “check” in Claude, and it sees the page you have open here.") }
-    }
-}
-
 struct RemoteSettings: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var phase
@@ -416,10 +529,16 @@ struct RemoteSettings: View {
     var body: some View {
         Sheeted {
             Section {
+                Label("Manages your files", systemImage: "folder")
+                Label("Writes down what you want", systemImage: "square.and.pencil")
+                if Phone.here { Label("Finds and reads your pages", systemImage: "text.magnifyingglass") } else { Label("Checks what you write", systemImage: "checkmark.circle") }
+            }
+            Section {
                 Toggle("Claude can use Open Write", isOn: Binding(get: { remote.on }, set: { remote.turn($0) }))
                 if remote.on, remote.linked { LabeledContent("Claude") { Text("Connected") } }
             } footer: {
-                Text("Claude then sees the page you have open, finds and reads your notebooks, points at places on the page, and makes, moves and renames things when you ask for it there. It never changes your handwriting, and what it deletes goes to the trash.\n\nFor this, pages pass through our server when Claude asks for one and when you leave the app. The last page stays there for a day at most, and the list of your notebooks, with a few words about each, for a week: so Claude can also make and move things while the app is closed. When you switch this off, everything there is deleted at once.")
+                // Without an account every device is somebody else to Claude.
+                if Account.shared.pass == nil { Text("For iPad and iPhone together, use the Open Write cloud on both.") }
             }
             if connecting { connect } else if remote.on { Section { Button("Connect another Claude account") { more = true; fresh() } } }
         }
@@ -442,20 +561,25 @@ struct RemoteSettings: View {
                     Text(code).font(.system(.title, design: .monospaced).weight(.semibold)).textSelection(.enabled).accessibilityIdentifier("remote.code")
                         .environment(\.layoutDirection, .leftToRight)
                     Spacer()
-                    Button(copied ? "Copied" : "Copy") {
-                        UIPasteboard.general.string = code
-                        copied = true
-                    }
-                    .buttonStyle(.bordered)
+                    Button(copied ? "Copied" : "Copy") { copy(code) }.buttonStyle(.bordered)
                 }
-                Button("Open Claude") { if let claude = Remote.claude { openURL(claude) } }
+                Button("Open Claude") {
+                    // On an iPhone both can't be seen at once, and who forgot it would have to come back.
+                    copy(code)
+                    if let claude = Remote.claude { openURL(claude) }
+                }
             } else if let trouble = remote.trouble {
                 Text(trouble).foregroundStyle(.red)
             } else { ProgressView() }
             Button("New code") { fresh() }
         } header: { Text("Connect") } footer: {
-            Text("Copy the code and open Claude. Add the connector there, tap Connect, and type in the code. It is good for ten minutes. Never give it to anyone.")
+            Text("Copy the code. In Claude, add the connector, tap Connect and type it in. Never give it to anyone.")
         }
+    }
+
+    private func copy(_ code: String) {
+        UIPasteboard.general.string = code
+        copied = true
     }
 
     private func fresh() {
