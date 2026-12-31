@@ -753,95 +753,95 @@
       },
       "extractionState" : "manual"
     },
-    "For that I need an AI: your own key from an AI company, or a private one that you download to this iPad. You set it up once, in Settings, under AI." : {
+    "For that I need an AI: your own key from an AI company, or a private one that you download to this iPad. You set it up once, under “Your AI”." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Для этого мне нужен ИИ: ваш ключ от компании, которая его делает, или приватный ИИ, который вы скачаете на этот iPad. Настроить его нужно один раз: Настройки, ИИ."
+            "value" : "Для этого мне нужен ИИ: ваш ключ от компании, которая его делает, или приватный ИИ, который вы скачаете на этот iPad. Настроить его нужно один раз: раздел «Ваш ИИ»."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "בשביל זה אני צריכה AI: מפתח משלכם מחברת AI, או AI פרטי שמורידים ל‑iPad הזה. מגדירים פעם אחת, בהגדרות, תחת AI."
+            "value" : "בשביל זה אני צריכה AI: מפתח משלכם מחברת AI, או AI פרטי שמורידים ל‑iPad הזה. מגדירים פעם אחת, תחת ״ה-AI שלכם״."
           }
         },
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "لهذا أحتاج إلى ذكاء اصطناعي: مفتاحك الخاص من شركة ذكاء اصطناعي، أو نموذج خاص تنزّله على هذا الـ iPad. تُعدّه مرة واحدة، في الإعدادات، تحت الذكاء الاصطناعي."
+            "value" : "لهذا أحتاج إلى ذكاء اصطناعي: مفتاحك الخاص من شركة ذكاء اصطناعي، أو نموذج خاص تنزّله على هذا الـ iPad. تُعدّه مرة واحدة، ضمن «ذكاؤك الاصطناعي»."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dafür brauche ich eine KI: deinen eigenen Schlüssel von einem KI-Anbieter oder eine private, die du auf dieses iPad lädst. Du richtest sie einmal ein, in den Einstellungen unter KI."
+            "value" : "Dafür brauche ich eine KI: deinen eigenen Schlüssel von einem KI-Anbieter oder eine private, die du auf dieses iPad lädst. Du richtest sie einmal ein, unter „Deine KI“."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pour cela, il me faut une IA : votre propre clé d'une entreprise d'IA, ou une IA privée à télécharger sur cet iPad. Vous la configurez une seule fois, dans Réglages, sous IA."
+            "value" : "Pour cela, il me faut une IA : votre propre clé d'une entreprise d'IA, ou une IA privée à télécharger sur cet iPad. Vous la configurez une seule fois, sous « Votre IA »."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Para eso necesito una IA: tu propia clave de una empresa de IA, o una privada que descargas en este iPad. Se configura una sola vez, en Ajustes, en IA."
+            "value" : "Para eso necesito una IA: tu propia clave de una empresa de IA, o una privada que descargas en este iPad. Se configura una sola vez, en «Tu IA»."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Per questo mi serve un'IA: la tua chiave di un'azienda di IA, o una privata che scarichi su questo iPad. La configuri una volta sola, in Impostazioni, sotto IA."
+            "value" : "Per questo mi serve un'IA: la tua chiave di un'azienda di IA, o una privata che scarichi su questo iPad. La configuri una volta sola, sotto «La tua IA»."
           }
         }
       },
       "extractionState" : "manual"
     },
-    "For that I need an AI: your own key from an AI company. You set it up once, in Settings, under AI." : {
+    "For that I need an AI: your own key from an AI company. You set it up once, under “Your AI”." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Для этого мне нужен ИИ: ваш ключ от компании, которая его делает. Настроить его нужно один раз: Настройки, ИИ."
+            "value" : "Для этого мне нужен ИИ: ваш ключ от компании, которая его делает. Настроить его нужно один раз: раздел «Ваш ИИ»."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "בשביל זה אני צריכה AI: מפתח משלכם מחברת AI. מגדירים פעם אחת, בהגדרות, תחת AI."
+            "value" : "בשביל זה אני צריכה AI: מפתח משלכם מחברת AI. מגדירים פעם אחת, תחת ״ה-AI שלכם״."
           }
         },
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "لهذا أحتاج إلى ذكاء اصطناعي: مفتاحك الخاص من شركة ذكاء اصطناعي. تُعدّه مرة واحدة، في الإعدادات، تحت الذكاء الاصطناعي."
+            "value" : "لهذا أحتاج إلى ذكاء اصطناعي: مفتاحك الخاص من شركة ذكاء اصطناعي. تُعدّه مرة واحدة، ضمن «ذكاؤك الاصطناعي»."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dafür brauche ich eine KI: deinen eigenen Schlüssel von einem KI-Anbieter. Du richtest sie einmal ein, in den Einstellungen unter KI."
+            "value" : "Dafür brauche ich eine KI: deinen eigenen Schlüssel von einem KI-Anbieter. Du richtest sie einmal ein, unter „Deine KI“."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pour cela, il me faut une IA : votre propre clé d'une entreprise d'IA. Vous la configurez une seule fois, dans Réglages, sous IA."
+            "value" : "Pour cela, il me faut une IA : votre propre clé d'une entreprise d'IA. Vous la configurez une seule fois, sous « Votre IA »."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Para eso necesito una IA: tu propia clave de una empresa de IA. Se configura una sola vez, en Ajustes, en IA."
+            "value" : "Para eso necesito una IA: tu propia clave de una empresa de IA. Se configura una sola vez, en «Tu IA»."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Per questo mi serve un'IA: la tua chiave di un'azienda di IA. La configuri una volta sola, in Impostazioni, sotto IA."
+            "value" : "Per questo mi serve un'IA: la tua chiave di un'azienda di IA. La configuri una volta sola, sotto «La tua IA»."
           }
         }
       },
@@ -1074,52 +1074,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "In Notability apri il menu nella libreria, tocca Select Notes e seleziona le tue note."
-          }
-        }
-      }
-    },
-    "In Settings, tap “Connect to Claude”. Then write “check” in the Claude app: it looks at the page you have open here, answers there, and points at the places on your page." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "В настройках нажмите «Подключить к Claude». Потом напишите в приложении Claude «check» («проверь»): он посмотрит на страницу, которая открыта здесь, ответит там и покажет места на вашей странице."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "בהגדרות, הקישו על ״חיבור ל-Claude״. אחר כך כתבו באפליקציה של Claude ״תבדוק״: הוא מסתכל על הדף שפתוח כאן, עונה שם ומצביע על המקומות בדף שלכם."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "في الإعدادات، اضغط على «الاتصال بـ Claude». ثم اكتب «تحقّق» في تطبيق Claude: ينظر إلى الصفحة المفتوحة هنا، ويجيب هناك، ويشير إلى المواضع في صفحتك."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tippe in den Einstellungen auf „Mit Claude verbinden“. Schreib dann in der Claude-App „prüf das“: Claude sieht sich die Seite an, die hier offen ist, antwortet dort und zeigt auf die Stellen auf deiner Seite."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dans Réglages, touchez « Connecter à Claude ». Écrivez ensuite « vérifie » dans l’app Claude : il regarde la page ouverte ici, répond là-bas et montre les endroits sur votre page."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En Ajustes, toca «Conectar con Claude». Después escribe «revisa» en la app de Claude: mira la página que tienes abierta aquí, responde allí y señala los sitios en tu página."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In Impostazioni, tocca «Collega a Claude». Poi scrivi «controlla» nell’app Claude: guarda la pagina aperta qui, risponde lì e indica i punti sulla tua pagina."
           }
         }
       }
@@ -1494,94 +1448,94 @@
         }
       }
     },
-    "%@ didn't accept the API key. Check it in Settings, under AI." : {
+    "%@ didn't accept the API key. Check it under “Your AI”." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ не принимает этот ключ API. Проверьте его в настройках, в разделе «ИИ»."
+            "value" : "%@ не принимает этот ключ API. Проверьте его в разделе «Ваш ИИ»."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "‏%@ לא קיבל את מפתח ה-API. בדקו אותו בהגדרות, תחת AI."
+            "value" : "‏%@ לא קיבל את מפתח ה-API. בדקו אותו תחת ״ה-AI שלכם״."
           }
         },
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "لم يقبل %@ مفتاح API. تحقّق منه في الإعدادات، ضمن الذكاء الاصطناعي."
+            "value" : "لم يقبل %@ مفتاح API. تحقّق منه ضمن «ذكاؤك الاصطناعي»."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ hat den API-Schlüssel nicht angenommen. Prüf ihn in den Einstellungen unter KI."
+            "value" : "%@ hat den API-Schlüssel nicht angenommen. Prüf ihn unter „Deine KI“."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ n'a pas accepté la clé API. Vérifiez-la dans Réglages, sous IA."
+            "value" : "%@ n'a pas accepté la clé API. Vérifiez-la sous « Votre IA »."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ no aceptó la clave de API. Revísala en Ajustes, en IA."
+            "value" : "%@ no aceptó la clave de API. Revísala en «Tu IA»."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ non ha accettato la chiave API. Controllala in Impostazioni, sotto IA."
+            "value" : "%@ non ha accettato la chiave API. Controllala sotto «La tua IA»."
           }
         }
       }
     },
-    "%@ does all of this better, and costs money. Who does what is chosen under AI." : {
+    "%@ does all of this better, and costs money. Who does what is chosen under “Your AI”." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ делает всё это лучше, но стоит денег. Кто что делает, выбирается в разделе «ИИ»."
+            "value" : "%@ делает всё это лучше, но стоит денег. Кто что делает, выбирается в разделе «Ваш ИИ»."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "‏%@ עושה את כל זה טוב יותר, ועולה כסף. מי עושה מה בוחרים תחת AI."
+            "value" : "‏%@ עושה את כל זה טוב יותר, ועולה כסף. מי עושה מה בוחרים תחת ״ה-AI שלכם״."
           }
         },
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "يفعل %@ كل هذا بشكل أفضل، لكنه يكلّف مالًا. تختار من يفعل ماذا ضمن الذكاء الاصطناعي."
+            "value" : "يفعل %@ كل هذا بشكل أفضل، لكنه يكلّف مالًا. تختار من يفعل ماذا ضمن «ذكاؤك الاصطناعي»."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ macht das alles besser, kostet aber Geld. Wer was macht, wählst du unter KI."
+            "value" : "%@ macht das alles besser, kostet aber Geld. Wer was macht, wählst du unter „Deine KI“."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ fait tout cela mieux, mais coûte de l'argent. Vous choisissez qui fait quoi sous IA."
+            "value" : "%@ fait tout cela mieux, mais coûte de l'argent. Vous choisissez qui fait quoi sous « Votre IA »."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ hace todo esto mejor, pero cuesta dinero. Eliges quién hace qué en IA."
+            "value" : "%@ hace todo esto mejor, pero cuesta dinero. Eliges quién hace qué en «Tu IA»."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ fa tutto questo meglio, ma costa. Scegli chi fa cosa sotto IA."
+            "value" : "%@ fa tutto questo meglio, ma costa. Scegli chi fa cosa sotto «La tua IA»."
           }
         }
       }
@@ -3574,52 +3528,6 @@
         }
       }
     },
-    "AI" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ИИ"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AI"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "الذكاء الاصطناعي"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "KI"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "IA"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "IA"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "IA"
-          }
-        }
-      }
-    },
     "AI on this %@" : {
       "localizations" : {
         "ru" : {
@@ -4034,48 +3942,48 @@
         }
       }
     },
-    "Add an API key in Settings first, under AI." : {
+    "Add an API key first, under “Your AI”." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Сначала добавьте ключ API в настройках, в разделе «ИИ»."
+            "value" : "Сначала добавьте ключ API в разделе «Ваш ИИ»."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "קודם מוסיפים מפתח API בהגדרות, תחת AI."
+            "value" : "קודם מוסיפים מפתח API תחת ״ה-AI שלכם״."
           }
         },
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "أضف أولًا مفتاح API في الإعدادات، ضمن الذكاء الاصطناعي."
+            "value" : "أضف أولًا مفتاح API ضمن «ذكاؤك الاصطناعي»."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Füge zuerst in den Einstellungen unter KI einen API-Schlüssel hinzu."
+            "value" : "Füge zuerst unter „Deine KI“ einen API-Schlüssel hinzu."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ajoutez d'abord une clé API dans Réglages, sous IA."
+            "value" : "Ajoutez d'abord une clé API sous « Votre IA »."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Primero añade una clave de API en Ajustes, en IA."
+            "value" : "Primero añade una clave de API en «Tu IA»."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Prima aggiungi una chiave API in Impostazioni, sotto IA."
+            "value" : "Prima aggiungi una chiave API sotto «La tua IA»."
           }
         }
       }
@@ -4996,52 +4904,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chi risponde"
-          }
-        }
-      }
-    },
-    "Any wishes?" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Есть пожелания?"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "יש בקשות?"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "هل لديك رغبات؟"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wünsche?"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Des souhaits ?"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "¿Algún deseo?"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Qualche richiesta?"
           }
         }
       }
@@ -7255,48 +7117,48 @@
         }
       }
     },
-    "Claude didn't accept the API key. Check it in Settings, under AI." : {
+    "Claude didn't accept the API key. Check it under “Your AI”." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Claude не принял ключ API. Проверьте его в настройках, в разделе «ИИ»."
+            "value" : "Claude не принял ключ API. Проверьте его в разделе «Ваш ИИ»."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "‏Claude לא קיבל את מפתח ה-API. בדקו אותו בהגדרות, תחת AI."
+            "value" : "‏Claude לא קיבל את מפתח ה-API. בדקו אותו תחת ״ה-AI שלכם״."
           }
         },
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "لم يقبل Claude مفتاح API. تحقّق منه في الإعدادات، ضمن الذكاء الاصطناعي."
+            "value" : "لم يقبل Claude مفتاح API. تحقّق منه ضمن «ذكاؤك الاصطناعي»."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Claude hat den API-Schlüssel nicht angenommen. Prüf ihn in den Einstellungen unter KI."
+            "value" : "Claude hat den API-Schlüssel nicht angenommen. Prüf ihn unter „Deine KI“."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Claude n'a pas accepté la clé API. Vérifiez-la dans Réglages, sous IA."
+            "value" : "Claude n'a pas accepté la clé API. Vérifiez-la sous « Votre IA »."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Claude no aceptó la clave de API. Revísala en Ajustes, en IA."
+            "value" : "Claude no aceptó la clave de API. Revísala en «Tu IA»."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Claude non ha accettato la chiave API. Controllala in Impostazioni, sotto IA."
+            "value" : "Claude non ha accettato la chiave API. Controllala sotto «La tua IA»."
           }
         }
       }
@@ -10752,98 +10614,6 @@
         }
       }
     },
-    "Swipe for the menu" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Меню смахиванием"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "החלקה לתפריט"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "السحب لإظهار القائمة وإخفائها"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Menü per Wischen"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Balayer pour le menu"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Desliza para el menú"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scorri per il menu"
-          }
-        }
-      }
-    },
-    "On Main, swipe to the right over your files, and the menu comes in from the left. Swipe to the left, and it is gone. In a folder, a swipe to the right goes back to the folder above." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "На странице «Главная» проведите пальцем вправо по файлам, и слева выедет меню. Проведите влево, и оно исчезнет. В папке движение вправо открывает папку уровнем выше."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ב״ראשי״ מחליקים שמאלה על הקבצים, והתפריט נכנס מימין. מחליקים ימינה, והוא נעלם. בתוך תיקייה, החלקה שמאלה חוזרת לתיקייה שמעל."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "في «الرئيسية»، اسحب إلى اليسار فوق ملفاتك، فتظهر القائمة من اليمين. اسحب إلى اليمين فتختفي. وداخل مجلد، يعيدك السحب إلى اليسار إلى المجلد الأعلى."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wische auf „Start“ nach rechts über deine Dateien, und das Menü kommt von links herein. Wische nach links, und es ist weg. In einem Ordner führt Wischen nach rechts zum Ordner darüber zurück."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dans « Accueil », balayez vos fichiers vers la droite, et le menu arrive par la gauche. Balayez vers la gauche, et il disparaît. Dans un dossier, balayer vers la droite revient au dossier parent."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En «Inicio», desliza hacia la derecha sobre tus archivos y el menú entra por la izquierda. Desliza hacia la izquierda y desaparece. En una carpeta, deslizar hacia la derecha vuelve a la carpeta superior."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In «Principale», scorri verso destra sui file e il menu entra da sinistra. Scorri verso sinistra e scompare. In una cartella, scorrere verso destra torna alla cartella superiore."
-          }
-        }
-      }
-    },
     "On the home screen, swipe sideways over your files. From a folder that lies in no other, it leads to Main." : {
       "localizations" : {
         "ru" : {
@@ -11902,48 +11672,48 @@
         }
       }
     },
-    "Google didn't accept the API key. Check it in Settings, under AI." : {
+    "Google didn't accept the API key. Check it under “Your AI”." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Google не принял ключ API. Проверьте его в настройках, в разделе «ИИ»."
+            "value" : "Google не принял ключ API. Проверьте его в разделе «Ваш ИИ»."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "‏Google לא קיבלה את מפתח ה-API. בדקו אותו בהגדרות, תחת AI."
+            "value" : "‏Google לא קיבלה את מפתח ה-API. בדקו אותו תחת ״ה-AI שלכם״."
           }
         },
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "لم تقبل Google مفتاح API. تحقّق منه في الإعدادات، ضمن الذكاء الاصطناعي."
+            "value" : "لم تقبل Google مفتاح API. تحقّق منه ضمن «ذكاؤك الاصطناعي»."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Google hat den API-Schlüssel nicht angenommen. Prüf ihn in den Einstellungen unter KI."
+            "value" : "Google hat den API-Schlüssel nicht angenommen. Prüf ihn unter „Deine KI“."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Google n'a pas accepté la clé API. Vérifiez-la dans Réglages, sous IA."
+            "value" : "Google n'a pas accepté la clé API. Vérifiez-la sous « Votre IA »."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Google no aceptó la clave de API. Revísala en Ajustes, en IA."
+            "value" : "Google no aceptó la clave de API. Revísala en «Tu IA»."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Google non ha accettato la chiave API. Controllala in Impostazioni, sotto IA."
+            "value" : "Google non ha accettato la chiave API. Controllala sotto «La tua IA»."
           }
         }
       }
@@ -13054,48 +12824,48 @@
         }
       }
     },
-    "In Settings, under AI: one model answers your questions, another does everything else. Or choose for each job." : {
+    "Under “Your AI”: one model answers your questions, another does everything else. Or choose for each job." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "В настройках, в разделе «ИИ»: одна модель отвечает на вопросы, другая делает всё остальное. Или выберите для каждой задачи."
+            "value" : "В разделе «Ваш ИИ»: одна модель отвечает на вопросы, другая делает всё остальное. Или выберите для каждой задачи."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "בהגדרות, תחת AI: מודל אחד עונה על השאלות ואחר עושה את כל השאר. או שבוחרים לכל משימה."
+            "value" : "תחת ״ה-AI שלכם״: מודל אחד עונה על השאלות ואחר עושה את כל השאר. או שבוחרים לכל משימה."
           }
         },
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "في الإعدادات، ضمن الذكاء الاصطناعي: نموذج يجيب عن أسئلتك وآخر يفعل كل ما عدا ذلك. أو اختر لكل مهمة."
+            "value" : "ضمن «ذكاؤك الاصطناعي»: نموذج يجيب عن أسئلتك وآخر يفعل كل ما عدا ذلك. أو اختر لكل مهمة."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In den Einstellungen unter KI: Ein Modell beantwortet deine Fragen, ein anderes macht alles andere. Oder wähle für jede Aufgabe."
+            "value" : "Unter „Deine KI“: Ein Modell beantwortet deine Fragen, ein anderes macht alles andere. Oder wähle für jede Aufgabe."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dans Réglages, sous IA : un modèle répond à vos questions, un autre fait tout le reste. Ou choisissez pour chaque tâche."
+            "value" : "Sous « Votre IA » : un modèle répond à vos questions, un autre fait tout le reste. Ou choisissez pour chaque tâche."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En Ajustes, en IA: un modelo responde a tus preguntas y otro hace todo lo demás. O elige para cada tarea."
+            "value" : "En «Tu IA»: un modelo responde a tus preguntas y otro hace todo lo demás. O elige para cada tarea."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In Impostazioni, sotto IA: un modello risponde alle tue domande, un altro fa tutto il resto. Oppure scegli per ogni compito."
+            "value" : "Sotto «La tua IA»: un modello risponde alle tue domande, un altro fa tutto il resto. Oppure scegli per ogni compito."
           }
         }
       }
@@ -14708,98 +14478,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aperti di recente"
-          }
-        }
-      }
-    },
-    "Last time: %lld changes" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "В прошлый раз изменений: %lld"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "בפעם האחרונה: %lld שינויים"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "المرة الأخيرة، عدد التغييرات: %lld"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Letztes Mal: %lld Änderungen"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La dernière fois : %lld changements"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Última vez: %lld cambios"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L'ultima volta: %lld modifiche"
-          }
-        }
-      }
-    },
-    "Last time: 1 change" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "В прошлый раз: 1 изменение"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "בפעם האחרונה: שינוי אחד"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "المرة الأخيرة: تغيير واحد"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Letztes Mal: 1 Änderung"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La dernière fois : 1 changement"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Última vez: 1 cambio"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L'ultima volta: 1 modifica"
           }
         }
       }
@@ -26797,48 +26475,48 @@
         }
       }
     },
-    "To answer you and to do its other jobs, %@ gets your questions, pictures and text of your pages and documents, and the names of your notebooks and folders. While “Let the AI read my pages” is on, changed pages go there by themselves. They go straight to %@. To end this, remove the key in Settings, under AI." : {
+    "To answer you and to do its other jobs, %@ gets your questions, pictures and text of your pages and documents, and the names of your notebooks and folders. While “Let the AI read my pages” is on, changed pages go there by themselves. They go straight to %@. To end this, remove the key under “Your AI”." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Чтобы отвечать вам и выполнять другие задачи, %1$@ получает ваши вопросы, изображения и текст ваших страниц и документов, а также названия блокнотов и папок. Пока включено «Разрешить ИИ читать мои страницы», изменённые страницы отправляются сами. Всё идёт напрямую в %2$@. Чтобы это прекратить, удалите ключ в настройках, в разделе «ИИ»."
+            "value" : "Чтобы отвечать вам и выполнять другие задачи, %1$@ получает ваши вопросы, изображения и текст ваших страниц и документов, а также названия блокнотов и папок. Пока включено «Разрешить ИИ читать мои страницы», изменённые страницы отправляются сами. Всё идёт напрямую в %2$@. Чтобы это прекратить, удалите ключ в разделе «Ваш ИИ»."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "כדי לענות לכם ולבצע את שאר המשימות, %1$@ מקבל את השאלות שלכם, תמונות וטקסט של הדפים והמסמכים, ואת שמות המחברות והתיקיות. כל עוד ״לאפשר ל-AI לקרוא את הדפים שלי״ פעיל, דפים שהשתנו נשלחים לשם מעצמם. הכול נשלח ישירות אל %2$@. כדי להפסיק, מסירים את המפתח בהגדרות, תחת AI."
+            "value" : "כדי לענות לכם ולבצע את שאר המשימות, %1$@ מקבל את השאלות שלכם, תמונות וטקסט של הדפים והמסמכים, ואת שמות המחברות והתיקיות. כל עוד ״לאפשר ל-AI לקרוא את הדפים שלי״ פעיל, דפים שהשתנו נשלחים לשם מעצמם. הכול נשלח ישירות אל %2$@. כדי להפסיק, מסירים את המפתח תחת ״ה-AI שלכם״."
           }
         },
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "للإجابة عن أسئلتك وتنفيذ مهامه الأخرى، يحصل %1$@ على أسئلتك وعلى صور ونصوص صفحاتك ومستنداتك وأسماء دفاترك ومجلداتك. ما دام «السماح للذكاء الاصطناعي بقراءة صفحاتي» مفعّلًا، تُرسل الصفحات التي تغيّرت إلى هناك من تلقاء نفسها. تذهب مباشرة إلى %2$@. لإنهاء ذلك، أزِل المفتاح في الإعدادات، ضمن الذكاء الاصطناعي."
+            "value" : "للإجابة عن أسئلتك وتنفيذ مهامه الأخرى، يحصل %1$@ على أسئلتك وعلى صور ونصوص صفحاتك ومستنداتك وأسماء دفاترك ومجلداتك. ما دام «السماح للذكاء الاصطناعي بقراءة صفحاتي» مفعّلًا، تُرسل الصفحات التي تغيّرت إلى هناك من تلقاء نفسها. تذهب مباشرة إلى %2$@. لإنهاء ذلك، أزِل المفتاح ضمن «ذكاؤك الاصطناعي»."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Damit %1$@ deine Fragen beantworten und seine anderen Aufgaben erledigen kann, bekommt es deine Fragen, Bilder und Text deiner Seiten und Dokumente und die Namen deiner Notizbücher und Ordner. Solange „KI darf meine Seiten lesen“ an ist, gehen geänderte Seiten von selbst dorthin. Sie gehen direkt an %2$@. Zum Beenden entfernst du den Schlüssel in den Einstellungen unter KI."
+            "value" : "Damit %1$@ deine Fragen beantworten und seine anderen Aufgaben erledigen kann, bekommt es deine Fragen, Bilder und Text deiner Seiten und Dokumente und die Namen deiner Notizbücher und Ordner. Solange „KI darf meine Seiten lesen“ an ist, gehen geänderte Seiten von selbst dorthin. Sie gehen direkt an %2$@. Zum Beenden entfernst du den Schlüssel unter „Deine KI“."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pour répondre à vos questions et faire ses autres tâches, %1$@ reçoit vos questions, des images et le texte de vos pages et documents, ainsi que les noms de vos carnets et dossiers. Tant que « Laisser l'IA lire mes pages » est activé, les pages modifiées y partent toutes seules. Elles vont directement à %2$@. Pour arrêter, retirez la clé dans Réglages, sous IA."
+            "value" : "Pour répondre à vos questions et faire ses autres tâches, %1$@ reçoit vos questions, des images et le texte de vos pages et documents, ainsi que les noms de vos carnets et dossiers. Tant que « Laisser l'IA lire mes pages » est activé, les pages modifiées y partent toutes seules. Elles vont directement à %2$@. Pour arrêter, retirez la clé sous « Votre IA »."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Para responder a tus preguntas y hacer sus otras tareas, %1$@ recibe tus preguntas, imágenes y texto de tus páginas y documentos, y los nombres de tus cuadernos y carpetas. Mientras «Dejar que la IA lea mis páginas» esté activado, las páginas que cambian se envían allí solas. Van directamente a %2$@. Para terminarlo, quita la clave en Ajustes, en IA."
+            "value" : "Para responder a tus preguntas y hacer sus otras tareas, %1$@ recibe tus preguntas, imágenes y texto de tus páginas y documentos, y los nombres de tus cuadernos y carpetas. Mientras «Dejar que la IA lea mis páginas» esté activado, las páginas que cambian se envían allí solas. Van directamente a %2$@. Para terminarlo, quita la clave en «Tu IA»."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Per rispondere alle tue domande e svolgere gli altri compiti, %1$@ riceve le tue domande, immagini e testo delle tue pagine e dei tuoi documenti e i nomi dei tuoi quaderni e delle tue cartelle. Finché «Consenti all'IA di leggere le mie pagine» è attivo, le pagine cambiate vanno lì da sole. Vanno direttamente a %2$@. Per smettere, rimuovi la chiave in Impostazioni, sotto IA."
+            "value" : "Per rispondere alle tue domande e svolgere gli altri compiti, %1$@ riceve le tue domande, immagini e testo delle tue pagine e dei tuoi documenti e i nomi dei tuoi quaderni e delle tue cartelle. Finché «Consenti all'IA di leggere le mie pagine» è attivo, le pagine cambiate vanno lì da sole. Vanno direttamente a %2$@. Per smettere, rimuovi la chiave sotto «La tua IA»."
           }
         }
       }
@@ -27490,48 +27168,48 @@
         }
       }
     },
-    "Two more AIs that you can use with your own key. Add it in Settings, under AI." : {
+    "Two more AIs that you can use with your own key. Add it under “Your AI”." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ещё два ИИ, которыми можно пользоваться со своим ключом. Добавьте его в настройках, в разделе «ИИ»."
+            "value" : "Ещё два ИИ, которыми можно пользоваться со своим ключом. Добавьте его в разделе «Ваш ИИ»."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "עוד שני סוגי AI שאפשר להשתמש בהם עם מפתח משלכם. מוסיפים אותו בהגדרות, תחת AI."
+            "value" : "עוד שני סוגי AI שאפשר להשתמש בהם עם מפתח משלכם. מוסיפים אותו תחת ״ה-AI שלכם״."
           }
         },
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "نموذجان آخران للذكاء الاصطناعي يمكنك استخدامهما بمفتاحك الخاص. أضفه في الإعدادات، ضمن الذكاء الاصطناعي."
+            "value" : "نموذجان آخران للذكاء الاصطناعي يمكنك استخدامهما بمفتاحك الخاص. أضفه ضمن «ذكاؤك الاصطناعي»."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zwei weitere KIs, die du mit deinem eigenen Schlüssel nutzen kannst. Füge ihn in den Einstellungen unter KI hinzu."
+            "value" : "Zwei weitere KIs, die du mit deinem eigenen Schlüssel nutzen kannst. Füge ihn unter „Deine KI“ hinzu."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deux IA de plus, à utiliser avec votre propre clé. Ajoutez-la dans Réglages, sous IA."
+            "value" : "Deux IA de plus, à utiliser avec votre propre clé. Ajoutez-la sous « Votre IA »."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dos IA más que puedes usar con tu propia clave. Añádela en Ajustes, en IA."
+            "value" : "Dos IA más que puedes usar con tu propia clave. Añádela en «Tu IA»."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Altre due IA da usare con la tua chiave. Aggiungila in Impostazioni, sotto IA."
+            "value" : "Altre due IA da usare con la tua chiave. Aggiungila sotto «La tua IA»."
           }
         }
       }
@@ -27950,52 +27628,6 @@
         }
       }
     },
-    "Undo all of it" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Отменить всё это"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ביטול של הכול"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "التراجع عن كل ذلك"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alles widerrufen"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tout annuler"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deshacerlo todo"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Annulla tutto"
-          }
-        }
-      }
-    },
     "Undo and redo below the bar" : {
       "localizations" : {
         "ru" : {
@@ -28176,52 +27808,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Non fissare"
-          }
-        }
-      }
-    },
-    "Unpinned" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Откреплено"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "הנעיצה בוטלה"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "أُلغي التثبيت"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gelöst"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Désépinglé"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ya no está fijado"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Non più fissato"
           }
         }
       }
@@ -29604,52 +29190,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Con una chiave gratuita, Google può usare ciò che viene inviato per migliorare i suoi prodotti, e delle persone possono leggerlo. Nello Spazio economico europeo, in Svizzera e nel Regno Unito serve una chiave a pagamento."
-          }
-        }
-      }
-    },
-    "With an AI, your notebooks get names and folders by themselves. One tap undoes it." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "С ИИ блокноты сами получают названия и папки. Одно касание отменяет это."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "עם AI, המחברות מקבלות שמות ותיקיות לבד. נגיעה אחת מבטלת."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "مع الذكاء الاصطناعي تحصل دفاترك على أسماء ومجلدات تلقائيًا. لمسة واحدة تتراجع عن ذلك."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mit einer KI bekommen deine Notizbücher von selbst Namen und Ordner. Ein Tipp macht es rückgängig."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Avec une IA, vos carnets reçoivent d'eux-mêmes un nom et un dossier. Un toucher annule tout."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Con una IA, tus cuadernos reciben nombre y carpeta por sí solos. Un toque lo deshace."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Con un'IA, i tuoi quaderni ricevono da soli nomi e cartelle. Un tocco annulla tutto."
           }
         }
       }
@@ -32052,52 +31592,6 @@
         }
       }
     },
-    "Who answers and what the AI may do, and the languages you write in, to find your words. The colours, the pen and the buttons are under Appearance, in the menu." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Кто отвечает и что разрешено ИИ, и языки, на которых вы пишете, чтобы находить ваши слова. Цвета, ручка и кнопки находятся в меню, в разделе «Оформление»."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "מי עונה ומה מותר ל-AI לעשות, והשפות שאתם כותבים בהן, כדי למצוא את המילים שלכם. הצבעים, העט והכפתורים נמצאים תחת ״מראה״, בתפריט."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "من يجيب وما يُسمح للذكاء الاصطناعي بفعله، واللغات التي تكتب بها للعثور على كلماتك. الألوان والقلم والأزرار ضمن «المظهر» في القائمة."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wer antwortet, was die KI darf und in welchen Sprachen du schreibst, damit deine Wörter gefunden werden. Farben, Stift und Tasten sind im Menü unter „Aussehen“."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Qui répond, ce que l'IA a le droit de faire, et les langues dans lesquelles vous écrivez, pour retrouver vos mots. Les couleurs, le stylo et les boutons sont dans le menu, sous « Apparence »."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quién responde, qué puede hacer la IA y en qué idiomas escribes, para encontrar tus palabras. Los colores, el bolígrafo y los botones están en el menú, en «Aspecto»."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chi risponde, che cosa può fare l'IA e in quali lingue scrivi, per trovare le tue parole. I colori, la penna e i pulsanti sono nel menu, sotto «Aspetto»."
-          }
-        }
-      }
-    },
     "Appearance" : {
       "localizations" : {
         "ru" : {
@@ -32972,48 +32466,48 @@
         }
       }
     },
-    "Quick notes are not named right now. Turn on “Organize quick notes by itself” under AI." : {
+    "Quick notes are not named right now. Turn on “Organize quick notes by itself” under “Your AI”." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Сейчас быстрые заметки не получают названий. Включите «Упорядочивать быстрые заметки автоматически» в разделе ИИ."
+            "value" : "Сейчас быстрые заметки не получают названий. Включите «Упорядочивать быстрые заметки автоматически» в разделе «Ваш ИИ»."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "כרגע פתקים מהירים לא מקבלים שם. הפעילו את ״לסדר פתקים מהירים אוטומטית״ תחת AI."
+            "value" : "כרגע פתקים מהירים לא מקבלים שם. הפעילו את ״לסדר פתקים מהירים אוטומטית״ תחת ״ה-AI שלכם״."
           }
         },
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "لا تُسمّى الملاحظات السريعة الآن. فعّل «ترتيب الملاحظات السريعة تلقائيًا» ضمن الذكاء الاصطناعي."
+            "value" : "لا تُسمّى الملاحظات السريعة الآن. فعّل «ترتيب الملاحظات السريعة تلقائيًا» ضمن «ذكاؤك الاصطناعي»."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Schnelle Notizen bekommen gerade keinen Namen. Schalte unter KI „Schnelle Notizen automatisch ordnen“ ein."
+            "value" : "Schnelle Notizen bekommen gerade keinen Namen. Schalte unter „Deine KI“ „Schnelle Notizen automatisch ordnen“ ein."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les notes rapides ne sont pas nommées pour l'instant. Activez « Ranger les notes rapides automatiquement » sous IA."
+            "value" : "Les notes rapides ne sont pas nommées pour l'instant. Activez « Ranger les notes rapides automatiquement » sous « Votre IA »."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ahora las notas rápidas no reciben nombre. Activa «Ordenar las notas rápidas automáticamente» en IA."
+            "value" : "Ahora las notas rápidas no reciben nombre. Activa «Ordenar las notas rápidas automáticamente» en «Tu IA»."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ora le note rapide non ricevono un nome. Attiva «Riordina automaticamente le note rapide» in IA."
+            "value" : "Ora le note rapide non ricevono un nome. Attiva «Riordina automaticamente le note rapide» sotto «La tua IA»."
           }
         }
       }
@@ -33668,48 +33162,48 @@
         }
       }
     },
-    "In Settings, under AI, there is now a larger Qwen that reads handwriting better, and Gemma by Google. Both need 8 GB of memory. Keep several and choose which one works." : {
+    "Under “Your AI”, there is now a larger Qwen that reads handwriting better, and Gemma by Google. Both need 8 GB of memory. Keep several and choose which one works." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "В настройках, в разделе «ИИ», теперь есть Qwen побольше, который лучше читает почерк, и Gemma от Google. Обоим нужно 8 ГБ памяти. Можно хранить несколько и выбирать, кто работает."
+            "value" : "В разделе «Ваш ИИ», теперь есть Qwen побольше, который лучше читает почерк, и Gemma от Google. Обоим нужно 8 ГБ памяти. Можно хранить несколько и выбирать, кто работает."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "בהגדרות, תחת AI, יש עכשיו Qwen גדול יותר שקורא כתב יד טוב יותר, ו-Gemma של Google. שניהם צריכים 8GB זיכרון. אפשר לשמור כמה מהם ולבחור מי עובד."
+            "value" : "תחת ״ה-AI שלכם״, יש עכשיו Qwen גדול יותר שקורא כתב יד טוב יותר, ו-Gemma של Google. שניהם צריכים 8GB זיכרון. אפשר לשמור כמה מהם ולבחור מי עובד."
           }
         },
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "في الإعدادات، ضمن الذكاء الاصطناعي، يوجد الآن Qwen أكبر يقرأ خط اليد أفضل، وGemma من Google. يحتاج كلاهما إلى ذاكرة 8 غ.ب. احتفظ بأكثر من واحد واختر أيها يعمل."
+            "value" : "ضمن «ذكاؤك الاصطناعي»، يوجد الآن Qwen أكبر يقرأ خط اليد أفضل، وGemma من Google. يحتاج كلاهما إلى ذاكرة 8 غ.ب. احتفظ بأكثر من واحد واختر أيها يعمل."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In den Einstellungen unter KI gibt es jetzt ein größeres Qwen, das Handschrift besser liest, und Gemma von Google. Beide brauchen 8 GB Arbeitsspeicher. Behalte mehrere und wähle, welche arbeitet."
+            "value" : "Unter „Deine KI“ gibt es jetzt ein größeres Qwen, das Handschrift besser liest, und Gemma von Google. Beide brauchen 8 GB Arbeitsspeicher. Behalte mehrere und wähle, welche arbeitet."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dans Réglages, sous IA, il y a maintenant un Qwen plus grand qui lit mieux l'écriture manuscrite, et Gemma de Google. Les deux demandent 8 Go de mémoire. Gardez-en plusieurs et choisissez celle qui travaille."
+            "value" : "Sous « Votre IA », il y a maintenant un Qwen plus grand qui lit mieux l'écriture manuscrite, et Gemma de Google. Les deux demandent 8 Go de mémoire. Gardez-en plusieurs et choisissez celle qui travaille."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En Ajustes, en IA, ahora hay un Qwen más grande que lee mejor la letra manuscrita, y Gemma de Google. Ambos necesitan 8 GB de memoria. Guarda varios y elige cuál trabaja."
+            "value" : "En «Tu IA», ahora hay un Qwen más grande que lee mejor la letra manuscrita, y Gemma de Google. Ambos necesitan 8 GB de memoria. Guarda varios y elige cuál trabaja."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In Impostazioni, sotto IA, ora ci sono un Qwen più grande che legge meglio la scrittura a mano, e Gemma di Google. Entrambi richiedono 8 GB di memoria. Tienine più di uno e scegli quale lavora."
+            "value" : "Sotto «La tua IA», ora ci sono un Qwen più grande che legge meglio la scrittura a mano, e Gemma di Google. Entrambi richiedono 8 GB di memoria. Tienine più di uno e scegli quale lavora."
           }
         }
       }
@@ -34220,48 +33714,48 @@
         }
       }
     },
-    "That is too much at once for %@ on this device. Take fewer pages, or choose another AI for this in Settings, under AI." : {
+    "That is too much at once for %@ on this device. Take fewer pages, or choose another AI for this under “Your AI”." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Для %@ на этом устройстве это слишком много сразу. Возьмите меньше страниц или выберите для этого другой ИИ в настройках, в разделе «ИИ»."
+            "value" : "Для %@ на этом устройстве это слишком много сразу. Возьмите меньше страниц или выберите для этого другой ИИ в разделе «Ваш ИИ»."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "זה יותר מדי בבת אחת ל-%@ על המכשיר הזה. קחו פחות דפים, או בחרו לזה AI אחר בהגדרות, תחת AI."
+            "value" : "זה יותר מדי בבת אחת ל-%@ על המכשיר הזה. קחו פחות דפים, או בחרו לזה AI אחר תחת ״ה-AI שלכם״."
           }
         },
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "هذا كثير دفعة واحدة على %@ في هذا الجهاز. اختر صفحات أقل، أو اختر لذلك ذكاءً اصطناعيًا آخر في الإعدادات، ضمن الذكاء الاصطناعي."
+            "value" : "هذا كثير دفعة واحدة على %@ في هذا الجهاز. اختر صفحات أقل، أو اختر لذلك ذكاءً اصطناعيًا آخر ضمن «ذكاؤك الاصطناعي»."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Das ist zu viel auf einmal für %@ auf diesem Gerät. Nimm weniger Seiten oder wähle dafür in den Einstellungen unter KI eine andere KI."
+            "value" : "Das ist zu viel auf einmal für %@ auf diesem Gerät. Nimm weniger Seiten oder wähle dafür unter „Deine KI“ eine andere KI."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "C'est trop à la fois pour %@ sur cet appareil. Prenez moins de pages, ou choisissez une autre IA pour cela dans Réglages, sous IA."
+            "value" : "C'est trop à la fois pour %@ sur cet appareil. Prenez moins de pages, ou choisissez une autre IA pour cela sous « Votre IA »."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Eso es demasiado de una vez para %@ en este dispositivo. Usa menos páginas o elige otra IA para esto en Ajustes, en IA."
+            "value" : "Eso es demasiado de una vez para %@ en este dispositivo. Usa menos páginas o elige otra IA para esto en «Tu IA»."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "È troppo in una volta per %@ su questo dispositivo. Usa meno pagine, oppure scegli per questo un'altra IA in Impostazioni, sotto IA."
+            "value" : "È troppo in una volta per %@ su questo dispositivo. Usa meno pagine, oppure scegli per questo un'altra IA sotto «La tua IA»."
           }
         }
       }
@@ -36654,52 +36148,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Collega a Claude"
-          }
-        }
-      }
-    },
-    "Write “check” in Claude, and it sees the page you have open here." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Напишите «проверь» в Claude, и он увидит страницу, открытую здесь."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "כתבו ״תבדוק״ ב-Claude, והוא יראה את הדף שפתוח כאן."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "اكتب «تحقّق» في Claude وسيرى الصفحة المفتوحة هنا."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Schreib in Claude „prüf das“, und es sieht die Seite, die hier offen ist."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Écrivez « vérifie » dans Claude, et il voit la page ouverte ici."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Escribe «revisa» en Claude y verá la página que tienes abierta aquí."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scrivi «controlla» in Claude e vedrà la pagina aperta qui."
           }
         }
       }
@@ -39743,6 +39191,650 @@
         }
       }
     },
+    "Your AI" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ваш ИИ"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ה-AI שלכם"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ذكاؤك الاصطناعي"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine KI"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre IA"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu IA"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La tua IA"
+          }
+        }
+      }
+    },
+    "It finds the mistake in your solution" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Он находит ошибку в вашем решении"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הוא מוצא את הטעות בפתרון שלכם"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يجد الخطأ في حلّك"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sie findet den Fehler in deiner Lösung"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elle trouve l’erreur dans votre solution"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encuentra el error en tu solución"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trova l’errore nella tua soluzione"
+          }
+        }
+      }
+    },
+    "It reads your handwriting and points at the place. You choose which AI does it." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Он читает ваш почерк и показывает место. Какой ИИ это делает, выбираете вы."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הוא קורא את כתב היד שלכם ומצביע על המקום. אתם בוחרים איזה AI עושה את זה."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يقرأ خط يدك ويشير إلى الموضع. أنت تختار أي ذكاء اصطناعي يفعل ذلك."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sie liest deine Handschrift und zeigt auf die Stelle. Welche KI das macht, wählst du."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elle lit votre écriture et montre l’endroit. Vous choisissez quelle IA le fait."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lee tu letra y señala el lugar. Tú eliges qué IA lo hace."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legge la tua scrittura e indica il punto. Scegli tu quale IA lo fa."
+          }
+        }
+      }
+    },
+    "In your notebook" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В вашем блокноте"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "במחברת שלכם"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "في دفترك"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In deinem Notizbuch"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans votre carnet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En tu cuaderno"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nel tuo quaderno"
+          }
+        }
+      }
+    },
+    "Ask about the page you are writing on. With your own key, or a free AI that stays on this %@." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Спрашивайте о странице, на которой пишете. Со своим ключом или с бесплатным ИИ, который остаётся на этом %@."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "שואלים על הדף שכותבים בו. עם מפתח משלכם, או עם AI חינמי שנשאר על ה-%@ הזה."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اسأل عن الصفحة التي تكتب عليها، بمفتاحك الخاص أو بذكاء اصطناعي مجاني يبقى على هذا الـ %@."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frag nach der Seite, auf der du schreibst. Mit deinem eigenen Schlüssel oder einer kostenlosen KI, die auf diesem %@ bleibt."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posez vos questions sur la page où vous écrivez. Avec votre propre clé, ou une IA gratuite qui reste sur cet %@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pregunta sobre la página en la que escribes. Con tu propia clave o con una IA gratuita que se queda en este %@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiedi della pagina su cui scrivi. Con la tua chiave o con un’IA gratuita che resta su questo %@."
+          }
+        }
+      }
+    },
+    "In your AI app" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В приложении вашего ИИ"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "באפליקציית ה-AI שלכם"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "في تطبيق ذكائك الاصطناعي"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In deiner KI-App"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans votre app d’IA"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En tu app de IA"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nella tua app di IA"
+          }
+        }
+      }
+    },
+    "Ask from any Claude chat, on the plan you already have. No key needed." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Спрашивайте из любого чата Claude, по подписке, которая у вас уже есть. Ключ не нужен."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "שואלים מכל צ׳אט עם Claude, במנוי שכבר יש לכם. לא צריך מפתח."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اسأل من أي محادثة في Claude، ضمن الاشتراك الذي لديك. لا حاجة إلى مفتاح."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frag aus jedem Chat mit Claude, mit dem Abo, das du schon hast. Ohne Schlüssel."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demandez depuis n’importe quel chat Claude, avec l’abonnement que vous avez déjà. Sans clé."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pregunta desde cualquier chat de Claude, con el plan que ya tienes. Sin clave."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiedi da qualsiasi chat di Claude, con il piano che hai già. Senza chiave."
+          }
+        }
+      }
+    },
+    "The languages you write in, so that your words are found. The AI, the colours, the pen and the buttons are in the menu, under “Your AI” and “Appearance”." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Языки, на которых вы пишете, чтобы находить ваши слова. ИИ, цвета, ручка и кнопки находятся в меню, в разделах «Ваш ИИ» и «Оформление»."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "השפות שאתם כותבים בהן, כדי למצוא את המילים שלכם. ה-AI, הצבעים, העט והכפתורים נמצאים בתפריט, תחת ״ה-AI שלכם״ ו״מראה״."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اللغات التي تكتب بها للعثور على كلماتك. الذكاء الاصطناعي والألوان والقلم والأزرار في القائمة، ضمن «ذكاؤك الاصطناعي» و«المظهر»."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Sprachen, in denen du schreibst, damit deine Wörter gefunden werden. Die KI, die Farben, der Stift und die Tasten sind im Menü unter „Deine KI“ und „Aussehen“."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les langues dans lesquelles vous écrivez, pour retrouver vos mots. L’IA, les couleurs, le stylo et les boutons sont dans le menu, sous « Votre IA » et « Apparence »."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los idiomas en los que escribes, para encontrar tus palabras. La IA, los colores, el bolígrafo y los botones están en el menú, en «Tu IA» y «Aspecto»."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le lingue in cui scrivi, per trovare le tue parole. L’IA, i colori, la penna e i pulsanti sono nel menu, sotto «La tua IA» e «Aspetto»."
+          }
+        }
+      }
+    },
+    "Your AI has its own place" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У вашего ИИ теперь своё место"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ל-AI שלכם יש מקום משלו"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لذكائك الاصطناعي مكانه الخاص"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine KI hat ihren eigenen Platz"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre IA a sa propre place"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu IA tiene su propio lugar"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La tua IA ha un posto tutto suo"
+          }
+        }
+      }
+    },
+    "In the menu on the left, no longer in Settings: the AI in your notebook, and Open Write in your Claude chats." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В меню слева, а не в настройках: ИИ в вашем блокноте и Open Write в ваших чатах Claude."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "בתפריט בצד, ולא עוד בהגדרות: ה-AI במחברת שלכם, ו-Open Write בצ׳אטים שלכם עם Claude."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "في القائمة الجانبية بدلًا من الإعدادات: الذكاء الاصطناعي في دفترك، وOpen Write في محادثاتك مع Claude."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Links im Menü und nicht mehr in den Einstellungen: die KI in deinem Notizbuch und Open Write in deinen Claude-Chats."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans le menu à gauche, et non plus dans Réglages : l’IA dans votre carnet, et Open Write dans vos chats Claude."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En el menú de la izquierda, ya no en Ajustes: la IA en tu cuaderno y Open Write en tus chats de Claude."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nel menu a sinistra, non più in Impostazioni: l’IA nel tuo quaderno e Open Write nelle tue chat di Claude."
+          }
+        }
+      }
+    },
+    "Write “check” in Claude, and it sees the page you have open here." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Напишите «проверь» в Claude, и он увидит страницу, открытую здесь."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "כתבו ״תבדוק״ ב-Claude, והוא יראה את הדף שפתוח כאן."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اكتب «تحقّق» في Claude وسيرى الصفحة المفتوحة هنا."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schreib in Claude „prüf das“, und es sieht die Seite, die hier offen ist."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Écrivez « vérifie » dans Claude, et il voit la page ouverte ici."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escribe «revisa» en Claude y verá la página que tienes abierta aquí."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scrivi «controlla» in Claude e vedrà la pagina aperta qui."
+          }
+        }
+      }
+    },
+    "This is a minus." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Здесь минус."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "כאן צריך מינוס."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "هنا علامة ناقص."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hier: Minus."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ici, c’est un moins."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aquí va un menos."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qui ci va un meno."
+          }
+        }
+      }
+    },
+    "Swipe for the menu" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Меню смахиванием"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "החלקה לתפריט"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "السحب لإظهار القائمة وإخفائها"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menü per Wischen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Balayer pour le menu"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desliza para el menú"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scorri per il menu"
+          }
+        }
+      }
+    },
+    "On Main, swipe to the right over your files, and the menu comes in from the left. Swipe to the left, and it is gone. In a folder, a swipe to the right goes back to the folder above." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На странице «Главная» проведите пальцем вправо по файлам, и слева выедет меню. Проведите влево, и оно исчезнет. В папке движение вправо открывает папку уровнем выше."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ב״ראשי״ מחליקים שמאלה על הקבצים, והתפריט נכנס מימין. מחליקים ימינה, והוא נעלם. בתוך תיקייה, החלקה שמאלה חוזרת לתיקייה שמעל."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "في «الرئيسية»، اسحب إلى اليسار فوق ملفاتك، فتظهر القائمة من اليمين. اسحب إلى اليمين فتختفي. وداخل مجلد، يعيدك السحب إلى اليسار إلى المجلد الأعلى."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wische auf „Start“ nach rechts über deine Dateien, und das Menü kommt von links herein. Wische nach links, und es ist weg. In einem Ordner führt Wischen nach rechts zum Ordner darüber zurück."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans « Accueil », balayez vos fichiers vers la droite, et le menu arrive par la gauche. Balayez vers la gauche, et il disparaît. Dans un dossier, balayer vers la droite revient au dossier parent."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En «Inicio», desliza hacia la derecha sobre tus archivos y el menú entra por la izquierda. Desliza hacia la izquierda y desaparece. En una carpeta, deslizar hacia la derecha vuelve a la carpeta superior."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In «Principale», scorri verso destra sui file e il menu entra da sinistra. Scorri verso sinistra e scompare. In una cartella, scorrere verso destra torna alla cartella superiore."
+          }
+        }
+      }
+    },
     "Changed: %@" : {
       "localizations" : {
         "ru" : {
@@ -40429,6 +40521,328 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tieni premuto il pulsante rotondo in basso a destra e di' cosa trovare, aprire, spostare o trascrivere. Senza IA, cerca."
+          }
+        }
+      }
+    },
+    "Tidy up my files" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Навести порядок в файлах"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "לסדר את הקבצים שלי"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "رتّب ملفاتي"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meine Dateien aufräumen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ranger mes fichiers"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordenar mis archivos"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riordina i miei file"
+          }
+        }
+      }
+    },
+    "Name my quick notes" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Назвать мои быстрые заметки"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "לתת שמות לפתקים המהירים שלי"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "سمِّ ملاحظاتي السريعة"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meine schnellen Notizen benennen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nommer mes notes rapides"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poner nombre a mis notas rápidas"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dai un nome alle mie note rapide"
+          }
+        }
+      }
+    },
+    "Where did I write about…" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Где у меня написано про…"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "איפה כתבתי על…"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أين كتبت عن…"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wo habe ich etwas geschrieben über…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Où ai-je écrit sur…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Dónde escribí sobre…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dove ho scritto di…"
+          }
+        }
+      }
+    },
+    "The round button, on the iPad too" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Круглая кнопка теперь и на iPad"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הכפתור העגול, גם ב-iPad"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الزر الدائري على iPad أيضًا"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der runde Knopf, jetzt auch auf dem iPad"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le bouton rond, aussi sur l’iPad"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El botón redondo, también en el iPad"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il pulsante rotondo, anche su iPad"
+          }
+        }
+      }
+    },
+    "At the lower right of the home screen. Hold it and say what to find, open, move or type up. Tap it, then “Tidy up my files”, for what Organize did." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Справа внизу на главном экране. Удерживайте её и скажите, что найти, открыть, переместить или набрать. Коснитесь её, затем «Навести порядок в файлах»: это вместо «Упорядочить»."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "בפינה התחתונה של מסך הבית. החזיקו אותו ואמרו מה למצוא, לפתוח, להעביר או להקליד. הקישו עליו ואז על ״לסדר את הקבצים שלי״ במקום ״סידור״."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "في الزاوية السفلية من الشاشة الرئيسية. اضغط عليه مطولًا وقل ما تريد إيجاده أو فتحه أو نقله أو تحويله إلى نص مطبوع. اضغط عليه ثم «رتّب ملفاتي» بدلًا من «ترتيب»."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unten rechts auf dem Startbildschirm. Halte ihn gedrückt und sag, was gefunden, geöffnet, verschoben oder abgetippt werden soll. Tippe ihn an und dann auf „Meine Dateien aufräumen“: Das ersetzt „Ordnen“."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En bas à droite de l’écran d’accueil. Maintenez-le et dites quoi trouver, ouvrir, déplacer ou taper à l’ordinateur. Touchez-le, puis « Ranger mes fichiers », qui remplace « Ranger »."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abajo a la derecha en la pantalla de inicio. Mantenlo pulsado y di qué buscar, abrir, mover o pasar a máquina. Tócalo y luego «Ordenar mis archivos», que sustituye a «Ordenar»."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In basso a destra nella schermata iniziale. Tienilo premuto e di' cosa trovare, aprire, spostare o trascrivere. Toccalo, poi «Riordina i miei file», che sostituisce «Riordina»."
+          }
+        }
+      }
+    },
+    "Undo the last tidying up" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отменить последнее наведение порядка"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "לבטל את הסידור האחרון"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "التراجع عن آخر ترتيب"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letztes Aufräumen rückgängig machen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annuler le dernier rangement"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deshacer la última ordenación"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annulla l'ultimo riordino"
+          }
+        }
+      }
+    },
+    "In the menu, tap “Your AI”, then “In your AI app”. Then write “check” in the Claude app: it looks at the page you have open here, answers there, and points at the places on your page." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В меню нажмите «Ваш ИИ», затем «В приложении вашего ИИ». Потом напишите в приложении Claude «check» («проверь»): он посмотрит на страницу, которая открыта здесь, ответит там и покажет места на вашей странице."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "בתפריט, הקישו על ״ה-AI שלכם״ ואז על ״באפליקציית ה-AI שלכם״. אחר כך כתבו באפליקציה של Claude ״תבדוק״: הוא מסתכל על הדף שפתוח כאן, עונה שם ומצביע על המקומות בדף שלכם."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "في القائمة، اضغط على «ذكاؤك الاصطناعي» ثم «في تطبيق ذكائك الاصطناعي». ثم اكتب «تحقّق» في تطبيق Claude: ينظر إلى الصفحة المفتوحة هنا، ويجيب هناك، ويشير إلى المواضع في صفحتك."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippe im Menü auf „Deine KI“, dann auf „In deiner KI-App“. Schreib dann in der Claude-App „prüf das“: Claude sieht sich die Seite an, die hier offen ist, antwortet dort und zeigt auf die Stellen auf deiner Seite."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans le menu, touchez « Votre IA », puis « Dans votre app d’IA ». Écrivez ensuite « vérifie » dans l’app Claude : il regarde la page ouverte ici, répond là-bas et montre les endroits sur votre page."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En el menú, toca «Tu IA» y luego «En tu app de IA». Después escribe «revisa» en la app de Claude: mira la página que tienes abierta aquí, responde allí y señala los sitios en tu página."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nel menu, tocca «La tua IA», poi «Nella tua app di IA». Poi scrivi «controlla» nell’app Claude: guarda la pagina aperta qui, risponde lì e indica i punti sulla tua pagina."
           }
         }
       }

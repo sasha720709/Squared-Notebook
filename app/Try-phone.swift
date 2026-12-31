@@ -46,7 +46,7 @@ extension Try {
         let first = First.shared
         check(Phone.here && !LibraryView.pad, "this isn't an iPhone")
         func put(_ all: some View, _ size: CGSize, dark: Bool = false) -> UIViewController {
-            let host = UIHostingController(rootView: AnyView(all.environment(store).environment(cloud).environment(icloud).environment(reading)))
+            let host = UIHostingController(rootView: AnyView(all.environment(store).environment(cloud).environment(icloud).environment(reading).environment(Talk())))
             host.traitOverrides.activeAppearance = .active
             host.traitOverrides.horizontalSizeClass = .compact
             host.traitOverrides.verticalSizeClass = size.height < 500 ? .compact : .regular
@@ -142,7 +142,7 @@ extension Try {
                 return UIGraphicsImageRenderer(size: window.bounds.size, format: format).image { _ in window.drawHierarchy(in: window.bounds, afterScreenUpdates: false) }
             }
             for (name, one, overrides) in [("nothing set, low", AnyView(Probe(name: "nothing set, low")), 0), ("nothing set, whole", AnyView(Probe(name: "nothing set, whole", low: false)), 0), ("narrow", AnyView(Probe(name: "narrow")), 1), ("light", AnyView(Probe(name: "light")), 2), ("active", AnyView(Probe(name: "active")), 3), ("in a stack", AnyView(NavigationStack { Probe(name: "in a stack") }), 0)] {
-                let page = UIHostingController(rootView: AnyView(one.environment(store).environment(cloud).environment(icloud).environment(reading)))
+                let page = UIHostingController(rootView: AnyView(one.environment(store).environment(cloud).environment(icloud).environment(reading).environment(Talk())))
                 if overrides == 1 { page.traitOverrides.horizontalSizeClass = .compact }
                 if overrides == 2 { page.traitOverrides.userInterfaceStyle = .light }
                 if overrides == 3 { page.traitOverrides.activeAppearance = .active }

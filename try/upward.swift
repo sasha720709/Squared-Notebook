@@ -23,7 +23,7 @@ extension Try {
             let book = make(2, down: false)
             store.update(book) { ($0.name, $0.folder) = ("Sheet \(index + 1)", index < 20 ? three.id : two.id) }
         }
-        let host = UIHostingController(rootView: AnyView(NavigationStack { Swiped(spot: spot) }.environment(store).environment(cloud).environment(icloud).environment(reading).environment(Tabs()).environment(\.layoutDirection, right ? .rightToLeft : .leftToRight)))
+        let host = UIHostingController(rootView: AnyView(NavigationStack { Swiped(spot: spot) }.environment(store).environment(cloud).environment(icloud).environment(reading).environment(Tabs()).environment(Talk()).environment(\.layoutDirection, right ? .rightToLeft : .leftToRight)))
         host.traitOverrides.layoutDirection = right ? .rightToLeft : .leftToRight
         host.traitOverrides.activeAppearance = .active
         host.traitOverrides.horizontalSizeClass = .regular
@@ -56,7 +56,7 @@ extension Try {
             ear.told = []
             ear.listen(to: host.view)
             var shown = false
-            await play([Glide(from: at(from), to: at(CGPoint(x: from.x + by.x, y: from.y + by.y)), start: rest, long: long, lift: lift)], ear) { now in
+            await play([Glide(from: at(from), to: at(CGPoint(x: from.x + by.x, y: from.y + by.y)), start: rest, long: long, lift: lift)], ear, steady: true) { now in
                 if picture, !shown, now > rest + long * 0.98 { shown = true; shot(name) }
             }
             await wait(0.6)
@@ -134,7 +134,7 @@ extension Try {
         await wait(1)
         for _ in 0..<3 {
             let x = right ? wide - start.x : start.x
-            await play([Glide(from: CGPoint(x: x, y: start.y), to: CGPoint(x: x + turn * 240, y: start.y), start: 0.02, long: 0.15)])
+            await play([Glide(from: CGPoint(x: x, y: start.y), to: CGPoint(x: x + turn * 240, y: start.y), start: 0.02, long: 0.15)], steady: true)
             await wait(0.15)
         }
         await wait(0.6)

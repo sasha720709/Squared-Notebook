@@ -25,13 +25,14 @@ extension Try {
         let key = CommandLine.arguments.contains("key"), dark = CommandLine.arguments.contains("dark")
         Key.allow(.claude, key ? true : nil)
         UserDefaults.standard.set(true, forKey: "welcomed")
+        LocalModel.usual.here = CommandLine.arguments.contains("qwen")
         UserDefaults.standard.set(false, forKey: "talk.hint")
         UserDefaults.standard.set(News.updates.count, forKey: "news")
         First.shared.done()
-        let cloud = Cloud(store), icloud = ICloud(store), reading = Reading(store), stage = Stage(), talk = Talk.shared
+        let cloud = Cloud(store), icloud = ICloud(store), reading = Reading(store), stage = Stage(), pad = CommandLine.arguments.contains("pad"), own = Talk()
         Stage.now = stage
         high = true
-        let size = CGSize(width: 393, height: 852)
+        let size = pad ? CGSize(width: 820, height: 900) : CGSize(width: 393, height: 852)
         let term = store.addFolder("Semester 1", in: nil), algebra = store.addFolder("Algebra", in: nil)
         for (name, folder, cover) in [("Optics", term.id, "waves.navy"), ("Linear algebra", algebra.id, nil), ("Eigenvalues lecture", nil, "stripes.sand"), ("Exercise sheet 4", nil, nil), ("Mechanics", term.id, nil)] as [(String, UUID?, String?)] {
             let book = make(3, down: false)
@@ -40,9 +41,9 @@ extension Try {
         }
         First.shared.begin(store)
         func put() -> UIViewController {
-            let host = UIHostingController(rootView: AnyView(Files().environment(store).environment(cloud).environment(icloud).environment(reading).environment(Tabs())))
+            let host = UIHostingController(rootView: AnyView((pad ? AnyView(LibraryView()) : AnyView(Files().environment(own))).environment(store).environment(cloud).environment(icloud).environment(reading).environment(Tabs())))
             host.traitOverrides.activeAppearance = .active
-            host.traitOverrides.horizontalSizeClass = .compact
+            host.traitOverrides.horizontalSizeClass = pad ? .regular : .compact
             host.traitOverrides.verticalSizeClass = .regular
             host.traitOverrides.userInterfaceStyle = dark ? .dark : .light
             addChild(host)
@@ -52,6 +53,8 @@ extension Try {
             return host
         }
         let host = put()
+        await wait(1)
+        guard let talk = pad ? Talk.last : own else { return check(false, "there is no button") }
         var row: [UIImage] = []
         func shot() {
             let format = UIGraphicsImageRendererFormat()
@@ -61,8 +64,8 @@ extension Try {
         func sheet(_ name: String) {
             let format = UIGraphicsImageRendererFormat()
             format.scale = 2
-            shots.append((name, UIGraphicsImageRenderer(size: CGSize(width: Double(row.count) * 405 - 12, height: size.height), format: format).image { _ in
-                for (index, one) in row.enumerated() { one.draw(at: CGPoint(x: Double(index) * 405, y: 0)) }
+            shots.append((name, UIGraphicsImageRenderer(size: CGSize(width: Double(row.count) * (size.width + 12) - 12, height: size.height), format: format).image { _ in
+                for (index, one) in row.enumerated() { one.draw(at: CGPoint(x: Double(index) * (size.width + 12), y: 0)) }
             }))
         }
         func fields(_ view: UIView) -> [UIView] { (view is UITextField || view is UITextView ? [view] : []) + view.subviews.flatMap(fields) }
@@ -74,6 +77,31 @@ extension Try {
         }
         await wait(2)
         shot()
+        if CommandLine.arguments.contains("qwen") {
+            check(!Talk.able && Talk.some && Job.organizing.model.here, "the AI on this device is taken for another")
+            talk.show()
+            await wait(1.6)
+            shot()
+            talk.close()
+            let at = store.recent.firstIndex { $0.name == "Eigenvalues lecture" }!, loose = store.recent[at].id
+            // One of them is the right one: the others don't fit tag and name.
+            let all = (1...8).map { #"{"tag": "n\#($0)", "title": "Eigenvalues lecture", "folder": ["Algebra"]}"# }.joined(separator: ", ")
+            stage.plain = #"{"changes": [\#(all)]}"#
+            Organizing.shared.start("", store, reading)
+            await wait(2)
+            check(store[loose]?.folder == algebra.id, "it wasn't tidied up")
+            check(Home.shared.word?.undo != nil, "nothing says that it was tidied up")
+            shot()
+            talk.show()
+            await wait(1.6)
+            shot()
+            talk.close()
+            Organizing.shared.undo()
+            check(store[loose]?.folder == nil && Organizing.shared.last == nil, "the tidying up wasn't taken back")
+            sheet("with the AI on this device")
+            say("talk: \(wrong) things wrong")
+            return
+        }
         if !key {
             check(!Talk.able, "nobody can answer, and it says somebody can")
             NotificationCenter.default.post(name: Notification.Name("seek"), object: nil)
@@ -88,6 +116,16 @@ extension Try {
             return
         }
         check(Talk.able, "Claude is there, and it says nobody is")
+        store.update(store.notebooks.first { $0.name == "Exercise sheet 4" }!.id) { $0.quick = true }
+        let begun = CACurrentMediaTime()
+        talk.show()
+        for _ in 0..<2 {
+            await wait(1.2)
+            shot()
+            say("shown after \(CACurrentMediaTime() - begun): open \(talk.open), fields \(fields(host.view).map { "\(type(of: $0)) \($0.convert($0.bounds, to: host.view))" })")
+        }
+        talk.close()
+        await wait(0.6)
         hold()
         await wait(1.6)
         check(talk.held && talk.open, "it isn't held")
@@ -111,9 +149,9 @@ extension Try {
         // Once, so that the list was seen.
         await ask("Hello", [("Hello.", [])])
         say("tools \(stage.tools)")
-        check(!stage.tools.contains("page") && !stage.tools.contains("point") && !stage.tools.contains("new") && stage.tools.contains("offer"), "wrong tools")
+        check(!stage.tools.contains("page") && !stage.tools.contains("point") && stage.tools.contains("new") == pad && stage.tools.contains("offer"), "wrong tools")
         say("the list: \(stage.around.suffix(900))")
-        check(stage.around.contains("Today is 20") && stage.around.contains(", changed 20"), "no dates in the list")
+        check(stage.around.contains("Today is 20") && stage.around.contains(", changed 20") && stage.around.contains(", a quick note"), "no dates in the list")
         let sheet4 = store.notebooks.first { $0.name == "Exercise sheet 4" }!.id, eigen = store.notebooks.first { $0.name == "Eigenvalues lecture" }!.id, linear = store.notebooks.first { $0.name == "Linear algebra" }!.id
         await ask("Put the eigenvalues lecture into Algebra", [("", [("arrange", ["changes": [["item": tag("Eigenvalues lecture"), "title": "Eigenvalues lecture", "folder": ["Algebra"]]]])]), ("Done, it is in Algebra now.", [])])
         check(store[eigen]?.folder == algebra.id, "it wasn't moved")
@@ -125,6 +163,7 @@ extension Try {
         await wait(1.5)
         check(talk.chat.deeds.count == 2 && talk.chat.deeds.last?.goal == .notebook(linear, page: 2), "the places are wrong: \(talk.chat.deeds.map(\.text))")
         shot()
+        if !pad {
         // Another theme from here, with the way back. What belongs to the iPad stays as it is.
         await ask("Make it mint, and get rid of the tabs", [("", [("customize", ["settings": ["theme": "mint", "tabs": false], "buttons": [["button": "ruler", "do": "put"]]])]), ("It is mint now. Tabs and the ruler are set up on your iPad.", [])])
         check(stage.tools.contains("customize") && ColorTheme.now == .mint && UserDefaults.standard.object(forKey: Tabs.key) == nil && UserDefaults.standard.object(forKey: TopBar.key) == nil, "it isn't mint, or more was changed: \(ColorTheme.now)")
@@ -132,7 +171,13 @@ extension Try {
         shot()
         if let deed = talk.chat.deeds.last { talk.chat.takeBack(deed) }
         check(ColorTheme.now == .classic, "mint isn't taken back: \(ColorTheme.now)")
+        }
         sheet("with an own AI" + (dark ? ", dark" : ""))
+        // Tidying up: the card goes, and what was done can still be taken back from the card.
+        if pad {
+            say("talk: \(wrong) things wrong")
+            return
+        }
         // A file goes into the folder on the screen.
         NotificationCenter.default.post(name: Notification.Name("go"), object: [Route.folder(term.id)])
         await wait(1.5)

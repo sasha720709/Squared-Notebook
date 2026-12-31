@@ -167,11 +167,11 @@ extension Try {
         (finger.touch.gestureRecognizers ?? []).map { "\(ear.name($0))\($0.isEnabled ? "" : " off") \(["possible", "began", "changed", "ended", "cancelled", "failed"][$0.state.rawValue])" }.joined(separator: ", ")
     }
 
-    /// Fingers that go their ways at once.
-    func play(_ ways: [Glide], _ ear: Ear? = nil, half: ((Double) -> Void)? = nil) async {
+    /// Fingers that go their ways at once. `steady`: what an iPad says too, even when the app is late to hear of it: when each step was made.
+    func play(_ ways: [Glide], _ ear: Ear? = nil, steady: Bool = false, half: ((Double) -> Void)? = nil) async {
         guard let window = view.window else { return }
         var fingers: [Finger?] = ways.map { _ in nil }, left = Set<Int>()
-        let begun = CACurrentMediaTime()
+        let begun = CACurrentMediaTime(), born = ProcessInfo.processInfo.systemUptime
         ear?.begun = begun
         var asked = false, now = 0.0, last = begun
         while left.count < ways.count {
@@ -187,7 +187,7 @@ extension Try {
                     continue
                 }
                 if now >= way.start + way.long + way.lift {
-                    finger.be(way.cancelled ? .cancelled : .ended)
+                    finger.be(way.cancelled ? .cancelled : .ended, when: steady ? born + now : nil)
                     gone.append(index)
                     changed = true
                     continue
@@ -195,10 +195,10 @@ extension Try {
                 let part = min(max((now - way.start) / max(way.long, 0.001), 0), 1)
                 let at = CGPoint(x: way.from.x + (way.to.x - way.from.x) * part, y: way.from.y + (way.to.y - way.from.y) * part)
                 if hypot(at.x - finger.at.x, at.y - finger.at.y) > 0.4 {
-                    finger.be(.moved, at)
+                    finger.be(.moved, at, when: steady ? born + now : nil)
                     changed = true
                 } else {
-                    finger.be(.stationary)
+                    finger.be(.stationary, when: steady ? born + now : nil)
                 }
             }
             if changed { Finger.send(fingers.compactMap { $0 }) }

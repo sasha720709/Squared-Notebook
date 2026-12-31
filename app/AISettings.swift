@@ -1,11 +1,11 @@
 import SwiftUI
 
-/// The way to everything about the AI, with the sign and the name of the one that answers.
+/// On an iPhone, the way to everything about the AI, with the sign and the name of the one that answers.
 struct AIRow: View {
     @Doer(.answers) private var doer
 
     var body: some View {
-        LabeledContent { Text(doer.ready ? doer.name : String(localized: "Not set up")) } label: { Label { Text("AI") } icon: { Mark(.answers, size: 22).modifier(Hopping(clues: [.ai])) } }
+        LabeledContent { Text(doer.ready ? doer.name : String(localized: "Not set up")) } label: { Label { Text("Your AI") } icon: { Mark(.answers, size: 22).modifier(Hopping(clues: [.ai])) } }
     }
 }
 
@@ -15,7 +15,7 @@ struct AISheet: View {
     var body: some View { NavigationStack { AISettings().toolbar { Button("Done") { dismiss() } } } }
 }
 
-/// Everything about the AI, on a page of its own: the keys, who answers, the one on this device, and what it may do
+/// The AI inside a notebook: the keys, who answers, the one on this device, and what it may do
 /// by itself.
 struct AISettings: View {
     @Environment(Reading.self) private var reading
@@ -58,7 +58,7 @@ struct AISettings: View {
                 OrganizeSwitch()
             }
         }
-        .navigationTitle("AI").navigationBarTitleDisplayMode(.inline)
+        .navigationTitle(Phone.here ? "Your AI" : "In your notebook").navigationBarTitleDisplayMode(.inline)
         .alert("That didn't work", isPresented: Binding(get: { trouble != nil }, set: { if !$0 { trouble = nil } })) { Button("OK") {} } message: { Text(trouble ?? "") }
         // Nothing goes to a company before the user has allowed it. Without a key nothing can.
         .alert("Send your notes to \(asking?.company ?? "")?", isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } }), presenting: asking) { one in
@@ -216,7 +216,7 @@ private struct JobRow: View {
                 // Whoever chooses who names quick notes wants them named.
                 if job == .naming, !new.isEmpty { (names, reads) = (true, true) }
             })
-            if job == .naming, !names { Text("Quick notes are not named right now. Turn on “Organize quick notes by itself” under AI.").font(.footnote).foregroundStyle(.red) }
+            if job == .naming, !names { Text("Quick notes are not named right now. Turn on “Organize quick notes by itself” under “Your AI”.").font(.footnote).foregroundStyle(.red) }
             if job.local { Text(job.fit).font(.footnote).foregroundStyle(.secondary) }
         }
     }

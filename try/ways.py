@@ -198,6 +198,8 @@ if os.path.exists('app/Talk.swift'):
     for a,b in (('private(set) var state = State.off','var state = State.off'),('private(set) var levels','var levels')):
         assert s.count(a)==1, a; s=s.replace(a,b)
     open(p,'w').write(s.replace('    func start() async {\n','    func start() async {\n        if CommandLine.arguments.contains("talk") { return }\n'))
+    p='app/Talk.swift'; s=open(p).read(); a='    init() { chat.away'; assert s.count(a)==1; open(p,'w').write(s.replace(a,'    static var last: Talk?\n'+a))
+    p='app/LibraryView.swift'; s=open(p).read(); a='            .environment(talk)\n'; assert s.count(a)==1; open(p,'w').write(s.replace(a,a+'            .onAppear { Talk.last = talk }\n'))
 else: open('app/Try-talk.swift','w').write('extension Try { func talking() async {} }\n')
 
 # "tailor": what Claude did from outside can be made up.

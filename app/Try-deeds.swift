@@ -15,6 +15,8 @@ import UIKit
     var tools: [String] = []
     /// What went along with the last question.
     var around = ""
+    /// What it answers where it has no tools.
+    var plain = "-"
     var typings = 0
     var sheets = 0
     private var count = 0
@@ -33,8 +35,8 @@ import UIKit
             return AI.Reply(parts: [["type": "text", "text": said]])
         }
         guard !tools.isEmpty else {
-            await piece("-")
-            return AI.Reply(parts: [["type": "text", "text": "-"]])
+            await piece(plain)
+            return AI.Reply(parts: [["type": "text", "text": plain]])
         }
         heard.append(messages)
         around = system.compactMap { $0["text"] as? String }.last ?? ""
@@ -70,7 +72,7 @@ extension Try {
         high = true
         func put(_ all: some View, _ size: CGSize, _ language: String = "en", dark: Bool = false) -> UIViewController {
             let right = ["he", "ar"].contains(language)
-            let host = UIHostingController(rootView: AnyView(all.environment(store).environment(cloud).environment(icloud).environment(reading)
+            let host = UIHostingController(rootView: AnyView(all.environment(store).environment(cloud).environment(icloud).environment(reading).environment(Talk())
                 .environment(\.locale, Locale(identifier: language)).environment(\.layoutDirection, right ? .rightToLeft : .leftToRight)))
             host.traitOverrides.layoutDirection = right ? .rightToLeft : .leftToRight
             host.traitOverrides.activeAppearance = .active

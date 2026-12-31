@@ -40,7 +40,7 @@ extension Try {
         }
         for (name, one, size) in [("the home screen", AnyView(LibraryView()), CGSize(width: 1180, height: 820)),
                                   ("a narrow window", AnyView(LibraryView()), CGSize(width: 420, height: 820)),
-                                  ("a folder", AnyView(NavigationStack { FolderView(id: term.id, path: .constant([.folder(term.id)])) }), CGSize(width: 820, height: 700))] {
+                                  ("a folder", AnyView(NavigationStack { FolderView(id: term.id, path: .constant([.folder(term.id)])).environment(Talk()) }), CGSize(width: 820, height: 700))] {
             let host = put(one, size)
             await wait(0.25)
             shots.append((name + " as it comes", shot(host)))
