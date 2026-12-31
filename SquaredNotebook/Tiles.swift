@@ -7,7 +7,8 @@ struct Tiles<Content: View>: View {
     @ViewBuilder let content: Content
     @Environment(\.room) private var room
     @Environment(\.lead) private var lead
-    @Environment(\.aside) private var aside
+    @Environment(\.aside) private var way
+    @Environment(\.unseen) private var unseen
     @State private var sight = TileSight()
     /// Where nobody says how much room there is.
     @State private var measured = 0.0
@@ -15,10 +16,11 @@ struct Tiles<Content: View>: View {
     @ScaledMetric(relativeTo: .subheadline) private var words = 62.0
 
     var body: some View {
+        let aside = unseen ? nil : way
         // Without the margins of the page.
         let width = room.map { $0 - 52 } ?? measured, plan = TilePlan(lead: lead, width: width, words: words), high = plan.high
         // How it is once the menu is opened or closed.
-        let next = aside.map { TilePlan(lead: $0.lead, width: $0.room - 52, words: words) } ?? plan, glide = aside?.home.glide ?? .glide
+        let next = aside.map { TilePlan(lead: $0.lead, width: $0.room - 52, words: words) } ?? plan, glide: Animation? = unseen ? nil : aside?.home.glide ?? .glide
         ZStack(alignment: .topLeading) {
             // Before the room is known there are no tiles: they would fly in from a wrong place.
             if width > 0 {

@@ -62,10 +62,10 @@ final class Home {
     /// Which part of its way it has been pulled.
     var part: Double { pull.map { min(abs($0) / max(reach, 1), 1) } ?? 0 }
 
-    /// Thrown, it goes on as fast as the finger was, but not so fast that it flies past its place.
+    /// Thrown, it goes on as fast as the finger was.
     func toggle(_ narrow: Bool, speed: Double = 0) {
         let left = (1 - part) * reach
-        glide = speed > 0 ? .interpolatingSpring(stiffness: 260, damping: 33, initialVelocity: min(speed / max(left, 1), 16)) : .glide
+        glide = speed > 0 ? .thrown(speed, over: left) : .glide
         withAnimation(glide) {
             pull = nil
             if narrow { over.toggle() } else { open.toggle() }
@@ -97,6 +97,8 @@ extension EnvironmentValues {
     /// Both as they are once the menu is opened or closed. A finger that pulls it takes everything there with it, step by
     /// step. Nil where nothing makes room for a menu.
     @Entry var aside: MenuWay?
+    /// Nobody sees it: it needn't glide anywhere.
+    @Entry var unseen = false
 }
 
 struct MenuWay: Equatable {
