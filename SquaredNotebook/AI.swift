@@ -105,7 +105,7 @@ enum AI {
     private static func run(_ model: Model, _ system: [[String: Any]], _ messages: [[String: Any]], effort: String? = nil, room: Int = 16000, tools: [[String: Any]] = [], _ piece: (String) async -> Void) async throws -> Reply {
         if model.here { return try await Qwen.run(system, messages, room: room, piece) }
         let provider = Provider(rawValue: Helper.of(model.id).rawValue) ?? .gemini
-        guard let key = Key.saved(provider) else { throw Trouble(text: "Add an API key in Settings first, under AI.") }
+        guard let key = Key.saved(provider) else { throw Trouble(text: "Add an API key first, under “Your AI”.") }
         return try await provider == .gemini
             ? Gemini.run(key, model, system, messages, effort: effort, room: room, tools: tools, piece)
             : Claude.run(key, provider, model, system, messages, effort: effort, room: room, tools: tools, piece)
@@ -221,14 +221,14 @@ enum Claude {
             let empty = status == 402 || status == 429 && ["balance", "billing", "suspended"].contains { message?.localizedCaseInsensitiveContains($0) == true }
             return switch status {
             case _ where empty: String(localized: "There is no money left in your \(name) account. Add some there and ask again.")
-            case 401: String(localized: "\(name) didn't accept the API key. Check it in Settings, under AI.")
+            case 401: String(localized: "\(name) didn't accept the API key. Check it under “Your AI”.")
             case 429: String(localized: "Too many questions at once for your API limit. Wait a minute and ask again.")
             case 503, 529: String(localized: "\(name) is overloaded right now. Try again in a moment.")
             default: message ?? String(localized: "\(name) couldn't answer (error \(status)). Try again.")
             }
         }
         return switch status {
-        case 401: String(localized: "Claude didn't accept the API key. Check it in Settings, under AI.")
+        case 401: String(localized: "Claude didn't accept the API key. Check it under “Your AI”.")
         case 429: String(localized: "Too many questions at once for your API limit. Wait a minute and ask again.")
         case 529: String(localized: "Claude is overloaded right now. Try again in a moment.")
         default: message ?? String(localized: "Claude couldn't answer (error \(status)). Try again.")
@@ -338,7 +338,7 @@ enum Gemini {
 
     private static func words(_ status: Int, _ message: String?) -> String {
         switch status {
-        case 400 where message?.contains("API key") != false, 401, 403: String(localized: "Google didn't accept the API key. Check it in Settings, under AI.")
+        case 400 where message?.contains("API key") != false, 401, 403: String(localized: "Google didn't accept the API key. Check it under “Your AI”.")
         case 429: String(localized: "Too many questions at once for your Gemini limit. Wait a minute and ask again.")
         case 503: String(localized: "Gemini is overloaded right now. Try again in a moment.")
         default: message ?? String(localized: "Gemini couldn't answer (error \(status)). Try again.")

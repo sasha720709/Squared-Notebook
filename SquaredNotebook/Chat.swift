@@ -54,7 +54,7 @@ enum Provider: String, CaseIterable, Identifiable {
     var helper: Helper { Helper(rawValue: rawValue) ?? .claude }
     /// Said before anything goes there.
     var terms: String {
-        String(localized: "To answer you and to do its other jobs, \(name) gets your questions, pictures and text of your pages and documents, and the names of your notebooks and folders. While “Let the AI read my pages” is on, changed pages go there by themselves. They go straight to \(company). To end this, remove the key in Settings, under AI.")
+        String(localized: "To answer you and to do its other jobs, \(name) gets your questions, pictures and text of your pages and documents, and the names of your notebooks and folders. While “Let the AI read my pages” is on, changed pages go there by themselves. They go straight to \(company). To end this, remove the key under “Your AI”.")
             + (more.map { "\n\n" + $0 } ?? "")
     }
     /// What else has to be known about this company.

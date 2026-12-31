@@ -455,16 +455,6 @@ struct Called: ViewModifier {
 
 // MARK: Settings
 
-struct RemoteSection: View {
-    var body: some View {
-        Section {
-            NavigationLink { RemoteSettings() } label: {
-                LabeledContent { if Remote.shared.on { Text(Remote.shared.linked ? "Connected" : "Not connected yet") } } label: { Label("Connect to Claude", systemImage: "link") }
-            }
-        } footer: { Text("Write “check” in Claude, and it sees the page you have open here.") }
-    }
-}
-
 struct RemoteSettings: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var phase

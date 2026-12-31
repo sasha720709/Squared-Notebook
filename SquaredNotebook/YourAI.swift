@@ -31,7 +31,7 @@ struct YourAI: View {
                             Way(sign: "text.bubble", name: "In your AI app", text: "Ask from any Claude chat, on the plan you already have. No key needed.", state: Remote.shared.on && Remote.shared.linked ? String(localized: "Connected") : nil)
                         }
                         .accessibilityIdentifier("ai.app")
-                    }
+                    } footer: { Text("Write “check” in Claude, and it sees the page you have open here.") }
                 }
             }
             .navigationTitle("Your AI").navigationBarTitleDisplayMode(.inline)

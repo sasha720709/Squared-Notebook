@@ -38,7 +38,7 @@ struct News: View {
         ],
         [
             Change(sign: "wand.and.stars", title: "Organize starts at once", text: "Say how you want it, or say nothing and the AI decides. No plan to go through, and one tap undoes it."),
-            Change(sign: "person.2", title: "A model for each job", text: "In Settings, under AI: one model answers your questions, another does everything else. Or choose for each job."),
+            Change(sign: "person.2", title: "A model for each job", text: "Under “Your AI”: one model answers your questions, another does everything else. Or choose for each job."),
             Change(sign: "character.bubble", title: "Your handwriting languages", text: "In Settings, choose your language from a menu, and add more if you write in several."),
         ],
         [
@@ -101,7 +101,7 @@ struct News: View {
             Change(sign: "menubar.arrow.down.rectangle", title: "Swipe buttons out of the bar", text: "In Appearance, under “Arrange the buttons”. Swipe one down, or let go of it over the page, and it is put away. Swipe it up, and it is back."),
         ],
         [
-            Change(sign: "cpu", title: "Choose your private AI", text: "In Settings, under AI, there is now a larger Qwen that reads handwriting better, and Gemma by Google. Both need 8 GB of memory. Keep several and choose which one works."),
+            Change(sign: "cpu", title: "Choose your private AI", text: "Under “Your AI”, there is now a larger Qwen that reads handwriting better, and Gemma by Google. Both need 8 GB of memory. Keep several and choose which one works."),
         ],
         [
             Change(sign: "slider.horizontal.below.rectangle", title: "Your buttons stay in place", text: "How you arranged the buttons, and whatever else you set up in Appearance, is now saved to your iCloud too. If you delete the app and install it again, it comes back."),
@@ -118,7 +118,7 @@ struct News: View {
             Change(sign: "rectangle.topthird.inset.filled", title: "Tabs in the shape of tabs", text: "The open one now runs into the bar. The home button stands in the same row while there are tabs. If you want it back among the buttons, switch that off in Appearance."),
         ],
         [
-            Change(sign: "key", title: "DeepSeek and Kimi", text: "Two more AIs that you can use with your own key. Add it in Settings, under AI."),
+            Change(sign: "key", title: "DeepSeek and Kimi", text: "Two more AIs that you can use with your own key. Add it under “Your AI”."),
         ],
         [
             Change(sign: "square.and.arrow.up", title: "Share from the home screen", text: "Hold a notebook, a file or a folder and tap Share. Notebooks go out as PDFs, to Telegram or any other app. Select several to send them together."),
@@ -139,6 +139,9 @@ struct News: View {
         [
             Change(sign: "externaldrive.badge.icloud", title: "Google Drive, if you prefer it", text: "In Settings, under “Your notebooks”, you choose where they are kept: in your iCloud, on your Google Drive, or only on this device. The app sees only the files on your Drive that it has put there itself."),
             Change(sign: "lock.icloud", title: "Your notebooks in the Open Write cloud", text: "You can also keep them with us now. Sign in with Apple or Google, and they come back on every device and take no space in your iCloud. If Claude is connected, it can read them while the app is closed."),
+        ],
+        [
+            Change(sign: "sparkles", title: "Your AI has its own place", text: "In the menu on the left, no longer in Settings: the AI in your notebook, and Open Write in your Claude chats."),
         ],
     ]
 
