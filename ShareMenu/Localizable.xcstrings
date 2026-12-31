@@ -288,7 +288,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "‏ש-%@ יחליט"
+            "value" : "‏לתת ל-%@ להחליט"
           }
         },
         "ar" : {
@@ -457,52 +457,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mostra il contenuto"
-          }
-        }
-      }
-    },
-    "Save to Open Write" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Сохранить в Open Write"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "שמירה ב-Open Write"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "حفظ في Open Write"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In Open Write sichern"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enregistrer dans Open Write"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Guardar en Open Write"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Salva in Open Write"
           }
         }
       }

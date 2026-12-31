@@ -240,7 +240,7 @@ private struct Asking: ViewModifier {
             }) {
                 if let choice {
                     VStack(spacing: 16) {
-                        PaneHead(title: "Save to Open Write", action: "Save", ready: choice.ready, close: end) { save(choice) }
+                        PaneHead(title: "Import", action: "Save", ready: choice.ready, close: end) { save(choice) }
                         Choosing(choice: choice, most: 330)
                     }
                     .tint(ColorTheme.now == .classic ? nil : Color.vivid)
