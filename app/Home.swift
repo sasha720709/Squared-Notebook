@@ -96,15 +96,15 @@ extension EnvironmentValues {
     @Entry var room: Double?
     /// Both as they are once the menu is opened or closed. A finger that pulls it takes everything there with it, step by
     /// step. Nil where nothing makes room for a menu.
-    @Entry var aside: Aside?
+    @Entry var aside: MenuWay?
 }
 
-struct Aside: Equatable {
+struct MenuWay: Equatable {
     let home: Home
     let lead: Double
     let room: Double
 
-    static func == (one: Aside, other: Aside) -> Bool { one.home === other.home && one.lead == other.lead && one.room == other.room }
+    static func == (one: MenuWay, other: MenuWay) -> Bool { one.home === other.home && one.lead == other.lead && one.room == other.room }
 
     /// Where something is that goes from one place to another while the menu is pulled.
     @MainActor func between(_ here: Double, _ there: Double) -> Double { home.pulls ? here + (there - here) * home.part : here }
@@ -148,7 +148,7 @@ struct Split<Side: View, Main: View>: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .environment(\.lead, lead)
                     .environment(\.room, whole - lead)
-                    .environment(\.aside, narrow ? nil : Aside(home: home, lead: wide - lead, room: whole - wide + lead))
+                    .environment(\.aside, narrow ? nil : MenuWay(home: home, lead: wide - lead, room: whole - wide + lead))
                 if narrow {
                     Color.black.opacity(open ? 0.35 : 0).ignoresSafeArea().onTapGesture { home.toggle(true) }.modifier(Outward(home: home, narrow: true)).allowsHitTesting(open)
                 }
