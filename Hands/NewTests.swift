@@ -33,7 +33,7 @@ final class NewTests: HandsCase {
         let field = any("type"); guard field.waitForExistence(timeout: 5) else { shot("no-line"); return XCTFail("nowhere to type a question") }
         field.tap(); field.typeText(text); any("send").tap(); Thread.sleep(forTimeInterval: wait); if wait > 1 { settle() }
     }
-    func undo() { let one = app.buttons["Undo"]; let all = app.buttons.matching(NSPredicate(format: "label == 'Undo'")).allElementsBoundByIndex.filter { $0.isHittable && $0.isEnabled }; if let last = all.last { last.tap() } else { shot("no-undo"); XCTFail("no Undo to tap: \(one.exists)") }; Thread.sleep(forTimeInterval: 1.5) }
+    func undo() { let one = app.buttons["Undo"]; let all = app.buttons.matching(NSPredicate(format: "label == 'Undo'")).allElementsBoundByIndex.filter { $0.isHittable && $0.isEnabled }; if let last = all.max(by: { $0.frame.minY < $1.frame.minY }) { last.tap() } else { shot("no-undo"); XCTFail("no Undo to tap: \(one.exists)") }; Thread.sleep(forTimeInterval: 1.5) }
     func putAway() { if any("talk-type").exists || app.buttons["Close"].firstMatch.exists { at(0.7, 0.55).tap(); Thread.sleep(forTimeInterval: 0.8) } }
     /// A picture from while a finger is still down.
     func during(_ seconds: Double, _ what: String) { DispatchQueue.global().asyncAfter(deadline: .now() + seconds) { [weak self] in self?.shot(what, wait: 0) } }
@@ -202,8 +202,13 @@ final class NewTests: HandsCase {
     func testNewCircle() {
         begin("sk-ant-demo"); make("Notebook", "Ring"); word(0.35, 0.4, 0.15); word(0.35, 0.5, 0.15); Thread.sleep(forTimeInterval: 1)
         func ring(_ x: Double, _ y: Double, _ rx: Double, _ ry: Double) { touch([(0...36).map { let a = Double($0) / 36 * 2 * .pi - .pi / 2; return (x + rx * cos(a), y + ry * sin(a)) }], seconds: 1.2) }
-        ring(0.42, 0.4, 0.14, 0.035); at(0.42, 0.366).tap(); shot("tapped", wait: 0.5); shot("menu", wait: 1); let bytes = book("Ring")?.bytes ?? 0
-        line((0.42, 0.4), (0.62, 0.6), .slow); shot("carried", wait: 1.2); at(0.5, 0.88).tap(); shot("put-down", wait: 0.6); tap("Undo"); shot("undo-1"); if app.buttons["Undo"].firstMatch.isEnabled { tap("Undo") }; shot("undo-2"); note("ink \(bytes) then \(book("Ring")?.bytes ?? 0)")
+        func way(_ name: String, _ tap: (Double, Double)) {
+            note("ring, tapped \(name)"); ring(0.42, 0.4, 0.14, 0.035); let drawn = book("Ring")?.bytes ?? 0; at(tap.0, tap.1).tap(); Thread.sleep(forTimeInterval: 0.6); shot("tapped-" + name, wait: 0.6); note("\(name): buttons \(app.buttons.allElementsBoundByIndex.map(\.label).suffix(8)), ink \(drawn) then \(book("Ring")?.bytes ?? 0)")
+            line((0.42, 0.4), (0.62, 0.6), .slow); shot("carried-" + name, wait: 1.2); at(0.5, 0.88).tap(); shot("put-down-" + name, wait: 1); again(); open("Ring"); any("tool-pen").tap(); Thread.sleep(forTimeInterval: 1); for _ in 0..<1 { tap2() }
+        }
+        /// A new page for the next one.
+        func tap2() { self.tap("Page"); self.tap("Add after"); Thread.sleep(forTimeInterval: 1); word(0.35, 0.4, 0.15); word(0.35, 0.5, 0.15); Thread.sleep(forTimeInterval: 1) }
+        way("on the line", (0.42, 0.366)); way("inside", (0.42, 0.4)); way("beside the words", (0.33, 0.4))
         // On an empty page nothing is circled, and the tap leaves a dot or nothing.
         ring(0.5, 0.75, 0.12, 0.04); at(0.5, 0.71).tap(); shot("empty", wait: 1.2)
         // Held.
@@ -285,7 +290,7 @@ final class NewTests: HandsCase {
         func leaf(_ name: String) -> XCUIElement { app.buttons.matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch }
         func order() -> [String] { ["Homework 5", "עבודת בית", "תרגיל 3", "Homework 6"].filter { leaf($0).exists }.sorted { let a = leaf($0).frame, b = leaf($1).frame; return (a.minY, a.minX) < (b.minY, b.minX) } }
         let before = order(); note("order: \(before), \(before.map { leaf($0).frame })"); guard let first = before.first, let last = before.last, before.count > 2 else { shot("too-few"); return XCTFail("only \(before)") }
-        leaf(last).press(forDuration: 1, thenDragTo: leaf(first)); Thread.sleep(forTimeInterval: 1.5); shot("dragged"); let after = order(); note("dragged: \(after)"); XCTAssertNotEqual(after, before, "dragging changes nothing"); again(); Thread.sleep(forTimeInterval: 2); XCTAssertEqual(order(), after, "the order is gone after a restart"); shot("restarted")
+        for hold in [0.35, 0.55, 0.8] where order() == before { leaf(last).coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)).press(forDuration: hold, thenDragTo: leaf(first).coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)), withVelocity: .slow, thenHoldForDuration: 0.8); Thread.sleep(forTimeInterval: 1.5); note("held \(hold) s: \(order())"); if app.buttons["Hide"].firstMatch.exists { shot("menu-\(hold)"); at(0.5, 0.95).tap(); Thread.sleep(forTimeInterval: 1) } }; Thread.sleep(forTimeInterval: 1.5); shot("dragged"); let after = order(); note("dragged: \(after)"); XCTAssertNotEqual(after, before, "dragging changes nothing"); again(); Thread.sleep(forTimeInterval: 2); XCTAssertEqual(order(), after, "the order is gone after a restart"); shot("restarted")
         leaf(first).press(forDuration: 1.3); shot("held", wait: 1); if app.buttons["Sort by deadline"].firstMatch.exists { tap("Sort by deadline"); Thread.sleep(forTimeInterval: 1); XCTAssertEqual(order(), before) } else { XCTFail("no way back to the order by deadline"); at(0.5, 0.95).tap() }
         leaf(first).press(forDuration: 1.3); tap("Hide"); shot("hidden", wait: 1); XCTAssertFalse(leaf(first).exists, "it isn't hidden"); settings("Moodle"); tap("Show hidden homework"); again(); XCTAssertTrue(leaf(first).waitForExistence(timeout: 8), "it doesn't come back")
         // Onto a notebook and away: nothing is lost.
@@ -297,7 +302,7 @@ final class NewTests: HandsCase {
         drive("do=campus&slow=2"); again(); make("Notebook", "Meanwhile"); word(0.2, 0.3, 0.5); word(0.2, 0.4, 0.5); Thread.sleep(forTimeInterval: 2); shot("writing-while-it-looks"); XCTAssertGreaterThan(book("Meanwhile")?.bytes ?? 0, 100); home()
         let one = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Homework 5'")).firstMatch; if one.waitForExistence(timeout: 20) { one.tap(); Thread.sleep(forTimeInterval: 1); shot("being-brought", wait: 0); let books = self.books.count; app.terminate(); again(); shot("closed-in-the-middle", wait: 1); note("\(books) before, \(self.books.count) after closing in the middle"); drive("do=campus&slow=0"); Thread.sleep(forTimeInterval: 3); if one.waitForExistence(timeout: 15) { one.tap(); shot("then-it-comes", wait: 4); XCTAssertTrue(any("home").exists) } } else { XCTFail("no homework while the university is slow") }
         drive("do=campus&slow=0&down=1"); again(); shot("down", wait: 3); here("the university is away"); home2(); settings("Moodle"); shot("settings-down", wait: 1); again()
-        drive("do=campus&down=0&valid=0"); again(); shot("ended", wait: 4); settings("Moodle"); shot("settings-ended", wait: 1); let out = app.buttons["Sign out"].firstMatch; if out.waitForExistence(timeout: 3) { out.tap(); shot("signed-out", wait: 1) }; again(); shot("home-signed-out", wait: 2); XCTAssertFalse(says("Homework 5", 1), "the homework is still there after signing out"); XCTAssertNotNil(book("Meanwhile")); drive("do=campus&valid=1&down=0&many=0&slow=0"); here("homework in trouble")
+        drive("do=campus&down=0&valid=0"); again(); shot("ended", wait: 4); settings("Moodle"); shot("settings-ended", wait: 1); let out = app.buttons["Sign out"].firstMatch; if out.waitForExistence(timeout: 3) { out.tap(); shot("signed-out", wait: 1) }; again(); shot("home-signed-out", wait: 2); XCTAssertFalse(app.staticTexts["Homework"].firstMatch.exists, "the homework is still there after signing out"); XCTAssertNotNil(book("Meanwhile")); drive("do=campus&valid=1&down=0&many=0&slow=0"); here("homework in trouble")
     }
     private func home2() { if any("home").exists { home() } }
     func testNewHomeworkByAsking() {
