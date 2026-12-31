@@ -1,9 +1,9 @@
 // Plays both sides, the app and Claude. `npm test` runs the cloud on this computer; with THERE=https://… it tries the real one.
 import { execFileSync, spawn } from 'node:child_process';
-import { createCipheriv, createDecipheriv, createHash, createHmac, createSign, generateKeyPairSync, randomBytes } from 'node:crypto';
+import { createCipheriv, createDecipheriv, createHash, createHmac, createPrivateKey, createPublicKey, createSign, generateKeyPairSync, randomBytes } from 'node:crypto';
 import { createServer } from 'node:http';
 import { deflateRawSync, inflateRawSync } from 'node:zlib';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import assert from 'node:assert/strict';
 
@@ -14,12 +14,14 @@ for (const out of server ? [server.stdout, server.stderr] : []) out.on('data', (
 const wait = (time) => new Promise((done) => setTimeout(done, time));
 const passed = (what) => console.log('✓', what);
 
-/** Apple and Google, who say who somebody is. The real ones can't be played: against it, everything with accounts is left out. */
-const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+/** Apple and Google, who say who somebody is. The real ones can't be played: against it, everything with accounts is left out,
+ *  unless KEY is a file with a private key, and APPLE_KEYS and GOOGLE_KEYS there lead to its public half for a moment. */
+const privateKey = process.env.KEY ? createPrivateKey(readFileSync(process.env.KEY)) : generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey, publicKey = createPublicKey(privateKey);
+const accounts = server || process.env.KEY, people = server ? '' : randomBytes(8).toString('hex'), entered = [];
 const keys = server && createServer((_, answer) => answer.end(JSON.stringify({ keys: [{ ...publicKey.export({ format: 'jwk' }), kid: 'one', alg: 'RS256', use: 'sig' }] }))).listen(8799);
 const sign = (sub, more = {}, by = 'apple') => {
   const nonce = randomBytes(16).toString('hex'), part = (what) => Buffer.from(JSON.stringify(what)).toString('base64url');
-  const text = part({ alg: 'RS256', kid: 'one' }) + '.' + part({ iss: 'https://appleid.apple.com', aud: 'com.sasha.squarednotebook', sub, exp: Date.now() / 1000 + 600, nonce: createHash('sha256').update(nonce).digest('hex'), ...more });
+  const text = part({ alg: 'RS256', kid: 'one' }) + '.' + part({ iss: 'https://appleid.apple.com', aud: 'com.sasha.squarednotebook', sub: sub + people, exp: Date.now() / 1000 + 600, nonce: createHash('sha256').update(nonce).digest('hex'), ...more });
   return { [by]: { token: text + '.' + createSign('RSA-SHA256').update(text).sign(privateKey, 'base64url'), nonce } };
 };
 
@@ -52,8 +54,13 @@ class App {
   close() { return new Promise((done) => { this.line.onclose = done; this.line.close(); }); }
 
   // With an account
+  async enter(who) {
+    const answer = await this.ask('/app/account', 'POST', who);
+    if (answer.ok) entered.push((await answer.clone().json()).token);
+    return answer;
+  }
   async signIn(sub) {
-    const answer = await this.ask('/app/account', 'POST', sign(sub));
+    const answer = await this.enter(sign(sub));
     assert.equal(answer.status, 200, await answer.clone().text());
     const { account, key, token } = await answer.json();
     Object.assign(this, { account, lock: key, secret: token });
@@ -102,6 +109,13 @@ class Claude {
 
 try {
   for (let i = 0; ; i++) { try { await fetch(here); break; } catch { assert(i < 120, 'It does not start:\n' + log); await wait(500); } }
+  /** Claude's key opens nothing any more. */
+  const out = async () => {
+    if (server) return assert.equal((await claude.raw('tools/list')).status, 401);
+    // There the old key is known everywhere only after a minute, but it opens nothing.
+    const left = await claude.raw('tools/call', { name: 'see_open_page', arguments: {} });
+    assert(left.status === 401 || (await left.json()).result.content[0].text.includes('isn’t connected any more'));
+  };
   const app = new App(), claude = new Claude(), picture = Buffer.from('a picture').toString('base64');
 
   let answer = await fetch(here + '/mcp', { method: 'POST', body: '{}' });
@@ -207,12 +221,12 @@ try {
   passed('with the app closed: made, moved and deleted in order once it is open, and one thing cancelled');
 
   // Whole notebooks.
-  if (server) {
+  if (accounts) {
     const own = (kind, id) => ({ folder: 'f', notebook: 'n', document: 'd' })[kind] + createHash('sha256').update(`${kind}:${id}`).digest('hex').slice(0, 8);
     const [algebra, note, lectures, sheet] = ['A1B2C3D4-0000-4000-8000-000000000001', 'A1B2C3D4-0000-4000-8000-000000000002', 'A1B2C3D4-0000-4000-8000-000000000003', 'new-A1B2C3D4-0000-4000-8000-000000000004'];
     const before = app.secret;
     assert.equal((await app.ask('/app/cloud')).status, 403, 'only with an account');
-    for (const wrong of [sign('ann', { aud: 'com.somebody.else' }), sign('ann', { exp: 1000 }), sign('ann', { nonce: 'x' }), { apple: { ...sign('ann').apple, nonce: 'n'.repeat(32) } }, { apple: { token: sign('ann').apple.token.replace(/.{8}$/, 'AAAAAAAA'), nonce: 'n'.repeat(32) } }]) assert.equal((await app.ask('/app/account', 'POST', wrong)).status, 403);
+    for (const wrong of [sign('ann', { aud: 'com.somebody.else' }), sign('ann', { exp: 1000 }), sign('ann', { nonce: 'x' }), { apple: { ...sign('ann').apple, nonce: 'n'.repeat(32) } }, { apple: { token: sign('ann').apple.token.replace(/.{8}$/, 'AAAAAAAA'), nonce: 'n'.repeat(32) } }]) assert.equal((await app.enter(wrong)).status, 403);
     await app.signIn('ann');
     assert.equal((await fetch(here + '/app/state', { headers: { Authorization: 'Bearer ' + before } })).status, 200);
     assert.equal((await fetch(here + '/app/code', { method: 'POST', headers: { Authorization: 'Bearer ' + before } })).status, 401, 'the old key opens nothing any more');
@@ -223,12 +237,12 @@ try {
     await somebody.signIn('bob');
     assert(second.account === app.account && second.lock === app.lock && second.secret !== app.secret && somebody.account !== app.account && somebody.lock !== app.lock);
     // Another way into the same account.
-    for (const wrong of [google('anna', { iss: 'https://appleid.apple.com' }), google('anna', { aud: '' }), google('anna', { aud: 'com.sasha.squarednotebook' }), { google: sign('ann').apple }]) assert.equal((await app.ask('/app/account', 'POST', wrong)).status, 403);
-    const more = await (await app.ask('/app/account', 'POST', google('anna'))).json();
+    for (const wrong of [google('anna', { iss: 'https://appleid.apple.com' }), google('anna', { aud: '' }), google('anna', { aud: 'com.sasha.squarednotebook' }), { google: sign('ann').apple }]) assert.equal((await app.enter(wrong)).status, 403);
+    const more = await (await app.enter(google('anna'))).json();
     assert(more.account === app.account && more.key === app.lock);
-    assert.equal((await somebody.ask('/app/account', 'POST', google('anna'))).status, 409, 'it leads somewhere else already');
-    assert.equal((await (await new App().ask('/app/account', 'POST', google('anna'))).json()).account, app.account);
-    assert.notEqual((await (await new App().ask('/app/account', 'POST', google('ann'))).json()).account, app.account, 'Google and Apple may call two people the same');
+    assert.equal((await somebody.enter(google('anna'))).status, 409, 'it leads somewhere else already');
+    assert.equal((await (await new App().enter(google('anna'))).json()).account, app.account);
+    assert.notEqual((await (await new App().enter(google('ann'))).json()).account, app.account, 'Google and Apple may call two people the same');
     assert.deepEqual((await (await app.ask('/app/state')).json()).ways, ['apple', 'google']);
     passed('signing in: the same account on two devices, Claude stays connected, and nobody else gets in');
 
@@ -330,19 +344,21 @@ try {
     const third = new App();
     await third.signIn('cem');
     assert.equal((await somebody.blob('b'.repeat(32), 'PUT', randomBytes(100))).status, 204);
-    assert.equal((await third.blob('c'.repeat(32), 'PUT', randomBytes(100))).status, 507);
+    if (server) assert.equal((await third.blob('c'.repeat(32), 'PUT', randomBytes(100))).status, 507);
     assert.equal((await app.blob('d'.repeat(32), 'PUT', randomBytes(100))).status, 204);
-    passed('it stops before anything costs money');
+    if (server) passed('it stops before anything costs money');
 
     const lies = () => execFileSync('sh', ['-c', `cat $(find ${folder} -type f)`], { maxBuffer: 1e9 });
+    if (server) {
     let all = lies();
     for (const word of ['Milk', 'Quick note', 'Monday', 'page two', 'ink two', 'Кольца']) assert(!all.includes(word), `“${word}” lies there unlocked`);
     assert(all.includes(algebra));
     passed('everything lies there locked');
+    }
 
     // Claude is switched off, and the notebooks stay.
     assert.equal((await app.ask('/app', 'DELETE')).status, 204);
-    assert.equal((await claude.raw('tools/list')).status, 401);
+    await out();
     assert(!(await (await app.ask('/app/state')).json()).linked && (await app.changes()).things.length > 4);
     assert.equal((await second.ask('/app/cloud', 'DELETE')).status, 204);
     for (const one of [app, second]) assert.equal((await one.ask('/app/cloud')).status, 401);
@@ -352,9 +368,10 @@ try {
     passed('Claude can go while the notebooks stay, and a deleted account is gone from everywhere');
   }
 
+  for (const secret of server ? [] : entered) await fetch(here + '/app/cloud', { method: 'DELETE', headers: { Authorization: 'Bearer ' + secret } });
   const stranger = new App();
   assert.equal((await (await stranger.ask('/app/state')).json()).linked, false);
-  if (server) {
+  if (accounts) {
     // Once more without an account.
     Object.assign(app, new App());
     await app.open();
@@ -365,14 +382,8 @@ try {
     assert.equal((await claude.raw('tools/list')).status, 200);
   }
   assert.equal((await app.ask('/app', 'DELETE')).status, 204);
-  if (server) {
-    assert.equal((await claude.raw('tools/list')).status, 401);
-    assert.notEqual(await claude.keys({ grant_type: 'refresh_token', refresh_token: claude.again }), 200);
-  } else {
-    // There the old key is known everywhere only after a minute, but it opens nothing.
-    const left = await claude.raw('tools/call', { name: 'see_open_page', arguments: {} });
-    assert(left.status === 401 || (await left.json()).result.content[0].text.includes('isn’t connected any more'));
-  }
+  await out();
+  if (server) assert.notEqual(await claude.keys({ grant_type: 'refresh_token', refresh_token: claude.again }), 200);
   assert.equal((await (await app.ask('/app/state')).json()).linked, false);
   assert.equal((await app.ask('/app/page', 'PUT', { said: 'secret' })).status, 409);
   passed('switched off: nothing is left, and Claude is out');
