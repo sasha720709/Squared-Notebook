@@ -166,5 +166,6 @@ if os.path.exists('app/Remarks.swift'):
 if os.path.exists('app/Drawer.swift'):
     for p,a,b in (('app/LibraryView.swift','@State private var open: [Route] = []','@State private var open: [Route] = Spy.open'),
                   ('app/Drawer.swift','        let judge = context.coordinator\n','        let judge = context.coordinator\n        Spy.drawer = drawer\n'),
-                  ('app/Drawer.swift','            let wide = Drawer.wide(box.size.width)\n','            let wide = Drawer.wide(box.size.width)\n            let _ = Spy.path = path\n')):
+                  ('app/Drawer.swift','            let wide = Drawer.wide(box.size.width)\n','            let wide = Drawer.wide(box.size.width)\n            let _ = Spy.path = path\n'),
+                  ('app/Drawer.swift','            guard on, !First.shared.open, let all = pan.view else { return false }\n','            say("    lands: on \\(on), sign \\(sign), writing \\(desk?.writing == true), desk \\(desk != nil), at \\(touch.location(in: pan.view).x)")\n            guard on, !First.shared.open, let all = pan.view else { return false }\n')):
         s=open(p).read(); assert s.count(a)==1, a; open(p,'w').write(s.replace(a,b))

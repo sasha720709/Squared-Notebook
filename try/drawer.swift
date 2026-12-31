@@ -93,17 +93,21 @@ extension Try {
         see("over the page", 0)
         await swipe(CGPoint(x: 60, y: 520), in260)
         see("near the edge, but not at it", 0)
-        let beats = Beats()
-        beats.start()
-        await swipe(CGPoint(x: 8, y: 520), CGPoint(x: 330, y: 8)) { shot("half pulled") }
-        beats.stop()
-        see("from the edge", 1)
-        check(strip?.at == 0, "the page was turned")
-        say("    longest pictures: \(beats.gaps.sorted(by: >).prefix(4).map { short($0) }.joined(separator: ", ")) ms of \(beats.gaps.count)")
+        for time in ["first", "second", "third"] {
+            let beats = Beats()
+            beats.start()
+            await swipe(CGPoint(x: 8, y: 520), CGPoint(x: 330, y: 8), long: 0.5)
+            beats.stop()
+            see("from the edge, \(time) time", 1)
+            check(strip?.at == 0, "the page was turned")
+            say("    longest pictures: \(beats.gaps.sorted(by: >).prefix(6).map { short($0) }.joined(separator: ", ")) ms of \(beats.gaps.count)")
+            await swipe(CGPoint(x: 330, y: 520), CGPoint(x: -260, y: 0))
+        }
+        await swipe(CGPoint(x: 8, y: 520), CGPoint(x: 330, y: 8), long: 0.9) { shot("half pulled") }
         shot("the files")
         await swipe(CGPoint(x: 120, y: 620), CGPoint(x: 4, y: -200))
         see("scrolled", 1)
-        await swipe(CGPoint(x: 60, y: 520), in260) { shot("the folders on their way") }
+        await swipe(CGPoint(x: 60, y: 520), in260)
         see("swiped on", 2)
         shot("the folders")
         await swipe(CGPoint(x: 60, y: 520), in260)
@@ -206,6 +210,7 @@ extension Try {
         await put(books["Sideways"]!)
         await wait(0.8)
         shot("tools on the left")
+        say("    writing \(strip?.desk?.writing == true), open \(Desk.opened.count), in the window \(strip?.window != nil)")
         await swipe(CGPoint(x: 8, y: 420), CGPoint(x: 330, y: 0))
         see("over the tools", 1)
         shot("the files over the tools")
