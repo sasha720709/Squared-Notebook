@@ -321,7 +321,7 @@ export class Person extends DurableObject<Env> {
 
   async act(tool: Asked, input: Record<string, unknown>, theirs?: Key): Promise<Outcome> {
     // Claude's keys take up to a minute until they stop working everywhere. This is at once.
-    if (!this.linked) return { said: 'Open Write isn’t connected any more: this was ended in the settings of the app. It can be connected again there.', shots: [], failed: true };
+    if (!this.linked) return { said: 'Open Write isn’t connected any more: this was ended in the app. It can be connected again there, under “Connect to Claude”.', shots: [], failed: true };
     // Who connected Claude before there were subscriptions, and has no account, keeps it.
     if (this.get('account') && !this.paid()) return { said: 'The subscription to Open Write has ended, so Claude can’t see or change anything there now. Nothing is lost: all notebooks are on the user’s devices, and what was in the Open Write cloud is still there. It can be renewed in the app, in Settings under “Your notebooks”. Tell the user that, and don’t try again before.', shots: [], failed: true };
     await this.tidyLater();
