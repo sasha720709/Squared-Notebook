@@ -62,6 +62,8 @@ one() { # name, device, what to run
 done) > /dev/null 2>&1 &
 # Once a second: a gap means that the whole Mac stood still, and not only the app.
 (last=$(date +%s); while sleep 1; do now=$(date +%s); [ $((now - last)) -le 3 ] || echo "$(date -u +%H:%M:%S) after a gap of $((now - last)) s, load $(sysctl -n vm.loadavg)" >> $N/out/gaps.txt; last=$now; done) > /dev/null 2>&1 &
+# Once a second: memory (KB) and processor of those that draw, and what the Mac has left.
+(while sleep 1; do echo "$(date -u +%H:%M:%S) $(ps -Ao rss=,pcpu=,comm= | awk '{ n = split($3, p, "/"); w = p[n] } w ~ /^(SquaredNotebook|backboardd|SpringBoard|WindowServer|SimRenderServer|SimMetalHost|simdiskimaged)$/ || $2 > 60 { printf "%s %d %s%% | ", w, $1, $2 }') $(vm_stat | awk '/free|occupied by compressor|Swapouts/ { gsub(/\\./, ""); printf "%s ", $NF }') $(sysctl -n vm.swapusage | cut -c1-60)"; done > $N/out/each-second.txt) 2>/dev/null &
 # Tests on several iPhones, one after the other: a line in phones.txt for each, "random iPhone 16".
 phones() {
   awk -v p=$PART '$1 == p { $1 = ""; print substr($0, 2) }' ../kit/phones.txt | while read -r kind; do
