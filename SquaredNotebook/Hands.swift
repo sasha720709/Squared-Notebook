@@ -185,8 +185,9 @@ extension Shelf {
         }
         did(Deed(sign: "folder", text: text, goal: goal) { [store] in
             withAnimation(.glide) {
-                back()
+                // The last first: some of the empty ones may lie in a folder that was made for a move.
                 Organizer.sweep(made, store)
+                back()
             }
         })
         return said.joined(separator: "\n")
