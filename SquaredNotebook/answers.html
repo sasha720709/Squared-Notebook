@@ -377,34 +377,68 @@ function laid(o,high,body){
 /* What came out of it: what couldn't be set, and which pages have more on them than words. */
 let pages=[];
 function outcome(){const zero=log.querySelector('.paper').getBoundingClientRect().top,busy=[];for(const e of log.querySelectorAll('.paper .fig,.paper table,.paper .algo,.paper .side')){const y=e.getBoundingClientRect().top-zero+1,n=pages.findIndex(p=>y>=p[0]&&y<=p[1]);if(n>=0&&!busy.includes(n))busy.push(n)}return{faults,busy:busy.sort((a,b)=>a-b)}}
+/* Words with marks as they stand in a Jupyter notebook, from Markdown and from the web. All of them become those that are known here.
+   Code, formulas and pictures are taken out before, so that nothing in them is changed: `whole` puts them back. */
+function marked(t,held){
+  const kept=[],keep=x=>`\x01${kept.push(x)-1}\x02`,whole=x=>{while(/\x01\d+\x02/.test(x))x=x.replace(/\x01(\d+)\x02/g,(_,n)=>kept[n].pre??kept[n]);return x},pics=[];
+  const sign=x=>x.replace(/&(?:#\d+|#x[\da-f]+|[a-z]\w*);/gi,e=>{const a=document.createElement('textarea');a.innerHTML=e;return a.value}),flat=x=>x.replace(/\s+/g,' ').trim(),bare=x=>x.replace(/<[^<>]+>/g,'');
+  const code=x=>keep('`'+flat(x).replace(/`/g,'′')+'`'),raised=k=>(_,x)=>/^[^\\{}$#%&_^~\x01<>]+$/.test(x=sign(bare(x)))?keep(`$${k}{\\text{${x}}}$`)+'\x04':x;
+  const has=(x,n)=>{const m=new RegExp(`(?:^|[\\s;"'])${n}\\s*[=:]\\s*(?:"([^"]*)"|'([^']*)'|([^\\s"'>;]+))`,'i').exec(x);return m?m[1]??m[2]??m[3]:''};
+  const picture=(alt,from,wide)=>{const n=/^attachment:(\d+)$/.exec(from)?.[1];alt=flat(alt);if(n&&pics[n])return keep({picture:pics[n],wide});from=/^attachment:/.test(from)?'':from;return/^https?:/.test(from)?`${alt} (${from})`.trim():alt||from.split('/').pop()};
+  // Pictures that lie in the file itself.
+  for(const[name,kinds]of Object.entries(held||{}).sort((a,b)=>b[0].length-a[0].length)){const[type,data]=Object.entries(kinds)[0]||[];if(!type)continue;const n=pics.push([type,data])-1;const safe=encodeURIComponent(name);for(const v of new Set([safe.replace(/[()]/g,c=>c==='('?'%28':'%29'),safe,encodeURI(name),name]))t=t.split('attachment:'+v).join('attachment:'+n+'\x03')}
+  t=t.replace(/\x03/g,'').replace(/\r\n?/g,'\n').replace(/data:(image\/[\w.+-]+);base64,([A-Za-z0-9+/=]+)/g,(_,type,data)=>'attachment:'+(pics.push([type,data])-1))
+    .replace(/(^|\n)([ \t]*)(```|~~~)[^\n`]*(?:\n([\s\S]*?))?(?:\n[ \t]*\3[ \t]*(?=\n|$)|$)|(`+)(?!`)((?:(?!\n\s*\n)[\s\S])*?[^`])\5(?!`)|\$\$([\s\S]+?)\$\$|\\begin\{((?:align|alignat|equation|gather|multline|eqnarray)\*?)\}[\s\S]*?\\end\{\8\}|\$[^$\n]+?\$|\\\\\(([\s\S]+?)\\\\\)|\\\\\[([\s\S]+?)\\\\\]|\\\([^\n]+?\\\)|\\\[[\s\S]+?\\\]|\\([!-/:-@[-`{-~])/g,
+      (all,a,by,_,x,__,y,big,env,small,wide,one)=>by!=null?`${a}\n${keep({pre:(x||'').replace(new RegExp('^'+by,'gm'),'')})}\n`:y!=null?code(y):big!=null?keep('$$'+big.replace(/^\s*(\\begin\{equation\*?\})([\s\S]*)(\\end\{equation\*?\})\s*$/,'$2')+'$$')
+        :env?keep('$$'+all.replace(/\{eqnarray(\*?)\}/g,'{align$1}').replace(/^\\begin\{equation\*?\}([\s\S]*)\\end\{equation\*?\}$/,'$1')+'$$'):small!=null?keep(`\\(${small}\\)`):wide!=null?keep(`$$${wide}$$`):one==='$'?keep('\\(\\$\\)'):keep(one??all))
+    .replace(/<!--[\s\S]*?-->|<(style|script|iframe|video|audio|object|svg)\b[\s\S]*?<\/\1\s*>/gi,'').replace(/<(https?:[^\s<>]+)>/g,'$1')
+    .replace(/<pre\b[^>]*>([\s\S]*?)<\/pre\s*>/gi,(_,x)=>`\n\n${keep({pre:sign(bare(whole(x)))})}\n\n`).replace(/<(code|tt|kbd|samp)\b[^>]*>([\s\S]*?)<\/\1\s*>/gi,(_,a,x)=>code(sign(bare(whole(x)))))
+    .replace(/<img\b([^<>]*)>/gi,(_,x)=>`![${has(x,'alt').replace(/[[\]]/g,'')}](${has(x,'src')}${has(x,'width')?' ='+has(x,'width'):''})`)
+    .replace(/<sup\b[^>]*>([\s\S]*?)<\/sup\s*>/gi,raised('^')).replace(/<sub\b[^>]*>([\s\S]*?)<\/sub\s*>/gi,raised('_'))
+    .replace(/<(b|strong)\b[^>]*>\s*([\s\S]*?)\s*<\/\1\s*>/gi,(_,a,x)=>x&&!/\n\s*\n|\*\*|<(?:br|p|div|li|t[dhr])\b/i.test(x)?`**${flat(x)}**`:x)
+    .replace(/<a\b([^<>]*)>([\s\S]*?)<\/a\s*>/gi,(_,x,y)=>/^https?:/.test(has(x,'href'))?`[${flat(y)}](${has(x,'href')})`:y)
+    .replace(/<table\b[^>]*>([\s\S]*?)<\/table\s*>/gi,(_,x)=>{
+      const rows=[...x.matchAll(/<tr\b[^>]*>([\s\S]*?)(?=<tr\b|<\/tr|$)/gi)].map(r=>[...r[1].matchAll(/<t[hd]\b[^>]*>([\s\S]*?)(?=<t[hd]\b|<\/t[hd]|$)/gi)].map(c=>flat(c[1].replace(/<\/?(?:p|div|br|li|ul|ol)\b[^>]*>/gi,' ')).replace(/\|/g,()=>keep('|'))||' ')).filter(r=>r.length);
+      return rows.length?`\n\n${rows.map((r,i)=>`| ${r.join(' | ')} |`+(i?'':'\n'+'|---'.repeat(r.length)+'|')).join('\n')}\n\n`:x})
+    .replace(/<h([1-6])\b[^>]*>([\s\S]*?)<\/h\1\s*>/gi,(_,n,x)=>`\n\n${'#'.repeat(n)} ${flat(x.replace(/<br\s*\/?>/gi,' '))}\n\n`)
+    .replace(/<ol\b([^>]*)>([\s\S]*?)<\/ol\s*>/gi,(_,a,x)=>{let n=+has(a,'start')||1;return`\n\n${x.replace(/<li\b[^>]*>/gi,()=>`\n${n++}. `)}\n\n`}).replace(/<li\b[^>]*>/gi,'\n- ')
+    .replace(/<br\s*\/?>/gi,'  \n').replace(/<\/?(?:p|div|center|ul|ol|details|summary|blockquote|section|article|figure|figcaption|header|footer|main|dl|dt|dd|hr|form|table|thead|tbody|tr|td|th)(?:\s[^<>]*)?\/?>/gi,'\n\n')
+    .replace(/<\/?(?:span|font|a|b|i|u|s|em|strong|small|big|mark|del|ins|strike|label|cite|q|abbr|var|li|input|button|sup|sub|h[1-6]|bdi|bdo|dfn|time|wbr|nobr|img|o:p)(?:\s[^<>]*)?\/?>/gi,'');
+  t=sign(t).replace(/\u00a0/g,' ').replace(/(?:[^\s\u0590-\u08ff\x02\x04]*\x01\d+\x02\x04)+/g,x=>'\u2066'+x.replace(/\x04/g,'')+'\u2069').replace(/\[!\[([^\]]*)\]\([^)]*\)\]/g,'[$1]').replace(/!\[([^\]]*)\]\(\s*<?([^)\s>]*)>?(?:\s+=([\d.]+(?:px|%)?))?(?:\s[^)]*)?\)/g,(_,a,x,w)=>picture(a,x,w))
+    .replace(/\[([^\]]+)\]\(\s*<?(https?:[^)\s>]+)>?(?:\s[^)]*)?\)/g,(_,a,b)=>a===b?a:`${a} (${b})`).replace(/\[([^\]]+)\]\((?:#|\.{0,2}\/|[\w-]+\.\w+)[^)]*\)/g,'$1')
+    .replace(/~~([^~\n]+)~~/g,'$1').replace(/\*\*\*([^*\n]+)\*\*\*/g,'**$1**').replace(/(^|[^\w\x02])__([^_\s](?:[^_]*[^_\s])?)__(?![\w\x01])/g,'$1**$2**').replace(/(^|[^*\w])\*([^*\s](?:[^*\n]*[^*\s])?)\*(?![*\w])/g,'$1$2').replace(/(^|[^_\w\x02])_([^_\s](?:[^_\n]*[^_\s])?)_(?![_\w\x01])/g,'$1$2');
+  return{lines:t.split('\n'),kept,whole}}
 /* A Jupyter notebook on sheets: its words, its code, and what came out of it. Throws if it isn't one. */
 async function book(source,high){
   const j=JSON.parse(source),cells=j.cells||(j.worksheets||[]).flatMap(w=>w.cells||[]),str=x=>Array.isArray(x)?x.join(''):typeof x==='string'?x:'';
   document.body.className='sheet';log.style.cssText='';log.replaceChildren();const o=document.createElement('div');o.className='paper book';log.append(o);
   const pre=(t,kind)=>{t=t.replace(/\x1b\[[\d;]*[A-Za-z]/g,'').replace(/^\s*\n|\s+$/g,'');if(!t)return;if(kind&&t.length>4000)t=t.slice(0,4000)+' …';const p=document.createElement('pre');p.className=kind;p.textContent=t;o.append(p)};
-  const image=(type,data)=>{if(!/^image\/(png|jpeg|gif)$/.test(type)||!data)return;const i=new Image();i.src=`data:${type};base64,`+data.replace(/\s/g,'');o.append(i)};
-  const say=t=>{if(t.trim()){const d=document.createElement('div');rich(d,t);o.append(...d.childNodes)}};
+  const image=(type,data,wide)=>{data=str(data);if(!/^image\/(png|jpe?g|gif|webp|svg\+xml)$/.test(type)||!data)return;const i=new Image();i.src=`data:${type}`+(/^\s*</.test(data)?';charset=utf-8,'+encodeURIComponent(data):';base64,'+data.replace(/\s/g,''));if(wide)i.style.width=/%$/.test(wide)?wide:parseFloat(wide)+'px';o.append(i)};
+  // Which way a line runs: most of its words say it, not the first one, which is often a name from the code.
+  const way=e=>{const c=e.cloneNode(true);c.querySelectorAll('code,.katex').forEach(x=>x.remove());const t=c.textContent,right=(t.match(/[\u0590-\u08ff]/g)||[]).length,left=(t.match(/[a-z\u00c0-\u04ff]/gi)||[]).length;e.dir=right*2>left?'rtl':left?'ltr':'auto'};
+  const say=t=>{if(t.trim()){const d=document.createElement('div');rich(d,t);for(const e of d.children)if(e.tagName!=='PRE')way(e);o.append(...d.childNodes)}};
   const mark=(t,held)=>{
-    t=t.replace(/<!--[\s\S]*?-->/g,'').replace(/<br\s*\/?>|<\/(?:p|div|li|h\d|tr)>/gi,'\n').replace(/<\/?(?:div|span|p|a|b|i|u|em|strong|center|font|h\d|ul|ol|li|table|thead|tbody|tr|td|th|sup|sub|hr|details|summary)(?:\s[^>]*)?>/gi,' ').replace(/&nbsp;/g,' ').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&')
-      .replace(/(\$\$\s*)?(\\begin\{((?:align|equation|gather)\*?)\}[\s\S]*?\\end\{\3\})(\s*\$\$)?/g,(_,a,x)=>'$$'+x+'$$');
-    let now=[],code=false;const out=()=>{say(now.join('\n'));now=[]},lines=t.split('\n');
-    for(let i=0;i<lines.length;i++){const l=lines[i];let m;
-      if(/^\s*```/.test(l))code=!code;
-      if(code){now.push(l);continue}
-      if(m=/^\s{0,3}(#{1,6})\s+(.*?)#*\s*$/.exec(l)){out();const h=document.createElement(m[1].length<3?'h3':'h4');h.dir='auto';inline(h,m[2].replace(/\*\*/g,''));o.append(h);continue}
-      if(/^\s*([-*_])(\s*\1){2,}\s*$/.test(l)){out();continue}
-      if(/^\s*\|?.*\|/.test(l)&&/^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/.test(lines[i+1]||'')&&lines[i+1].includes('|')){out();const T=document.createElement('table');T.dir='auto';
-        for(let k=i;;k++){if(k===i+1)continue;const row=lines[k];if(!row||!row.includes('|')){i=k-1;break}const r=T.insertRow();for(const c of row.trim().replace(/^\||\|$/g,'').split(/(?<!\\)\|/)){const d=r.insertCell();d.dir='auto';inline(d,c.trim())}}
-        o.append(T);continue}
-      if(m=/!\[[^\]]*\]\((?:attachment:([^)\s]+)|data:(image\/\w+);base64,([^)\s]+))[^)]*\)/.exec(l)){now.push(l.slice(0,m.index));out();
-        if(m[1])for(const[k,v]of Object.entries(held?.[m[1]]||held?.[decodeURI(m[1])]||{}))image(k,str(v));else image(m[2],m[3]);now.push(l.slice(m.index+m[0].length));continue}
-      now.push(l.replace(/!\[([^\]]*)\]\([^)]*\)/g,'$1').replace(/(^|[\s(])\*([^*\s](?:[^*$]*[^*\s])?)\*(?=[\s.,;:!?)]|$)/g,'$1$2').replace(/\[([^\]]+)\]\((https?:[^)\s]+)[^)]*\)/g,(_,a,b)=>a===b?a:`${a} (${b})`))}
+    const{lines,kept,whole}=marked(t,held),item=/^\s*(?:[-*+•]|\d{1,3}[.)]|\(?[a-zא-ת][.)]|\(\d{1,2}\))\s/i;let now=[];const out=()=>{say(now.map(x=>whole(x).trimEnd()).join('\n'));now=[]};
+    for(let i=0;i<lines.length;i++){const l=lines[i].replace(/^\s{0,3}(?:>\s?)+/,''),next=lines[i+1]||'';let m;
+      if(!l.trim()){now.push('');continue}
+      if((m=/^\s{0,3}(#{1,6})\s+(.*?)#*\s*$/.exec(l))||/^\s{0,3}(?:=+|-{2,})\s*$/.test(next)&&!item.test(l)&&!l.includes('|')&&!/^\s*([-*_=])(\s*\1)*\s*$/.test(l)&&(!now.length||!now.at(-1))){out();const n=m?m[1].length:next.includes('=')?1:2,h=document.createElement(n<3?'h3':'h4');if(!m)i++;inline(h,whole(m?m[2]:l.trim()).replace(/\*\*/g,''));way(h);o.append(h);continue}
+      if(/^\s*([-*_=])(\s*\1){2,}\s*$/.test(l)){out();continue}
+      if(l.includes('|')&&/^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/.test(next)&&next.includes('|')){out();const T=document.createElement('table');let k=i;
+        for(;k<lines.length;k++){if(k===i+1)continue;const row=lines[k];if(!row.includes('|'))break;const r=T.insertRow();for(const c of row.trim().replace(/^\||\|$/g,'').split('|')){const d=r.insertCell();inline(d,whole(c.trim()));way(d);d.dir==='auto'&&(d.dir='ltr')}}
+        i=k-1;way(T);o.append(T);continue}
+      // Pictures, and code of several lines, stand on their own.
+      if(kept.length&&(m=[...l.matchAll(/\x01(\d+)\x02/g)].find(m=>typeof kept[m[1]]==='object'))){const x=kept[m[1]];now.push(l.slice(0,m.index));out();if(x.picture)image(...x.picture,x.wide);else pre(x.pre,'');lines[i--]=l.slice(m.index+m[0].length);continue}
+      // One line of the page can be several in the file.
+      const last=now.at(-1);if(last?.trim()&&!/ {2,}$/.test(last)&&!item.test(l))now[now.length-1]=last.trimEnd()+' '+l.trim();else{
+        // An empty line doesn't end a list.
+        if(item.test(l))while(now.length&&!now.at(-1).trim()&&item.test(now.findLast(x=>x.trim())||''))now.pop();
+        now.push(l.trimStart().replace(/^\+(\s)/,'-$1'))}}
     out()};
   for(const c of cells){const t=str(c.source??c.input);
     if(c.cell_type==='markdown'||c.cell_type==='heading')mark(c.cell_type==='heading'?'#'.repeat(c.level||1)+' '+t:t,c.attachments);
     else pre(t,'');
-    for(const r of c.outputs||[]){const d=r.data||{},pic=Object.keys(d).find(k=>/^image\/(png|jpeg|gif)$/.test(k));
-      if(pic)image(pic,str(d[pic]));else if(r.output_type==='error')pre(`${r.ename||''}: ${r.evalue||''}`,'out');else pre(str(r.text??d['text/plain']),'out')}}
+    for(const r of c.outputs||[]){const d=r.data||{'image/png':r.png,'image/jpeg':r.jpeg,'text/latex':r.latex},pic=Object.keys(d).find(k=>/^image\/(png|jpeg|gif|webp|svg\+xml)$/.test(k)&&d[k]),words=str(d['text/latex']||d['text/markdown']);
+      if(pic)image(pic,d[pic]);else if(words)mark(words);else if(/error$|^pyerr$/.test(r.output_type))pre(`${r.ename||''}: ${r.evalue||''}`,'out');else pre(str(r.text??d['text/plain']),'out')}}
   if(!o.childNodes.length)return[];
   await Promise.all([...o.querySelectorAll('img')].map(i=>i.decode().catch(()=>i.remove())));
   return laid(o,high,true)}
