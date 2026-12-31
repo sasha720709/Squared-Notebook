@@ -75,8 +75,12 @@ extension Try {
                 let board = store.add("Pinched", in: nil, board: true).id, page = store[board]!.pages[0]
                 let middle = CGPoint(x: Board.size.width / 2, y: Board.size.height / 2)
                 let strokes = (0..<6).map { index -> PKStroke in
-                    let points = (0...16).map { step in
-                        PKStrokePoint(location: CGPoint(x: middle.x - 200 + Double(index) * 34 + Double(step) * 1.5, y: middle.y - 100 + 22 * sin(Double(step) * 0.8 + Double(index))), timeOffset: Double(step) * 0.01, size: CGSize(width: 5, height: 5), opacity: 1, force: 1, azimuth: 0, altitude: .pi / 2)
+                    let left: Double = middle.x - 200 + Double(index) * 34, high: Double = middle.y - 100
+                    var points: [PKStrokePoint] = []
+                    for step in 0...16 {
+                        let turn: Double = Double(step) * 0.8 + Double(index)
+                        let at = CGPoint(x: left + Double(step) * 1.5, y: high + 22 * sin(turn))
+                        points.append(PKStrokePoint(location: at, timeOffset: Double(step) * 0.01, size: CGSize(width: 5, height: 5), opacity: 1, force: 1, azimuth: 0, altitude: .pi / 2))
                     }
                     return PKStroke(ink: PKInk(.pen, color: .black), path: PKStrokePath(controlPoints: points, creationDate: .now))
                 }
@@ -114,7 +118,10 @@ extension Try {
                     before = CACurrentMediaTime()
                     let ear = Ear()
                     ear.listen(to: view)
-                    await play([Glide(from: CGPoint(x: at.x, y: at.y - 0.3 * high), to: CGPoint(x: at.x, y: at.y - 0.03 * high), start: 0.05, long: 0.25), Glide(from: CGPoint(x: at.x, y: at.y + 0.3 * high), to: CGPoint(x: at.x, y: at.y + 0.03 * high), start: 0.05, long: 0.25)], ear, half: watch)
+                    let far: Double = 0.3 * high, near: Double = 0.03 * high
+                    let upper = Glide(from: CGPoint(x: at.x, y: at.y - far), to: CGPoint(x: at.x, y: at.y - near), start: 0.05, long: 0.25)
+                    let lower = Glide(from: CGPoint(x: at.x, y: at.y + far), to: CGPoint(x: at.x, y: at.y + near), start: 0.05, long: 0.25)
+                    await play([upper, lower], ear, half: watch)
                     say("pinch \(round): zoom \(zoom()), least so far \(String(format: "%.4f", least)), longest pause \(Int(slow * 1000)) ms; \(ear.told.filter { $0.contains("inch") }.suffix(3))")
                 }
                 low?.tell("while it was smallest, \(String(format: "%.4f", least))")
