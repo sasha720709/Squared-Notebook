@@ -1,4 +1,2 @@
-menu 40 beside
 back 12
-upward held
 menu 40
