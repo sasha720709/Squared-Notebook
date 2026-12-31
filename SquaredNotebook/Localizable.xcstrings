@@ -193,6 +193,52 @@
       },
       "extractionState" : "manual"
     },
+    "Ask it in the Claude app to make, move or rename notebooks. It is done as soon as you open Open Write, and you can undo it." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اطلب منه في تطبيق Claude أن ينشئ دفاتر أو ينقلها أو يغيّر أسماءها. يتم ذلك بمجرد أن تفتح Open Write، ويمكنك التراجع عنه."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bitte Claude in der Claude-App, Notizbücher anzulegen, zu verschieben oder umzubenennen. Das passiert, sobald du Open Write öffnest, und du kannst es widerrufen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pídele en la app de Claude que cree o mueva cuadernos, o que les cambie el nombre. Se hace en cuanto abres Open Write, y puedes deshacerlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demandez-lui dans l’app Claude de créer, de déplacer ou de renommer des carnets. C’est fait dès que vous ouvrez Open Write, et vous pouvez l’annuler."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "בקשו ממנו באפליקציה של Claude ליצור מחברות, להעביר אותן או לשנות להן שם. זה נעשה ברגע שאתם פותחים את Open Write, ואפשר לבטל את זה."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiedigli nell’app Claude di creare, spostare o rinominare quaderni. Viene fatto appena apri Open Write, e puoi annullarlo."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Попросите его в приложении Claude создать, переместить или переименовать блокноты. Это будет сделано, как только вы откроете Open Write, и это можно отменить."
+          }
+        }
+      }
+    },
     "Ask it to check your page. It lights up the places it means, with an arrow and a few words, over your notes and never in them. Tap one and it is gone." : {
       "localizations" : {
         "ru" : {
@@ -422,6 +468,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Claude vede la tua pagina"
+          }
+        }
+      }
+    },
+    "Claude works while the app is closed" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏Claude يعمل والتطبيق مغلق"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude arbeitet, auch wenn die App zu ist"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude trabaja aunque la app esté cerrada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude travaille même quand l’app est fermée"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏Claude עובד גם כשהאפליקציה סגורה"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude lavora anche con l’app chiusa"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude работает, пока приложение закрыто"
           }
         }
       }
