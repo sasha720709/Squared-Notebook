@@ -105,15 +105,7 @@ extension Shelf {
         ] + Tailor.hands
     }()
 
-    /// On the home screen of an iPhone no page is open, and no notebooks are begun. Several places can be offered there.
-    nonisolated static let outside = hands.filter { !["page", "point", "new"].contains($0["name"] as? String ?? "") } + [
-        ["name": "offer", "description": "Shows the user up to three places below your answer, each with a button that opens it. Use it when more than one may be meant.",
-         "input_schema": ["type": "object", "properties": ["places": ["type": "array", "items": ["type": "object", "properties": [
-            "item": ["type": "string", "description": "Its tag"], "page": ["type": "integer", "description": "The page of a notebook, counted from 1"],
-         ] as [String: Any], "required": ["item"]] as [String: Any], "description": "The best first"] as [String: Any]] as [String: Any], "required": ["places"]] as [String: Any]],
-    ]
-
-    nonisolated static func does(_ tool: String) -> Bool { (hands + outside).contains { $0["name"] as? String == tool } }
+    nonisolated static func does(_ tool: String) -> Bool { hands.contains { $0["name"] as? String == tool } }
 
     /// Does it, and says to the AI how it went.
     func act(_ tool: String, _ input: [String: Any], _ doing: @escaping @MainActor (String?) -> Void) async -> String {
@@ -121,7 +113,6 @@ extension Shelf {
             switch tool {
             case "find": return await find(input, doing)
             case "open": return open(input)
-            case "offer": return offer(input)
             case "arrange": return arrange(input)
             case "transcribe": return try await transcribe(input, doing)
             case "write": return try await write(input, doing)
@@ -166,23 +157,6 @@ extension Shelf {
             goes(.notebook(book, page: page.map { $0 - 1 }))
         }
         return "“\(store.name(item))” is shown " + (tags.lasting ? "in the app now." : "as soon as your answer is finished.")
-    }
-
-    private func offer(_ input: [String: Any]) -> String {
-        var count = 0
-        for one in (input["places"] as? [[String: Any]] ?? []).prefix(3) {
-            guard let item = item(one["item"]) else { continue }
-            let name = store.name(item)
-            count += 1
-            switch item {
-            case .folder(let folder): did(Deed(sign: "folder", text: name, goal: .folder(folder)))
-            case .document(let document): did(Deed(sign: "doc", text: name, goal: .document(document)))
-            case .notebook(let book):
-                let page = Self.number(one["page"]).flatMap { (1...max(store[book]?.pages.count ?? 0, 1)).contains($0) ? $0 : nil }
-                did(Deed(sign: "book.closed", text: page.map { String(localized: "\(name), page \($0)") } ?? name, goal: .notebook(book, page: page.map { $0 - 1 })))
-            }
-        }
-        return count == 0 ? Self.unknown : "\(count) shown, each with a button that opens it."
     }
 
     // MARK: Putting in order
@@ -263,9 +237,9 @@ extension Shelf {
         return "It is there, in \(way(folder)). Its tag is \(tags.tag(.notebook(new.id)))."
     }
 
-    /// The folder that was asked for, or that of the open notebook, or the one on the screen.
+    /// The folder that was asked for, or that of the open notebook.
     private func place(_ input: [String: Any], _ made: inout [UUID]) -> UUID? {
-        guard let folder = input["folder"] as? [String] else { return id.map { store.parent(.notebook($0)) } ?? spot.flatMap { store.folder($0)?.id } }
+        guard let folder = input["folder"] as? [String] else { return id.flatMap { store.parent(.notebook($0)) } }
         return Organizer.place(folder, &made, ids: Self.ids(input), store)
     }
 

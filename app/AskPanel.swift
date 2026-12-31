@@ -527,7 +527,7 @@ private struct Question: View {
 }
 
 /// How loud the voice is, as bars that wander to the left.
-struct Waves: View {
+private struct Waves: View {
     let levels: [Double]
 
     var body: some View {
@@ -549,7 +549,7 @@ struct Waves: View {
 
 // MARK: The answers, a small web page for the sake of the formulas
 
-struct AnswersView: UIViewRepresentable {
+private struct AnswersView: UIViewRepresentable {
     let answers: Answers
     let turns: [Turn]
     let busy: Bool

@@ -222,8 +222,6 @@ final class Chat {
     @ObservationIgnored private var next: Goal?
     /// A question that was chosen and may still get remarks before it is asked.
     var offer: String?
-    /// Where no notebook belongs to it: nobody sees the answers right now.
-    @ObservationIgnored var away: () -> Bool = { false }
     /// What goes along with a question besides the page, by name.
     var knows: [String] = []
     /// What is typed and not asked yet. It stays when the notebook is closed.
@@ -262,10 +260,9 @@ final class Chat {
         save()
     }
 
-    func ask(_ turn: Turn, page: Task<Data, Never>?, sight: Sight? = nil, along: [String], shelf: Shelf? = nil, alone: Bool = false) {
+    func ask(_ turn: Turn, page: Task<Data, Never>, sight: Sight? = nil, along: [String], shelf: Shelf? = nil) {
         guard !busy else { return }
-        // `alone`: what was asked before doesn't go along.
-        let before = turns.suffix(alone ? 0 : 6).filter { !$0.answer.isEmpty }.flatMap { old -> [[String: Any]] in
+        let before = turns.suffix(6).filter { !$0.answer.isEmpty }.flatMap { old -> [[String: Any]] in
             [["role": "user", "content": Self.content(old, page: nil)], ["role": "assistant", "content": old.answer]]
         }
         turns.append(turn)
@@ -278,7 +275,7 @@ final class Chat {
         let id = turn.id
         task = Task { [shelf] in
             do {
-                let page = await page?.value
+                let page = await page.value
                 try Task.checkCancellation()
                 try await AI.answer(before + [["role": "user", "content": Self.content(turn, page: page, sight)]], along: along, shelf: shelf, doing: { self.doing = $0 }) { self.take($0, for: id) }
             } catch {
@@ -300,8 +297,8 @@ final class Chat {
         var deed = deed
         if deed.names != nil, let last = deeds.firstIndex(where: { $0.names != nil }) { deed = deeds.remove(at: last).with(deed) }
         deeds.append(deed)
-        // The notebook was closed in the meantime, or the card of the home screen: then it is said on the home screen.
-        if notebook.map({ id in !Desk.opened.contains { $0.notebook == id } }) ?? (away() && deed.back != nil) { Home.shared.say(plain: deed.text, undo: deed.back) }
+        // The notebook was closed in the meantime: then it is said on the home screen.
+        if let notebook, !Desk.opened.contains(where: { $0.notebook == notebook }) { Home.shared.say(plain: deed.text, undo: deed.back) }
     }
 
     func takeBack(_ deed: Deed) {
