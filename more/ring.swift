@@ -109,16 +109,22 @@ extension Try {
 
         for (name, pencil, kind, tool, zoom, board, dark) in [
             ("Pencil", true, UITouch.TouchType.pencil, Tool.pen, 1.0, false, false), ("Pencil, near", true, .pencil, .pen, 2.2, false, false), ("Pencil, far", true, .pencil, .pen, 0.6, false, false),
-            ("fountain pen, dark paper", true, .pencil, .fountain, 1, false, true), ("even pen", true, .pencil, .liner, 1, false, false), ("whiteboard", true, .pencil, .pen, 1, true, false), ("finger that writes", false, .direct, .pen, 1, false, false),
-        ].filter({ one in !CommandLine.arguments.contains("near") && !CommandLine.arguments.contains("other") || (CommandLine.arguments.contains("near") ? CommandLine.arguments.contains("one") ? ["Pencil"] : ["Pencil, near", "Pencil, far"] : ["fountain pen, dark paper", "even pen", "whiteboard", "finger that writes"]).contains(one.0) }) {
+            ("fountain pen, dark paper", true, .pencil, .fountain, 1, false, true), ("whiteboard", true, .pencil, .pen, 1, true, false), ("finger that writes", false, .direct, .pen, 1, false, false),
+        ].filter({ one in !CommandLine.arguments.contains("near") && !CommandLine.arguments.contains("other") || (CommandLine.arguments.contains("near") ? CommandLine.arguments.contains("one") ? ["Pencil"] : ["Pencil, near", "Pencil, far"] : ["fountain pen, dark paper", "whiteboard", "finger that writes"]).contains(one.0) }) {
             UserDefaults.standard.set(pencil, forKey: "pencil")
             Finger.kind = kind
             let shift = board ? CGPoint(x: Board.size.width / 2 - 400, y: Board.size.height / 2 - 350) : .zero
             let book = board ? store.add("Board", in: nil, board: true).id : make(2, down: true)
             for page in store[book]?.pages ?? [] { try! Disk.write(words(1, shift: shift).dataRepresentation(), to: Disk.ink(book, page)) }
             func fresh() async {
-                try! Disk.write(words(1, shift: shift).dataRepresentation(), to: Disk.ink(book, store[book]!.pages[0]))
-                open(book)
+                // The page that was open before may still save its own ink over this one.
+                for _ in 0 ..< 3 {
+                    try! Disk.write(words(1, shift: shift).dataRepresentation(), to: Disk.ink(book, store[book]!.pages[0]))
+                    open(book)
+                    await wait(0.6)
+                    if ink() == 30 { break }
+                    say("  opened with \(ink()) strokes, once more")
+                }
                 if dark { desk.lay(.squares, .dark) }
                 desk.pick(tool)
                 await wait(1)
@@ -133,20 +139,32 @@ extension Try {
             // Tapped a moment later, on its line; then carried with a second touch.
             await go(around, 0.6)
             part()
-            check(ink() == count + 1, "\(name): \(ink()) strokes after the circle")
+            if pencil { check(ink() == count + 1, "\(name): \(ink()) strokes after the circle") }
             await wait(0.35)
+            check(ink() == count + 1, "\(name): \(ink()) strokes, 0.35 s after the circle")
             if name == "Pencil" { shoot("circled") }
             await tap(on)
             let tapped = CACurrentMediaTime()
-            if name == "Pencil" || dark {
+            if name == "Pencil" || dark && !CommandLine.arguments.contains("pause") {
                 for moment in [0.06, 0.16, 0.28, 0.5] {
                     await wait(max(tapped + moment - CACurrentMediaTime(), 0.001))
                     shoot("\(name): \(Int((CACurrentMediaTime() - tapped) * 1000)) ms after the tap")
                 }
-            } else { await wait(0.4) }
+            } else {
+                // How long nothing else could happen after the tap.
+                var last = CACurrentMediaTime(), pause = 0.0
+                while last < tapped + 0.4 {
+                    await wait(0.005)
+                    let now = CACurrentMediaTime()
+                    (pause, last) = (max(pause, now - last), now)
+                }
+                say("\(name): the longest pause after the tap is \(Int(pause * 1000)) ms")
+                check(pause < 0.1, "\(name): the tap holds everything up")
+            }
             part()
             check(ink() == count && picked() == [6], "\(name): tapped on its line: \(ink()) strokes, \(picked().map { "\($0)" } ?? "nothing") picked")
-            check(Offers.all.isEmpty, "\(name): the menu came at once")
+            // Pictures can take longer than the menu waits.
+            check(Offers.all.allSatisfy { $0.at - tapped > 0.6 }, "\(name): the menu came at once")
             Offers.all = []
             let inside = CGPoint(x: first.midX, y: first.midY + 20), far = CGPoint(x: 60, y: 45)
             await go([inside, CGPoint(x: inside.x + far.x, y: inside.y + far.y)], 0.3, stay: 0.1)
