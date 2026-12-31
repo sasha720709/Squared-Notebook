@@ -92,6 +92,10 @@ extension Gadget {
     }
 }
 
+@MainActor private var looks: [UIImage] = []
+/// The page begins with the sign-in open. ways.py puts it there.
+@MainActor var doors = false
+
 extension Try {
     func vault() async {
         for old in ["/tmp/sky", "/tmp/sky-versions", "/tmp/devices"] { try? FileManager.default.removeItem(atPath: old) }
@@ -103,6 +107,12 @@ extension Try {
         guard FileManager.default.fileExists(atPath: "/tmp/vault/up") else { return check(false, "the cloud isn't there") }
         await whole()
         await moves()
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        shots.append(("places", UIGraphicsImageRenderer(size: CGSize(width: 2200, height: 1540), format: format).image { _ in
+            for (index, one) in looks.enumerated() { one.draw(at: CGPoint(x: index % 4 * 550, y: index / 4 * 770)) }
+        }))
+        high = true
         await tempests()
         say("vault: \(wrong) things wrong")
         if wrong > 0 { say("the cloud said: \((await Net.helper("/log")["said"] as? String ?? "").suffix(700))") }
@@ -305,14 +315,23 @@ extension Try {
         check(keeping.now == .icloud && a.icloud.whole, "it doesn't begin in iCloud: \(keeping.now)")
         let b = Gadget("mover b").take()
         await b.sync()
+        await look(b, KeepingPage())
+        doors = true
+        await look(b, KeepingPage())
+        await look(b, KeepingPage(), "de", dark: true)
+        doors = false
         check(b.strokes(book) == 1 && keeping.moved == nil, "the second has \(b.names), moved \(keeping.moved?.rawValue ?? "no")")
         a.take()
         await a.signIn("mover")
         check(keeping.now == .cloud && a.icloud.on == (keeping.before == .icloud), "signed in, and it is \(keeping.now), before \(keeping.before?.rawValue ?? "nothing")")
+        await look(a, KeepingPage())
         for _ in 0..<3 { await a.sync() }
         await wait(0.3)
         check(Vault.shared.whole && !a.icloud.on && keeping.before == nil, "iCloud stays on: \(a.icloud.on), \(Vault.shared.trouble ?? "no trouble")")
         check(Sky.files.contains("Moved~Place"), "no word for the others: \(files)")
+        await look(a, KeepingPage())
+        await look(a, KeepingPage(), "he")
+        await look(a, AccountPage())
         let many = Sky.files.count
         a.write(book, 201)
         await a.sync()
@@ -321,6 +340,7 @@ extension Try {
         b.take()
         await b.sync()
         check(keeping.moved == .cloud, "the second doesn't hear of it")
+        await look(b, KeepingPage())
         b.write(book, 303)
         await b.signIn("mover")
         for _ in 0..<3 { await b.sync() }
@@ -355,6 +375,26 @@ extension Try {
         Account.shared.signOut()
         check(keeping.now == .device && !a.icloud.on, "without any, and it is \(keeping.now)")
         say("from one place to another: \(wrong) things wrong")
+    }
+
+    /// The pages in the settings as they are at this moment.
+    private func look(_ one: Gadget, _ page: some View, _ language: String = "en", dark: Bool = false, _ size: CGSize = CGSize(width: 540, height: 760)) async {
+        let host = UIHostingController(rootView: NavigationStack { page }.environment(one.store).environment(Cloud(one.store)).environment(one.icloud).environment(Reading(one.store))
+            .environment(\.locale, Locale(identifier: language)).environment(\.layoutDirection, language == "he" ? .rightToLeft : .leftToRight))
+        host.overrideUserInterfaceStyle = dark ? .dark : .light
+        host.traitOverrides.activeAppearance = .active
+        host.traitOverrides.horizontalSizeClass = size.width < 500 ? .compact : .regular
+        addChild(host)
+        host.view.frame = CGRect(origin: .zero, size: size)
+        view.addSubview(host.view)
+        host.didMove(toParent: self)
+        await wait(1)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        looks.append(UIGraphicsImageRenderer(size: size, format: format).image { _ in host.view.drawHierarchy(in: host.view.bounds, afterScreenUpdates: false) })
+        host.willMove(toParent: nil)
+        host.view.removeFromSuperview()
+        host.removeFromParent()
     }
 
     private func make(_ count: Int, down: Bool, into store: Store) -> UUID {

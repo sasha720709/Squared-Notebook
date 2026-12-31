@@ -224,3 +224,7 @@ if os.path.exists('app/Drawer.swift'):
                   ('app/Drawer.swift','            DispatchQueue.main.async { [self] in drawer.expect(at: folder(), in: Double(pan.view?.bounds.width ?? 800)) }\n','            func told(_ when: String) { say("    \\(when): pull \\(pan.state.rawValue), \\(pan.numberOfTouches) fingers, page \\((desk?.strip.page?.canvas).map { "\\($0.panGestureRecognizer.state.rawValue) \\($0.isDecelerating) \\($0.isTracking)" } ?? "none")") }\n            told("lands")\n            DispatchQueue.main.async { [self] in\n                told("before the files")\n                drawer.expect(at: folder(), in: Double(pan.view?.bounds.width ?? 800))\n                DispatchQueue.main.async { told("after them") }\n            }\n'),
                   ('app/Drawer.swift','        private func ends(_ whole: Bool) {\n','        private func ends(_ whole: Bool) {\n            say("    ends \\(whole), pulls \\(pulls == true), \\(last.count) points")\n')):
         s=open(p).read(); assert s.count(a)==1, a; open(p,'w').write(s.replace(a,b))
+
+# "vault": the page of the places begins with the sign-in open, for its picture (try/vault.swift).
+if os.path.exists('app/Keeping.swift'):
+    p='app/Keeping.swift'; s=open(p).read(); a='@State private var entering = false'; assert s.count(a)==1; open(p,'w').write(s.replace(a,'@State private var entering = doors'))

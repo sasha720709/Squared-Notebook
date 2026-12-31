@@ -164,7 +164,7 @@ struct KeepingPage: View {
     @State private var trouble: String?
     @State private var asking = false
     /// Our cloud was chosen, and nobody is signed in yet.
-    @State private var entering = false
+    @State private var entering = doors
     private var account: Account { .shared }
 
     var body: some View {
