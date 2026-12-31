@@ -165,8 +165,6 @@ if os.path.exists('app/Remarks.swift'):
 # "drawer": which notebook is open from the start, and what the files over it know (try/drawer.swift).
 if os.path.exists('app/Drawer.swift'):
     for p,a,b in (('app/LibraryView.swift','@State private var open: [Route] = []','@State private var open: [Route] = Spy.open'),
-                  # A pointer on a Mac takes hold of a scroll bar at once, and from right to left it lies where the files are pulled in.
-                  ('app/PageView.swift','canvas.showsVerticalScrollIndicator = !down','canvas.showsVerticalScrollIndicator = !down && !CommandLine.arguments.contains("right")'),
                   ('app/Drawer.swift','        let judge = context.coordinator\n','        let judge = context.coordinator\n        Spy.drawer = drawer\n'),
                   ('app/Drawer.swift','            let wide = Drawer.wide(box.size.width)\n','            let wide = Drawer.wide(box.size.width)\n            let _ = Spy.path = path\n'),
                   ('app/Drawer.swift','            guard on, !First.shared.open, let all = pan.view else { return false }\n','            say("    lands: writing \\(desk?.writing == true), desk \\(desk != nil), at \\(touch.location(in: pan.view).x) on \\(touch.view.map { "\\(type(of: $0))" } ?? "nothing"), fingers \\(desk?.strip.fingers == true), pair \\(desk?.strip.pair == true)")\n            guard on, !First.shared.open, let all = pan.view else { return false }\n'),

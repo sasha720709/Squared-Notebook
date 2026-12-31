@@ -369,7 +369,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         dots.isHidden = !board
         canvas.alwaysBounceHorizontal = board
         // Its own bar would tell nothing about the whole sheet.
-        canvas.showsVerticalScrollIndicator = !down && !CommandLine.arguments.contains("right")
+        canvas.showsVerticalScrollIndicator = !down
         (squares.isHidden, filled.isHidden, self.print.isHidden) = (print != nil || board, print != nil || board, print == nil)
         lay(sheet, tint, fresh: true)
         show(pictures)
