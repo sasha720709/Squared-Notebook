@@ -70,7 +70,7 @@ struct CopyView: View {
                     Button("Type them again") { make(again: true) }
                     Button("Keep the typed text") { make(again: false) }
                     Button("Cancel", role: .cancel) {}
-                } message: { Text("Or your instructions have, since \(Job.typing.name) typed them. Typing again replaces the typed text and what was changed in it.") }
+                } message: { Text("Or your instructions. Typing again also replaces your changes in the text.") }
         }
         .alert("That didn't work", isPresented: Binding(get: { trouble != nil }, set: { if !$0 { trouble = nil } })) {
             Button("OK") {}
@@ -86,7 +86,7 @@ struct CopyView: View {
     private var form: some View {
         Sheeted {
             Section {
-                TextField("Your instructions. Without any, everything is typed as you wrote it.", text: $copy.wishes, axis: .vertical).lineLimit(3...8).accessibilityIdentifier("wishes")
+                TextField("Instructions, if you have any", text: $copy.wishes, axis: .vertical).lineLimit(3...8).accessibilityIdentifier("wishes")
                 if let count = store[id]?.pages.count, count > 1 {
                     Stepper("From page \(first)", value: $first, in: 1...last)
                     Stepper("To page \(last)", value: $last, in: first...count)

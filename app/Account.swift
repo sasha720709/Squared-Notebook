@@ -142,7 +142,7 @@ struct Doors: View {
             if ways.contains(.apple) {
                 SignInWithAppleButton(.continue) { account.prepare($0) } onCompletion: { result in Task { await account.finish(result) } }
                     .signInWithAppleButtonStyle(scheme == .dark ? .white : .black)
-                    .frame(height: 46)
+                    .frame(height: 46).clipShape(.capsule)
                     // The button doesn't follow when the screen turns dark.
                     .id(scheme)
             }
@@ -154,9 +154,9 @@ struct Doors: View {
                     }
                     .frame(maxWidth: .infinity).frame(height: 46)
                     .foregroundStyle(scheme == .dark ? .white : Color(white: 0.12))
-                    .background(scheme == .dark ? Color(white: 0.075) : .white, in: .rect(cornerRadius: 6))
-                    .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(Color(white: scheme == .dark ? 0.56 : 0.46)) }
-                    .contentShape(.rect)
+                    .background(scheme == .dark ? Color(white: 0.075) : .white, in: .capsule)
+                    .overlay { Capsule().strokeBorder(Color(white: scheme == .dark ? 0.56 : 0.46)) }
+                    .contentShape(.capsule)
                 }
                 .buttonStyle(.plain)
             }

@@ -33,11 +33,12 @@ struct Secret {
 
 /// Who answers. It goes by the key that was pasted.
 enum Provider: String, CaseIterable, Identifiable {
-    case claude, gemini, deepseek, kimi
+    case claude, chatgpt, gemini, deepseek, kimi
     var id: String { rawValue }
     var name: String {
         switch self {
         case .claude: "Claude"
+        case .chatgpt: "ChatGPT"
         case .gemini: "Gemini"
         case .deepseek: "DeepSeek"
         case .kimi: "Kimi"
@@ -46,6 +47,7 @@ enum Provider: String, CaseIterable, Identifiable {
     var company: String {
         switch self {
         case .claude: "Anthropic"
+        case .chatgpt: "OpenAI"
         case .gemini: "Google"
         case .deepseek: "DeepSeek"
         case .kimi: "Moonshot AI"
@@ -63,7 +65,7 @@ enum Provider: String, CaseIterable, Identifiable {
     private var more: String? {
         self == .gemini ? String(localized: "With a free key, Google may use what is sent to improve its products, and people may read it.") : nil
     }
-    /// Google's and Moonshot's terms are for adults, and DeepSeek's ask for a parent before that.
+    /// Google's and Moonshot's terms are for adults, and OpenAI's and DeepSeek's ask for a parent before that.
     var yes: String { self == .claude ? String(localized: "Allow") : String(localized: "I'm 18 or older, allow") }
 
     static var current: Provider {
@@ -71,11 +73,15 @@ enum Provider: String, CaseIterable, Identifiable {
         return allCases.first { Key.saved($0) != nil } ?? .claude
     }
 
-    /// Claude's keys say what they are. Google's come in more than one form. Nothing for a key that several companies
-    /// make alike: then the user says whose it is, so that it never goes to another one.
-    static func of(_ key: String) -> Provider? { key.hasPrefix("sk-ant") ? .claude : key.hasPrefix("sk-") ? nil : .gemini }
+    /// Claude's keys say what they are, and so do OpenAI's newer ones. Google's come in more than one form. Nothing for
+    /// a key that several companies make alike: then the user says whose it is, so that it never goes to another one.
+    static func of(_ key: String) -> Provider? {
+        if key.hasPrefix("sk-ant") { return .claude }
+        if key.hasPrefix("sk-proj-") || key.hasPrefix("sk-svcacct-") { return .chatgpt }
+        return key.hasPrefix("sk-") ? nil : .gemini
+    }
     /// Those whose keys look the same.
-    static let alike: [Provider] = [.deepseek, .kimi]
+    static let alike: [Provider] = [.chatgpt, .deepseek, .kimi]
 }
 
 /// The API keys. They are typed into the app.
@@ -129,6 +135,12 @@ struct Model: Codable, Identifiable, Hashable {
         Model(id: "claude-haiku-5-5", name: "Haiku 5.5, " + String(localized: "the cheapest")),
     ]
 
+    static let chatgpt = [
+        Model(id: "gpt-6.3-astra", name: "GPT-6.3 Astra, " + String(localized: "the most careful")),
+        Model(id: "gpt-6.2-sol", name: "GPT-6.2 Sol"),
+        Model(id: "gpt-6-luna", name: "GPT-6 Luna, " + String(localized: "the cheapest")),
+    ]
+
     /// Only the one that sees pictures: to the other, a page is an empty picture.
     static let deepseek = [Model(id: "deepseek-flash", name: "DeepSeek Flash")]
     static let kimi = [
@@ -145,6 +157,7 @@ struct Model: Codable, Identifiable, Hashable {
     static func all(_ provider: Provider) -> [Model] {
         switch provider {
         case .claude: return claude
+        case .chatgpt: return chatgpt
         case .deepseek: return deepseek
         case .kimi: return kimi
         case .gemini: break
@@ -172,7 +185,7 @@ struct Model: Codable, Identifiable, Hashable {
         let provider = Provider.current
         guard provider != .claude else { return claude[2] }
         let all = all(provider)
-        return all.first { $0.id.contains("flash-lite") } ?? all.first { $0.id.contains("flash") } ?? chosen
+        return all.first { $0.id.contains("flash-lite") } ?? all.first { $0.id.contains("flash") || $0.id.contains("luna") } ?? chosen
     }
 }
 
@@ -184,6 +197,8 @@ struct Turn: Codable, Identifiable {
     var hand: Data?
     var answer = ""
     var trouble: String?
+    /// What was done for it on the home screen, for the next request.
+    var did: String?
 
     /// The answers of two devices together: theirs, then the ones that only this one has.
     static func joined(_ theirs: Data?, _ mine: Data?) -> Data? {
@@ -260,8 +275,8 @@ final class Chat {
     func ask(_ turn: Turn, page: Task<Data, Never>?, sight: Sight? = nil, along: [String], shelf: Shelf? = nil, alone: Bool = false) {
         guard !busy else { return }
         // `alone`: what was asked before doesn't go along.
-        let before = turns.suffix(alone ? 0 : 6).filter { !$0.answer.isEmpty }.flatMap { old -> [[String: Any]] in
-            [["role": "user", "content": Self.content(old, page: nil)], ["role": "assistant", "content": old.answer]]
+        let before = turns.suffix(alone ? 0 : 6).filter { !$0.answer.isEmpty || $0.did != nil }.flatMap { old -> [[String: Any]] in
+            [["role": "user", "content": Self.content(old, page: nil)], ["role": "assistant", "content": old.answer.isEmpty ? "Done: " + (old.did ?? "") : old.answer]]
         }
         turns.append(turn)
         (busy, deeds, goal, next) = (true, [], nil, nil)
@@ -281,12 +296,16 @@ final class Chat {
             }
             show(id)
             if Task.isCancelled { change(id) { if $0.answer.isEmpty { $0.trouble = String(localized: "Stopped.") } } }
+            if notebook == nil {
+                let did = deeds.filter { $0.back != nil }.flatMap { [$0.text] + $0.more } + (next == nil ? [] : [String("opened what was asked for")])
+                if !did.isEmpty { change(id) { $0.did = did.joined(separator: "; ") } }
+            }
             (busy, doing) = (false, nil)
             save()
             if let notebook, Self.going[notebook] === self { Self.going[notebook] = nil }
-            // A moment to read what it says about it.
             guard let next, !Task.isCancelled else { return }
-            try? await Task.sleep(for: .seconds(1.2))
+            // A moment to read what it says about it.
+            if turns.last?.answer.isEmpty == false || !deeds.isEmpty { try? await Task.sleep(for: .seconds(1.2)) }
             if !Task.isCancelled, !busy { goal = next }
         }
     }
@@ -296,12 +315,13 @@ final class Chat {
         if deed.names != nil, let last = deeds.firstIndex(where: { $0.names != nil }) { deed = deeds.remove(at: last).with(deed) }
         deeds.append(deed)
         // The notebook was closed in the meantime, or the card of the home screen: then it is said on the home screen.
-        if notebook.map({ id in !Desk.opened.contains { $0.notebook == id } }) ?? (away() && deed.back != nil) { Home.shared.say(plain: deed.text, undo: deed.back) }
+        if notebook.map({ id in !Desk.opened.contains { $0.notebook == id } }) ?? (away() && deed.back != nil) { Home.shared.say(plain: deed.text, more: deed.more, undo: deed.back) }
     }
 
     func takeBack(_ deed: Deed) {
         deeds.removeAll { $0.id == deed.id }
         deed.back?()
+        if notebook == nil, let last = turns.last { change(last.id) { $0.did = ($0.did ?? "") + "; then the user took it back" } }
     }
 
     /// The answer comes in many small pieces. Shown ten times a second they look the same, and cost far less.
