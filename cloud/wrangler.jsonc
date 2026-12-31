@@ -2,11 +2,15 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "mcp",
   "main": "src/index.ts",
+  // mcp.open-write.app is joined to this at Cloudflare (Custom Domain). As a route here it would mix up the addresses in the tests.
+  "workers_dev": true,
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["global_fetch_strictly_public", "nodejs_compat"],
   // Where it can be reached. It has to be exactly the address that is typed into Claude, without /mcp.
   "vars": {
-    "ORIGIN": "https://mcp.open-write.workers.dev",
+    "ORIGIN": "https://mcp.open-write.app",
+    // The address from before there was our own. It goes on working, for who connected Claude there and for older apps.
+    "BEFORE": "https://mcp.open-write.workers.dev",
     // Everything is kept in the European Union. This can't be changed later.
     "PLACE": "eu",
     // Apple and Google say who somebody is, for these apps of ours. Google’s name for the app is the one in ci_scripts too.
