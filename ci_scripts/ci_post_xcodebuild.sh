@@ -18,7 +18,7 @@ look() { # app
   say() { /usr/libexec/PlistBuddy -c "Print :$1" "$app/Info.plist"; }
   app=$1
   if [ "${CI_BRANCH:-}" = store ]; then
-    [ -z "$(say GoogleClientID)" ] && [ "$(say CFBundleShortVersionString)" = 1.0 ] && [ "$(say UIDeviceFamily | tr -dc 0-9)" = 12 ] ||
+    [ -z "$(say GoogleClientID)" ] && [ "$(say CFBundleShortVersionString)" = "$(cat "$CI_PRIMARY_REPOSITORY_PATH/ci_scripts/store-version")" ] && [ "$(say UIDeviceFamily | tr -dc 0-9)" = 12 ] ||
       { echo "error: This isn't the version for the App Store."; exit 1; }
   fi
   echo "Looks right: $(say CFBundleShortVersionString) ($(say CFBundleVersion)), with iCloud."

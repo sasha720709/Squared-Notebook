@@ -11,9 +11,10 @@ and imports, but doesn't write by hand. In the Apple developer account this need
 the container `iCloud.com.sasha.squarednotebook`, and iCloud switched on for the app ID with it.
 
 Apple's Xcode Cloud builds every push to `main` and sends it to TestFlight. `ci_scripts` prepares the
-code and looks at the finished app. The branch `store` becomes the version for the App Store there, once
-the workflow also starts for that branch. The workflow itself is in App Store Connect, under Xcode Cloud,
-and Apple keeps the certificates. The bundle ID is `com.sasha.squarednotebook`.
+code and looks at the finished app. A push to the branch `store` becomes the version for the App Store
+there, with the number in `ci_scripts/store-version`. The same workflow does both. The workflow itself
+is in App Store Connect, under Xcode Cloud, and Apple keeps the certificates. The bundle ID is
+`com.sasha.squarednotebook`.
 
 - `Podfile.lock` and `Package.resolved` (in `SquaredNotebook.xcworkspace`) must be committed whenever a
   package changes, or the build stops.
