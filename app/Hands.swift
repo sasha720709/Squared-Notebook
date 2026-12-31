@@ -680,7 +680,7 @@ enum Awake {
 
     /// When the user last came back from another app.
     private static var came = Date.distantPast
-    private static let watch = NotificationCenter.default.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: nil) { _ in
+    private static let watch = NotificationCenter.default.addObserver(forName: Notification.Name("came back"), object: nil, queue: nil) { _ in
         MainActor.assumeIsolated {
             came = .now
             hold()

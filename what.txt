@@ -1,4 +1,3 @@
 flow
-menu 40 short
-menu 40 short right -AppleLanguages (he)
-upward held
+menu 40 short beside
+menu 40 short beside right -AppleLanguages (he)

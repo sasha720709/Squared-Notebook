@@ -58,7 +58,7 @@ final class Cable: URLProtocol {
             }
             // What has come is read first, as it is when a real network goes some time later.
             if played.cut { Thread.sleep(forTimeInterval: 0.3) }
-            if played.left { DispatchQueue.main.sync { NotificationCenter.default.post(name: UIApplication.willEnterForegroundNotification, object: UIApplication.shared) } }
+            if played.left { DispatchQueue.main.sync { NotificationCenter.default.post(name: Notification.Name("came back"), object: nil) } }
             if played.cut { client?.urlProtocol(self, didFailWithError: URLError(.networkConnectionLost)) } else { client?.urlProtocolDidFinishLoading(self) }
         }
     }
