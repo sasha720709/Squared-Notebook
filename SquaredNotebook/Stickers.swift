@@ -82,7 +82,9 @@ struct StickerChoices: View {
     let choose: (Sticker) -> Void
 
     var body: some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.fixed(60), spacing: 4), count: 6), spacing: 4) {
+        // Fewer beside each other in a narrow window.
+        let across = min(max(Int(((Front.window?.bounds.width ?? 1000) - 48) / 64), 3), 6)
+        LazyVGrid(columns: Array(repeating: GridItem(.fixed(60), spacing: 4), count: across), spacing: 4) {
             ForEach(Sticker.allCases) { one in
                 Button { choose(one) } label: {
                     Group { if let image = one.image { Image(uiImage: image) } else { Color.clear } }

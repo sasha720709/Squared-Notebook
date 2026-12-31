@@ -42,6 +42,9 @@ final class Countdown: NSObject {
         if run != nil { wait() }
     }
 
+    /// One that was running when the app was closed also says its end while no notebook is open.
+    static func wake() { if UserDefaults.standard.data(forKey: key) != nil { _ = shared } }
+
     /// Without minutes it is a stopwatch.
     func start(minutes: Int?) {
         Steps.log("timer")
@@ -82,7 +85,7 @@ final class Countdown: NSObject {
             guard !Task.isCancelled, let self, self.run == run else { return }
             // After the app was left for a while, the system has said it.
             let late = run.passed(.now) - (run.whole ?? 0) > 3
-            withAnimation(.snappy) { rings = true }
+            withAnimation(.snappy) { self.rings = true }
             if !late, await !Self.allowed(ask: false) { AudioServicesPlayAlertSound(1005) }
         }
         Task { [weak self] in
