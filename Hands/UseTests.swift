@@ -246,7 +246,7 @@ final class UseTests: HandsCase {
     func testEverySetting() {
         begin(); make("Notebook", "x"); home()
         appearance(); shot("Customize"); app.swipeUp(); shot("Customize-below"); again()
-        for row in ["AI", "Handwriting", "Move from GoodNotes", "What's new"] {
+        for row in ["Your AI", "Handwriting", "Move from GoodNotes", "What's new"] {
             settings(); for _ in 0..<4 where !app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", row)).firstMatch.exists { app.swipeUp() }
             let one = app.collectionViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", row)).firstMatch
             if one.exists { one.tap() } else { XCTFail("no “\(row)” in the settings") }
@@ -317,8 +317,8 @@ final class UseTests: HandsCase {
     /// The AI names notebooks and puts them in folders, and all of it can be taken back.
     func testOrganize() {
         begin("sk-ant-demo"); for name in ["Note 28 Dec at 16:15", "Note 28 Dec at 10:02"] { make("Notebook", name); word(0.3, 0.3); home() }
-        tap("Organize"); shot("asks", wait: 1); tap("Start"); XCTAssertTrue(says("Organized: 2 changes", 25), "nothing was organized"); shot("done", wait: 0.5)
-        XCTAssertNotNil(book("Integration by parts")); XCTAssertNotNil(book("Pendulum")); tap("Organize"); shot("what-was-done", wait: 1); tap("Undo all of it"); Thread.sleep(forTimeInterval: 1.5); shot("undone")
+        any("talk").tap(); let line = any("talk-type"); XCTAssertTrue(line.waitForExistence(timeout: 5)); line.tap(); line.typeText("Tidy up my files"); any("talk-send").tap(); XCTAssertTrue(says("Organized: 2 changes", 25), "nothing was organized"); shot("done", wait: 0.5)
+        XCTAssertNotNil(book("Integration by parts")); XCTAssertNotNil(book("Pendulum")); shot("what-was-done", wait: 1); tap("Undo"); Thread.sleep(forTimeInterval: 1.5); shot("undone")
         XCTAssertNotNil(book("Note 28 Dec at 16:15"), "the old name didn't come back"); XCTAssertNotNil(book("Note 28 Dec at 10:02")); here("organizing")
     }
     /// The small windows of glass, in light and dark.
@@ -326,7 +326,7 @@ final class UseTests: HandsCase {
         begin("sk-ant-demo"); make("Notebook", "Waves"); word(0.3, 0.3); home()
         for look in ["Light", "Dark"] {
             again(["-look", look.lowercased()]); Thread.sleep(forTimeInterval: 0.6); shot(look + "-home")
-            tap("Organize"); shot(look + "-organize", wait: 1); tap("Close"); tap("Add"); tap("Notebook"); shot(look + "-new", wait: 1); let field = app.textFields["new-name"].firstMatch; field.tap(); field.typeText("A long name for this notebook"); shot(look + "-typed", wait: 1); tap("Close"); here(look)
+            any("talk").tap(); shot(look + "-talk", wait: 1.2); at(0.7, 0.5).tap(); Thread.sleep(forTimeInterval: 0.8); tap("Add"); tap("Notebook"); shot(look + "-new", wait: 1); let field = app.textFields["new-name"].firstMatch; field.tap(); field.typeText("A long name for this notebook"); shot(look + "-typed", wait: 1); tap("Close"); here(look)
         }
     }
     /// Made by an older app (before.txt), for the one that is tested.
@@ -439,7 +439,7 @@ final class UseTests: HandsCase {
             }
             again(["-AppleLanguages", "(\(language))", "-AppleLocale", place]); shot(language + "-home", wait: 1.5)
             press("Add"); shot(language + "-add"); press("Notebook"); shot(language + "-new"); press("Close")
-            press("Organize"); shot(language + "-organize"); press("Close")
+            any("talk").tap(); shot(language + "-talk", wait: 1.2); at(0.5, 0.5).tap(); Thread.sleep(forTimeInterval: 0.8)
             press("Settings"); shot(language + "-settings"); app.swipeUp(); shot(language + "-settings-below"); press("Done")
             press(strings["Appearance"] == nil ? "Customize" : "Appearance"); shot(language + "-customize"); press("Done")
             hold("Waves"); shot(language + "-menu"); press("Select"); shot(language + "-selected"); press("Done")
@@ -979,7 +979,7 @@ final class UseTests: HandsCase {
         begin(); for n in 1...6 { make("Notebook", "Book \(n)"); home() }
         var missed = 0
         let either = NSPredicate(format: "label == 'Close the menu' OR label == 'Open the menu'")
-        func open() -> Bool { app.buttons["Organize"].firstMatch.isHittable }
+        func open() -> Bool { app.buttons["Appearance"].firstMatch.isHittable }
         func levers() -> String { app.buttons.matching(either).allElementsBoundByIndex.map { "\($0.label) \($0.frame) \($0.isHittable ? "" : "not ")hittable" }.joined(separator: " | ") }
         // Where a finger would tap: on the sign that is seen. By its name, the one that is just leaving may be found.
         let spot = app.buttons["Close the menu"].firstMatch.frame; var other = CGRect.zero
@@ -1026,7 +1026,7 @@ final class UseTests: HandsCase {
         }
         again(); open("Number 3"); tab("Number 3").press(forDuration: 1.2); shot("held"); tap("Close the others"); Thread.sleep(forTimeInterval: 1); shot("alone"); XCTAssertFalse(any("tabs").exists, "the others are still open"); here("closing the others")
         home(); appearance(); for _ in 0..<4 where !any("tabs-on").exists { app.swipeUp(velocity: .slow) }; shot("settings"); XCTAssertTrue(any("tabs-on").exists, "no way to turn the tabs off"); tap("Done")
-        let spot = app.buttons["Close the menu"].firstMatch.frame; for n in 1...4 { app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: spot.midX + (n % 2 == 1 ? 0 : 8), dy: spot.midY)).tap(); shot("menu\(n)", wait: 0.6); XCTAssertEqual(app.buttons["Organize"].firstMatch.isHittable, n % 2 == 0, "tap \(n) on the menu's button does nothing") }; here("the menu")
+        let spot = app.buttons["Close the menu"].firstMatch.frame; for n in 1...4 { app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: spot.midX + (n % 2 == 1 ? 0 : 8), dy: spot.midY)).tap(); shot("menu\(n)", wait: 0.6); XCTAssertEqual(app.buttons["Appearance"].firstMatch.isHittable, n % 2 == 0, "tap \(n) on the menu's button does nothing") }; here("the menu")
     }
 
     // MARK: Google Drive, with a stand-in
@@ -1077,7 +1077,7 @@ final class UseTests: HandsCase {
         guard app.buttons["Show the welcome again"].firstMatch.exists else { throw XCTSkip("this version has no welcome") }
         app.buttons["Show the welcome again"].firstMatch.tap(); let start = app.descendants(matching: .any)["welcome-start"].firstMatch
         XCTAssertTrue(start.waitForExistence(timeout: 6), "the welcome doesn't come again"); shot("welcome", wait: 1); if start.exists { start.tap() }; Thread.sleep(forTimeInterval: 1.5); here("the welcome again")
-        again(); tap("Organize"); shot("organize", wait: 1); tap("Set it up"); shot("ai", wait: 1.5); XCTAssertTrue(app.buttons["Get a key from Claude"].firstMatch.waitForExistence(timeout: 5), "Set it up doesn't open the AI"); here("setting up the AI")
+        again(); any("talk").tap(); shot("search-without-an-ai", wait: 1); let hint = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'With your own AI'")).firstMatch; XCTAssertTrue(hint.waitForExistence(timeout: 4), "nothing says what an AI adds"); if hint.exists { hint.tap(); shot("ai", wait: 1.5); XCTAssertTrue(app.secureTextFields["key"].waitForExistence(timeout: 5) || any("ai.notebook").exists, "the hint doesn't lead to the AI") }; here("setting up the AI")
         again(); let find = any("find"); find.tap(); find.typeText("zzzz"); let language = app.buttons["Handwriting language"].firstMatch
         XCTAssertTrue(language.waitForExistence(timeout: 6), "searching offers no language"); shot("search"); if language.exists { language.tap(); shot("language", wait: 1.5) }; here("the language")
     }
@@ -1091,7 +1091,7 @@ final class UseTests: HandsCase {
             tap("Light"); theme(name).tap(); Thread.sleep(forTimeInterval: 0.6); again(); shot(name + "-restarted", wait: 1)
             tap("Add"); shot(name + "-menu", wait: 0.6); tap("Notebook"); shot(name + "-new", wait: 0.8); tap("Close")
             hold("Waves"); shot(name + "-held", wait: 0.6); tap("Rename"); shot(name + "-alert", wait: 0.8); if app.buttons["Cancel"].firstMatch.exists { app.buttons["Cancel"].firstMatch.tap() }; again()
-            tap("Organize"); shot(name + "-organize", wait: 0.8); again(); settings(); shot(name + "-settings"); again()
+            any("talk").tap(); shot(name + "-talk", wait: 1.2); again(); settings(); shot(name + "-settings"); again()
             open("Waves"); shot(name + "-notebook", wait: 1); app.buttons["Claude"].firstMatch.tap(); shot(name + "-ai", wait: 1.5); again()
             appearance(); open("Arrange the buttons"); shot(name + "-editor", wait: 1); again(); here(name); appearance()
         }
