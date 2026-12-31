@@ -135,12 +135,13 @@ extension Try {
         for one in store.documents { store.delete(.document(one.id)) }
         let book = make(1, down: true), quad = "$a \\quad b$, $\\theta \\neq \\frac{1}{2}$"
         let line = "Докажите, что для каждого $n \\ge 1$ верно $\\sum_{k=1}^{n} k = \\frac{n(n+1)}{2}$, и объясните каждый шаг. "
-        let sheet = "\\section*{Задача 1}\n" + String(repeating: line, count: 30) + "\n\n\(quad)\n\n\\section*{Задача 2}\n" + String(repeating: line, count: 30) + "\n\nКонец перевода."
+        let sheet = "\\section*{Задача 1}\n" + String(repeating: line, count: 30) + "\n\n\(quad)\n\n\\section*{Задача 2}\n" + String(repeating: line, count: 30) + "\n\nПервая\u{2028}строка, вторая\u{85}строка\u{2029}и третья. Конец перевода."
         let given: [String: Any] = ["name": "Homework (Russian)", "text": sheet], proper = Self.json(given)
         // As it can come when nobody looks over it: one \ too few, and a line that really ends in the middle of the text.
         let loose = proper.replacingOccurrences(of: "a \\\\quad", with: "a \\quad").replacingOccurrences(of: "\\\\theta \\\\neq \\\\frac", with: "\\theta \\neq \\frac").replacingOccurrences(of: "2}\\n", with: "2}\n")
         check(loose != proper && (try? JSONSerialization.jsonObject(with: Data(loose.utf8))) == nil, "what should be broken is fine")
         let real = sheet.filter { $0 == " " }.count
+        check(proper.contains("\u{2028}") && proper.contains("\u{85}"), "the odd ends of lines aren't sent as they are")
 
         func ask(_ model: String, _ answers: [Cable.Answer], strict: Bool = false) async -> (chat: Chat, seen: [String], awake: Bool) {
             Helper.answer(with: model)
