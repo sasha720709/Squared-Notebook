@@ -112,11 +112,11 @@ private struct Swipe: UIGestureRecognizerRepresentable {
             pan.setTranslation(.zero, in: nil)
         case .changed: moves(sign * pan.translation(in: nil).x)
         case .ended, .cancelled, .failed:
-            let way = sign * pan.translation(in: nil).x, speed = sign * pan.velocity(in: nil).x
+            let judge = context.coordinator, way = sign * pan.translation(in: nil).x, speed = sign * pan.velocity(in: nil).x
             // While the app is busy, a quick one may be nearly over before it is known to be one: its first points count,
             // and its speed, taken from few places, comes out too low.
-            let whole = sign * (pan.location(in: nil).x - context.coordinator.place)
-            leaves(pan.state == .ended && speed > -200 && (way > Upward.far || whole > 20 && speed > 300))
+            let whole = sign * (pan.location(in: nil).x - judge.place), quick = speed > 300 || judge.time < 0.2 && whole > 300 * judge.time
+            leaves(pan.state == .ended && speed > -200 && (way > Upward.far || whole > 20 && quick))
             Task {
                 try? await Task.sleep(for: .seconds(0.1))
                 Upward.busy = false
@@ -132,6 +132,8 @@ private struct Swipe: UIGestureRecognizerRepresentable {
         private(set) var place = 0.0
         private var landed = 0.0
         private weak var touch: UITouch?
+        /// How long it has been there, by its own clock: the app may have been busy meanwhile.
+        var time: Double { touch.map { $0.timestamp - landed } ?? .infinity }
 
         func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
             // A swipe may have been lost together with its folder, when another one was opened in the menu meanwhile.
@@ -150,9 +152,8 @@ private struct Swipe: UIGestureRecognizerRepresentable {
         func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
             guard on, let pan = gesture as? UIPanGestureRecognizer else { return false }
             let speed = pan.velocity(in: nil)
-            // One that has rested for a while holds a tile, for its menu or to drag it. Counted by the touch itself: the app
-            // may have been busy meanwhile.
-            return speed.x * sign > 1.4 * abs(speed.y) && (touch?.timestamp ?? landed) - landed < 0.35
+            // One that has rested for a while holds a tile, for its menu or to drag it.
+            return speed.x * sign > 1.4 * abs(speed.y) && time < 0.35
         }
 
         /// The scrolling waits until it is clear that this is no swipe, which it is as soon as the finger moves.
