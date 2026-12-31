@@ -13,6 +13,8 @@ import UIKit
     var slow = 0.1
     var heard: [[[String: Any]]] = []
     var tools: [String] = []
+    /// What went along with the last question.
+    var around = ""
     var typings = 0
     var sheets = 0
     private var count = 0
@@ -30,6 +32,7 @@ import UIKit
             return AI.Reply(parts: [["type": "text", "text": "-"]])
         }
         heard.append(messages)
+        around = system.compactMap { $0["text"] as? String }.last ?? ""
         self.tools = tools.compactMap { $0["name"] as? String }
         guard !script.isEmpty else {
             await piece("Nothing left to say.")

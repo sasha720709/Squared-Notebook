@@ -9,9 +9,9 @@ import UIKit
 @MainActor @Observable
 final class Voice {
     enum State { case off, listening, writing }
-    private(set) var state = State.off
+    var state = State.off
     /// How loud it was lately, from 0 to 1.
-    private(set) var levels: [Double] = []
+    var levels: [Double] = []
     private(set) var trouble: String?
     @ObservationIgnored private var recorder: AVAudioRecorder?
     @ObservationIgnored private var meter: Task<Void, Never>?
@@ -19,6 +19,7 @@ final class Voice {
     private static let longest = 58.0
 
     func start() async {
+        if CommandLine.arguments.contains("talk") { return }
         guard state == .off else { return }
         trouble = nil
         guard await AVAudioApplication.requestRecordPermission() else {

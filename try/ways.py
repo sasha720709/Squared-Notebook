@@ -191,3 +191,11 @@ if os.path.exists('app/Drawer.swift'):
 # "vault": the page of the places begins with the sign-in open, for its picture (try/vault.swift).
 if os.path.exists('app/Vault.swift'):
     p='app/Keeping.swift'; s=open(p).read(); a='@State private var entering = false'; assert s.count(a)==1; open(p,'w').write(s.replace(a,'@State private var entering = doors'))
+
+# "talk": there is no microphone here, so the check plays one (try/talk.swift).
+if os.path.exists('app/Talk.swift'):
+    p='app/Voice.swift'; s=open(p).read()
+    for a,b in (('private(set) var state = State.off','var state = State.off'),('private(set) var levels','var levels')):
+        assert s.count(a)==1, a; s=s.replace(a,b)
+    open(p,'w').write(s.replace('    func start() async {\n','    func start() async {\n        if CommandLine.arguments.contains("talk") { return }\n'))
+else: open('app/Try-talk.swift','w').write('extension Try { func talking() async {} }\n')
