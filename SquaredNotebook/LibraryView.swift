@@ -1328,12 +1328,12 @@ private struct SideRow: View {
             }
             if let add {
                 Button("New folder", systemImage: "plus") { if !Upward.busy { add() } }.labelStyle(.iconOnly).font(.system(size: 16, weight: .medium))
-                    .foregroundStyle(.tint).frame(width: 36, height: 46).contentShape(Rectangle())
+                    .foregroundStyle(Color.sign).frame(width: 36, height: 46).contentShape(Rectangle())
             }
             // The arrow is a button of its own beside the name.
             if let fold {
                 Button(folded ? "Unfold" : "Fold", systemImage: "chevron.forward") { if !Upward.busy { fold() } }
-                    .labelStyle(.iconOnly).font(.system(size: 14, weight: .semibold)).foregroundStyle(.tint)
+                    .labelStyle(.iconOnly).font(.system(size: 14, weight: .semibold)).foregroundStyle(Color.sign)
                     .rotationEffect(.degrees(folded ? 0 : way == .rightToLeft ? -90 : 90))
                     .frame(width: 34, height: 46).contentShape(Rectangle())
             } else { Color.clear.frame(width: 34, height: 46) }
