@@ -366,6 +366,8 @@ struct FolderView: View {
     @State private var copying: Item?
     @State private var organizing = false
     @State private var customizing = false
+    /// The page about the AI.
+    @State private var minding = false
     /// The languages of the handwriting are being chosen.
     @State private var teaching = false
     @AppStorage("handwriting") private var languages = ""
@@ -402,6 +404,7 @@ struct FolderView: View {
             .overlay(alignment: .bottom) { if chosen != nil { selection } else { taken } }
             .sheet(isPresented: $settings) { SettingsView() }
             .sheet(isPresented: $organizing) { OrganizeView(narrow: narrow) }
+            .sheet(isPresented: $minding) { YourAI() }
             .sheet(isPresented: $customizing, onDismiss: { Keeping.shared.sync() }) { Customize() }
             .sheet(isPresented: $teaching, onDismiss: { ask() }) {
                 NavigationStack {
@@ -796,6 +799,7 @@ struct FolderView: View {
             // Over a notebook there are only the files.
             if drawer == nil { VStack(spacing: 2) {
                 SideRow(name: String(localized: "Organize"), symbol: "", mark: .organizing) { organizing = true }
+                SideRow(name: String(localized: "Your AI"), symbol: "", mark: .answers, clue: .ai) { minding = true }
                 SideRow(name: String(localized: "Appearance"), symbol: "paintbrush", clue: .customize) { customizing = true }
                 SideRow(name: String(localized: "Settings"), symbol: "gearshape", clue: .settings) { settings = true }
             }
