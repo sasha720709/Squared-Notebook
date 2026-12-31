@@ -84,7 +84,7 @@ extension Try {
         for (name, pencil, kind, tool, zoom, board, dark) in [
             ("Pencil", true, UITouch.TouchType.pencil, Tool.pen, 1.0, false, false), ("Pencil, near", true, .pencil, .pen, 2.2, false, false), ("Pencil, far", true, .pencil, .pen, 0.6, false, false),
             ("fountain pen, dark paper", true, .pencil, .fountain, 1, false, true), ("even pen", true, .pencil, .liner, 1, false, false), ("whiteboard", true, .pencil, .pen, 1, true, false), ("finger that writes", false, .direct, .pen, 1, false, false),
-        ] {
+        ].filter({ one in !CommandLine.arguments.contains("near") && !CommandLine.arguments.contains("other") || (CommandLine.arguments.contains("near") ? ["Pencil", "Pencil, near", "Pencil, far"] : ["fountain pen, dark paper", "even pen", "whiteboard", "finger that writes"]).contains(one.0) }) {
             UserDefaults.standard.set(pencil, forKey: "pencil")
             Finger.kind = kind
             let shift = board ? CGPoint(x: Board.size.width / 2 - 400, y: Board.size.height / 2 - 350) : .zero
