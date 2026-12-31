@@ -459,26 +459,16 @@ final class Store {
 
     /// Copies files in.
     func take(_ urls: [URL], into folder: UUID?) throws {
-        for url in urls { _ = try bring(url, into: folder) }
+        for url in urls {
+            let open = url.startAccessingSecurityScopedResource()
+            defer { if open { url.stopAccessingSecurityScopedResource() } }
+            let id = "new-" + UUID().uuidString, spot = Disk.outbox.appending(path: id)
+            try FileManager.default.createDirectory(at: spot, withIntermediateDirectories: true)
+            try FileManager.default.copyItem(at: url, to: spot.appending(path: url.lastPathComponent))
+            let type = UTType(filenameExtension: url.pathExtension)?.preferredMIMEType ?? "application/octet-stream"
+            documents.append(Document(id: id, name: url.lastPathComponent, type: type, folder: folder))
+        }
         keep()
-    }
-
-    /// Copies one file in, and says which one it is now.
-    func put(_ url: URL, into folder: UUID?) throws -> String {
-        let id = try bring(url, into: folder)
-        keep()
-        return id
-    }
-
-    private func bring(_ url: URL, into folder: UUID?) throws -> String {
-        let open = url.startAccessingSecurityScopedResource()
-        defer { if open { url.stopAccessingSecurityScopedResource() } }
-        let id = "new-" + UUID().uuidString, spot = Disk.outbox.appending(path: id)
-        try FileManager.default.createDirectory(at: spot, withIntermediateDirectories: true)
-        try FileManager.default.copyItem(at: url, to: spot.appending(path: url.lastPathComponent))
-        let type = UTType(filenameExtension: url.pathExtension)?.preferredMIMEType ?? "application/octet-stream"
-        documents.append(Document(id: id, name: url.lastPathComponent, type: type, folder: folder))
-        return id
     }
 
     func update(document id: String, _ change: (inout Document) -> Void) {
@@ -603,7 +593,6 @@ final class Store {
 
     private func remove(document id: String) {
         documents.removeAll { $0.id == id }
-        Typed.forget(id)
         if id.hasPrefix("new-") {
             Disk.queue.async { try? FileManager.default.removeItem(at: Disk.outbox.appending(path: id)) }
         } else {

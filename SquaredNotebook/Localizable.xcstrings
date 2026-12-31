@@ -10614,6 +10614,98 @@
         }
       }
     },
+    "Swipe back to the folder above" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Назад смахиванием"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "החלקה חזרה לתיקייה שמעל"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "السحب للرجوع إلى المجلد الأعلى"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zurückwischen zum Ordner darüber"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Balayer pour revenir au dossier parent"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desliza para volver a la carpeta superior"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scorri per tornare alla cartella superiore"
+          }
+        }
+      }
+    },
+    "On the home screen, swipe sideways over your files. From a folder that lies in no other, it leads to Main." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На главном экране проведите пальцем вбок по файлам, и откроется папка уровнем выше. Из папки верхнего уровня вы попадёте на страницу «Главная»."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "במסך הבית מחליקים הצידה על הקבצים, ועוברים לתיקייה שמעל. מתיקייה שאינה בתוך תיקייה אחרת מגיעים אל ״ראשי״."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "في الشاشة الرئيسية، اسحب جانبيًا فوق ملفاتك لتنتقل إلى المجلد الأعلى. ومن مجلد ليس داخل مجلد آخر تصل إلى «الرئيسية»."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wische auf dem Startbildschirm der App seitlich über deine Dateien, und du bist im Ordner darüber. Von einem Ordner der obersten Ebene geht es zu „Start“."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sur l’écran d’accueil de l’app, balayez vos fichiers sur le côté pour passer au dossier parent. Depuis un dossier du premier niveau, vous arrivez à « Accueil »."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En la pantalla principal de la app, desliza de lado sobre tus archivos y pasarás a la carpeta superior. Desde una carpeta del primer nivel llegas a «Inicio»."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nella schermata iniziale dell’app, scorri di lato sui file e passi alla cartella superiore. Da una cartella del primo livello arrivi a «Principale»."
+          }
+        }
+      }
+    },
     "Folders go with everything in them." : {
       "localizations" : {
         "ru" : {
@@ -35688,788 +35780,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Il riconoscimento vocale di Apple non risponde. Controlla la connessione e riprova."
-          }
-        }
-      }
-    },
-    "Looking for “%@”…" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Поиск: «%@»…"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "מחפש את ״%@״…"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "جارٍ البحث عن «%@»…"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sucht „%@“…"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recherche de « %@ »…"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Buscando «%@»…"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cerca «%@»…"
-          }
-        }
-      }
-    },
-    "“%@” moved to “%@”" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "«%1$@» теперь в папке «%2$@»"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "״%1$@״ הועבר אל ״%2$@״"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "نُقل «%1$@» إلى «%2$@»"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%1$@“ nach „%2$@“ bewegt"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "« %1$@ » déplacé vers « %2$@ »"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "«%1$@» se ha movido a «%2$@»"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "«%1$@» spostato in «%2$@»"
-          }
-        }
-      }
-    },
-    "“%@” moved to the main page" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "«%@» теперь на главной странице"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "״%@״ הועבר לעמוד הראשי"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "نُقل «%@» إلى الصفحة الرئيسية"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%@“ auf die Startseite bewegt"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "« %@ » déplacé vers l'accueil"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "«%@» se ha movido a Inicio"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "«%@» spostato nella pagina principale"
-          }
-        }
-      }
-    },
-    "“%@” is now called “%@”" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "«%1$@» теперь называется «%2$@»"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "השם של ״%1$@״ הוא עכשיו ״%2$@״"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "اسم «%1$@» الآن «%2$@»"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%1$@“ heißt jetzt „%2$@“"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "« %1$@ » s’appelle maintenant « %2$@ »"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "«%1$@» ahora se llama «%2$@»"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "«%1$@» ora si chiama «%2$@»"
-          }
-        }
-      }
-    },
-    "New folder “%@”" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Новая папка «%@»"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "תיקייה חדשה ״%@״"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "مجلد جديد «%@»"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Neuer Ordner „%@“"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nouveau dossier « %@ »"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Carpeta nueva «%@»"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nuova cartella «%@»"
-          }
-        }
-      }
-    },
-    "New: “%@”" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Создано: «%@»"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "חדש: ״%@״"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "جديد: «%@»"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Neu: „%@“"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nouveau : « %@ »"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nuevo: «%@»"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nuovo: «%@»"
-          }
-        }
-      }
-    },
-    "“%@” saved in “%@”" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "«%1$@» сохранено в папке «%2$@»"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "״%1$@״ נשמר בתיקייה ״%2$@״"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "حُفظ «%1$@» في «%2$@»"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%1$@“ in „%2$@“ gesichert"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "« %1$@ » enregistré dans « %2$@ »"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "«%1$@» se ha guardado en «%2$@»"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "«%1$@» salvato in «%2$@»"
-          }
-        }
-      }
-    },
-    "“%@” saved on the main page" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "«%@» сохранено на главной странице"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "״%@״ נשמר בעמוד הראשי"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "حُفظ «%@» في الصفحة الرئيسية"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%@“ auf der Startseite gesichert"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "« %@ » enregistré dans l'accueil"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "«%@» se ha guardado en Inicio"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "«%@» salvato nella pagina principale"
-          }
-        }
-      }
-    },
-    "“%@” changed" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "«%@» изменено"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "״%@״ שונה"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "تم تغيير «%@»"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%@“ geändert"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "« %@ » modifié"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "«%@» se ha cambiado"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "«%@» modificato"
-          }
-        }
-      }
-    },
-    "Type up the notebook" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Набрать блокнот"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "הקלדת המחברת"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "اكتب الدفتر طباعةً"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Notizbuch abtippen"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Taper le carnet"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pasar el cuaderno a máquina"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Digita il quaderno"
-          }
-        }
-      }
-    },
-    "Type up this whole notebook and save it in its folder." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Набери весь этот блокнот и сохрани файл в его папке."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "להקליד את כל המחברת הזאת ולשמור את הקובץ בתיקייה שלה."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "اكتب هذا الدفتر كاملًا طباعةً واحفظ الملف في مجلده."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tippe dieses ganze Notizbuch ab und sichere die Datei in seinem Ordner."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tape tout ce carnet et enregistre le fichier dans son dossier."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pasa a máquina todo este cuaderno y guarda el archivo en su carpeta."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Digita tutto questo quaderno e salva il file nella sua cartella."
-          }
-        }
-      }
-    },
-    "Ask the AI to do it" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Попросите ИИ это сделать"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "בקשו מה-AI לעשות זאת"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "اطلب من الذكاء الاصطناعي أن يفعلها"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lass es die KI machen"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Demandez à l’IA de le faire"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pide a la IA que lo haga"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chiedi all’IA di farlo"
-          }
-        }
-      }
-    },
-    "From inside a notebook: “Type up this notebook, short, without the examples”, “Open the lecture on graphs” or “Put this into Algorithms”. What it made or moved is shown below the answer, with Undo." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Прямо из блокнота: «Набери этот блокнот, коротко, без примеров», «Открой лекцию о графах» или «Положи это в Алгоритмы». Под ответом видно, что создано или перемещено, и есть кнопка «Отменить»."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "מתוך המחברת: ״להקליד את המחברת הזאת, בקצרה, בלי הדוגמאות״, ״לפתוח את ההרצאה על גרפים״ או ״להעביר את זה לאלגוריתמים״. מה שנוצר או הועבר מופיע מתחת לתשובה, עם ״ביטול הפעולה״."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "من داخل الدفتر: «اكتب هذا الدفتر طباعةً باختصار ومن دون الأمثلة» أو «افتح محاضرة الرسوم البيانية» أو «ضع هذا في الخوارزميات». يظهر ما أُنشئ أو نُقل أسفل الإجابة مع زر «تراجع»."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Direkt im Notizbuch: „Tippe dieses Notizbuch ab, kurz, ohne die Beispiele“, „Öffne die Vorlesung über Graphen“ oder „Leg das in Algorithmen“. Was erstellt oder bewegt wurde, steht unter der Antwort, mit „Widerrufen“."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Depuis un carnet : « Tape ce carnet, en bref, sans les exemples », « Ouvre le cours sur les graphes » ou « Range ça dans Algorithmes ». Ce qui a été créé ou déplacé s’affiche sous la réponse, avec « Annuler »."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Desde un cuaderno: «Pasa a máquina este cuaderno, breve y sin los ejemplos», «Abre la clase sobre grafos» o «Pon esto en Algoritmos». Lo que ha creado o movido aparece debajo de la respuesta, con «Deshacer»."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Da dentro un quaderno: «Digita questo quaderno, in breve, senza gli esempi», «Apri la lezione sui grafi» o «Metti questo in Algoritmi». Ciò che ha creato o spostato appare sotto la risposta, con «Annulla»."
-          }
-        }
-      }
-    },
-    "Getting ready to share…" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Подготовка к отправке…"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "מתכונן לשיתוף…"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "جارٍ التحضير للمشاركة…"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wird zum Teilen vorbereitet…"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Préparation du partage…"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Preparando para compartir…"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Preparazione alla condivisione…"
-          }
-        }
-      }
-    },
-    "“%@” is not completely on this device yet. Try again in a moment." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "«%@» ещё не полностью на этом устройстве. Повторите чуть позже."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "״%@״ עדיין לא נמצא במלואו במכשיר הזה. נסו שוב בעוד רגע."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "«%@» ليس كاملًا على هذا الجهاز بعد. حاول مرة أخرى بعد قليل."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%@“ ist noch nicht vollständig auf diesem Gerät. Versuche es gleich noch einmal."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "« %@ » n'est pas encore entièrement sur cet appareil. Réessayez dans un instant."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "«%@» todavía no está completo en este dispositivo. Inténtalo de nuevo en un momento."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "«%@» non è ancora completo su questo dispositivo. Riprova tra un attimo."
-          }
-        }
-      }
-    },
-    "Share from the home screen" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Поделиться с главного экрана"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "שיתוף ממסך הבית"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "المشاركة من الشاشة الرئيسية"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Teilen von der Startseite aus"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Partager depuis l'accueil"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Compartir desde el inicio"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Condividere dalla schermata iniziale"
-          }
-        }
-      }
-    },
-    "Hold a notebook, a file or a folder and tap Share. Notebooks go out as PDFs, to Telegram or any other app. Select several to send them together." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Удерживайте блокнот, файл или папку и нажмите «Поделиться». Блокноты отправляются как PDF, в Telegram или любое другое приложение. Выберите несколько, чтобы отправить их вместе."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "לחצו לחיצה ארוכה על מחברת, קובץ או תיקייה והקישו על ״שיתוף״. מחברות נשלחות כ-PDF, לטלגרם או לכל אפליקציה אחרת. בחרו כמה כדי לשלוח אותן יחד."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "اضغط مطولًا على دفتر أو ملف أو مجلد ثم اضغط على «مشاركة». تُرسل الدفاتر بصيغة PDF إلى تيليجرام أو أي تطبيق آخر. حدّد عدة عناصر لإرسالها معًا."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Halte ein Notizbuch, eine Datei oder einen Ordner gedrückt und tippe auf „Teilen“. Notizbücher gehen als PDF hinaus, an Telegram oder jede andere App. Wähle mehrere aus, um sie zusammen zu senden."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Maintenez un carnet, un fichier ou un dossier, puis touchez « Partager ». Les carnets partent en PDF, vers Telegram ou toute autre app. Sélectionnez-en plusieurs pour les envoyer ensemble."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mantén pulsado un cuaderno, un archivo o una carpeta y toca «Compartir». Los cuadernos salen como PDF, a Telegram o a cualquier otra app. Selecciona varios para enviarlos juntos."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tieni premuto un quaderno, un file o una cartella e tocca «Condividi». I quaderni escono come PDF, verso Telegram o qualsiasi altra app. Selezionane diversi per inviarli insieme."
           }
         }
       }

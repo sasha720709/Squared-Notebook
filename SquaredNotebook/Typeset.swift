@@ -31,25 +31,6 @@ final class Typeset: NSObject, WKNavigationDelegate {
     func title(_ title: String, _ lines: String) async throws -> PDFDocument? { try await print(title, lines, "", numbers: false) }
     func body(_ tex: String) async throws -> PDFDocument? { try await print("", "", tex, numbers: true) }
 
-    /// The finished PDF: a title page if there is to be one, the body, and the pages as they were written by hand.
-    /// Beside it lies the same as a LaTeX file.
-    static func whole(_ name: String, front: Bool, _ title: String, _ lines: String, _ body: String, ink: Notebook?) async throws -> (pdf: URL, tex: URL, document: PDFDocument) {
-        let setter = Typeset(), whole = PDFDocument()
-        defer { setter.close() }
-        func add(_ part: PDFDocument?) { for page in 0..<(part?.pageCount ?? 0) { if let page = part?.page(at: page) { whole.insert(page, at: whole.pageCount) } } }
-        if front { add(try await setter.title(title, lines)) }
-        add(try await setter.body(body))
-        if let ink { add(PDFDocument(data: await Studio.make { Export.pdf(ink) })) }
-        try Task.checkCancellation()
-        whole.documentAttributes = [PDFDocumentAttribute.titleAttribute: name]
-        let pdf = URL.temporaryDirectory.appending(path: UUID().uuidString).appending(path: name + ".pdf")
-        guard let data = whole.dataRepresentation() else { throw Trouble(text: "It couldn't be put together. Try again.") }
-        try Disk.write(data, to: pdf)
-        let tex = pdf.deletingPathExtension().appendingPathExtension("tex")
-        try Disk.write(Data(await setter.file(front ? title : "", lines, body).utf8), to: tex)
-        return (pdf, tex, PDFDocument(url: pdf) ?? whole)
-    }
-
     /// The whole as one LaTeX file.
     func file(_ title: String, _ lines: String, _ body: String) async throws -> String {
         try await open()

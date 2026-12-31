@@ -211,14 +211,6 @@ final class Chat {
     @ObservationIgnored private var made: Answers?
     /// What is being looked up for the answer.
     private(set) var doing: String?
-    /// What was done for the last question, and can be opened or taken back.
-    private(set) var deeds: [Deed] = []
-    /// Where to go now. The notebook goes there and forgets it.
-    var goal: Goal?
-    /// Where to go once the answer is there.
-    @ObservationIgnored private var next: Goal?
-    /// A question that was chosen and may still get remarks before it is asked.
-    var offer: String?
     /// What goes along with a question besides the page, by name.
     var knows: [String] = []
     /// What is typed and not asked yet. It stays when the notebook is closed.
@@ -253,7 +245,7 @@ final class Chat {
     /// Forgets everything that was asked here.
     func clear() {
         stop()
-        (turns, deeds) = ([], [])
+        turns = []
         save()
     }
 
@@ -263,13 +255,10 @@ final class Chat {
             [["role": "user", "content": Self.content(old, page: nil)], ["role": "assistant", "content": old.answer]]
         }
         turns.append(turn)
-        (busy, deeds, goal, next) = (true, [], nil, nil)
-        var shelf = shelf
-        shelf?.did = { [weak self] in self?.did($0) }
-        shelf?.goes = { [weak self] in self?.next = $0 }
+        busy = true
         if let notebook { Self.going[notebook] = self }
         let id = turn.id
-        task = Task { [shelf] in
+        task = Task {
             do {
                 let page = await page.value
                 try Task.checkCancellation()
@@ -282,22 +271,7 @@ final class Chat {
             (busy, doing) = (false, nil)
             save()
             if let notebook, Self.going[notebook] === self { Self.going[notebook] = nil }
-            // A moment to read what it says about it.
-            guard let next, !Task.isCancelled else { return }
-            try? await Task.sleep(for: .seconds(1.2))
-            if !Task.isCancelled, !busy { goal = next }
         }
-    }
-
-    private func did(_ deed: Deed) {
-        deeds.append(deed)
-        // The notebook was closed in the meantime: then it is said on the home screen.
-        if let notebook, !Desk.opened.contains(where: { $0.notebook == notebook }) { Home.shared.say(plain: deed.text, undo: deed.back) }
-    }
-
-    func takeBack(_ deed: Deed) {
-        deeds.removeAll { $0.id == deed.id }
-        deed.back?()
     }
 
     /// The answer comes in many small pieces. Shown ten times a second they look the same, and cost far less.

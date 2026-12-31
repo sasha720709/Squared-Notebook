@@ -73,32 +73,15 @@ enum Organizer {
         var seen: Set<Item> = []
         return reply.changes.compactMap { entry in
             // Tag and name have to belong together, or something else would be moved.
-            guard let item = items[entry.tag], named(item, entry.title, store), seen.insert(item).inserted else { return nil }
-            return change(item, name: entry.name, folder: entry.folder, pin: entry.pin, why: entry.why ?? "", store)
+            guard let item = items[entry.tag], plain(store.name(item)) == plain(entry.title ?? ""), seen.insert(item).inserted else { return nil }
+            var change = Change(item: item, old: store.name(item), why: entry.why ?? "")
+            if let name = entry.name?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty, name != change.old { change.name = String(name.prefix(80)) }
+            if let folder = entry.folder?.map({ $0.trimmingCharacters(in: .whitespacesAndNewlines) }).filter({ !$0.isEmpty }), folder != store.path(store.parent(item)).map(\.name) { change.folder = folder }
+            if let pin = entry.pin, pin != store.pinned(item) { change.pin = pin }
+            if case .document = item { change.pin = nil }
+            return change.name == nil && change.folder == nil && change.pin == nil ? nil : change
         }
     }
-
-    /// Whether this is what the AI calls it.
-    static func named(_ item: Item, _ title: String?, _ store: Store) -> Bool { plain(store.name(item)) == plain(title ?? "") }
-
-    /// What would be different. Nothing if all of it is so already.
-    static func change(_ item: Item, name: String?, folder: [String]?, pin: Bool?, why: String = "", _ store: Store) -> Change? {
-        var change = Change(item: item, old: store.name(item), why: why)
-        if let name = name?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty, name != change.old { change.name = String(name.prefix(80)) }
-        if let folder = folder.map(way), folder != store.path(store.parent(item)).map(\.name), !within(item, folder, store) { change.folder = folder }
-        if let pin, pin != store.pinned(item) { change.pin = pin }
-        if case .document = item { change.pin = nil }
-        return change.name == nil && change.folder == nil && change.pin == nil ? nil : change
-    }
-
-    /// Nothing can go into itself.
-    private static func within(_ item: Item, _ folder: [String], _ store: Store) -> Bool {
-        guard case .folder(let id) = item else { return false }
-        let own = store.path(id).map(\.name)
-        return folder.count >= own.count && zip(own, folder).allSatisfy { $0.localizedCaseInsensitiveCompare($1) == .orderedSame }
-    }
-
-    private static func way(_ folder: [String]) -> [String] { folder.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty } }
 
     /// What the AI changes. Nothing is changed yet.
     static func changes(_ wish: String, _ store: Store, _ reading: Reading) async throws -> [Change] {
@@ -115,25 +98,6 @@ enum Organizer {
 
     // MARK: Doing
 
-    /// The folder at the end of this way from the top. What isn't there yet is made, and added to `made`.
-    static func place(_ folder: [String], _ made: inout [UUID], was: [UUID: String] = [:], _ store: Store) -> UUID? {
-        var place: UUID?
-        for name in way(folder) {
-            let here = store.folders(in: place)
-            func same(_ one: String?) -> Bool { one?.localizedCaseInsensitiveCompare(name) == .orderedSame }
-            if let there = here.first(where: { same($0.name) }) ?? here.first(where: { same(was[$0.id]) }) { place = there.id } else {
-                place = store.addFolder(name, in: place).id
-                if let place { made.append(place) }
-            }
-        }
-        return place
-    }
-
-    /// Takes away folders that were made for something, if nothing else has come into them.
-    static func sweep(_ made: [UUID], _ store: Store) {
-        for id in made.reversed() where store.folder(id) != nil && store.folders(in: id).isEmpty && store.notebooks(in: id).isEmpty && store.documents(in: id).isEmpty { store.delete(.folder(id)) }
-    }
-
     /// Makes the changes, and returns what takes all of them back.
     @discardableResult static func apply(_ changes: [Change], _ store: Store) -> () -> Void {
         var made: [UUID] = []
@@ -146,7 +110,18 @@ enum Organizer {
             store.rename(change.item, to: name)
         }
         for change in changes {
-            if let folder = change.folder { store.move(change.item, to: place(folder, &made, was: was, store)) }
+            if let folder = change.folder {
+                var place: UUID?
+                for name in folder {
+                    let here = store.folders(in: place)
+                    func same(_ one: String?) -> Bool { one?.localizedCaseInsensitiveCompare(name) == .orderedSame }
+                    if let there = here.first(where: { same($0.name) }) ?? here.first(where: { same(was[$0.id]) }) { place = there.id } else {
+                        place = store.addFolder(name, in: place).id
+                        if let place { made.append(place) }
+                    }
+                }
+                store.move(change.item, to: place)
+            }
             if let name = change.name, store.name(change.item) != name { store.rename(change.item, to: name) }
             if let pin = change.pin { store.pin(change.item, pin) }
         }
@@ -158,7 +133,8 @@ enum Organizer {
                 if change.name != nil, store.name(change.item) == new.0 { store.rename(change.item, to: name) }
                 if change.pin != nil, store.pinned(change.item) == new.2 { store.pin(change.item, pinned) }
             }
-            sweep(made, store)
+            // Only the folders that were made for this, and only if nothing else has come into them.
+            for id in made.reversed() where store.folders(in: id).isEmpty && store.notebooks(in: id).isEmpty && store.documents(in: id).isEmpty { store.delete(.folder(id)) }
         }
     }
 
