@@ -104,7 +104,7 @@ export const tools: Tool[] = [
   },
   {
     name: 'create_notebook', app: 'new', reads: false, waits: true, title: 'Make a notebook',
-    description: 'Makes an empty notebook, whiteboard or canvas for sketching. Several take one call each. Can be asked for while the app is closed too: it is then done when the app is opened.',
+    description: 'Makes an empty notebook, whiteboard or canvas for sketching, to be written in on an iPad. Several take one call each. Can be asked for while the app is closed too: it is then done when the app is opened.',
     properties: { name: text('Its name'), kind: one(['notebook', 'whiteboard', 'canvas'], 'notebook unless the user wants another'), folder, open: yes('Whether to show it to the user right away') }, required: ['name'],
   },
   {
@@ -203,7 +203,8 @@ export const tools: Tool[] = [
   },
 ];
 
-export const about = `Open Write is the user's handwriting app on their iPad. With these tools you see what they are writing at this moment and can work in the app for them.
+export const about = `Open Write is the user's app for handwritten notes and for files, on their iPad and their iPhone. With these tools you see what they are writing at this moment and can work in the app for them.
+- They write by hand on the iPad. On the iPhone notes are read, and files are scanned, kept and put in order. Some have only one of the two: a toolbar, pens and empty pages are of use only on an iPad.
 - “check”, or a question about something they are solving that isn't in the chat, usually means the open page: see_open_page shows it.
 - Read the handwriting carefully, and go through it line by line before you judge. Hebrew handwriting uses cursive letters and runs from right to left; Russian handwriting is cursive too. Say so when a sign can't be read.
 - point_at_page shows on the page where a mistake is, beside your answer in the chat.

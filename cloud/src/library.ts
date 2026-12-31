@@ -8,7 +8,7 @@ export type Book = { id: string; name: string; folder?: string | null; pages: nu
 export type File = { id: string; name: string; folder?: string | null; stamp: string };
 export type Whole = { folders: Folder[]; books: Book[]; files: File[]; open?: { book: string; page: number } };
 
-/** Made or changed by Claude, and not on the iPad yet. `text` is what a file will say. */
+/** Made or changed by Claude, and not in the app yet. `text` is what a file will say. */
 type Waiting = { waits?: boolean; text?: string };
 export type Item = { kind: 'folder'; it: Folder & Waiting } | { kind: 'notebook'; it: Book & Waiting } | { kind: 'document'; it: File & Waiting };
 /** The ids of folders that a change makes, so that the app gives them the same. */
@@ -187,7 +187,7 @@ export class Library {
     const lines: string[] = [];
     const say = (item: Item, what: string, more = '') => {
       const way = this.place(item).join(' › ');
-      lines.push(`[${tag(item.kind, item.it.id)}] ${what} “${item.it.name}”` + (item.kind === 'notebook' ? `, ${item.it.pages} pages` : '') + (way ? ` in “${way}”` : '') + (item.kind !== 'document' && item.it.pinned ? ', pinned' : '') + (item.it.waits ? ', not on the iPad yet' : '') + more);
+      lines.push(`[${tag(item.kind, item.it.id)}] ${what} “${item.it.name}”` + (item.kind === 'notebook' ? `, ${item.it.pages} pages` : '') + (way ? ` in “${way}”` : '') + (item.kind !== 'document' && item.it.pinned ? ', pinned' : '') + (item.it.waits ? ', not in the app yet' : '') + more);
     };
     for (const it of [...this.folders].sort((a, b) => this.path(a.id).length - this.path(b.id).length)) say({ kind: 'folder', it }, 'folder');
     for (const it of this.recent) say({ kind: 'notebook', it }, it.kind ?? 'notebook', it.about ? ': ' + it.about : '');

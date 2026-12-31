@@ -21,13 +21,19 @@ const room = 1_900_000;
 
 type Asked = Pick<Tool, 'app' | 'waits' | 'title'>;
 type Job = { id: string; message: string; title: string };
+/** Which device has a line, whether it is an iPhone, and when it was used last. */
+type Line = { name: string; phone: boolean; at: number };
+/** The toolbar and the pens are only on an iPad. */
+const everywhere = ['theme', 'light_or_dark', 'app_language'];
+const forPad = (tool: string, { settings, ...more }: Input) => tool === 'setup' || tool === 'customize' && (Object.keys(more).some((one) => one !== 'for') || Object.keys(settings ?? {}).some((one) => !everywhere.includes(one)));
 /** `back`: payments that were given back. */
 type Paid = { id: string; until: number; back: string[] };
 
 /**
  * Everything that is kept about one person: the page they had open last, for a day, and for a week the list of what
  * is in the app and what is to be done once the app is there again. Who has an account keeps whole notebooks here too. The
- * app is on the line as long as it is on the screen.
+ * app is on the line as long as it is on the screen. With an account there may be several devices: Claude asks the one
+ * that was used last.
  *
  * Whatever says something about the notes is locked. The key isn't here: it comes from the app, from Claude's connection or
  * from the account with every request. The key of a device or an account only opens `lock`, where the key for everything lies.
@@ -38,6 +44,9 @@ export class Person extends DurableObject<Env> {
   /** Who waits for an answer of the app, and who for its word that the question came in. */
   private waiting = new Map<string, (answer: Answer) => void>();
   private heard = new Map<string, () => void>();
+  /** What Claude asks at this moment, and to which line something that waited was given. Nothing goes to two devices. */
+  private asked = new Set<string>();
+  private given = new Map<string, WebSocket>();
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -174,34 +183,46 @@ export class Person extends DurableObject<Env> {
 
   /** Its line, open while it is on the screen. */
   override async fetch(request: Request): Promise<Response> {
-    const key = this.key(JSON.parse(request.headers.get('X-Device')!));
+    const device = JSON.parse(request.headers.get('X-Device')!) as Device, key = this.key(device), name = device.name ?? '', phone = new URL(request.url).searchParams.has('phone');
     if (this.linked && !this.get('keyed') && !this.get('handover')) { this.set('handover', key); await this.tidyLater(); }
     const { 0: theirs, 1: ours } = new WebSocketPair();
-    // One device at a time: the one that was opened last.
-    for (const old of this.ctx.getWebSockets()) old.close(4000, 'another');
+    // Each device has one.
+    for (const { socket } of this.lines().filter((one) => one.name === name)) socket.close(4000, 'another');
     this.ctx.acceptWebSocket(ours);
+    ours.serializeAttachment({ name, phone, at: Date.now() } satisfies Line);
+    if (!phone) this.set('pad', '1');
     // The clock too: some devices are set wrong.
     ours.send(JSON.stringify({ linked: this.linked, now: Date.now() }));
-    for (const job of this.jobs(key)) ours.send(job.message);
+    for (const job of this.jobs(key)) {
+      if (this.asked.has(job.id) || phone && this.pad(job.message) || this.given.get(job.id)?.readyState === WebSocket.OPEN) continue;
+      this.given.set(job.id, ours);
+      ours.send(job.message);
+    }
     return new Response(null, { status: 101, webSocket: theirs });
   }
 
   /** The app says that a job came in. From then on it is never sent again, or it might be done twice. */
-  override webSocketMessage(_: WebSocket, message: string | ArrayBuffer) {
+  override webSocketMessage(socket: WebSocket, message: string | ArrayBuffer) {
+    // Something is being written or read on it.
+    if (message === 'here') return socket.serializeAttachment({ ...about(socket), at: Date.now() });
     if (typeof message !== 'string' || !message.startsWith('got:')) return;
     const id = message.slice(4);
+    this.given.delete(id);
     this.sql.exec("UPDATE jobs SET state = 'sent', sent = ? WHERE id = ? AND state = 'waits'", Date.now(), id);
     this.heard.get(id)?.();
   }
 
   override webSocketClose(socket: WebSocket) { try { socket.close(); } catch { /* It is closed already. */ } }
 
-  private send(message: unknown): boolean {
-    const socket = this.ctx.getWebSockets().find((one) => one.readyState === WebSocket.OPEN);
-    if (!socket) return false;
-    try { socket.send(JSON.stringify(message)); } catch { return false; }
-    return true;
+  /** The devices with the app on the screen, the one that was used last first. */
+  private lines() {
+    return this.ctx.getWebSockets().filter((one) => one.readyState === WebSocket.OPEN).map((socket) => ({ ...about(socket), socket })).sort((one, other) => other.at - one.at);
   }
+  /** To all of them. */
+  private send(message: unknown) { for (const { socket } of this.lines()) post(socket, JSON.stringify(message)); }
+
+  /** Only for the iPad, if there is one. */
+  private pad(message: string) { const { tool, input } = JSON.parse(message); return this.get('pad') !== undefined && forPad(tool, input); }
 
   /** What is still to be done, in the order it was asked for. */
   private jobs(key: Key): Job[] {
@@ -329,7 +350,7 @@ export class Person extends DurableObject<Env> {
     if (!key) {
       // It gets one as soon as the app is opened.
       this.drop('keyed');
-      return { said: 'Open Write has to be opened on the iPad once, for a moment, so that Claude gets the key to what is kept there. Ask the user to do that, and try again.', shots: [], failed: true };
+      return { said: 'Open Write has to be opened once, for a moment, so that Claude gets the key to what is kept there. Ask the user to do that, and try again.', shots: [], failed: true };
     }
     const news = this.news(key), outcome = tool.app === 'cancel' ? this.cancel(key, input.numbers) : await this.carryOut(key, tool, input);
     return news ? { ...outcome, said: `${news}\n\n${outcome.said}` } : outcome;
@@ -365,40 +386,46 @@ export class Person extends DurableObject<Env> {
       if (!known) return { said: 'There is no picture of this name any more. Look at the page again, and point in the new picture.', shots: [], failed: true };
       sight = JSON.parse(known.sight);
     }
-    // What can't wait must not be done later either, when an iPad wakes up and finds it on the line.
-    const id = crypto.randomUUID(), pack = () => JSON.stringify({ id, tool: tool.app, input, sight, until: tool.app === 'open' ? Date.now() + 60 * minute : tool.waits ? undefined : Date.now() + 15_000 });
-    const answered = new Promise<Answer>((done) => this.waiting.set(id, done)), came = new Promise<boolean>((done) => this.heard.set(id, () => done(true)));
+    // What can't wait must not be done later either, when an iPad wakes up and finds it on the line. What can wait is done when it is
+    // given out anew, on whichever device that is.
+    const id = crypto.randomUUID(), pack = (soon?: number) => JSON.stringify({ id, tool: tool.app, input, sight, until: soon ? Date.now() + soon : tool.app === 'open' ? Date.now() + 60 * minute : tool.waits ? undefined : Date.now() + 15_000 });
+    const answered = new Promise<Answer>((done) => this.waiting.set(id, done)), came = new Promise<boolean>((done) => this.heard.set(id, () => done(true))), pad = this.pad(pack());
     try {
-      if (this.ctx.getWebSockets().length) {
-        const message = pack();
-        this.wait(key, id, message, tool.title);
-        if (this.send(JSON.parse(message)) && await Promise.race([came, after(4000, false)])) {
+      this.asked.add(id);
+      for (let line; (line = this.lines().find((one) => !pad || !one.phone)); ) {
+        this.wait(key, id, pack(), tool.title);
+        // It counts for a little less than is waited for its word, so that a slow one never does it after the next.
+        if (post(line.socket, pack(3000)) && await Promise.race([came, after(4000, false)])) {
           const answer = await Promise.race([answered, after(tool.app === 'see' ? 12_000 : patience, null)]);
           if (answer) {
             this.sql.exec('DELETE FROM jobs WHERE id = ?', id);
             return { said: answer.said, shots: answer.shots ?? [] };
           }
           if (tool.app !== 'see') return { said: 'It isn’t finished yet and goes on in the app. How it went is said with the next thing you do there. Don’t ask for it again.', shots: [] };
+          this.sql.exec('DELETE FROM jobs WHERE id = ?', id);
+          break;
         }
-        // An iPad that sleeps doesn't say goodbye.
-        else for (const socket of this.ctx.getWebSockets()) socket.close(4001, 'silent');
+        // An iPad that sleeps doesn't say goodbye. Then it is the turn of the next one.
+        line.socket.close(4001, 'silent');
         this.sql.exec('DELETE FROM jobs WHERE id = ?', id);
       }
-      return await this.without(key, tool, input, id, pack);
+      this.asked.delete(id);
+      return await this.without(key, tool, input, id, pack, pad && this.lines().length > 0);
     } finally {
+      this.asked.delete(id);
       this.waiting.delete(id);
       this.heard.delete(id);
     }
   }
 
-  /** The app isn't on the screen. */
-  private async without(key: Key, tool: Asked, input: Input, id: string, pack: () => string): Promise<Outcome> {
+  /** The app isn't on the screen. `phone`: only on the iPhone, and this is for the iPad. */
+  private async without(key: Key, tool: Asked, input: Input, id: string, pack: () => string, phone: boolean): Promise<Outcome> {
     const fail = (said: string): Outcome => ({ said, shots: [], failed: true }), kept = this.get('page'), whole = this.library(key);
     if (tool.app === 'see' && kept) {
       const page = JSON.parse(read(key, kept.value)) as Page;
       return { said: `${page.said}\nThe app isn’t on the screen now. This is the page as it was left ${ago(kept.at)} ago.`, shots: page.shot ? [page.shot] : [] };
     }
-    if (tool.app === 'see' && !whole?.library.open) return fail('Open Write isn’t open on the iPad, and no page was sent in the last day. Ask the user to open the notebook there, and try again.');
+    if (tool.app === 'see' && !whole?.library.open) return fail('Open Write isn’t on the screen, and no page was sent in the last day. Ask the user to open the notebook, and try again.');
     if (whole && ['see', 'library', 'find', 'read', 'look'].includes(tool.app)) return this.fromCloud(key, whole.library, whole.at, tool.app, input);
     if (tool.app === 'library' || tool.app === 'find') {
       const list = this.get('library'), waits = this.queue(key);
@@ -410,11 +437,11 @@ export class Person extends DurableObject<Env> {
     if (tool.app === 'setup') {
       const setup = this.get('setup'), waits = this.queue(key);
       return { said: [setup
-        ? `The app isn’t on the screen now. This is how it was set up when it was left ${ago(setup.at)} ago. It can be changed all the same with change_settings: that is done as soon as the app is opened.\n${read(key, setup.value)}`
+        ? `The app isn’t on the screen ${phone ? 'of the iPad ' : ''}now. This is how it was set up when it was left ${ago(setup.at)} ago. It can be changed all the same with change_settings: that is done as soon as the app is opened.\n${read(key, setup.value)}`
         : 'The app isn’t on the screen now, and how it is set up isn’t known here. It can be changed all the same with change_settings: that is done as soon as the app is opened. A button that is there already is only moved, and one that isn’t there is added.', waits].filter(Boolean).join('\n\n'), shots: [] };
     }
-    if (tool.app === 'read' || tool.app === 'look') return fail('Open Write isn’t on the screen of the iPad now, and the notebooks aren’t kept in the Open Write cloud, where they could be read all the same. They can open the app, next to Claude if they like, or keep the notebooks in the Open Write cloud, which is switched on in Settings.');
-    if (!tool.waits) return fail('Open Write isn’t on the screen of the iPad now, and this one thing works only while it is. The user can open it, next to Claude if they like. Making, renaming, moving, deleting and saving work all the same.');
+    if (tool.app === 'read' || tool.app === 'look') return fail('Open Write isn’t on the screen now, and the notebooks aren’t kept in the Open Write cloud, where they could be read all the same. The user can open the app, or keep the notebooks in the Open Write cloud, which is switched on in Settings.');
+    if (!tool.waits) return fail('Open Write isn’t on the screen now, and this one thing works only while it is. The user can open it, on an iPad next to Claude if they like. Making, renaming, moving, deleting and saving work all the same.');
     if (this.jobs(key).length >= 200) return fail('Too much is waiting already. The user has to open Open Write first.');
     let said = '';
     if (whole && ['new', 'write', 'arrange', 'trash'].includes(tool.app)) {
@@ -426,14 +453,14 @@ export class Person extends DurableObject<Env> {
     this.wait(key, id, pack(), tool.title);
     await this.tidyLater();
     return {
-      said: `${said}Taken on, with the number ${number(id)}. Open Write isn’t on the screen now, so the app does it by itself ${tool.app === 'open' ? 'if it is opened within the next hour' : 'as soon as it is opened'}. Nothing else is needed for it. Go on with the rest of what the user asked for, and tell them at the end that it will be there when they open Open Write.${said ? '' : ' Something new has no tag before that: give it its right name and folder now.'}`,
+      said: `${said}Taken on, with the number ${number(id)}. Open Write isn’t on the screen ${phone ? 'of the iPad ' : ''}now, so the app does it by itself ${tool.app === 'open' ? 'if it is opened within the next hour' : 'as soon as it is opened'}. Nothing else is needed for it. Go on with the rest of what the user asked for, and tell them at the end that it will be there when they open Open Write.${said ? '' : ' Something new has no tag before that: give it its right name and folder now.'}`,
       shots: [],
     };
   }
 
   /** What only looks, answered with what is kept here. */
   private async fromCloud(key: Key, library: Library, at: number, tool: string, input: Input): Promise<Outcome> {
-    const fail = (said: string): Outcome => ({ said, shots: [], failed: true }), copied = `The app isn’t on the screen now. This is from the Open Write cloud, where the iPad saved everything ${ago(at)} ago.`;
+    const fail = (said: string): Outcome => ({ said, shots: [], failed: true }), copied = `The app isn’t on the screen now. This is from the Open Write cloud, where everything was saved ${ago(at)} ago.`;
     if (tool === 'library') return { said: `${copied} It can be changed all the same.\n${library.list()}`, shots: [] };
     if (tool === 'find') {
       const asked = words(input.words), hits = asked ? this.vault.find(key, library, asked) : [];
@@ -444,14 +471,14 @@ export class Person extends DurableObject<Env> {
     if (item.kind === 'document' && item.it.text !== undefined) return { said: `You saved this text while the app was closed. The app makes the file of it when it is opened.\n\n${item.it.text.slice(0, 60_000)}`, shots: [] };
     if (item.it.waits && item.it.stamp === '') return fail(`“${item.it.name}” was just made and is still empty.`);
     const pages = this.vault.pages(key, item);
-    if (!pages?.length) return fail(`What “${item.it.name}” says wasn’t sent yet, or it can’t be read. The iPad sends the rest while Open Write is open.`);
+    if (!pages?.length) return fail(`What “${item.it.name}” says wasn’t sent yet, or it can’t be read. The rest is sent while Open Write is open.`);
     if (tool === 'read') return { said: `${copied}\n${gather(pages, input.from, input.to)}`, shots: [] };
     const page = see ? library.open!.page : Number(input.page), leaf = pages[page - 1];
     if (!leaf) return fail(`It has pages 1 to ${pages.length}.`);
     const found = this.vault.picture(key, item, leaf.id), text = words(leaf.text);
     const sealed = found && await (await this.env.FILES.get(this.place(found.piece[0]), { range: { offset: found.piece[1], length: found.piece[2] } }))?.arrayBuffer();
     const said = [`Page ${page} of ${pages.length} of “${item.it.name}”.${see ? ' It is the page that was open last.' : ''} ${copied}`, text && `This was read from the page automatically. Where it and the picture disagree, trust the picture:\n${text.slice(0, 12_000)}`];
-    if (!found || !sealed) return text ? { said: [...said, 'There is no picture of this page here yet. The iPad sends the rest while Open Write is open.'].join('\n'), shots: [] } : fail(`There is no picture of page ${page} here yet. The iPad sends the rest while Open Write is open.`);
+    if (!found || !sealed) return text ? { said: [...said, 'There is no picture of this page here yet. The rest is sent while Open Write is open.'].join('\n'), shots: [] } : fail(`There is no picture of page ${page} here yet. The rest is sent while Open Write is open.`);
     const shot: Shot = { name: 'p' + crypto.randomUUID().slice(0, 6), picture: unseal(key, sealed).toString('base64'), sight: found.sight }, size = (found.sight as { size?: number[] } | null)?.size;
     this.remember([shot]);
     if (size) said.push(`The picture is ${size[0]} × ${size[1]} pixels large.`);
@@ -578,6 +605,9 @@ export class Codes extends DurableObject<Env> {
     return true;
   }
 }
+
+const about = (socket: WebSocket): Line => socket.deserializeAttachment() ?? { name: '', phone: false, at: 0 };
+const post = (socket: WebSocket, message: string) => { try { socket.send(message); return true; } catch { return false; } };
 
 /** What was asked for, without what only the app needs. */
 const told = ({ id, made, ...input }: Input) => JSON.stringify(input).slice(0, 300);

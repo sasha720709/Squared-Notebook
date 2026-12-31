@@ -49,7 +49,7 @@ class App {
   jobs = []; linked = undefined; does = () => ({ said: 'Done.' }); hears = true;
   ask(path, method = 'GET', body) { return fetch(here + path, { method, headers: { Authorization: 'Bearer ' + this.secret, 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) }); }
   open() {
-    this.line = new WebSocket(here.replace('http', 'ws') + '/app/socket', { headers: { Authorization: 'Bearer ' + this.secret } });
+    this.line = new WebSocket(here.replace('http', 'ws') + '/app/socket' + (this.phone ? '?phone' : ''), { headers: { Authorization: 'Bearer ' + this.secret } });
     this.line.onmessage = async ({ data }) => {
       const message = JSON.parse(data);
       if ('linked' in message) return (this.linked = message.linked);
@@ -311,6 +311,56 @@ try {
     assert.equal((await app.put('notebook', note, 6, { head: { name: 'Quick note', pages: 1, used: 5 }, pages: [{ id: 'Q1', text: 'Milk, bread' }] })).rev, 7);
     passed('two iPads at once: nothing is written over, and older and deleted ones stay');
 
+    // An iPad on the table, and an iPhone in the hand.
+    const phone = second, jobs = () => [app, phone].map((one) => one.jobs.splice(0).map((job) => job.tool).join()).join(' | ');
+    phone.phone = true;
+    [app.does, phone.does] = ['the iPad', 'the iPhone'].map((name) => () => ({ said: name }));
+    await app.open();
+    await wait(300);
+    await says('list_library');
+    await phone.open();
+    await wait(300);
+    assert.equal(app.line.readyState, 1, 'the iPad keeps its line');
+    jobs();
+    assert.equal(await says('see_open_page'), 'the iPhone', 'the one that was opened last');
+    app.line.send('here');
+    await wait(100);
+    assert.equal(await says('see_open_page'), 'the iPad', 'the one that was written on last');
+    phone.line.send('here');
+    await wait(100);
+    assert.equal(await says('organize_library', { folders: [['Tuesday']] }), 'the iPhone');
+    assert.equal(await says('change_settings', { settings: { theme: 'mint' } }), 'the iPhone');
+    assert.equal(await says('change_settings', { settings: { theme: 'mint', tabs: false } }), 'the iPad', 'tabs are only there');
+    assert.equal(await says('see_settings'), 'the iPad');
+    assert.equal(jobs(), 'see,customize,setup | see,arrange,customize', 'each thing on one of them');
+    // The iPhone falls asleep without a word: then it is the turn of the iPad, and only there.
+    phone.hears = false;
+    assert.equal(await says('create_notebook', { name: 'Once' }), 'the iPad');
+    phone.hears = true;
+    await phone.open();
+    await wait(300);
+    assert.equal(jobs(), 'new | ');
+    // Only the iPhone is there.
+    await app.close();
+    await wait(200);
+    assert.match(await says('change_settings', { buttons: [{ button: 'ruler', do: 'put' }] }), /^Taken on[^]*the screen of the iPad now/);
+    assert.equal(await says('see_open_page'), 'the iPhone');
+    await phone.close();
+    assert.match(await says('type_up_notebook', { item: 'n1', name: 'Typed' }), /^Taken on/);
+    jobs();
+    await phone.open();
+    await wait(300);
+    await app.open();
+    await wait(300);
+    assert.equal(jobs(), 'customize | transcribe', 'what waited is done once, and the ruler comes to the iPad');
+    await says('list_library');
+    await Promise.all([app.close(), phone.close()]);
+    await wait(200);
+    assert.match(await says('list_library'), /“Algebra”/);
+    [app.does, phone.does, phone.phone] = [() => ({ said: 'Done.' }), () => ({ said: 'Done.' }), false];
+    await app.open();
+    passed('an iPad and an iPhone at once: Claude asks the one used last, and nothing is done twice');
+
     await app.ask('/app/cloud/even?since=' + Date.now(), 'POST');
     await wait(5);
     app.does = () => ({ said: 'Done.' });
@@ -338,7 +388,7 @@ try {
 
     assert.match(await says('create_notebook', { name: 'Week 1', folder: ['Lectures', 'Monday'] }), /“Week 1” is made, in “Lectures \/ Monday”/);
     let list = await says('list_library');
-    const week = list.match(/\[(n\w+)\] notebook “Week 1”, 1 pages in “Lectures › Monday”, not on the iPad yet/)[1], monday = list.match(/\[(f\w+)\] folder “Monday”/)[1];
+    const week = list.match(/\[(n\w+)\] notebook “Week 1”, 1 pages in “Lectures › Monday”, not in the app yet/)[1], monday = list.match(/\[(f\w+)\] folder “Monday”/)[1];
     assert.match(await says('organize_library', { changes: [{ item: week, title: 'Week 1', name: 'Week one', folder: ['monday'], pin: true }, { item: own('notebook', note), title: 'Quick note', folder: ['Lectures', 'Monday'] }, { item: own('notebook', algebra), title: 'Wrong', name: 'X' }], folders: [['Tuesday']] }), /“Week 1”: now “Week one” in “monday”, pinned[^]*“Quick note”: now[^]*Lectures \/ Monday|“Wrong”: not done/);
     assert.match(await says('save_document', { name: 'Summary', text: 'Rings are \\textbf{groups}.', folder: ['Lectures'] }), /“Summary.pdf” is saved/);
     assert.match(await says('find_in_notebooks', { words: 'textbf' }), /Summary.pdf/);
@@ -367,7 +417,7 @@ try {
     await app.ask(`/app/cloud/thing/notebook/${algebra}?base=2`, 'DELETE');
     await app.ask('/app/cloud/even?since=' + Date.now(), 'POST');
     list = await says('list_library');
-    assert(list.includes(week) && !list.includes('not on the iPad yet') && !list.includes('Summary.pdf') && !list.includes('Tuesday'), 'now only what the app sent counts: ' + list);
+    assert(list.includes(week) && !list.includes('not in the app yet') && !list.includes('Summary.pdf') && !list.includes('Tuesday'), 'now only what the app sent counts: ' + list);
     assert.match(await says('find_in_notebooks', { words: 'inverse' }), /^(?![^]*Algebra)[^]*Sheet 1/);
     passed('with the app closed: Claude goes on with what it made, and the app gets the same ids');
 
