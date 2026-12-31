@@ -91,7 +91,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     private let paper = UIView()
     private let marks = UIView()
     /// What the AI points at: light between the paper and the ink, and how each of them is drawn.
-    private let lights = UIView()
+    private let shine = UIView()
     private var signs: [RemarkSign] = []
     private let squares = CAShapeLayer(), filled = CAShapeLayer()
     private var sheet: Sheet?
@@ -263,7 +263,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         paper.addSubview(print)
         squares.fillColor = nil
         lay(.squares, .blue, fresh: true)
-        for view in [paper, lights, marks] {
+        for view in [paper, shine, marks] {
             view.isUserInteractionEnabled = false
             view.layer.anchorPoint = .zero
             view.center = .zero
@@ -290,7 +290,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         canvas.showsHorizontalScrollIndicator = false
         canvas.accessibilityIdentifier = "page"
         canvas.insertSubview(paper, at: 0)
-        canvas.insertSubview(lights, aboveSubview: paper)
+        canvas.insertSubview(shine, aboveSubview: paper)
         canvas.addSubview(marks)
         dots.isHidden = true
         addSubview(dots)
@@ -399,7 +399,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
 
     private func cut(to size: CGSize) {
         self.size = size
-        for view in [paper, lights, marks] {
+        for view in [paper, shine, marks] {
             view.transform = .identity
             view.bounds = CGRect(origin: .zero, size: size)
         }
@@ -1029,7 +1029,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         var size = CGSize(width: self.size.width * zoom, height: self.size.height * zoom)
         // Exactly as wide as the screen, or the page would catch the sideways swipe.
         if abs(size.width - bounds.width) < 1 { size.width = bounds.width }
-        for view in [paper, lights, marks] { view.transform = CGAffineTransform(scaleX: zoom, y: zoom) }
+        for view in [paper, shine, marks] { view.transform = CGAffineTransform(scaleX: zoom, y: zoom) }
         // Below each other, it scrolls over the whole sheet.
         let over = above * near, under = beyond * near
         let side = max(0, (bounds.width - size.width) / 2), below = bounds.height - head - over - size.height - under, half = max(below / 2, 0)
@@ -1200,7 +1200,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         let taken = drawing.strokes.map(\.renderBounds) + pictures.map(\.box) + things.map(\.box)
         for one in more {
             let sign = RemarkSign(one) { [weak self] in self?.strip?.desk?.remove(one) }
-            lights.layer.addSublayer(sign.light)
+            shine.layer.addSublayer(sign.light)
             marks.layer.addSublayer(sign.arrow)
             addSubview(sign.words)
             signs.append(sign)
