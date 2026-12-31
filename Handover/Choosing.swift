@@ -14,7 +14,8 @@ final class Choice {
     var unfolded: Set<UUID>
 
     init(_ rack: Rack, _ files: [File] = []) {
-        (self.rack, self.files, goal) = (rack, files, rack.usual)
+        let goal = rack.usual
+        (self.rack, self.files, self.goal) = (rack, files, goal)
         // A few folders are simply all there. Of many, the way to the chosen one.
         if rack.folders.count <= 10 { unfolded = Set(rack.folders.map(\.id)) } else if case .folder(let id) = goal { unfolded = Set(rack.way(id).dropFirst()) } else { unfolded = [] }
     }
