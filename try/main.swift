@@ -196,6 +196,7 @@ final class Try: UIViewController {
         if CommandLine.arguments.contains("move") { return await move() }
         if CommandLine.arguments.contains("over") { return await over() }
         if CommandLine.arguments.contains("far") { return await far() }
+        if CommandLine.arguments.contains("pinched") { return await pinched() }
         if CommandLine.arguments.contains("arrange") { return await arrange() }
         if CommandLine.arguments.contains("tabs") { return await tabs() }
         if CommandLine.arguments.contains("models") { return await models() }
