@@ -69,6 +69,12 @@ extension Try {
         /// Places count from the side of the menu.
         func swipe(_ from: CGPoint, _ by: CGPoint, long: Double = 0.25, lift: Double = 0.02, during: (() -> Void)? = nil) async {
             func at(_ point: CGPoint) -> CGPoint { CGPoint(x: right ? wide - point.x : point.x, y: point.y) }
+            // On a Mac a file is lifted as soon as the pointer moves, on an iPad only after a rest.
+            func still(_ one: UIView) {
+                for gesture in one.gestureRecognizers ?? [] where "\(type(of: gesture))".contains("DragLift") { gesture.isEnabled = false }
+                one.subviews.forEach(still)
+            }
+            still(view)
             ear.told = []
             ear.listen(to: view)
             var done = false
@@ -116,7 +122,7 @@ extension Try {
         see("back", 1)
         await swipe(CGPoint(x: 330, y: 520), CGPoint(x: -60, y: 0), long: 0.6, lift: 0.3)
         see("back, slow and short", 1)
-        await swipe(CGPoint(x: 330, y: 520), CGPoint(x: -70, y: 0), long: 0.08, lift: 0)
+        await swipe(CGPoint(x: 330, y: 520), CGPoint(x: -130, y: 0), long: 0.08, lift: 0)
         see("back, quick and short", 0)
         await swipe(CGPoint(x: 8, y: 520), CGPoint(x: 60, y: 0), long: 0.6, lift: 0.3)
         see("from the edge, slow and short", 0)
