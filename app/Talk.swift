@@ -281,10 +281,9 @@ struct TalkLayer: View {
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
         if Asked.back(words), Organizing.shared.work == nil, Organizing.shared.last != nil {
             talk.close()
-            return withAnimation(.glide) {
-                Organizing.shared.undo()
-                Home.shared.word = nil
-            }
+            Organizing.shared.undo()
+            withAnimation(.glide) { Home.shared.word = nil }
+            return
         }
         // An AI with tools knows by itself what is meant. The one on this device can only tidy up.
         if able { return talk.ask(words, in: folder, store, cloud, reading, tidy: tidier.ready ? tidy : nil) }
