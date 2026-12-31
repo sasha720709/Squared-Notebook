@@ -9,6 +9,8 @@ final class Home {
     /// The menu stands beside the notebooks. In a narrow window it lies over them, and starts closed.
     var open: Bool { didSet { keep(open, "menu") } }
     var over = false
+    /// How far a finger has pulled the closed menu in. Only the menu itself looks at this: it changes with every step.
+    var pull: Double?
     var width: Double
     /// Everything in the menu is folded away until it is opened, and stays as it was left.
     var pinsOpen: Bool { didSet { keep(pinsOpen, "menu.pinned"); pass(\.pinsOpen) } }
@@ -51,7 +53,10 @@ final class Home {
     func isOpen(_ narrow: Bool) -> Bool { narrow ? over : open }
 
     func toggle(_ narrow: Bool) {
-        withAnimation(.glide) { if narrow { over.toggle() } else { open.toggle() } }
+        withAnimation(.glide) {
+            pull = nil
+            if narrow { over.toggle() } else { open.toggle() }
+        }
     }
 
     func say(_ text: LocalizedStringResource, undo: (() -> Void)? = nil) { say(plain: String(localized: text), undo: undo) }
@@ -125,7 +130,7 @@ struct Split<Side: View, Main: View>: View {
                     .overlay(alignment: .trailing) { edge }
                     // The keyboard lies over it and pushes nothing up.
                     .ignoresSafeArea(.keyboard, edges: .bottom)
-                    .offset(x: open ? 0 : -wide - 40)
+                    .modifier(Drawn(home: home, open: open, wide: wide))
                     // One thing with others in it. Or, once it was closed, its first button is as large as all of it to VoiceOver.
                     .accessibilityElement(children: .contain)
                     // It is read before what is beside it.
@@ -163,6 +168,16 @@ struct Split<Side: View, Main: View>: View {
             .offset(x: 14)
             .accessibilityLabel("Width of the menu")
     }
+}
+
+/// Where the menu is: beside the files, away, or as far in as a finger has pulled it. Only this is made anew at every
+/// step of the finger.
+private struct Drawn: ViewModifier {
+    let home: Home
+    let open: Bool
+    let wide: Double
+
+    func body(content: Content) -> some View { content.offset(x: open ? 0 : min(home.pull ?? -40, wide) - wide) }
 }
 
 /// A round button of the header.

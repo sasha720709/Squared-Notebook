@@ -10752,6 +10752,98 @@
         }
       }
     },
+    "Swipe to open the menu" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Меню смахиванием"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "החלקה פותחת את התפריט"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "السحب لفتح القائمة"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menü per Wischen öffnen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Balayer pour ouvrir le menu"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desliza para abrir el menú"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scorri per aprire il menu"
+          }
+        }
+      }
+    },
+    "On Main, swipe to the right over your files, and the menu comes in from the left. In a folder, the same swipe goes back to the folder above." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На странице «Главная» проведите пальцем вправо по файлам, и слева выедет меню. В папке то же движение открывает папку уровнем выше."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ב״ראשי״ מחליקים שמאלה על הקבצים, והתפריט נכנס מימין. בתוך תיקייה אותה החלקה חוזרת לתיקייה שמעל."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "في «الرئيسية»، اسحب إلى اليسار فوق ملفاتك، فتظهر القائمة من اليمين. وداخل مجلد، تعيدك الحركة نفسها إلى المجلد الأعلى."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wische auf „Start“ nach rechts über deine Dateien, und das Menü kommt von links herein. In einem Ordner führt dieselbe Bewegung zum Ordner darüber zurück."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans « Accueil », balayez vos fichiers vers la droite, et le menu arrive par la gauche. Dans un dossier, le même geste revient au dossier parent."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En «Inicio», desliza hacia la derecha sobre tus archivos y el menú entra por la izquierda. En una carpeta, el mismo gesto vuelve a la carpeta superior."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In «Principale», scorri verso destra sui file e il menu entra da sinistra. In una cartella, lo stesso gesto torna alla cartella superiore."
+          }
+        }
+      }
+    },
     "On the home screen, swipe sideways over your files. From a folder that lies in no other, it leads to Main." : {
       "localizations" : {
         "ru" : {
