@@ -666,15 +666,35 @@ enum Awake {
     static func begin() { change(1) }
     static func end() { change(-1) }
     private static func change(_ by: Int) {
+        _ = watch
         count += by
         UIApplication.shared.isIdleTimerDisabled = count > 0
-        if count == 0 { rest() } else if ticket == .invalid { ticket = UIApplication.shared.beginBackgroundTask { rest() } }
+        if count == 0 { rest() } else { hold() }
     }
+    private static func hold() { if count > 0, ticket == .invalid { ticket = UIApplication.shared.beginBackgroundTask { rest() } } }
     private static func rest() {
         guard ticket != .invalid else { return }
         UIApplication.shared.endBackgroundTask(ticket)
         ticket = .invalid
     }
+
+    /// When the user last came back from another app.
+    private static var came = Date.distantPast
+    private static let watch = NotificationCenter.default.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: nil) { _ in
+        MainActor.assumeIsolated {
+            came = .now
+            hold()
+        }
+    }
+    /// The time, from which on it is known whether they leave.
+    static var now: Date {
+        _ = watch
+        return .now
+    }
+    private static var away: Bool { UIApplication.shared.applicationState == .background }
+    static func left(since start: Date) -> Bool { came > start || away }
+    /// Waits until they are here again.
+    static func back() async throws { while away { try await Task.sleep(for: .seconds(0.5)) } }
 }
 
 // MARK: What the user sees of it

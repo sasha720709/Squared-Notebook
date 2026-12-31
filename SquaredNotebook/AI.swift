@@ -77,23 +77,30 @@ enum AI {
             let last = step == 13
             if last { messages.append(["role": "user", "content": [["type": "text", "text": "Answer now with what you have seen."]]]) }
             var fresh = said, held = "", told = Date.distantPast
+            // What was shown before the connection broke stays. The second time, words are only of use if nothing else comes.
+            var shown = false, types = false, mute = false
             // A document of many pages needs more room than any answer.
             let tools = able ? Shelf.tools + (home ? Shelf.outside.filter { one in one["name"] as? String != (Phone.here ? "new" : "") && (one["name"] as? String != "tidy" || shelf?.tidies != nil) } : Shelf.hands) + (Moodle.shared.signed && !Phone.here ? Shelf.school : []) : []
-            let reply = try await run(model, system, messages, room: able ? 64_000 : 32_000, tools: tools, typing: { words in
-                // That takes minutes. Twice a second is enough to look at.
-                guard words > 1, Date.now.timeIntervalSince(told) > 0.5 else { return }
-                told = .now
-                doing(String(localized: "\(Job.answers.name) is typing: \(words) words"))
-            }) { text in
-                // On the home screen, what it says on the way is of no use to anybody.
-                if home { return held += text }
-                // What was said before looking something up is a paragraph of its own.
-                if fresh { piece("\n\n") }
-                (fresh, said) = (false, true)
-                doing(nil)
-                piece(text)
+            let reply: Reply = try await again({ !shown || types }) {
+                if types { doing(nil) }
+                (held, mute) = ("", shown)
+                return try await run(model, system, messages, room: able ? 64_000 : 32_000, tools: tools, typing: { words in
+                    types = true
+                    // That takes minutes. Twice a second is enough to look at.
+                    guard words > 1, Date.now.timeIntervalSince(told) > 0.5 else { return }
+                    told = .now
+                    doing(String(localized: "\(Job.answers.name) is typing: \(words) words"))
+                }) { text in
+                    // On the home screen, what it says on the way is of no use to anybody.
+                    if home || mute { return held += text }
+                    // What was said before looking something up is a paragraph of its own.
+                    if fresh { piece("\n\n") }
+                    (fresh, said, shown) = (false, true, true)
+                    doing(nil)
+                    piece(text)
+                }
             }
-            if !held.isEmpty, last || reply.calls.isEmpty || reply.calls.contains(where: { $0.name == "offer" }) {
+            if !held.isEmpty, reply.calls.isEmpty || !mute && (last || reply.calls.contains { $0.name == "offer" }) {
                 piece((said ? "\n\n" : "") + held)
                 said = true
             }
@@ -142,9 +149,12 @@ enum AI {
     static func talk(_ model: Model, _ system: String, _ messages: [[String: Any]], effort: String? = nil, room: Int = 8000, kept: Bool = false, heard: ((String) -> Void)? = nil) async throws -> String {
         var all = "", first: [String: Any] = ["type": "text", "text": system]
         if kept { first["cache_control"] = ["type": "ephemeral"] }
-        _ = try await run(model, [first], messages, effort: effort, room: room) {
-            all += $0
-            heard?(all)
+        _ = try await again {
+            all = ""
+            return try await run(model, [first], messages, effort: effort, room: room) {
+                all += $0
+                heard?(all)
+            }
         }
         if all.isEmpty { throw Trouble(text: "No answer came back. Try again.") }
         return all
@@ -156,6 +166,22 @@ enum AI {
             do {
                 return try await work()
             } catch let trouble as Trouble where [429, 503, 529].contains(trouble.status) {
+                try await Task.sleep(for: .seconds(pause))
+            }
+        }
+        return try await work()
+    }
+
+    /// Whoever stays in another app for longer than iOS lets this one go on comes back to a broken connection. Then the same is
+    /// asked once more by itself: what takes minutes to write would be lost otherwise.
+    @MainActor private static func again<Result>(_ fits: () -> Bool = { true }, _ work: () async throws -> Result) async throws -> Result {
+        let start = Awake.now
+        for pause in [1.0, 3, 10] {
+            do { return try await work() } catch {
+                let broke = (error as? URLError).map { $0.code != .cancelled } ?? (error is POSIXError || (error as? Trouble)?.text == String(localized: broken))
+                guard broke, fits(), Awake.left(since: start) else { throw error }
+                try await Awake.back()
+                // The network needs a moment too.
                 try await Task.sleep(for: .seconds(pause))
             }
         }
@@ -187,11 +213,16 @@ enum AI {
             for try await byte in bytes { body.append(byte) }
             throw Trouble(said: words(status, message(body)), status: status)
         }
-        for try await line in bytes.lines where line.hasPrefix("data:") {
-            guard let event = try? JSONSerialization.jsonObject(with: Data(line.dropFirst(5).utf8)) as? [String: Any] else { continue }
+        // Not by `lines`: for that, a line also ends at signs that may stand in the middle of a text, and the piece would be lost.
+        var line: [UInt8] = []
+        func hear() async throws {
+            defer { line.removeAll(keepingCapacity: true) }
+            guard line.starts(with: "data:".utf8), let event = try? JSONSerialization.jsonObject(with: Data(line.dropFirst(5))) as? [String: Any] else { return }
             if let error = event["error"] as? [String: Any] { throw Trouble(said: words(0, error["message"] as? String)) }
             try await each(event)
         }
+        for try await byte in bytes { if byte == 10 { try await hear() } else { line.append(byte) } }
+        try await hear()
     }
 
     /// So long nothing at all may come. With tools it thinks longer, and some write a whole document before they send it.
