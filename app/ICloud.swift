@@ -575,8 +575,14 @@ final class ICloud {
                     try await double(old)
                 }
             }
-            guard store[id] == mine, !store.inUse.contains(id) else { return false }
-            try await Self.off { _ = try Export.unpack(data) }
+            let files = try await Self.off { try Export.lay(data).files }
+            // It may have been opened while they were laid ready. Then its pages are on the screen as they were, and would
+            // be written over the new ones.
+            guard store[id] == mine, !store.inUse.contains(id) else {
+                try? FileManager.default.removeItem(at: files)
+                return false
+            }
+            try Export.put(files, id)
             // What was on Drive is a matter of this device.
             var book = new
             book.writers = nil
