@@ -81,6 +81,7 @@ struct Typist {
 
     private func tell(_ words: Words) {
         let typed = words.typed.values.reduce(0, +), checked = words.checked.values.reduce(0, +)
+        guard typed + checked > 1 else { return }
         progress(checked == 0 ? String(localized: "\(Job.typing.name) is typing: \(typed) words") : String(localized: "\(Job.typing.name) is comparing it with your pages: \(checked) of \(max(typed, checked)) words"))
     }
 
