@@ -25,6 +25,7 @@ pre{overflow-x:auto;padding:10px;border-radius:10px;background:#f3f4f7;font:14px
 .paper .thm{margin:.2em 0 .75em}.paper .thm>p:first-of-type{display:inline}.paper .thm>p:first-of-type::after{content:"\A";white-space:pre}.paper .qed{text-align:end;margin:-1.45em 0 .5em}.paper .qed.own{margin-top:-.4em}
 .paper pre,.paper code{font-family:'Sq Mono',monospace;font-size:.84em;background:none;padding:0}.paper pre{line-height:1.35;direction:ltr;text-align:left;white-space:pre-wrap;margin:.5em 0 .8em;overflow:visible}.paper u{text-decoration:none;border-bottom:.05em solid}
 .paper table{border-collapse:collapse;margin-inline:auto;margin-block:.5em .8em;break-inside:avoid}.paper td{padding:.2em .6em;border:.045em solid #000;text-align:start}.paper .brk{height:0;break-after:page}
+.paper.book{text-align:start}.book pre{padding:7px 9px;margin:.6em 0;border:.5px solid #c9ccd4;border-radius:5px;background:#f6f7f9}.book pre.out{border:0;background:none;padding:0 9px}.book img{display:block;max-width:100%;max-height:520px;margin:.5em 0}.book ul{list-style:disc}.book ol{list-style:decimal}
 .paper.front{text-align:center;padding-top:200px}.front h1{font-size:2.3em;line-height:1.2;font-weight:400;margin:0 0 .7em}.front p{font-size:1.2em;margin:0 0 .4em}.front .gap{height:1em}
 </style>
 <div id="log"></div>
@@ -164,7 +165,40 @@ function paper(title,lines,body,high){
   if(!body){o.className='paper front';const t=document.createElement('h1');t.dir='auto';words(t,title);o.append(t);
     for(const l of lines.split('\n')){const p=document.createElement('p');p.dir='auto';if(l.trim())words(p,l.trim());else p.className='gap';o.append(p)}}
   else{const tex=bare(tidy(clean(body))),l=langOf(plain(tex));o.className='paper';o.lang=l;DOCDIR=l==='he'?'rtl':'ltr';o.dir=DOCDIR;depth=0;setTex(o,tex,NAMES[l])}
+  return laid(o,high,body)}
+function laid(o,high,body){
   o.offsetHeight;return document.fonts.ready.then(()=>{for(const e of o.querySelectorAll('.katex-display,table')){const k=(e.tagName==='TABLE'?o:e).clientWidth/e.scrollWidth;if(k<.995)e.style.fontSize=Math.max(.5,k*.98)+'em'}return body?cuts(o,high):[[0,high]]})}
+/* A Jupyter notebook on sheets: its words, its code, and what came out of it. Throws if it isn't one. */
+async function book(source,high){
+  const j=JSON.parse(source),cells=j.cells||(j.worksheets||[]).flatMap(w=>w.cells||[]),str=x=>Array.isArray(x)?x.join(''):typeof x==='string'?x:'';
+  document.body.className='sheet';log.style.cssText='';log.replaceChildren();const o=document.createElement('div');o.className='paper book';log.append(o);
+  const pre=(t,kind)=>{t=t.replace(/\x1b\[[\d;]*[A-Za-z]/g,'').replace(/^\s*\n|\s+$/g,'');if(!t)return;if(kind&&t.length>4000)t=t.slice(0,4000)+' …';const p=document.createElement('pre');p.className=kind;p.textContent=t;o.append(p)};
+  const image=(type,data)=>{if(!/^image\/(png|jpeg|gif)$/.test(type)||!data)return;const i=new Image();i.src=`data:${type};base64,`+data.replace(/\s/g,'');o.append(i)};
+  const say=t=>{if(t.trim()){const d=document.createElement('div');rich(d,t);o.append(...d.childNodes)}};
+  const mark=(t,held)=>{
+    t=t.replace(/<!--[\s\S]*?-->/g,'').replace(/<br\s*\/?>|<\/(?:p|div|li|h\d|tr)>/gi,'\n').replace(/<\/?(?:div|span|p|a|b|i|u|em|strong|center|font|h\d|ul|ol|li|table|thead|tbody|tr|td|th|sup|sub|hr|details|summary)(?:\s[^>]*)?>/gi,' ').replace(/&nbsp;/g,' ').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&')
+      .replace(/(\$\$\s*)?(\\begin\{((?:align|equation|gather)\*?)\}[\s\S]*?\\end\{\3\})(\s*\$\$)?/g,(_,a,x)=>'$$'+x+'$$');
+    let now=[],code=false;const out=()=>{say(now.join('\n'));now=[]},lines=t.split('\n');
+    for(let i=0;i<lines.length;i++){const l=lines[i];let m;
+      if(/^\s*```/.test(l))code=!code;
+      if(code){now.push(l);continue}
+      if(m=/^\s{0,3}(#{1,6})\s+(.*?)#*\s*$/.exec(l)){out();const h=document.createElement(m[1].length<3?'h3':'h4');h.dir='auto';inline(h,m[2].replace(/\*\*/g,''));o.append(h);continue}
+      if(/^\s*([-*_])(\s*\1){2,}\s*$/.test(l)){out();continue}
+      if(/^\s*\|?.*\|/.test(l)&&/^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/.test(lines[i+1]||'')&&lines[i+1].includes('|')){out();const T=document.createElement('table');T.dir='auto';
+        for(let k=i;;k++){if(k===i+1)continue;const row=lines[k];if(!row||!row.includes('|')){i=k-1;break}const r=T.insertRow();for(const c of row.trim().replace(/^\||\|$/g,'').split(/(?<!\\)\|/)){const d=r.insertCell();d.dir='auto';inline(d,c.trim())}}
+        o.append(T);continue}
+      if(m=/!\[[^\]]*\]\((?:attachment:([^)\s]+)|data:(image\/\w+);base64,([^)\s]+))[^)]*\)/.exec(l)){now.push(l.slice(0,m.index));out();
+        if(m[1])for(const[k,v]of Object.entries(held?.[m[1]]||held?.[decodeURI(m[1])]||{}))image(k,str(v));else image(m[2],m[3]);now.push(l.slice(m.index+m[0].length));continue}
+      now.push(l.replace(/!\[([^\]]*)\]\([^)]*\)/g,'$1').replace(/(^|[\s(])\*([^*\s](?:[^*$]*[^*\s])?)\*(?=[\s.,;:!?)]|$)/g,'$1$2').replace(/\[([^\]]+)\]\((https?:[^)\s]+)[^)]*\)/g,(_,a,b)=>a===b?a:`${a} (${b})`))}
+    out()};
+  for(const c of cells){const t=str(c.source??c.input);
+    if(c.cell_type==='markdown'||c.cell_type==='heading')mark(c.cell_type==='heading'?'#'.repeat(c.level||1)+' '+t:t,c.attachments);
+    else pre(t,'');
+    for(const r of c.outputs||[]){const d=r.data||{},pic=Object.keys(d).find(k=>/^image\/(png|jpeg|gif)$/.test(k));
+      if(pic)image(pic,str(d[pic]));else if(r.output_type==='error')pre(`${r.ename||''}: ${r.evalue||''}`,'out');else pre(str(r.text??d['text/plain']),'out')}}
+  if(!o.childNodes.length)return[];
+  await Promise.all([...o.querySelectorAll('img')].map(i=>i.decode().catch(()=>i.remove())));
+  return laid(o,high,true)}
 /* Where each page begins and ends: between two lines, never inside a formula, after a heading, or with one line of a paragraph alone. */
 function cuts(o,high){
   const zero=o.getBoundingClientRect().top,rows=[],add=(r,p,head)=>{if(r.height>.5&&r.width>.5)rows.push({a:r.top-zero,b:r.bottom-zero,p,head})};
@@ -172,7 +206,7 @@ function cuts(o,high){
     if(n.nodeType===3){if(n.data.trim()){const g=document.createRange();g.selectNodeContents(n);for(const r of g.getClientRects())add(r,p,head)}}
     else if(n.nodeType!==1)continue;
     else if(n.className==='brk')rows.push({a:n.getBoundingClientRect().top-zero,force:true});
-    else if(n.matches('.katex-display,pre,table')&&n.offsetHeight<high)add(n.getBoundingClientRect(),n,head);
+    else if(n.matches('.katex-display,pre,table,img')&&n.offsetHeight<high)add(n.getBoundingClientRect(),n,head);
     else if(n.matches('.katex'))for(const b of n.querySelectorAll('.base'))add(b.getBoundingClientRect(),p,head);
     else walk(n,/^(P|LI|H[34])$/.test(n.tagName)?n:p,head||/^H[34]$/.test(n.tagName))}})(o,o,false);
   rows.sort((x,y)=>x.a-y.a);const s=[];

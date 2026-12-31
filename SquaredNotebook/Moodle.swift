@@ -350,9 +350,9 @@ final class Moodle {
         guard let url = parts.url, Self.own(url) else { throw URLError(.badURL) }
         let (came, reply) = try await URLSession.own.download(from: url)
         defer { try? FileManager.default.removeItem(at: came) }
-        if reply.mimeType?.contains("json") == true, !file.name.lowercased().hasSuffix(".json") {
+        // A no from Moodle is JSON, but so is a Jupyter notebook: only what it says tells them apart.
+        if let size = try? came.resourceValues(forKeys: [.fileSizeKey]).fileSize, size < 20_000, let data = try? Data(contentsOf: came), (try? refuse(data)) == nil {
             // Only the end of the sign-in is worth its own words.
-            try? refuse(Data(contentsOf: came))
             throw ended ? Trouble(text: "Sign in to Moodle again in Settings.") : Trouble(text: "“\(file.name)” couldn't be brought from Moodle. Try again.")
         }
         guard (reply as? HTTPURLResponse)?.statusCode == 200 else { throw Trouble(text: "“\(file.name)” couldn't be brought from Moodle. Try again.") }
@@ -367,8 +367,8 @@ final class Moodle {
     // MARK: Into the notebooks
 
     /// Makes one notebook out of it, or opens the one that is there.
-    func bring(_ homework: Homework, _ files: [File], _ store: Store) async throws -> UUID {
-        if let there = notebook(homework, store) { return there }
+    func bring(_ homework: Homework, _ files: [File], _ store: Store) async throws -> (book: UUID, made: Made) {
+        if let there = notebook(homework, store) { return (there, Made(notebook: there, folder: store.parent(.notebook(there)))) }
         guard bringing == nil else { throw CancellationError() }
         bringing = homework.id
         defer { bringing = nil }
@@ -376,7 +376,7 @@ final class Moodle {
         kept.seen.insert(homework.id)
         kept.made[homework.id] = new.notebook
         guard let book = new.notebook else { throw CancellationError() }
-        return book
+        return (book, new)
     }
 
     struct Made {
@@ -384,6 +384,8 @@ final class Moodle {
         var documents: [String] = []
         var folders: [UUID] = []
         var folder: UUID?
+        /// The files that Moodle didn't give.
+        var lost: [String] = []
     }
 
     /// What can be written on becomes the pages of one notebook. Anything else lies beside it as it is, and so does everything
@@ -392,10 +394,26 @@ final class Moodle {
         var came: [URL] = []
         defer { for one in came { try? FileManager.default.removeItem(at: one.deletingLastPathComponent()) } }
         // Everything has to be here before anything is made of it.
-        for file in files { came.append(try await load(file)) }
-        var made = Made(), others = came.filter { !notebook || !Papers.fits($0) }
+        var made = Made(), no: Error?
+        for file in files {
+            do { came.append(try await load(file)) } catch let trouble as Trouble where !ended {
+                // One that Moodle doesn't give doesn't hold up the others. Without a network nothing is made.
+                made.lost.append(file.name)
+                no = no ?? trouble
+            }
+        }
+        if let no, came.isEmpty, words.isEmpty || !notebook { throw no }
+        var others = came.filter { !notebook || !Papers.fits($0) }
         if notebook {
-            var pages = came.filter(Papers.fits)
+            var pages: [URL] = []
+            for one in came {
+                if Papers.fits(one) { pages.append(one) } else if one.pathExtension.lowercased() == "ipynb", let sheets = await Typeset.jupyter(one)?.dataRepresentation() {
+                    // To read and write on. The file itself stays beside it, to work in.
+                    let spot = one.deletingPathExtension().appendingPathExtension("pdf")
+                    try Disk.write(sheets, to: spot)
+                    pages.append(spot)
+                }
+            }
             if pages.isEmpty, !words.isEmpty {
                 let sheet = try Self.sheet(name, words)
                 came.append(sheet)
@@ -501,8 +519,8 @@ extension Shelf {
                 let near = try await moodle.beside(homework).all
                 if !near.isEmpty { return "This homework has no files of its own. Take those that belong to it, with files:\n" + moodle.told(near, homework.course) }
             }
-            let book = try await moodle.bring(homework, homework.files, store)
-            return came(Moodle.Made(notebook: book, folder: store.parent(.notebook(book))))
+            let new = try await moodle.bring(homework, homework.files, store).made
+            return came(new)
         }
         let found = (input["files"] as? [String] ?? []).map { ($0, moodle.file($0)) }
         guard !found.isEmpty else { return "Say which files." }
@@ -526,7 +544,7 @@ extension Shelf {
                 Organizer.sweep(made.folders, store)
             }
         })
-        return "Here now, in \(way(made.folder)):\n" + all.map { "[\(tags.tag($0))] “\(store.name($0))”" }.joined(separator: "\n")
+        return "Here now, in \(way(made.folder)):\n" + all.map { "[\(tags.tag($0))] “\(store.name($0))”" }.joined(separator: "\n") + (made.lost.isEmpty ? "" : "\nMoodle didn't give: " + made.lost.joined(separator: ", ") + ". Tell the user.")
     }
 }
 
