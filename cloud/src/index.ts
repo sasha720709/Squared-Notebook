@@ -167,7 +167,7 @@ async function cloud(request: Request, env: Env, path: string, id: string, devic
   switch (`${request.method} ${what ?? ''}`) {
     case 'GET ': {
       const { rev, more, things } = await me.things(device, number('since'));
-      return Response.json({ rev, more, linked: await me.isLinked(), things: things.map((one) => ({ ...one, value: one.value && base64(one.value) })) });
+      return Response.json({ rev, more, linked: await me.isLinked(), paid: await me.paid(), things: things.map((one) => ({ ...one, value: one.value && base64(one.value) })) });
     }
     case 'DELETE ': {
       await codes(env).close(id);

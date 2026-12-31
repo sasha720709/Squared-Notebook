@@ -41122,6 +41122,98 @@
           }
         }
       }
+    },
+    "Your subscription belongs to another Open Write account. Sign out under “Account”, and sign in with %@ as you did before." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اشتراكك مرتبط بحساب Open Write آخر. سجّل الخروج من «الحساب»، ثم سجّل الدخول باستخدام %@ كما فعلت سابقًا."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Abo gehört zu einem anderen Open-Write-Konto. Melde dich unter „Konto“ ab und mit %@ an, wie zuvor."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu suscripción pertenece a otra cuenta de Open Write. Cierra sesión en «Cuenta» e inicia sesión con %@ como antes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre abonnement est lié à un autre compte Open Write. Déconnectez-vous sous « Compte », puis connectez-vous avec %@ comme avant."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "המינוי שלכם שייך לחשבון Open Write אחר. צאו תחת ״חשבון״, והתחברו עם %@ כמו קודם."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il tuo abbonamento appartiene a un altro account Open Write. Esci in “Account” e accedi con %@ come prima."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ваша подписка привязана к другому аккаунту Open Write. Выйдите в разделе «Аккаунт» и войдите через %@, как раньше."
+          }
+        }
+      }
+    },
+    "This account has no subscription now. What is in the cloud stays there, but what you write is saved only on this device. Subscribe, or choose another place." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا يوجد اشتراك لهذا الحساب الآن. ما في السحابة يبقى هناك، لكن ما تكتبه يُحفظ على هذا الجهاز فقط. اشترك، أو اختر مكانًا آخر."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Konto hat gerade kein Abo. Was in der Cloud ist, bleibt dort, aber was du schreibst, wird nur auf diesem Gerät gesichert. Schließ ein Abo ab, oder wähle einen anderen Ort."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta cuenta no tiene suscripción ahora. Lo que está en la nube se queda allí, pero lo que escribas se guarda solo en este dispositivo. Suscríbete o elige otro lugar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce compte n’a pas d’abonnement en ce moment. Ce qui est dans le cloud y reste, mais ce que vous écrivez n’est enregistré que sur cet appareil. Abonnez-vous ou choisissez un autre emplacement."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "לחשבון הזה אין עכשיו מינוי. מה שבענן נשאר שם, אבל מה שתכתבו נשמר רק במכשיר הזה. הירשמו למינוי, או בחרו מקום אחר."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo account non ha un abbonamento al momento. Ciò che è nel cloud resta lì, ma ciò che scrivi viene salvato solo su questo dispositivo. Abbonati o scegli un altro posto."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сейчас у этого аккаунта нет подписки. То, что уже в облаке, там и останется, но новое сохраняется только на этом устройстве. Оформите подписку или выберите другое место."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

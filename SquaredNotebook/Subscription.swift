@@ -36,9 +36,12 @@ final class Subscription {
     private(set) var busy = false
     var trouble: String?
     @ObservationIgnored private var listening: Task<Void, Never>?
+    @ObservationIgnored private var looked = false
 
     /// Somebody wants what only subscribers get.
     var missing: Bool { Self.sold && !paid }
+    /// The same for who may be signed in: then it can also be paid from another Apple Account, and the cloud knows it.
+    var needed: Bool { missing && (Account.shared.pass == nil || Vault.shared.unpaid) }
     /// Paid, but not signed in: nothing is saved in the cloud yet.
     var waits: Bool { Self.sold && paid && Account.shared.pass == nil }
 
@@ -60,7 +63,16 @@ final class Subscription {
             guard case .verified(let deal) = one, Term(rawValue: deal.productID) != nil, deal.revocationDate == nil else { continue }
             found = one.jwsRepresentation
         }
-        (paid, proof) = (found != nil, found)
+        let new = found != nil && found != proof
+        (paid, proof, looked) = (found != nil, found, true)
+        // The cloud hears of it at once.
+        if new { Vault.shared.sync() }
+    }
+
+    /// What Apple has signed, for the cloud. Nothing if nobody has paid here.
+    func word() async -> String? {
+        if Self.sold, !looked { await look() }
+        return proof
     }
 
     func load() async {

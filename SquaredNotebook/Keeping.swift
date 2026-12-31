@@ -146,7 +146,7 @@ struct KeepingRow: View {
                 LabeledContent { Text(Keeping.shared.now.name) } label: { Label("Your notebooks", systemImage: Keeping.shared.now.sign) }
             }
         } footer: {
-            if let trouble = Keeping.shared.keeper?.trouble { Text(trouble).foregroundStyle(.red) } else if Subscription.shared.waits { Unused() } else if let moved = Keeping.shared.moved { Elsewhere(place: moved) }
+            if let trouble = Keeping.shared.keeper?.trouble { Text(trouble).foregroundStyle(.red) } else if Subscription.shared.waits { Unused() } else if Vault.shared.unpaid { Unpaid(way: Vault.shared.elsewhere) } else if let moved = Keeping.shared.moved { Elsewhere(place: moved) }
         }
     }
 }
@@ -154,6 +154,18 @@ struct KeepingRow: View {
 /// Somebody has paid and put off signing in.
 struct Unused: View {
     var body: some View { Text("You have a subscription. Sign in, and your notebooks are saved in the Open Write cloud.") }
+}
+
+/// Signed in without a subscription, or with one that is used in another account, which one comes into by `way`.
+struct Unpaid: View {
+    let way: Account.Way?
+    var body: some View {
+        Group {
+            if let way { Text("Your subscription belongs to another Open Write account. Sign out under “Account”, and sign in with \(way.name) as you did before.") }
+            else { Text("This account has no subscription now. What is in the cloud stays there, but what you write is saved only on this device. Subscribe, or choose another place.") }
+        }
+        .foregroundStyle(.red)
+    }
 }
 
 /// Two devices that keep their notebooks in different places don't hear of each other.
@@ -242,7 +254,8 @@ struct KeepingPage: View {
             }
         } else {
             LabeledContent("Your notebooks") {
-                if vault?.full == true { Text("There is no more room") }
+                if vault?.unpaid == true { Text("Not all saved") }
+                else if vault?.full == true { Text("There is no more room") }
                 else if keeper.coming > 0 { Text("\(keeper.coming) on the way here") }
                 else if vault?.waits == true { Text("Waiting for Wi-Fi") }
                 else if keeper.trouble != nil { Text("Not all saved") }
@@ -252,6 +265,10 @@ struct KeepingPage: View {
             }
         }
         if let trouble = keeper.trouble { Text(trouble).foregroundStyle(.red) }
+        if vault?.unpaid == true, let vault {
+            Unpaid(way: vault.elsewhere)
+            if vault.elsewhere == nil { Button("Subscribe") { offering = true } }
+        }
         if vault != nil { NavigationLink("Account") { AccountPage() } }
     }
 
