@@ -37396,6 +37396,374 @@
     },
     "Claude" : {
       "shouldTranslate" : false
+    },
+    "May Claude read your notebooks while the app is closed?" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Можно Claude читать ваши блокноты, когда приложение закрыто?"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "לאפשר ל-Claude לקרוא את המחברות שלכם כשהאפליקציה סגורה?"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "هل تسمح لـ Claude بقراءة دفاترك عندما يكون التطبيق مغلقًا؟"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Darf Claude deine Notizbücher lesen, während die App geschlossen ist?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude peut-il lire vos carnets quand l’app est fermée ?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Puede Claude leer tus cuadernos con la app cerrada?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude può leggere i tuoi quaderni quando l’app è chiusa?"
+          }
+        }
+      }
+    },
+    "For this, a copy of all your pages, as pictures and text, is kept on our server. It is locked there and opened only when Claude asks for something. You can switch it off in Settings, under “Connect to Claude”: then the copy is deleted at once." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для этого на нашем сервере хранится копия всех ваших страниц в виде картинок и текста. Она там зашифрована и открывается, только когда Claude что-то запрашивает. Отключить это можно в Настройках, в разделе «Подключить к Claude»: тогда копия сразу удаляется."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "לשם כך נשמר בשרת שלנו עותק של כל הדפים שלכם, כתמונות וכטקסט. הוא נעול שם ונפתח רק כש-Claude מבקש משהו. אפשר לכבות את זה בהגדרות, תחת ״חיבור ל-Claude״: אז העותק נמחק מיד."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لهذا تُحفظ على خادمنا نسخة من كل صفحاتك، صورًا ونصًا. تكون مقفلة هناك ولا تُفتح إلا عندما يطلب Claude شيئًا. يمكنك إيقاف ذلك في الإعدادات، ضمن «الاتصال بـ Claude»: عندها تُحذف النسخة فورًا."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dafür liegt eine Kopie aller deiner Seiten, als Bilder und Text, auf unserem Server. Sie ist dort verschlüsselt und wird nur geöffnet, wenn Claude etwas anfordert. Ausschalten kannst du das in den Einstellungen unter „Mit Claude verbinden“: Dann wird die Kopie sofort gelöscht."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour cela, une copie de toutes vos pages, en images et en texte, est conservée sur notre serveur. Elle y est verrouillée et n’est ouverte que lorsque Claude demande quelque chose. Vous pouvez désactiver cela dans les réglages, sous « Connecter à Claude » : la copie est alors supprimée aussitôt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para ello se guarda en nuestro servidor una copia de todas tus páginas, como imágenes y texto. Allí está cifrada y solo se abre cuando Claude pide algo. Puedes desactivarlo en Ajustes, en «Conectar con Claude»: entonces la copia se borra al momento."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per questo sul nostro server resta una copia di tutte le tue pagine, come immagini e testo. Lì è cifrata e viene aperta solo quando Claude chiede qualcosa. Puoi disattivarlo in Impostazioni, sotto «Collega a Claude»: allora la copia viene eliminata subito."
+          }
+        }
+      }
+    },
+    "Also while the app is closed" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "И когда приложение закрыто"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "גם כשהאפליקציה סגורה"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أيضًا عندما يكون التطبيق مغلقًا"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auch bei geschlossener App"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aussi quand l’app est fermée"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "También con la app cerrada"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anche quando l’app è chiusa"
+          }
+        }
+      }
+    },
+    "Copy for Claude" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Копия для Claude"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "עותק עבור Claude"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "نسخة من أجل Claude"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopie für Claude"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copie pour Claude"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copia para Claude"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copia per Claude"
+          }
+        }
+      }
+    },
+    "There is no more room" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Места больше нет"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "אין יותר מקום"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لم تعد هناك مساحة"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein Platz mehr"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il n’y a plus de place"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No queda espacio"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non c’è più spazio"
+          }
+        }
+      }
+    },
+    "Still to send: %lld" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Осталось отправить: %lld"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "נותר לשלוח: %lld"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "المتبقي للإرسال: %lld"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch zu senden: %lld"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reste à envoyer : %lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falta por enviar: %lld"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ancora da inviare: %lld"
+          }
+        }
+      }
+    },
+    "Complete" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Готова"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מלא"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مكتملة"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vollständig"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Complète"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Completa"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Completa"
+          }
+        }
+      }
+    },
+    "Claude then finds and reads all your notebooks even when Open Write is closed. For this, a copy of all your pages, as pictures and text, is kept on our server. It is locked there and opened only when Claude asks for something. The notebooks themselves stay on this iPad and in your iCloud.\n\nWhat has changed is sent when you close a notebook or leave the app. Many pages at once are sent only over Wi-Fi, while the app is open. When you switch this off, the copy is deleted at once, and also when Open Write wasn’t opened for 90 days." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тогда Claude находит и читает все ваши блокноты, даже когда Open Write закрыт. Для этого на нашем сервере хранится копия всех ваших страниц в виде картинок и текста. Она там зашифрована и открывается, только когда Claude что-то запрашивает. Сами блокноты остаются на этом iPad и в вашем iCloud.\n\nИзменения отправляются, когда вы закрываете блокнот или выходите из приложения. Если страниц много, они отправляются только по Wi-Fi, пока приложение открыто. Если выключить это, копия сразу удаляется. Она удаляется и тогда, когда Open Write не открывали 90 дней."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "כך Claude מוצא וקורא את כל המחברות שלכם גם כש-Open Write סגור. לשם כך נשמר בשרת שלנו עותק של כל הדפים שלכם, כתמונות וכטקסט. הוא נעול שם ונפתח רק כש-Claude מבקש משהו. המחברות עצמן נשארות ב-iPad הזה וב-iCloud שלכם.\n\nמה שהשתנה נשלח כשסוגרים מחברת או יוצאים מהאפליקציה. דפים רבים בבת אחת נשלחים רק דרך Wi-Fi, בזמן שהאפליקציה פתוחה. כשמכבים את זה, העותק נמחק מיד, וגם אם Open Write לא נפתח במשך 90 יום."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "عندها يجد Claude كل دفاترك ويقرؤها حتى عندما يكون Open Write مغلقًا. لهذا تُحفظ على خادمنا نسخة من كل صفحاتك، صورًا ونصًا. تكون مقفلة هناك ولا تُفتح إلا عندما يطلب Claude شيئًا. أما الدفاتر نفسها فتبقى على هذا الـ iPad وفي iCloud الخاص بك.\n\nيُرسل ما تغيّر عندما تغلق دفترًا أو تغادر التطبيق. لا تُرسل الصفحات الكثيرة دفعة واحدة إلا عبر Wi-Fi والتطبيق مفتوح. عند إيقاف هذا الخيار تُحذف النسخة فورًا، وتُحذف أيضًا إذا لم يُفتح Open Write لمدة 90 يومًا."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude findet und liest dann alle deine Notizbücher, auch wenn Open Write geschlossen ist. Dafür liegt eine Kopie aller deiner Seiten, als Bilder und Text, auf unserem Server. Sie ist dort verschlüsselt und wird nur geöffnet, wenn Claude etwas anfordert. Die Notizbücher selbst bleiben auf diesem iPad und in deiner iCloud.\n\nWas sich geändert hat, wird gesendet, wenn du ein Notizbuch schließt oder die App verlässt. Viele Seiten auf einmal werden nur über WLAN gesendet, während die App offen ist. Schaltest du das aus, wird die Kopie sofort gelöscht, ebenso, wenn Open Write 90 Tage lang nicht geöffnet wurde."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude trouve et lit alors tous vos carnets, même quand Open Write est fermé. Pour cela, une copie de toutes vos pages, en images et en texte, est conservée sur notre serveur. Elle y est verrouillée et n’est ouverte que lorsque Claude demande quelque chose. Les carnets eux-mêmes restent sur cet iPad et dans votre iCloud.\n\nCe qui a changé est envoyé quand vous fermez un carnet ou quittez l’app. Un grand nombre de pages à la fois n’est envoyé qu’en Wi-Fi, pendant que l’app est ouverte. Si vous désactivez cette option, la copie est supprimée aussitôt, et aussi quand Open Write n’a pas été ouvert pendant 90 jours."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude encuentra y lee entonces todos tus cuadernos, aunque Open Write esté cerrado. Para ello se guarda en nuestro servidor una copia de todas tus páginas, como imágenes y texto. Allí está cifrada y solo se abre cuando Claude pide algo. Los cuadernos en sí se quedan en este iPad y en tu iCloud.\n\nLo que ha cambiado se envía cuando cierras un cuaderno o sales de la app. Muchas páginas a la vez se envían solo por Wi-Fi, mientras la app está abierta. Si lo desactivas, la copia se borra al momento, y también si Open Write no se ha abierto en 90 días."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude trova e legge allora tutti i tuoi quaderni, anche quando Open Write è chiuso. Per questo sul nostro server resta una copia di tutte le tue pagine, come immagini e testo. Lì è cifrata e viene aperta solo quando Claude chiede qualcosa. I quaderni stessi restano su questo iPad e nel tuo iCloud.\n\nCiò che è cambiato viene inviato quando chiudi un quaderno o esci dall’app. Molte pagine insieme vengono inviate solo tramite Wi-Fi, mentre l’app è aperta. Se lo disattivi, la copia viene eliminata subito, e anche se Open Write non viene aperto per 90 giorni."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

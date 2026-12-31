@@ -95,6 +95,8 @@ export class Library {
   }
 
   private make(input: Input): Done {
+    // The app has made it already, and Claude wasn't told yet.
+    if (input.id && this.books.some((one) => one.id === input.id)) return { said: '' };
     input.id ??= newId();
     input.folder = clean(input.folder) ?? [];
     const kind = ['whiteboard', 'canvas'].includes(input.kind) ? input.kind : undefined;
@@ -107,6 +109,7 @@ export class Library {
   private write(input: Input): Done {
     const text = words(input.text);
     if (!text) return { said: 'The text is missing.', nothing: true };
+    if (input.id && this.files.some((one) => one.id === 'new-' + input.id)) return { said: '' };
     input.id ??= newId();
     input.folder = clean(input.folder) ?? [];
     const folder = this.go(input.folder, input), end = input.format === 'tex' ? '.tex' : '.pdf', base = words(input.name).replace(/\.(pdf|tex)$/i, '') || 'Document';
