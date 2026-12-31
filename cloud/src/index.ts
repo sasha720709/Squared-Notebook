@@ -305,11 +305,11 @@ function ask(details: ConsentDescription, handle: string, trouble = ''): string 
   const name = escape(details.clientName), from = details.clientDomain ? ` (${escape(details.clientDomain)})` : '';
   return sheet(`<h1>Connect ${name} to Open Write</h1>
 <p>${name}${from} will see the page you have open and your notebooks, and can point at places, make, rename and move things, change how the app is set up, and put notebooks into the trash. It can never change your handwriting.</p>
-<p class="quiet">Access goes to <b>${escape(details.redirectHost)}</b>. You can end it at any time in the settings of Open Write. <a href="https://sasha720709.github.io/open-write/privacy/">Privacy policy</a></p>
+<p class="quiet">Access goes to <b>${escape(details.redirectHost)}</b>. You can end it at any time in Open Write. <a href="https://sasha720709.github.io/open-write/privacy/">Privacy policy</a></p>
 ${details.redirectIsLoopback ? '<p class="wrong">This gives access to a program on this computer. Go on only if you have just started this there.</p>' : ''}
 ${trouble ? `<p class="wrong" role="alert">${escape(trouble)}</p>` : ''}
 <form method="post"><input type="hidden" name="handle" value="${escape(handle)}">
-<label for="code">The code from Settings, “Connect to Claude”, in the app</label>
+<label for="code">The code from “Connect to Claude” in the app</label>
 <input id="code" name="code" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="XXXX-XXXX" autofocus>
 <button name="decision" value="yes">Connect</button><button class="no" name="decision" value="no" formnovalidate>Not now</button></form>
 <script>let sent = false; onsubmit = (event) => { if (sent) event.preventDefault(); sent = true; }; onpageshow = () => { sent = false; };</script>`);
@@ -355,7 +355,7 @@ const pages: ExportedHandler<Env> = {
     if (path === '/authorize') return authorize(request, env);
     if (path === '/app' || path.startsWith('/app/')) return app(request, env, path);
     if (path === '/apple') return apple(request, env);
-    if (path === '/') return show(sheet('<h1>Open Write</h1><p>This is where Claude and the app Open Write meet. You turn it on in the settings of the app, under “Connect to Claude”.</p>'));
+    if (path === '/') return show(sheet('<h1>Open Write</h1><p>This is where Claude and the app Open Write meet. You turn it on in the app: in the menu, tap “Your AI”, then “In your AI app”.</p>'));
     return new Response(null, { status: 404 });
   },
 };
