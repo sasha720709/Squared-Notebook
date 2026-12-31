@@ -976,6 +976,24 @@ final class UseTests: HandsCase {
         toggle(6, 1.5, "by name", named: true); here("the menu")
     }
 
+    /// The row of tabs follows every swipe, also right after a notebook was opened.
+    func testSwipeTheTabs() throws {
+        begin(); for n in 1...9 { make("Notebook", "Number \(n)"); home() }
+        open("Number 1"); guard any("tabs").waitForExistence(timeout: 3) else { throw XCTSkip("this version has no tabs") }
+        let row = any("tabs"); var missed: [String] = []
+        func place() -> Double { tab("Number 5").frame.minX }
+        func swipe(_ what: String) {
+            for left in [true, false] {
+                let was = place(); if left { row.swipeLeft() } else { row.swipeRight() }; Thread.sleep(forTimeInterval: 0.8); let now = place()
+                if abs(now - was) < 20 { missed.append("\(what), \(left ? "left" : "right")"); shot("missed"); Thread.sleep(forTimeInterval: 2); note("\(what): \(was) stays \(now), later \(place())") }
+            }
+        }
+        for n in 1...12 { swipe("swipe \(n)") }
+        for n in 1...8 { let name = "Number \(n % 2 + 1)"; home(); open(name); swipe("just opened \(n)") }
+        for n in 1...8 { tab("Number \(n % 2 + 1)").tap(); swipe("just changed \(n)") }
+        note("missed \(missed.count) of 56: \(missed)"); XCTAssertLessThan(missed.count, 1, "swipes that did nothing"); here("the row")
+    }
+
     /// More tabs than there is room for, all the ways the row can lie, turned, and closing all others.
     func testManyTabs() throws {
         begin(); let all = (1...9).map { "Number \($0)" }; for name in all { make("Notebook", name); home() }
