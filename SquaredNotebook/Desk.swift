@@ -191,6 +191,7 @@ final class Desk {
         if !lights.contains(light) { keep(lights + [light], light: true) }
         count = notebook.pages.count
         at = min(max(notebook.open, 0), count - 1)
+        Remote.shared.used()
         // Whoever comes back to it from another notebook finds it as it was.
         if others, let left = Self.left[id] {
             (panel, panelLeft, circled) = (left.panel, left.panelLeft, left.circled)
@@ -262,6 +263,7 @@ final class Desk {
     /// The strip has come to another page.
     func turned(to index: Int) {
         Steps.log("page \(index + 1)")
+        Remote.shared.used()
         at = index
         circled = nil
         undoChanged()
@@ -817,6 +819,7 @@ final class Desk {
     func changed(_ page: PageView) {
         guard !gone else { return }
         Steps.log("page changed")
+        Remote.shared.used()
         unsaved[page.id] = page
         pending?.cancel()
         pending = Task { [weak self] in

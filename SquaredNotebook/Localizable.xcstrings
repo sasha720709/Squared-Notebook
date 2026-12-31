@@ -40711,6 +40711,328 @@
           }
         }
       }
+    },
+    "In Open Write" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В Open Write"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ב-Open Write"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "في Open Write"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Open Write"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans Open Write"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En Open Write"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Open Write"
+          }
+        }
+      }
+    },
+    "Claude manages your notes and files on your phone. Or your own private AI." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude наводит порядок в ваших записях и файлах на телефоне. Или ваш собственный приватный ИИ."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏Claude מנהל את הרשימות והקבצים בטלפון שלכם. או בינה מלאכותית פרטית משלכם."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يدير Claude ملاحظاتك وملفاتك على هاتفك. أو ذكاء اصطناعي خاص بك وحدك."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude verwaltet deine Notizen und Dateien auf dem Handy. Oder deine eigene private KI."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude gère vos notes et vos fichiers sur votre téléphone. Ou votre propre IA privée."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude gestiona tus notas y archivos en el teléfono. O tu propia IA privada."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude gestisce i tuoi appunti e i tuoi file sul telefono. Oppure la tua IA privata."
+          }
+        }
+      }
+    },
+    "Ask Claude to find, read or tidy up what is here." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Попросите Claude найти, прочитать или разложить по местам то, что здесь есть."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "בקשו מ-Claude למצוא, לקרוא או לסדר את מה שיש כאן."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اطلب من Claude أن يجد ما هنا أو يقرأه أو يرتّبه."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bitte Claude, etwas hier zu finden, zu lesen oder aufzuräumen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demandez à Claude de trouver, de lire ou de ranger ce qui est ici."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pídele a Claude que busque, lea u ordene lo que hay aquí."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiedi a Claude di trovare, leggere o riordinare ciò che c’è qui."
+          }
+        }
+      }
+    },
+    "Finds and reads your pages" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Находит и читает ваши страницы"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מוצא וקורא את הדפים שלכם"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يجد صفحاتك ويقرؤها"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Findet und liest deine Seiten"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trouve et lit vos pages"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encuentra y lee tus páginas"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trova e legge le tue pagine"
+          }
+        }
+      }
+    },
+    "For iPad and iPhone together, use the Open Write cloud on both." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чтобы Claude работал с iPad и iPhone вместе, включите облако Open Write на обоих."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "כדי ש-Claude יעבוד עם ה-iPad וה-iPhone יחד, השתמשו בענן של Open Write בשניהם."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ليعمل Claude مع iPad وiPhone معًا، استخدم سحابة Open Write على كليهما."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für iPad und iPhone zusammen: Nutze die Open-Write-Cloud auf beiden."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour l’iPad et l’iPhone ensemble, utilisez le cloud Open Write sur les deux."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para el iPad y el iPhone a la vez, usa la nube de Open Write en ambos."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per iPad e iPhone insieme, usa il cloud di Open Write su entrambi."
+          }
+        }
+      }
+    },
+    "In your Claude app, from your iPhone too" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В приложении Claude: теперь и с iPhone"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "באפליקציית Claude, עכשיו גם מה-iPhone"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "في تطبيق Claude، ومن iPhone أيضًا"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In deiner Claude-App, jetzt auch vom iPhone"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans votre app Claude, depuis l’iPhone aussi"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En tu app de Claude, también desde el iPhone"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nella tua app Claude, anche dall’iPhone"
+          }
+        }
+      }
+    },
+    "Claude finds, reads and tidies up what is there. In Settings, under “Your AI”." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude находит, читает и раскладывает по местам то, что там есть. В настройках, раздел «Ваш ИИ»."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏Claude מוצא, קורא ומסדר את מה שיש שם. בהגדרות, תחת ״ה-AI שלכם״."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يجد Claude ما هناك ويقرؤه ويرتّبه. في الإعدادات، ضمن «ذكاؤك الاصطناعي»."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude findet, liest und ordnet, was dort ist. In den Einstellungen unter „Deine KI“."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude trouve, lit et range ce qui s’y trouve. Dans Réglages, sous « Votre IA »."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude encuentra, lee y ordena lo que hay ahí. En Ajustes, en «Tu IA»."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude trova, legge e riordina ciò che c’è lì. In Impostazioni, in «La tua IA»."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

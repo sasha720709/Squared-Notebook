@@ -14,7 +14,7 @@ struct SettingsView: View {
                 if Phone.here { ThemeSettings() }
                 LanguageSection()
                 Section {
-                    NavigationLink { if Phone.here { AISettings().onAppear { First.shared.found(.ai) } } else { YourAI() } } label: { AIRow() }
+                    NavigationLink { YourAI() } label: { AIRow() }
                     if !Phone.here {
                         NavigationLink { Sheeted { HandwritingSection() }.navigationTitle("Handwriting").navigationBarTitleDisplayMode(.inline) } label: {
                             LabeledContent { Text(Handwriting.names(languages)).lineLimit(1) } label: { Label("Handwriting", systemImage: "text.magnifyingglass") }
