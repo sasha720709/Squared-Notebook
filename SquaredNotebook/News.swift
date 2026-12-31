@@ -141,7 +141,7 @@ struct News: View {
             Change(sign: "lock.icloud", title: "Your notebooks in the Open Write cloud", text: "You can also keep them with us now. Sign in with Apple or Google, and they come back on every device and take no space in your iCloud. If Claude is connected, it can read them while the app is closed."),
         ],
         [
-            Change(sign: "sidebar.left", title: "Swipe to open the menu", text: "On Main, swipe to the right over your files, and the menu comes in from the left. In a folder, the same swipe goes back to the folder above."),
+            Change(sign: "sidebar.left", title: "Swipe for the menu", text: "On Main, swipe to the right over your files, and the menu comes in from the left. Swipe to the left, and it is gone. In a folder, a swipe to the right goes back to the folder above."),
         ],
     ]
 
