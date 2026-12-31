@@ -332,7 +332,8 @@ const pages: ExportedHandler<Env> = {
   },
 };
 
-export default new OAuthProvider<Env>({
+/** One for each address: Claude wants to find exactly the address that it was given. */
+const entrance = (origin: string) => new OAuthProvider<Env>({
   apiRoute: '/mcp',
   apiHandler: Connector,
   defaultHandler: pages as any,
@@ -355,3 +356,9 @@ export default new OAuthProvider<Env>({
   refreshTokenTTL: 90 * 24 * 3600,
   refreshTokenIdleTTL: 90 * 24 * 3600,
 });
+
+const main = entrance(settings.ORIGIN), before = settings.BEFORE ? entrance(settings.BEFORE) : undefined;
+export default {
+  // Whoever connected Claude or got the app before there was an address of our own goes on with the one from then.
+  fetch: (request, env, ctx) => (before && new URL(request.url).host === new URL(settings.BEFORE).host ? before : main).fetch(request, env, ctx),
+} satisfies ExportedHandler<Env>;

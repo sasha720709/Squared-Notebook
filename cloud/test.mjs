@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import assert from 'node:assert/strict';
 
 const here = process.env.THERE ?? 'http://localhost:8787', folder = mkdtempSync(tmpdir() + '/cloud-');
-const server = process.env.THERE ? null : spawn('npx', ['wrangler', 'dev', '--port', '8787', '--persist-to', folder, '--var', 'ORIGIN:' + here, '--var', 'PLACE:', '--var', 'APPLE_KEYS:http://localhost:8799', '--var', 'GOOGLE_KEYS:http://localhost:8799', '--var', 'GOOGLE_APPS:somebody.else ours.apps.googleusercontent.com', '--var', 'ROOM:120000000', '--var', 'MASTER:' + randomBytes(32).toString('hex')], { cwd: import.meta.dirname, detached: true, env: { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' } });
+const server = process.env.THERE ? null : spawn('npx', ['wrangler', 'dev', '--port', '8787', '--persist-to', folder, '--var', 'ORIGIN:' + here, '--var', 'BEFORE:' + here.replace('localhost', '127.0.0.1'), '--var', 'PLACE:', '--var', 'APPLE_KEYS:http://localhost:8799', '--var', 'GOOGLE_KEYS:http://localhost:8799', '--var', 'GOOGLE_APPS:somebody.else ours.apps.googleusercontent.com', '--var', 'ROOM:120000000', '--var', 'MASTER:' + randomBytes(32).toString('hex')], { cwd: import.meta.dirname, detached: true, env: { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' } });
 let log = '';
 for (const out of server ? [server.stdout, server.stderr] : []) out.on('data', (data) => (log += data));
 const wait = (time) => new Promise((done) => setTimeout(done, time));
@@ -125,6 +125,13 @@ try {
   assert.equal(told.resource, here + '/mcp');
   const ways = await (await fetch(here + '/.well-known/oauth-authorization-server')).json();
   assert(ways.client_id_metadata_document_supported && ways.token_endpoint_auth_methods_supported.includes('none') && ways.code_challenge_methods_supported.includes('S256'));
+  if (server) {
+    // The address from before names itself, and not the new one.
+    const old = here.replace('localhost', '127.0.0.1'), there = (await fetch(old + '/mcp', { method: 'POST', body: '{}' })).headers.get('WWW-Authenticate').match(/resource_metadata="([^"]+)"/)[1];
+    assert(there.startsWith(old));
+    assert.equal((await (await fetch(there)).json()).resource, old + '/mcp');
+    assert.equal((await (await fetch(old + '/.well-known/oauth-authorization-server')).json()).issuer, old);
+  }
   passed('Claude finds out how to sign in');
 
   assert.equal((await fetch(here + '/app/code', { method: 'POST' })).status, 401);
