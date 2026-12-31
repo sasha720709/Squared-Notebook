@@ -3,7 +3,7 @@ import UIKit
 
 extension Try {
     /// The familiar layouts: chosen in Appearance or by asking, with what was arranged before kept, and how each looks.
-    func looks() async {
+    func layouts() async {
         Key.allow(.claude, true)
         let kept = UserDefaults.standard, cloud = Cloud(store), icloud = ICloud(store), reading = Reading(store)
         kept.set(true, forKey: "welcomed")
