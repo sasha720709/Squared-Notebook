@@ -1,5 +1,5 @@
 // Plays both sides, the app and Claude. `npm test` runs the cloud on this computer; with THERE=https://… it tries the real one.
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -165,6 +165,96 @@ try {
   await wait(500);
   assert.deepEqual(app.jobs.map((job) => job.tool), ['new', 'arrange', 'trash']);
   passed('with the app closed: made, moved and deleted in order once it is open, and one thing cancelled');
+
+  // The readable copy.
+  const own = (kind, id) => ({ folder: 'f', notebook: 'n', document: 'd' })[kind] + createHash('sha256').update(`${kind}:${id}`).digest('hex').slice(0, 8);
+  const [algebra, note, lectures, sheet] = ['A1B2C3D4-0000-4000-8000-000000000001', 'A1B2C3D4-0000-4000-8000-000000000002', 'A1B2C3D4-0000-4000-8000-000000000003', 'new-A1B2C3D4-0000-4000-8000-000000000004'];
+  const whole = {
+    folders: [{ id: lectures, name: 'Lectures' }],
+    books: [{ id: algebra, name: 'Algebra', folder: lectures, pages: 2, used: 5, stamp: 's1', about: '1 Groups; 2 Rings' }, { id: note, name: 'Quick note', pages: 1, used: 9, stamp: 's1' }],
+    files: [{ id: sheet, name: 'Sheet 1.pdf', stamp: 'x' }], open: { book: algebra, page: 2 },
+  };
+  assert.equal((await app.ask('/app/library', 'PUT', { ...whole, folders: [{ id: '../x', name: 'No' }] })).status, 400);
+  assert.equal((await app.ask('/app/book/' + algebra, 'PUT', { stamp: 's1', pages: [] })).status, 409, 'only with a library');
+  const wants = async (path, body) => (await (await app.ask(path, 'PUT', body)).json()).wants;
+  assert.deepEqual(await wants('/app/library', whole), [algebra, note, sheet]);
+  const pages = [{ id: 'P1', stamp: 'a', about: 'Groups', text: 'A group has an inverse for each element.' }, { id: 'P2', stamp: 'b', about: 'Кольца | rings', text: 'Каждое кольцо — это группа. הטבעת' }];
+  assert.deepEqual(await wants('/app/book/' + algebra, { stamp: 's1', pages }), ['P1', 'P2']);
+  assert.deepEqual(await wants('/app/book/' + note, { stamp: 's1', pages: [{ id: 'Q1', stamp: 'a', text: 'Milk, bread' }] }), ['Q1']);
+  assert.deepEqual(await wants('/app/book/' + sheet, { stamp: 'x', pages: [{ id: '1', text: 'Exercise: show that every inverse is unique.' }] }), []);
+  const leaf = (book, page, stamp, bytes, sight) => fetch(`${here}/app/leaf/${book}/${page}?${new URLSearchParams({ stamp, sight: JSON.stringify(sight) })}`, { method: 'PUT', headers: { Authorization: 'Bearer ' + app.secret }, body: bytes });
+  const sight = { page: 'P2', area: [[0, 0], [840, 1188]], size: [1344, 1901] };
+  assert.equal((await leaf(algebra, 'P2', 'b', Buffer.from('page two'), sight)).status, 204);
+  assert.equal((await leaf(algebra, 'P1', 'old', Buffer.from('page one'), sight)).status, 409, 'the page has changed since');
+  assert.deepEqual(await wants('/app/library', whole), [algebra, note], 'what is missing is asked for again');
+  assert.deepEqual(await wants('/app/book/' + algebra, { stamp: 's1', pages }), ['P1']);
+  assert.equal((await leaf(algebra, 'P1', 'a', Buffer.from('page one'), sight)).status, 204);
+  assert.deepEqual(await wants('/app/library', whole), [note]);
+  passed('the app sends a copy, and only what has changed');
+
+  await app.close();
+  await wait(200);
+  await says('list_library');
+  assert.match(await says('list_library'), new RegExp(`copy[^]*\\[${own('folder', lectures)}\\] folder “Lectures”[^]*${own('notebook', note)}[^]*${own('notebook', algebra)}\\] notebook “Algebra”, 2 pages in “Lectures”: 1 Groups[^]*Sheet 1`));
+  assert.match(await says('find_in_notebooks', { words: 'inverse' }), new RegExp(`${own('notebook', algebra)}\\] page 1 of “Algebra”: Groups[^]*page 1 of “Sheet 1.pdf”|page 1 of “Sheet 1.pdf”[^]*page 1 of “Algebra”`));
+  assert.match(await says('find_in_notebooks', { words: 'кольца' }), /page 2 of “Algebra”/);
+  assert.match(await says('find_in_notebooks', { words: 'טבעת' }), /page 2 of “Algebra”/);
+  assert.match(await says('find_in_notebooks', { words: 'lectures algebra' }), /notebook “Algebra”: Lectures/);
+  assert.match(await says('find_in_notebooks', { words: 'zebra' }), /Nothing was found/);
+  assert.match(await says('read_pages', { item: own('notebook', algebra) }), /## Page 1 of 2\nA group[^]*## Page 2 of 2\nКаждое/);
+  assert(!(await says('read_pages', { item: own('notebook', algebra), from: 2 })).includes('A group'));
+  assert.match(await says('read_pages', { item: own('document', sheet) }), /every inverse is unique/);
+  assert.match(await says('read_pages', { item: 'n00000000' }), /^No: /);
+  const looked = await claude.call('look_at_page', { item: own('notebook', algebra), page: 2 });
+  assert.equal(Buffer.from(looked.content[2].data, 'base64').toString(), 'page two');
+  assert(looked.content[0].text.includes('1344 × 1901'));
+  assert.match(await says('look_at_page', { item: own('notebook', algebra), page: 3 }), /^No: It has pages 1 to 2/);
+  assert.match(await says('look_at_page', { item: own('notebook', note), page: 1 }), /Milk[^]*no picture/);
+  assert.match(await says('point_at_page', { picture: looked.content[1].text.match(/“(p\w+)”/)[1], places: [] }), /^Taken on/);
+  passed('with the app closed: list, find in three languages, read and look, from the copy');
+
+  assert.match(await says('create_notebook', { name: 'Week 1', folder: ['Lectures', 'Monday'] }), /“Week 1” is made, in “Lectures \/ Monday”/);
+  let list = await says('list_library');
+  const week = list.match(/\[(n\w+)\] notebook “Week 1”, 1 pages in “Lectures › Monday”, not on the iPad yet/)[1], monday = list.match(/\[(f\w+)\] folder “Monday”/)[1];
+  assert.match(await says('organize_library', { changes: [{ item: week, title: 'Week 1', name: 'Week one', folder: ['monday'], pin: true }, { item: own('notebook', note), title: 'Quick note', folder: ['Lectures', 'Monday'] }, { item: own('notebook', algebra), title: 'Wrong', name: 'X' }], folders: [['Tuesday']] }), /“Week 1”: now “Week one” in “monday”, pinned[^]*“Quick note”: now[^]*Lectures \/ Monday|“Wrong”: not done/);
+  assert.match(await says('save_document', { name: 'Summary', text: 'Rings are \\textbf{groups}.', folder: ['Lectures'] }), /“Summary.pdf” is saved/);
+  assert.match(await says('find_in_notebooks', { words: 'textbf' }), /Summary.pdf/);
+  assert.match(await says('move_to_trash', { items: [{ item: own('notebook', algebra), title: 'Algebra' }] }), /goes to the trash/);
+  assert.match(await says('move_to_trash', { items: [{ item: own('notebook', algebra), title: 'Algebra' }] }), /^No: “Algebra”: not done/);
+  list = await says('list_library');
+  assert(!list.includes('“Algebra”') && list.includes('folder “Tuesday”') && list.includes('“Week one”') && list.includes('Summary.pdf') && list.includes(monday), list);
+  app.jobs = []; app.does = () => ({ said: 'Done.' });
+  await app.open();
+  await wait(500);
+  assert.deepEqual(app.jobs.map((job) => job.tool), ['point', 'new', 'arrange', 'write', 'trash']);
+  const [, made, moved, saved] = app.jobs.map((job) => job.input);
+  assert.equal(own('notebook', made.id), week);
+  assert.equal(own('folder', made.made.at(-1).id), monday);
+  assert.deepEqual(moved.changes[1].from, []);
+  assert(moved.made.some((one) => one.way[0] === 'Tuesday') && saved.id);
+  assert.deepEqual(app.jobs[0].sight, sight);
+  // As the app is afterwards.
+  const now = { folders: [...whole.folders, { id: made.made.at(-1).id, name: 'Monday', parent: lectures }], books: [whole.books[1], { id: made.id, name: 'Week one', pages: 1, stamp: 's1' }], files: whole.files };
+  assert.deepEqual(await wants('/app/library', now), [note, made.id]);
+  await app.close();
+  await wait(200);
+  await says('list_library');
+  list = await says('list_library');
+  assert(list.includes(week) && !list.includes('not on the iPad yet') && !list.includes('Summary.pdf'), 'what the app sends counts: ' + list);
+  assert.match(await says('find_in_notebooks', { words: 'inverse' }), /^(?![^]*Algebra)[^]*Sheet 1/);
+  passed('with the app closed: Claude goes on with what it made, and the app gets the same ids');
+
+  assert.equal((await app.ask('/app/copy', 'DELETE')).status, 204);
+  assert.match(await says('read_pages', { item: own('document', sheet) }), /^No: [^]*hasn’t allowed/);
+  assert.equal((await app.ask('/app/book/' + note, 'PUT', { stamp: 's2', pages: [] })).status, 409);
+  await wants('/app/library', now);
+  await wants('/app/book/' + note, { stamp: 's1', pages: [{ id: 'Q1', stamp: 'a', text: 'Milk, bread' }] });
+  if (server) {
+    const files = execFileSync('sh', ['-c', `cat $(find ${folder} -name '*.sqlite*' -path '*Person*')`], { maxBuffer: 1e9 });
+    for (const word of ['Milk', 'Quick note', 'Monday']) assert(!files.includes(word), `“${word}” lies there unlocked`);
+    assert(files.includes('Q1'));
+  }
+  passed('the copy can be switched off, and what is kept is locked');
 
   const stranger = new App();
   assert.equal((await (await stranger.ask('/app/state')).json()).linked, false);

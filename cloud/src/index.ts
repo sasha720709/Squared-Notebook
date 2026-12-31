@@ -1,6 +1,9 @@
 import { env as settings, WorkerEntrypoint } from 'cloudflare:workers';
 import { AuthorizationError, CimdFetchError, OAuthProvider, type ConsentDescription, type OAuthHelpers } from '@cloudflare/workers-oauth-provider';
 import { about, listed, tools } from './tools';
+import { keyOf, type Key } from './lock';
+import type { Whole } from './library';
+import type { Leaf } from './copy';
 import type { Answer, Outcome, Page, Shot } from './person';
 export { Codes, Person } from './person';
 
@@ -13,7 +16,7 @@ type Call = { jsonrpc?: string; id?: string | number | null; method?: string; pa
 const versions = ['2025-11-25', '2025-06-18', '2025-03-26'];
 
 /** The connector: every request is one message with one answer. */
-export class Connector extends WorkerEntrypoint<Env, { person: string }> {
+export class Connector extends WorkerEntrypoint<Env, { person: string; key?: Key }> {
   override async fetch(request: Request): Promise<Response> {
     if (request.method !== 'POST') return new Response(null, { status: 405, headers: { Allow: 'POST' } });
     if (large(request, 900_000)) return new Response(null, { status: 413 });
@@ -51,7 +54,7 @@ export class Connector extends WorkerEntrypoint<Env, { person: string }> {
         const input = call.params?.arguments ?? {}, missing = (tool.required ?? []).filter((key) => input[key] === undefined);
         if (missing.length) return right({ content: [{ type: 'text', text: `Missing: ${missing.join(', ')}.` }], isError: true });
         // The types of calls between the two can't say what the app keeps in `sight`.
-        const outcome = (await person(this.env, this.ctx.props.person).act({ app: tool.app, waits: tool.waits, title: tool.title }, input)) as unknown as Outcome;
+        const outcome = (await person(this.env, this.ctx.props.person).act({ app: tool.app, waits: tool.waits, title: tool.title }, input, this.ctx.props.key)) as unknown as Outcome;
         return right({
           content: [
             { type: 'text', text: outcome.said },
@@ -74,39 +77,68 @@ const codes = (env: Env) => env.CODES.get(env.CODES.idFromName('all'));
 // The app
 
 /** Each device has a long secret that only it knows. Who somebody is follows from it, and nothing else is known about them. */
-async function known(request: Request): Promise<string | null> {
+async function known(request: Request): Promise<{ id: string; device: Key } | null> {
   const secret = request.headers.get('Authorization')?.match(/^Bearer ([A-Za-z0-9_-]{43,86})$/)?.[1];
   if (!secret) return null;
   const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('open-write:' + secret)));
-  return [...hash.slice(0, 16)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+  return { id: [...hash.slice(0, 16)].map((byte) => byte.toString(16).padStart(2, '0')).join(''), device: keyOf(secret) };
 }
 
 const fine = (shot: any): shot is Shot => typeof shot?.name === 'string' && shot.name.length <= 40 && typeof shot.picture === 'string';
 
+const isId = (id: unknown): id is string => typeof id === 'string' && /^[A-Za-z0-9-]{1,60}$/.test(id);
+const isLeaf = (leaf: any) => isId(leaf?.id) && [leaf.stamp, leaf.about, leaf.text, leaf.found].every((one) => one === undefined || typeof one === 'string');
+const isWhole = (whole: any): whole is Whole => [whole?.folders, whole?.books, whole?.files].every((all) => Array.isArray(all) && all.length <= 20_000 && all.every((one) => isId(one?.id) && typeof one.name === 'string'))
+  && [...whole.books, ...whole.files].every((one) => typeof one.stamp === 'string') && (whole.open === undefined || isId(whole.open?.book) && Number.isInteger(whole.open.page));
+
 async function app(request: Request, env: Env, path: string): Promise<Response> {
-  const id = await known(request);
-  if (!id) return new Response(null, { status: 401 });
+  const who = await known(request);
+  if (!who) return new Response(null, { status: 401 });
+  const { id, device } = who;
   if (large(request, 4_000_000)) return new Response(null, { status: 413 });
   const me = person(env, id), body = async () => { try { return await request.json<any>(); } catch { return null; } };
+  const [, , kind, book, leaf] = path.split('/');
+  if (request.method === 'PUT' && kind === 'book' && isId(book) && leaf === undefined) {
+    const sent = await body() as { stamp: string; pages: Leaf[] } | null;
+    if (typeof sent?.stamp !== 'string' || !Array.isArray(sent.pages) || !sent.pages.every(isLeaf)) return new Response(null, { status: 400 });
+    const wants = await me.takeBook(device, book, sent.stamp, sent.pages);
+    return wants === 'full' ? new Response(null, { status: 507 }) : wants ? Response.json({ wants }) : new Response(null, { status: 409 });
+  }
+  if (request.method === 'PUT' && kind === 'leaf' && isId(book) && isId(leaf)) {
+    const ask = new URL(request.url).searchParams, sight = ask.get('sight') ?? 'null', picture = new Uint8Array(await request.arrayBuffer());
+    try { JSON.parse(sight); } catch { return new Response(null, { status: 400 }); }
+    if (!picture.length || picture.length > 400_000) return new Response(null, { status: 413 });
+    return new Response(null, { status: await me.takeLeaf(device, book, leaf, ask.get('stamp') ?? '', sight, picture) });
+  }
   switch (`${request.method} ${path}`) {
+    case 'PUT /app/library': {
+      const whole = await body() as Whole | null;
+      if (!isWhole(whole)) return new Response(null, { status: 400 });
+      const wants = await me.takeLibrary(device, whole);
+      return wants ? Response.json({ wants }) : new Response(null, { status: 409 });
+    }
+    case 'DELETE /app/copy':
+      await me.dropCopy();
+      return new Response(null, { status: 204 });
     case 'POST /app/code':
-      await me.invite();
-      return Response.json({ code: await codes(env).make(id), seconds: 600, connector: `${origin}/mcp` });
+      return Response.json({ code: await codes(env).make(id, await me.invite(device)), seconds: 600, connector: `${origin}/mcp` });
     case 'GET /app/socket': {
       if (request.headers.get('Upgrade') !== 'websocket') return new Response(null, { status: 426 });
       if (await me.shallCheck() && !(await env.OAUTH_PROVIDER.listUserGrants(id, { limit: 1 })).items.length) await me.unlink();
-      return me.fetch(request);
+      const inside = new Request(request);
+      inside.headers.set('X-Device', device);
+      return me.fetch(inside);
     }
     case 'GET /app/state': return Response.json({ linked: await me.isLinked() });
     case 'PUT /app/page': {
       const page = await body() as Page | null;
       if (typeof page?.said !== 'string' || (page.shot && !fine(page.shot)) || !['string', 'undefined'].includes(typeof page.library)) return new Response(null, { status: 400 });
-      return new Response(null, { status: await me.keep({ said: page.said, shot: page.shot, library: page.library }) });
+      return new Response(null, { status: await me.keep(device, { said: page.said, shot: page.shot, library: page.library }) });
     }
     case 'POST /app/answer': {
       const answer = await body() as Answer | null;
       if (typeof answer?.id !== 'string' || typeof answer.said !== 'string' || !(answer.shots ?? []).every(fine)) return new Response(null, { status: 400 });
-      await me.answer({ id: answer.id, said: answer.said, shots: answer.shots });
+      await me.answer(device, { id: answer.id, said: answer.said, shots: answer.shots });
       return new Response(null, { status: 204 });
     }
     case 'DELETE /app': {
@@ -177,7 +209,7 @@ async function authorize(request: Request, env: Env): Promise<Response> {
     const approved = await oauth.approveConsent(request, handle), { clientId, codeChallenge, state } = approved.request;
     const found = await codes(env).take(String(form.get('code')), request.headers.get('CF-Connecting-IP') ?? 'here', JSON.stringify([clientId, codeChallenge, state]));
     if (!found.person) return await page(found.tooMany ? 'That was too often. Wait ten minutes and try again.' : 'This code isn’t right, or it is older than ten minutes. Take a new one in the app.');
-    const { redirectTo } = await oauth.completeAuthorization({ request: approved.request, userId: found.person, metadata: {}, scope: approved.request.scope, props: { person: found.person } });
+    const { redirectTo } = await oauth.completeAuthorization({ request: approved.request, userId: found.person, metadata: {}, scope: approved.request.scope, props: { person: found.person, key: found.key } });
     await person(env, found.person).link();
     approved.headers.set('Location', redirectTo);
     return new Response(null, { status: 302, headers: approved.headers });
@@ -212,6 +244,12 @@ export default new OAuthProvider<Env>({
   resourceMetadata: { resource: `${origin}/mcp`, authorization_servers: [origin], resource_name: 'Open Write' },
   // Whoever uses it stays connected. After three months without it, it has to be connected again.
   accessTokenTTL: 12 * 3600,
+  // Whoever was connected before there were keys gets one here.
+  async tokenExchangeCallback({ grantType, props, env }) {
+    if (grantType !== 'refresh_token' || !props?.person || props.key) return;
+    const key = await person(env, props.person).handOver();
+    return key ? { newProps: { ...props, key } } : undefined;
+  },
   refreshTokenTTL: 90 * 24 * 3600,
   refreshTokenIdleTTL: 90 * 24 * 3600,
 });
