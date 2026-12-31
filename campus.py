@@ -1,7 +1,7 @@
 """A made-up university with Moodle: courses, homework and files. Nothing of it is anybody's own."""
 import json,time
 from urllib.parse import *
-TOKEN='secret+/token';D=86400
+TOKEN='00c0ffee00c0ffee00c0ffee00c0ffee';D=86400
 state={'valid':True,'down':False,'slow':0,'many':False}
 JUPYTER=json.dumps({'nbformat':4,'nbformat_minor':5,'metadata':{},'cells':[
  {'cell_type':'markdown','metadata':{},'source':['# Assignment 4: Graphs\n','\n','**Due** in a week.\n','\n','- Work in *pairs*\n','- Use `numpy`\n','\n','$O(V+E)$ and $$\\sum_{i=1}^n i=\\frac{n(n+1)}{2}$$']},

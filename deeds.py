@@ -90,7 +90,7 @@ def asked(messages):
     for m in messages:
         c=m['content'];parts=[{'type':'text','text':c}] if isinstance(c,str) else c
         if m['role']!='user':continue
-        words=' '.join(p.get('text','') for p in parts if p['type']=='text');done=[p for p in parts if p['type']=='tool_result']
+        words=([p['text'] for p in parts if p['type']=='text' and p.get('text','').strip()] or [''])[-1];done=[p for p in parts if p['type']=='tool_result']
         if done:results+=[' '.join(x.get('text','') for x in p['content'] if isinstance(x,dict)) if isinstance(p.get('content'),list) else str(p.get('content')) for p in done]
         elif words.strip():ask,results=words,[]
-    return ask,results
+    return re.sub(r'^My question: ','',ask.strip()),results

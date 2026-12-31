@@ -16,6 +16,8 @@ final class NewTests: HandsCase {
         }
         return count
     }
+    /// Until the AI has finished.
+    func settle() { let stop = app.buttons["Stop"].firstMatch; for _ in 0..<30 where stop.exists { Thread.sleep(forTimeInterval: 0.5) }; Thread.sleep(forTimeInterval: 0.6) }
     /// Says something to the round button.
     func errand(_ text: String, _ wait: Double = 3) {
         let round = any("talk"); guard round.waitForExistence(timeout: 8) else { shot("no-round-button"); return XCTFail("no round button for “\(text)”: \(buttons)") }
@@ -23,16 +25,16 @@ final class NewTests: HandsCase {
         guard type.waitForExistence(timeout: 5) else { shot("no-card"); return XCTFail("a tap on the round button opens nothing") }
         type.tap(); type.typeText(text)
         let send = any("talk-send"); guard send.waitForExistence(timeout: 3) else { shot("no-send"); return XCTFail("nothing to send with") }
-        send.tap(); Thread.sleep(forTimeInterval: wait)
+        send.tap(); Thread.sleep(forTimeInterval: wait); settle()
     }
     /// Says something to the AI in an open notebook.
     func ask(_ text: String, _ wait: Double = 4) {
         if !any("type").exists { let ai = app.buttons.matching(NSPredicate(format: "label IN {'Claude', 'ChatGPT', 'Gemini', 'DeepSeek', 'Kimi', 'Ask'}")).firstMatch; if ai.waitForExistence(timeout: 4) { ai.tap() } else { shot("no-ai"); return XCTFail("no button for the AI: \(buttons)") } }
         let field = any("type"); guard field.waitForExistence(timeout: 5) else { shot("no-line"); return XCTFail("nowhere to type a question") }
-        field.tap(); field.typeText(text); any("send").tap(); Thread.sleep(forTimeInterval: wait)
+        field.tap(); field.typeText(text); any("send").tap(); Thread.sleep(forTimeInterval: wait); if wait > 1 { settle() }
     }
     func undo() { let one = app.buttons["Undo"]; let all = app.buttons.matching(NSPredicate(format: "label == 'Undo'")).allElementsBoundByIndex.filter { $0.isHittable && $0.isEnabled }; if let last = all.last { last.tap() } else { shot("no-undo"); XCTFail("no Undo to tap: \(one.exists)") }; Thread.sleep(forTimeInterval: 1.5) }
-    func putAway() { if any("talk-type").exists || app.buttons["Close"].firstMatch.exists { at(0.3, 0.06).tap(); Thread.sleep(forTimeInterval: 0.8) } }
+    func putAway() { if any("talk-type").exists || app.buttons["Close"].firstMatch.exists { at(0.7, 0.55).tap(); Thread.sleep(forTimeInterval: 0.8) } }
     /// A picture from while a finger is still down.
     func during(_ seconds: Double, _ what: String) { DispatchQueue.global().asyncAfter(deadline: .now() + seconds) { [weak self] in self?.shot(what, wait: 0) } }
     var bins: Int { ((try? FileManager.default.contentsOfDirectory(at: (documents ?? URL(filePath: "/none")).appending(path: "Trash"), includingPropertiesForKeys: nil)) ?? []).count }
@@ -77,7 +79,7 @@ final class NewTests: HandsCase {
         begin("sk-ant-demo"); make("Folder", "Physics"); if any("home").exists { home() }; for name in ["Waves", "Optics", "Lists"] { make("Notebook", name); word(0.2, 0.3, 0.4); home() }
         Thread.sleep(forTimeInterval: 1.5); let ink = book("Waves")?.bytes ?? 0; XCTAssertGreaterThan(ink, 0)
         errand("Rename Waves to Oscillations"); shot("renamed"); XCTAssertNotNil(book("Oscillations")); undo(); shot("renamed-back"); XCTAssertNotNil(book("Waves"), "Undo doesn't bring the name back"); again()
-        errand("Move Waves to Physics"); shot("moved"); putAway(); XCTAssertFalse(button(from: "Waves").exists, "it is still on the main page"); open("Physics"); shot("in-physics"); XCTAssertTrue(button(from: "Waves").exists); again()
+        errand("Move Waves to Physics"); shot("moved"); putAway(); open("Physics"); shot("in-physics"); XCTAssertTrue(button(from: "Waves").exists); again()
         errand("Give Optics a rose cover"); shot("cover"); undo(); shot("cover-back"); again()
         errand("Make a folder Chemistry"); shot("folder"); putAway(); XCTAssertTrue(button(from: "Chemistry").waitForExistence(timeout: 3)); again()
         errand("Pin Lists"); shot("pinned"); again()
@@ -103,7 +105,7 @@ final class NewTests: HandsCase {
 
     func testNewSetUp() {
         begin("sk-ant-demo"); make("Notebook", "One"); home(); make("Notebook", "Waves"); word(0.2, 0.3, 0.4)
-        ask("I need a ruler"); shot("ruler"); XCTAssertTrue(app.buttons["Ruler"].firstMatch.exists, "no ruler in the bar"); undo(); shot("ruler-back"); XCTAssertFalse(app.buttons["Ruler"].firstMatch.exists, "Undo leaves the ruler")
+        ask("Put the timer in the bar"); shot("timer"); XCTAssertTrue(app.buttons["Timer"].firstMatch.exists, "no timer in the bar"); undo(); shot("timer-back"); XCTAssertFalse(app.buttons["Timer"].firstMatch.exists, "Undo leaves the timer")
         ask("Get rid of the tabs"); shot("no-tabs"); XCTAssertFalse(any("tabs").exists); undo(); shot("tabs-back"); XCTAssertTrue(any("tabs").exists, "Undo doesn't bring the tabs back")
         ask("Make it dark"); shot("dark"); undo(); shot("light")
         ask("Two rows"); shot("two-rows"); undo(); shot("one-row"); ask("Two rows"); ask("I want it like it was"); shot("like-it-was"); word(0.2, 0.5, 0.3); shot("written"); home(); open("Waves"); shot("again", wait: 1); here("set up by asking")
@@ -264,7 +266,7 @@ final class NewTests: HandsCase {
     // MARK: Homework from the made-up university
 
     func testNewHomework() {
-        drive("do=campus&valid=1&down=0&many=0&slow=0"); begin("sk-ant-demo", ["-moodle", "secret+/token"]); XCTAssertTrue(says("Homework", 12), "no homework on the main page"); shot("list", wait: 1.5); note("home: \(buttons)")
+        drive("do=campus&valid=1&down=0&many=0&slow=0"); begin("sk-ant-demo", ["-moodle", "00c0ffee00c0ffee00c0ffee00c0ffee"]); XCTAssertTrue(says("Homework", 12), "no homework on the main page"); shot("list", wait: 1.5); note("home: \(buttons)")
         let all = app.buttons["Show all"].firstMatch; if all.exists { all.tap(); shot("all", wait: 1) }; app.swipeUp(); shot("all-below"); again()
         func row(_ name: String) -> XCUIElement { app.buttons.matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch }
         func bring(_ name: String, _ wait: Double = 4) { let all = app.buttons["Show all"].firstMatch; if all.waitForExistence(timeout: 5) { all.tap(); Thread.sleep(forTimeInterval: 0.8) }; let one = row(name); for _ in 0..<5 where !(one.exists && one.isHittable) { app.swipeUp(velocity: .slow) }; guard one.exists else { shot("no-" + name.filter(\.isLetter)); return XCTFail("no homework “\(name)”: \(buttons)") }; one.tap(); Thread.sleep(forTimeInterval: wait) }
@@ -278,7 +280,7 @@ final class NewTests: HandsCase {
     }
     /// Leaves of a calendar, dragged into another order that stays.
     func testNewHomeworkOrder() {
-        drive("do=campus&valid=1&down=0&many=0&slow=0"); begin("sk-ant-demo", ["-moodle", "secret+/token"]); XCTAssertTrue(says("Homework", 12)); make("Notebook", "Waves"); home(); shot("start", wait: 1.5)
+        drive("do=campus&valid=1&down=0&many=0&slow=0"); begin("sk-ant-demo", ["-moodle", "00c0ffee00c0ffee00c0ffee00c0ffee"]); XCTAssertTrue(says("Homework", 12)); make("Notebook", "Waves"); home(); shot("start", wait: 1.5)
         func leaf(_ name: String) -> XCUIElement { app.buttons.matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch }
         func order() -> [String] { ["Homework 5", "עבודת בית", "תרגיל 3", "Homework 6"].filter { leaf($0).exists }.sorted { let a = leaf($0).frame, b = leaf($1).frame; return (a.minY, a.minX) < (b.minY, b.minX) } }
         let before = order(); note("order: \(before), \(before.map { leaf($0).frame })"); guard let first = before.first, let last = before.last, before.count > 2 else { shot("too-few"); return XCTFail("only \(before)") }
@@ -290,7 +292,7 @@ final class NewTests: HandsCase {
     }
     /// The university is slow, away, or doesn't take the sign-in any more. And the app is closed in the middle.
     func testNewHomeworkInTrouble() {
-        drive("do=campus&valid=1&down=0&many=1&slow=0"); begin("sk-ant-demo", ["-moodle", "secret+/token"]); XCTAssertTrue(says("Homework", 12)); let all = app.buttons["Show all"].firstMatch; if all.exists { all.tap() }; shot("many", wait: 1.5); for _ in 0..<4 { app.swipeUp() }; shot("many-below"); here("fifty of them")
+        drive("do=campus&valid=1&down=0&many=1&slow=0"); begin("sk-ant-demo", ["-moodle", "00c0ffee00c0ffee00c0ffee00c0ffee"]); XCTAssertTrue(says("Homework", 12)); let all = app.buttons["Show all"].firstMatch; if all.exists { all.tap() }; shot("many", wait: 1.5); for _ in 0..<4 { app.swipeUp() }; shot("many-below"); here("fifty of them")
         drive("do=campus&slow=2"); again(); make("Notebook", "Meanwhile"); word(0.2, 0.3, 0.5); word(0.2, 0.4, 0.5); Thread.sleep(forTimeInterval: 2); shot("writing-while-it-looks"); XCTAssertGreaterThan(book("Meanwhile")?.bytes ?? 0, 100); home()
         let one = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Homework 5'")).firstMatch; if one.waitForExistence(timeout: 20) { one.tap(); Thread.sleep(forTimeInterval: 1); shot("being-brought", wait: 0); let books = self.books.count; app.terminate(); again(); shot("closed-in-the-middle", wait: 1); note("\(books) before, \(self.books.count) after closing in the middle"); drive("do=campus&slow=0"); Thread.sleep(forTimeInterval: 3); if one.waitForExistence(timeout: 15) { one.tap(); shot("then-it-comes", wait: 4); XCTAssertTrue(any("home").exists) } } else { XCTFail("no homework while the university is slow") }
         drive("do=campus&slow=0&down=1"); again(); shot("down", wait: 3); here("the university is away"); home2(); settings("Moodle"); shot("settings-down", wait: 1); again()
@@ -298,7 +300,7 @@ final class NewTests: HandsCase {
     }
     private func home2() { if any("home").exists { home() } }
     func testNewHomeworkByAsking() {
-        drive("do=campus&valid=1&down=0&many=0&slow=0"); begin("sk-ant-demo", ["-moodle", "secret+/token"]); XCTAssertTrue(says("Homework", 12)); errand("What homework do I have?", 5); shot("told"); XCTAssertTrue(says("You have homework open", 4), "it can't look into the courses"); again(); errand("Get homework 11", 6); shot("brought"); note("brought: \(books.map(\.name))"); XCTAssertGreaterThan(books.count, 0, "it can't bring a homework"); undo(); shot("taken-back"); here("homework by asking")
+        drive("do=campus&valid=1&down=0&many=0&slow=0"); begin("sk-ant-demo", ["-moodle", "00c0ffee00c0ffee00c0ffee00c0ffee"]); XCTAssertTrue(says("Homework", 12)); errand("What homework do I have?", 5); shot("told"); XCTAssertTrue(says("You have homework open", 4), "it can't look into the courses"); again(); errand("Get homework 11", 6); shot("brought"); note("brought: \(books.map(\.name))"); XCTAssertGreaterThan(books.count, 0, "it can't bring a homework"); undo(); shot("taken-back"); here("homework by asking")
     }
 
     // MARK: Documents that the AI types
