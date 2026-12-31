@@ -140,6 +140,9 @@ struct News: View {
             Change(sign: "externaldrive.badge.icloud", title: "Google Drive, if you prefer it", text: "In Settings, under “Your notebooks”, you choose where they are kept: in your iCloud, on your Google Drive, or only on this device. The app sees only the files on your Drive that it has put there itself."),
             Change(sign: "lock.icloud", title: "Your notebooks in the Open Write cloud", text: "You can also keep them with us now. Sign in with Apple or Google, and they come back on every device and take no space in your iCloud. If Claude is connected, it can read them while the app is closed."),
         ],
+        [
+            Change(sign: "slider.horizontal.3", title: "Set up the app by asking", text: "Tell the AI in a notebook, or Claude if it is connected: “I need a ruler”, “Get rid of the tabs” or “A thinner blue pen”. You see it at once, and Undo brings everything back exactly as it was."),
+        ],
     ]
 
     /// How many of the updates are known already.

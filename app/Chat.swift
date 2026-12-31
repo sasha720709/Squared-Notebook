@@ -294,6 +294,8 @@ final class Chat {
     }
 
     private func did(_ deed: Deed) {
+        var deed = deed
+        if deed.names != nil, let last = deeds.firstIndex(where: { $0.names != nil }) { deed = deeds.remove(at: last).with(deed) }
         deeds.append(deed)
         // The notebook was closed in the meantime: then it is said on the home screen.
         if let notebook, !Desk.opened.contains(where: { $0.notebook == notebook }) { Home.shared.say(plain: deed.text, undo: deed.back) }

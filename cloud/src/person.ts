@@ -7,7 +7,7 @@ import { gather, Vault, type Kind, type Put, type Sent } from './vault';
 /** What the app shows of a page. `sight` is its own note of which part the picture shows: it gets it back when Claude points at something. */
 export type Shot = { name: string; picture: string; sight: unknown };
 /** How the app was left: the open page, and the list of what is in the app. */
-export type Page = { said: string; shot?: Shot; library?: string };
+export type Page = { said: string; shot?: Shot; library?: string; setup?: string };
 /** What comes back from the app. */
 export type Answer = { id: string; said: string; shots?: Shot[] };
 export type Outcome = { said: string; shots: Shot[]; failed?: boolean };
@@ -125,7 +125,7 @@ export class Person extends DurableObject<Env> {
 
   /** The connection was ended in Claude. The app doesn't send anything for it any more. */
   unlink() {
-    this.drop('linked', 'keyed', 'handover', 'page', 'library');
+    this.drop('linked', 'keyed', 'handover', 'page', 'library', 'setup');
     // A code that was just made has the key already.
     if (!this.get('invited') && !this.get('account')) this.drop('lock');
     this.sql.exec('DELETE FROM sights');
@@ -213,13 +213,14 @@ export class Person extends DurableObject<Env> {
   }
 
   /** The open page and the list, as they are when the app is left. */
-  async keep(device: Device, { library, ...page }: Page): Promise<number> {
+  async keep(device: Device, { library, setup, ...page }: Page): Promise<number> {
     if (!this.linked && (this.get('invited')?.at ?? 0) < Date.now() - 10 * minute) return 409;
     const text = JSON.stringify(page);
-    if (new TextEncoder().encode(text).length > room || (library ?? '').length > 100_000) return 413;
+    if (new TextEncoder().encode(text).length > room || (library ?? '').length > 100_000 || (setup ?? '').length > 20_000) return 413;
     // Older versions of the app send no list, and without a page there is only the list.
     const key = this.key(device);
     if (library !== undefined) this.set('library', seal(key, library));
+    if (setup !== undefined) this.set('setup', seal(key, setup));
     if (page.shot || library === undefined) this.set('page', seal(key, text));
     if (page.shot) this.remember([page.shot]);
     await this.tidyLater();
@@ -380,6 +381,12 @@ export class Person extends DurableObject<Env> {
         : 'The app isn’t on the screen now, and the list of what is in it wasn’t sent. What doesn’t need the list can be asked for all the same, and is done as soon as the app is opened: create_notebook and save_document, with folders by their names, and new folders with organize_library. Only for renaming, moving or deleting what is there already, the user has to open the app for a moment.';
       return { said: [said, waits].filter(Boolean).join('\n\n'), shots: [] };
     }
+    if (tool.app === 'setup') {
+      const setup = this.get('setup'), waits = this.queue(key);
+      return { said: [setup
+        ? `The app isn’t on the screen now. This is how it was set up when it was left ${ago(setup.at)} ago. It can be changed all the same with change_settings: that is done as soon as the app is opened.\n${read(key, setup.value)}`
+        : 'The app isn’t on the screen now, and how it is set up isn’t known here. It can be changed all the same with change_settings: that is done as soon as the app is opened. A button that is there already is only moved, and one that isn’t there is added.', waits].filter(Boolean).join('\n\n'), shots: [] };
+    }
     if (tool.app === 'read' || tool.app === 'look') return fail('Open Write isn’t on the screen of the iPad now, and the notebooks aren’t kept in the Open Write cloud, where they could be read all the same. They can open the app, next to Claude if they like, or keep the notebooks in the Open Write cloud, which is switched on in Settings.');
     if (!tool.waits) return fail('Open Write isn’t on the screen of the iPad now, and this one thing works only while it is. The user can open it, next to Claude if they like. Making, renaming, moving, deleting and saving work all the same.');
     if (this.jobs(key).length >= 200) return fail('Too much is waiting already. The user has to open Open Write first.');
@@ -437,7 +444,7 @@ export class Person extends DurableObject<Env> {
     this.sql.exec("DELETE FROM kept WHERE key = 'page' AND at < ?", now - (this.linked ? day : 10 * minute));
     this.sql.exec("DELETE FROM kept WHERE key = 'invited' AND at < ?", now - 10 * minute);
     this.sql.exec("DELETE FROM kept WHERE key = 'handover' AND at < ?", now - day);
-    this.sql.exec("DELETE FROM kept WHERE key = 'library' AND at < ?", now - (this.linked ? week : 10 * minute));
+    this.sql.exec("DELETE FROM kept WHERE key IN ('library', 'setup') AND at < ?", now - (this.linked ? week : 10 * minute));
     this.sql.exec('DELETE FROM sights WHERE at < ?', now - day);
     this.sql.exec('DELETE FROM jobs WHERE at < ?', now - week);
     if (!this.linked && !this.get('invited') && !this.get('account')) this.drop('lock');
@@ -448,7 +455,7 @@ export class Person extends DurableObject<Env> {
       // With a full thousand there may be more.
       if (some.length < 1000) this.set('swept', '1');
     }
-    const left = this.sql.exec<{ n: number }>("SELECT (SELECT count(*) FROM kept WHERE key IN ('page', 'library', 'invited', 'handover')) + (SELECT count(*) FROM sights) + (SELECT count(*) FROM jobs) AS n").one().n;
+    const left = this.sql.exec<{ n: number }>("SELECT (SELECT count(*) FROM kept WHERE key IN ('page', 'library', 'setup', 'invited', 'handover')) + (SELECT count(*) FROM sights) + (SELECT count(*) FROM jobs) AS n").one().n;
     if (left) await this.ctx.storage.setAlarm(now + 60 * minute);
     else if (this.vault.used) await this.ctx.storage.setAlarm(now + day);
   }

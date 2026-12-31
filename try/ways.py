@@ -191,3 +191,7 @@ if os.path.exists('app/Drawer.swift'):
 # "vault": the page of the places begins with the sign-in open, for its picture (try/vault.swift).
 if os.path.exists('app/Vault.swift'):
     p='app/Keeping.swift'; s=open(p).read(); a='@State private var entering = false'; assert s.count(a)==1; open(p,'w').write(s.replace(a,'@State private var entering = doors'))
+
+# "tailor": what Claude did from outside can be made up.
+p='app/Remote.swift'; s=open(p).read(); a='    private(set) var deeds: [Deed] = []'
+assert s.count(a)==1; open(p,'w').write(s.replace(a,'    var deeds: [Deed] = []'))
