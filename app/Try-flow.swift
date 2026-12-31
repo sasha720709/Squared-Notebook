@@ -3,7 +3,7 @@ import SwiftUI
 import UIKit
 
 /// Plays the AI companies: what they send, piece by piece as it comes over the network. Nothing leaves this Mac.
-final class Wire: URLProtocol {
+final class Cable: URLProtocol {
     struct Answer {
         var status = 200
         var pieces: [String] = []
@@ -67,7 +67,7 @@ extension Try {
     }
 
     /// As Claude sends it: a thought, some words, and what a tool is given in many small pieces.
-    private static func anthropic(_ text: String = "", tool: (name: String, input: String)? = nil, stop: String = "", pause: Double = 0) -> Wire.Answer {
+    private static func anthropic(_ text: String = "", tool: (name: String, input: String)? = nil, stop: String = "", pause: Double = 0) -> Cable.Answer {
         var all = [event(["type": "message_start", "message": ["id": "msg_1", "type": "message", "role": "assistant", "content": [Any](), "usage": ["input_tokens": 10]] as [String: Any]]), event(["type": "ping"])]
         all.append(event(["type": "content_block_start", "index": 0, "content_block": ["type": "thinking", "thinking": "", "signature": ""]]))
         all.append(event(["type": "content_block_delta", "index": 0, "delta": ["type": "signature_delta", "signature": "abc"]]))
@@ -88,16 +88,16 @@ extension Try {
             all.append(event(["type": "message_delta", "delta": ["stop_reason": why, "stop_sequence": NSNull()] as [String: Any], "usage": ["output_tokens": 15]]))
             all.append(event(["type": "message_stop"]))
         }
-        return Wire.Answer(pieces: all, pause: pause)
+        return Cable.Answer(pieces: all, pause: pause)
     }
 
     /// As OpenAI sends it.
-    private static func openai(_ text: String = "", tool: (name: String, input: String)? = nil, whole: Bool = false) -> Wire.Answer {
+    private static func openai(_ text: String = "", tool: (name: String, input: String)? = nil, whole: Bool = false) -> Cable.Answer {
         var items: [[String: Any]] = [["type": "reasoning", "id": "rs_1", "summary": [Any](), "encrypted_content": "xyz"]]
         if let tool { items.append(["type": "function_call", "id": "fc_1", "call_id": "call_1", "name": tool.name, "arguments": tool.input, "status": "completed"]) }
         if !text.isEmpty { items.append(["type": "message", "id": "msg_1", "role": "assistant", "content": [["type": "output_text", "text": text, "annotations": [Any]()] as [String: Any]]]) }
         let answer: [String: Any] = ["id": "resp_1", "status": "completed", "error": NSNull(), "incomplete_details": NSNull(), "output": items]
-        if whole { return Wire.Answer(pieces: [json(answer)]) }
+        if whole { return Cable.Answer(pieces: [json(answer)]) }
         var all = [event(["type": "response.created", "response": ["id": "resp_1"]])]
         for item in items {
             var begun = item
@@ -108,17 +108,17 @@ extension Try {
             all.append(event(["type": "response.output_item.done", "item": item]))
         }
         all.append(event(["type": "response.completed", "response": answer]))
-        return Wire.Answer(pieces: all, pause: 0.004)
+        return Cable.Answer(pieces: all, pause: 0.004)
     }
 
     /// As Google sends it: a call comes in one piece.
-    private static func google(_ text: String = "", tool: (name: String, input: [String: Any])? = nil) -> Wire.Answer {
+    private static func google(_ text: String = "", tool: (name: String, input: [String: Any])? = nil) -> Cable.Answer {
         var parts: [[String: Any]] = []
         if !text.isEmpty { parts.append(["text": text]) }
         if let tool { parts.append(["functionCall": ["name": tool.name, "args": tool.input] as [String: Any], "thoughtSignature": "abc"]) }
         let said: [String: Any] = ["role": "model", "parts": parts], nothing: [String: Any] = ["role": "model", "parts": [Any]()]
         let one: [String: Any] = ["content": said, "index": 0], two: [String: Any] = ["content": nothing, "finishReason": "STOP"]
-        return Wire.Answer(pieces: [["candidates": [one]], ["candidates": [two]]].map { "data: " + json($0) + "\n\n" })
+        return Cable.Answer(pieces: [["candidates": [one]], ["candidates": [two]]].map { "data: " + json($0) + "\n\n" })
     }
 
     /// Whether a long document comes through whole from every company, what is seen meanwhile, and what goes wrong on the way.
@@ -135,9 +135,9 @@ extension Try {
         check(loose != proper && (try? JSONSerialization.jsonObject(with: Data(loose.utf8))) == nil, "what should be broken is fine")
         let real = sheet.filter { $0 == " " }.count
 
-        func ask(_ model: String, _ answers: [Wire.Answer], strict: Bool = false) async -> (chat: Chat, seen: [String], awake: Bool) {
+        func ask(_ model: String, _ answers: [Cable.Answer], strict: Bool = false) async -> (chat: Chat, seen: [String], awake: Bool) {
             Helper.answer(with: model)
-            (Wire.next, Wire.asked, Wire.strict) = (answers, [], strict)
+            (Cable.next, Cable.asked, Cable.strict) = (answers, [], strict)
             let chat = Chat(), shelf = Shelf(store: store, cloud: cloud, reading: reading, id: book)
             chat.open(book)
             chat.clear()
@@ -153,6 +153,14 @@ extension Try {
         }
         /// The tools of a request that carry the new word.
         func eager(_ body: [String: Any]) -> [String] { (body["tools"] as? [[String: Any]] ?? []).filter { $0["eager_input_streaming"] != nil }.compactMap { $0["name"] as? String } }
+        /// What was said and done so far, as it is sent back.
+        func rows(_ body: [String: Any]?, _ key: String, _ inner: String) -> [[String: Any]] {
+            let turns = body?[key] as? [[String: Any]] ?? []
+            return turns.flatMap { turn -> [[String: Any]] in turn[inner] as? [[String: Any]] ?? [] }
+        }
+        func has(_ rows: [[String: Any]], _ wanted: [String: String]) -> Bool {
+            rows.contains { row in wanted.allSatisfy { row[$0.key] as? String == $0.value } }
+        }
         func numbers(_ seen: [String]) -> [Int] { seen.filter { $0.contains("typing") }.compactMap { Int($0.filter(\.isNumber)) } }
         /// Whether the file is there with everything in it.
         func whole(_ name: String, _ chat: Chat) {
@@ -171,19 +179,20 @@ extension Try {
             let name = strict ? "Claude, without the new word" : "Claude"
             let (chat, seen, awake) = await ask("claude-opus-5-6", [Self.anthropic("I'll type it.", tool: ("write", loose), pause: 0.004), Self.anthropic("It is there.")], strict: strict)
             whole(name, chat)
-            let asked = Wire.asked
-            say("    \(asked.count) requests, patience \(asked.map(\.patience)), room \(asked.compactMap { $0.body["max_tokens"] as? Int }), the word on \(asked.map { eager($0.body) })")
+            let asked = Cable.asked
+            say("    \(asked.count) requests, patience \(asked.map { $0.patience }), room \(asked.compactMap { $0.body["max_tokens"] as? Int }), the word on \(asked.map { eager($0.body) })")
             check(asked.count == (strict ? 4 : 2), "\(name): \(asked.count) requests")
             check(asked.allSatisfy { $0.body["max_tokens"] as? Int == 64_000 && $0.patience == 600 && $0.host == "api.anthropic.com" }, "\(name): not the right room or patience")
-            check(asked.map { eager($0.body) } == (strict ? [["write"], [], ["write"], []] : [["write"], ["write"]]), "\(name): the word is on the wrong tools")
+            let carried = asked.map { eager($0.body) }, wanted: [[String]] = strict ? [["write"], [], ["write"], []] : [["write"], ["write"]]
+            check(carried == wanted, "\(name): the word is on the wrong tools")
             let counts = numbers(seen)
             say("    seen: \(seen), the screen stays on: \(awake)")
             check(counts.count > 1 && counts == counts.sorted() && (counts.last ?? 0) <= real + 40 && (counts.last ?? 0) > real / 3, "\(name): the words that are typed: \(counts) of \(real)")
-            let sent = (asked.last?.body["messages"] as? [[String: Any]] ?? []).flatMap { $0["content"] as? [[String: Any]] ?? [] }
+            let sent = rows(asked.last?.body, "messages", "content")
             let input = sent.first { $0["type"] as? String == "tool_use" }?["input"] as? [String: Any]
             check(input?["text"] as? String == sheet, "\(name): what was typed has changed on the way")
-            check(sent.contains { $0["type"] as? String == "thinking" && $0["signature"] as? String == "abc" }, "\(name): its thought isn't sent back")
-            check(sent.contains { $0["type"] as? String == "tool_result" && $0["tool_use_id"] as? String == "toolu_1" }, "\(name): no result was sent back")
+            check(has(sent, ["type": "thinking", "signature": "abc"]), "\(name): its thought isn't sent back")
+            check(has(sent, ["type": "tool_result", "tool_use_id": "toolu_1"]), "\(name): no result was sent back")
             check(chat.turns.last?.answer.hasSuffix("It is there.") == true && chat.turns.last?.trouble == nil, "\(name): the answer is “\(chat.turns.last?.answer ?? "")”")
         }
         check(!UIApplication.shared.isIdleTimerDisabled, "the screen stays on for good")
@@ -192,19 +201,19 @@ extension Try {
         do {
             let (chat, _, _) = await ask("claude-opus-5-6", [Self.anthropic(tool: ("write", String(proper.dropLast(200)))), Self.anthropic("Once more.", tool: ("write", proper)), Self.anthropic("Now it is there.")])
             whole("Claude, broken off once", chat)
-            let sent = (Wire.asked.last?.body["messages"] as? [[String: Any]] ?? []).flatMap { $0["content"] as? [[String: Any]] ?? [] }
+            let sent = rows(Cable.asked.last?.body, "messages", "content")
             let results = sent.filter { $0["type"] as? String == "tool_result" }.compactMap { (($0["content"] as? [[String: Any]])?.first)?["text"] as? String }
             check(results.first == "The text is missing.", "what it hears about a broken call: \(results.first ?? "-")")
         }
 
         // What goes wrong on the way is said, and nothing half is saved.
-        var bad: [(String, Wire.Answer, String)] = []
+        var bad: [(String, Cable.Answer, String)] = []
         bad.append(("too long", Self.anthropic(tool: ("write", String(proper.prefix(2000))), stop: "max_tokens"), "too long"))
         bad.append(("no end", Self.anthropic("Half an ans", stop: "nothing"), ""))
         bad.append(("declined", Self.anthropic("", stop: "refusal"), "declined"))
-        bad.append(("too many", Wire.Answer(status: 429, pieces: [#"{"type":"error","error":{"type":"rate_limit_error","message":"This would exceed your limit"}}"#]), "Too many"))
-        bad.append(("wrong key", Wire.Answer(status: 401, pieces: [#"{"type":"error","error":{"type":"authentication_error","message":"invalid x-api-key"}}"#]), "didn't accept"))
-        bad.append(("overloaded on the way", Wire.Answer(pieces: [Self.event(["type": "error", "error": ["type": "overloaded_error", "message": "Overloaded"]])]), "Overloaded"))
+        bad.append(("too many", Cable.Answer(status: 429, pieces: [#"{"type":"error","error":{"type":"rate_limit_error","message":"This would exceed your limit"}}"#]), "Too many"))
+        bad.append(("wrong key", Cable.Answer(status: 401, pieces: [#"{"type":"error","error":{"type":"authentication_error","message":"invalid x-api-key"}}"#]), "didn't accept"))
+        bad.append(("overloaded on the way", Cable.Answer(pieces: [Self.event(["type": "error", "error": ["type": "overloaded_error", "message": "Overloaded"]])]), "Overloaded"))
         for (name, answer, want) in bad {
             let (chat, _, _) = await ask("claude-opus-5-6", [answer])
             let trouble = chat.turns.last?.trouble ?? "nothing"
@@ -224,38 +233,40 @@ extension Try {
         for (model, host) in [("deepseek-flash", "api.deepseek.com"), ("kimi-k3.1-pro", "api.moonshot.ai")] {
             let (chat, seen, _) = await ask(model, [Self.anthropic(tool: ("write", proper), pause: 0.002), Self.anthropic("It is there.")])
             whole(model, chat)
-            check(Wire.asked.count == 2 && Wire.asked.allSatisfy { $0.host == host && $0.body["max_tokens"] as? Int == 32_000 && eager($0.body).isEmpty }, "\(model): \(Wire.asked.map { ($0.host, $0.body["max_tokens"] ?? 0) })")
+            check(Cable.asked.count == 2 && Cable.asked.allSatisfy { $0.host == host && $0.body["max_tokens"] as? Int == 32_000 && eager($0.body).isEmpty }, "\(model): \(Cable.asked.map { ($0.host, $0.body["max_tokens"] ?? 0) })")
             check(!numbers(seen).isEmpty, "\(model): no words are counted: \(seen)")
         }
 
         // OpenAI, also for somebody who gets the answer only as a whole.
         for whole in [false, true] {
-            let name = whole ? "ChatGPT as a whole" : "ChatGPT", refused = Wire.Answer(status: 400, pieces: [#"{"error":{"message":"Your organization must be verified to stream this model.","type":"invalid_request_error","param":"stream","code":"unsupported_value"}}"#])
+            let name = whole ? "ChatGPT as a whole" : "ChatGPT", refused = Cable.Answer(status: 400, pieces: [#"{"error":{"message":"Your organization must be verified to stream this model.","type":"invalid_request_error","param":"stream","code":"unsupported_value"}}"#])
             let call = Self.openai(tool: ("write", whole ? proper : loose), whole: whole), end = Self.openai("It is there.", whole: whole)
             let (chat, seen, _) = await ask("gpt-6.3-astra", whole ? [refused, call, refused, end] : [call, end])
             let files = store.documents.filter { $0.name.hasPrefix("Homework (Russian)") }
             check(files.count == 1 && chat.turns.last?.answer == "It is there." && chat.turns.last?.trouble == nil, "\(name): \(files.count) files, answer \(chat.turns.last?.answer ?? ""), trouble \(chat.turns.last?.trouble ?? "none")")
             for file in files { store.delete(.document(file.id)) }
-            say("    \(name): \(Wire.asked.count) requests, room \(Wire.asked.compactMap { $0.body["max_output_tokens"] as? Int }), seen \(seen)")
-            check(Wire.asked.allSatisfy { $0.host == "api.openai.com" && $0.body["max_output_tokens"] as? Int == 64_000 }, "\(name): not the right room")
+            say("    \(name): \(Cable.asked.count) requests, room \(Cable.asked.compactMap { $0.body["max_output_tokens"] as? Int }), seen \(seen)")
+            check(Cable.asked.allSatisfy { $0.host == "api.openai.com" && $0.body["max_output_tokens"] as? Int == 64_000 }, "\(name): not the right room")
             check(whole || !numbers(seen).isEmpty, "\(name): no words are counted: \(seen)")
-            let items = Wire.asked.last?.body["input"] as? [[String: Any]] ?? []
-            check(items.contains { $0["type"] as? String == "function_call" && $0["call_id"] as? String == "call_1" } && items.contains { $0["type"] as? String == "function_call_output" && $0["call_id"] as? String == "call_1" } && items.contains { $0["encrypted_content"] as? String == "xyz" }, "\(name): what it did isn't sent back: \(items.compactMap { $0["type"] as? String })")
+            let items = Cable.asked.last?.body["input"] as? [[String: Any]] ?? []
+            let back = has(items, ["type": "function_call", "call_id": "call_1"]) && has(items, ["type": "function_call_output", "call_id": "call_1"]) && has(items, ["encrypted_content": "xyz"])
+            check(back, "\(name): what it did isn't sent back")
         }
 
         // Google.
         do {
             let (chat, _, _) = await ask("gemini-3.8-flash", [Self.google("I'll type it.", tool: ("write", given)), Self.google("It is there.")])
             whole("Gemini", chat)
-            check(Wire.asked.count == 2 && Wire.asked.allSatisfy { $0.host == "generativelanguage.googleapis.com" && ($0.body["generationConfig"] as? [String: Any])?["maxOutputTokens"] as? Int == 64_000 }, "Gemini: not the right requests")
-            let parts = (Wire.asked.last?.body["contents"] as? [[String: Any]] ?? []).flatMap { $0["parts"] as? [[String: Any]] ?? [] }
-            check(parts.contains { $0["thoughtSignature"] as? String == "abc" } && parts.contains { ($0["functionResponse"] as? [String: Any])?["name"] as? String == "write" }, "Gemini: what it did isn't sent back")
+            check(Cable.asked.count == 2 && Cable.asked.allSatisfy { $0.host == "generativelanguage.googleapis.com" && ($0.body["generationConfig"] as? [String: Any])?["maxOutputTokens"] as? Int == 64_000 }, "Gemini: not the right requests")
+            let parts = rows(Cable.asked.last?.body, "contents", "parts")
+            let heard = parts.contains { part in (part["functionResponse"] as? [String: Any])?["name"] as? String == "write" }
+            check(has(parts, ["thoughtSignature": "abc"]) && heard, "Gemini: what it did isn't sent back")
         }
 
         // Somebody stops it while it types.
         do {
             Helper.answer(with: "claude-opus-5-6")
-            (Wire.next, Wire.asked, Wire.strict) = ([Self.anthropic(tool: ("write", proper), pause: 0.01), Self.anthropic("It is there.")], [], false)
+            (Cable.next, Cable.asked, Cable.strict) = ([Self.anthropic(tool: ("write", proper), pause: 0.01), Self.anthropic("It is there.")], [], false)
             let chat = Chat(), shelf = Shelf(store: store, cloud: cloud, reading: reading, id: book)
             chat.open(book)
             chat.clear()
@@ -264,7 +275,7 @@ extension Try {
             chat.stop()
             for _ in 0..<60 where chat.busy { await wait(0.05) }
             await wait(0.5)
-            check(!chat.busy && Wire.asked.count == 1 && store.documents.isEmpty && !UIApplication.shared.isIdleTimerDisabled, "stopped: busy \(chat.busy), \(Wire.asked.count) requests, \(store.documents.count) files")
+            check(!chat.busy && Cable.asked.count == 1 && store.documents.isEmpty && !UIApplication.shared.isIdleTimerDisabled, "stopped: busy \(chat.busy), \(Cable.asked.count) requests, \(store.documents.count) files")
             say("    stopped: “\(chat.turns.last?.trouble ?? "nothing")”")
         }
         say("flow: \(wrong) things wrong")

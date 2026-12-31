@@ -269,4 +269,4 @@ p='app/Moodle.swift'; s=open(p).read(); s=s.replace('Self.ticket.saved','Campus.
 a='    func signOut() {'; assert s.count(a)==1
 open(p,'w').write(s.replace(a,'    func pretend() { signed = true }\n\n'+a))
 p='app/SquaredApp.swift'; s=open(p).read(); a='        way.urlCache = nil\n'; assert s.count(a)==1
-open(p,'w').write(s.replace(a,a+'        way.protocolClasses = [Campus.self, Wire.self] + (way.protocolClasses ?? [])\n'))
+open(p,'w').write(s.replace(a,a+'        way.protocolClasses = [Campus.self, Cable.self] + (way.protocolClasses ?? [])\n'))

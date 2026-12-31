@@ -133,7 +133,10 @@ extension Try {
         await wait(1.7)
         open.pick(.lasso)
         await wait(0.4)
-        let round = (0...24).map { step in place(CGPoint(x: 225 - cos(Double(step) / 12 * .pi) * 165, y: 300 - sin(Double(step) / 12 * .pi) * 90)) }
+        let round = (0...24).map { (step: Int) -> CGPoint in
+            let turn = Double(step) / 12 * Double.pi, x = 225 - cos(turn) * 165, y = 300 - sin(turn) * 90
+            return place(CGPoint(x: x, y: y))
+        }
         await play([Glide(from: round[0], to: round[24], by: Array(round[1..<24]), long: 0.6)])
         await wait(0.6)
         check(sheet.picked != nil && sheet.line.path != nil, "the lasso holds nothing")
