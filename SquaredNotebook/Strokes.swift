@@ -43,12 +43,12 @@ struct Strokes: Codable {
 
     private static func line(_ stroke: PKStroke) -> Line {
         let points = Array(stroke.path), name = stroke.ink.inkType.rawValue
-        func list(_ scale: Double, _ value: (PKStrokePoint) -> CGFloat) -> [Int] { packed(points.map { whole(Double(value($0)) * scale) }) }
+        func list(_ scale: Double, _ value: (PKStrokePoint) -> Double) -> [Int] { packed(points.map { whole(value($0) * scale) }) }
         return Line(
             ink: name.hasPrefix(known) ? String(name.dropFirst(known.count)) : name, color: hex(stroke.ink.color), at: stroke.path.creationDate.timeIntervalSince1970,
-            x: list(100) { $0.location.x }, y: list(100) { $0.location.y }, t: list(1000) { $0.timeOffset },
-            w: list(100) { $0.size.width }, h: list(100) { $0.size.height }, o: list(1000) { $0.opacity }, f: list(1000) { $0.force },
-            az: list(1000) { $0.azimuth }, al: list(1000) { $0.altitude }, s: list(1000) { $0.secondaryScale },
+            x: list(100) { Double($0.location.x) }, y: list(100) { Double($0.location.y) }, t: list(1000) { Double($0.timeOffset) },
+            w: list(100) { Double($0.size.width) }, h: list(100) { Double($0.size.height) }, o: list(1000) { Double($0.opacity) }, f: list(1000) { Double($0.force) },
+            az: list(1000) { Double($0.azimuth) }, al: list(1000) { Double($0.altitude) }, s: list(1000) { Double($0.secondaryScale) },
             move: stroke.transform.isIdentity ? nil : [stroke.transform.a, stroke.transform.b, stroke.transform.c, stroke.transform.d, stroke.transform.tx, stroke.transform.ty].map { $0.isFinite ? Double($0) : 0 },
             mask: stroke.mask.map { path($0.cgPath) }, seed: stroke.randomSeed)
     }
