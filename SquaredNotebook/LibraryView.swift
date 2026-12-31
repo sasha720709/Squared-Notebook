@@ -38,6 +38,7 @@ struct LibraryView: View {
             .modifier(Announcing())
             .modifier(Welcoming(away: (Self.pad ? open : path).contains { if case .notebook = $0 { true } else { false } }))
             .modifier(Moved())
+            .modifier(Called(path: Self.pad ? way : $path))
             .environment(tabs)
             .onAppear {
                 tabs.begin()
