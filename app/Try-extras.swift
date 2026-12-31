@@ -131,24 +131,33 @@ extension Try {
         await wait(0.3)
         await go(CGPoint(x: 120, y: 296), CGPoint(x: 330, y: 304))
         await wait(1.7)
-        open.pick(.lasso)
-        await wait(0.4)
-        let round = (0...24).map { (step: Int) -> CGPoint in
-            let turn = Double(step) / 12 * Double.pi, x = 225 - cos(turn) * 165, y = 300 - sin(turn) * 90
-            return place(CGPoint(x: x, y: y))
-        }
-        await play([Glide(from: round[0], to: round[24], by: Array(round[1..<24]), long: 0.6)])
-        await wait(0.6)
-        check(sheet.picked != nil && sheet.line.path != nil, "the lasso holds nothing")
-        if let strip = strips.first {
-            for up in [true, false] {
-                await tap(CGPoint(x: 250, y: 300))
-                await wait(0.4)
-                check(sheet.raised.contains(strip.id) == up, "a tap on the tape in the lasso: \(up ? "still lies" : "still lifted")")
-                check(sheet.picked != nil && sheet.line.path != nil, "the tap takes the dashes away, picked: \(sheet.picked != nil)")
-                shot("tape in the lasso, \(up ? "lifted" : "down again")")
+        for free in [false, true] {
+            open.lasso(free: free)
+            await wait(0.4)
+            let round = (0...24).map { (step: Int) -> CGPoint in
+                let far = Double(step), turn = far / 12 * Double.pi, x: Double, y: Double
+                if free { (x, y) = (225 - cos(turn) * 165, 300 - sin(turn) * 90) } else { (x, y) = (60 + far * 14, 210 + far * 7.5) }
+                return place(CGPoint(x: x, y: y))
             }
+            await play([Glide(from: round[0], to: round[24], by: Array(round[1..<24]), long: 0.6)])
+            await wait(0.6)
+            let kind = free ? "the drawn lasso" : "the lasso"
+            check((sheet.picked?.path.bounds.width ?? 0) > 300 && sheet.line.path != nil, "\(kind) holds nothing: \(sheet.picked?.path.bounds ?? .zero)")
+            if let strip = strips.first {
+                for up in [true, false] {
+                    await tap(CGPoint(x: 250, y: 300))
+                    await wait(0.4)
+                    check(sheet.raised.contains(strip.id) == up, "a tap on the tape in \(kind): \(up ? "still lies" : "still lifted")")
+                    check(sheet.picked != nil && sheet.line.path != nil, "the tap takes the dashes of \(kind) away, picked: \(sheet.picked != nil)")
+                    if free { shot("tape in the lasso, \(up ? "lifted" : "down again")") }
+                }
+            }
+            // A tap beside it lets go.
+            await tap(CGPoint(x: 600, y: 120))
+            await wait(0.4)
+            check(sheet.picked == nil && sheet.line.path == nil, "\(kind) still holds it after a tap beside it")
         }
+        open.lasso(free: false)
         open.pick(.pen)
         await wait(0.3)
         check(sheet.picked == nil && sheet.line.path == nil, "the dashes stay behind")

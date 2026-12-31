@@ -81,7 +81,7 @@ enum AI {
             let tools = able ? Shelf.tools + (home ? Shelf.outside.filter { one in one["name"] as? String != (Phone.here ? "new" : "") && (one["name"] as? String != "tidy" || shelf?.tidies != nil) } : Shelf.hands) + (Moodle.shared.signed && !Phone.here ? Shelf.school : []) : []
             let reply = try await run(model, system, messages, room: able ? 64_000 : 32_000, tools: tools, typing: { words in
                 // That takes minutes. Twice a second is enough to look at.
-                guard Date.now.timeIntervalSince(told) > 0.5 else { return }
+                guard words > 1, Date.now.timeIntervalSince(told) > 0.5 else { return }
                 told = .now
                 doing(String(localized: "\(Job.answers.name) is typing: \(words) words"))
             }) { text in

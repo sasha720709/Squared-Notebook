@@ -187,7 +187,7 @@ extension Try {
             check(carried == wanted, "\(name): the word is on the wrong tools")
             let counts = numbers(seen)
             say("    seen: \(seen), the screen stays on: \(awake)")
-            check(counts.count > 1 && counts == counts.sorted() && (counts.last ?? 0) <= real + 40 && (counts.last ?? 0) > real / 3, "\(name): the words that are typed: \(counts) of \(real)")
+            check(counts.count > 1 && counts[0] > 1 && counts == counts.sorted() && (counts.last ?? 0) <= real + 40 && (counts.last ?? 0) > real / 3, "\(name): the words that are typed: \(counts) of \(real)")
             let sent = rows(asked.last?.body, "messages", "content")
             let input = sent.first { $0["type"] as? String == "tool_use" }?["input"] as? [String: Any]
             check(input?["text"] as? String == sheet, "\(name): what was typed has changed on the way")
@@ -209,7 +209,7 @@ extension Try {
         // What goes wrong on the way is said, and nothing half is saved.
         var bad: [(String, Cable.Answer, String)] = []
         bad.append(("too long", Self.anthropic(tool: ("write", String(proper.prefix(2000))), stop: "max_tokens"), "too long"))
-        bad.append(("no end", Self.anthropic("Half an ans", stop: "nothing"), ""))
+        bad.append(("no end", Self.anthropic("Half an ans", stop: "nothing"), "broke off"))
         bad.append(("declined", Self.anthropic("", stop: "refusal"), "declined"))
         bad.append(("too many", Cable.Answer(status: 429, pieces: [#"{"type":"error","error":{"type":"rate_limit_error","message":"This would exceed your limit"}}"#]), "Too many"))
         bad.append(("wrong key", Cable.Answer(status: 401, pieces: [#"{"type":"error","error":{"type":"authentication_error","message":"invalid x-api-key"}}"#]), "didn't accept"))
