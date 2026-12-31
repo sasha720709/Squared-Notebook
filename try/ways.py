@@ -199,3 +199,9 @@ if os.path.exists('app/Talk.swift'):
         assert s.count(a)==1, a; s=s.replace(a,b)
     open(p,'w').write(s.replace('    func start() async {\n','    func start() async {\n        if CommandLine.arguments.contains("talk") { return }\n'))
 else: open('app/Try-talk.swift','w').write('extension Try { func talking() async {} }\n')
+
+# "tailor": what Claude did from outside can be made up.
+if os.path.exists('app/Tailor.swift'):
+    p='app/Remote.swift'; s=open(p).read(); a='    private(set) var deeds: [Deed] = []'
+    assert s.count(a)==1; open(p,'w').write(s.replace(a,'    var deeds: [Deed] = []'))
+else: open('app/Try-tailor.swift','w').write('extension Try { func tailor() async {} }\n')

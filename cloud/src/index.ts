@@ -54,7 +54,10 @@ export class Connector extends WorkerEntrypoint<Env, { person: string; key?: Key
         const input = call.params?.arguments ?? {}, missing = (tool.required ?? []).filter((key) => input[key] === undefined);
         if (missing.length) return right({ content: [{ type: 'text', text: `Missing: ${missing.join(', ')}.` }], isError: true });
         // The types of calls between the two can't say what the app keeps in `sight`.
-        const outcome = (await (await settled(this.env, this.ctx.props.person)).act({ app: tool.app, waits: tool.waits, title: tool.title }, input, this.ctx.props.key)) as unknown as Outcome;
+        const who = this.ctx.props.person, me = await settled(this.env, who);
+        // Whoever was connected before there were keys has none. The one of an account can be made here.
+        const key = this.ctx.props.key ?? (this.env.MASTER ? await me.opens({ key: keyFor(this.env, who), account: true }) : undefined);
+        const outcome = (await me.act({ app: tool.app, waits: tool.waits, title: tool.title }, input, key)) as unknown as Outcome;
         return right({
           content: [
             { type: 'text', text: outcome.said },
@@ -78,7 +81,7 @@ async function settled(env: Env, id: string) {
   const me = person(env, id);
   if (!env.PLACE || await me.isLinked()) return me;
   const before = env.PERSON.get(env.PERSON.idFromName(id));
-  if (await before.isLinked()) { await me.link(); await before.forget(); }
+  if (await before.isLinked()) { await me.link(false); await before.forget(); }
   return me;
 }
 
@@ -237,8 +240,8 @@ async function claude(request: Request, env: Env, path: string, id: string, devi
     case 'GET /app/state': return Response.json({ linked: await me.isLinked(), account: device.account, ...device.account && { ways: await codes(env).ways(id) } });
     case 'PUT /app/page': {
       const page = await body(request) as Page | null;
-      if (typeof page?.said !== 'string' || (page.shot && !fine(page.shot)) || !['string', 'undefined'].includes(typeof page.library)) return new Response(null, { status: 400 });
-      return new Response(null, { status: await me.keep(device, { said: page.said, shot: page.shot, library: page.library }) });
+      if (typeof page?.said !== 'string' || (page.shot && !fine(page.shot)) || !['string', 'undefined'].includes(typeof page.library) || !['string', 'undefined'].includes(typeof page.setup)) return new Response(null, { status: 400 });
+      return new Response(null, { status: await me.keep(device, { said: page.said, shot: page.shot, library: page.library, setup: page.setup }) });
     }
     case 'POST /app/answer': {
       const answer = await body(request) as Answer | null;

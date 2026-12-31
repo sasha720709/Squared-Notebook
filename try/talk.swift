@@ -125,6 +125,13 @@ extension Try {
         await wait(1.5)
         check(talk.chat.deeds.count == 2 && talk.chat.deeds.last?.goal == .notebook(linear, page: 2), "the places are wrong: \(talk.chat.deeds.map(\.text))")
         shot()
+        // Another theme from here, with the way back. What belongs to the iPad stays as it is.
+        await ask("Make it mint, and get rid of the tabs", [("", [("customize", ["settings": ["theme": "mint", "tabs": false], "buttons": [["button": "ruler", "do": "put"]]])]), ("It is mint now. Tabs and the ruler are set up on your iPad.", [])])
+        check(stage.tools.contains("customize") && ColorTheme.now == .mint && UserDefaults.standard.object(forKey: Tabs.key) == nil && UserDefaults.standard.object(forKey: TopBar.key) == nil, "it isn't mint, or more was changed: \(ColorTheme.now)")
+        check(talk.chat.deeds.count == 1, "mint: \(talk.chat.deeds.map(\.text))")
+        shot()
+        if let deed = talk.chat.deeds.last { talk.chat.takeBack(deed) }
+        check(ColorTheme.now == .classic, "mint isn't taken back: \(ColorTheme.now)")
         sheet("with an own AI" + (dark ? ", dark" : ""))
         // A file goes into the folder on the screen.
         NotificationCenter.default.post(name: Notification.Name("go"), object: [Route.folder(term.id)])

@@ -183,7 +183,10 @@ struct NotebookView: View {
                 floating
             }
             if desk.still || !writes, !isBoard, !desk.panel || stands { Counter(desk: desk) }
-            RemarkBar(desk: desk, covered: desk.panel && !stands)
+            VStack(spacing: 8) {
+                if writes { SetUpWord() }
+                RemarkBar(desk: desk, covered: desk.panel && !stands)
+            }
                 .padding(.bottom, 60).padding(.trailing, side)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
                 .ignoresSafeArea(.keyboard)
