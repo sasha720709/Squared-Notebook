@@ -26,8 +26,6 @@ struct AISettings: View {
     @State private var local = LocalAI.shared
     @State private var key = ""
     @State private var saved = Provider.allCases.filter { Key.kept($0) != nil }
-    /// Whose key it is, where the key doesn't show it.
-    @State private var from: Provider?
     @State private var checking = false
     /// The company about which the user is being asked.
     @State private var asking: Provider?
@@ -62,7 +60,7 @@ struct AISettings: View {
         .alert("That didn't work", isPresented: Binding(get: { trouble != nil }, set: { if !$0 { trouble = nil } })) { Button("OK") {} } message: { Text(trouble ?? "") }
         // Nothing goes to a company before the user has allowed it. Without a key nothing can.
         .alert("Send your notes to \(asking?.company ?? "")?", isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } }), presenting: asking) { one in
-            Button(one.yes) { if !typed.isEmpty, whose == one { save(for: one) } else { permit(one) } }
+            Button(one.yes) { if !typed.isEmpty, Provider.of(typed) == one { save() } else { permit(one) } }
             Button("Not now", role: .cancel) {}
         } message: { one in
             Text(one.terms)
@@ -84,23 +82,13 @@ struct AISettings: View {
                         refresh()
                     }
                     .buttonStyle(.borderless)
-                } label: { Label { Text(one.name) } icon: { Image("Own").resizable().scaledToFit().frame(width: 22, height: 22) } }
+                } label: { Label { Text(one.name) } icon: { Image((one == .gemini ? Helper.gemini : .claude).sign).resizable().scaledToFit().frame(width: 22, height: 22) } }
             }
-            SecureField(saved.isEmpty ? "Paste your key" : "Paste another key", text: $key).accessibilityIdentifier("key")
-            if !typed.isEmpty {
-                if Provider.of(typed) == nil {
-                    Picker("This key is from", selection: $from) {
-                        if from == nil { Text("Choose").tag(Provider?.none) }
-                        ForEach(Provider.alike) { Text($0.name).tag(Provider?.some($0)) }
-                    }
-                }
-                Button("Save") { asking = whose }.disabled(checking || whose == nil)
-            }
+            SecureField(saved.isEmpty ? "Paste your key from Claude or Gemini" : "Paste another key", text: $key).accessibilityIdentifier("key")
+            if !typed.isEmpty { Button("Save") { asking = Provider.of(typed) }.disabled(checking) }
             if saved.isEmpty {
                 Link("Get a key from Claude", destination: URL(string: "https://platform.claude.com/settings/keys")!)
                 Link("Get a key from Gemini", destination: URL(string: "https://aistudio.google.com/apikey")!)
-                Link("Get a key from DeepSeek", destination: URL(string: "https://platform.deepseek.com/api_keys")!)
-                Link("Get a key from Kimi", destination: URL(string: "https://platform.kimi.ai/console/api-keys")!)
             }
         } header: { Text("API keys") } footer: {
             Text("A key stays in this device's Keychain and is sent only to its own company. Questions are paid from your account there.")
@@ -108,8 +96,6 @@ struct AISettings: View {
     }
 
     private var typed: String { key.trimmingCharacters(in: .whitespacesAndNewlines) }
-    /// The company of what is typed.
-    private var whose: Provider? { Provider.of(typed) ?? from }
 
     /// For a key that is here already.
     private func permit(_ one: Provider) {
@@ -123,17 +109,16 @@ struct AISettings: View {
         AppSign.follow()
     }
 
-    /// Google is asked for its models, which also shows whether the key works. DeepSeek and Kimi are asked for that alone.
-    private func save(for whose: Provider) {
-        let new = typed
+    /// Google is asked for its models, which also shows whether the key works.
+    private func save() {
+        let new = typed, whose = Provider.of(new)
         checking = true
         Task {
             do {
                 if whose == .gemini { try await Gemini.list(new) }
-                if Provider.alike.contains(whose) { try await Claude.check(new, whose) }
                 guard Key.save(new, for: whose) else { throw Trouble(text: "The key wasn't saved. Try again.") }
                 Key.allow(whose, true)
-                (key, from) = ("", nil)
+                key = ""
                 refresh()
                 Task { await reading.read() }
             } catch { trouble = error.localizedDescription }
@@ -156,7 +141,7 @@ struct AISettings: View {
     private var device: some View {
         Section {
             NavigationLink { LocalSettings() } label: {
-                LabeledContent { Text(state).monospacedDigit() } label: { Label { Text("AI on this \(LocalAI.device)") } icon: { Image("Own").resizable().scaledToFit().frame(width: 22, height: 22) } }
+                LabeledContent { Text(state).monospacedDigit() } label: { Label { Text("AI on this \(LocalAI.device)") } icon: { Image(Helper.qwen.sign).resizable().scaledToFit().frame(width: 22, height: 22) } }
             }
         } footer: { Text("Small AIs such as Qwen and Gemma are free and work offline. Download one, and choose above what it does.") }
     }

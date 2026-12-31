@@ -33,7 +33,7 @@ struct Customize: View {
                 } footer: { Text("Only the Pencil writes, and your hand can rest on the page. Without it, fingers write too, and two of them move the page.") }
                 Section {
                     Toggle("Pull to add a page", isOn: $pulls)
-                } footer: { Text("Pull past the first or the last page and let go.") }
+                } footer: { Text("Pull past the last page and let go.") }
                 Section {
                     Toggle("Open what I import", isOn: $opening)
                 } footer: { Text("A document, slides or a scan opens as soon as it is imported. Several at once stay closed.") }

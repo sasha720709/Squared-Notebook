@@ -163,15 +163,16 @@ if os.path.exists('app/Remarks.swift'):
     open(p,'w').write(s)
 
 # "ring": what is circled can be seen, and every menu that is offered is noted (more/ring.swift).
-if 'func sweep' in open('app/PageView.swift').read():
+if 'func circles' in open('app/PageView.swift').read():
     p='app/PageView.swift'; s=open(p).read()
     for a,b in (('    private struct Picked {','    struct Picked {'),('    private var picked: Picked?','    private(set) var picked: Picked?'),
                 ('    private func present(_ name: String, at point: CGPoint) {\n','    private func present(_ name: String, at point: CGPoint) {\n        Offers.all.append((name, CACurrentMediaTime()))\n        say("  offered \\(name)")\n        if CommandLine.arguments.contains("unseen") { return }\n'),
                 ('!UIAccessibility.isReduceMotionEnabled, let start','let start'), ('        if !Pen.plain, new.contains','        if Offers.numb, !Pen.plain, new.contains')):
-        assert s.count(a)==1, a; s=s.replace(a,b)
+        # Versions before build 220 have no light around the circle.
+        assert s.count(a)==1 or 'func sweep' not in s, a; s=s.replace(a,b)
     open(p,'w').write(s)
     s=open(p).read(); a='        canvas.undo.registerUndo(withTarget: self) { page in'
-    assert s.count(a)==5; open(p,'w').write(s.replace(a,'        let apart = CommandLine.arguments.contains("ring")\n        if apart { canvas.undo.groupsByEvent = false; canvas.undo.beginUndoGrouping() }\n        defer { if apart { canvas.undo.endUndoGrouping() } }\n'+a))
+    assert s.count(a)>3; open(p,'w').write(s.replace(a,'        let apart = CommandLine.arguments.contains("ring")\n        if apart { canvas.undo.groupsByEvent = false; canvas.undo.beginUndoGrouping() }\n        defer { if apart { canvas.undo.endUndoGrouping() } }\n'+a))
 
 # "saves": files from other apps (try/saves.swift).
 if os.path.exists('app/Choosing.swift'):

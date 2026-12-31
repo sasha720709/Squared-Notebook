@@ -21,7 +21,6 @@ struct SettingsView: View {
                         }
                     }
                 } footer: { if !Phone.here { Text("Who answers and what the AI may do, and the languages you write in, to find your words. The colours, the pen and the buttons are under Appearance, in the menu.") } }
-                if Remote.home != nil, !Phone.here { RemoteSection() }
                 ICloudSection()
                 LeavingSection()
                 Section {

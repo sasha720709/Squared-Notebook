@@ -120,6 +120,8 @@ extension Try {
                 $0.pages = new.map(\.page)
                 $0.prints = Dictionary(uniqueKeysWithValues: new.map { ($0.page.uuidString, $0.print) })
             }
+            // Something else has been written on it before.
+            let before = PKDrawing(strokes: [stroke(way([(100, 700), (300, 710)]))])
             UserDefaults.standard.set(true, forKey: "pencil")
             Finger.kind = .pencil
             let words = CGPoint(x: 60 * k + 90, y: 162 * k), end = CGPoint(x: (60 + text.size(withAttributes: look).width) * k + 14, y: words.y)
@@ -127,21 +129,29 @@ extension Try {
             func zero(_ at: CGPoint) -> [CGPoint] { oval(at, 20, 28, turn: 0, from: -1.2, around: 1.02, steps: 30) }
             func behind(_ at: CGPoint) -> CGPoint { CGPoint(x: at.x + 15, y: at.y + 13) }
             for far in [false, true] {
-                for (name, around, dot, meant) in [
-                    ("around words, tapped on its line", large, large[20], true), ("around words, tapped inside", large, words, true),
-                    ("a 0 with a point behind it, on empty paper", zero(CGPoint(x: 500, y: 420)), behind(CGPoint(x: 500, y: 420)), false),
-                    ("a 0 with a point behind it, right behind the words", zero(end), behind(end), false),
-                    ("a dot in a circle on empty paper", oval(CGPoint(x: 500, y: 420), 40, 36), CGPoint(x: 500, y: 420), false),
-                ] {
+                let free = CGPoint(x: 500, y: 420), one = [CGPoint(x: 499, y: 412), CGPoint(x: 501, y: 428)], small = oval(free, 28, 28, turn: 0, from: -1.2, around: 1.02, steps: 40)
+                for (name, inside, around, dot, meant) in [
+                    ("around words, tapped on its line", [], large, large[20], true), ("around words, tapped inside", [], large, words, true),
+                    ("a 0 with a point behind it, on empty paper", [], zero(free), behind(free), false),
+                    ("a 0 with a point behind it, right behind the words", [], zero(end), behind(end), false),
+                    ("a dot in a circle on empty paper", [], oval(free, 40, 36), free, false),
+                    ("a 1 in a circle, tapped on its line", one, small, small[10], true), ("a 1 in a circle, tapped inside", one, small, CGPoint(x: free.x + 6, y: free.y), true),
+                    ("a 1 in a circle with a point behind it", one, small, CGPoint(x: free.x + 22, y: free.y + 13), false),
+                ] as [(String, [CGPoint], [CGPoint], CGPoint, Bool)] {
                     for _ in 0 ..< 3 {
-                        try! Disk.write(PKDrawing().dataRepresentation(), to: Disk.ink(book, new[0].page))
+                        try! Disk.write(before.dataRepresentation(), to: Disk.ink(book, new[0].page))
                         open(book)
                         await wait(0.6)
-                        if ink() == 0 { break }
+                        if ink() == 1 { break }
                     }
                     desk.pick(.pen)
                     if far { desk.zoom(closer: false) }
                     await wait(1.2)
+                    if !inside.isEmpty {
+                        await go(inside, 0.15)
+                        part()
+                        await wait(0.25)
+                    }
                     await go(around, 0.4)
                     part()
                     await wait(0.25)
@@ -149,7 +159,8 @@ extension Try {
                     await wait(0.5)
                     part()
                     if name.hasSuffix("words"), !far { shoot(name) }
-                    let right = meant ? picked() == [] && ink() == 0 : picked() == nil && ink() == 2
+                    let few = inside.isEmpty ? 1 : 2
+                    let right = meant ? picked() == Array(1 ..< few) && ink() == few : picked() == nil && ink() == few + 2
                     say("\(name)\(far ? ", far" : "") (zoom \(short(Double(strip.page?.canvas.zoomScale ?? 0)))): \(ink()) strokes, \(picked() == nil ? "nothing" : "a circle") picked")
                     check(right, "\(name)\(far ? ", far" : "")")
                 }

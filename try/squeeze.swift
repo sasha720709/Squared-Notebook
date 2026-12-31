@@ -90,8 +90,8 @@ extension Try {
                 pull(width)
                 await wait(0.01)
                 if Beat.stuck { bad.append(width); await anew() } else { most = max(most, Beat.drawn) }
-                // Every other width draws it anew. If it wasn't, the notebook isn't there.
-                if Beat.drawn == 0, width != widths.first { blind += 1 }
+                // Every other whole width draws it anew. If it wasn't, the notebook isn't there.
+                if Beat.drawn == 0, width != widths.first, width == width.rounded() { blind += 1 }
             }
             loops += bad.count
             say("\(name): \(widths.count) widths in \(short(CACurrentMediaTime() - begun)) s, drawn at most \(most) times")

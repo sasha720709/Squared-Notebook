@@ -208,7 +208,10 @@ struct CopyView: View {
 
     /// The pages, and what helps to read them: the course, its instructions, and the terms on the pages.
     private func typist(_ notebook: Notebook) -> Typist {
-        Typist(notebook: notebook, pages: pages, wishes: copy.wishes, hints: Typist.hints(notebook, store, reading)) { progress = $0 }
+        var hints = store.path(notebook.folder).map(\.name) + [notebook.name]
+        hints += (reading.texts[id] ?? [:]).values.map(\.about).filter { !$0.isEmpty }.sorted()
+        hints += store.path(notebook.folder).compactMap(\.course).map { String($0.prefix(4000)) }
+        return Typist(notebook: notebook, pages: pages, wishes: copy.wishes, hints: hints.joined(separator: "\n")) { progress = $0 }
     }
 
     private func make(again: Bool? = nil) {
@@ -243,14 +246,29 @@ struct CopyView: View {
     /// Puts the PDF together.
     private func compose(_ notebook: Notebook) async throws {
         progress = String(localized: "Making the PDF")
-        var part = notebook
-        part.pages = pages
+        let setter = Typeset(), whole = PDFDocument()
+        defer { setter.close() }
+        func add(_ part: PDFDocument?) { for page in 0..<(part?.pageCount ?? 0) { if let page = part?.page(at: page) { whole.insert(page, at: whole.pageCount) } } }
         if copy.front {
+            add(try await setter.title(copy.title, copy.lines))
             UserDefaults.standard.set(copy.lines, forKey: habit)
             UserDefaults.standard.set(copy.lines, forKey: "front")
         }
-        let new = try await Typeset.whole(Self.fileName(copy.name), front: copy.front, copy.title, copy.lines, copy.body, ink: copy.ink ? part : nil)
-        made = Made(url: new.pdf, document: new.document, tex: new.tex)
+        add(try await setter.body(copy.body))
+        if copy.ink {
+            var part = notebook
+            part.pages = pages
+            add(PDFDocument(data: await Studio.make { [part] in Export.pdf(part) }))
+        }
+        try Task.checkCancellation()
+        let name = Self.fileName(copy.name)
+        whole.documentAttributes = [PDFDocumentAttribute.titleAttribute: name]
+        let url = URL.temporaryDirectory.appending(path: UUID().uuidString).appending(path: name + ".pdf")
+        guard let data = whole.dataRepresentation() else { throw Trouble(text: "It couldn't be put together. Try again.") }
+        try Disk.write(data, to: url)
+        let tex = url.deletingPathExtension().appendingPathExtension("tex")
+        try Disk.write(Data(await setter.file(copy.front ? copy.title : "", copy.lines, copy.body).utf8), to: tex)
+        made = Made(url: url, document: PDFDocument(url: url) ?? whole, tex: tex)
         shown = true
     }
 
@@ -266,7 +284,7 @@ struct CopyView: View {
         }
     }
 
-    static func fileName(_ name: String) -> String {
+    private static func fileName(_ name: String) -> String {
         let bad = CharacterSet(charactersIn: "/\\:*?\"<>|").union(.controlCharacters).union(.newlines)
         let clean = name.components(separatedBy: bad).joined(separator: " ").trimmingCharacters(in: .whitespaces)
         let bare = clean.lowercased().hasSuffix(".pdf") ? String(clean.dropLast(4)) : clean

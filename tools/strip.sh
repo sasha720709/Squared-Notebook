@@ -64,10 +64,15 @@ p='app/SquaredApp.swift'; s=open(p).read(); open(p,'w').write(s.replace("@main\n
 P
 cp try/main.swift app/main.swift
 for f in try/*.swift; do [ $f = try/main.swift ] || cp $f app/Try-$(basename $f); done
-[ -f app/Drawer.swift ] || echo 'extension Try { func drawer() async {} }' > app/Try-drawer.swift
+# Older states of the app, like the store version, don't have what some checks look at.
+without() { echo "extension Try { func $1() async {} }" > app/Try-$2.swift; }
+[ -f app/Drawer.swift ] || without drawer drawer
+[ -f app/Choosing.swift ] || without saves saves
+[ -f app/Upward.swift ] || without upward upward
+grep -q "func cover" app/Desk.swift || { without early early; without floats float; }
 if [ -f app/Tone.swift ]; then cp more/soaks.swift app/Try-soaks.swift; else echo 'extension Try { func soaks() async {} }' > app/Try-soaks.swift; fi
 if [ -f app/Hands.swift ]; then cp more/deeds.swift app/Try-deeds.swift; else echo 'extension Try { func deeds() async {} }' > app/Try-deeds.swift; fi
-if grep -q "func sweep" app/PageView.swift; then cp more/ring.swift app/Try-ring.swift; else printf 'enum Swallowed { static func listen() {} }\nextension Try { func ring() async {} }\n' > app/Try-ring.swift; fi
+if grep -q "func circles" app/PageView.swift; then cp more/ring.swift app/Try-ring.swift; else printf 'enum Swallowed { static func listen() {} }\nextension Try { func ring() async {} }\n' > app/Try-ring.swift; fi
 if [ -f app/Remarks.swift ]; then cp more/marks.swift app/Try-marks.swift; else echo 'extension Try { func marks() async {} }' > app/Try-marks.swift; fi
 if [ -f app/Remote.swift ]; then cp more/claude.swift app/Try-claude.swift; rm -rf cloud; mkdir cloud; cp -r "$R"/../cloud/src "$R"/../cloud/package.json "$R"/../cloud/package-lock.json "$R"/../cloud/wrangler.jsonc "$R"/../cloud/tsconfig.json cloud/; else echo 'extension Try { func claude() async {} }' > app/Try-claude.swift; fi
 [ -f try/ways.py ] && { python3 try/ways.py || exit 1; }
