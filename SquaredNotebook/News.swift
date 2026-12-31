@@ -142,6 +142,7 @@ struct News: View {
         ],
         [
             Change(sign: "mic", title: "Talk to it on your iPhone", text: "Hold the round button at the lower right and say what to find, open, move or type up. Without an AI, it searches."),
+            Change(sign: "sidebar.left", title: "Swipe for the menu", text: "On Main, swipe to the right over your files, and the menu comes in from the left. Swipe to the left, and it is gone. In a folder, a swipe to the right goes back to the folder above."),
         ],
     ]
 
