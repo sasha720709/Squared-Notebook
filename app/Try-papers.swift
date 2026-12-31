@@ -1,6 +1,7 @@
 import PDFKit
 import SwiftUI
 import UIKit
+import WebKit
 
 extension Try {
     /// A document that the AI writes: how it looks on paper, whether the AI sees it, and what its corrections do. The AI is a made-up one.
@@ -37,6 +38,21 @@ extension Try {
             for page in 0..<made.document.pageCount { if let one = made.document.page(at: page) { shots.append((name, one.thumbnail(of: CGSize(width: 600, height: 850), for: .mediaBox))) } }
             if name == "Hebrew" { check((made.document.string ?? "").contains { ("א"..."ת").contains($0) }, "no Hebrew letter on the page") }
             say("words: \((made.document.string ?? "").prefix(200).replacingOccurrences(of: "\n", with: " / "))")
+        }
+        for (name, script) in [("plain", ""), ("old", "return await paper('', '', body, 1200)")] {
+            let web = WKWebView(frame: CGRect(x: 0, y: 0, width: 600, height: 850))
+            guard let window = Front.window, let page = Bundle.main.url(forResource: name, withExtension: "html") else { say("\(name): no page"); continue }
+            window.insertSubview(web, at: 0)
+            web.loadFileURL(page, allowingReadAccessTo: page.deletingLastPathComponent())
+            for _ in 0..<40 where web.isLoading || web.url == nil { await wait(0.1) }
+            await wait(1)
+            if !script.isEmpty { _ = try? await web.callAsyncJavaScript(script, arguments: ["body": Self.hebrew], contentWorld: .page); await wait(0.5) }
+            if let data = try? await web.pdf(), let document = PDFDocument(data: data), let one = document.page(at: 0) {
+                say("\(name) in a PDF: Hebrew \((document.string ?? "").contains { ("א"..."ת").contains($0) }), \((document.string ?? "").prefix(120).replacingOccurrences(of: "\n", with: " / "))")
+                shots.append((name + " PDF", one.thumbnail(of: CGSize(width: 600, height: 850), for: .mediaBox)))
+            }
+            if let seen = try? await web.takeSnapshot(configuration: nil) { shots.append((name + " screen", seen)) }
+            web.removeFromSuperview()
         }
         say("papers: \(wrong) things wrong")
     }
