@@ -70,7 +70,7 @@ enum AI {
             let last = step == 13
             if last { messages.append(["role": "user", "content": [["type": "text", "text": "Answer now with what you have seen."]]]) }
             var fresh = said, held = ""
-            let reply = try await run(model, system, messages, tools: able ? Shelf.tools + (home ? Shelf.outside.filter { one in one["name"] as? String != (Phone.here ? "new" : "") && (one["name"] as? String != "tidy" || shelf?.tidies != nil) } : Shelf.hands) : []) { text in
+            let reply = try await run(model, system, messages, tools: able ? Shelf.tools + (home ? Shelf.outside.filter { one in one["name"] as? String != (Phone.here ? "new" : "") && (one["name"] as? String != "tidy" || shelf?.tidies != nil) } : Shelf.hands) + (Moodle.shared.signed && !Phone.here ? Shelf.school : []) : []) { text in
                 // On the home screen, what it says on the way is of no use to anybody.
                 if home { return held += text }
                 // What was said before looking something up is a paragraph of its own.
