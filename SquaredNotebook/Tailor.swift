@@ -198,6 +198,8 @@ enum Tailor {
     private static func put(_ values: [String: Any], _ keys: some Sequence<String>) {
         for key in keys { if let value = values[key] { UserDefaults.standard.set(value, forKey: key) } else { UserDefaults.standard.removeObject(forKey: key) } }
         Themes.shared.read()
+        // It writes down which one it is now, also if that is only the usual one.
+        if keys.contains(Themes.key), values[Themes.key] == nil { UserDefaults.standard.removeObject(forKey: Themes.key) }
         Look.use()
         for desk in Desk.opened { desk.setUpAgain() }
     }
