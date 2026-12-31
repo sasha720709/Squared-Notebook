@@ -11,11 +11,15 @@ final class Cable: URLProtocol {
         var pause = 0.0
         /// The connection breaks off.
         var cut = false
+        /// And the user was in another app just then.
+        var left = false
     }
     nonisolated(unsafe) static var next: [Answer] = []
     nonisolated(unsafe) static var asked: [(host: String, path: String, body: [String: Any], patience: Double)] = []
     /// Like somebody who has never heard of `eager_input_streaming`.
     nonisolated(unsafe) static var strict = false
+    /// Also what is asked without tools is played.
+    nonisolated(unsafe) static var plain = false
     private var over = false
 
     override class func canInit(with request: URLRequest) -> Bool { CommandLine.arguments.contains("flow") }
@@ -37,7 +41,7 @@ final class Cable: URLProtocol {
         let body = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:], host = request.url?.host() ?? ""
         var answer = Answer(status: 503, pieces: [#"{"error":{"message":"Nothing is played for this."}}"#])
         // Other jobs, such as reading a page that was closed, get nothing of what was written for the question.
-        if body["tools"] != nil {
+        if body["tools"] != nil || Self.plain {
             Self.asked.append((host, request.url?.path() ?? "", body, request.timeoutInterval))
             if Self.strict, String(decoding: data, as: UTF8.self).contains("eager_input_streaming") {
                 answer = Answer(status: 400, pieces: [#"{"type":"error","error":{"type":"invalid_request_error","message":"tools.3.custom.eager_input_streaming: Extra inputs are not permitted"}}"#])
@@ -54,6 +58,7 @@ final class Cable: URLProtocol {
             }
             // What has come is read first, as it is when a real network goes some time later.
             if played.cut { Thread.sleep(forTimeInterval: 0.3) }
+            if played.left { DispatchQueue.main.sync { NotificationCenter.default.post(name: UIApplication.willEnterForegroundNotification, object: UIApplication.shared) } }
             if played.cut { client?.urlProtocol(self, didFailWithError: URLError(.networkConnectionLost)) } else { client?.urlProtocolDidFinishLoading(self) }
         }
     }
@@ -230,6 +235,48 @@ extension Try {
             say("    the network goes: “\(chat.turns.last?.answer ?? "")”, “\(chat.turns.last?.trouble ?? "nothing")”")
             check(chat.turns.last?.trouble != nil && chat.turns.last?.answer.isEmpty == false, "the network goes: nothing is said, or what was there is gone")
         }
+
+        // The user was in another app for too long, and comes back to a broken connection. Then it is asked once more by itself.
+        func broken(_ answer: Cable.Answer, _ part: Double, left: Bool = true) -> Cable.Answer {
+            var answer = answer
+            (answer.pieces, answer.cut, answer.left) = (Array(answer.pieces.prefix(Int(Double(answer.pieces.count) * part))), true, left)
+            return answer
+        }
+        say("    the app is \(UIApplication.shared.applicationState == .active ? "active" : UIApplication.shared.applicationState == .background ? "in the background" : "inactive")")
+        do {
+            let typing = Self.anthropic("I'll type it.", tool: ("write", proper), pause: 0.004)
+            var (chat, seen, awake) = await ask("claude-opus-5-6", [broken(typing, 0.6), broken(typing, 0.4), Self.anthropic("Here it is.", tool: ("write", proper), pause: 0.004), Self.anthropic("It is there.")])
+            whole("Left twice while it typed", chat)
+            let bodies = Cable.asked.map { ($0.body["messages"] as? [Any])?.count ?? 0 }
+            check(chat.turns.last?.answer == "I'll type it.\n\nIt is there." && chat.turns.last?.trouble == nil && Cable.asked.count == 4 && bodies[0] == bodies[2] && bodies[3] == bodies[0] + 2, "left while it typed: “\(chat.turns.last?.answer ?? "")”, \(chat.turns.last?.trouble ?? "no trouble"), messages \(bodies)")
+            check(awake && numbers(seen).count > 3, "left while it typed: the screen stays on \(awake), seen \(seen)")
+            say("    left while it typed: seen \(numbers(seen))")
+
+            (chat, seen, awake) = await ask("claude-opus-5-6", [broken(typing, 0.6), Self.anthropic("I can't type this.")])
+            check(chat.turns.last?.answer == "I'll type it.\n\nI can't type this." && chat.turns.last?.trouble == nil && Cable.asked.count == 2 && store.documents.isEmpty, "left, then only words: “\(chat.turns.last?.answer ?? "")”, \(Cable.asked.count) requests")
+
+            (chat, seen, awake) = await ask("claude-opus-5-6", [Cable.Answer(pieces: Array(typing.pieces.prefix(4)), cut: true, left: true), Self.anthropic("Four.")])
+            check(chat.turns.last?.answer == "Four." && chat.turns.last?.trouble == nil && Cable.asked.count == 2, "left while it thought: “\(chat.turns.last?.answer ?? "")”, \(Cable.asked.count) requests")
+
+            (chat, seen, awake) = await ask("claude-opus-5-6", [Cable.Answer(pieces: Array(Self.anthropic("Half an answer and", stop: "nothing").pieces), cut: true, left: true), Self.anthropic("Never.")])
+            check(chat.turns.last?.answer == "Half an answer and" && chat.turns.last?.trouble != nil && Cable.asked.count == 1, "left while it answered: “\(chat.turns.last?.answer ?? "")”, \(Cable.asked.count) requests")
+
+            (chat, seen, awake) = await ask("claude-opus-5-6", [broken(typing, 0.6, left: false), Self.anthropic("Never.")])
+            say("    broken, but nobody has left: “\(chat.turns.last?.trouble ?? "nothing")”")
+            check(chat.turns.last?.trouble != nil && Cable.asked.count == 1 && store.documents.isEmpty, "broken, but nobody has left: \(Cable.asked.count) requests")
+
+            (chat, seen, awake) = await ask("claude-opus-5-6", Array(repeating: broken(typing, 0.2), count: 6))
+            check(chat.turns.last?.trouble != nil && Cable.asked.count == 4, "it breaks again and again: \(Cable.asked.count) requests, \(chat.turns.last?.trouble ?? "no trouble")")
+
+            // Jobs without tools, such as tidying up or typing a notebook.
+            (Cable.plain, Cable.asked, Cable.next) = (true, [], [broken(Self.anthropic("One two three four five six"), 0.7), Self.anthropic("All of it.")])
+            var heard: [String] = []
+            let said = try? await AI.talk(Model(id: "claude-opus-5-6", name: "Opus 5.6"), "Be short.", [["role": "user", "content": [["type": "text", "text": "Go"]]]], heard: { heard.append($0) })
+            Cable.plain = false
+            say("    a job without tools: heard \(heard)")
+            check(said == "All of it." && heard.last == "All of it." && Cable.asked.count == 2, "a job without tools: “\(said ?? "nothing")”, \(Cable.asked.count) requests")
+        }
+        check(!UIApplication.shared.isIdleTimerDisabled, "the screen stays on for good after all that")
 
         // Those who are asked in Claude's form. They get neither the word nor more room than they have.
         for (model, host) in [("deepseek-flash", "api.deepseek.com"), ("kimi-k3.1-pro", "api.moonshot.ai")] {
