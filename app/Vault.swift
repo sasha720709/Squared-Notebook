@@ -137,6 +137,7 @@ final class Vault {
         (soon, run, again, left) = (nil, nil, false, false)
         (busy, trouble, coming, going, waits, full, compared, linked) = (false, nil, 0, 0, false, false, false, false)
         (unpaid, elsewhere, brought) = (false, nil, nil)
+        say("    vault stops")
     }
 
     @discardableResult func sync() -> Task<Void, Never>? {
@@ -354,15 +355,18 @@ final class Vault {
 
     /// After each start of the app, and whenever Apple has something new to say.
     func bring() async throws {
+        say("    brings: word \((await Subscription.shared.word())?.suffix(6) ?? "none"), brought \(brought?.suffix(6) ?? "none")")
         guard let proof = await Subscription.shared.word(), proof != brought else { return }
         do {
             try await Remote.shared.ask("/app/cloud/paid", "POST", ["proof": proof])
             elsewhere = nil
         } catch let error as Remote.Refused where error.status == 409 {
+            say("    409: \(String(decoding: error.said, as: UTF8.self))")
             // The same person signed in another way before.
             elsewhere = ((try? JSONSerialization.jsonObject(with: error.said) as? [String: Any])?["ways"] as? [String])?.first.flatMap(Account.Way.init)
         } catch let error as Remote.Refused where [403, 404].contains(error.status) {}
         brought = proof
+        say("    brought, elsewhere \(elsewhere?.name ?? "nobody")")
     }
 
     private func paid() throws { if unpaid { throw Remote.Refused(status: 402) } }

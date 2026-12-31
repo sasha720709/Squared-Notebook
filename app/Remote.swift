@@ -120,12 +120,13 @@ final class Remote {
             var new: String?, trouble: String?
             do {
                 do { new = try await ask("/app/code", "POST", secret: secret)["code"] as? String } catch let refused as Refused where refused.status == 402 {
+                    say("    a code: 402")
                     // Paid a moment ago, and the cloud hasn't heard of it yet.
                     try await Vault.shared.bring()
                     new = try await ask("/app/code", "POST", secret: secret)["code"] as? String
                 }
                 if new?.count != 8 { throw Trouble(text: "This didn’t work. Try again.") }
-            } catch { (new, trouble) = (nil, error.localizedDescription) }
+            } catch { say("    a code: \(error)"); (new, trouble) = (nil, error.localizedDescription) }
             // Who switched it off and on again meanwhile has another secret, and this code is for the old one.
             guard secret == pass else { continue }
             (until, code, self.trouble) = (.now + 570, new.map { $0.prefix(4) + "-" + $0.suffix(4) }, trouble)
