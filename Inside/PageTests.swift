@@ -65,6 +65,23 @@ final class PageTests: NightCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: Papers.file(book.id, try XCTUnwrap(book.papers.first)).path))
     }
 
+    /// What comes from iCloud is laid ready first. Until it is put in place, the old pages stay as they are.
+    func testLaidReadyIsNotInPlaceYet() throws {
+        empty()
+        let store = Store(), book = store.add("Two iPads", in: nil), page = book.pages[0]
+        func write(_ count: Int) throws { try Disk.queue.sync { try Disk.write(PKDrawing(strokes: (0..<count).map { stroke(at: CGPoint(x: 100, y: 100 + 50 * $0)) }).dataRepresentation(), to: Disk.ink(book.id, page)) } }
+        func strokes() -> Int { Disk.queue.sync { Disk.drawing(book.id, page).strokes.count } }
+        try write(3)
+        let data = try Export.pack(book)
+        try write(1)
+        let ready = try Export.lay(data)
+        XCTAssertEqual(strokes(), 1, "it was put in place too early")
+        try Export.put(ready.files, book.id)
+        XCTAssertEqual(strokes(), 3)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: ready.files.path))
+        XCTAssertEqual(Store()[book.id]?.pages, book.pages)
+    }
+
     func testDamagedPacksAreTurnedDown() throws {
         empty()
         let store = Store(), book = store.add("Pack", in: nil), good = try Export.pack(book)
