@@ -8,7 +8,7 @@ actor Google {
 
     /// Not a secret, but it comes from GitHub's settings and not from the code.
     static let client = (Bundle.main.object(forInfoDictionaryKey: "GoogleClientID") as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-    static var ready: Bool { client.hasSuffix(".apps.googleusercontent.com") }
+    static var ready: Bool { CommandLine.arguments.contains("drive") || client.hasSuffix(".apps.googleusercontent.com") }
     /// Where Google sends the answer: the client's name, back to front.
     static var scheme: String { client.split(separator: ".").reversed().joined(separator: ".") }
     static var signedIn: Bool { CommandLine.arguments.contains("drive") || ready && ticket.saved != nil }

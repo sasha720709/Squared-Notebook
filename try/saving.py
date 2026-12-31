@@ -26,7 +26,7 @@ open(p,'w').write(s)
 p='app/Drive.swift'; s=open(p).read(); a='try await URLSession.own.data(for: request)'
 assert s.count(a)==1; open(p,'w').write(s.replace(a,'try await (CommandLine.arguments.contains("drive") ? Heaven.answer(request) : URLSession.own.data(for: request))'))
 p='app/Google.swift'; s=open(p).read()
-for a,b in (('static var signedIn: Bool { ','static var signedIn: Bool { CommandLine.arguments.contains("drive") || '),('        if fresh { access = nil }\n','        if CommandLine.arguments.contains("drive") { return "pass" }\n        if fresh { access = nil }\n')):
+for a,b in (('static var signedIn: Bool { ','static var signedIn: Bool { CommandLine.arguments.contains("drive") || '),('static var ready: Bool { ','static var ready: Bool { CommandLine.arguments.contains("drive") || '),('        if fresh { access = nil }\n','        if CommandLine.arguments.contains("drive") { return "pass" }\n        if fresh { access = nil }\n')):
     assert s.count(a)==1, a; s=s.replace(a,b)
 open(p,'w').write(s)
 # Which version came out of which is told in a file of its own since there are several clouds.

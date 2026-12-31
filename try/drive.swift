@@ -1,5 +1,6 @@
 import Foundation
 import PencilKit
+import SwiftUI
 import UIKit
 
 /// A pretend Google Drive. ways.py sends the app's requests here. The rest is the app's own code.
@@ -132,6 +133,7 @@ extension Try {
     func drive() async {
         for old in ["/tmp/sky", "/tmp/sky-versions", "/tmp/devices"] { try? FileManager.default.removeItem(atPath: old) }
         Gadget.onDrive = true
+        if CommandLine.arguments.contains("look") { return await looks() }
         if CommandLine.arguments.contains("many") { return await hunt { await self.gale($0, calm: false) } }
         await plain()
         await overwritten()
@@ -238,6 +240,58 @@ extension Try {
         same(one, [[100, 400]], "twice")
         check(Heaven.keys.filter { $0.hasPrefix("Notebooks/") }.count == 1, "still twice: \(Heaven.keys)")
         say("twice: \(wrong) things wrong")
+    }
+
+    /// The page in the settings: in iCloud, on the way to Drive without and with a connection, there, and only here.
+    private func looks() async {
+        Heaven.clear()
+        try? FileManager.default.removeItem(at: Sky.place)
+        Gadget.onDrive = false
+        let one = Gadget("l1").take(), reading = Reading(one.store), cloud = Cloud(one.store), keeping = Keeping.shared
+        for name in ["Physics", "Algebra", "Optics"] { one.write(one.store.add(name, in: nil).id, 100) }
+        Sky.since = .now - 600
+        keeping.begin([.icloud: one.icloud, .drive: one.drive])
+        func rounds() async { for _ in 0..<3 { await keeping.sync()?.value }; Disk.queue.sync {} }
+        var some: [UIImage] = []
+        func show(_ language: String, _ size: CGSize, whole: Bool = false) async {
+            let page = NavigationStack { if whole { SettingsView() } else { KeepingPage() } }.environment(one.store).environment(cloud).environment(one.icloud).environment(reading)
+                .environment(\.locale, Locale(identifier: language)).environment(\.layoutDirection, language == "he" ? .rightToLeft : .leftToRight)
+            let host = UIHostingController(rootView: page)
+            host.traitOverrides.activeAppearance = .active
+            host.traitOverrides.horizontalSizeClass = size.width < 500 ? .compact : .regular
+            addChild(host)
+            host.view.frame = CGRect(origin: .zero, size: size)
+            view.addSubview(host.view)
+            host.didMove(toParent: self)
+            await wait(1.2)
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = 1
+            some.append(UIGraphicsImageRenderer(size: host.view.bounds.size, format: format).image { _ in host.view.drawHierarchy(in: host.view.bounds, afterScreenUpdates: false) })
+            host.willMove(toParent: nil)
+            host.view.removeFromSuperview()
+            host.removeFromParent()
+        }
+        let normal = CGSize(width: 540, height: 700)
+        await rounds()
+        await show("en", normal, whole: true)
+        await show("en", normal)
+        Heaven.online = false
+        keeping.choose(.drive)
+        await rounds()
+        await show("en", normal)
+        Heaven.online = true
+        await rounds()
+        await show("en", normal)
+        await show("de", CGSize(width: 390, height: 700))
+        keeping.choose(.device)
+        await show("he", normal)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        shots.append(("drive", UIGraphicsImageRenderer(size: CGSize(width: 1650, height: 1420), format: format).image { _ in
+            for (index, one) in some.enumerated() { one.draw(at: CGPoint(x: index % 3 * 550, y: index / 3 * 710)) }
+        }))
+        high = true
+        say("drive: \(wrong) things wrong")
     }
 
     /// From iCloud to Drive, and back.
