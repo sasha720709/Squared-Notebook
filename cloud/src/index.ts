@@ -54,7 +54,10 @@ export class Connector extends WorkerEntrypoint<Env, { person: string; key?: Key
         const input = call.params?.arguments ?? {}, missing = (tool.required ?? []).filter((key) => input[key] === undefined);
         if (missing.length) return right({ content: [{ type: 'text', text: `Missing: ${missing.join(', ')}.` }], isError: true });
         // The types of calls between the two can't say what the app keeps in `sight`.
-        const outcome = (await (await settled(this.env, this.ctx.props.person)).act({ app: tool.app, waits: tool.waits, title: tool.title }, input, this.ctx.props.key)) as unknown as Outcome;
+        const who = this.ctx.props.person, me = await settled(this.env, who);
+        // Whoever was connected before there were keys has none. The one of an account can be made here.
+        const key = this.ctx.props.key ?? (this.env.MASTER ? await me.opens({ key: keyFor(this.env, who), account: true }) : undefined);
+        const outcome = (await me.act({ app: tool.app, waits: tool.waits, title: tool.title }, input, key)) as unknown as Outcome;
         return right({
           content: [
             { type: 'text', text: outcome.said },
@@ -78,7 +81,7 @@ async function settled(env: Env, id: string) {
   const me = person(env, id);
   if (!env.PLACE || await me.isLinked()) return me;
   const before = env.PERSON.get(env.PERSON.idFromName(id));
-  if (await before.isLinked()) { await me.link(); await before.forget(); }
+  if (await before.isLinked()) { await me.link(false); await before.forget(); }
   return me;
 }
 
