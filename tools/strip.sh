@@ -64,6 +64,7 @@ p='app/SquaredApp.swift'; s=open(p).read(); open(p,'w').write(s.replace("@main\n
 P
 cp try/main.swift app/main.swift
 for f in try/*.swift; do [ $f = try/main.swift ] || cp $f app/Try-$(basename $f); done
+[ -f app/Drawer.swift ] || echo 'extension Try { func drawer() async {} }' > app/Try-drawer.swift
 if [ -f app/Tone.swift ]; then cp more/soaks.swift app/Try-soaks.swift; else echo 'extension Try { func soaks() async {} }' > app/Try-soaks.swift; fi
 if [ -f app/Hands.swift ]; then cp more/deeds.swift app/Try-deeds.swift; else echo 'extension Try { func deeds() async {} }' > app/Try-deeds.swift; fi
 if grep -q "func sweep" app/PageView.swift; then cp more/ring.swift app/Try-ring.swift; else printf 'enum Swallowed { static func listen() {} }\nextension Try { func ring() async {} }\n' > app/Try-ring.swift; fi

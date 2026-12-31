@@ -190,6 +190,7 @@ final class Try: UIViewController {
         await wait(0.5)
         Swallowed.listen()
         if CommandLine.arguments.contains("ring") { return await ring() }
+        if CommandLine.arguments.contains("drawer") { return await drawer() }
         if CommandLine.arguments.contains("early") { return await early() }
         if CommandLine.arguments.contains("saves") { return await saves() }
         if CommandLine.arguments.contains("float") { return await floats() }

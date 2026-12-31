@@ -174,11 +174,11 @@ extension Try {
                 check(desk.remarks.count == 3, "\(name): the marks of the other page went too")
             }
             // Buttons that float over the top of the page: no words are under them where it begins.
-            let bar = desk.bar
-            desk.cover(bar, afloat: bar)
+            let bar = 60.0
             for down in [true, false] {
                 let name = down ? "floating, down" : "floating, side", book = written(2, down: down)
                 open(book)
+                desk.cover(bar, afloat: bar)
                 await wait(1.2)
                 guard let page = strip.page, page.drawing.strokes.count > 60 else { check(false, "\(name): no notes"); continue }
                 check(abs(page.whole(in: strip).minY) < 1, "\(name): the page begins at \(short(page.whole(in: strip).minY))")
@@ -194,7 +194,6 @@ extension Try {
                 }
                 if down { shoot("words clear of the buttons", CGRect(x: 0, y: 0, width: strip.bounds.width, height: 420)) }
             }
-            desk.cover(bar, afloat: 0)
 
             // Taps and lines, with made-up fingers and a made-up Pencil.
             let book = written(2, down: true)
