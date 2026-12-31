@@ -74,6 +74,8 @@ extension Try {
         await go("a slow short one", from: start, by: CGPoint(x: 70, y: 0), long: 0.6, lift: 0.3, want: "Exercises", picture: true)
         shot("after the slow short one")
         await go("the other way", from: CGPoint(x: 700, y: 480), by: CGPoint(x: -260, y: 0), want: "Exercises")
+        check(!home.open, "the other way in a folder: the menu is still open")
+        if !home.open { home.toggle(false) }
         await go("scrolling", from: start, by: CGPoint(x: 10, y: -260), want: "Exercises")
         await go("scrolling at a slant", from: start, by: CGPoint(x: 150, y: -220), want: "Exercises")
         await go("held first", from: start, by: CGPoint(x: 260, y: 0), rest: 0.7, want: "Exercises")
@@ -100,6 +102,17 @@ extension Try {
         await menu("menu, scrolling", by: CGPoint(x: 10, y: -260), want: false)
         await menu("menu, held first", by: CGPoint(x: 260, y: 0), rest: 0.7, want: false)
         await menu("menu, open already", from: start, by: CGPoint(x: 260, y: 0), closed: false, want: true)
+        let far = CGPoint(x: 700, y: 480), row = CGPoint(x: 240, y: 172)
+        await menu("closing, over the files", from: far, by: CGPoint(x: -260, y: 5), closed: false, want: false, picture: true)
+        await menu("closing, over the menu", from: CGPoint(x: 240, y: 620), by: CGPoint(x: -200, y: 5), closed: false, want: false, picture: true)
+        let folded = home.foldersOpen
+        await menu("closing, from a row of the menu", from: CGPoint(x: row.x, y: 264), by: CGPoint(x: -200, y: 0), closed: false, want: false)
+        check(home.foldersOpen == folded, "the row under the swipe was tapped")
+        await menu("closing, a quick short one", from: far, by: CGPoint(x: -80, y: 3), long: 0.08, lift: 0, closed: false, want: false)
+        await menu("closing, a slow short one", from: far, by: CGPoint(x: -70, y: 0), long: 0.6, lift: 0.3, closed: false, want: true, picture: true)
+        await menu("closing, scrolling", from: far, by: CGPoint(x: -10, y: -260), closed: false, want: true)
+        await menu("closing, held first", from: far, by: CGPoint(x: -260, y: 0), rest: 0.7, closed: false, want: true)
+        await menu("closing, over the menu to the right", from: CGPoint(x: 40, y: 620), by: CGPoint(x: 200, y: 0), closed: false, want: true)
         await menu("menu closed, in a folder", by: CGPoint(x: 260, y: 0), in: three.id, want: false)
         if !home.open { home.toggle(false) }
         // Three in a row, as somebody does who wants to get to the main page.

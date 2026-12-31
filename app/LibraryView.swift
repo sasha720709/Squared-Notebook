@@ -549,6 +549,7 @@ struct FolderView: View {
             }
             // Not while things are selected or searched: they would be gone. Over a notebook, a swipe brings the folders.
             .modifier(Upward(home: home, narrow: narrow, first: id == nil && drawer == nil, name: above?.name ?? String(localized: "Main"), go: id == nil || drawer != nil || chosen != nil || !request.isEmpty ? nil : { go(Route.to(above?.id, in: store)) }))
+            .modifier(Outward(home: home, narrow: narrow, on: drawer == nil))
             // Another folder comes in softly, from its top.
             .id(id)
             .transition(.opacity)
@@ -1265,7 +1266,7 @@ private struct SideRow: View {
 
     private var row: some View {
         HStack(spacing: 0) {
-            Button(action: go) {
+            Button { if !Upward.busy { go() } } label: {
                 HStack(spacing: 12) {
                     Group { if let mark { Mark(mark, size: 22) } else { Image(systemName: symbol).font(.system(size: 18)) } }.foregroundStyle(Color.sign).frame(width: 26).modifier(Hopping(clues: clue.map { [$0] } ?? []))
                     Text(name).font(.body.weight(depth == 0 ? .medium : .regular)).lineLimit(1).truncationMode(.tail)
@@ -1275,12 +1276,12 @@ private struct SideRow: View {
                 .frame(minHeight: 46).contentShape(Rectangle())
             }
             if let add {
-                Button("New folder", systemImage: "plus", action: add).labelStyle(.iconOnly).font(.system(size: 16, weight: .medium))
+                Button("New folder", systemImage: "plus") { if !Upward.busy { add() } }.labelStyle(.iconOnly).font(.system(size: 16, weight: .medium))
                     .foregroundStyle(.tint).frame(width: 36, height: 46).contentShape(Rectangle())
             }
             // The arrow is a button of its own beside the name.
             if let fold {
-                Button(folded ? "Unfold" : "Fold", systemImage: "chevron.forward", action: fold)
+                Button(folded ? "Unfold" : "Fold", systemImage: "chevron.forward") { if !Upward.busy { fold() } }
                     .labelStyle(.iconOnly).font(.system(size: 14, weight: .semibold)).foregroundStyle(.tint)
                     .rotationEffect(.degrees(folded ? 0 : way == .rightToLeft ? -90 : 90))
                     .frame(width: 34, height: 46).contentShape(Rectangle())
