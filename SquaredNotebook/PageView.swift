@@ -900,6 +900,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             let exact = Exact(before: self.ink, figure: figure, ink: PKInk(tool.inkType, color: tool.color), tip: Tip(tool, touch))
             // The canvas lets go of its line, and the app goes on with it.
             (self.exact, self.stopped) = (exact, true)
+            Tally.did("shape")
             self.canvas.drawingGestureRecognizer.isEnabled = false
             self.strip?.hold(true, by: self)
             self.steady(true)
@@ -1765,6 +1766,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         sift()
         if tool?.writes == true, more > 0 {
             written(more)
+            Tally.did(tool == .marker ? "highlight" : "write")
         } else if erased != touches, more != 0 || new != old {
             // One touch of the eraser is one step, however often it changes the ink.
             erased = touches

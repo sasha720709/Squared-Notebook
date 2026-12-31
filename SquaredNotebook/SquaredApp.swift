@@ -51,6 +51,7 @@ struct SquaredApp: App {
                 Look.use()
                 cloud.sync()
                 Remote.shared.arrive()
+                Tally.opened()
                 Account.shared.check()
                 Task {
                     // A note that waits for its name doesn't wait for the whole library.
@@ -60,6 +61,7 @@ struct SquaredApp: App {
             case .background:
                 Keeping.shared.finish()
                 Remote.shared.leave()
+                Tally.left()
             default:
                 break
             }

@@ -149,6 +149,9 @@ struct News: View {
             Change(sign: "sparkles", title: "Your AI has its own place", text: "In the menu on the left, no longer in Settings: the AI in your notebook, and Open Write in your Claude chats."),
             Change(sign: "mic", title: "The round button, on the iPad too", text: "At the lower right of the home screen. Hold it and say what to find, open, move or type up. Tap it, then “Tidy up my files”, for what Organize did."),
         ],
+        [
+            Change(sign: "chart.bar", title: "What is used is counted", text: Tally.words),
+        ],
     ]
 
     /// How many of the updates are known already.
@@ -198,7 +201,7 @@ struct Announcing: ViewModifier {
                 Button(one.yes) { answer(one, true) }
                 Button("Not now", role: .cancel) { answer(one, false) }
             } message: { one in Text(one.terms) }
-            .sheet(isPresented: $open, onDismiss: { known = News.updates.count }) {
+            .sheet(isPresented: $open, onDismiss: { known = News.updates.count; Tally.tell() }) {
                 NavigationStack {
                     News(known: max(known, 0)).toolbar { Button("Done") { open = false } }
                 }

@@ -49,6 +49,8 @@ final class First {
         waiting = Phone.here ? [.settings, .ai, .ask] : [.ai, .customize]
         withAnimation(.smooth(duration: 0.6)) { open = false }
         if asked { Guide.again() } else { Guide.welcome() }
+        // It is said right above the button.
+        Tally.tell(new: !asked)
         home()
     }
 
@@ -160,42 +162,46 @@ struct Welcome: View {
         ScrollView {
             halves {
                 VStack(spacing: 14) {
-                    Image("Own").resizable().scaledToFit().frame(width: 92, height: 92)
-                        .modifier(Hop(count: step > 0 ? 1 : 0))
-                        .accessibilityHidden(true)
-                    Text(verbatim: "Open Write").font(.system(size: 46, weight: .bold)).tracking(-1)
-                        .multilineTextAlignment(.center)
-                        .accessibilityAddTraits(.isHeader)
-                }
-                .modifier(coming(0))
-                VStack(alignment: .leading, spacing: Phone.here ? 26 : 34) {
-                    if Phone.here {
-                        // What is written on the iPad is read, asked about and typed up here.
-                        row("iphone", "Your notebooks on your iPhone", "What you write on your iPad comes here through your own iCloud.", 1)
-                        row("sparkles", "Ask about any page", LocalAI.fits ? "With your own AI key, or a private AI on this iPhone." : "With your own AI key.", 2)
-                        row("function", "From handwriting to LaTeX", "The AI types up your pages, as a PDF or a .tex file.", 3)
-                    } else {
-                        row("paintbrush", "Set it up your way", "Choose your colours and pens, and where the buttons go.", 1)
-                        row("sparkles", "Bring your own AI", LocalAI.fits ? "Add your own key, or download a private AI. Or write without one." : "Add your own key. Or write without an AI.", 2)
+                        Image("Own").resizable().scaledToFit().frame(width: 92, height: 92)
+                            .modifier(Hop(count: step > 0 ? 1 : 0))
+                            .accessibilityHidden(true)
+                        Text(verbatim: "Open Write").font(.system(size: 46, weight: .bold)).tracking(-1)
+                            .multilineTextAlignment(.center)
+                            .accessibilityAddTraits(.isHeader)
                     }
+                    .modifier(coming(0))
+                    VStack(alignment: .leading, spacing: Phone.here ? 26 : 34) {
+                        if Phone.here {
+                            // What is written on the iPad is read, asked about and typed up here.
+                            row("iphone", "Your notebooks on your iPhone", "What you write on your iPad comes here through your own iCloud.", 1)
+                            row("sparkles", "Ask about any page", LocalAI.fits ? "With your own AI key, or a private AI on this iPhone." : "With your own AI key.", 2)
+                            row("function", "From handwriting to LaTeX", "The AI types up your pages, as a PDF or a .tex file.", 3)
+                        } else {
+                            row("paintbrush", "Set it up your way", "Choose your colours and pens, and where the buttons go.", 1)
+                            row("sparkles", "Bring your own AI", LocalAI.fits ? "Add your own key, or download a private AI. Or write without one." : "Add your own key. Or write without an AI.", 2)
+                        }
+                    }
+                    .frame(maxWidth: 430, alignment: .leading)
                 }
-                .frame(maxWidth: 430, alignment: .leading)
+                .padding(.horizontal, Phone.here ? 26 : 32).padding(.vertical, low ? 16 : Phone.here ? 20 : 40)
+                .frame(maxWidth: .infinity)
             }
-            .padding(.horizontal, Phone.here ? 26 : 32).padding(.vertical, low ? 16 : Phone.here ? 20 : 40)
-            .frame(maxWidth: .infinity)
-        }
-        // In the middle, and it scrolls only where the letters are very large or the window is very small.
-        .defaultScrollAnchor(.center, for: .alignment)
-        .scrollBounceBehavior(.basedOnSize)
-        .safeAreaInset(edge: .bottom) {
-            Button { First.shared.done() } label: {
-                Text("Start").font(.title3.weight(.semibold)).foregroundStyle(Color.welcome)
-                    .frame(maxWidth: 340).frame(minHeight: 56)
-                    .background(.primary, in: Capsule()).contentShape(Capsule())
+            // In the middle, and it scrolls only where the letters are very large or the window is very small.
+            .defaultScrollAnchor(.center, for: .alignment)
+            .scrollBounceBehavior(.basedOnSize)
+            .safeAreaInset(edge: .bottom) {
+                VStack(spacing: 14) {
+                Text(Tally.words).font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                    .frame(maxWidth: 400).fixedSize(horizontal: false, vertical: true)
+                Button { First.shared.done() } label: {
+                    Text("Start").font(.title3.weight(.semibold)).foregroundStyle(Color.welcome)
+                        .frame(maxWidth: 340).frame(minHeight: 56)
+                        .background(.primary, in: Capsule()).contentShape(Capsule())
+                }
+                .buttonStyle(Springy(lift: 1.03))
+                .keyboardShortcut(.defaultAction)
+                .accessibilityIdentifier("welcome-start")
             }
-            .buttonStyle(Springy(lift: 1.03))
-            .keyboardShortcut(.defaultAction)
-            .accessibilityIdentifier("welcome-start")
             .padding(.horizontal, 32).padding(.top, 20).padding(.bottom, low ? 10 : 36)
             .frame(maxWidth: .infinity)
             // Words that don't fit fade before they come to the button.

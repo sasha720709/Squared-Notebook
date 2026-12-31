@@ -35,6 +35,7 @@ final class Tabs {
         // Without tabs nobody could close them again.
         if UserDefaults.standard.object(forKey: Self.key) as? Bool == false { all = [id] } else if !all.contains(id) { all.append(id) }
         look(store)
+        if open.count > 1 { Tally.did("tabs") }
     }
 
     /// Leaves out what isn't there now.

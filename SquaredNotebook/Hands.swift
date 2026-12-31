@@ -342,7 +342,8 @@ extension Shelf {
         let pages = Array(notebook.pages[first - 1...last - 1]), wishes = Self.words(input["remarks"])
         var typed = Typed(body: "", title: Self.words(input["title"]), lines: input["lines"] as? String ?? "", notebook: book, pages: pages, wishes: wishes, ink: input["handwriting"] as? Bool == true)
         typed.body = try await awake {
-            try await Typist(notebook: notebook, pages: pages, wishes: wishes, hints: Typist.hints(notebook, store, reading), progress: Self.calmly(doing)).type()
+            Tally.did("type")
+            return try await Typist(notebook: notebook, pages: pages, wishes: wishes, hints: Typist.hints(notebook, store, reading), progress: Self.calmly(doing)).type()
         }
         guard !typed.body.isEmpty else { return "There is nothing to type on these pages. No file was made." }
         return try await save(typed, input, doing) + " It has \(typed.body.split(whereSeparator: \.isWhitespace).count) words and begins:\n" + typed.body.prefix(600)

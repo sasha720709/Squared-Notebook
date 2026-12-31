@@ -42,6 +42,7 @@ struct LibraryView: View {
         Group { if Self.pad { desktop } else { phone } }
             // Files that another app hands over go into the folder that is open.
             .modifier(Announcing())
+            .modifier(TellingTally())
             .modifier(Welcoming(away: (Self.pad ? open : path).contains { if case .notebook = $0 { true } else { false } }))
             .modifier(Moved())
             .modifier(Called(path: Self.pad ? way : $path))
@@ -187,6 +188,7 @@ private struct Importing: ViewModifier {
             }
             guard Papers.fits(file) else { return try store.take([file], into: folder) }
             let new = try await store.importPages(file, in: folder, named: wish?.name)
+            Tally.did("pdf")
             if wish?.goal == .ai { Organizer.house(new.id, naming: wish?.name == nil, store) }
             // A scan has no name of its own yet.
             if file.lastPathComponent.hasPrefix(Scanner.name) { store.update(new.id, quietly: true) { $0.quick = true } }
@@ -1176,6 +1178,7 @@ struct FolderView: View {
     private func ask(opening: Bool = false, after pause: Double = 0) {
         let request = request.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !request.isEmpty else { return }
+        Tally.did("search")
         opens = opening
         if opening, let best { return open(best) }
         // It is on its way already, or nothing was clearly meant.
@@ -1221,6 +1224,7 @@ struct FolderView: View {
                     } else {
                         // The slides stay as they are, and the notebook lies beside them.
                         let new = try await store.importPages(file, in: document.folder)
+                        Tally.did("pdf")
                         store.update(new.id) { $0.name = (document.name as NSString).deletingPathExtension }
                         open(new.id)
                     }

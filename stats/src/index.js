@@ -18,7 +18,7 @@ import script from './page.js';
 import { fetchApple, tryKey } from './apple.js';
 
 const FEATURES = new Set(['write', 'ask', 'circle', 'talk', 'organize', 'type', 'canvas', 'board', 'pdf', 'photo', 'scan', 'paste', 'shape', 'laser', 'ruler', 'highlight',
-  'search', 'reading', 'tabs', 'share', 'export', 'goodnotes', 'look', 'arrange', 'claude', 'key-claude', 'key-gemini', 'key-other', 'local', 'icloud', 'drive', 'cloud']);
+  'search', 'reading', 'tabs', 'share', 'export', 'goodnotes', 'look', 'claude', 'key-claude', 'key-gemini', 'key-other', 'local', 'icloud', 'drive', 'cloud']);
 const STEPS = new Set(['made', 'two', 'five']), LANGUAGES = new Set(['en', 'ru', 'he', 'ar', 'de', 'fr', 'es', 'it']);
 const DAY = 86400000, YEAR = 366 * DAY;
 
