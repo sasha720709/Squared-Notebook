@@ -126,6 +126,9 @@ struct News: View {
             Change(sign: "scope", title: "The AI points at the place", text: "Ask it to check your page. It lights up the places it means, with an arrow and a few words, over your notes and never in them. Tap one and it is gone."),
             Change(sign: "cloud", title: "Claude sees your page", text: "In Settings, tap “Connect to Claude”. Then write “check” in the Claude app: it looks at the page you have open here, answers there, and points at the places on your page."),
         ],
+        [
+            Change(sign: "folder.badge.plus", title: "Choose where shared files go", text: "Share a PDF or slides from another app and tap Open Write. Now you can change the name, pick the folder, add the pages to the notebook you opened last, or let the AI find the right place."),
+        ],
     ]
 
     /// How many of the updates are known already.
