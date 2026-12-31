@@ -254,6 +254,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     private var grip: CGPoint?
     /// The light that goes around a tapped circle.
     private var glow: CAShapeLayer?
+    /// The tool has to be given anew, once nothing is circled any more.
+    private var renews = false
     /// The menu of what is circled comes once the pen rests.
     private var offering: DispatchWorkItem?
     private var pastePoint = CGPoint.zero
@@ -780,12 +782,14 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     }
 
     /// Held on a circle that was just drawn, the pen has what is inside in its hand, without being lifted.
-    private func press(_ wet: Wet) {
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
+    private func press(_ wet: Wet, after wait: Double = 0.3) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + wait) { [weak self] in
             guard let self, self.now === wet, self.figure == nil, self.strip?.desk?.canvas != true else { return }
             let here = wet.line.pen, slack = Stroke.slack / min(self.canvas.zoomScale, 1)
-            guard CACurrentMediaTime() - self.still.since > 0.25, wet.line.nodes.allSatisfy({ hypot($0.at.x - here.x, $0.at.y - here.y) < slack }),
-                  let act = self.circles(here, self.drawing.strokes, held: true) else { return }
+            guard wet.line.nodes.allSatisfy({ hypot($0.at.x - here.x, $0.at.y - here.y) < slack }) else { return }
+            // It may have trembled when it came down.
+            guard CACurrentMediaTime() - self.still.since > 0.25 else { return self.press(wet, after: 0.05) }
+            guard let act = self.circles(here, self.drawing.strokes, held: true) else { return }
             self.now = nil
             wet.layer.removeFromSuperlayer()
             act(self)
@@ -984,7 +988,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         if !Pen.plain, new.contains(where: { $0.line.feel.much == 0 && !$0.line.exact }) {
             // This pen doesn't feel the hand.
             Pen.plain = true
-            DispatchQueue.main.async { self.strip?.useTool() }
+            // Another tool in the hand would let go of what was just circled.
+            DispatchQueue.main.async { if self.picked == nil { self.strip?.useTool() } else { self.renews = true } }
         }
         drying += new
         set(canvas.drawing.appending(PKDrawing(strokes: new.map(\.stroke))))
@@ -1018,7 +1023,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
 
     /// This page is put away: nothing is left that isn't on the canvas.
     func finish() {
-        if now != nil {
+        if now != nil || grip != nil {
             pen.isEnabled = false
             lend(lent || tool == .lasso)
         }
@@ -1135,7 +1140,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     }
 
     /// Something of it is touched or in the hand: it can't be put away.
-    var clings: Bool { busy || pointing || held != nil || writing != nil || lifted != nil || canvas.isTracking || canvas.isDragging }
+    var clings: Bool { busy || pointing || held != nil || writing != nil || lifted != nil || grip != nil || canvas.isTracking || canvas.isDragging }
 
     /// Something of it is circled, selected or in the hand.
     var keeps: Bool { picked != nil || chosen.range != nil || held != nil || writing != nil }
@@ -1891,6 +1896,9 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         line.removeAllAnimations()
         line.path = nil
         if lent { lend(false) }
+        guard renews else { return }
+        renews = false
+        DispatchQueue.main.async { self.strip?.useTool() }
     }
 
     @objc private func looped() {
@@ -2381,11 +2389,17 @@ enum Stroke {
 
     /// The outline if the stroke goes around something and ends about where it began.
     static func ring(_ stroke: PKStroke) -> [CGPoint]? {
-        let points = points(stroke, every: 4)
-        guard points.count > 14, let first = points.first, let last = points.last else { return nil }
+        var points = points(stroke, every: 4)
+        guard points.count > 14, var first = points.first, let last = points.last else { return nil }
         let across = points.map(\.x), along = points.map(\.y)
         let wide = across.max()! - across.min()!, high = along.max()! - along.min()!, long = hypot(wide, high)
-        guard hypot(first.x - last.x, first.y - last.y) < 0.4 * long else { return nil }
+        func far(_ point: CGPoint) -> CGFloat { hypot(point.x - last.x, point.y - last.y) }
+        if far(first) >= 0.4 * long {
+            // It may have gone on over its beginning: then it begins where it has come back to.
+            guard let back = points.indices.prefix(points.count * 2 / 5).min(by: { far(points[$0]) < far(points[$1]) }), far(points[back]) < 0.2 * long else { return nil }
+            points.removeFirst(back)
+            first = points[0]
+        }
         // Round enough, also if it lies slantwise: it fills a good part of the smallest shape around it, which isn't
         // thin, and it goes around about once.
         var area = 0.0, length = 0.0
