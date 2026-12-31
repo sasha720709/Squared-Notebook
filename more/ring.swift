@@ -83,7 +83,10 @@ extension Try {
         @discardableResult func go(_ points: [CGPoint], _ long: Double, rest: Double = 0, stay: Double = 0) async -> Int {    guard let window = view.window else { return 0 }
             step("touch, \(points.count) points")
             let places = points.map(seen), finger = Finger(places[0], window, 0), begun = CACurrentMediaTime()
-            var moves = 0
+            var moves = 0, sent = 0.0
+            // What the main thread works for it, however busy the Mac is with other things.
+            func work() -> Double { Double(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)) / 1e6 }
+            let before = work()
             Finger.send([finger])
             while true {
                 try? await Task.sleep(for: .milliseconds(7))
@@ -92,11 +95,17 @@ extension Try {
                 let at = min(max((now - rest) / max(long, 0.001), 0), 1) * Double(places.count - 1), index = min(Int(at), places.count - 2)
                 guard index >= 0 else { continue }
                 let a = places[index], b = places[index + 1], here = CGPoint(x: a.x + (b.x - a.x) * (at - Double(index)), y: a.y + (b.y - a.y) * (at - Double(index)))
-                if hypot(here.x - finger.at.x, here.y - finger.at.y) > 0.4 { finger.be(.moved, here); Finger.send([finger]); moves += 1 }
+                if hypot(here.x - finger.at.x, here.y - finger.at.y) > 0.4 {
+                    finger.be(.moved, here)
+                    let now = work()
+                    Finger.send([finger])
+                    (moves, sent) = (moves + 1, sent + work() - now)
+                }
             }
             finger.be(.ended)
             Finger.send([finger])
             step("lifted after \(moves) moves")
+            if moves > 5 { say("    written: \(moves) moves in \(short(long)) s, \(short(sent / Double(moves))) ms of work for each, \(short((work() - before) / Double(moves))) with drawing") }
             return moves
         }
         func tap(_ at: CGPoint) async { await go([at, at], 0.05) }

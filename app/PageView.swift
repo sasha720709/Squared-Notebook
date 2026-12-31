@@ -2078,15 +2078,13 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     /// - Parameter held: the pen is still down, and keeps what is inside in its hand.
     private func circles(_ tap: CGPoint, _ old: [PKStroke], held: Bool = false) -> ((PageView) -> Void)? {
         guard old.count > 1 || printed != nil && !old.isEmpty, let around = Stroke.ring(old[old.count - 1]) else { return nil }
-        let ring = Stroke.outline(around), shape = ring.cgPath, box = ring.bounds
-        // As far away on the screen as a hand misses it, however small the page is there. Not as far from a small one: a 0
-        // or a number in a circle may have a point behind it.
-        let near = shape.copy(strokingWithWidth: min(max(18, 28 / canvas.zoomScale), min(box.width, box.height) / 2), lineCap: .round, lineJoin: .round, miterLimit: 1)
+        let ring = Stroke.outline(around), shape = ring.cgPath
+        // As far away on the screen as a hand misses it, however small the page is there.
+        let near = shape.copy(strokingWithWidth: max(18, 28 / canvas.zoomScale), lineCap: .round, lineJoin: .round, miterLimit: 1)
         guard ring.contains(tap) || near.contains(tap) else { return nil }
         let rest = Array(old.dropLast())
-        let chosen = rest.indices.filter { rest[$0].renderBounds.intersects(box) && Self.share(rest[$0], in: shape) >= 0.5 }
-        // Without ink in it, it is around something printed, or it is a letter.
-        guard !chosen.isEmpty || printed != nil && tone?.empty(box) != true else { return nil }
+        let chosen = rest.indices.filter { rest[$0].renderBounds.intersects(ring.bounds) && Self.share(rest[$0], in: shape) >= 0.5 }
+        guard !chosen.isEmpty || printed != nil else { return nil }
         return { page in
             // The circle goes as if it had never been written.
             page.merge()
