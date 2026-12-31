@@ -107,6 +107,59 @@ extension Try {
             shots.append((name, UIGraphicsImageRenderer(size: part.size, format: format).image { _ in view.drawHierarchy(in: view.bounds.offsetBy(dx: -part.minX, dy: -part.minY), afterScreenUpdates: false) }))
         }
 
+        /// On a printed page a circle may have no ink in it. Only one around something printed counts.
+        func overPrint() async {
+            let file = FileManager.default.temporaryDirectory.appending(path: "Words.pdf"), look: [NSAttributedString.Key: Any] = [.font: UIFont.systemFont(ofSize: 20)]
+            let text = "Where does the line end?" as NSString, k = 840.0 / 595
+            try! UIGraphicsPDFRenderer(bounds: CGRect(x: 0, y: 0, width: 595, height: 842)).pdfData { context in
+                context.beginPage()
+                text.draw(at: CGPoint(x: 60, y: 150), withAttributes: look)
+            }.write(to: file)
+            let book = store.add("Print", in: nil).id, new = try! await Papers.take(file, into: book)
+            store.update(book) {
+                $0.pages = new.map(\.page)
+                $0.prints = Dictionary(uniqueKeysWithValues: new.map { ($0.page.uuidString, $0.print) })
+            }
+            UserDefaults.standard.set(true, forKey: "pencil")
+            Finger.kind = .pencil
+            let words = CGPoint(x: 60 * k + 90, y: 162 * k), end = CGPoint(x: (60 + text.size(withAttributes: look).width) * k + 14, y: words.y)
+            let large = oval(words, 150, 84)
+            func zero(_ at: CGPoint) -> [CGPoint] { oval(at, 20, 28, turn: 0, from: -1.2, around: 1.02, steps: 30) }
+            func behind(_ at: CGPoint) -> CGPoint { CGPoint(x: at.x + 15, y: at.y + 13) }
+            for far in [false, true] {
+                for (name, around, dot, meant) in [
+                    ("around words, tapped on its line", large, large[20], true), ("around words, tapped inside", large, words, true),
+                    ("a 0 with a point behind it, on empty paper", zero(CGPoint(x: 500, y: 420)), behind(CGPoint(x: 500, y: 420)), false),
+                    ("a 0 with a point behind it, right behind the words", zero(end), behind(end), false),
+                    ("a dot in a circle on empty paper", oval(CGPoint(x: 500, y: 420), 40, 36), CGPoint(x: 500, y: 420), false),
+                ] {
+                    for _ in 0 ..< 3 {
+                        try! Disk.write(PKDrawing().dataRepresentation(), to: Disk.ink(book, new[0].page))
+                        open(book)
+                        await wait(0.6)
+                        if ink() == 0 { break }
+                    }
+                    desk.pick(.pen)
+                    if far { desk.zoom(closer: false) }
+                    await wait(1.2)
+                    await go(around, 0.4)
+                    part()
+                    await wait(0.25)
+                    await tap(dot)
+                    await wait(0.5)
+                    part()
+                    if name.hasSuffix("words"), !far { shoot(name) }
+                    let right = meant ? picked() == [] && ink() == 0 : picked() == nil && ink() == 2
+                    say("\(name)\(far ? ", far" : "") (zoom \(short(strip.page?.canvas.zoomScale ?? 0))): \(ink()) strokes, \(picked() == nil ? "nothing" : "a circle") picked")
+                    check(right, "\(name)\(far ? ", far" : "")")
+                }
+            }
+        }
+        if CommandLine.arguments.contains("print") {
+            await overPrint()
+            return say("circles: \(wrong) things wrong")
+        }
+
         for (name, pencil, kind, tool, zoom, board, dark) in [
             ("Pencil", true, UITouch.TouchType.pencil, Tool.pen, 1.0, false, false), ("Pencil, near", true, .pencil, .pen, 2.2, false, false), ("Pencil, far", true, .pencil, .pen, 0.6, false, false),
             ("fountain pen, dark paper", true, .pencil, .fountain, 1, false, true), ("whiteboard", true, .pencil, .pen, 1, true, false), ("finger that writes", false, .direct, .pen, 1, false, false),

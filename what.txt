@@ -1,4 +1,1 @@
-hello
-squeeze
-marks key quick
-deeds key
+ring print
