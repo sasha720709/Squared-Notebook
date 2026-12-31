@@ -39696,6 +39696,1524 @@
           }
         }
       }
+    },
+    "Sign in" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Войти"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "כניסה"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تسجيل الدخول"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anmelden"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se connecter"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Iniciar sesión"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accedi"
+          }
+        }
+      }
+    },
+    "You have a subscription. Sign in, and your notebooks are saved in the Open Write cloud." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У вас есть подписка. Войдите, и ваши блокноты будут сохраняться в облаке Open Write."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "יש לכם מינוי. היכנסו, והמחברות שלכם יישמרו בענן של Open Write."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لديك اشتراك. سجّل الدخول لتُحفظ دفاترك في سحابة Open Write."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du hast ein Abo. Melde dich an, dann werden deine Notizbücher in der Open-Write-Cloud gesichert."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous avez un abonnement. Connectez-vous, et vos carnets seront enregistrés dans le cloud Open Write."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tienes una suscripción. Inicia sesión y tus cuadernos se guardarán en la nube de Open Write."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hai un abbonamento. Accedi e i tuoi quaderni saranno salvati nel cloud di Open Write."
+          }
+        }
+      }
+    },
+    "The App Store doesn’t answer. Try again later." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store не отвечает. Попробуйте позже."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ה-App Store לא עונה. נסו שוב מאוחר יותר."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا يستجيب App Store. حاول مرة أخرى لاحقًا."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der App Store antwortet nicht. Versuch es später noch einmal."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’App Store ne répond pas. Réessayez plus tard."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El App Store no responde. Inténtalo más tarde."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’App Store non risponde. Riprova più tardi."
+          }
+        }
+      }
+    },
+    "Somebody has to approve this first. After that it goes on here by itself." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сначала покупку должны одобрить. После этого всё продолжится само."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מישהו צריך לאשר את זה קודם. אחר כך זה ימשיך כאן מעצמו."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يجب أن يوافق شخص على هذا أولًا. بعد ذلك سيكتمل هنا تلقائيًا."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das muss erst jemand genehmigen. Danach geht es hier von selbst weiter."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quelqu’un doit d’abord approuver cet achat. Ensuite, tout continue ici automatiquement."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alguien tiene que aprobarlo primero. Después seguirá aquí por sí solo."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qualcuno deve prima approvare l’acquisto. Poi qui continua da solo."
+          }
+        }
+      }
+    },
+    "This Apple Account has no subscription to Open Write." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У этого Аккаунта Apple нет подписки на Open Write."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "לחשבון Apple הזה אין מינוי ל-Open Write."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا يوجد اشتراك في Open Write على حساب Apple هذا."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Apple Account hat kein Abo für Open Write."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce compte Apple n’a pas d’abonnement à Open Write."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta cuenta de Apple no tiene ninguna suscripción a Open Write."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo Apple Account non ha un abbonamento a Open Write."
+          }
+        }
+      }
+    },
+    "Your notebooks in your own AI" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ваши блокноты в вашем ИИ"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "המחברות שלכם ב-AI שלכם"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "دفاترك في الذكاء الاصطناعي الذي تستخدمه"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Notizbücher in deiner KI"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos carnets dans votre propre IA"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus cuadernos en tu propia IA"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I tuoi quaderni nella tua IA"
+          }
+        }
+      }
+    },
+    "Connect the Claude you already talk to. It runs on your own plan, without an API key." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подключите Claude, с которым вы уже общаетесь. Он работает по вашему тарифу, без ключа API."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "חברו את Claude שאתם כבר מדברים איתו. הוא עובד במסגרת התוכנית שלכם, בלי מפתח API."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "صِل Claude الذي تتحدث معه أصلًا. يعمل ضمن خطتك أنت، بلا مفتاح API."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbinde das Claude, mit dem du ohnehin sprichst. Es läuft über deinen eigenen Tarif, ohne API-Schlüssel."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connectez le Claude à qui vous parlez déjà. Il utilise votre propre forfait, sans clé API."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conecta el Claude con el que ya hablas. Funciona con tu propio plan, sin clave API."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collega il Claude con cui parli già. Funziona con il tuo piano, senza chiave API."
+          }
+        }
+      }
+    },
+    "From every chat" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Из любого чата"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מכל צ׳אט"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "من كل محادثة"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus jedem Chat"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Depuis chaque discussion"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desde cualquier chat"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Da ogni chat"
+          }
+        }
+      }
+    },
+    "Ask about any page, on your phone or computer, even while Open Write is closed." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Спрашивайте о любой странице с телефона или компьютера, даже когда Open Write закрыт."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "שאלו על כל דף, מהטלפון או מהמחשב, גם כש-Open Write סגור."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اسأل عن أي صفحة من هاتفك أو حاسوبك، حتى و Open Write مغلق."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frag nach jeder Seite, am Handy oder Computer, auch wenn Open Write geschlossen ist."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posez des questions sur n’importe quelle page, sur téléphone ou ordinateur, même quand Open Write est fermé."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pregunta por cualquier página desde el teléfono o el ordenador, incluso con Open Write cerrado."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiedi di qualsiasi pagina, dal telefono o dal computer, anche con Open Write chiuso."
+          }
+        }
+      }
+    },
+    "It does the work too" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Он и работу сделает"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הוא גם עושה את העבודה"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "وينجز العمل أيضًا"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es packt auch mit an"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il fait aussi le travail"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "También hace el trabajo"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fa anche il lavoro"
+          }
+        }
+      }
+    },
+    "Write “check” and it points at the mistake. It also makes, sorts and types up notebooks." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Напишите «проверь», и он покажет ошибку. Он также создаёт, раскладывает и перепечатывает блокноты."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "כתבו ״תבדוק״ והוא יצביע על הטעות. הוא גם יוצר, מסדר ומקליד מחברות."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اكتب «تحقّق» فيشير إلى الخطأ. كما ينشئ الدفاتر ويرتبها ويطبعها."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schreib „prüf das“, und es zeigt auf den Fehler. Es legt auch Notizbücher an, sortiert sie und tippt sie ab."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Écrivez « vérifie » et il montre l’erreur. Il crée, trie et met aussi au propre vos carnets."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escribe «revisa» y señala el error. También crea, ordena y pasa a limpio cuadernos."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scrivi «controlla» e indica l’errore. Inoltre crea, ordina e trascrive i quaderni."
+          }
+        }
+      }
+    },
+    "Saved in the Open Write cloud" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Хранятся в облаке Open Write"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "שמורות בענן של Open Write"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "محفوظة في سحابة Open Write"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gesichert in der Open-Write-Cloud"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrés dans le cloud Open Write"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guardados en la nube de Open Write"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salvati nel cloud di Open Write"
+          }
+        }
+      }
+    },
+    "On your iPad and iPhone, also after a reinstall. Up to 5 GB." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На iPad и iPhone, в том числе после переустановки. До 5 ГБ."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ב-iPad וב-iPhone, גם אחרי התקנה מחדש. עד 5 GB."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "على iPad و iPhone، وحتى بعد إعادة التثبيت. حتى 5 غيغابايت."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf iPad und iPhone, auch nach einer Neuinstallation. Bis zu 5 GB."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sur votre iPad et votre iPhone, même après une réinstallation. Jusqu’à 5 Go."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En tu iPad y tu iPhone, también tras reinstalar. Hasta 5 GB."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Su iPad e iPhone, anche dopo una reinstallazione. Fino a 5 GB."
+          }
+        }
+      }
+    },
+    "Try again" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Повторить"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ניסיון נוסף"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إعادة المحاولة"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch einmal versuchen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réessayer"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reintentar"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riprova"
+          }
+        }
+      }
+    },
+    "Subscribe" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Оформить подписку"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הרשמה למינוי"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اشتراك"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abonnieren"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S’abonner"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suscribirse"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abbonati"
+          }
+        }
+      }
+    },
+    "Open Write cloud, %@ every year until you cancel. You can cancel at any time in your Apple Account." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Облако Open Write, %@ каждый год, пока вы не отмените подписку. Отменить можно в любой момент в Аккаунте Apple."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הענן של Open Write, %@ בכל שנה עד לביטול. אפשר לבטל בכל רגע בחשבון Apple שלכם."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "سحابة Open Write، ‏%@ كل سنة حتى تلغي الاشتراك. يمكنك الإلغاء في أي وقت من حساب Apple."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open-Write-Cloud, %@ jedes Jahr, bis du kündigst. Kündigen kannst du jederzeit in deinem Apple Account."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cloud Open Write, %@ chaque année jusqu’à résiliation. Vous pouvez résilier à tout moment dans votre compte Apple."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nube de Open Write, %@ cada año hasta que canceles. Puedes cancelar cuando quieras en tu cuenta de Apple."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cloud di Open Write, %@ ogni anno fino alla disdetta. Puoi disdire in qualsiasi momento nel tuo Apple Account."
+          }
+        }
+      }
+    },
+    "Open Write cloud, %@ every month until you cancel. You can cancel at any time in your Apple Account." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Облако Open Write, %@ каждый месяц, пока вы не отмените подписку. Отменить можно в любой момент в Аккаунте Apple."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הענן של Open Write, %@ בכל חודש עד לביטול. אפשר לבטל בכל רגע בחשבון Apple שלכם."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "سحابة Open Write، ‏%@ كل شهر حتى تلغي الاشتراك. يمكنك الإلغاء في أي وقت من حساب Apple."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open-Write-Cloud, %@ jeden Monat, bis du kündigst. Kündigen kannst du jederzeit in deinem Apple Account."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cloud Open Write, %@ chaque mois jusqu’à résiliation. Vous pouvez résilier à tout moment dans votre compte Apple."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nube de Open Write, %@ cada mes hasta que canceles. Puedes cancelar cuando quieras en tu cuenta de Apple."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cloud di Open Write, %@ ogni mese fino alla disdetta. Puoi disdire in qualsiasi momento nel tuo Apple Account."
+          }
+        }
+      }
+    },
+    "Already subscribed?" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Уже есть подписка?"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "כבר יש לכם מינוי?"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مشترك بالفعل؟"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schon abonniert?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déjà abonné ?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Ya tienes suscripción?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hai già un abbonamento?"
+          }
+        }
+      }
+    },
+    "Terms of use" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Условия использования"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "תנאי שימוש"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "شروط الاستخدام"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nutzungsbedingungen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conditions d’utilisation"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Condiciones de uso"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Condizioni d’uso"
+          }
+        }
+      }
+    },
+    "Yearly" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На год"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "שנתי"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "سنوي"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jährlich"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annuel"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anual"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annuale"
+          }
+        }
+      }
+    },
+    "Monthly" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На месяц"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "חודשי"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "شهري"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monatlich"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mensuel"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mensual"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mensile"
+          }
+        }
+      }
+    },
+    "%@ a month" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ в месяц"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ לחודש"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏%@ في الشهر"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ im Monat"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ par mois"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ al mes"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ al mese"
+          }
+        }
+      }
+    },
+    "Thank you!" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Спасибо!"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "תודה!"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "شكرًا لك!"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Danke!"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merci !"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¡Gracias!"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grazie!"
+          }
+        }
+      }
+    },
+    "One more tap, and your notebooks are saved in the Open Write cloud. Then you connect Claude." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ещё одно касание, и ваши блокноты будут храниться в облаке Open Write. Затем вы подключите Claude."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "עוד הקשה אחת, והמחברות שלכם נשמרות בענן של Open Write. אחר כך מחברים את Claude."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لمسة واحدة أخرى وتُحفظ دفاترك في سحابة Open Write. ثم تصل Claude."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch einmal tippen, und deine Notizbücher sind in der Open-Write-Cloud gesichert. Danach verbindest du Claude."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encore un geste, et vos carnets sont enregistrés dans le cloud Open Write. Ensuite, vous connectez Claude."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un toque más y tus cuadernos se guardan en la nube de Open Write. Después conectas Claude."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ancora un tocco e i tuoi quaderni sono salvati nel cloud di Open Write. Poi colleghi Claude."
+          }
+        }
+      }
+    },
+    "One more tap, and your notebooks are saved in the Open Write cloud. Then you connect Claude in the app on your iPad." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ещё одно касание, и ваши блокноты будут храниться в облаке Open Write. Затем вы подключите Claude в приложении на iPad."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "עוד הקשה אחת, והמחברות שלכם נשמרות בענן של Open Write. אחר כך מחברים את Claude באפליקציה ב-iPad."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لمسة واحدة أخرى وتُحفظ دفاترك في سحابة Open Write. ثم تصل Claude في التطبيق على iPad."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch einmal tippen, und deine Notizbücher sind in der Open-Write-Cloud gesichert. Danach verbindest du Claude in der App auf deinem iPad."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encore un geste, et vos carnets sont enregistrés dans le cloud Open Write. Ensuite, vous connectez Claude dans l’app sur votre iPad."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un toque más y tus cuadernos se guardan en la nube de Open Write. Después conectas Claude en la app de tu iPad."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ancora un tocco e i tuoi quaderni sono salvati nel cloud di Open Write. Poi colleghi Claude nell’app sul tuo iPad."
+          }
+        }
+      }
+    },
+    "Sign in the way you did before. If you paid on this Apple Account and never signed in, restore your purchase." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Войдите так же, как раньше. Если вы оплатили с этого Аккаунта Apple, но не входили, восстановите покупку."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "היכנסו באותה דרך כמו קודם. אם שילמתם בחשבון Apple הזה ועוד לא נכנסתם, שחזרו את הרכישה."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "سجّل الدخول بالطريقة نفسها كالسابق. إذا دفعت بحساب Apple هذا ولم تسجّل الدخول قط، فاستعد عملية الشراء."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melde dich an wie zuvor. Wenn du mit diesem Apple Account bezahlt und dich nie angemeldet hast, stell deinen Kauf wieder her."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connectez-vous comme la fois précédente. Si vous avez payé avec ce compte Apple sans jamais vous connecter, restaurez votre achat."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inicia sesión como lo hiciste antes. Si pagaste con esta cuenta de Apple y nunca iniciaste sesión, restaura tu compra."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accedi come hai fatto prima. Se hai pagato con questo Apple Account e non hai mai effettuato l’accesso, ripristina l’acquisto."
+          }
+        }
+      }
+    },
+    "We ask for no name and no email address. If you do this later, your subscription isn’t lost." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Мы не спрашиваем ни имени, ни адреса почты. Если сделать это позже, подписка не пропадёт."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "אנחנו לא מבקשים שם או כתובת מייל. אם תעשו את זה אחר כך, המינוי לא יאבד."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا نطلب اسمًا ولا بريدًا إلكترونيًا. وإذا فعلت هذا لاحقًا فلن يضيع اشتراكك."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wir fragen weder nach Namen noch E-Mail-Adresse. Wenn du das später machst, geht dein Abo nicht verloren."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nous ne demandons ni nom ni adresse e-mail. Si vous le faites plus tard, votre abonnement n’est pas perdu."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No pedimos nombre ni correo electrónico. Si lo haces más tarde, no pierdes la suscripción."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non chiediamo né nome né indirizzo e-mail. Se lo fai più tardi, l’abbonamento non va perso."
+          }
+        }
+      }
+    },
+    "Restore purchase" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Восстановить покупку"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "שחזור הרכישה"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "استعادة الشراء"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kauf wiederherstellen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restaurer l’achat"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restaurar compra"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ripristina acquisto"
+          }
+        }
+      }
+    },
+    "This is a minus." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Здесь минус."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "כאן צריך מינוס."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "هنا علامة ناقص."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hier steht ein Minus."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ici, c’est un moins."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aquí va un menos."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qui ci va un meno."
+          }
+        }
+      }
+    },
+    "check" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "проверь"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "תבדוק"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تحقّق"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "prüf das"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "vérifie"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "revisa"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "controlla"
+          }
+        }
+      }
+    },
+    "Sort my notes" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Разложи заметки"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "סדר את הסיכומים"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "رتّب ملاحظاتي"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sortier meine Notizen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trie mes notes"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordena mis notas"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordina i miei appunti"
+          }
+        }
+      }
+    },
+    "Your subscription belongs to another Open Write account. Sign out under “Account”, and sign in with %@ as you did before." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اشتراكك مرتبط بحساب Open Write آخر. سجّل الخروج من «الحساب»، ثم سجّل الدخول باستخدام %@ كما فعلت سابقًا."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Abo gehört zu einem anderen Open-Write-Konto. Melde dich unter „Konto“ ab und mit %@ an, wie zuvor."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu suscripción pertenece a otra cuenta de Open Write. Cierra sesión en «Cuenta» e inicia sesión con %@ como antes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre abonnement est lié à un autre compte Open Write. Déconnectez-vous sous « Compte », puis connectez-vous avec %@ comme avant."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "המינוי שלכם שייך לחשבון Open Write אחר. צאו תחת ״חשבון״, והתחברו עם %@ כמו קודם."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il tuo abbonamento appartiene a un altro account Open Write. Esci in “Account” e accedi con %@ come prima."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ваша подписка привязана к другому аккаунту Open Write. Выйдите в разделе «Аккаунт» и войдите через %@, как раньше."
+          }
+        }
+      }
+    },
+    "This account has no subscription now. What is in the cloud stays there, but what you write is saved only on this device. Subscribe, or choose another place." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا يوجد اشتراك لهذا الحساب الآن. ما في السحابة يبقى هناك، لكن ما تكتبه يُحفظ على هذا الجهاز فقط. اشترك، أو اختر مكانًا آخر."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Konto hat gerade kein Abo. Was in der Cloud ist, bleibt dort, aber was du schreibst, wird nur auf diesem Gerät gesichert. Schließ ein Abo ab, oder wähle einen anderen Ort."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta cuenta no tiene suscripción ahora. Lo que está en la nube se queda allí, pero lo que escribas se guarda solo en este dispositivo. Suscríbete o elige otro lugar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce compte n’a pas d’abonnement en ce moment. Ce qui est dans le cloud y reste, mais ce que vous écrivez n’est enregistré que sur cet appareil. Abonnez-vous ou choisissez un autre emplacement."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "לחשבון הזה אין עכשיו מינוי. מה שבענן נשאר שם, אבל מה שתכתבו נשמר רק במכשיר הזה. הירשמו למינוי, או בחרו מקום אחר."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo account non ha un abbonamento al momento. Ciò che è nel cloud resta lì, ma ciò che scrivi viene salvato solo su questo dispositivo. Abbonati o scegli un altro posto."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сейчас у этого аккаунта нет подписки. То, что уже в облаке, там и останется, но новое сохраняется только на этом устройстве. Оформите подписку или выберите другое место."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

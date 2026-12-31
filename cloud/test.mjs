@@ -1,6 +1,6 @@
 // Plays both sides, the app and Claude. `npm test` runs the cloud on this computer; with THERE=https://… it tries the real one.
 import { execFileSync, spawn } from 'node:child_process';
-import { createCipheriv, createDecipheriv, createHash, createHmac, createPrivateKey, createPublicKey, createSign, generateKeyPairSync, randomBytes } from 'node:crypto';
+import { createCipheriv, createDecipheriv, createHash, createHmac, createPrivateKey, createPublicKey, createSign, generateKeyPairSync, randomBytes, X509Certificate } from 'node:crypto';
 import { createServer } from 'node:http';
 import { deflateRawSync, inflateRawSync } from 'node:zlib';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -8,9 +8,35 @@ import { tmpdir } from 'node:os';
 import assert from 'node:assert/strict';
 
 const here = process.env.THERE ?? 'http://localhost:8787', folder = mkdtempSync(tmpdir() + '/cloud-');
-const server = process.env.THERE ? null : spawn('npx', ['wrangler', 'dev', '--port', '8787', '--persist-to', folder, '--var', 'ORIGIN:' + here, '--var', 'PLACE:', '--var', 'APPLE_KEYS:http://localhost:8799', '--var', 'GOOGLE_KEYS:http://localhost:8799', '--var', 'GOOGLE_APPS:somebody.else ours.apps.googleusercontent.com', '--var', 'ROOM:120000000', '--var', 'MASTER:' + randomBytes(32).toString('hex')], { cwd: import.meta.dirname, detached: true, env: { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' } });
+/** Apple, who signs what somebody has bought: a certificate that vouches for another, which vouches for the one that signs. */
+const paper = mkdtempSync(tmpdir() + '/apple-');
+const openssl = (...ask) => execFileSync('openssl', ask, { cwd: paper, stdio: 'pipe' });
+if (!process.env.THERE) for (const [name, by, ...more] of [
+  ['root', null, 'basicConstraints=critical,CA:TRUE'],
+  ['middle', 'root', 'basicConstraints=critical,CA:TRUE', '1.2.840.113635.100.6.2.1=DER:0500'],
+  ['leaf', 'middle', 'basicConstraints=critical,CA:FALSE', '1.2.840.113635.100.6.11.1=DER:0500'],
+  // One that Apple signed for something else, as every developer has it.
+  ['other', 'middle', 'basicConstraints=critical,CA:FALSE'],
+]) {
+  openssl('ecparam', '-name', 'prime256v1', '-genkey', '-noout', '-out', name + '.key');
+  openssl('req', '-x509', '-new', '-key', name + '.key', '-subj', `/CN=${name}`, '-days', '30', '-out', name + '.pem', ...by ? ['-CA', by + '.pem', '-CAkey', by + '.key'] : [], ...more.flatMap((one) => ['-addext', one]));
+}
+const cert = (name) => new X509Certificate(readFileSync(`${paper}/${name}.pem`));
+const apple = (what, { by = 'leaf', chain = [by, 'middle', 'root'] } = {}) => {
+  const part = (what) => Buffer.from(JSON.stringify(what)).toString('base64url'), text = part({ alg: 'ES256', x5c: chain.map((one) => cert(one).raw.toString('base64')) }) + '.' + part({ signedDate: Date.now(), ...what });
+  return text + '.' + createSign('SHA256').update(text).sign({ key: readFileSync(`${paper}/${by}.key`), dsaEncoding: 'ieee-p1363' }, 'base64url');
+};
+const bought = (more = {}, how) => apple({ bundleId: 'com.sasha.squarednotebook', productId: 'openwrite.cloud.month', environment: 'Production', originalTransactionId: '100', transactionId: '100', expiresDate: Date.now() + 3600_000, ...more }, how);
+
 let log = '';
-for (const out of server ? [server.stdout, server.stderr] : []) out.on('data', (data) => (log += data));
+const start = (...more) => {
+  const server = spawn('npx', ['wrangler', 'dev', '--port', '8787', '--persist-to', folder, '--var', 'ORIGIN:' + here, '--var', 'PLACE:', '--var', 'APPLE_KEYS:http://localhost:8799', '--var', 'GOOGLE_KEYS:http://localhost:8799', '--var', 'GOOGLE_APPS:somebody.else ours.apps.googleusercontent.com', '--var', 'ROOM:120000000', '--var', 'MASTER:' + master, '--var', 'APPLE_ROOT:' + cert('root').fingerprint256, ...more], { cwd: import.meta.dirname, detached: true, env: { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' } });
+  for (const out of [server.stdout, server.stderr]) out.on('data', (data) => (log += data));
+  return server;
+};
+const up = async () => { for (let i = 0; ; i++) { try { await fetch(here); break; } catch { assert(i < 120, 'It does not start:\n' + log); await wait(500); } } };
+const master = randomBytes(32).toString('hex');
+let server = process.env.THERE ? null : start();
 const wait = (time) => new Promise((done) => setTimeout(done, time));
 const passed = (what) => console.log('✓', what);
 
@@ -109,7 +135,7 @@ class Claude {
 }
 
 try {
-  for (let i = 0; ; i++) { try { await fetch(here); break; } catch { assert(i < 120, 'It does not start:\n' + log); await wait(500); } }
+  await up();
   /** Claude's key opens nothing any more. */
   const out = async () => {
     if (server) return assert.equal((await claude.raw('tools/list')).status, 401);
@@ -231,7 +257,7 @@ try {
     await app.signIn('ann');
     assert.equal((await fetch(here + '/app/state', { headers: { Authorization: 'Bearer ' + before } })).status, 200);
     assert.equal((await fetch(here + '/app/code', { method: 'POST', headers: { Authorization: 'Bearer ' + before } })).status, 401, 'the old key opens nothing any more');
-    assert.deepEqual(await (await app.ask('/app/state')).json(), { linked: true, account: true, ways: ['apple'] });
+    assert.deepEqual(await (await app.ask('/app/state')).json(), { linked: true, account: true, ways: ['apple'], paid: true });
     assert.equal((await fetch(here + '/app/cloud', { headers: { Authorization: 'Bearer ' + app.secret.replace(/.$/, (sign) => sign === 'A' ? 'E' : 'A') } })).status, 401);
     const second = new App(), somebody = new App();
     await second.signIn('ann');
@@ -389,6 +415,103 @@ try {
   assert.equal((await app.ask('/app/page', 'PUT', { said: 'secret' })).status, 409);
   passed('switched off: nothing is left, and Claude is out');
 
+  if (server) {
+    const news = (what, more = {}) => fetch(here + '/apple', { method: 'POST', body: JSON.stringify({ signedPayload: apple({ data: { signedTransactionInfo: what, ...more } }) }) }).then((answer) => answer.status);
+    const free = new App(), other = new App(), claude = new Claude(), before = new App();
+    const pay = (app, proof) => app.ask('/app/cloud/paid', 'POST', { proof }), may = async (app) => (await (await app.ask('/app/state')).json()).paid;
+    const write = async (app, id = randomBytes(16).toString('hex')) => (await app.blob(id, 'PUT', randomBytes(100))).status;
+    // The others go, or there is no room.
+    for (const secret of entered) await fetch(here + '/app/cloud', { method: 'DELETE', headers: { Authorization: 'Bearer ' + secret } });
+    const old = randomBytes(16).toString('hex');
+    await free.signIn('dan');
+    await other.signIn('eve');
+    assert.equal(await write(free, old), 204);
+    await free.put('folder', 'f1', 0, { head: { name: 'Early' } });
+    await claude.begin();
+    const { code } = await (await free.ask('/app/code', 'POST')).json(), back = new URL((await claude.send(code)).headers.get('Location'));
+    await claude.keys({ grant_type: 'authorization_code', code: back.searchParams.get('code'), redirect_uri: claude.back, code_verifier: claude.proof, resource: here + '/mcp' });
+    assert(await may(free) && (await claude.call('list_library')).content[0].text.includes('Early'));
+    // Whoever connected Claude without an account.
+    const early = new Claude();
+    await before.open();
+    await early.begin();
+    const second = await (await before.ask('/app/code', 'POST')).json(), again = new URL((await early.send(second.code)).headers.get('Location'));
+    await early.keys({ grant_type: 'authorization_code', code: again.searchParams.get('code'), redirect_uri: early.back, code_verifier: early.proof, resource: here + '/mcp' });
+    assert.equal((await pay(free, 'nonsense')).status, 403);
+    passed('nothing is sold yet: everybody with an account has everything');
+
+    // From today on it is.
+    await before.close();
+    process.kill(-server.pid);
+    await wait(1500);
+    server = start('--var', 'SOLD:yes');
+    await up();
+    assert.equal(await may(free), false);
+    assert.equal(await write(free), 402);
+    assert.equal((await free.ask('/app/cloud/thing/folder/f2?base=0', 'PUT', { head: shut(free.lock, {}), value: shut(free.lock, {}), blobs: [] })).status, 402);
+    assert.equal((await free.ask('/app/code', 'POST')).status, 402);
+    assert.equal((await new App().ask('/app/code', 'POST')).status, 402);
+    let said = await claude.call('list_library');
+    assert(said.isError && said.content[0].text.includes('subscription') && !said.content[0].text.includes('Early'));
+    assert.equal((await free.blob(old)).status, 200);
+    assert.equal((await free.changes()).things.length, 1);
+    await before.open();
+    assert.equal((await early.call('list_library')).isError, false);
+    passed('without a subscription: everything can still be read and taken along, and nothing new comes');
+
+    const day = 24 * 3600_000, now = Date.now(), until = now + 3600_000;
+    for (const [what, proof] of Object.entries({
+      'another app': bought({ bundleId: 'com.somebody.else' }), 'something else of ours': bought({ productId: 'openwrite.stickers' }), 'without an end': bought({ expiresDate: undefined }),
+      'signed by a developer': bought({}, { by: 'other' }), 'signed by itself': bought({}, { by: 'root', chain: ['leaf', 'middle', 'root'] }), 'without Apple': bought({}, { chain: ['leaf', 'middle'] }), 'the wrong way round': bought({}, { chain: ['leaf', 'root', 'middle'] }),
+      'signed before the certificate': bought({ signedDate: now - 90 * day }), 'signed tomorrow': bought({ signedDate: now + day }), changed: bought().replace(/\.[^.]+\./, `.${Buffer.from(JSON.stringify({ bundleId: 'com.sasha.squarednotebook', productId: 'openwrite.cloud.year', originalTransactionId: '1', transactionId: '1', expiresDate: now + 1e10, signedDate: now })).toString('base64url')}.`),
+      nothing: undefined, 'a number': 7,
+    })) assert.equal((await pay(free, proof)).status, 403, what);
+    assert.equal((await pay(free, bought({ expiresDate: now - 4 * day }))).status, 200);
+    assert.equal(await may(free), false, 'over for four days');
+    assert.equal((await pay(new App(), bought())).status, 403, 'without an account');
+    passed('only what Apple has signed for this app counts');
+
+    assert.deepEqual(await (await pay(free, bought({ transactionId: '101', expiresDate: until }))).json(), { paid: true });
+    assert.equal(await write(free), 204);
+    said = await claude.call('list_library');
+    assert(!said.isError && said.content[0].text.includes('Early'));
+    assert.equal((await free.ask('/app/code', 'POST')).status, 200);
+    const taken = await pay(other, bought({ transactionId: '101', expiresDate: until }));
+    assert.equal(taken.status, 409);
+    assert.deepEqual(await taken.json(), { ways: ['apple'] });
+    assert.equal(await write(other), 402);
+    passed('paid: it goes on at once, for one account');
+
+    // The money was given back, and an old paper doesn't bring it back.
+    const gone = { transactionId: '101', expiresDate: until, revocationDate: now - 5 * day };
+    assert.equal(await news(bought({ ...gone, transactionId: '100', expiresDate: now - 4 * day })), 200);
+    assert(await may(free), 'an earlier month was given back');
+    assert.equal(await news(bought(gone)), 200);
+    assert.equal(await may(free), false);
+    await pay(free, bought({ transactionId: '101', expiresDate: until }));
+    assert.equal(await may(free), false, 'an old paper');
+    // Bought again. Then Apple renews it, and nobody has opened the app.
+    await pay(free, bought({ transactionId: '102', expiresDate: now - 2 * day }));
+    assert(await may(free), 'a few days late');
+    assert.equal(await news(bought({ transactionId: '103', expiresDate: now + 30 * day })), 200);
+    await pay(free, bought({ originalTransactionId: '7', transactionId: '7', expiresDate: now - 9 * day }));
+    assert(await may(free), 'another one from long ago');
+    // The card doesn't work, and Apple tries it for two weeks more.
+    await pay(other, bought({ originalTransactionId: '200', transactionId: '200', expiresDate: now - 4 * day }));
+    assert.equal(await may(other), false);
+    await news(bought({ originalTransactionId: '200', transactionId: '200', expiresDate: now - 4 * day }), { signedRenewalInfo: apple({ gracePeriodExpiresDate: now + 12 * day }) });
+    assert(await may(other));
+    assert.equal(await news(bought({ originalTransactionId: '999' })), 200, 'nobody has brought it yet');
+    assert.equal(await news(undefined), 200, 'a try from Apple');
+    assert.equal((await fetch(here + '/apple', { method: 'POST', body: JSON.stringify({ signedPayload: apple({ data: { signedTransactionInfo: bought() } }, { by: 'other' }) }) })).status, 403);
+    passed('Apple says it by itself: renewed, given back, or a card that doesn’t work');
+
+    // The account is deleted: the subscription is free for another one.
+    assert.equal((await free.ask('/app/cloud', 'DELETE')).status, 204);
+    assert.equal((await pay(other, bought({ transactionId: '103', expiresDate: now + 30 * day }))).status, 200);
+    passed('after deleting the account, the subscription counts for another one');
+  }
+
   const guesser = new Claude();
   await guesser.begin();
   // There, this computer may come from many addresses, and each one has its ten tries.
@@ -402,6 +525,6 @@ try {
   keys?.close();
   if (server) process.kill(-server.pid);
   await wait(500);
-  rmSync(folder, { recursive: true, force: true });
+  for (const one of [folder, paper]) rmSync(one, { recursive: true, force: true });
   process.exit();
 }
