@@ -149,6 +149,9 @@ struct News: View {
             Change(sign: "sparkles", title: "One place for your AI", text: "In Settings, under “Your AI”: the one in your notebook, and the one in your Claude app."),
             Change(sign: "mic", title: "The round button, on the iPad too", text: "At the lower right of the home screen. Hold it and say what to find, open, move or type up. Tap it, then “Tidy up my files”, for what Organize did."),
         ],
+        [
+            Change(sign: "iphone", title: "In your Claude app, from your iPhone too", text: "Claude finds, reads and tidies up what is there. In Settings, under “Your AI”."),
+        ],
     ]
 
     /// How many of the updates are known already.

@@ -40812,7 +40812,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Claude מנהל את הרשימות והקבצים בטלפון שלכם. או בינה מלאכותית פרטית משלכם."
+            "value" : "‏Claude מנהל את הרשימות והקבצים בטלפון שלכם. או בינה מלאכותית פרטית משלכם."
           }
         },
         "ar" : {
@@ -40981,6 +40981,98 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Per iPad e iPhone insieme, usa il cloud di Open Write su entrambi."
+          }
+        }
+      }
+    },
+    "In your Claude app, from your iPhone too" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В приложении Claude: теперь и с iPhone"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "באפליקציית Claude, עכשיו גם מה-iPhone"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "في تطبيق Claude، ومن iPhone أيضًا"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In deiner Claude-App, jetzt auch vom iPhone"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans votre app Claude, depuis l’iPhone aussi"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En tu app de Claude, también desde el iPhone"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nella tua app Claude, anche dall’iPhone"
+          }
+        }
+      }
+    },
+    "Claude finds, reads and tidies up what is there. In Settings, under “Your AI”." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude находит, читает и раскладывает по местам то, что там есть. В настройках, раздел «Ваш ИИ»."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏Claude מוצא, קורא ומסדר את מה שיש שם. בהגדרות, תחת ״ה-AI שלכם״."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يجد Claude ما هناك ويقرؤه ويرتّبه. في الإعدادات، ضمن «ذكاؤك الاصطناعي»."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude findet, liest und ordnet, was dort ist. In den Einstellungen unter „Deine KI“."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude trouve, lit et range ce qui s’y trouve. Dans Réglages, sous « Votre IA »."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude encuentra, lee y ordena lo que hay ahí. En Ajustes, en «Tu IA»."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude trova, legge e riordina ciò che c’è lì. In Impostazioni, in «La tua IA»."
           }
         }
       }
