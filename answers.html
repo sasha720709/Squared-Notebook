@@ -97,7 +97,7 @@ function fade(e){const w=document.createTreeWalker(e,NodeFilter.SHOW_TEXT,{accep
 /* Only the questions from here on; the earlier ones are put away. */
 let hiddenUpTo=0;
 function only(n){hiddenUpTo=n*2;veil();stick=true;end()}
-function veil(){[...log.children].forEach((e,i)=>e.style.display=i<hiddenUpTo?'none':'')}
+function veil(){[...log.children].forEach((e,i)=>{e.style.display=i<hiddenUpTo?'none':'';e.style.marginTop=hiddenUpTo&&i===hiddenUpTo?'0':''})}
 function wipe(){log.replaceChildren();hiddenUpTo=0;for(const k in boxes)delete boxes[k];for(const k in flow)delete flow[k]}
 function end(soft){if(!soft)stick=true;if(!soft||stick)scrollTo(0,document.documentElement.scrollHeight)}
 const away=()=>document.documentElement.scrollHeight-innerHeight-scrollY;

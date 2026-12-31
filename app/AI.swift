@@ -42,9 +42,10 @@ enum AI {
 
     /// The answer to a question, piece by piece as it is written. On the way the model may open other notebooks.
     @MainActor static func answer(_ messages: [[String: Any]], along: [String], shelf: Shelf?, doing: @escaping @MainActor (String?) -> Void, piece: @escaping @MainActor (String) -> Void) async throws {
-        var system: [[String: Any]] = [["type": "text", "text": rules]], messages = messages, said = false, acted = false
+        let home = shelf != nil && shelf?.id == nil
+        var system: [[String: Any]] = [["type": "text", "text": home ? errands : rules]], messages = messages, said = false, acted = false
         let model = Job.answers.model, able = shelf != nil && !model.here
-        if able { system.append(["type": "text", "text": Shelf.manners]) }
+        if able, !home { system.append(["type": "text", "text": Shelf.manners]) }
         // Kept ready on Claude's side for a few minutes, so the next questions cost less.
         for text in along { system.append(["type": "text", "text": text, "cache_control": ["type": "ephemeral"]]) }
         // At the end it has to answer with what it has.
@@ -52,7 +53,7 @@ enum AI {
             let last = step == 13
             if last { messages.append(["role": "user", "content": [["type": "text", "text": "Answer now with what you have seen."]]]) }
             var fresh = said
-            let reply = try await run(model, system, messages, tools: able ? Shelf.tools + Shelf.hands : []) { text in
+            let reply = try await run(model, system, messages, tools: able ? Shelf.tools + (home ? Shelf.outside : Shelf.hands) : []) { text in
                 // What was said before looking something up is a paragraph of its own.
                 if fresh { piece("\n\n") }
                 (fresh, said) = (false, true)

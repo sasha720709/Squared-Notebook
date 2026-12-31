@@ -471,12 +471,13 @@ struct FolderView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 28) {
                     if request.isEmpty {
+                        if typing { TalkHint() }
                         if id != nil { crumbs }
                         content
                     } else { results }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 28).padding(.bottom, 60)
+                .padding(.horizontal, 28).padding(.bottom, 100)
             }
             // Below the header, and so is the sign that shows when it is pulled down.
             .contentMargins(.top, 122, for: .scrollContent)
@@ -488,12 +489,33 @@ struct FolderView: View {
             HeaderBar(home: home, top: top, narrow: true, phone: true, back: id == nil ? nil : { if !path.isEmpty { path.removeLast() } }, title: heading, symbol: id == nil ? "house" : "folder",
                       asked: !request.isEmpty, typing: $typing, field: finder, more: phoneButtons)
                 .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+            TalkLayer(folder: id, front: path.last == id.map { .folder($0) }, busy: chosen != nil || typing || top.seeking || !request.isEmpty, search: seek, follow: follow)
         }
         .background(Color.desk.ignoresSafeArea())
         .background { SwipesBack().accessibilityHidden(true) }
         .navigationTitle(id.map { store.folder($0)?.name ?? "" } ?? "")
         .navigationBarTitleDisplayMode(.inline)
         .toolbarVisibility(.hidden, for: .navigationBar)
+    }
+
+    /// The round button without an AI: what was said is searched, or the keyboard comes.
+    private func seek(_ said: String?) {
+        if let said { return request = said }
+        withAnimation(.glide) { top.seeking = true }
+        // The field has to be there before it can be typed in.
+        Task { typing = true }
+    }
+
+    /// Where the AI leads.
+    private func follow(_ goal: Goal) {
+        switch goal {
+        case .folder(let folder): path = Route.to(folder, in: store)
+        case .notebook(let book, let page):
+            guard let there = store[book] else { return }
+            if let page { store.update(book, quietly: true) { $0.open = min(page, there.pages.count - 1) } }
+            open(book)
+        case .document(let document): if let document = store.document(document) { show(document) }
+        }
     }
 
     @ViewBuilder private var phoneButtons: some View {

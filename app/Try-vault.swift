@@ -107,6 +107,12 @@ extension Try {
         for _ in 0..<600 where !FileManager.default.fileExists(atPath: "/tmp/vault/up") { await wait(0.2) }
         guard FileManager.default.fileExists(atPath: "/tmp/vault/up") else { return check(false, "the cloud isn't there") }
         await whole()
+        // The first part alone, a minute: without the ways between the places and the storms.
+        if CommandLine.arguments.contains("short") {
+            say("vault: \(wrong) things wrong")
+            _ = await Net.helper("/end")
+            return
+        }
         await moves()
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
@@ -446,6 +452,7 @@ extension Try {
             for _ in 0..<(on ? 50 : 10) where !(on && remote.linked) { await wait(0.1) }
             check(remote.on == on && remote.linked == on, "\(what): on \(remote.on), connected \(remote.linked)")
         }
+        one.take()
         one.wipe()
         await comes(true, "Claude after installing again")
         // A new iPad: the settings came along from a backup, but not who is signed in. Signing in must not end it for the others.
@@ -468,6 +475,7 @@ extension Try {
         await wait(0.5)
         one.wipe()
         await comes(false, "Claude after switching it off elsewhere and installing again")
+        await one.settle()
     }
 
     // MARK: Everything at once
