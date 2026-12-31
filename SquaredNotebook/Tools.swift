@@ -50,6 +50,11 @@ enum Pen {
         }
     }
 
+    /// Thin, usual and thick, to choose with one tap.
+    static func steps(_ tool: Tool) -> [Double] {
+        [0.6, 1, 1.8].map { (min(max(usual(tool) * $0, widths(tool).lowerBound), widths(tool).upperBound) * 10).rounded() / 10 }
+    }
+
     static func usual(_ tool: Tool) -> Double {
         switch tool {
         case .marker: 18
