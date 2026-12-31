@@ -1,2 +1,2 @@
-upward
-upward right -AppleLanguages (he)
+upward held
+upward held right -AppleLanguages (he)

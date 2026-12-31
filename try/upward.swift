@@ -38,12 +38,21 @@ extension Try {
             shots.append((name, UIGraphicsImageRenderer(size: host.view.bounds.size, format: format).image { _ in host.view.drawHierarchy(in: host.view.bounds, afterScreenUpdates: false) }))
         }
         func here() -> String { spot.path.last.map { if case .folder(let id) = $0 { store.folder(id)?.name ?? "?" } else { "a notebook" } } ?? "Main" }
+        func lifts(_ view: UIView) -> [UILongPressGestureRecognizer] {
+            (view.gestureRecognizers ?? []).filter { "\(type(of: $0))".contains("DragLift") }.compactMap { $0 as? UILongPressGestureRecognizer } + view.subviews.flatMap(lifts)
+        }
+        var seen: Set<String> = []
         let wide = view.bounds.width, ear = Ear()
         /// Places count from the side of the menu.
         func go(_ name: String, from: CGPoint, by: CGPoint, long: Double = 0.25, rest: Double = 0.03, lift: Double = 0.02, in folder: UUID? = three.id, want: String, picture: Bool = false) async {
             spot.path = Route.to(folder, in: store)
             await wait(0.7)
             func at(_ point: CGPoint) -> CGPoint { CGPoint(x: right ? wide - point.x : point.x, y: point.y) }
+            // A Mac lifts a tile at once, an iPad only when it is held.
+            for lift in lifts(host.view) {
+                if seen.insert("\(lift.minimumPressDuration)").inserted { say("    a tile is lifted after \(lift.minimumPressDuration) s") }
+                if CommandLine.arguments.contains("held") { lift.minimumPressDuration = 0.5 }
+            }
             ear.told = []
             ear.listen(to: host.view)
             var shown = false
@@ -54,7 +63,7 @@ extension Try {
             let now = here()
             say("\(name): in \(now)")
             check(now == want, "\(name): in \(now) and not in \(want)")
-            if now != want { for line in ear.told { say("    " + line) } }
+            if now != want || name.contains("held") || name.contains("further") { for line in ear.told { say("    " + line) } }
         }
         let start = CGPoint(x: 420, y: 480)
         await go("a swipe", from: start, by: CGPoint(x: 260, y: 10), want: "Optics", picture: true)
