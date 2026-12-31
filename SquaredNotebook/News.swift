@@ -126,6 +126,9 @@ struct News: View {
             Change(sign: "scope", title: "The AI points at the place", text: "Ask it to check your page. It lights up the places it means, with an arrow and a few words, over your notes and never in them. Tap one and it is gone."),
             Change(sign: "cloud", title: "Claude sees your page", text: "In Settings, tap “Connect to Claude”. Then write “check” in the Claude app: it looks at the page you have open here, answers there, and points at the places on your page."),
         ],
+        [
+            Change(sign: "lasso", title: "Circle it, tap it, move it", text: "Draw a circle around something with the pen, then tap the circle. What is inside is selected: move it, copy it or ask about it. If you hold the pen on the circle, you can move it right away."),
+        ],
     ]
 
     /// How many of the updates are known already.
