@@ -138,7 +138,7 @@ extension Try {
             let host = put(NavigationStack { NotebookView(id: lecture, path: .constant([.notebook(lecture)])).id(lecture) }, size, size.width == 320 ? "de" : "en")
             await wait(1)
             Desk.opened.last?.togglePanel()
-            await wait(1.2)
+            await wait(2.5)
             shots.append(("not asked yet, \(Int(size.width)) wide", shot(host)))
             away(host)
             await wait(0.5)
@@ -147,15 +147,15 @@ extension Try {
         for (index, size) in sizes.enumerated() {
             let chat = Chat()
             chat.open(lecture)
-            stage.slow = 2.5
+            stage.slow = 7
             stage.script = [("", [("transcribe", ["item": "this", "name": "Lecture 5, typed \(index)", "remarks": "Leave out the last line."]), ("arrange", ["changes": [change("this", "Lecture 5", folder: ["Optics"])]])]),
                             ("The notebook is typed up and lies in “Optics” now.", [])]
             let shelf = Shelf(store: store, cloud: cloud, reading: reading, id: lecture)
             chat.ask(Turn(text: "Type up this whole notebook and move it to Optics"), page: Task { Data() }, along: shelf.along(at: 0, for: "").texts, shelf: shelf)
             let host = put(NavigationStack { NotebookView(id: lecture, path: .constant([.notebook(lecture)])).id(lecture) }, size, dark: index == 1)
             await wait(1)
-            Desk.opened.last?.togglePanel()
-            await wait(1)
+            if Desk.opened.last?.panel == false { Desk.opened.last?.togglePanel() }
+            await wait(3)
             var some = [shot(host)]
             say("on the way: \(chat.doing ?? "nothing")")
             check(chat.doing != nil, "it doesn't say what it is doing")
