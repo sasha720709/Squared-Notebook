@@ -1,44 +1,40 @@
 import SwiftUI
 
-/// Everything about AI, with a place of its own in the menu: first what it is good for, then the two places where it can
-/// be used. Each place has its page.
+/// Everything about AI, behind one row of the settings: first what it is good for, then the two places where it can be
+/// used. Each place has its page.
 struct YourAI: View {
-    @Environment(\.dismiss) private var dismiss
     @Doer(.answers) private var doer
 
     var body: some View {
-        NavigationStack {
-            Sheeted {
-                Section {
-                    VStack(spacing: 8) {
-                        Marked().padding(.bottom, 24)
-                        Text("More than another AI feature").font(.title2.bold()).accessibilityAddTraits(.isHeader)
-                        Text("It searches, checks, organizes and answers. Feels like magic.").font(.subheadline).foregroundStyle(.secondary)
-                    }
-                    .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity)
+        Sheeted {
+            Section {
+                VStack(spacing: 8) {
+                    Marked().padding(.bottom, 24)
+                    Text("More than another AI feature").font(.title2.bold()).accessibilityAddTraits(.isHeader)
+                    Text("It searches, checks, organizes and answers. Feels like magic.").font(.subheadline).foregroundStyle(.secondary)
                 }
-                .listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 4, trailing: 4))
-                Section {
-                    NavigationLink { AISettings() } label: {
-                        Way(sign: "pencil.line", name: "In your notebook", text: doer.local ? "The private one on this \(LocalAI.device)" : "The one with your own API key", state: doer.ready ? doer.name : nil)
-                    }
-                    .accessibilityIdentifier("ai.notebook")
-                }
-                if Remote.home != nil {
-                    Section {
-                        NavigationLink { RemoteSettings() } label: {
-                            Way(sign: "text.bubble", name: "In your Claude app", text: "The one you use every day", state: Remote.shared.on && Remote.shared.linked ? String(localized: "Connected") : nil)
-                        }
-                        .accessibilityIdentifier("ai.app")
-                    } footer: { Text("Write “check” in Claude, and it sees the page you have open here.") }
-                }
+                .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity)
             }
-            .listSectionSpacing(14)
-            .navigationTitle("Your AI").navigationBarTitleDisplayMode(.inline)
-            .toolbar { Button("Done") { dismiss() } }
-            .onAppear { First.shared.found(.ai) }
+            .listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 4, trailing: 4))
+            Section {
+                NavigationLink { AISettings() } label: {
+                    Way(sign: "pencil.line", name: "In your notebook", text: doer.local ? "The private one on this \(LocalAI.device)" : "The one with your own API key", state: doer.ready ? doer.name : nil)
+                }
+                .accessibilityIdentifier("ai.notebook")
+            }
+            if Remote.home != nil {
+                Section {
+                    NavigationLink { RemoteSettings() } label: {
+                        Way(sign: "text.bubble", name: "In your Claude app", text: "The one you use every day", state: Remote.shared.on && Remote.shared.linked ? String(localized: "Connected") : nil)
+                    }
+                    .accessibilityIdentifier("ai.app")
+                } footer: { Text("Write “check” in Claude, and it sees the page you have open here.") }
+            }
         }
+        .listSectionSpacing(14)
+        .navigationTitle("Your AI").navigationBarTitleDisplayMode(.inline)
+        .onAppear { First.shared.found(.ai) }
     }
 }
 

@@ -2884,52 +2884,6 @@
         }
       }
     },
-    "A document, slides or a scan opens as soon as it is imported. Several at once stay closed." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Документ, слайды или скан открываются сразу после импорта. Если их несколько, они остаются закрытыми."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "מסמך, מצגת או סריקה נפתחים מיד אחרי הייבוא. כמה בבת אחת נשארים סגורים."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "يُفتح المستند أو الشرائح أو المسح الضوئي فور استيراده. إذا كانت عدة ملفات معًا، فتبقى مغلقة."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ein Dokument, eine Präsentation oder ein Scan öffnet sich, sobald es da ist. Mehrere auf einmal bleiben zu."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Un document, des diapositives ou une numérisation s'ouvrent dès leur arrivée. Plusieurs à la fois restent fermés."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Un documento, una presentación o un escaneo se abre en cuanto llega. Si son varios a la vez, se quedan cerrados."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Un documento, delle diapositive o una scansione si aprono appena arrivano. Se sono più di uno, restano chiusi."
-          }
-        }
-      }
-    },
     "A free AI on your iPad" : {
       "localizations" : {
         "ru" : {
@@ -2972,52 +2926,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "IA gratuita sul tuo iPad"
-          }
-        }
-      }
-    },
-    "A job without a choice of its own is done by the model for everything else." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Задачу без собственного выбора выполняет модель для всего остального."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "משימה בלי בחירה משלה נעשית על ידי המודל של כל השאר."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "المهمة التي لا اختيار خاص لها ينفّذها نموذج كل ما عدا ذلك."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eine Aufgabe ohne eigene Auswahl macht das Modell für alles andere."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Une tâche sans choix particulier est faite par le modèle de tout le reste."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Una tarea sin elección propia la hace el modelo de todo lo demás."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Un compito senza una scelta sua lo fa il modello di tutto il resto."
           }
         }
       }
@@ -3478,52 +3386,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Un modello più piccolo ora funziona anche su iPad con 4 GB di memoria, come iPad Air 4."
-          }
-        }
-      }
-    },
-    "A zip with every notebook as a PDF and your documents, in the same folders as here." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Архив zip со всеми блокнотами в PDF и вашими документами, в тех же папках, что и здесь."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "קובץ zip עם כל המחברות כ-PDF ועם המסמכים שלכם, באותן תיקיות כמו כאן."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ملف zip فيه كل دفتر بصيغة PDF ومستنداتك، في المجلدات نفسها كما هنا."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eine ZIP-Datei mit jedem Notizbuch als PDF und deinen Dokumenten, in denselben Ordnern wie hier."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Un fichier zip avec chaque carnet en PDF et vos documents, dans les mêmes dossiers qu'ici."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Un archivo zip con cada cuaderno en PDF y tus documentos, en las mismas carpetas que aquí."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Un file zip con ogni quaderno in PDF e i tuoi documenti, nelle stesse cartelle di qui."
           }
         }
       }
@@ -5185,52 +5047,6 @@
         }
       }
     },
-    "Ask %@ to find anything" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Спросите %@, чтобы найти что угодно"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "בקשו מ-%@ למצוא כל דבר"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "اطلب من %@ العثور على أي شيء"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lass %@ etwas finden"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Demander à %@ de trouver quelque chose"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pide a %@ que encuentre algo"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chiedi a %@ di trovare qualcosa"
-          }
-        }
-      }
-    },
     "Ask about this page" : {
       "localizations" : {
         "ru" : {
@@ -5411,52 +5227,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Automatico"
-          }
-        }
-      }
-    },
-    "Automatic takes a cheap model for reading and finding, and a better one for organizing and typing." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "«Автоматически» берёт дешёвую модель для чтения и поиска, а модель получше для упорядочивания и набора."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "במצב אוטומטי מודל זול קורא ומחפש, ומודל טוב יותר מסדר ומקליד."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "يستخدم الوضع التلقائي نموذجًا رخيصًا للقراءة والبحث، ونموذجًا أفضل للترتيب والكتابة المطبوعة."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Automatisch nimmt ein günstiges Modell zum Lesen und Suchen und ein besseres zum Ordnen und für getippten Text."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Automatique prend un modèle économique pour lire et chercher, et un meilleur pour ranger et pour le texte tapé."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Automático usa un modelo barato para leer y buscar, y uno mejor para ordenar y para el texto escrito a máquina."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Automatico usa un modello economico per leggere e cercare, e uno migliore per riordinare e per il testo digitato."
           }
         }
       }
@@ -8958,52 +8728,6 @@
         }
       }
     },
-    "Draw a line, a circle, a rectangle or a triangle with the pen or the highlighter and keep it still at the end. Then move it to change the size, and lift it." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Нарисуйте ручкой или маркером линию, круг, прямоугольник или треугольник и задержите перо в конце. Затем двигайте его, чтобы изменить размер, и поднимите."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "מציירים קו, עיגול, מלבן או משולש עם העט או המרקר ומשאירים אותו במקום בסוף. אחר כך מזיזים כדי לשנות את הגודל, ומרימים."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ارسم خطًا أو دائرة أو مستطيلًا أو مثلثًا بالقلم أو بقلم التظليل وأبقِه ثابتًا في النهاية. ثم حرّكه لتغيير الحجم وارفعه."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zeichne mit einem Stift oder dem Textmarker eine Linie, einen Kreis, ein Rechteck oder ein Dreieck und halte am Ende still. Dann bewege den Stift, um die Größe zu ändern, und heb ihn ab."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tracez une ligne, un cercle, un rectangle ou un triangle avec un stylo ou le surligneur et restez immobile à la fin. Déplacez-le ensuite pour changer la taille, puis levez-le."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dibuja una línea, un círculo, un rectángulo o un triángulo con un bolígrafo o el marcador y quédate quieto al final. Luego muévelo para cambiar el tamaño y levántalo."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Disegna una linea, un cerchio, un rettangolo o un triangolo con una penna o con l'evidenziatore e fermati alla fine. Poi muovi per cambiare la dimensione e solleva."
-          }
-        }
-      }
-    },
     "Duplicate" : {
       "localizations" : {
         "ru" : {
@@ -9460,52 +9184,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Larghezza della gomma"
-          }
-        }
-      }
-    },
-    "Every notebook comes in with its folder, and you can write on its pages. Your old handwriting is part of the page: it looks the same, but can't be erased or moved." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Каждый блокнот придёт со своей папкой, и на его страницах можно писать. Старые записи становятся частью страницы: они выглядят так же, но стереть или передвинуть их нельзя."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "כל מחברת מגיעה עם התיקייה שלה, ואפשר לכתוב על הדפים. כתב היד הישן הוא חלק מהדף: הוא נראה אותו דבר, אבל אי אפשר למחוק או להזיז אותו."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "يأتي كل دفتر مع مجلده، ويمكنك الكتابة على صفحاته. خط يدك القديم جزء من الصفحة: يبدو كما كان، لكن لا يمكن مسحه أو تحريكه."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jedes Notizbuch kommt mit seinem Ordner, und du kannst auf den Seiten schreiben. Deine alte Handschrift gehört dann zur Seite: Sie sieht aus wie vorher, lässt sich aber nicht radieren oder verschieben."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chaque carnet arrive avec son dossier, et vous pouvez écrire sur ses pages. Votre ancienne écriture fait partie de la page : elle garde son aspect, mais ne peut être ni effacée ni déplacée."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cada cuaderno llega con su carpeta, y puedes escribir en sus páginas. Tu letra antigua es parte de la página: se ve como antes, pero no se puede borrar ni mover."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ogni quaderno arriva con la sua cartella, e puoi scrivere sulle sue pagine. La tua vecchia scrittura fa parte della pagina: ha l'aspetto di prima, ma non si può cancellare né spostare."
           }
         }
       }
@@ -12410,52 +12088,6 @@
         }
       }
     },
-    "How much of the page shines through the bar and the buttons over it." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Насколько страница просвечивает сквозь панель и кнопки над ней."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "כמה מהדף נראה דרך הסרגל והכפתורים שמעליו."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "مقدار ما يظهر من الصفحة عبر الشريط والأزرار التي فوقها."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wie viel von der Seite durch die Leiste und die Tasten darüber scheint."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ce que la barre et les boutons au-dessus de la page laissent voir de celle-ci."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cuánto se ve de la página a través de la barra y de los botones que tiene encima."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quanto della pagina si vede attraverso la barra e i pulsanti che le stanno sopra."
-          }
-        }
-      }
-    },
     "How much shines through the bar, palm rejection, and pulling to add a page." : {
       "localizations" : {
         "ru" : {
@@ -13238,52 +12870,6 @@
         }
       }
     },
-    "It comes in from the right, and the page makes room for it." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Появляется справа, и страница уступает место."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "הוא נכנס מימין, והדף מפנה לו מקום."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "يظهر من اليمين، وتفسح له الصفحة مكانًا."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kommt von rechts, und die Seite macht Platz."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Elle arrive par la droite et la page lui fait de la place."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Entra por la derecha y la página le hace sitio."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Entra da destra e la pagina le fa spazio."
-          }
-        }
-      }
-    },
     "It comes in from the right, and the page makes room. The button next to the X makes it a window again." : {
       "localizations" : {
         "ru" : {
@@ -13464,52 +13050,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ha una password oppure è nel vecchio formato .ppt. Salvalo come .pptx senza password e importalo di nuovo."
-          }
-        }
-      }
-    },
-    "It is a window that you can move and resize. The page stays as it is." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Это окно, которое можно двигать и растягивать. Страница остаётся как есть."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "זה חלון שאפשר להזיז ולשנות את גודלו. הדף נשאר כמו שהוא."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "نافذة يمكنك تحريكها وتغيير حجمها. تبقى الصفحة كما هي."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ein Fenster, das du verschieben und vergrößern kannst. Die Seite bleibt, wie sie ist."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Une fenêtre que vous pouvez déplacer et redimensionner. La page ne bouge pas."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Una ventana que puedes mover y cambiar de tamaño. La página se queda como está."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Una finestra che puoi spostare e ridimensionare. La pagina resta com'è."
           }
         }
       }
@@ -17748,52 +17288,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Solo segnalibri"
-          }
-        }
-      }
-    },
-    "Only the Pencil writes, and your hand can rest on the page. Without it, fingers write too, and two of them move the page." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Пишет только Apple Pencil, и рука может лежать на странице. Без этого пишут и пальцы, а страницу двигают два пальца."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "רק ה-Apple Pencil כותב, והיד יכולה לנוח על הדף. בלי זה גם אצבעות כותבות, ושתיים מהן מזיזות את הדף."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "لا يكتب إلا Apple Pencil، ويمكن ليدك أن ترتاح على الصفحة. من دون ذلك تكتب الأصابع أيضًا، وإصبعان يحركان الصفحة."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nur der Apple Pencil schreibt, deine Hand darf auf der Seite liegen. Ohne diese Option schreiben auch Finger, und zwei Finger bewegen die Seite."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Seul l'Apple Pencil écrit, et votre main peut reposer sur la page. Sans cela, les doigts écrivent aussi et deux doigts déplacent la page."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Solo escribe el Apple Pencil, y tu mano puede descansar en la página. Sin esto, los dedos también escriben y dos dedos mueven la página."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scrive solo Apple Pencil, e la mano può poggiare sulla pagina. Senza, scrivono anche le dita e due dita spostano la pagina."
           }
         }
       }
@@ -22649,52 +22143,6 @@
         }
       }
     },
-    "Sign in to iCloud in the Settings app of this device and switch on iCloud Drive. Until then your notebooks are only here." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Войдите в iCloud в приложении «Настройки» и включите iCloud Drive. До тех пор блокноты хранятся только здесь."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "התחברו ל-iCloud באפליקציית ההגדרות של המכשיר והפעילו את iCloud Drive. עד אז המחברות נמצאות רק כאן."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "سجّل الدخول إلى iCloud في تطبيق الإعدادات على هذا الجهاز وفعّل iCloud Drive. حتى ذلك الحين تبقى دفاترك هنا فقط."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Melde dich auf diesem Gerät in der App „Einstellungen“ bei iCloud an und schalte iCloud Drive ein. Bis dahin sind deine Notizbücher nur hier."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Connectez-vous à iCloud dans l'app Réglages de cet appareil et activez iCloud Drive. D'ici là, vos carnets ne sont qu'ici."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Inicia sesión en iCloud en la app Ajustes de este dispositivo y activa iCloud Drive. Hasta entonces, tus cuadernos solo están aquí."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Accedi a iCloud nell'app Impostazioni di questo dispositivo e attiva iCloud Drive. Fino ad allora i tuoi quaderni sono solo qui."
-          }
-        }
-      }
-    },
     "Size" : {
       "localizations" : {
         "ru" : {
@@ -24171,52 +23619,6 @@
       },
       "extractionState" : "manual"
     },
-    "Tap with two fingers to undo, with three to redo, and twice with one to fit the page to the screen. If you write with a Pencil, hold one finger on the page for colours, the eraser and Paste." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Коснитесь двумя пальцами, чтобы отменить, тремя, чтобы вернуть, и дважды одним, чтобы вписать страницу в экран. Если вы пишете пером Apple Pencil, задержите палец на странице: появятся цвета, ластик и «Вставить»."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "נוגעים בשתי אצבעות כדי לבטל, בשלוש כדי לחזור, ופעמיים באחת כדי להתאים את הדף למסך. אם כותבים עם Apple Pencil, משאירים אצבע אחת על הדף כדי לקבל צבעים, מחק והדבקה."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "اضغط بإصبعين للتراجع، وبثلاثة للإعادة، ومرتين بإصبع واحد لملاءمة الصفحة مع الشاشة. إذا كنت تكتب بقلم Apple Pencil، فاضغط مطولًا بإصبع واحد على الصفحة لتظهر الألوان والممحاة واللصق."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tippe mit zwei Fingern, um zu widerrufen, mit dreien, um zu wiederholen, und zweimal mit einem Finger, um die Seite einzupassen. Wenn du mit dem Apple Pencil schreibst, halte einen Finger auf die Seite: Farben, Radierer und Einfügen erscheinen."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Touchez avec deux doigts pour annuler, avec trois pour rétablir, et deux fois avec un doigt pour ajuster la page. Si vous écrivez avec l'Apple Pencil, laissez un doigt appuyé sur la page pour les couleurs, la gomme et Coller."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toca con dos dedos para deshacer, con tres para rehacer, y dos veces con un dedo para ajustar la página. Si escribes con el Apple Pencil, deja un dedo sobre la página para ver los colores, la goma y Pegar."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tocca con due dita per annullare, con tre per ripristinare, e due volte con un dito per adattare la pagina. Se scrivi con Apple Pencil, tieni un dito sulla pagina per avere colori, gomma e Incolla."
-          }
-        }
-      }
-    },
     "Tapping quickly with two fingers no longer closes the app." : {
       "localizations" : {
         "ru" : {
@@ -25414,52 +24816,6 @@
         }
       }
     },
-    "The words you write are found on this device, without an AI. Each language is a small download from Google, whose reader (ML Kit) also reports to Google how it is used, but not what you write. Choose only those you write in. Formulas are left to the AI." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Написанные слова распознаются на этом устройстве, без ИИ. Каждый язык — небольшая загрузка от Google. Его распознаватель (ML Kit) сообщает Google и о том, как им пользуются, но не о том, что вы пишете. Выберите только те языки, на которых пишете. Формулы остаются для ИИ."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "המילים שאתם כותבים מזוהות במכשיר הזה, בלי AI. כל שפה היא הורדה קטנה מ-Google, והקורא שלה (ML Kit) גם מדווח ל-Google איך משתמשים בו, אבל לא מה כתבתם. בחרו רק שפות שאתם כותבים בהן. נוסחאות נשארות ל-AI."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "يُتعرّف على كلماتك المكتوبة على هذا الجهاز دون ذكاء اصطناعي. كل لغة تنزيل صغير من Google، وقارئها (ML Kit) يبلّغ Google أيضًا بكيفية استخدامه، لا بما تكتبه. اختر فقط اللغات التي تكتب بها. تُترك المعادلات للذكاء الاصطناعي."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deine handgeschriebenen Wörter werden auf diesem Gerät ohne KI erkannt. Jede Sprache ist ein kleiner Download von Google, dessen Leser (ML Kit) Google auch meldet, wie er benutzt wird, nie aber, was du schreibst. Wähle nur Sprachen, in denen du schreibst. Formeln bleiben der KI überlassen."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vos mots manuscrits sont reconnus sur cet appareil, sans IA. Chaque langue est un petit téléchargement de Google, dont le lecteur (ML Kit) signale aussi à Google comment il est utilisé, jamais ce que vous écrivez. Ne choisissez que les langues dans lesquelles vous écrivez. Les formules sont laissées à l'IA."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tus palabras escritas a mano se reconocen en este dispositivo sin IA. Cada idioma es una pequeña descarga de Google, cuyo lector (ML Kit) también informa a Google de cómo se usa, nunca de lo que escribes. Elige solo los idiomas en los que escribes. Las fórmulas se dejan para la IA."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le parole che scrivi a mano vengono riconosciute su questo dispositivo senza IA. Ogni lingua è un piccolo download da Google, il cui lettore (ML Kit) comunica a Google anche come viene usato, mai ciò che scrivi. Scegli solo le lingue in cui scrivi. Le formule sono lasciate all'IA."
-          }
-        }
-      }
-    },
     "There are no slides in it." : {
       "localizations" : {
         "ru" : {
@@ -26471,52 +25827,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Frontespizio"
-          }
-        }
-      }
-    },
-    "To answer you and to do its other jobs, %@ gets your questions, pictures and text of your pages and documents, and the names of your notebooks and folders. While “Let the AI read my pages” is on, changed pages go there by themselves. They go straight to %@. To end this, remove the key under “Your AI”." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Чтобы отвечать вам и выполнять другие задачи, %1$@ получает ваши вопросы, изображения и текст ваших страниц и документов, а также названия блокнотов и папок. Пока включено «Разрешить ИИ читать мои страницы», изменённые страницы отправляются сами. Всё идёт напрямую в %2$@. Чтобы это прекратить, удалите ключ в разделе «Ваш ИИ»."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "כדי לענות לכם ולבצע את שאר המשימות, %1$@ מקבל את השאלות שלכם, תמונות וטקסט של הדפים והמסמכים, ואת שמות המחברות והתיקיות. כל עוד ״לאפשר ל-AI לקרוא את הדפים שלי״ פעיל, דפים שהשתנו נשלחים לשם מעצמם. הכול נשלח ישירות אל %2$@. כדי להפסיק, מסירים את המפתח תחת ״ה-AI שלכם״."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "للإجابة عن أسئلتك وتنفيذ مهامه الأخرى، يحصل %1$@ على أسئلتك وعلى صور ونصوص صفحاتك ومستنداتك وأسماء دفاترك ومجلداتك. ما دام «السماح للذكاء الاصطناعي بقراءة صفحاتي» مفعّلًا، تُرسل الصفحات التي تغيّرت إلى هناك من تلقاء نفسها. تذهب مباشرة إلى %2$@. لإنهاء ذلك، أزِل المفتاح ضمن «ذكاؤك الاصطناعي»."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Damit %1$@ deine Fragen beantworten und seine anderen Aufgaben erledigen kann, bekommt es deine Fragen, Bilder und Text deiner Seiten und Dokumente und die Namen deiner Notizbücher und Ordner. Solange „KI darf meine Seiten lesen“ an ist, gehen geänderte Seiten von selbst dorthin. Sie gehen direkt an %2$@. Zum Beenden entfernst du den Schlüssel unter „Deine KI“."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pour répondre à vos questions et faire ses autres tâches, %1$@ reçoit vos questions, des images et le texte de vos pages et documents, ainsi que les noms de vos carnets et dossiers. Tant que « Laisser l'IA lire mes pages » est activé, les pages modifiées y partent toutes seules. Elles vont directement à %2$@. Pour arrêter, retirez la clé sous « Votre IA »."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Para responder a tus preguntas y hacer sus otras tareas, %1$@ recibe tus preguntas, imágenes y texto de tus páginas y documentos, y los nombres de tus cuadernos y carpetas. Mientras «Dejar que la IA lea mis páginas» esté activado, las páginas que cambian se envían allí solas. Van directamente a %2$@. Para terminarlo, quita la clave en «Tu IA»."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Per rispondere alle tue domande e svolgere gli altri compiti, %1$@ riceve le tue domande, immagini e testo delle tue pagine e dei tuoi documenti e i nomi dei tuoi quaderni e delle tue cartelle. Finché «Consenti all'IA di leggere le mie pagine» è attivo, le pagine cambiate vanno lì da sole. Vanno direttamente a %2$@. Per smettere, rimuovi la chiave sotto «La tua IA»."
           }
         }
       }
@@ -28458,98 +27768,6 @@
         }
       }
     },
-    "What you write on your iPad appears here, if it uses the same Apple Account. The plus scans or imports something on this iPhone." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Всё, что вы пишете на iPad, появляется здесь, если на нём тот же Аккаунт Apple. Плюс сканирует или импортирует что-нибудь на этом iPhone."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "מה שאתם כותבים ב-iPad מופיע כאן, אם הוא משתמש באותו חשבון Apple. הפלוס סורק או מייבא משהו ב-iPhone הזה."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ما تكتبه على iPad يظهر هنا إذا كان يستخدم حساب Apple نفسه. علامة الزائد تمسح شيئًا ضوئيًا أو تستورده على هذا الـ iPhone."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Was du auf deinem iPad schreibst, erscheint hier, wenn es denselben Apple Account nutzt. Mit dem Plus scannst oder importierst du etwas auf diesem iPhone."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ce que vous écrivez sur votre iPad apparaît ici s'il utilise le même compte Apple. Le plus numérise ou importe quelque chose sur cet iPhone."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lo que escribes en tu iPad aparece aquí si usa la misma cuenta de Apple. El botón más escanea o importa algo en este iPhone."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ciò che scrivi su iPad appare qui, se usa lo stesso account Apple. Il più scansiona o importa qualcosa su questo iPhone."
-          }
-        }
-      }
-    },
-    "What you write on your iPad comes here through your iCloud. Sign in to iCloud in the Settings app of this iPhone, with the same Apple Account as on your iPad, and switch on iCloud Drive." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Всё, что вы пишете на iPad, приходит сюда через ваш iCloud. Войдите в iCloud в приложении «Настройки» на этом iPhone с тем же Аккаунтом Apple, что и на iPad, и включите iCloud Drive."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "מה שאתם כותבים ב-iPad מגיע לכאן דרך ה-iCloud שלכם. היכנסו ל-iCloud באפליקציית ״הגדרות״ ב-iPhone הזה, עם אותו חשבון Apple כמו ב-iPad, והפעילו את iCloud Drive."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ما تكتبه على iPad يصل إلى هنا عبر iCloud الخاص بك. سجّل الدخول إلى iCloud في تطبيق الإعدادات على هذا الـ iPhone، بحساب Apple نفسه الذي على iPad، وفعّل iCloud Drive."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Was du auf deinem iPad schreibst, kommt über deine iCloud hierher. Melde dich auf diesem iPhone in der App „Einstellungen“ bei iCloud an, mit demselben Apple Account wie auf deinem iPad, und schalte iCloud Drive ein."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ce que vous écrivez sur votre iPad arrive ici par votre iCloud. Connectez-vous à iCloud dans l'app Réglages de cet iPhone, avec le même compte Apple que sur votre iPad, et activez iCloud Drive."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lo que escribes en tu iPad llega aquí por tu iCloud. Inicia sesión en iCloud en la app Ajustes de este iPhone, con la misma cuenta de Apple que en tu iPad, y activa iCloud Drive."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ciò che scrivi su iPad arriva qui tramite il tuo iCloud. Accedi a iCloud nell'app Impostazioni di questo iPhone, con lo stesso account Apple dell'iPad, e attiva iCloud Drive."
-          }
-        }
-      }
-    },
     "What you write on your iPad comes here through your own iCloud." : {
       "localizations" : {
         "ru" : {
@@ -29240,52 +28458,6 @@
         }
       }
     },
-    "With pressure, the line gets wider the harder you press the Pencil. The line follows your hand while you write." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "С нажимом линия тем шире, чем сильнее вы давите на Apple Pencil. Она следует за рукой прямо во время письма."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "עם לחץ, הקו מתעבה ככל שלוחצים חזק יותר עם ה-Apple Pencil. הקו עוקב אחרי היד תוך כדי כתיבה."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "مع الضغط، يزداد سُمك الخط كلما ضغطت بقوة أكبر بقلم Apple Pencil. يتبع الخط يدك وأنت تكتب."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mit Druck wird die Linie dicker, je fester du mit dem Apple Pencil drückst. Die Linie folgt dir beim Schreiben."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Avec la pression, le trait s'épaissit quand vous appuyez plus fort avec l'Apple Pencil. Il vous suit pendant que vous écrivez."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Con la presión, la línea se hace más gruesa cuanto más aprietas con el Apple Pencil. La línea te sigue mientras escribes."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Con la pressione, la linea si ispessisce quanto più premi con Apple Pencil. La linea ti segue mentre scrivi."
-          }
-        }
-      }
-    },
     "Without a bar" : {
       "localizations" : {
         "ru" : {
@@ -29328,52 +28500,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Senza barra"
-          }
-        }
-      }
-    },
-    "Without a bar, the buttons lie in glass over the page. Put each one where you want it, take away what you don't need, and add more, like zoom buttons or a bookmark." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Без панели кнопки лежат в стекле поверх страницы. Поставьте каждую куда хотите, уберите ненужные и добавьте другие, например кнопки масштаба или закладку."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "בלי סרגל, הכפתורים מונחים בזכוכית מעל הדף. שימו כל אחד איפה שתרצו, הסירו את מה שלא צריך והוסיפו עוד, כמו כפתורי זום או סימנייה."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "من دون شريط، تطفو الأزرار الزجاجية فوق الصفحة. ضع كل زر حيث تريد، وأزِل ما لا تحتاج إليه، وأضف المزيد، مثل أزرار التكبير أو إشارة مرجعية."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ohne Leiste schweben die Glastasten über der Seite. Leg jede Taste dorthin, wo du sie haben willst, entferne, was du nicht brauchst, und füge weitere hinzu, etwa Zoomtasten oder ein Lesezeichen."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sans barre, les boutons de verre flottent au-dessus de la page. Placez chaque bouton où vous voulez, retirez ceux qui ne servent pas et ajoutez-en d'autres, comme les boutons de zoom ou un signet."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sin barra, los botones de cristal flotan sobre la página. Pon cada botón donde quieras, quita los que no necesites y añade más, como los botones de zoom o una marca de página."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Senza barra, i pulsanti di vetro fluttuano sopra la pagina. Metti ogni pulsante dove vuoi, togli quelli che non ti servono e aggiungine altri, come i pulsanti dello zoom o un segnalibro."
           }
         }
       }
@@ -29743,52 +28869,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Accesso non effettuato"
-          }
-        }
-      }
-    },
-    "You can write on the pages. Your old handwriting is part of the page: it looks the same, but can't be erased or moved. Recordings stay in Notability." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "На страницах можно писать. Старые записи становятся частью страницы: они выглядят так же, но стереть или передвинуть их нельзя. Аудиозаписи остаются в Notability."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "אפשר לכתוב על הדפים. כתב היד הישן הוא חלק מהדף: הוא נראה אותו דבר, אבל אי אפשר למחוק או להזיז אותו. ההקלטות נשארות ב-Notability."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "يمكنك الكتابة على الصفحات. خط يدك القديم جزء من الصفحة: يبدو كما كان، لكن لا يمكن مسحه أو تحريكه. تبقى التسجيلات في Notability."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Du kannst auf den Seiten schreiben. Deine alte Handschrift gehört dann zur Seite: Sie sieht aus wie vorher, lässt sich aber nicht radieren oder verschieben. Aufnahmen bleiben in Notability."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vous pouvez écrire sur les pages. Votre ancienne écriture fait partie de la page : elle garde son aspect, mais ne peut être ni effacée ni déplacée. Les enregistrements restent dans Notability."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Puedes escribir en las páginas. Tu letra antigua es parte de la página: se ve como antes, pero no se puede borrar ni mover. Las grabaciones se quedan en Notability."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Puoi scrivere sulle pagine. La tua vecchia scrittura fa parte della pagina: ha l'aspetto di prima, ma non si può cancellare né spostare. Le registrazioni restano in Notability."
           }
         }
       }
@@ -32466,52 +31546,6 @@
         }
       }
     },
-    "Quick notes are not named right now. Turn on “Organize quick notes by itself” under “Your AI”." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Сейчас быстрые заметки не получают названий. Включите «Упорядочивать быстрые заметки автоматически» в разделе «Ваш ИИ»."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "כרגע פתקים מהירים לא מקבלים שם. הפעילו את ״לסדר פתקים מהירים אוטומטית״ תחת ״ה-AI שלכם״."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "لا تُسمّى الملاحظات السريعة الآن. فعّل «ترتيب الملاحظات السريعة تلقائيًا» ضمن «ذكاؤك الاصطناعي»."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Schnelle Notizen bekommen gerade keinen Namen. Schalte unter „Deine KI“ „Schnelle Notizen automatisch ordnen“ ein."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les notes rapides ne sont pas nommées pour l'instant. Activez « Ranger les notes rapides automatiquement » sous « Votre IA »."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ahora las notas rápidas no reciben nombre. Activa «Ordenar las notas rápidas automáticamente» en «Tu IA»."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ora le note rapide non ricevono un nome. Attiva «Riordina automaticamente le note rapide» sotto «La tua IA»."
-          }
-        }
-      }
-    },
     "paper.dark" : {
       "localizations" : {
         "en" : {
@@ -33066,52 +32100,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Usa"
-          }
-        }
-      }
-    },
-    "Small AIs such as Qwen and Gemma are free and work offline. Download one, and choose above what it does." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Небольшие ИИ, такие как Qwen и Gemma, бесплатны и работают без интернета. Загрузите один из них и выберите выше, что он делает."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "מודלי AI קטנים כמו Qwen ו-Gemma הם חינמיים ועובדים בלי אינטרנט. הורידו אחד מהם ובחרו למעלה מה הוא עושה."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "نماذج الذكاء الاصطناعي الصغيرة مثل Qwen وGemma مجانية وتعمل دون إنترنت. نزّل واحدًا منها واختر في الأعلى ما يفعله."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kleine KIs wie Qwen und Gemma sind kostenlos und arbeiten ohne Internet. Lade eine davon und wähle oben, was sie macht."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les petites IA comme Qwen et Gemma sont gratuites et fonctionnent sans internet. Téléchargez-en une et choisissez plus haut ce qu'elle fait."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Las IA pequeñas como Qwen y Gemma son gratuitas y funcionan sin internet. Descarga una y elige arriba qué hace."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le piccole IA come Qwen e Gemma sono gratuite e funzionano senza internet. Scaricane una e scegli sopra che cosa fa."
           }
         }
       }
@@ -33990,52 +32978,6 @@
         }
       }
     },
-    "After you close a notebook, %@ reads the pages that have changed, formulas and drawings too, so that you can find them in your own words. With a small model such as Haiku that costs far less than a cent a page, with the one on this %@ nothing." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Когда вы закрываете блокнот, %1$@ читает изменившиеся страницы, в том числе формулы и рисунки, чтобы вы могли находить их своими словами. С небольшой моделью, такой как Haiku, это стоит гораздо меньше цента за страницу, а с тем, что на этом %2$@, бесплатно."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "אחרי שסוגרים מחברת, %1$@ קורא את הדפים שהשתנו, גם נוסחאות וציורים, כדי שתוכלו למצוא אותם במילים שלכם. עם מודל קטן כמו Haiku זה עולה הרבה פחות מסנט לדף, ועם זה שעל ה-%2$@ הזה זה חינם."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "بعد أن تغلق دفترًا، يقرأ %1$@ الصفحات التي تغيّرت، بما فيها المعادلات والرسوم، لتتمكن من العثور عليها بكلماتك. مع نموذج صغير مثل Haiku يكلّف ذلك أقل بكثير من سنت للصفحة، ومع النموذج الموجود على هذا الـ %2$@ لا يكلّف شيئًا."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wenn du ein Notizbuch geschlossen hast, liest %1$@ die geänderten Seiten mit Formeln und Zeichnungen, damit du sie mit deinen eigenen Worten findest. Mit einem kleinen Modell wie Haiku kostet das weit unter einem Cent pro Seite, mit dem auf diesem %2$@ nichts."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quand vous avez fermé un carnet, %1$@ lit les pages modifiées, formules et dessins compris, pour que vous les retrouviez avec vos propres mots. Avec un petit modèle comme Haiku, cela coûte bien moins d'un centime par page ; avec celui de cet %2$@, rien."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cuando cierras un cuaderno, %1$@ lee las páginas que cambiaron, con fórmulas y dibujos, para que las encuentres con tus propias palabras. Con un modelo pequeño como Haiku cuesta mucho menos de un céntimo por página; con el de este %2$@, nada."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quando chiudi un quaderno, %1$@ legge le pagine cambiate, con formule e disegni, così le ritrovi con parole tue. Con un modello piccolo come Haiku costa molto meno di un centesimo a pagina; con quello su questo %2$@, niente."
-          }
-        }
-      }
-    },
     "Your buttons stay in place" : {
       "localizations" : {
         "ru" : {
@@ -34216,52 +33158,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cinque pagine per provare tutto, e ciò che vogliamo aggiungere. Per averlo, tocca «Mostra di nuovo il benvenuto» in Impostazioni e poi «Avvia»."
-          }
-        }
-      }
-    },
-    "Your folders, notebooks and files come back if you delete the app and install it again, and are on your other devices. They are in your own iCloud, not on a server of ours. Your colours and the way you arranged the buttons come back too, but not what is in the trash." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Папки, блокноты и файлы вернутся, если удалить приложение и установить его снова, и они есть на других ваших устройствах. Они лежат в вашем собственном iCloud, а не на нашем сервере. Цвета и расстановка кнопок тоже вернутся, а содержимое корзины нет."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "התיקיות, המחברות והקבצים חוזרים אם מוחקים את האפליקציה ומתקינים אותה שוב, ונמצאים גם במכשירים האחרים שלכם. הם ב-iCloud שלכם, לא בשרת שלנו. גם הצבעים וסידור הכפתורים שלכם חוזרים, אבל לא מה שבפח."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "تعود مجلداتك ودفاترك وملفاتك إذا حذفت التطبيق وثبّته مجددًا، وتكون على أجهزتك الأخرى. وهي في iCloud الخاص بك، لا على خادم لنا. وتعود أيضًا ألوانك وترتيب أزرارك، لكن لا يعود ما في سلة المهملات."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deine Ordner, Notizbücher und Dateien kommen zurück, wenn du die App löschst und neu installierst, und sind auf deinen anderen Geräten. Sie liegen in deiner eigenen iCloud, nicht auf einem Server von uns. Auch deine Farben und die Anordnung der Tasten kommen zurück, aber nicht, was im Papierkorb ist."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vos dossiers, carnets et fichiers reviennent si vous supprimez l'app et la réinstallez, et ils sont sur vos autres appareils. Ils sont dans votre propre iCloud, pas sur un serveur à nous. Vos couleurs et la disposition des boutons reviennent aussi, mais pas ce qui est dans la corbeille."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tus carpetas, cuadernos y archivos vuelven si eliminas la app y la instalas de nuevo, y están en tus otros dispositivos. Están en tu propio iCloud, no en un servidor nuestro. También vuelven tus colores y la colocación de los botones, pero no lo que está en la papelera."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le tue cartelle, i tuoi quaderni e i tuoi file tornano se elimini l'app e la installi di nuovo, e sono sugli altri tuoi dispositivi. Sono nel tuo iCloud, non su un nostro server. Tornano anche i tuoi colori e la disposizione dei pulsanti, ma non ciò che è nel cestino."
           }
         }
       }
@@ -37259,52 +36155,6 @@
         }
       }
     },
-    "Your notebooks are being copied to the new place. Until all of them have arrived, they are saved in the old one too. What is there then stays there, and you can delete it yourself." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ваши блокноты копируются на новое место. Пока все не перенесены, они сохраняются и на старом. То, что там есть, там и останется, и вы можете удалить это сами."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "המחברות שלכם מועתקות למקום החדש. עד שכולן יגיעו, הן נשמרות גם במקום הישן. מה שנמצא שם יישאר שם, ואפשר למחוק אותו בעצמכם."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "يجري نسخ دفاترك إلى المكان الجديد. وإلى أن تصل كلها، تُحفظ في المكان القديم أيضًا. ما هو موجود هناك يبقى هناك، ويمكنك حذفه بنفسك."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deine Notizbücher werden an den neuen Ort kopiert. Bis alle angekommen sind, werden sie auch am alten gesichert. Was dort liegt, bleibt dort, und du kannst es selbst löschen."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vos carnets sont en cours de copie vers le nouvel emplacement. Jusqu'à ce qu'ils soient tous arrivés, ils sont aussi enregistrés dans l'ancien. Ce qui s'y trouve y reste, et vous pouvez le supprimer vous-même."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tus cuadernos se están copiando al nuevo lugar. Hasta que lleguen todos, también se guardan en el anterior. Lo que hay allí se queda allí, y puedes eliminarlo tú."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "I tuoi quaderni vengono copiati nel nuovo posto. Finché non sono arrivati tutti, vengono salvati anche in quello vecchio. Ciò che si trova lì resta lì, e puoi eliminarlo tu."
-          }
-        }
-      }
-    },
     "Keep them only on this device?" : {
       "localizations" : {
         "ru" : {
@@ -37439,52 +36289,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Se elimini l'app o perdi questo dispositivo, i tuoi quaderni non si potranno recuperare."
-          }
-        }
-      }
-    },
-    "They are in the folder “Open Write” on your own Google Drive, not on a server of ours. The app sees only the files it has put there itself. On your other devices, and after you install the app again, choose Google Drive here too, with the same account. Please don't change these files on Drive." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Они лежат в папке «Open Write» на вашем Google Диске, а не на нашем сервере. Приложение видит только те файлы, которые само туда положило. На других устройствах и после переустановки тоже выберите здесь Google Диск с тем же аккаунтом. Пожалуйста, не меняйте эти файлы на Диске."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "הן נמצאות בתיקייה ״Open Write״ ב-Google Drive שלכם, ולא בשרת שלנו. האפליקציה רואה רק את הקבצים שהיא עצמה שמה שם. במכשירים האחרים שלכם, וגם אחרי התקנה מחדש, בחרו כאן ב-Google Drive עם אותו חשבון. נא לא לשנות את הקבצים האלה ב-Drive."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "توجد في المجلد «Open Write» على Google Drive الخاص بك، وليس على خادم تابع لنا. لا يرى التطبيق إلا الملفات التي وضعها هناك بنفسه. على أجهزتك الأخرى، وبعد إعادة تثبيت التطبيق، اختر Google Drive هنا أيضًا بالحساب نفسه. يُرجى عدم تغيير هذه الملفات على Drive."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sie liegen im Ordner „Open Write“ in deinem eigenen Google Drive, nicht auf einem Server von uns. Die App sieht nur die Dateien, die sie selbst dort abgelegt hat. Wähle auf deinen anderen Geräten und nach einer Neuinstallation hier wieder Google Drive, mit demselben Konto. Bitte ändere diese Dateien in Drive nicht."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ils sont dans le dossier « Open Write » de votre propre Google Drive, pas sur un serveur à nous. L'app ne voit que les fichiers qu'elle y a mis elle-même. Sur vos autres appareils, et après une réinstallation, choisissez aussi Google Drive ici, avec le même compte. Merci de ne pas modifier ces fichiers dans Drive."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Están en la carpeta «Open Write» de tu propio Google Drive, no en un servidor nuestro. La app solo ve los archivos que ella misma ha puesto allí. En tus otros dispositivos, y después de volver a instalar la app, elige también Google Drive aquí, con la misma cuenta. No cambies estos archivos en Drive."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sono nella cartella «Open Write» del tuo Google Drive, non su un nostro server. L'app vede solo i file che ha messo lì lei stessa. Sugli altri tuoi dispositivi, e dopo aver reinstallato l'app, scegli anche qui Google Drive, con lo stesso account. Non modificare questi file su Drive."
           }
         }
       }
@@ -37761,52 +36565,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ricerca dei tuoi quaderni nel tuo Google Drive…"
-          }
-        }
-      }
-    },
-    "What you write on your iPad appears here, if it uses the same Google Drive. The plus scans or imports something on this iPhone." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Всё, что вы пишете на iPad, появляется здесь, если на нём тот же Google Диск. Плюс сканирует или импортирует что-нибудь на этом iPhone."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "מה שאתם כותבים ב-iPad מופיע כאן, אם הוא משתמש באותו Google Drive. הפלוס סורק או מייבא משהו ב-iPhone הזה."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ما تكتبه على iPad يظهر هنا إذا كان يستخدم Google Drive نفسه. علامة الزائد تمسح شيئًا ضوئيًا أو تستورده على هذا الـ iPhone."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Was du auf deinem iPad schreibst, erscheint hier, wenn es dasselbe Google Drive nutzt. Mit dem Plus scannst oder importierst du etwas auf diesem iPhone."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ce que vous écrivez sur votre iPad apparaît ici s'il utilise le même Google Drive. Le plus numérise ou importe quelque chose sur cet iPhone."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lo que escribes en tu iPad aparece aquí si usa el mismo Google Drive. El botón más escanea o importa algo en este iPhone."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ciò che scrivi su iPad appare qui, se usa lo stesso Google Drive. Il più scansiona o importa qualcosa su questo iPhone."
           }
         }
       }
@@ -38363,52 +37121,6 @@
         }
       }
     },
-    "Your notebooks stay on this device and in the cloud. What you write from then on isn’t sent there any more." : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "تبقى دفاترك على هذا الجهاز وفي السحابة. وما تكتبه بعد ذلك لا يُرسل إليها."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deine Notizbücher bleiben auf diesem Gerät und in der Cloud. Was du danach schreibst, wird nicht mehr dorthin gesendet."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tus cuadernos se quedan en este dispositivo y en la nube. Lo que escribas después ya no se envía allí."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vos carnets restent sur cet appareil et dans le cloud. Ce que vous écrivez ensuite n’y est plus envoyé."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "המחברות נשארות במכשיר הזה ובענן. מה שתכתבו אחר כך כבר לא יישלח לשם."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "I tuoi quaderni restano su questo dispositivo e nel cloud. Ciò che scrivi dopo non viene più inviato lì."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Блокноты останутся на этом устройстве и в облаке. То, что вы напишете потом, туда больше не отправляется."
-          }
-        }
-      }
-    },
     "Delete account" : {
       "localizations" : {
         "ar" : {
@@ -38635,52 +37347,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Другое ваше устройство больше не сохраняет в iCloud, а сохраняет сюда: %@. Выберите то же место и на этом устройстве, иначе они не узнают друг о друге."
-          }
-        }
-      }
-    },
-    "Your folders, notebooks and files come back if you delete the app and install it again, and are on all your devices, also on those without iCloud. They take no space in your iCloud.\n\nThey are locked on this device before they are sent, and lie on servers in the European Union. The key lies there too, or you would need a password that nobody can bring back. If you connect Claude, it can also read them while the app is closed." : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "تعود مجلداتك ودفاترك وملفاتك إذا حذفت التطبيق وثبّته مجددًا، وتكون على كل أجهزتك، حتى التي بلا iCloud. وهي لا تأخذ مساحة من iCloud الخاص بك.\n\nتُقفل على هذا الجهاز قبل إرسالها، وتُحفظ على خوادم في الاتحاد الأوروبي. والمفتاح محفوظ هناك أيضًا، وإلا لاحتجت إلى كلمة مرور لا يستطيع أحد استعادتها. وإذا وصلت Claude، فيمكنه قراءتها أيضًا والتطبيق مغلق."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deine Ordner, Notizbücher und Dateien kommen zurück, wenn du die App löschst und neu installierst, und sind auf allen deinen Geräten, auch auf denen ohne iCloud. In deiner iCloud brauchen sie keinen Platz.\n\nSie werden auf diesem Gerät verschlüsselt, bevor sie gesendet werden, und liegen auf Servern in der Europäischen Union. Der Schlüssel liegt auch dort, sonst bräuchtest du ein Passwort, das niemand wiederherstellen kann. Wenn du Claude verbindest, kann es sie auch bei geschlossener App lesen."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tus carpetas, cuadernos y archivos vuelven si eliminas la app y la instalas de nuevo, y están en todos tus dispositivos, también en los que no tienen iCloud. No ocupan espacio en tu iCloud.\n\nSe cifran en este dispositivo antes de enviarse y están en servidores de la Unión Europea. La clave también está allí; si no, necesitarías una contraseña que nadie puede recuperar. Si conectas Claude, también puede leerlos con la app cerrada."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vos dossiers, carnets et fichiers reviennent si vous supprimez l’app et la réinstallez, et ils sont sur tous vos appareils, même ceux sans iCloud. Ils ne prennent pas de place dans votre iCloud.\n\nIls sont chiffrés sur cet appareil avant d’être envoyés, et se trouvent sur des serveurs dans l’Union européenne. La clé s’y trouve aussi, sinon il vous faudrait un mot de passe que personne ne peut récupérer. Si vous connectez Claude, il peut aussi les lire quand l’app est fermée."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "התיקיות, המחברות והקבצים חוזרים אם מוחקים את האפליקציה ומתקינים אותה שוב, ונמצאים בכל המכשירים שלכם, גם באלה שבלי iCloud. הם לא תופסים מקום ב-iCloud שלכם.\n\nהם ננעלים במכשיר הזה לפני שהם נשלחים, ונשמרים בשרתים באיחוד האירופי. גם המפתח נמצא שם, אחרת הייתם צריכים סיסמה שאף אחד לא יכול לשחזר. אם תחברו את Claude, הוא יוכל לקרוא אותם גם כשהאפליקציה סגורה."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le tue cartelle, i tuoi quaderni e i tuoi file tornano se elimini l’app e la installi di nuovo, e sono su tutti i tuoi dispositivi, anche su quelli senza iCloud. Non occupano spazio nel tuo iCloud.\n\nVengono cifrati su questo dispositivo prima dell’invio e si trovano su server nell’Unione Europea. Anche la chiave è lì, altrimenti ti servirebbe una password che nessuno può recuperare. Se colleghi Claude, può leggerli anche quando l’app è chiusa."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Папки, блокноты и файлы вернутся, если удалить приложение и установить его снова, и они есть на всех ваших устройствах, даже без iCloud. Место в вашем iCloud они не занимают.\n\nПеред отправкой они шифруются на этом устройстве и хранятся на серверах в Европейском союзе. Ключ хранится там же: иначе понадобился бы пароль, который никто не сможет восстановить. Если вы подключите Claude, он сможет читать их и тогда, когда приложение закрыто."
           }
         }
       }
@@ -38957,52 +37623,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ищем ваши блокноты в облаке Open Write…"
-          }
-        }
-      }
-    },
-    "What you write on your iPad appears here, if it is signed in to the same Open Write account. The plus scans or imports something on this iPhone." : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ما تكتبه على iPad يظهر هنا إذا كان مسجّل الدخول إلى حساب Open Write نفسه. علامة الزائد تمسح شيئًا ضوئيًا أو تستورده على هذا الـ iPhone."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Was du auf deinem iPad schreibst, erscheint hier, wenn es mit demselben Open-Write-Konto angemeldet ist. Mit dem Plus scannst oder importierst du etwas auf diesem iPhone."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lo que escribes en tu iPad aparece aquí si ha iniciado sesión en la misma cuenta de Open Write. El botón más escanea o importa algo en este iPhone."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ce que vous écrivez sur votre iPad apparaît ici s’il est connecté au même compte Open Write. Le plus numérise ou importe quelque chose sur cet iPhone."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "מה שאתם כותבים ב-iPad מופיע כאן, אם הוא מחובר לאותו חשבון Open Write. הפלוס סורק או מייבא משהו ב-iPhone הזה."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ciò che scrivi su iPad appare qui, se ha effettuato l’accesso allo stesso account Open Write. Il più scansiona o importa qualcosa su questo iPhone."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Всё, что вы пишете на iPad, появляется здесь, если на нём выполнен вход в тот же аккаунт Open Write. Плюс сканирует или импортирует что-нибудь на этом iPhone."
           }
         }
       }
@@ -39325,98 +37945,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le lingue in cui scrivi, per trovare le tue parole. L’IA, i colori, la penna e i pulsanti sono nel menu, sotto «La tua IA» e «Aspetto»."
-          }
-        }
-      }
-    },
-    "Your AI has its own place" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "У вашего ИИ теперь своё место"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ל-AI שלכם יש מקום משלו"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "لذكائك الاصطناعي مكانه الخاص"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deine KI hat ihren eigenen Platz"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Votre IA a sa propre place"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tu IA tiene su propio lugar"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La tua IA ha un posto tutto suo"
-          }
-        }
-      }
-    },
-    "In the menu on the left, no longer in Settings: the AI in your notebook, and Open Write in your Claude chats." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "В меню слева, а не в настройках: ИИ в вашем блокноте и Open Write в ваших чатах Claude."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "בתפריט בצד, ולא עוד בהגדרות: ה-AI במחברת שלכם, ו-Open Write בצ׳אטים שלכם עם Claude."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "في القائمة الجانبية بدلًا من الإعدادات: الذكاء الاصطناعي في دفترك، وOpen Write في محادثاتك مع Claude."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Links im Menü und nicht mehr in den Einstellungen: die KI in deinem Notizbuch und Open Write in deinen Claude-Chats."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dans le menu à gauche, et non plus dans Réglages : l’IA dans votre carnet, et Open Write dans vos chats Claude."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En el menú de la izquierda, ya no en Ajustes: la IA en tu cuaderno y Open Write en tus chats de Claude."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nel menu a sinistra, non più in Impostazioni: l’IA nel tuo quaderno e Open Write nelle tue chat di Claude."
           }
         }
       }
@@ -40571,52 +39099,6 @@
         }
       }
     },
-    "In the menu, tap “Your AI”, then “In your Claude app”. Then write “check” in the Claude app: it looks at the page you have open here, answers there, and points at the places on your page." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "В меню нажмите «Ваш ИИ», затем «В вашем приложении Claude». Потом напишите в приложении Claude «check» («проверь»): он посмотрит на страницу, которая открыта здесь, ответит там и покажет места на вашей странице."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "בתפריט, הקישו על ״ה-AI שלכם״ ואז על ״באפליקציית Claude שלכם״. אחר כך כתבו באפליקציה של Claude ״תבדוק״: הוא מסתכל על הדף שפתוח כאן, עונה שם ומצביע על המקומות בדף שלכם."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "في القائمة، اضغط على «ذكاؤك الاصطناعي» ثم «في تطبيق Claude لديك». ثم اكتب «تحقّق» في تطبيق Claude: ينظر إلى الصفحة المفتوحة هنا، ويجيب هناك، ويشير إلى المواضع في صفحتك."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tippe im Menü auf „Deine KI“, dann auf „In deiner Claude-App“. Schreib dann in der Claude-App „prüf das“: Claude sieht sich die Seite an, die hier offen ist, antwortet dort und zeigt auf die Stellen auf deiner Seite."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dans le menu, touchez « Votre IA », puis « Dans votre app Claude ». Écrivez ensuite « vérifie » dans l’app Claude : il regarde la page ouverte ici, répond là-bas et montre les endroits sur votre page."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En el menú, toca «Tu IA» y luego «En tu app de Claude». Después escribe «revisa» en la app de Claude: mira la página que tienes abierta aquí, responde allí y señala los sitios en tu página."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nel menu, tocca «La tua IA», poi «Nella tua app Claude». Poi scrivi «controlla» nell’app Claude: guarda la pagina aperta qui, risponde lì e indica i punti sulla tua pagina."
-          }
-        }
-      }
-    },
     "In your Claude app" : {
       "localizations" : {
         "ru" : {
@@ -40889,6 +39371,1662 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quella che usi ogni giorno"
+          }
+        }
+      }
+    },
+    "In Settings, tap “Your AI”, then “In your Claude app”. Then write “check” in the Claude app: it looks at the page you have open here, answers there, and points at the places on your page." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В настройках нажмите «Ваш ИИ», затем «В вашем приложении Claude». Потом напишите в приложении Claude «check» («проверь»): он посмотрит на страницу, которая открыта здесь, ответит там и покажет места на вашей странице."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "בהגדרות, הקישו על ״ה-AI שלכם״ ואז על ״באפליקציית Claude שלכם״. אחר כך כתבו באפליקציה של Claude ״תבדוק״: הוא מסתכל על הדף שפתוח כאן, עונה שם ומצביע על המקומות בדף שלכם."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "في الإعدادات، اضغط على «ذكاؤك الاصطناعي» ثم «في تطبيق Claude لديك». ثم اكتب «تحقّق» في تطبيق Claude: ينظر إلى الصفحة المفتوحة هنا، ويجيب هناك، ويشير إلى المواضع في صفحتك."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippe in den Einstellungen auf „Deine KI“, dann auf „In deiner Claude-App“. Schreib dann in der Claude-App „prüf das“: Claude sieht sich die Seite an, die hier offen ist, antwortet dort und zeigt auf die Stellen auf deiner Seite."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans Réglages, touchez « Votre IA », puis « Dans votre app Claude ». Écrivez ensuite « vérifie » dans l’app Claude : il regarde la page ouverte ici, répond là-bas et montre les endroits sur votre page."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En Ajustes, toca «Tu IA» y luego «En tu app de Claude». Después escribe «revisa» en la app de Claude: mira la página que tienes abierta aquí, responde allí y señala los sitios en tu página."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Impostazioni, tocca «La tua IA», poi «Nella tua app Claude». Poi scrivi «controlla» nell’app Claude: guarda la pagina aperta qui, risponde lì e indica i punti sulla tua pagina."
+          }
+        }
+      }
+    },
+    "One place for your AI" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Одно место для вашего ИИ"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מקום אחד ל-AI שלכם"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مكان واحد لذكائك الاصطناعي"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Ort für deine KI"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un seul endroit pour votre IA"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un solo lugar para tu IA"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un solo posto per la tua IA"
+          }
+        }
+      }
+    },
+    "In Settings, under “Your AI”: the one in your notebook, and the one in your Claude app." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В настройках, в разделе «Ваш ИИ»: тот, что в блокноте, и тот, что в приложении Claude."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "בהגדרות, תחת ״ה-AI שלכם״: זה שבמחברת וזה שבאפליקציית Claude."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "في الإعدادات، ضمن «ذكاؤك الاصطناعي»: الذي في دفترك والذي في تطبيق Claude."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In den Einstellungen unter „Deine KI“: die in deinem Notizbuch und die in deiner Claude-App."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans Réglages, sous « Votre IA » : celle de votre carnet et celle de votre app Claude."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En Ajustes, en «Tu IA»: la de tu cuaderno y la de tu app de Claude."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Impostazioni, sotto «La tua IA»: quella nel quaderno e quella nell’app Claude."
+          }
+        }
+      }
+    },
+    "Small AIs such as Qwen and Gemma are free and work offline." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Небольшие ИИ, такие как Qwen и Gemma, бесплатны и работают без интернета."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מודלי AI קטנים כמו Qwen ו-Gemma הם חינמיים ועובדים בלי אינטרנט."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "نماذج الذكاء الاصطناعي الصغيرة مثل Qwen وGemma مجانية وتعمل دون إنترنت."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kleine KIs wie Qwen und Gemma sind kostenlos und arbeiten ohne Internet."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les petites IA comme Qwen et Gemma sont gratuites et fonctionnent sans internet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las IA pequeñas como Qwen y Gemma son gratis y funcionan sin internet."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le piccole IA come Qwen e Gemma sono gratuite e funzionano senza internet."
+          }
+        }
+      }
+    },
+    "“Organize quick notes by itself” is off." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выключено: «Упорядочивать быстрые заметки автоматически»."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "כבוי: ״לסדר פתקים מהירים אוטומטית״."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«ترتيب الملاحظات السريعة تلقائيًا» متوقف."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Schnelle Notizen automatisch ordnen“ ist aus."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« Ranger les notes rapides automatiquement » est désactivé."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Ordenar las notas rápidas automáticamente» está desactivado."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Riordina automaticamente le note rapide» è disattivato."
+          }
+        }
+      }
+    },
+    "Helps %@ find your files." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Помогает %@ находить ваши файлы."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "עוזר ל-%@ למצוא את הקבצים שלכם."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يساعد %@ على إيجاد ملفاتك."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hilft %@, deine Dateien zu finden."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aide %@ à trouver vos fichiers."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ayuda a %@ a encontrar tus archivos."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aiuta %@ a trovare i tuoi file."
+          }
+        }
+      }
+    },
+    "Helps the AI find your files." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Помогает ИИ находить ваши файлы."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "עוזר ל-AI למצוא את הקבצים שלכם."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يساعد الذكاء الاصطناعي على إيجاد ملفاتك."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hilft der KI, deine Dateien zu finden."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aide l’IA à trouver vos fichiers."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ayuda a la IA a encontrar tus archivos."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aiuta l’IA a trovare i tuoi file."
+          }
+        }
+      }
+    },
+    "%@ picks the name and the folder." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ выбирает название и папку."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏%@ בוחר את השם ואת התיקייה."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يختار %@ الاسم والمجلد."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ wählt den Namen und den Ordner."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ choisit le nom et le dossier."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ elige el nombre y la carpeta."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ sceglie il nome e la cartella."
+          }
+        }
+      }
+    },
+    "The AI picks the name and the folder." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ИИ выбирает название и папку."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ה-AI בוחר את השם ואת התיקייה."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يختار الذكاء الاصطناعي الاسم والمجلد."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die KI wählt den Namen und den Ordner."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’IA choisit le nom et le dossier."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La IA elige el nombre y la carpeta."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’IA sceglie il nome e la cartella."
+          }
+        }
+      }
+    },
+    "A small AI that works on your %@ itself: free, without a key, and also offline." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Небольшой ИИ, который работает прямо на вашем %@: бесплатно, без ключа и без интернета."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏AI קטן שעובד על ה-%@ עצמו: בחינם, בלי מפתח וגם בלי אינטרנט."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ذكاء اصطناعي صغير يعمل على الـ %@ نفسه: مجاني، وبلا مفتاح، ودون إنترنت أيضًا."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine kleine KI, die direkt auf dem %@ arbeitet: kostenlos, ohne Schlüssel, auch ohne Internet."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une petite IA qui fonctionne sur l'%@ lui-même : gratuite, sans clé, et aussi sans internet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una IA pequeña que funciona en el propio %@: gratis, sin clave y también sin internet."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una piccola IA che funziona direttamente su %@: gratis, senza chiave, anche senza internet."
+          }
+        }
+      }
+    },
+    "Keep the app open while it downloads." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не закрывайте приложение во время загрузки."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "השאירו את האפליקציה פתוחה בזמן ההורדה."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أبقِ التطبيق مفتوحًا أثناء التنزيل."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lass die App beim Laden offen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gardez l'app ouverte pendant le téléchargement."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantén la app abierta mientras se descarga."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tieni aperta l'app durante il download."
+          }
+        }
+      }
+    },
+    "Manages your files" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Наводит порядок в ваших файлах"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מנהל את הקבצים שלכם"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يدير ملفاتك"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verwaltet deine Dateien"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gère vos fichiers"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gestiona tus archivos"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gestisce i tuoi file"
+          }
+        }
+      }
+    },
+    "Writes down what you want" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Записывает всё, что вы хотите"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "כותב כל מה שתרצו"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يدوّن ما تريد"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schreibt auf, was du willst"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Note ce que vous voulez"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escribe lo que quieras"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scrive ciò che vuoi"
+          }
+        }
+      }
+    },
+    "Checks what you write" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проверяет то, что вы пишете"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "בודק את מה שאתם כותבים"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يتحقّق مما تكتب"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prüft, was du schreibst"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérifie ce que vous écrivez"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revisa lo que escribes"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controlla ciò che scrivi"
+          }
+        }
+      }
+    },
+    "Copy the code. In Claude, add the connector, tap Connect and type it in. Never give it to anyone." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скопируйте код. В Claude добавьте коннектор, нажмите Connect и введите код. Никому его не сообщайте."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "העתיקו את הקוד. ב-Claude הוסיפו את המחבר, הקישו Connect והקלידו את הקוד. אל תתנו אותו לאף אחד."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "انسخ الرمز. في Claude أضف الموصِّل، واضغط Connect وأدخل الرمز. لا تعطه لأحد."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopiere den Code. Füge in Claude den Connector hinzu, tippe auf Connect und gib ihn ein. Gib ihn niemandem."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copiez le code. Dans Claude, ajoutez le connecteur, touchez Connect et saisissez-le. Ne le donnez à personne."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copia el código. En Claude, añade el conector, toca Connect y escríbelo. No se lo des a nadie."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copia il codice. In Claude aggiungi il connettore, tocca Connect e inseriscilo. Non darlo a nessuno."
+          }
+        }
+      }
+    },
+    "%@ gets your questions, your pages and documents, and the names of your notebooks and folders. While “Let the AI read my pages” is on, changed pages go there by themselves. To end this, remove the key." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ получает ваши вопросы, страницы и документы, а также названия блокнотов и папок. Пока включено «Разрешить ИИ читать мои страницы», изменённые страницы отправляются сами. Чтобы это прекратить, удалите ключ."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏%@ מקבלת את השאלות, הדפים והמסמכים שלכם ואת שמות המחברות והתיקיות. כל עוד ״לאפשר ל-AI לקרוא את הדפים שלי״ פעיל, דפים שהשתנו נשלחים מעצמם. כדי להפסיק, מסירים את המפתח."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تحصل %@ على أسئلتك وصفحاتك ومستنداتك وأسماء دفاترك ومجلداتك. ما دام «السماح للذكاء الاصطناعي بقراءة صفحاتي» مفعّلًا، تُرسل الصفحات التي تغيّرت من تلقاء نفسها. لإنهاء ذلك، أزِل المفتاح."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ bekommt deine Fragen, deine Seiten und Dokumente und die Namen deiner Notizbücher und Ordner. Solange „KI darf meine Seiten lesen“ an ist, gehen geänderte Seiten von selbst dorthin. Zum Beenden entfernst du den Schlüssel."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ reçoit vos questions, vos pages et documents, et les noms de vos carnets et dossiers. Tant que « Laisser l'IA lire mes pages » est activé, les pages modifiées y partent toutes seules. Pour arrêter, retirez la clé."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ recibe tus preguntas, tus páginas y documentos, y los nombres de tus cuadernos y carpetas. Mientras «Dejar que la IA lea mis páginas» esté activado, las páginas que cambian se envían solas. Para terminarlo, quita la clave."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ riceve le tue domande, le tue pagine e i tuoi documenti e i nomi di quaderni e cartelle. Finché «Consenti all'IA di leggere le mie pagine» è attivo, le pagine cambiate vengono inviate da sole. Per smettere, rimuovi la chiave."
+          }
+        }
+      }
+    },
+    "Search finds what you write, also without an AI." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Поиск находит то, что вы пишете, и без ИИ."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "החיפוש מוצא את מה שאתם כותבים, גם בלי AI."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يجد البحث ما تكتبه، حتى دون ذكاء اصطناعي."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Suche findet, was du schreibst, auch ohne KI."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La recherche trouve ce que vous écrivez, même sans IA."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La búsqueda encuentra lo que escribes, también sin IA."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La ricerca trova ciò che scrivi, anche senza IA."
+          }
+        }
+      }
+    },
+    "A zip with your notebooks as PDFs and your documents." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Архив zip: блокноты в PDF и ваши документы."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "קובץ zip עם המחברות כ-PDF ועם המסמכים שלכם."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ملف zip فيه دفاترك بصيغة PDF ومستنداتك."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Zip mit deinen Notizbüchern als PDF und deinen Dokumenten."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un zip avec vos carnets en PDF et vos documents."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un zip con tus cuadernos en PDF y tus documentos."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uno zip con i tuoi quaderni in PDF e i tuoi documenti."
+          }
+        }
+      }
+    },
+    "Your old handwriting stays, but can't be erased or moved." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Старые записи останутся, но стереть или передвинуть их нельзя."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "כתב היד הישן נשאר, אבל אי אפשר למחוק או להזיז אותו."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يبقى خط يدك القديم، لكن لا يمكن مسحه أو تحريكه."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine alte Handschrift bleibt, lässt sich aber nicht radieren oder verschieben."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre ancienne écriture reste, mais ne peut être ni effacée ni déplacée."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu letra antigua se conserva, pero no se puede borrar ni mover."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La tua vecchia scrittura resta, ma non si può cancellare né spostare."
+          }
+        }
+      }
+    },
+    "Your old handwriting stays, but can't be erased or moved. Recordings stay in Notability." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Старые записи останутся, но стереть или передвинуть их нельзя. Аудиозаписи остаются в Notability."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "כתב היד הישן נשאר, אבל אי אפשר למחוק או להזיז אותו. ההקלטות נשארות ב-Notability."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يبقى خط يدك القديم، لكن لا يمكن مسحه أو تحريكه. تبقى التسجيلات في Notability."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine alte Handschrift bleibt, lässt sich aber nicht radieren oder verschieben. Aufnahmen bleiben in Notability."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre ancienne écriture reste, mais ne peut être ni effacée ni déplacée. Les enregistrements restent dans Notability."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu letra antigua se conserva, pero no se puede borrar ni mover. Las grabaciones se quedan en Notability."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La tua vecchia scrittura resta, ma non si può cancellare né spostare. Le registrazioni restano in Notability."
+          }
+        }
+      }
+    },
+    "Open Write closed by itself (%@). The report never says what you wrote." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Write закрылось само (%@). В отчёте нет того, что вы писали."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏Open Write נסגרה מעצמה (%@). בדיווח אין שום דבר ממה שכתבתם."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أُغلق Open Write من تلقاء نفسه (%@). لا يذكر التقرير أبدًا ما كتبته."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Write hat sich von selbst beendet (%@). Im Bericht steht nie, was du geschrieben hast."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Write s’est fermée toute seule (%@). Le rapport ne dit jamais ce que vous avez écrit."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Write se cerró sola (%@). El informe nunca dice lo que escribiste."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Write si è chiusa da sola (%@). Il resoconto non dice mai cosa hai scritto."
+          }
+        }
+      }
+    },
+    "In your own iCloud. They are on all your devices and come back after a reinstall." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В вашем собственном iCloud. Они есть на всех ваших устройствах и вернутся после переустановки."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ב-iCloud שלכם. הן בכל המכשירים שלכם וחוזרות אחרי התקנה מחדש."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "في iCloud الخاص بك. تجدها على كل أجهزتك وتعود بعد إعادة التثبيت."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In deiner eigenen iCloud. Sie sind auf allen deinen Geräten und kommen nach einer Neuinstallation zurück."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans votre propre iCloud. Ils sont sur tous vos appareils et reviennent après une réinstallation."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En tu propio iCloud. Están en todos tus dispositivos y vuelven tras reinstalar la app."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nel tuo iCloud. Sono su tutti i tuoi dispositivi e tornano dopo una reinstallazione."
+          }
+        }
+      }
+    },
+    "In the folder “Open Write” on your own Google Drive. Please don't change the files there." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В папке «Open Write» на вашем Google Диске. Пожалуйста, не меняйте там файлы."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "בתיקייה ״Open Write״ ב-Google Drive שלכם. בבקשה אל תשנו שם את הקבצים."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "في مجلد «Open Write» على Google Drive الخاص بك. من فضلك لا تغيّر الملفات هناك."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im Ordner „Open Write“ auf deinem eigenen Google Drive. Bitte ändere die Dateien dort nicht."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans le dossier « Open Write » de votre propre Google Drive. Merci de ne pas y modifier les fichiers."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En la carpeta «Open Write» de tu propio Google Drive. No cambies los archivos ahí, por favor."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nella cartella «Open Write» del tuo Google Drive. Non modificare i file lì, per favore."
+          }
+        }
+      }
+    },
+    "In our cloud, on all your devices, also without iCloud. They come back after a reinstall." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В нашем облаке, на всех ваших устройствах, даже без iCloud. Они вернутся после переустановки."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "בענן שלנו, בכל המכשירים שלכם, גם בלי iCloud. הן חוזרות אחרי התקנה מחדש."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "في سحابتنا، على كل أجهزتك، حتى دون iCloud. تعود بعد إعادة التثبيت."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In unserer Cloud, auf allen deinen Geräten, auch ohne iCloud. Sie kommen nach einer Neuinstallation zurück."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans notre cloud, sur tous vos appareils, même sans iCloud. Ils reviennent après une réinstallation."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En nuestra nube, en todos tus dispositivos, también sin iCloud. Vuelven tras reinstalar la app."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nel nostro cloud, su tutti i tuoi dispositivi, anche senza iCloud. Tornano dopo una reinstallazione."
+          }
+        }
+      }
+    },
+    "Your notebooks are being copied to the new place. The copies in the old one stay until you delete them." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ваши блокноты копируются на новое место. Копии на старом остаются, пока вы их не удалите."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "המחברות מועתקות למקום החדש. העותקים במקום הישן נשארים עד שתמחקו אותם."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تُنسخ دفاترك إلى المكان الجديد. تبقى النسخ في المكان القديم حتى تحذفها."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Notizbücher werden an den neuen Ort kopiert. Die Kopien am alten bleiben, bis du sie löschst."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos carnets sont copiés vers le nouvel endroit. Les copies de l’ancien restent jusqu’à ce que vous les supprimiez."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus cuadernos se están copiando al nuevo lugar. Las copias del anterior se quedan hasta que las borres."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I tuoi quaderni vengono copiati nel nuovo posto. Le copie in quello vecchio restano finché non le elimini."
+          }
+        }
+      }
+    },
+    "Sign in to iCloud in the Settings app and switch on iCloud Drive." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Войдите в iCloud в приложении «Настройки» и включите iCloud Drive."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "התחברו ל-iCloud באפליקציית ההגדרות של המכשיר והפעילו את iCloud Drive."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "سجّل الدخول إلى iCloud في تطبيق الإعدادات على هذا الجهاز وفعّل iCloud Drive."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melde dich auf diesem Gerät in der App „Einstellungen“ bei iCloud an und schalte iCloud Drive ein."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connectez-vous à iCloud dans l'app Réglages de cet appareil et activez iCloud Drive."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inicia sesión en iCloud en la app Ajustes de este dispositivo y activa iCloud Drive."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accedi a iCloud nell'app Impostazioni di questo dispositivo e attiva iCloud Drive."
+          }
+        }
+      }
+    },
+    "Your notebooks stay on this device and in the cloud." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Блокноты останутся на этом устройстве и в облаке."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "המחברות נשארות במכשיר הזה ובענן."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تبقى دفاترك على هذا الجهاز وفي السحابة."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Notizbücher bleiben auf diesem Gerät und in der Cloud."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos carnets restent sur cet appareil et dans le cloud."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus cuadernos se quedan en este dispositivo y en la nube."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I tuoi quaderni restano su questo dispositivo e nel cloud."
+          }
+        }
+      }
+    },
+    "What you write on your iPad appears here, if it uses the same Apple Account." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Всё, что вы пишете на iPad, появляется здесь, если на нём тот же Аккаунт Apple."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מה שאתם כותבים ב-iPad מופיע כאן, אם הוא משתמש באותו חשבון Apple."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ما تكتبه على iPad يظهر هنا إذا كان يستخدم حساب Apple نفسه."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was du auf deinem iPad schreibst, erscheint hier, wenn es denselben Apple Account nutzt."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce que vous écrivez sur votre iPad apparaît ici s'il utilise le même compte Apple."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo que escribes en tu iPad aparece aquí si usa la misma cuenta de Apple."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ciò che scrivi su iPad appare qui, se usa lo stesso account Apple."
+          }
+        }
+      }
+    },
+    "What you write on your iPad appears here, if it uses the same Google Drive." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Всё, что вы пишете на iPad, появляется здесь, если на нём тот же Google Диск."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מה שאתם כותבים ב-iPad מופיע כאן, אם הוא משתמש באותו Google Drive."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ما تكتبه على iPad يظهر هنا إذا كان يستخدم Google Drive نفسه."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was du auf deinem iPad schreibst, erscheint hier, wenn es dasselbe Google Drive nutzt."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce que vous écrivez sur votre iPad apparaît ici s'il utilise le même Google Drive."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo que escribes en tu iPad aparece aquí si usa el mismo Google Drive."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ciò che scrivi su iPad appare qui, se usa lo stesso Google Drive."
+          }
+        }
+      }
+    },
+    "What you write on your iPad appears here, if it is signed in to the same Open Write account." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Всё, что вы пишете на iPad, появляется здесь, если на нём выполнен вход в тот же аккаунт Open Write."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מה שאתם כותבים ב-iPad מופיע כאן, אם הוא מחובר לאותו חשבון Open Write."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ما تكتبه على iPad يظهر هنا إذا كان مسجّل الدخول إلى حساب Open Write نفسه."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was du auf deinem iPad schreibst, erscheint hier, wenn es mit demselben Open-Write-Konto angemeldet ist."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce que vous écrivez sur votre iPad apparaît ici s’il est connecté au même compte Open Write."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo que escribes en tu iPad aparece aquí si ha iniciado sesión en la misma cuenta de Open Write."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ciò che scrivi su iPad appare qui, se ha effettuato l’accesso allo stesso account Open Write."
+          }
+        }
+      }
+    },
+    "Sign in to iCloud in the Settings app, with the same Apple Account as on your iPad, and switch on iCloud Drive." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Войдите в iCloud в приложении «Настройки» с тем же Аккаунтом Apple, что и на iPad, и включите iCloud Drive."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "התחברו ל-iCloud באפליקציית ההגדרות, עם אותו חשבון Apple כמו ב-iPad, והפעילו את iCloud Drive."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "سجّل الدخول إلى iCloud في تطبيق الإعدادات بحساب Apple نفسه الذي على iPad، وفعّل iCloud Drive."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melde dich in der App „Einstellungen“ bei iCloud an, mit demselben Apple Account wie auf dem iPad, und schalte iCloud Drive ein."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connectez-vous à iCloud dans l’app Réglages, avec le même compte Apple que sur votre iPad, et activez iCloud Drive."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inicia sesión en iCloud en la app Ajustes, con la misma cuenta de Apple que en tu iPad, y activa iCloud Drive."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accedi a iCloud nell’app Impostazioni, con lo stesso account Apple dell’iPad, e attiva iCloud Drive."
+          }
+        }
+      }
+    },
+    "Tap with two fingers to undo, with three to redo. With a Pencil, hold one finger for colours." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Коснитесь двумя пальцами, чтобы отменить, тремя, чтобы вернуть. Если пишете Apple Pencil, задержите палец: появятся цвета."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "שתי אצבעות מבטלות, שלוש מחזירות. עם Apple Pencil, משאירים אצבע אחת כדי לקבל צבעים."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اضغط بإصبعين للتراجع، وبثلاثة للإعادة. مع Apple Pencil، اضغط مطولًا بإصبع واحد لتظهر الألوان."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippe mit zwei Fingern zum Widerrufen, mit dreien zum Wiederholen. Mit dem Apple Pencil: Finger halten für Farben."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez avec deux doigts pour annuler, avec trois pour rétablir. Avec l’Apple Pencil, laissez un doigt appuyé pour les couleurs."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca con dos dedos para deshacer, con tres para rehacer. Con el Apple Pencil, deja un dedo quieto para ver los colores."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tocca con due dita per annullare, con tre per ripristinare. Con Apple Pencil, tieni un dito fermo per i colori."
+          }
+        }
+      }
+    },
+    "Only the Pencil writes." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пишет только Apple Pencil."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "רק ה-Pencil כותב."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يكتب Apple Pencil فقط."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur der Pencil schreibt."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seul le Pencil écrit."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo escribe el Pencil."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scrive solo la Pencil."
+          }
+        }
+      }
+    },
+    "Keep the pen still at the end of a line or a shape." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Задержите перо в конце линии или фигуры."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "משאירים את העט במקום בסוף של קו או צורה."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أبقِ القلم ثابتًا في نهاية الخط أو الشكل."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Halte den Stift am Ende einer Linie oder Form still."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gardez le stylo immobile à la fin d’une ligne ou d’une forme."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deja quieto el bolígrafo al final de una línea o una forma."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tieni ferma la penna alla fine di una linea o di una forma."
+          }
+        }
+      }
+    },
+    "Hold a tab to close the others." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удерживайте вкладку, чтобы закрыть остальные."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "החזיקו לשונית כדי לסגור את האחרות."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اضغط مطولًا على علامة تبويب لإغلاق البقية."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Halte einen Tab, um die anderen zu schließen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maintenez un onglet pour fermer les autres."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantén pulsada una pestaña para cerrar las demás."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tieni premuta una scheda per chiudere le altre."
+          }
+        }
+      }
+    },
+    "Drag the buttons to where you want them. Swipe one out to put it away." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перетащите кнопки, куда хотите. Смахните кнопку, чтобы убрать её."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "גוררים את הכפתורים לאן שרוצים. מחליקים כפתור החוצה כדי להסיר אותו."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اسحب الأزرار إلى حيث تريد. مرّر زرًا إلى الخارج لإزالته."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zieh die Tasten dorthin, wo du sie haben willst. Wisch eine heraus, um sie wegzulegen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Faites glisser les boutons où vous voulez. Balayez-en un vers l’extérieur pour le retirer."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrastra los botones a donde quieras. Desliza uno hacia fuera para quitarlo."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trascina i pulsanti dove vuoi. Fai scorrere un pulsante fuori per toglierlo."
           }
         }
       }
