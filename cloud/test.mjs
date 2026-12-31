@@ -144,6 +144,8 @@ try {
   assert.match(code, /^[A-Z2-9]{8}$/);
   await claude.begin();
   assert(claude.html.includes('claude.ai') && !claude.html.includes('Claude <b>'), claude.html.slice(-600));
+  // Both addresses ask for the code, whichever was used first.
+  if (server) for (const page of [claude.page.replaceAll('localhost', '127.0.0.1'), claude.page]) assert.equal((await fetch(page, { redirect: 'manual' })).status, 200);
   answer = await claude.take(await claude.send('WRONGONE'));
   assert(answer.status === 200 && claude.html.includes('isn’t right'));
   // Tapped twice: whatever comes of the second one, it never says that the code is wrong.
