@@ -128,7 +128,7 @@ extension Shelf {
          "input_schema": ["type": "object", "properties": ["wish": ["type": "string", "description": "How they want it, in their own words, if they said so"]] as [String: Any]] as [String: Any]],
     ]
 
-    nonisolated static func does(_ tool: String) -> Bool { (hands + outside).contains { $0["name"] as? String == tool } }
+    nonisolated static func does(_ tool: String) -> Bool { (hands + outside + school).contains { $0["name"] as? String == tool } }
 
     /// Does it, and says to the AI how it went.
     func act(_ tool: String, _ input: [String: Any], _ doing: @escaping @MainActor (String?) -> Void) async -> String {
@@ -149,6 +149,8 @@ extension Shelf {
             case "new": return make(input)
             case "page": return page(input)
             case "point": return point(input)
+            case "courses": return try await courses(input, doing)
+            case "fetch": return try await fetch(input, doing)
             case "setup": return setup(input)
             case "customize": return await customize(input)
             default: return "There is no such tool."
@@ -323,7 +325,7 @@ extension Shelf {
     }
 
     /// Where something lies, for the AI.
-    private func way(_ folder: UUID?) -> String { folder == nil ? "the main page" : "“\(store.path(folder).map(\.name).joined(separator: " / "))”" }
+    func way(_ folder: UUID?) -> String { folder == nil ? "the main page" : "“\(store.path(folder).map(\.name).joined(separator: " / "))”" }
 
     private func make(_ input: [String: Any]) -> String {
         // Claude also gets the lectures of the week ready from an iPhone. By hand nothing could be done with an empty one there.
@@ -354,7 +356,7 @@ extension Shelf {
     }
 
     /// The folder that was asked for, or that of the open notebook, or the one on the screen.
-    private func place(_ input: [String: Any], _ made: inout [UUID]) -> UUID? {
+    func place(_ input: [String: Any], _ made: inout [UUID]) -> UUID? {
         guard let folder = input["folder"] as? [String] else { return id.map { store.parent(.notebook($0)) } ?? spot.flatMap { store.folder($0)?.id } }
         return Organizer.place(folder, &made, ids: Self.ids(input), store)
     }
@@ -546,7 +548,7 @@ extension Shelf {
     }
 
     private static let unknown = "There is nothing with this tag now. Take one from the list, or use find."
-    private static func words(_ value: Any?) -> String { (value as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines) }
+    static func words(_ value: Any?) -> String { (value as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines) }
     private static func number(_ value: Any?) -> Int? { (value as? NSNumber)?.intValue }
     /// A name without the ending of a file made here.
     private static func bare(_ name: String) -> String { [".pdf", ".tex"].contains { name.lowercased().hasSuffix($0) } ? String(name.dropLast(4)) : name }

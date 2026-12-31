@@ -598,7 +598,11 @@ struct FolderView: View {
         // Below the header, and so is the sign that shows when it is pulled down.
         .contentMargins(.top, 122, for: .scrollContent)
         .scrollDismissesKeyboard(.interactively)
-        .refreshable { await cloud.sync()?.value }
+        .refreshable {
+            async let new: Void = Moodle.shared.look(now: true)
+            await cloud.sync()?.value
+            await new
+        }
         .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 18 } action: { _, low in
             if low { ascent.low.insert(folder) } else { ascent.low.remove(folder) }
             if here { withAnimation(.glide) { home.top.low = low } }
@@ -651,14 +655,20 @@ struct FolderView: View {
                 label("Last opened").modifier(Along())
                 Tiles { ForEach(store.recent.prefix(Self.last)) { cover($0, path: store.pathName($0.folder)) } }
             }
+            homework
             label("Folders and notebooks").padding(.bottom, -12).modifier(Along())
-        } else if store.folders.isEmpty, store.documents.isEmpty {
+        } else if Moodle.shared.signed, !Moodle.shared.open.isEmpty || Moodle.shared.ended { homework } else if store.folders.isEmpty, store.documents.isEmpty {
             if let coming = keeper?.coming, coming > 0 {
                 ContentUnavailableView("Your notebooks are coming back", systemImage: "icloud.and.arrow.down", description: keeper is Vault ? Text("\(coming) on the way from the Open Write cloud.") : keeper is OnDrive ? Text("\(coming) on the way from your Google Drive.") : Text("\(coming) on the way from your iCloud.")).padding(.top, 60).modifier(Beside())
             } else {
                 ContentUnavailableView("Nothing here yet", systemImage: "book.closed", description: Text("The plus makes your first notebook.")).padding(.top, 60).modifier(Beside())
             }
         }
+    }
+
+    /// What is to be done for the university. Not over an open notebook.
+    @ViewBuilder private var homework: some View {
+        if drawer == nil { HomeworkList(open: open).modifier(Beside()) }
     }
 
     /// Everything that lies in this place, side by side: folders, notebooks and other files.

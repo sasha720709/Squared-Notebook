@@ -52,6 +52,7 @@ struct SquaredApp: App {
                 cloud.sync()
                 Remote.shared.arrive()
                 Account.shared.check()
+                if !Phone.here { Task { await Moodle.shared.look() } }
                 Task {
                     // A note that waits for its name doesn't wait for the whole library.
                     Task { await Organizer.tidy(store, reading) }
@@ -72,6 +73,7 @@ extension URLSession {
     static let own: URLSession = {
         let way = URLSessionConfiguration.ephemeral
         way.urlCache = nil
+        way.protocolClasses = [Campus.self] + (way.protocolClasses ?? [])
         way.requestCachePolicy = .reloadIgnoringLocalCacheData
         return URLSession(configuration: way)
     }()

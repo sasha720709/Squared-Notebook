@@ -259,3 +259,10 @@ else: open('app/Try-extras.swift','w').write('extension Try { func extras() asyn
 # "menu beside": behind every tile and behind the left menu is a view that knows where it is.
 for p,a,n in (('app/Tiles.swift','                            tile\n','tile'),('app/Home.swift','                side\n                    .frame(width: wide)\n','menu itself')):
     s=open(p).read(); assert s.count(a)==1, a; open(p,'w').write(s.replace(a,a+'.background { if CommandLine.arguments.contains("beside") { Behind(name: "'+n+'") } }\n'))
+
+# "moodle": a pretend university answers (try/moodle.swift). The Keychain isn't open to this program.
+p='app/Moodle.swift'; s=open(p).read(); s=s.replace('Self.ticket.saved','Campus.token').replace('Self.ticket.save(nil)','Campus.token = nil')
+a='    func signOut() {'; assert s.count(a)==1
+open(p,'w').write(s.replace(a,'    func pretend() { signed = true }\n\n'+a))
+p='app/SquaredApp.swift'; s=open(p).read(); a='        way.urlCache = nil\n'; assert s.count(a)==1
+open(p,'w').write(s.replace(a,a+'        way.protocolClasses = [Campus.self] + (way.protocolClasses ?? [])\n'))

@@ -376,7 +376,7 @@ extension View {
 
     /// Beside the buttons of a window that doesn't fill the screen.
     @ViewBuilder func besideWindowButtons() -> some View {
-        if #available(iOS 26, *) { if CommandLine.arguments.contains("corner") { containerCornerOffset(Tongue.backwards ? .all : .leading, sizeToFit: true) } else { modifier(Played(tall: Beat.tall, wide: Beat.wide)) } } else { self }
+        if #available(iOS 26, *) { containerCornerOffset(Tongue.backwards ? .all : .leading, sizeToFit: true) } else { self }
     }
 
     /// The same for a row whose buttons are as large as the room allows. The system looks at where something begins, and

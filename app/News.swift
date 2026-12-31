@@ -160,6 +160,9 @@ struct News: View {
             Change(sign: "iphone", title: "In your Claude app, from your iPhone too", text: "Claude finds, reads and tidies up what is there. In Settings, under “Your AI”."),
             Change(sign: "trash", title: "The AI can delete", text: "Ask it to. Files now stay in the trash for 30 days too, as notebooks do."),
         ],
+        [
+            Change(sign: "graduationcap", title: "Homework from Moodle", text: "For Ben-Gurion University, in Settings under Moodle. New homework appears on the main page, and a tap makes it a notebook. Or ask the AI for the syllabus of a course."),
+        ],
     ]
 
     /// How many of the updates are known already.
