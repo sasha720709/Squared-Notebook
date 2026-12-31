@@ -154,7 +154,8 @@ struct News: View {
             Change(sign: "key", title: "ChatGPT", text: "Use it with your own key. Add it under “Your AI”."),
         ],
         [
-            Change(sign: "face.smiling", title: "New tools for your bar", text: "Stickers, a timer, speech to text, and tape that hides an answer until you tap it. Add them in Appearance, under “Arrange the buttons”."),
+            Change(sign: "face.smiling", title: "New tools for your bar", text: "Stickers, a timer, speech to text, colours, widths, and tape that hides an answer until you tap it. Add them in Appearance, under “Arrange the buttons”."),
+            Change(sign: "rectangle.3.group", title: "What are you used to?", text: "Choose a layout in Appearance, or ask the AI for one. What you have arranged yourself is kept."),
             Change(sign: "book.closed", title: "Ask for a cover", text: "Say “a landscape notebook with a blue cover”. If you don’t name one, the AI takes the one you use most."),
             Change(sign: "iphone", title: "In your Claude app, from your iPhone too", text: "Claude finds, reads and tidies up what is there. In Settings, under “Your AI”."),
             Change(sign: "trash", title: "The AI can delete", text: "Ask it to. Files now stay in the trash for 30 days too, as notebooks do."),

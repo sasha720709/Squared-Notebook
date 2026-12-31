@@ -42137,48 +42137,48 @@
         }
       }
     },
-    "Stickers, a timer, speech to text, and tape that hides an answer until you tap it. Add them in Appearance, under “Arrange the buttons”." : {
+    "Stickers, a timer, speech to text, colours, widths, and tape that hides an answer until you tap it. Add them in Appearance, under “Arrange the buttons”." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Наклейки, таймер, диктовка и лента, которая прячет ответ, пока вы её не коснётесь. Добавьте их в разделе «Оформление», «Расставить кнопки»."
+            "value" : "Наклейки, таймер, диктовка, цвета, толщина линий и лента, которая прячет ответ, пока вы её не коснётесь. Добавьте их в разделе «Оформление», «Расставить кнопки»."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "מדבקות, טיימר, הכתבה, וסרט הדבקה שמסתיר תשובה עד שמקישים עליו. מוסיפים אותם ב״מראה״, תחת ״סידור הכפתורים״."
+            "value" : "מדבקות, טיימר, הכתבה, צבעים, עוביים, וסרט הדבקה שמסתיר תשובה עד שמקישים עליו. מוסיפים אותם ב״מראה״, תחת ״סידור הכפתורים״."
           }
         },
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ملصقات ومؤقّت وإملاء صوتي وشريط لاصق يخفي الإجابة حتى تنقر عليه. أضفها في «المظهر» ضمن «ترتيب الأزرار»."
+            "value" : "ملصقات ومؤقّت وإملاء صوتي وألوان ودرجات سُمك وشريط لاصق يخفي الإجابة حتى تنقر عليه. أضفها في «المظهر» ضمن «ترتيب الأزرار»."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sticker, ein Timer, Diktat und Klebeband, das eine Antwort verdeckt, bis du darauf tippst. Du fügst sie unter „Aussehen“ bei „Tasten anordnen“ hinzu."
+            "value" : "Sticker, ein Timer, Diktat, Farben, Strichstärken und Klebeband, das eine Antwort verdeckt, bis du darauf tippst. Du fügst sie unter „Aussehen“ bei „Tasten anordnen“ hinzu."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Des autocollants, un minuteur, la dictée et un ruban adhésif qui cache une réponse jusqu’à ce que vous le touchiez. Ajoutez-les dans « Apparence », sous « Disposer les boutons »."
+            "value" : "Des autocollants, un minuteur, la dictée, des couleurs, des épaisseurs et un ruban adhésif qui cache une réponse jusqu’à ce que vous le touchiez. Ajoutez-les dans « Apparence », sous « Disposer les boutons »."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pegatinas, un temporizador, dictado y una cinta que tapa una respuesta hasta que la tocas. Añádelos en «Aspecto», en «Colocar los botones»."
+            "value" : "Pegatinas, un temporizador, dictado, colores, grosores y una cinta que tapa una respuesta hasta que la tocas. Añádelos en «Aspecto», en «Colocar los botones»."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Adesivi, un timer, la dettatura e un nastro che nasconde una risposta finché non lo tocchi. Aggiungili in «Aspetto», sotto «Disponi i pulsanti»."
+            "value" : "Adesivi, un timer, la dettatura, colori, spessori e un nastro che nasconde una risposta finché non lo tocchi. Aggiungili in «Aspetto», sotto «Disponi i pulsanti»."
           }
         }
       }
@@ -42225,6 +42225,420 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Puntina"
+          }
+        }
+      }
+    },
+    "One bar" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Одна панель"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "סרגל אחד"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "شريط واحد"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Leiste"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une barre"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una barra"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una barra"
+          }
+        }
+      }
+    },
+    "Two rows" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Два ряда"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "שתי שורות"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "صفّان"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zwei Reihen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deux rangées"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dos filas"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Due righe"
+          }
+        }
+      }
+    },
+    "Floating" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Поверх страницы"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מרחף"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "عائم"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schwebend"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flottante"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flotante"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fluttuante"
+          }
+        }
+      }
+    },
+    "Yours" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ваш вариант"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "שלכם"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تخطيطك"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La vôtre"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La tuya"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La tua"
+          }
+        }
+      }
+    },
+    "Layout" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Расположение"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "פריסה"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "التخطيط"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anordnung"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disposition"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disposición"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disposizione"
+          }
+        }
+      }
+    },
+    "Colours" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Цвета"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "צבעים"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الألوان"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Farben"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couleurs"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Colores"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Colori"
+          }
+        }
+      }
+    },
+    "What are you used to?" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "К чему вы привыкли?"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "למה אתם רגילים?"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ما الذي اعتدت عليه؟"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was bist du gewohnt?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À quoi êtes-vous habitué ?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿A qué estás acostumbrado?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A cosa sei abituato?"
+          }
+        }
+      }
+    },
+    "Width %lld" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Толщина %lld"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "עובי %lld"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "السُّمك %lld"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strichstärke %lld"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Épaisseur %lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grosor %lld"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spessore %lld"
+          }
+        }
+      }
+    },
+    "Choose a layout in Appearance, or ask the AI for one. What you have arranged yourself is kept." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выберите расположение в разделе «Оформление» или попросите ИИ. То, что вы расставили сами, сохранится."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "בחרו פריסה ב״מראה״, או בקשו מה‑AI. מה שסידרתם בעצמכם נשמר."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اختر تخطيطًا في «المظهر»، أو اطلبه من الذكاء الاصطناعي. ما رتّبته بنفسك يبقى محفوظًا."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle unter „Aussehen“ eine Anordnung oder bitte die KI darum. Was du selbst angeordnet hast, bleibt erhalten."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez une disposition dans « Apparence », ou demandez-la à l’IA. Ce que vous avez disposé vous-même est conservé."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige una disposición en «Aspecto» o pídesela a la IA. Lo que has colocado tú se conserva."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli una disposizione in «Aspetto» o chiedila all’IA. Quello che hai disposto tu viene conservato."
           }
         }
       }
