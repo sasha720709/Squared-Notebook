@@ -186,8 +186,7 @@ struct KeepingPage: View {
             } footer: { note(entering ? .cloud : keeping.now) }
             .disabled(busy || account.busy)
             if entering {
-                Section {
-                    Doors().listRowBackground(Color.clear).listRowInsets(EdgeInsets())
+                Section { Doors().listRowBackground(Color.clear).listRowInsets(EdgeInsets()) } footer: {
                     if let trouble = account.trouble { Text(trouble).foregroundStyle(.red) }
                 }
             } else {

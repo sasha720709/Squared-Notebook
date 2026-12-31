@@ -190,15 +190,16 @@ struct AccountPage: View {
     @State private var leaving = false
     @State private var deleting = false
     private var account: Account { .shared }
+    private var more: [Account.Way] { Account.Way.allCases.filter { !account.ways.contains($0) && ($0 != .google || Google.ready) } }
 
     var body: some View {
         Sheeted {
             Section {
                 ForEach(Account.Way.allCases.filter(account.ways.contains)) { way in LabeledContent { Image(systemName: "checkmark") } label: { Text(verbatim: way.name) } }
-                if !account.ways.isEmpty, account.ways.count < Account.Way.allCases.count { Doors(ways: Account.Way.allCases.filter { !account.ways.contains($0) }) }
+                if !account.ways.isEmpty, !more.isEmpty { Doors(ways: more) }
                 if let trouble = account.trouble { Text(trouble).foregroundStyle(.red) }
             } header: { Text("Ways to sign in") } footer: {
-                Text("With a second way you also get in on a device that doesn’t have the first one.")
+                if account.ways.count > 1 || !more.isEmpty { Text("With a second way you also get in on a device that doesn’t have the first one.") }
             }
             Section { Button("Sign out") { leaving = true } } footer: {
                 Text("Your notebooks stay on this device and in the cloud. What you write from then on isn’t sent there any more.")
