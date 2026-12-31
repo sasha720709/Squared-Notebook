@@ -1,4 +1,2 @@
 talk touch key
-talk pad key
 talk touch key pad
-talk pad qwen

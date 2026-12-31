@@ -337,6 +337,7 @@ private struct Fingertip: UIViewRepresentable {
 
         override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
             guard let touch, touches.contains(touch) else { return }
+            say("    the touch is cancelled: " + Thread.callStackSymbols.dropFirst(1).prefix(14).map { $0.split(separator: " ", omittingEmptySubsequences: true).dropFirst(3).prefix(3).joined(separator: " ").prefix(90) }.joined(separator: " < "))
             (self.touch, state) = (nil, .cancelled)
             finger?.lost()
         }
@@ -344,6 +345,7 @@ private struct Fingertip: UIViewRepresentable {
         override func reset() {
             super.reset()
             guard touch != nil else { return }
+            say("    the touch is gone without a word, state \(state.rawValue), view \(view?.window == nil ? "away" : "there"): " + Thread.callStackSymbols.dropFirst(1).prefix(14).map { $0.split(separator: " ", omittingEmptySubsequences: true).dropFirst(3).prefix(3).joined(separator: " ").prefix(90) }.joined(separator: " < "))
             touch = nil
             finger?.lost()
         }

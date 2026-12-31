@@ -212,6 +212,13 @@ if os.path.exists('app/Talk.swift'):
         assert s.count(a)==1, a; s=s.replace(a,a+b)
     open(p,'w').write(s)
     p='app/Talk.swift'; s=open(p).read(); a='    init() { chat.away'; assert s.count(a)==1; open(p,'w').write(s.replace(a,'    static var last: Talk?\n'+a))
+    # Who takes the finger from the button.
+    s=open(p).read()
+    for a,b in (('            super.reset()\n            guard touch != nil else { return }\n','            super.reset()\n            guard touch != nil else { return }\n            say("    the touch is gone without a word, state \\(state.rawValue), view \\(view?.window == nil ? "away" : "there"): " + Thread.callStackSymbols.dropFirst(1).prefix(14).map { $0.split(separator: " ", omittingEmptySubsequences: true).dropFirst(3).prefix(3).joined(separator: " ").prefix(90) }.joined(separator: " < "))\n'),
+                ('            (self.touch, state) = (nil, .cancelled)\n','            say("    the touch is cancelled: " + Thread.callStackSymbols.dropFirst(1).prefix(14).map { $0.split(separator: " ", omittingEmptySubsequences: true).dropFirst(3).prefix(3).joined(separator: " ").prefix(90) }.joined(separator: " < "))\n            (self.touch, state) = (nil, .cancelled)\n')):
+        if s.count(a)==1: s=s.replace(a,b)
+        else: print('nothing to listen to in Talk.swift')
+    open(p,'w').write(s)
     p='app/LibraryView.swift'; s=open(p).read(); a='            .environment(talk)\n'; assert s.count(a)==1; open(p,'w').write(s.replace(a,a+'            .onAppear { Talk.last = talk }\n'))
 else: open('app/Try-talk.swift','w').write('extension Try { func talking() async {} }\n')
 

@@ -242,6 +242,7 @@ extension Try {
             }
             await wait(0.15)
             say("\(name): open \(talk.open), held \(talk.held), voice \(talk.voice.state), asked \(talk.chat.turns.map(\.text)), at \(at)")
+            if name == "a tap" || name == "held 1" || name == "slid away" { for line in ear.told { say("    " + line) } }
         }
         func away() async {
             talk.close()
