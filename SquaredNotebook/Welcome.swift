@@ -175,8 +175,9 @@ struct Welcome: View {
                         row("sparkles", "Ask about any page", LocalAI.fits ? "With your own AI key, or a private AI on this iPhone." : "With your own AI key.", 2)
                         row("function", "From handwriting to LaTeX", "The AI types up your pages, as a PDF or a .tex file.", 3)
                     } else {
-                        row("paintbrush", "Set it up your way", "Choose your colours and pens, and where the buttons go.", 1)
-                        row("sparkles", "Bring your own AI", LocalAI.fits ? "Add your own key, or download a private AI. Or write without one." : "Add your own key. Or write without an AI.", 2)
+                        row("paintbrush", "Set it up your way", "Colours, pens and buttons.", 1)
+                        row("text.bubble", "Works with your Claude app", "It checks your page and tidies your files.", 2)
+                        row("sparkles", "Or bring your own AI", LocalAI.fits ? "With your own key, or a private one on this iPad." : "With your own key.", 3)
                     }
                 }
                 .frame(maxWidth: 430, alignment: .leading)
@@ -200,12 +201,12 @@ struct Welcome: View {
             .frame(maxWidth: .infinity)
             // Words that don't fit fade before they come to the button.
             .background { LinearGradient(stops: [.init(color: .welcome.opacity(0), location: 0), .init(color: .welcome, location: 0.2)], startPoint: .top, endPoint: .bottom).ignoresSafeArea() }
-            .modifier(coming(Phone.here ? 4 : 3))
+            .modifier(coming(4))
         }
         .background { Color.welcome.ignoresSafeArea() }
         .accessibilityAddTraits(.isModal)
         .task {
-            for pause in Phone.here ? [0.25, 0.7, 0.7, 0.7, 0.6] : [0.25, 0.75, 0.75, 0.6] {
+            for pause in [0.25, 0.7, 0.7, 0.7, 0.6] {
                 try? await Task.sleep(for: .seconds(pause))
                 withAnimation(.smooth(duration: 0.6)) { step += 1 }
             }
