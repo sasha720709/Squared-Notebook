@@ -383,10 +383,10 @@ final class Remote {
         return all.map { one in
             let title = one["title"] as? String ?? ""
             guard let item = shelf.item(one["item"]), Organizer.named(item, title, store) else { return "“\(title)”: not done, there is nothing with this tag and this name." }
-            guard case .notebook = item else { return "“\(title)”: not done. Only notebooks can be deleted from here; the user can delete it by holding it on the home screen." }
             if let gone = withAnimation(.glide, { store.delete(item) }) {
                 deeds.append(Deed(sign: "trash", text: String(localized: "“\(gone.name)” deleted")) { [store] in store?.takeBack(gone) })
             }
+            if case .folder = item { return "“\(title)”: in the trash, with everything in it. Its notebooks and documents can be put back for 30 days, in Settings under Trash." }
             return "“\(title)”: in the trash. It can be put back for 30 days, in Settings under Trash."
         }.joined(separator: "\n")
     }
