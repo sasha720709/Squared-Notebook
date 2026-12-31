@@ -307,7 +307,7 @@ struct AskPanel: View {
         let able = Helper.able
         if able.count > 1 {
             Picker("Answers come from", selection: Binding { doer.helper } set: { Helper.answers = $0 }) {
-                ForEach(able) { one in Label(one.name, image: one.sign).tag(one) }
+                ForEach(able) { one in Label(one.name, image: "Own").tag(one) }
             }
             .pickerStyle(.inline)
         }

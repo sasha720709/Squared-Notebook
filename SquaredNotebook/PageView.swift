@@ -2086,7 +2086,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             return UIMenu(children: [UIAction(title: String(localized: "Paste")) { [weak self] _ in if let self { self.strip?.desk?.paste(at: self.pastePoint) } }])
         }
         let words = configuration.identifier as? String == "words"
-        let ask = UIAction(title: String(localized: "Ask \(Job.answers.name)"), image: UIImage(named: Job.answers.sign)) { [weak self] _ in if words { self?.askWords() } else { self?.ask() } }
+        let ask = UIAction(title: String(localized: "Ask \(Job.answers.name)"), image: UIImage(named: "Own")) { [weak self] _ in if words { self?.askWords() } else { self?.ask() } }
         if words {
             return UIMenu(children: [UIAction(title: String(localized: "Copy")) { [weak self] _ in
                 UIPasteboard.general.string = self?.chosen.text
