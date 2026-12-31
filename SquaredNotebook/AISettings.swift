@@ -94,14 +94,8 @@ struct AISettings: View {
                 }
                 Button("Save") { asking = whose }.disabled(checking || whose == nil)
             }
-            if saved.isEmpty {
-                Link("Get a key from Claude", destination: URL(string: "https://platform.claude.com/settings/keys")!)
-                Link("Get a key from Gemini", destination: URL(string: "https://aistudio.google.com/apikey")!)
-                Link("Get a key from DeepSeek", destination: URL(string: "https://platform.deepseek.com/api_keys")!)
-                Link("Get a key from Kimi", destination: URL(string: "https://platform.kimi.ai/console/api-keys")!)
-            }
         } header: { Text("API keys") } footer: {
-            Text("A key stays in this device's Keychain and is sent only to its own company. Questions are paid from your account there.")
+            Text("For \(Provider.allCases.map(\.name).formatted(.list(type: .or))). The key stays on this device and goes only to its company. You pay for questions there.")
         }
     }
 
