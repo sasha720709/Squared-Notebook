@@ -161,3 +161,10 @@ if os.path.exists('app/Remarks.swift'):
                 ('func save(_ secret: String?) -> Bool {\n','func save(_ secret: String?) -> Bool {\n        if name == "remote" { Calls.secrets[name] = secret; return true }\n')):
         assert s.count(a)==1, a; s=s.replace(a,b)
     open(p,'w').write(s)
+
+# "drawer": which notebook is open from the start, and what the files over it know (try/drawer.swift).
+if os.path.exists('app/Drawer.swift'):
+    for p,a,b in (('app/LibraryView.swift','@State private var open: [Route] = []','@State private var open: [Route] = Spy.open'),
+                  ('app/Drawer.swift','        let judge = context.coordinator\n','        let judge = context.coordinator\n        Spy.drawer = drawer\n'),
+                  ('app/Drawer.swift','            let wide = Drawer.wide(box.size.width)\n','            let wide = Drawer.wide(box.size.width)\n            let _ = Spy.path = path\n')):
+        s=open(p).read(); assert s.count(a)==1, a; open(p,'w').write(s.replace(a,b))

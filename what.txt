@@ -1,1 +1,2 @@
-arrange
+drawer
+drawer right -AppleLanguages (he)
