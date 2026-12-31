@@ -66,6 +66,11 @@ extension Try {
                     check(one.bounds(for: page).midX > page.bounds(for: .mediaBox).midX, "the first column of a Hebrew table stands at the left")
                 } else { check(false, "“Insert” isn't on the page") }
             }
+            // The LaTeX file beside it. That a real LaTeX takes it is tried without a Mac.
+            let tex = (try? String(contentsOf: made.tex, encoding: .utf8)) ?? ""
+            check(tex.contains("\\begin{document}") && tex.contains("geometry"), "\(name): the LaTeX file is only a makeshift: \(tex.prefix(80))")
+            if name == "whole" || name == "Hebrew" { check(tex.hasPrefix("% !TEX program = lualatex") && tex.contains("main=hebrew"), "\(name): the LaTeX file isn't made for Hebrew") }
+            if name == "loose" { check(tex.hasPrefix("% !TEX program = xelatex") && tex.contains("\\\\ {}["), "loose: the LaTeX file isn't strict") }
             say("words: \((made.document.string ?? "").prefix(200).replacingOccurrences(of: "\n", with: " / "))")
         }
         say("papers: \(wrong) things wrong")
