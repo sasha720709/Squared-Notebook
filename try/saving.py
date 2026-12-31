@@ -15,12 +15,14 @@ for a,b in (('    override func ready() async throws -> Bool {\n','''    overrid
         if Sky.used, Sky.on {
             (list, done) = ([:], [:])
             for name in Sky.files { list[name.replacingOccurrences(of: "~", with: "/")] = Spot(url: Sky.place.appending(path: name), date: Sky.date(name), here: true, up: true, clash: !Sky.versions(Sky.place.appending(path: name)).isEmpty) }
-            return
+HEED            return
         }
 '''),
             ('(NSFileVersion.unresolvedConflictVersionsOfItem(at: spot.url) ?? [])','Sky.versions(spot.url)'),
             ('try NSFileVersion.removeOtherVersionsOfItem(at: url)','Sky.forget(url)')):
     assert s.count(a)==1, a; s=s.replace(a,b)
+# Since our own cloud, a device says in iCloud when it keeps its notebooks somewhere else.
+assert s.count('HEED')==1; s=s.replace('HEED','            try await heed()\n' if 'func heed()' in s else '')
 open(p,'w').write(s)
 # "drive": a pretend Google Drive (try/drive.swift).
 p='app/Drive.swift'; s=open(p).read(); a='try await URLSession.own.data(for: request)'

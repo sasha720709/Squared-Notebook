@@ -335,7 +335,7 @@ struct FolderView: View {
     let drawer: Drawer?
     @Environment(Store.self) private var store
     @Environment(Cloud.self) private var cloud
-    private var keeper: Keeper? { Keeping.shared.keeper }
+    private var keeper: (any Kept)? { Keeping.shared.keeper }
     @Environment(Reading.self) private var reading
 
     private enum Prompt { case board, folder, top, rename(Item) }
@@ -593,7 +593,7 @@ struct FolderView: View {
             label("Folders and notebooks").padding(.bottom, -12).modifier(Along())
         } else if store.folders.isEmpty, store.documents.isEmpty {
             if let coming = keeper?.coming, coming > 0 {
-                ContentUnavailableView("Your notebooks are coming back", systemImage: "icloud.and.arrow.down", description: keeper is OnDrive ? Text("\(coming) on the way from your Google Drive.") : Text("\(coming) on the way from your iCloud.")).padding(.top, 60).modifier(Beside())
+                ContentUnavailableView("Your notebooks are coming back", systemImage: "icloud.and.arrow.down", description: keeper is Vault ? Text("\(coming) on the way from the Open Write cloud.") : keeper is OnDrive ? Text("\(coming) on the way from your Google Drive.") : Text("\(coming) on the way from your iCloud.")).padding(.top, 60).modifier(Beside())
             } else {
                 ContentUnavailableView("Nothing here yet", systemImage: "book.closed", description: Text("The plus makes your first notebook.")).padding(.top, 60).modifier(Beside())
             }
@@ -978,11 +978,15 @@ struct FolderView: View {
                 Text("What you write on your iPad comes here through your iCloud. Sign in to iCloud in the Settings app of this iPhone, with the same Apple Account as on your iPad, and switch on iCloud Drive.")
             } else if let trouble = keeper?.trouble {
                 Text(trouble)
+            } else if let moved = Keeping.shared.moved {
+                Elsewhere(place: moved)
             } else if let keeper, keeper.coming > 0 || !keeper.compared {
                 VStack(spacing: 14) {
                     ProgressView()
-                    if keeper is OnDrive { Text("Looking for your notebooks on your Google Drive…") } else { Text("Looking for your notebooks in your iCloud…") }
+                    if keeper is Vault { Text("Looking for your notebooks in the Open Write cloud…") } else if keeper is OnDrive { Text("Looking for your notebooks on your Google Drive…") } else { Text("Looking for your notebooks in your iCloud…") }
                 }
+            } else if keeper is Vault {
+                Text("What you write on your iPad appears here, if it is signed in to the same Open Write account. The plus scans or imports something on this iPhone.")
             } else if keeper is OnDrive {
                 Text("What you write on your iPad appears here, if it uses the same Google Drive. The plus scans or imports something on this iPhone.")
             } else {

@@ -70,6 +70,10 @@ without() { echo "extension Try { func $1() async {} }" > app/Try-$2.swift; }
 [ -f app/Choosing.swift ] || without saves saves
 [ -f app/OnDrive.swift ] || { without drive drive; echo '@MainActor final class OnDrive { init(_ store: Store) {}; func stop() {} }' >> app/Try-drive.swift; sed -i 's/(Self.onDrive ? drive : icloud)/icloud/' app/Try-icloud.swift; }
 [ -f app/Upward.swift ] || without upward upward
+# The places where notebooks are kept, and our own cloud.
+[ -f app/Vault.swift ] || { without vault vault; echo 'extension Gadget { func vaults() async {}; func began() {}; func ended() {} }' >> app/Try-vault.swift; }
+if [ -f app/Keeping.swift ]; then echo 'extension Gadget { func keeps() { Keeping.shared.begin([.icloud: icloud, .drive: drive]) } }' > app/Try-keeps.swift; else echo 'extension Gadget { func keeps() {} }' > app/Try-keeps.swift; fi
+grep -q "func begin(_ store: Store, _ icloud: ICloud)" app/Guide.swift || echo 'extension Guide { @MainActor static func begin(_ store: Store, _ icloud: ICloud) { begin(store) } }' >> app/Try-keeps.swift
 grep -q "func cover" app/Desk.swift || { without early early; without floats float; }
 if [ -f app/Tone.swift ]; then cp more/soaks.swift app/Try-soaks.swift; else echo 'extension Try { func soaks() async {} }' > app/Try-soaks.swift; fi
 if [ -f app/Hands.swift ]; then cp more/deeds.swift app/Try-deeds.swift; else echo 'extension Try { func deeds() async {} }' > app/Try-deeds.swift; fi

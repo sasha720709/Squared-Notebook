@@ -197,6 +197,7 @@ final class Try: UIViewController {
         if CommandLine.arguments.contains("deeds") { return await deeds() }
         if CommandLine.arguments.contains("marks") { return await marks() }
         if CommandLine.arguments.contains("claude") { return await claude() }
+        if CommandLine.arguments.contains("vault") { return await vault() }
         if CommandLine.arguments.contains("upward") { return await upward() }
         if CommandLine.arguments.contains("iphone") { return await phone() }
         if CommandLine.arguments.contains("shelf") { return await shelf() }

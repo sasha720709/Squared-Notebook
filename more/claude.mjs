@@ -8,7 +8,7 @@ import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node
 const here = 'http://localhost:8787', spot = '/tmp/claude';
 rmSync(spot, { recursive: true, force: true });
 mkdirSync(spot, { recursive: true });
-const server = spawn('npx', ['wrangler', 'dev', '--port', '8787', '--persist-to', spot + '/kept', '--var', 'ORIGIN:' + here], { cwd: process.argv[2], detached: true, env: { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' } });
+const server = spawn('npx', ['wrangler', 'dev', '--port', '8787', '--persist-to', spot + '/kept', '--var', 'ORIGIN:' + here, '--var', 'PLACE:', '--var', 'MASTER:' + 'a'.repeat(64)], { cwd: process.argv[2], detached: true, env: { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' } });
 let log = '', wrong = 0, phases = 0;
 for (const out of [server.stdout, server.stderr]) out.on('data', (data) => (log += data));
 const wait = (time) => new Promise((done) => setTimeout(done, time));

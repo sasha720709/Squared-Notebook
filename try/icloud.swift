@@ -5,7 +5,7 @@ import UIKit
 /// A pretend iCloud: a folder that several devices share. ways.py puts it where the app asks for the real one.
 /// Everything else is the app's own code.
 enum Sky {
-    static let used = ["icloud", "drive"].contains { CommandLine.arguments.contains($0) }
+    static let used = ["icloud", "drive", "vault"].contains { CommandLine.arguments.contains($0) }
     nonisolated(unsafe) static var on = true
     /// Since when its list is known.
     nonisolated(unsafe) static var since = Date.now - 600
@@ -113,7 +113,13 @@ struct Dice: RandomNumberGenerator {
 final class Gadget {
     static var now: Gadget?
     static var round = 0
-    private static let own = [Disk.root, Disk.bin, Disk.outbox, Disk.library, URL.applicationSupportDirectory.appending(path: "icloud.json"), URL.applicationSupportDirectory.appending(path: "ondrive.json"), URL.applicationSupportDirectory.appending(path: "versions.json")]
+    private static let own = [Disk.root, Disk.bin, Disk.outbox, Disk.library, URL.applicationSupportDirectory.appending(path: "icloud.json"), URL.applicationSupportDirectory.appending(path: "ondrive.json"), URL.applicationSupportDirectory.appending(path: "versions.json"), URL.applicationSupportDirectory.appending(path: "Vault")]
+    /// Our own cloud (try/vault.swift), and whether the user's iCloud is there too.
+    static var vault = false, sky = true
+    /// Notebooks that are open, as if somebody was writing in them.
+    static var held: Set<UUID>?
+    /// The Keychain. It stays when the app is deleted.
+    var secrets: [String: String] = [:]
     let name: String
     private(set) var store: Store!
     private(set) var icloud: ICloud!
@@ -139,17 +145,22 @@ final class Gadget {
         // A new start reads it, and writes nothing.
         Themes.shared.read()
         if kept[Themes.key] == nil { UserDefaults.standard.removeObject(forKey: Themes.key) }
+        if !Self.sky { UserDefaults.standard.set(false, forKey: "icloud") }
         store = Store()
         if Self.onDrive { for (key, on) in [("icloud", false), ("ondrive", true)] { UserDefaults.standard.set(on, forKey: key) } }
         icloud = ICloud(store)
         drive = OnDrive(store)
-        Guide.begin(store, icloud)
+        if Self.vault { began() } else {
+            keeps()
+            Guide.begin(store, icloud)
+        }
         return self
     }
 
     /// It is closed and put away.
     private func away() {
         icloud.stop()
+        if Self.vault { ended() }
         drive.stop()
         Disk.queue.sync {}
         kept = UserDefaults.standard.persistentDomain(forName: Self.domain) ?? [:]
@@ -184,7 +195,8 @@ final class Gadget {
 
     func sync(_ seconds: Double = 600) async {
         Sky.since = .now - seconds
-        await (Self.onDrive ? drive : icloud).sync()?.value
+        if Self.vault { await vaults() }
+        if Self.sky { await (Self.onDrive ? drive : icloud).sync()?.value }
         Disk.queue.sync {}
     }
 

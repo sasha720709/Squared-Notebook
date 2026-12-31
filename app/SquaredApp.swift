@@ -15,11 +15,23 @@ struct SquaredApp: App {
         _ = LocalAI.shared
         let store = Store(), cloud = Cloud(store), icloud = ICloud(store), drive = OnDrive(store), reading = Reading(store)
         First.shared.begin(store)
-        Guide.begin(store, icloud)
+        Guide.begin(store)
         cloud.leaving.fetched = { reading.load() }
-        icloud.fetched = { reading.load() }
-        drive.fetched = { reading.load() }
-        Keeping.shared.begin([.icloud: icloud, .drive: drive])
+        let vault = Vault.shared
+        vault.begin(store, cloud, reading)
+        // What one place has brought, another one that is still on hears too.
+        for one in [icloud, drive] {
+            one.fetched = { [weak vault] in
+                reading.load()
+                vault?.later()
+            }
+        }
+        vault.fetched = { [weak icloud, weak drive] in
+            reading.load()
+            icloud?.later(2)
+            drive?.later(2)
+        }
+        Keeping.shared.begin([.icloud: icloud, .drive: drive, .cloud: vault])
         cloud.also = { Keeping.shared.sync() }
         Remote.shared.begin(store, cloud, reading)
         _store = State(initialValue: store)
@@ -38,6 +50,7 @@ struct SquaredApp: App {
                 Look.use()
                 cloud.sync()
                 Remote.shared.arrive()
+                Account.shared.check()
                 Task {
                     // A note that waits for its name doesn't wait for the whole library.
                     Task { await Organizer.tidy(store, reading) }

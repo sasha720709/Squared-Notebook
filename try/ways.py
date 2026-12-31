@@ -125,15 +125,24 @@ if os.path.exists('app/Remarks.swift'):
                     ('app/Remote.swift',[('URL(string: "https://mcp.open-write.workers.dev")','URL(string: Calls.on ? "https://nowhere.invalid" : "http://localhost:8787")'),
                                          ('.replacingOccurrences(of: "https:", with: "wss:")','.replacingOccurrences(of: "https:", with: "wss:").replacingOccurrences(of: "http:", with: "ws:")'),
                                          ('UIApplication.shared.applicationState == .background','(Calls.away || UIApplication.shared.applicationState == .background)'),
-                                         ('    private(set) var linked = ','    var linked = '),
+                                         ('    private(set) var linked = ','    var linked = '), ('    private(set) var on = ','    var on = '), ('    private func hangUp() {','    func hangUp() {'),
                                          ('secret: String? = nil) async throws -> [String: Any] {\n','secret: String? = nil) async throws -> [String: Any] {\n        if Calls.on { return try await Calls.answer(path, method) }\n')])):
         s=open(p).read()
         for a,b in pairs: assert s.count(a)==1, a; s=s.replace(a,b)
         open(p,'w').write(s)
+    # "vault": requests get lost on the way (try/vault.swift).
+    if os.path.exists('app/Vault.swift'):
+        for p,pairs in (('app/Remote.swift',[('        let (data, answer) = try await URLSession.own.data(for: request), status = ','        try Net.before(request)\n        let (data, answer) = try await URLSession.own.data(for: request), status = '),
+                                             ('        guard (200..<300).contains(status) else { throw Refused(status: status, said: data) }\n','        try Net.after(request, data)\n        guard (200..<300).contains(status) else { throw Refused(status: status, said: data) }\n')]),
+                        ('app/Account.swift',[('    private(set) var pass = ','    var pass = ')]),
+                        ('app/Store.swift',[('var inUse: Set<UUID> { Set(','var inUse: Set<UUID> { Gadget.held ?? Set(')])):
+            s=open(p).read()
+            for a,b in pairs: assert s.count(a)==1, a; s=s.replace(a,b)
+            open(p,'w').write(s)
     # The secret of this device is kept without a Keychain.
     p='app/Chat.swift'; s=open(p).read()
-    for a,b in (('    var saved: String? {\n        var ask = query','    var saved: String? {\n        if name == "remote" { return Calls.secrets[name] }\n        var ask = query'),
-                ('func save(_ secret: String?) -> Bool {\n','func save(_ secret: String?) -> Bool {\n        if name == "remote" { Calls.secrets[name] = secret; return true }\n')):
+    for a,b in (('    var saved: String? {\n        var ask = query','    var saved: String? {\n        if name == "remote" || name == "account" { return Calls.secrets[name] }\n        var ask = query'),
+                ('func save(_ secret: String?) -> Bool {\n','func save(_ secret: String?) -> Bool {\n        if name == "remote" || name == "account" { Calls.secrets[name] = secret; return true }\n')):
         assert s.count(a)==1, a; s=s.replace(a,b)
     open(p,'w').write(s)
 
@@ -178,3 +187,7 @@ if os.path.exists('app/Drawer.swift'):
                   ('app/Drawer.swift','            guard hypot(x, y) > 10 else { return }\n','            guard hypot(x, y) > 10 else { return }\n            say("    goes \\(Int(x)) \\(Int(y)), pair \\(desk?.strip.pair == true)")\n'),
                   ('app/Drawer.swift','        private func ends(_ whole: Bool) {\n','        private func ends(_ whole: Bool) {\n            say("    ends \\(whole), pulls \\(pulls == true), \\(last.count) points")\n')):
         s=open(p).read(); assert s.count(a)==1, a; open(p,'w').write(s.replace(a,b))
+
+# "vault": the page of the places begins with the sign-in open, for its picture (try/vault.swift).
+if os.path.exists('app/Vault.swift'):
+    p='app/Keeping.swift'; s=open(p).read(); a='@State private var entering = false'; assert s.count(a)==1; open(p,'w').write(s.replace(a,'@State private var entering = doors'))
