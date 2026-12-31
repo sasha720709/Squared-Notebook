@@ -524,12 +524,17 @@ struct FolderView: View {
             .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 18 } action: { _, low in
                 withAnimation(.glide) { home.top.low = low }
             }
+            // Not while things are selected or searched: they would be gone.
+            .modifier(Upward(name: above?.name ?? String(localized: "Main"), go: id == nil || chosen != nil || !request.isEmpty ? nil : { go(Route.to(above?.id, in: store)) }))
             // Another folder comes in softly, from its top.
             .id(id)
             .transition(.opacity)
             header
         }
     }
+
+    /// The folder that this one lies in. Nil for the main page.
+    private var above: Folder? { store.path(id).dropLast().last }
 
     private var header: some View {
         HeaderBar(home: home, top: home.top, narrow: narrow, title: heading, symbol: id == nil ? "house" : "folder", asked: !request.isEmpty, typing: $typing, field: finder, more: buttons)
@@ -604,7 +609,7 @@ struct FolderView: View {
     private func tile<Face: View>(_ item: Item, _ open: @escaping () -> Void, @ViewBuilder label: () -> Face) -> some View {
         let on = chosen?.contains(item)
         return label()
-        .environment(\.touch, Touch(open: { if chosen != nil { choose(item) } else { open() } }, rename: chosen == nil ? { store.rename(item, to: $0) } : nil))
+        .environment(\.touch, Touch(open: { if Upward.busy {} else if chosen != nil { choose(item) } else { open() } }, rename: chosen == nil ? { store.rename(item, to: $0) } : nil))
         .opacity(on == false ? 0.75 : 1)
         .overlay(alignment: .topLeading) {
             if let on {
