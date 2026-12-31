@@ -206,8 +206,6 @@ struct FolderView: View {
     @State private var fetching: String?
     @State private var shown: URL?
     @State private var paper: Shown?
-    /// What is being made for another app.
-    @State private var sharing: Task<Void, Never>?
     @State private var copying: Item?
     @State private var organizing = false
     @State private var customizing = false
@@ -568,21 +566,7 @@ struct FolderView: View {
     private func share(_ items: [Item]) {
         let all = files(items)
         withAnimation(.glide) { chosen = nil }
-        sharing?.cancel()
-        // One short notebook is there at once.
-        let slow = all.notebooks.count > 1 || all.notebooks.contains { $0.pages.count > 15 }
-        let work = Task {
-            do { try await Share.files(all.notebooks, all.documents, cloud) } catch { if !Task.isCancelled { trouble = error.localizedDescription } }
-            // After a stop, the line may already be about something else.
-            if slow, !Task.isCancelled { withAnimation(.glide) { home.word = nil } }
-        }
-        sharing = work
-        if slow {
-            home.working("Getting ready to share…") {
-                work.cancel()
-                withAnimation(.glide) { home.word = nil }
-            }
-        }
+        Share.files(all.notebooks, all.documents, cloud) { trouble = $0 }
     }
 
     // MARK: The menu on the left
