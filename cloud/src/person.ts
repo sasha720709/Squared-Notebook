@@ -237,11 +237,13 @@ export class Codes extends DurableObject<Env> {
     this.sql.exec(`
       CREATE TABLE IF NOT EXISTS codes (code TEXT PRIMARY KEY, person TEXT NOT NULL, until INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS tries (who TEXT NOT NULL, at INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS taken (code TEXT NOT NULL, asked TEXT NOT NULL, person TEXT NOT NULL, until INTEGER NOT NULL);
     `);
   }
 
   private tidy() {
     this.sql.exec('DELETE FROM codes WHERE until < ?', Date.now());
+    this.sql.exec('DELETE FROM taken WHERE until < ?', Date.now());
     this.sql.exec('DELETE FROM tries WHERE at < ?', Date.now() - 10 * minute);
   }
 
@@ -256,12 +258,19 @@ export class Codes extends DurableObject<Env> {
     return code;
   }
 
-  /** Whose it is. It works once, and nobody can try many. */
-  take(typed: string, who: string): { person?: string; tooMany?: boolean } {
+  /**
+   * Whose it is. It works once, and nobody can try many. The same page of the same sign-in may arrive twice, by a second tap or a
+   * bad connection: then it gets the same answer again, for a minute.
+   */
+  take(typed: string, who: string, asked: string): { person?: string; tooMany?: boolean } {
     this.tidy();
+    const code = typed.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const again = this.sql.exec<{ person: string }>('SELECT person FROM taken WHERE code = ? AND asked = ?', code, asked).toArray()[0];
+    if (again) return { person: again.person };
     if (this.sql.exec<{ n: number }>('SELECT count(*) AS n FROM tries WHERE who = ?', who).one().n >= 10) return { tooMany: true };
-    const code = typed.toUpperCase().replace(/[^A-Z0-9]/g, ''), found = this.sql.exec<{ person: string }>('DELETE FROM codes WHERE code = ? RETURNING person', code).toArray()[0];
-    if (!found) this.sql.exec('INSERT INTO tries VALUES (?, ?)', who, Date.now());
+    const found = this.sql.exec<{ person: string }>('DELETE FROM codes WHERE code = ? RETURNING person', code).toArray()[0];
+    if (found) this.sql.exec('INSERT INTO taken VALUES (?, ?, ?, ?)', code, asked, found.person, Date.now() + minute);
+    else this.sql.exec('INSERT INTO tries VALUES (?, ?)', who, Date.now());
     return { person: found?.person };
   }
 }

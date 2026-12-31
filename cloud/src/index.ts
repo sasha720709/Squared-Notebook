@@ -150,13 +150,16 @@ ${trouble ? `<p class="wrong" role="alert">${escape(trouble)}</p>` : ''}
 <form method="post"><input type="hidden" name="handle" value="${escape(handle)}">
 <label for="code">The code from Settings, “Connect to Claude”, in the app</label>
 <input id="code" name="code" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="XXXX-XXXX" autofocus>
-<button name="decision" value="yes">Connect</button><button class="no" name="decision" value="no" formnovalidate>Not now</button></form>`);
+<button name="decision" value="yes">Connect</button><button class="no" name="decision" value="no" formnovalidate>Not now</button></form>
+<script>let sent = false; onsubmit = (event) => { if (sent) event.preventDefault(); sent = true; }; onpageshow = () => { sent = false; };</script>`);
 }
 
 const show = (html: string, headers = new Headers(), status = 200) => {
   headers.set('Content-Type', 'text/html; charset=utf-8');
-  headers.append('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'");
-  return new Response(html, { status, headers });
+  // The only script is ours: a second tap doesn't send the page twice.
+  const ours = crypto.randomUUID();
+  headers.append('Content-Security-Policy', `default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${ours}'; base-uri 'none'`);
+  return new Response(html.replace('<script>', `<script nonce="${ours}">`), { status, headers });
 };
 
 async function authorize(request: Request, env: Env): Promise<Response> {
@@ -171,7 +174,8 @@ async function authorize(request: Request, env: Env): Promise<Response> {
     const form = await request.formData(), handle = String(form.get('handle'));
     if (form.get('decision') !== 'yes') return new Response(null, { status: 302, headers: (await oauth.denyConsent(request, handle)).headers });
     // First that the page is really ours, then the code: it works only once.
-    const approved = await oauth.approveConsent(request, handle), found = await codes(env).take(String(form.get('code')), request.headers.get('CF-Connecting-IP') ?? 'here');
+    const approved = await oauth.approveConsent(request, handle), { clientId, codeChallenge, state } = approved.request;
+    const found = await codes(env).take(String(form.get('code')), request.headers.get('CF-Connecting-IP') ?? 'here', JSON.stringify([clientId, codeChallenge, state]));
     if (!found.person) return await page(found.tooMany ? 'That was too often. Wait ten minutes and try again.' : 'This code isn’t right, or it is older than ten minutes. Take a new one in the app.');
     const { redirectTo } = await oauth.completeAuthorization({ request: approved.request, userId: found.person, metadata: {}, scope: approved.request.scope, props: { person: found.person } });
     await person(env, found.person).link();
