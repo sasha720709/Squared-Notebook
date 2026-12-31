@@ -42,6 +42,17 @@ struct Tone {
         return places[Int(row) * Self.parts + Int(column)] < Self.least
     }
 
+    /// Whether nothing is to be seen in this part of the page: it is as light everywhere.
+    func empty(_ box: CGRect) -> Bool {
+        func reach(_ from: CGFloat, _ to: CGFloat, of whole: CGFloat) -> ClosedRange<Int> {
+            let first = min(max(Int((from / whole * CGFloat(Self.parts)).rounded(.down)), 0), Self.parts - 1)
+            return first...min(max(Int((to / whole * CGFloat(Self.parts)).rounded(.down)), first), Self.parts - 1)
+        }
+        let columns = reach(box.minX, box.maxX, of: size.width)
+        let seen = reach(box.minY, box.maxY, of: size.height).flatMap { row in columns.map { places[row * Self.parts + $0] } }
+        return seen.max()! - seen.min()! < 3
+    }
+
     /// Whether a line would get lost if it were multiplied with what lies under it.
     func sinks(_ stroke: PKStroke) -> Bool {
         let path = stroke.path, ink = stroke.ink
