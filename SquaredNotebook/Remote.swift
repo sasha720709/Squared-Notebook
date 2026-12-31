@@ -92,10 +92,17 @@ final class Remote {
     // MARK: The line
 
     private func request(_ path: String, _ method: String, secret: String? = nil) throws -> URLRequest {
-        guard let home = Self.home, let secret = secret ?? Self.secret.saved else { throw Trouble(text: "This didn’t work. Try again.") }
-        var request = URLRequest(url: home.appending(path: path), timeoutInterval: 20)
+        guard let place = Self.home.flatMap({ URL(string: $0.absoluteString + path) }), let secret = secret ?? Self.secret.saved else { throw Trouble(text: "This didn’t work. Try again.") }
+        var request = URLRequest(url: place, timeoutInterval: 20)
         request.httpMethod = method
         request.setValue("Bearer " + secret, forHTTPHeaderField: "Authorization")
+        return request
+    }
+
+    /// The same way as a line that stays open.
+    private func call() throws -> URLRequest {
+        var request = try request("/app/socket", "GET")
+        request.url = request.url.flatMap { URL(string: $0.absoluteString.replacingOccurrences(of: "https:", with: "wss:")) }
         return request
     }
 
@@ -120,7 +127,7 @@ final class Remote {
         guard run == nil else { return }
         run = Task { [weak self] in
             var pause = 1.0
-            while !Task.isCancelled, let self, let request = try? self.request("/app/socket", "GET") {
+            while !Task.isCancelled, let self, let request = try? self.call() {
                 let line = URLSession.own.webSocketTask(with: request)
                 self.line = line
                 line.resume()
@@ -130,10 +137,11 @@ final class Remote {
                     pause = 1
                     if case .string(let text) = message { self.hear(text, line) }
                 }
+                let end = line.closeCode.rawValue
                 beat.cancel()
                 line.cancel()
                 // Another device was opened after this one: it is that one's turn, until this one is opened again.
-                guard !Task.isCancelled, line.closeCode.rawValue != 4000 else { break }
+                guard !Task.isCancelled, end != 4000 else { break }
                 try? await Task.sleep(for: .seconds(pause))
                 pause = min(pause * 2, 60)
             }
