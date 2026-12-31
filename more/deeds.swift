@@ -508,6 +508,30 @@ extension Try {
         chat.stop()
         await wait(1.8)
         check(store.folder(algorithms.id) != nil && store[lecture] != nil, "deleted although it was stopped")
+
+        // A long file, and a notebook made of it, are read while somebody may be writing.
+        let thick = FileManager.default.temporaryDirectory.appending(path: "Thick.pdf")
+        try? UIGraphicsPDFRenderer(bounds: CGRect(x: 0, y: 0, width: 595, height: 842)).pdfData { context in
+            for page in 1...60 {
+                context.beginPage()
+                NSString(string: "Leaf \(page). " + String(repeating: "The wave equation has two solutions that run apart. ", count: 60)).draw(in: CGRect(x: 40, y: 40, width: 500, height: 760), withAttributes: [.font: UIFont.systemFont(ofSize: 11)])
+            }
+        }.write(to: thick)
+        if let id = try? store.put(thick, into: nil), let printed = try? await store.importPages(thick, in: nil) {
+            for (name, item) in [("the file", Item.document(id)), ("the notebook", Item.notebook(printed.id))] {
+                func read(_ more: [String: Any]) async -> String { await one.look("read", ["item": one.tags.tag(item)].merging(more) { $1 }).compactMap { $0["text"] as? String }.joined() }
+                let still = Still(), some: String, from = CACurrentMediaTime()
+                still.start()
+                let all = await read([:])
+                still.stop()
+                say("\(name): \(all.count) letters in \(Int((CACurrentMediaTime() - from) * 1000)) ms, longest stops \(still.longest) ms")
+                some = await read(["from": 3, "to": 5])
+                check(all.contains("Leaf 1.") && all.contains("Leaf 15.") && all.contains("There was no room for pages") && all.count < 70_000, "\(name) isn't read as far as there is room: \(all.prefix(60)) … \(all.suffix(90))")
+                check(some.contains("## Page 3 of 60\nLeaf 3.") && some.contains("## Page 5 of 60\nLeaf 5.") && !some.contains("Leaf 6.") && !some.contains("Leaf 2."), "\(name): pages 3 to 5 are \(some.prefix(80)) … \(some.count)")
+            }
+            store.delete(.document(id))
+            store.delete(.notebook(printed.id))
+        } else { check(false, "a long file can't be taken in") }
         say("deeds: \(wrong) things wrong")
     }
 }

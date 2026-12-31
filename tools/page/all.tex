@@ -1,0 +1,70 @@
+\lhead{סתיו תשפ"ז}\chead{תרגיל 5}\rhead{מבני נתונים \\ המחלקה למדעי המחשב}
+\section*{שאלה 1 -- חימום}
+יהי $G=(V,E)$ גרף לא מכוון. \underline{הוכיחו} ש-$\sum_{v\in V}\deg(v)=2|E|$, כלומר סכום הדרגות זוגי.\footnote{זוהי למת לחיצות הידיים, \LR{the handshaking lemma}.}
+\begin{enumerate}
+\item הוכיחו באינדוקציה.
+\begin{enumerate}
+\item מקרה בסיס: $|E|=0$.
+\item צעד: הוסיפו קשת אחת.
+\end{enumerate}
+\item הסיקו שמספר הצמתים מדרגה אי-זוגית הוא זוגי.
+\end{enumerate}
+\begin{framed}
+\textbf{רמז.} ספרו כל קשת פעמיים, פעם מכל צד: \texttt{deg(v) += 1}.
+\end{framed}
+\begin{tcolorbox}[title=הגדרה, colback=blue!5, colframe=blue!60!black]
+\emph{מסלול} הוא סדרת צמתים שבה כל שני עוקבים מחוברים בקשת.
+\begin{itemize}
+\item אורך המסלול הוא מספר הקשתות בו.
+\end{itemize}
+\end{tcolorbox}
+\begin{theorem}[אוילר]
+בגרף קשיר קיים מעגל אוילר אם ורק אם כל הדרגות זוגיות.
+\end{theorem}
+\begin{proof}
+כיוון אחד ברור; את השני הוכחנו בהרצאה.
+\end{proof}
+\begin{table}[h]
+\centering
+\caption{זמני ריצה}
+\begin{tabular}{lcr}
+\toprule
+מבנה & חיפוש & הערה \\
+\midrule
+מערך & $O(n)$ & לא ממוין \\
+\textenglish{AVL} & $O(\log n)$ & מאוזן תמיד \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{lstlisting}[language=Python]
+def degree(g, v):   # מספר השכנים
+    return len(g[v])
+\end{lstlisting}
+\begin{algorithm}
+\caption{סריקה לרוחב}
+\begin{algorithmic}[1]
+\State $Q \gets [s]$ \Comment{תור}
+\While{$Q \neq \emptyset$}
+\State $u \gets$ \Call{Dequeue}{$Q$}
+\For{$v \in N(u)$}
+\If{$d[v] = \infty$} \State $d[v] \gets d[u]+1$ \EndIf
+\EndFor
+\EndWhile
+\end{algorithmic}
+\end{algorithm}
+\begin{svg}<svg viewBox="0 0 300 80" width="300"><line x1="60" y1="40" x2="240" y2="40" stroke="black"/><circle cx="60" cy="40" r="20" fill="#eef" stroke="black"/><circle cx="240" cy="40" r="20" fill="#eef" stroke="black"/><text x="60" y="44" text-anchor="middle" font-size="12">$v_1$</text><text x="240" y="44" text-anchor="middle" font-size="12">יעד</text><text x="150" y="32" text-anchor="middle" font-size="11">קשת אחת</text></svg>\end{svg}
+\begin{minipage}{0.45\textwidth}
+\textbf{ימין:} טקסט קצר שנמצא בצד אחד של הדף ויורד שורה.
+\end{minipage}
+\hfill
+\begin{minipage}{0.45\textwidth}
+\textbf{שמאל:} וזה בצד השני, עם $x^2$.
+\end{minipage}
+
+\begin{quote}
+„הכול צריך להיות פשוט ככל האפשר.”
+\end{quote}
+\noindent\fbox{\begin{minipage}{0.97\textwidth}
+\textbf{שימו לב!} ההגשה בזוגות, עד \textbf{7 בינואר 2027} בשעה 23:55.
+\end{minipage}}
+\cfoot{עמוד \thepage}

@@ -1,0 +1,91 @@
+// Pieces of LaTeX and of what isn't quite LaTeX, each with what has to come out: the words, how many of which elements,
+// and whether something is told as missing. `node pieces.js [part of a name]`
+const { chromium } = require('playwright');
+const page = process.env.PAGE || require('path').resolve(__dirname, '../../answers.html');
+const all = [
+  ['comments', '\\begin{tabular}{cc}%\na & b \\\\ % first\nc & d\n\\end{tabular}% end\n\nText % note {x}\nmore', /^a\tb \/ c\td \/ Text more$/, { td: 4 }],
+  ['a whole line of comment', 'one\n% two \\begin{itemize}\nthree', /^one three$/],
+  ['percent after a number', 'Worth 50% of the points, and 5\\% more. By 20%\nof it.', /^Worth 50% of the points, and 5% more. By 20% of it.$/],
+  ['percent in braces', '\\textbf{x % 2} and \\texttt{a % b} end', /^x % 2 and a % b end$/],
+  ['percent in a formula', 'Let $x % 2 = 0$ hold', /^Let ⟦x \\% 2 = 0⟧ hold$/],
+  ['percent in an address', '\\url{https://he.wikipedia.org/wiki/%D7%90} and \\href{https://a.b/%20c}{there}', /^https:\/\/he.wikipedia.org\/wiki\/%D7%90 and there$/],
+  ['verb', '\\verb|x % 2 == 0|, \\verb*+a%b+, \\lstinline{d = {1: 2} % 3}, \\mintinline{python}|y % 2| end', /^x % 2 == 0, a%b, d = \{1: 2\} % 3, y % 2 end$/, { code: 4 }],
+  ['new lines', 'Question 1 \\\\ [5 pts] one \\\\[6pt] two \\\\* three \\\\*[2mm] four \\\\ [a] five', /^Question 1 \/ \[5 pts\] one \/ two \/ three \/ four \/ \[a\] five$/],
+  ['new lines in a table', '\\begin{tabular}{cc} a & b \\\\[4pt] [5 pts] & c \\\\* d & e \\end{tabular}', /^a\tb \/ \[5 pts\]\tc \/ d\te$/],
+  ['one line that begins with a minus', 'So:\n\n- 5 is less.\n\nEnd', /^So: \/ - 5 is less. \/ End$/, { li: 0 }],
+  ['formulas below each other', '\\begin{align*}\nx &= 1 \\\\\n- 2 &= y \\\\\n- 3 &= z\n\\end{align*}', /align\*/, { li: 0 }],
+  ['bullets', 'There are:\n- one **bold**\n- two $x_1$\n  that goes on\n- three\n\nAfter', /^There are: \/ •one bold \/ •two ⟦x_1⟧ that goes on \/ •three \/ After$/, { li: 3 }],
+  ['bullets in bullets', '- one\n  - a\n  - b\n- two\n    1. x\n    2. y', /^•one \/ –a \/ –b \/ •two \/ .*x \/ .*y$/, { li: 6, ol: 1 }],
+  ['loose bullets', '* one\n\n* two\n\n  still two\n\n* three', /^•one \/ •two \/ still two \/ •three$/, { li: 3 }],
+  ['numbers', '**Steps:**\n1. a\n2. b\n3. c\n\nand\n\n3) x\n4) y', /^Steps: \/ 1\.a \/ 2\.b \/ 3\.c \/ and \/ 3\.x \/ 4\.y$/, { ol: 2, li: 5 }],
+  ['numbers that are none', '1. a\n5. b\n\nIn 1999.\n2024. год', /^1\. a 5\. b \/ In 1999\. 2024\. год$/, { li: 0 }],
+  ['headings', '# One\n## Two **x**\n### Three ###\n#hash and C# too', /^One \/ Two x \/ Three \/ #hash and C# too$/, { h3: 1, h4: 2 }],
+  ['a table of Markdown', 'See:\n\n| Input | $f(x)$ | 50% |\n|:------|:----:|---:|\n| a_1 | **yes** | 3 & 4 |\n| `b` |  | ✓ |\n\nEnd', /^See: \/ Input\t⟦f\(x\)⟧\t50% \/ a_1\tyes\t3 & 4 \/ b\t\t✓ \/ End$/, { td: 9 }],
+  ['code of Markdown', 'Run `a_b{1} \\n $5` now:\n\n```python\ndef f(x):\n    return x**2 % 3  # 5% `q`\n```\n\nand ``quoted\'\' text', /^Run a_b\{1\} \\n \$5 now: \/ def f\(x\): \/ return x\*\*2 % 3 {2}# 5% `q` \/ and “quoted” text$/, { pre: 1, code: 1 }],
+  ['powers', 'x**2 + y**2 = z**2 and \\texttt{2**3**4} and **bold**, **bold**.', /^x\*\*2 \+ y\*\*2 = z\*\*2 and 2\*\*3\*\*4 and bold, bold\.$/, { b: 2 }],
+  ['bold Hebrew and Russian', '**שאלה 1:** חשבו את $x$.\n\n**Вопрос 1.** Найдите', /^שאלה 1: חשבו את ⟦x⟧\. \/ Вопрос 1\. Найдите$/, { b: 2 }],
+  ['a box', '\\fbox{\\begin{minipage}{0.9\\textwidth} First.\n\n\\begin{itemize}\\item a\\end{itemize}\\end{minipage}} After', /^First\. \/ •a \/ After$/, { '.box': 1, li: 1 }],
+  ['a box with parbox', 'Before\n\n\\noindent\\fbox{%\n\\parbox{\\dimexpr\\linewidth-2\\fboxsep}{%\nInside \\textbf{it}.%\n}%\n}\n\nAfter', /^Before \/ Inside it\. \/ After$/, { '.box': 1 }],
+  ['a coloured box', '\\fcolorbox{red!50}{yellow!20}{\\parbox[t]{5cm}{One}} \\colorbox[HTML]{FFEECC}{\\begin{minipage}{\\linewidth}Two\\end{minipage}}', /^One \/ Two$/, { '.box': 2 }],
+  ['a small box', 'The answer is \\fbox{42} or \\framebox[2cm][c]{43}, \\colorbox{yellow}{this}.', /^The answer is 42 or 43, this\.$/, { '.bx': 3 }],
+  ['parbox in a table', '\\begin{tabular}{|c|c|}\\hline \\parbox{3cm}{one\\\\two} & \\makebox[1cm][l]{x} \\\\ \\hline\\end{tabular}', /^one \/ two\tx$/, { td: 2 }],
+  ['numbers of formulas', '\\begin{equation}\\label{a} x=1 \\end{equation}\n\\begin{align} y&=2 \\label{b}\\\\ z&=3 \\nonumber\\\\ w&=4 \\label{c}\\end{align}\nBy \\eqref{b}, \\ref{c} and \\eqref{a}.', /By \(2\), 3 and \(1\)\.$/],
+  ['numbers that nobody asks for', '\\begin{equation}\\label{a} x=1 \\end{equation}', /^⟦\\begin\{equation\} x=1 \\end\{equation\}⟧$/],
+  ['a label without a number', 'See Figure~\\ref{fig:a}.', /^See Figure ?\.$/, {}, /nothing with this label/],
+  ['marks', '\\begin{tabular}{cc} a & \\ding{51}\\\\ \\Xhline{2pt} b & \\ding{55}\\\\ \\hhline{==} c & \\ding{172}\\ding{183}\\end{tabular}', /^a\t✓ \/ b\t✗ \/ c\t①❷$/, { td: 6 }],
+  ['a preamble', '\\documentclass[12pt]{article}\n\\usepackage{amsmath}\n\\newcommand{\\R}{\\mathbb{R}}\n\\title{Homework 4}\n\\author{A B}\n\\begin{document}\n\\maketitle\nLet $x\\in\\R$.\n\\end{document}', /^Homework 4 \/ A B \/ Let ⟦x\\in\\R⟧\.$/, { h2: 1 }],
+  ['single quotes', "The word `cat' and don't, it's `x+1'.", /^The word ‘cat’ and don't, it's ‘x\+1’\.$/],
+  ['geresh', "סעיף א' וסעיף ב' של ש\"ב", /^סעיף א' וסעיף ב' של ש"ב$/],
+  ['shifts', '\\texttt{cout << x >> y} and a << b >> c, <<Да>>', /^cout << x >> y and a << b >> c, «Да»$/],
+  ['a run in heading', '\\paragraph{Hint.} Use it.\n\\paragraph{Note} More.', /^Hint\. Use it\. \/ Note More\.$/, { b: 2, h4: 0 }],
+  ['known', '$\\abs{x}+\\norm{v}+\\floor{x}+\\ceil{y}$', /⟦\\abs\{x\}/],
+  ['own abs', '\\newcommand{\\abs}[1]{|#1|} $\\abs{x}$', /^⟦\\abs\{x\}⟧$/],
+  ['footnotes', 'a\\footnotemark{} b\\footnotetext{Below.}', /^a b \/ 1 Below\.$/],
+  ['stars in LaTeX', '\\begin{itemize}\n\\item[*] one\n\\item[**] two\n\\end{itemize}\n\n* not a list', /^\*one \/ \*\*two \/ \* not a list$/, { li: 2 }],
+  ['tables as they are', '\\begin{tabular}{|c|c|}\n\\hline\na | b & c \\\\\n\\hline\n- 1 & - 2 \\\\\n- 3 & - 4 \\\\ \\hline\n\\end{tabular}', /^a \| b\tc \/ - 1\t- 2 \/ - 3\t- 4$/, { td: 6, li: 0 }],
+  ['a drawing stays', '\\begin{svg}<svg viewBox="0 0 100 40" width="50%"><text x="5" y="20">- 5% **a** `b`</text></svg>\\end{svg}', /- 5% \*\*a\*\* `b`/, { '.fig': 1 }],
+  ['code stays', '\\begin{lstlisting}\n# Heading\n- a\n- b\n**c** % d\n| a | b |\n|---|---|\n\\end{lstlisting}', /^# Heading \/ - a \/ - b \/ \*\*c\*\* % d \/ \| a \| b \| \/ \|---\|---\|$/, { pre: 1, li: 0, td: 0 }],
+  ['a preamble for a real LaTeX', '\\documentclass[11pt]{article}\n\\usepackage{polyglossia}\n\\setmainlanguage{hebrew}\n\\setotherlanguage{english}\n\\newfontfamily\\hebrewfont[Script=Hebrew]{David CLM}\n\\pagestyle{fancy}\n\\fancyhf{}\n\\lhead{Left}\n% \\newcommand{\\no}{x}\n\\geometry{margin=2cm}\n\\setlength{\\parindent}{0pt}\n\\makeatletter\\def\\@x{1}\\makeatother\n\\newcommand{\\N}{\\mathbb{N}}\n\\def\\half#1{\\frac{#1}{2}}\n\\DeclareMathOperator*{\\argmax}{argmax}\n\\begin{document}\nלכל $n\\in\\N$ חשבו $\\half{n}$ ו-$\\argmax f$.\n\\end{document}', /^לכל ⟦n\\in\\N⟧ חשבו ⟦\\half\{n\}⟧ ו-⟦\\argmax f⟧\.$/],
+  ['the same without a beginning', '\\setmainlanguage{hebrew}\n\\newfontfamily\\hebrewfont{David CLM}[Script=Hebrew]\n\\babelfont{rm}{David}\n\\tcbuselibrary{skins}\nשלום עולם', /^שלום עולם$/],
+  ['a document about documents', 'Write this:\n\\begin{lstlisting}\n\\begin{document}\nHi\n\\end{document}\n\\end{lstlisting}\nDone.', /^Write this: \/ \\begin\{document\} \/ Hi \/ \\end\{document\} \/ Done\.$/, { pre: 1 }],
+  ['a quote of Markdown', 'Before\n\n> **Note:** one\n> two\n>\n> three\nand on\n\nAfter\n\n>= 5 is no quote\n\n>>> print(1)', /^Before \/ Note: one two \/ three and on \/ After \/ >= 5 is no quote \/ >>> print\(1\)$/, { '.quo': 1, '.quo b': 1 }],
+  ['a quote in bullets', '- one\n\n  > said\n\n- two', /^•one \/ said \/ •two$/, { '.quo': 1, li: 2 }],
+  ['numbers in bullets', '- one\n  1. a\n  2. b\n- two\n\n\\begin{enumerate}\n\\item x\n\\begin{itemize}\\item y \\begin{enumerate}\\item z\\end{enumerate}\\end{itemize}\\end{enumerate}', /^•one \/ 1\.a \/ 2\.b \/ •two \/ 1\.x \/ •y \/ \(a\)z$/, { ol: 3, ul: 2 }],
+  ['numbers in a description', '\\begin{description}\\item[A] a \\begin{enumerate}\\item b\\end{enumerate}\\end{description}', /^Aa \/ 1\.b$/, { ol: 1 }],
+  ['own boxes', '\\newtcolorbox{note}[2][]{colback=blue!5, title=#2, #1}\n\\newtcolorbox[auto counter]{plainbox}{colframe=red}\n\\begin{note}{One, two $x=1$}\nInside.\n\\end{note}\n\\begin{note}[colframe=red]{Three}\nMore.\n\\end{note}\n\\begin{plainbox}Last.\\end{plainbox}', /^One, two ⟦x=1⟧ \/ Inside\. \/ Three \/ More\. \/ Last\.$/, { '.box': 3 }],
+  ['own environments', '\\newenvironment{answer}[1][Answer]{\\par\\textbf{#1.} }{\\hfill$\\square$}\n\\begin{answer}Yes.\\end{answer}\n\n\\begin{answer}[Second]No.\\end{answer}', /^Answer\. Yes\. ?\/? ?⟦\\square⟧ \/ Second\. No\. ?\/? ?⟦\\square⟧$/],
+  ['own columns', '\\newcolumntype{C}[1]{>{\\centering\\arraybackslash}p{#1}}\n\\begin{tabular}{|C{2cm}|L{3cm}|c|}\\hline a & b & c \\\\ \\hline\\end{tabular}', /^a\tb\tc$/, { td: 3, 'td[style*="center"]': 2, 'td[style*="width"]': 2 }],
+  ['own marks', '\\setlist[enumerate,1]{label=(\\alph*), leftmargin=1cm}\n\\setlist{nosep}\n\\renewcommand{\\labelenumii}{\\roman{enumii}.}\n\\begin{enumerate}\\item a \\begin{enumerate}\\item b\\end{enumerate}\\item c\\end{enumerate}', /^\(a\)a \/ i\.b \/ \(b\)c$/],
+  ['a table in Hebrew', 'הטבלה הבאה מסכמת:\n\n\\begin{tabular}{|l|c|r|}\\hline פעולה & \\LR{Heap} & 5 \\\\ \\hline Insert & $O(1)$ & הערה \\\\ \\hline\\end{tabular}\n\n\\begin{tabular}{|c|c|}\\hline $n$ & $f(n)$ \\\\ \\hline 1 & 2 \\\\ \\hline\\end{tabular}', /^הטבלה הבאה מסכמת: \/ פעולה\tHeap\t5 \/ Insert\t⟦O\(1\)⟧\tהערה \/ ⟦n⟧\t⟦f\(n\)⟧ \/ 1\t2$/, { 'table[dir=rtl]': 1, 'table[dir=ltr]': 1, 'td[style*="align: right"]': 4, 'td[style*="align: left"]': 0 }],
+  ['a table in English in Hebrew', 'כותרת בעברית כאן\n\\begin{LTR}\\begin{tabular}{ll} word & מילה \\\\ $x$ & y \\end{tabular}\\end{LTR}\n\\begin{otherlanguage}{english}\\begin{tabular}{ll} word & מילה \\end{tabular}\\end{otherlanguage}\n\\begin{tabular}{ll} word & מילה \\end{tabular}', /^כותרת בעברית כאן \/ word\tמילה \/ ⟦x⟧\ty \/ word\tמילה \/ word\tמילה$/, { 'table[dir=ltr]': 2, 'table[dir=rtl]': 1 }],
+  ['a table of words', 'Here are some words of the language:\n\n\\begin{tabular}{ll} word & מילה \\\\ house & בית \\end{tabular}', /^Here are some words of the language: \/ word\tמילה \/ house\tבית$/, { 'table[dir=ltr]': 1 }],
+  ['German', 'Sei $G$ ein Graph und $v$ ein Knoten. Wir zeigen, dass das nicht geht.\n\\begin{theorem}Für alle $n$ ist $n<2^n$.\\end{theorem}\\begin{proof}Induktion.\\end{proof}\\begin{exercise}Kurz.\\end{exercise}', /Satz\. \/ Für alle ⟦n⟧ ist ⟦n<2\^n⟧\..*Beweis\. \/ Induktion\..*Aufgabe\. \/ Kurz\./],
+  ['French', 'Soit $G$ un graphe et $v$ un sommet. Nous montrons que la somme est finie pour les autres.\n\\begin{proof}Par récurrence.\\end{proof}\\begin{exercise}Trouver $x$.\\end{exercise}', /Démonstration\. \/ Par récurrence\..*Exercice\. \/ Trouver ⟦x⟧\./],
+  ['Spanish', 'Sea $G$ un grafo y $v$ un vértice. Demuestre que el grafo es conexo para los demás.\n\\begin{solution}Por inducción.\\end{solution}', /Solución\. \/ Por inducción\./],
+  ['Italian', 'Sia $G$ un grafo e $v$ un vertice. Dimostrare che il grafo è connesso per gli altri nodi della rete.\n\\begin{solution}Per induzione.\\end{solution}', /Soluzione\. \/ Per induzione\./],
+  ['English in a German text', 'Wir lesen das Buch und die Aufgabe ist nicht schwer.\n\\begin{proof}By induction on the size of the tree, which is what we want to show.\\end{proof}', /Proof\. \/ By induction/],
+  ['Arabic', 'ليكن $G$ بيانا و $v$ رأسا.\n\\begin{proof}بالاستقراء على حجم الشجرة.\\end{proof}\n\\begin{enumerate}\\item أ \\begin{enumerate}\\item تفصيل\\end{enumerate}\\end{enumerate}\n\\begin{tabular}{cc} عملية & زمن \\end{tabular}', /^ليكن ⟦G⟧ بيانا و ⟦v⟧ رأسا\. \/ البرهان\. \/ بالاستقراء على حجم الشجرة\. \/ □ \/ 1\.أ \/ \(أ\)تفصيل \/ عملية\tزمن$/, { 'table[dir=rtl]': 1, 'p[dir=rtl]': 4 }],
+  ['a Hebrew name of an environment', '\\newtheorem{שאלה}{שאלה}\n\\begin{שאלה}חשבו את $x$.\\end{שאלה}', /^שאלה\. \/ חשבו את ⟦x⟧\.$/],
+  ['pseudocode in a Hebrew text', 'האלגוריתם הבא ממיין את המערך:\n\\begin{algorithmic}\n\\For{$i \\gets 1$ to $n$} \\Comment{מעבר}\n\\State Swap the values and go on\n\\EndFor\n\\end{algorithmic}', /for/, { '.alg[dir=ltr]': 1 }],
+  ['pseudocode in Hebrew', 'האלגוריתם הבא ממיין את המערך:\n\\begin{algorithmic}\n\\If{המערך ריק}\n\\State החזר אמת\n\\EndIf\n\\end{algorithmic}', /if המערך ריק then/, { '.alg[dir=rtl]': 1 }],
+];
+(async () => {
+  const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 467, height: 788 }, deviceScaleFactor: 1 });
+  let wrong = 0, count = 0;
+  p.on('pageerror', (e) => { wrong++; console.log('ERROR', e.message); });
+  await p.goto('file://' + page);
+  for (const [name, tex, right, parts = {}, missing] of all) {
+    if (process.argv[2] && !name.includes(process.argv[2])) continue;
+    count++;
+    const { text, faults, found } = await p.evaluate(async ([tex, parts]) => {
+      await paper('', '', tex, 788);
+      const out = outcome(), found = parts.map((x) => document.querySelectorAll('.paper ' + x).length);
+      for (const k of document.querySelectorAll('.paper .katex')) k.textContent = '⟦' + (k.querySelector('annotation')?.textContent ?? k.textContent).slice(0, 60) + '⟧';
+      return { text: (document.querySelector('.paper').innerText + ([...document.querySelectorAll('.paper svg text')].map((t) => t.textContent).join(' '))).replace(/\u00a0/g, ' ').replace(/ *\n\s*/g, ' / ').trim(), faults: out.faults, found };
+    }, [tex, Object.keys(parts)]).catch((e) => ({ text: 'FAILED ' + e.message.slice(0, 300), faults: [], found: [] }));
+    const off = Object.entries(parts).filter(([, n], k) => found[k] !== n).map(([x, n], k) => `${x}: ${found[Object.keys(parts).indexOf(x)]} and not ${n}`);
+    if (!right.test(text) || off.length || (missing ? !faults.some((f) => missing.test(f)) : faults.length)) { wrong++; console.log(`WRONG ${name}: ${JSON.stringify(text.slice(0, 300))} ${off.join(', ')} ${faults.join(' | ')}`); }
+  }
+  console.log(`${wrong} of ${count} wrong`);
+  await b.close();
+})();
