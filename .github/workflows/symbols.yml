@@ -41,9 +41,11 @@ jobs:
             (sleep $most; pgrep -x Sheet > /dev/null && { sample Sheet 2 -file where.txt > /dev/null 2>&1; sed -n '/Call graph/,/Total number/p' where.txt | head -120 | cut -c1-230 | sed 's/^/Z S /'; pkill -x Sheet; }) & dog=$!
             echo "Z W ===== $what"
             case "$what" in claude*) node more/claude.mjs cloud > /tmp/claude.txt 2>&1 & sleep 2;; vault*) node more/vault.mjs cloud > /tmp/claude.txt 2>&1 & sleep 2;; esac
+            case "$what" in *sampled*) (for i in $(seq 100); do grep -q "SAMPLE now" out.txt 2>/dev/null && break; sleep 0.3; done; sample Sheet 8 -file where.txt > /dev/null 2>&1; python3 tools/heavy.py where.txt | sed 's/^/Z S /') & heavy=$!;; esac
             ./Sheet.app/Contents/MacOS/Sheet $what > out.txt 2>&1 || echo "Z W ended with $?"
             case "$what" in claude*|vault*) sleep 2; sed 's/^/Z W /' /tmp/claude.txt | cut -c1-420;; esac
             kill $dog 2> /dev/null || true
+            [ -n "$heavy" ] && { wait $heavy || true; heavy=; }
             grep -E "^Z " out.txt || true
             grep -E "^P:" out.txt >> pictures.txt || true
             grep -vE "^Z |^P:" out.txt | tail -5 | cut -c1-280 | sed 's/^/Z L /'

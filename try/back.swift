@@ -50,6 +50,8 @@ extension Try {
                     spot.path = Route.to(from, in: store)
                     await wait(1.6)
                     for lift in lifts(host.view) { lift.minimumPressDuration = 0.5 }
+                    let all = Meter()
+                    if round < 5 { all.start(); await wait(0.1) }
                     let pulled = Meter(), after = Meter(), pictures = round == 5
                     var shown = !pictures
                     if !pictures { pulled.start() }
@@ -57,11 +59,14 @@ extension Try {
                     await play([Glide(from: CGPoint(x: right ? size.width - a : a, y: 600), to: CGPoint(x: right ? size.width - b : b, y: 603), start: 0.02, long: long, lift: 0)]) { now in
                         if !shown, now > long * 0.8 { shown = true; shot("\(name) \(goal), under the finger") }
                     }
+                    let lift = CACurrentMediaTime() * 1000
                     pulled.stop()
                     if !pictures { after.start() }
                     if pictures { for index in 0..<4 { await wait(0.05); shot("\(name) \(goal), \(index)") } }
                     await wait(0.7)
                     after.stop()
+                    all.stop()
+                    if round < 5 { say("STOPS \(name) \(goal) \(round + 1): \(all.stops(lift))") }
                     for (index, one) in [pulled, after].enumerated() { work[index] += one.work; gaps[index] += one.gaps }
                     first.append(max(after.gaps.max() ?? 0, 0))
                     check(spot.path == Route.to(to, in: store), "\(name) \(goal): it didn't go there")
