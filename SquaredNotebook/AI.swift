@@ -78,7 +78,8 @@ enum AI {
             if last { messages.append(["role": "user", "content": [["type": "text", "text": "Answer now with what you have seen."]]]) }
             var fresh = said, held = "", told = Date.distantPast
             // A document of many pages needs more room than any answer.
-            let reply = try await run(model, system, messages, room: able ? 64_000 : 32_000, tools: able ? Shelf.tools + (home ? Shelf.outside.filter { one in one["name"] as? String != (Phone.here ? "new" : "") && (one["name"] as? String != "tidy" || shelf?.tidies != nil) } : Shelf.hands) + (Moodle.shared.signed && !Phone.here ? Shelf.school : []) : [], typing: { words in
+            let tools = able ? Shelf.tools + (home ? Shelf.outside.filter { one in one["name"] as? String != (Phone.here ? "new" : "") && (one["name"] as? String != "tidy" || shelf?.tidies != nil) } : Shelf.hands) + (Moodle.shared.signed && !Phone.here ? Shelf.school : []) : []
+            let reply = try await run(model, system, messages, room: able ? 64_000 : 32_000, tools: tools, typing: { words in
                 // That takes minutes. Twice a second is enough to look at.
                 guard Date.now.timeIntervalSince(told) > 0.5 else { return }
                 told = .now
@@ -105,14 +106,14 @@ enum AI {
             var results: [[String: Any]] = []
             for call in reply.calls {
                 try Task.checkCancellation()
-                let hand = Shelf.does(call.name), content: [[String: Any]]
+                let hand = Shelf.does(call.name), input = unfolded(call.input, tools.first { $0["name"] as? String == call.name }), content: [[String: Any]]
                 if hand {
                     acted = true
-                    content = [["type": "text", "text": await shelf.act(call.name, call.input, doing)]] + (shelf.proofs?.take() ?? [])
+                    content = [["type": "text", "text": await shelf.act(call.name, input, doing)]] + (shelf.proofs?.take() ?? [])
                     try Task.checkCancellation()
                 } else {
-                    doing(shelf.title(call.input))
-                    content = await shelf.look(call.name, call.input)
+                    doing(shelf.title(input))
+                    content = await shelf.look(call.name, input)
                 }
                 results.append(["type": "tool_result", "tool_use_id": call.id, "name": call.name, "content": content])
             }
@@ -199,27 +200,53 @@ enum AI {
     /// Nearly how many words begin in a piece of what is being written.
     fileprivate static func words(in piece: String?) -> Int { piece?.reduce(0) { $1 == " " ? $0 + 1 : $0 } ?? 0 }
 
-    /// What a tool is given. Nobody has looked over what comes while it is written: with one \ too few in some formula, or
-    /// a line that ends in the middle of a text, all of it would be lost.
-    fileprivate static func given(_ text: String) -> [String: Any] {
-        func read(_ text: String) -> [String: Any]? { (try? JSONSerialization.jsonObject(with: Data(text.utf8))) as? [String: Any] }
-        if let given = read(text) { return given }
-        var new = String.UnicodeScalarView(), inside = false, rest = Substring(text).unicodeScalars
+    /// What a tool is given. If that can't be read, the AI sees what came, and so why it was no use.
+    fileprivate static func given(_ text: String) -> [String: Any] { read(text) as? [String: Any] ?? (text.isEmpty ? [:] : ["INVALID_JSON": text]) }
+
+    /// Some write a list with much LaTeX in it as a text.
+    private static func unfolded(_ input: [String: Any], _ tool: [String: Any]?) -> [String: Any] {
+        let kinds = (tool?["input_schema"] as? [String: Any])?["properties"] as? [String: Any] ?? [:]
+        return input.reduce(into: [:]) { all, one in
+            let kind = (kinds[one.key] as? [String: Any])?["type"] as? String
+            all[one.key] = kind == "array" || kind == "object" ? (one.value as? String).flatMap(read) ?? one.value : one.value
+        }
+    }
+
+    /// JSON as an AI has written it, and nobody has looked over. With one \ too few in some formula, or a line that really
+    /// ends in the middle of a text, all of it would be lost, or \frac would lose its first letters. That is put right.
+    private static func read(_ text: String) -> Any? {
+        func plain(_ text: String) -> Any? { try? JSONSerialization.jsonObject(with: Data(text.utf8)) }
+        let first = plain(text)
+        guard first == nil || ["\\b", "\\f", "\\r"].contains(where: { text.contains($0) }) else { return first }
+        var new = String.UnicodeScalarView(), inside = false, wrong = first == nil, rest = Substring(text).unicodeScalars
         while let one = rest.popFirst() {
             if one == "\"" { inside.toggle() }
-            guard inside else {
+            guard inside, one == "\\" || one.value < 32 else {
                 new.append(one)
                 continue
             }
-            if one == "\\" {
-                new.append(one)
-                let code = rest.dropFirst().prefix(4)
-                if let next = rest.first, "\"\\/bfnrt".unicodeScalars.contains(next) || next == "u" && code.count == 4 && code.allSatisfy(\.properties.isASCIIHexDigit) { new.append(rest.removeFirst()) } else { new.append(one) }
-            } else if one.value < 32 { new.append(contentsOf: String(format: "\\u%04x", one.value).unicodeScalars) } else { new.append(one) }
+            guard one == "\\" else {
+                new.append(contentsOf: String(format: "\\u%04x", one.value).unicodeScalars)
+                continue
+            }
+            let word = String(String.UnicodeScalarView(rest.prefix(12).prefix { ("a"..."z").contains($0) })), code = rest.dropFirst().prefix(4)
+            let fine = switch rest.first {
+            case "\"", "\\", "/": true
+            case "u": code.count == 4 && code.allSatisfy(\.properties.isASCIIHexDigit)
+            // A line or a tab, unless it makes a sign that is meant far more often.
+            case "n", "t": !signs.contains(word)
+            case "r": word == "r"
+            default: false
+            }
+            // Nobody means what \b, \f or a lone \r stand for: here somebody has written LaTeX and forgotten that it is JSON.
+            if !fine, !signs.contains(word) { wrong = true }
+            new.append(one)
+            if fine, let next = rest.popFirst() { new.append(next) } else { new.append("\\") }
         }
-        // Then it sees what came, and why that is no use.
-        return read(String(new)) ?? (text.isEmpty ? [:] : ["INVALID_JSON": text])
+        return wrong ? plain(String(new)) : first
     }
+
+    private static let signs: Set<String> = ["nabla", "ne", "neg", "neq", "newcommand", "newline", "newpage", "noindent", "nonumber", "not", "notin", "nu", "tan", "tau", "text", "textbf", "textcolor", "textit", "texttt", "tfrac", "theta", "tilde", "times", "title", "to", "top", "triangle"]
 
     fileprivate static func message(_ body: Data) -> String? {
         let json = try? JSONSerialization.jsonObject(with: body)
