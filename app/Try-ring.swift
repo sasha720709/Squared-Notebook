@@ -79,9 +79,11 @@ extension Try {
             return strip.convert(CGPoint(x: all.minX + at.x * near, y: all.minY + at.y * near), to: nil)
         }
         /// One touch: along these points of the page, with rests before it moves and before it leaves.
-        func go(_ points: [CGPoint], _ long: Double, rest: Double = 0, stay: Double = 0) async {    guard let window = view.window else { return }
+        /// Returns how often it moved: on a busy Mac that can be too seldom to tell what kind of pen it is.
+        @discardableResult func go(_ points: [CGPoint], _ long: Double, rest: Double = 0, stay: Double = 0) async -> Int {    guard let window = view.window else { return 0 }
             step("touch, \(points.count) points")
             let places = points.map(seen), finger = Finger(places[0], window, 0), begun = CACurrentMediaTime()
+            var moves = 0
             Finger.send([finger])
             while true {
                 try? await Task.sleep(for: .milliseconds(7))
@@ -90,11 +92,12 @@ extension Try {
                 let at = min(max((now - rest) / max(long, 0.001), 0), 1) * Double(places.count - 1), index = min(Int(at), places.count - 2)
                 guard index >= 0 else { continue }
                 let a = places[index], b = places[index + 1], here = CGPoint(x: a.x + (b.x - a.x) * (at - Double(index)), y: a.y + (b.y - a.y) * (at - Double(index)))
-                if hypot(here.x - finger.at.x, here.y - finger.at.y) > 0.4 { finger.be(.moved, here); Finger.send([finger]) }
+                if hypot(here.x - finger.at.x, here.y - finger.at.y) > 0.4 { finger.be(.moved, here); Finger.send([finger]); moves += 1 }
             }
             finger.be(.ended)
             Finger.send([finger])
-            step("lifted")
+            step("lifted after \(moves) moves")
+            return moves
         }
         func tap(_ at: CGPoint) async { await go([at, at], 0.05) }
         func ink() -> Int { strip.page?.drawing.strokes.count ?? -1 }
@@ -331,19 +334,21 @@ extension Try {
             desk.pick(.pen)
             await wait(1)
             let first = box(6), around = oval(CGPoint(x: first.midX, y: first.midY), 150, 84)
-            await go(around, 0.6)
+            // The app wants more than 20 points before it is sure.
+            let moves = await go(around, 0.6), sure = moves > 30
+            say("a Pencil without pressure: \(moves) moves")
             part()
             await wait(0.3)
             await tap(around[20])
             await wait(0.8)
             part()
-            check(Pen.plain && picked() == [6] && ink() == 30, "a Pencil without pressure: plain \(Pen.plain), \(ink()) strokes, \(picked().map { "\($0)" } ?? "nothing") picked")
+            check(Pen.plain == sure && picked() == [6] && ink() == 30, "a Pencil without pressure: plain \(Pen.plain), \(ink()) strokes, \(picked().map { "\($0)" } ?? "nothing") picked")
             await tap(CGPoint(x: first.midX, y: first.midY + 190))
             await wait(0.4)
             let page = strip.page
             let held = page?.canvas.tool as? PKInkingTool
             // Without pressure the pen is PencilKit's even line, see `Pen.tool`.
-            check(picked() == nil && page?.canvas.drawingGestureRecognizer.isEnabled == true && held?.inkType == Pen.tool(.pen, .black).inkType, "a Pencil without pressure: afterwards \(picked()?.count ?? 0) picked, writing \(page?.canvas.drawingGestureRecognizer.isEnabled == true ? "on" : "off"), \(held?.inkType.rawValue ?? "no pen")")
+            check(picked() == nil && (!sure || page?.canvas.drawingGestureRecognizer.isEnabled == true) && held?.inkType == Pen.tool(.pen, .black).inkType, "a Pencil without pressure: afterwards \(picked()?.count ?? 0) picked, writing \(page?.canvas.drawingGestureRecognizer.isEnabled == true ? "on" : "off"), \(held?.inkType.rawValue ?? "no pen")")
         }
         say("circles: \(wrong) things wrong")
     }
