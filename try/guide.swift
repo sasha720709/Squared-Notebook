@@ -7,7 +7,7 @@ extension Try {
     func guide() async {
         let icloud = ICloud(store)
         say("language \(Tongue.now), backwards \(Tongue.backwards)")
-        Guide.begin(store, icloud)
+        Guide.begin(store)
         let start = CACurrentMediaTime()
         Guide.again()
         say("made in \(short((CACurrentMediaTime() - start) * 1000)) ms")

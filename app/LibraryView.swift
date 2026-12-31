@@ -952,7 +952,7 @@ struct FolderView: View {
             } else if let trouble = keeper?.trouble {
                 Text(trouble)
             } else if let moved = Keeping.shared.moved {
-                Moved(place: moved)
+                Elsewhere(place: moved)
             } else if let keeper, keeper.coming > 0 || !keeper.compared {
                 VStack(spacing: 14) {
                     ProgressView()

@@ -49,7 +49,7 @@ extension Gadget {
         Vault.shared.begin(store, cloud, reading)
         Vault.shared.fetched = { reading.load() }
         let places: [Keeping.Place: any Kept] = [.icloud: icloud, .drive: drive, .cloud: Vault.shared]
-        for one in [icloud as Keeper, drive] { one.fetched = { reading.load(); Vault.shared.later() } }
+        for one in [icloud!, drive!] as [Keeper] { one.fetched = { reading.load(); Vault.shared.later() } }
         // With both on at once, neither is switched off when the other has everything.
         if Self.keeps { Keeping.shared.begin(places) } else { Vault.shared.arrived = {} }
     }

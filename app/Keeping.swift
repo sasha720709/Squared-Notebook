@@ -146,13 +146,13 @@ struct KeepingRow: View {
                 LabeledContent { Text(Keeping.shared.now.name) } label: { Label("Your notebooks", systemImage: Keeping.shared.now.sign) }
             }
         } footer: {
-            if let trouble = Keeping.shared.keeper?.trouble { Text(trouble).foregroundStyle(.red) } else if let moved = Keeping.shared.moved { Moved(place: moved) }
+            if let trouble = Keeping.shared.keeper?.trouble { Text(trouble).foregroundStyle(.red) } else if let moved = Keeping.shared.moved { Elsewhere(place: moved) }
         }
     }
 }
 
 /// Two devices that keep their notebooks in different places don't hear of each other.
-struct Moved: View {
+struct Elsewhere: View {
     let place: Keeping.Place
     var body: some View { Text("Your other device doesn't save to iCloud any more, but here: \(Text(place.name)). Choose the same place on this device too, or the two don't hear of each other.") }
 }
@@ -191,7 +191,7 @@ struct KeepingPage: View {
                     if let trouble = account.trouble { Text(trouble).foregroundStyle(.red) }
                 }
             } else {
-                if let moved = keeping.moved { Section { Moved(place: moved) } }
+                if let moved = keeping.moved { Section { Elsewhere(place: moved) } }
                 if let keeper = keeping.keeper { Section { state(keeper) } }
             }
             if keeping.before != nil {

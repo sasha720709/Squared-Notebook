@@ -486,7 +486,7 @@ struct RemoteSettings: View {
             }
             if remote.on {
                 Section {} footer: {
-                    Text(Vault.shared.on ? "While the app is closed, Claude also finds and reads the notebooks in your Open Write cloud. They stay there when you switch this off." : "If you also use the Open Write cloud, in Settings, Claude finds and reads all your notebooks while the app is closed.")
+                    Text(Vault.shared.on ? "While the app is closed, Claude also finds and reads the notebooks in your Open Write cloud. They stay there when you switch this off." : "If you also keep your notebooks in the Open Write cloud, Claude finds and reads all of them while the app is closed. You choose that in Settings, under “Your notebooks”.")
                 }
             }
             if connecting { connect } else if remote.on { Section { Button("Connect another Claude account") { more = true; fresh() } } }
