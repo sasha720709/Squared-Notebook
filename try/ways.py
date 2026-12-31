@@ -169,3 +169,5 @@ for a,b in (('    private struct Picked {','    struct Picked {'),('    private 
             ('!UIAccessibility.isReduceMotionEnabled, let start','let start'), ('        if !Pen.plain, new.contains','        if Offers.numb, !Pen.plain, new.contains')):
     assert s.count(a)==1, a; s=s.replace(a,b)
 open(p,'w').write(s)
+s=open(p).read(); a='        canvas.undo.registerUndo(withTarget: self) { page in'
+assert s.count(a)==2; open(p,'w').write(s.replace(a,'        let apart = CommandLine.arguments.contains("ring")\n        if apart { canvas.undo.groupsByEvent = false; canvas.undo.beginUndoGrouping() }\n        defer { if apart { canvas.undo.endUndoGrouping() } }\n'+a))

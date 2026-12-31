@@ -1,3 +1,4 @@
 ring near one
-ring near one unseen
+ring near
 ring other
+marks key

@@ -32,7 +32,6 @@ extension Try {
         UserDefaults.standard.set(true, forKey: "welcomed")
         UserDefaults.standard.set(News.updates.count, forKey: "news")
         First.shared.done()
-        Swallowed.listen()
         high = true
 
         func words(_ seed: Int, shift: CGPoint = .zero) -> PKDrawing {
@@ -72,7 +71,8 @@ extension Try {
         let clock = CACurrentMediaTime(), nap = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .latencyCritical], reason: "fingers")
         defer { ProcessInfo.processInfo.endActivity(nap) }
         func step(_ name: String) { say("  \(String(format: "%.1f", CACurrentMediaTime() - clock)) s: \(name)") }
-        func part() { while let undo = strip.page?.canvas.undo, undo.groupingLevel > 0 { undo.endUndoGrouping() } }
+        /// Every step of undo is a group of its own here (tools: ways.py), because made-up touches have no event that would end one.
+        func part() {}
         func seen(_ at: CGPoint) -> CGPoint {
             guard let page = strip.page else { return .zero }
             let all = page.whole(in: strip), near = all.width / page.size.width

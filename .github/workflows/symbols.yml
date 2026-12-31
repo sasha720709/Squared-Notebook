@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        line: [1, 2, 3]
+        line: [1, 2, 3, 4]
     runs-on: macos-26
     timeout-minutes: 30
     steps:
@@ -35,7 +35,7 @@ jobs:
           (sleep 1500; echo "Z W stopped after 1500 s"; pkill -x Sheet) &
           while read -r what; do
             # What takes longer than this hangs: where is it?
-            case "$what" in iphone*|shelf*|lever*|row*|hello*|arrange*|far*) most=100;; visit*|haunt*) most=1000;; ring*) most=200;; *) most=420;; esac
+            case "$what" in iphone*|shelf*|lever*|row*|hello*|arrange*|far*) most=100;; visit*|haunt*) most=1000;; ring*) most=300;; *) most=420;; esac
             (sleep $most; pgrep -x Sheet > /dev/null && { sample Sheet 2 -file where.txt > /dev/null 2>&1; sed -n '/Call graph/,/Total number/p' where.txt | head -120 | cut -c1-230 | sed 's/^/Z S /'; pkill -x Sheet; }) & dog=$!
             echo "Z W ===== $what"
             case "$what" in claude*) node more/claude.mjs cloud > /tmp/claude.txt 2>&1 & sleep 2;; esac
