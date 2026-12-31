@@ -33,6 +33,8 @@ extension Try {
         Stage.now = stage
         high = true
         let size = pad ? CGSize(width: 820, height: 900) : CGSize(width: 393, height: 852)
+        // What the line before has left behind would be meant as well.
+        for old in store.notebooks { store.update(old.id) { $0.name = "Older" } }
         let term = store.addFolder("Semester 1", in: nil), algebra = store.addFolder("Algebra", in: nil)
         for (name, folder, cover) in [("Optics", term.id, "waves.navy"), ("Linear algebra", algebra.id, nil), ("Eigenvalues lecture", nil, "stripes.sand"), ("Exercise sheet 4", nil, nil), ("Mechanics", term.id, nil)] as [(String, UUID?, String?)] {
             let book = make(3, down: false)
