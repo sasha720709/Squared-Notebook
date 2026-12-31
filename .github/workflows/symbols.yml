@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        line: [1]
+        line: [1, 2]
     runs-on: macos-26
     timeout-minutes: 30
     steps:
@@ -45,6 +45,6 @@ jobs:
             grep -E "^Z " out.txt || true
             grep -E "^P:" out.txt >> pictures.txt || true
             grep -vE "^Z |^P:" out.txt | tail -5 | cut -c1-280 | sed 's/^/Z L /'
-          done < <(cat what.txt)
+          done < <(sed -n '${{ matrix.line }}p' what.txt)
           cat pictures.txt
           sleep 2; for file in ~/Library/Logs/DiagnosticReports/Sheet*; do [ -f "$file" ] && python3 crash.py "$file"; done; true

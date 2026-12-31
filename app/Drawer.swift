@@ -104,7 +104,7 @@ struct DrawerView: View {
                     FolderView(id: store.folder(drawer.folder)?.id, path: path, drawer: drawer)
                         .frame(width: wide)
                         .background { Color.desk.shadow(color: .black.opacity(0.22), radius: 14).ignoresSafeArea() }
-                        .modifier(Slides(drawer: drawer, from: 0, wide: wide))
+                        .modifier(Sliding(drawer: drawer, from: 0, wide: wide))
                         .accessibilityElement(children: .contain)
                         .accessibilityAddTraits(.isModal)
                         .accessibilityAction(.escape) { drawer.close() }
@@ -150,7 +150,7 @@ struct DrawerSplit<Side: View, Main: View>: View {
                     .frame(maxHeight: .infinity)
                     .background(Color.menu, ignoresSafeAreaEdges: [.vertical, .leading])
                     .contentShape(Rectangle())
-                    .modifier(Slides(drawer: drawer, from: 1, wide: wide))
+                    .modifier(Sliding(drawer: drawer, from: 1, wide: wide))
                     .accessibilityElement(children: .contain)
                     .accessibilitySortPriority(1)
                     .accessibilityHidden(!drawer.home.over)
@@ -163,7 +163,7 @@ struct DrawerSplit<Side: View, Main: View>: View {
 // Only these two are made anew at every step of a finger.
 
 /// Comes in from the side of the menu while the drawer goes from one number to the next.
-private struct Slides: ViewModifier {
+private struct Sliding: ViewModifier {
     let drawer: Drawer
     let from: Double
     let wide: Double
@@ -262,7 +262,7 @@ struct DrawerPull: UIViewRepresentable {
                     strip.page?.giveUp()
                     strip.hold(false, meant: false)
                 }
-                drawer.take(at: folder(), in: pan.view?.bounds.width ?? 800)
+                drawer.take(at: folder(), in: Double(pan.view?.bounds.width ?? 800))
                 // The first points were needed to know what it is. Nothing jumps over them.
                 pan.setTranslation(.zero, in: nil)
             case .changed: drawer.move(by: sign * pan.translation(in: nil).x)
