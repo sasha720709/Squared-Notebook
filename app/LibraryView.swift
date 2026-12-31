@@ -21,6 +21,8 @@ struct LibraryView: View {
     @State private var asked: [URL] = []
     /// What is open in this window.
     @State private var tabs = Tabs()
+    /// The round button of this window.
+    @State private var talk = Talk()
     /// The files over the open notebook.
     @State private var drawer = Drawer()
     @Environment(\.scenePhase) private var phase
@@ -44,6 +46,8 @@ struct LibraryView: View {
             .modifier(Moved())
             .modifier(Called(path: Self.pad ? way : $path))
             .environment(tabs)
+            .environment(talk)
+            .onAppear { Talk.last = talk }
             .onAppear {
                 tabs.begin()
                 Look.use()
@@ -337,6 +341,8 @@ struct FolderView: View {
     @Environment(Cloud.self) private var cloud
     private var keeper: (any Kept)? { Keeping.shared.keeper }
     @Environment(Reading.self) private var reading
+    /// While its card is there, what was done waits below it.
+    @Environment(Talk.self) private var talk
 
     private enum Prompt { case board, folder, top, rename(Item) }
     @State private var prompt: Prompt?
@@ -366,8 +372,8 @@ struct FolderView: View {
     @State private var shown: URL?
     @State private var paper: Shown?
     @State private var copying: Item?
-    @State private var organizing = false
     @State private var customizing = false
+    /// The page about the AI.
     /// The languages of the handwriting are being chosen.
     @State private var teaching = false
     @AppStorage("handwriting") private var languages = ""
@@ -401,9 +407,8 @@ struct FolderView: View {
 
     var body: some View {
         page
-            .overlay(alignment: .bottom) { if chosen != nil { selection } else { taken } }
+            .overlay(alignment: .bottom) { if chosen != nil { selection } else if !talk.open { taken } }
             .sheet(isPresented: $settings) { SettingsView() }
-            .sheet(isPresented: $organizing) { OrganizeView(narrow: narrow) }
             .sheet(isPresented: $customizing, onDismiss: { Keeping.shared.sync() }) { Customize() }
             .sheet(isPresented: $teaching, onDismiss: { ask() }) {
                 NavigationStack {
@@ -501,7 +506,7 @@ struct FolderView: View {
     /// The round button without an AI: what was said is searched, or the keyboard comes.
     private func seek(_ said: String?) {
         if let said { return request = said }
-        withAnimation(.glide) { top.seeking = true }
+        withAnimation(.glide) { (LibraryView.pad ? home.top : top).seeking = true }
         // The field has to be there before it can be typed in.
         Task { typing = true }
     }
@@ -542,7 +547,7 @@ struct FolderView: View {
             return 78 + Double(min(depth, 6)) * 16 + Double((name as NSString).size(withAttributes: [.font: font]).width.rounded(.up)) + more
         }
         // Behind a name: the arrow or its room, how many, and the plus.
-        var all = [line(String(localized: "Organize"), 0, 40), line(String(localized: "Appearance"), 0, 40), line(String(localized: "Settings"), 0, 40), line(String(localized: "Pinned"), 0, 76), line(String(localized: "Folders"), 0, 112)]
+        var all = [line(String(localized: "Appearance"), 0, 40), line(String(localized: "Settings"), 0, 40), line(String(localized: "Pinned"), 0, 76), line(String(localized: "Folders"), 0, 112)]
         if home.pinsOpen { all += pinnedFolders.map { line($0.name, 1, 40) } + pinnedNotebooks.map { line($0.name, 1, 40) } }
         if home.foldersOpen { all += tree.map { line($0.folder.name, $0.depth, 76) } }
         return min(max(all.max() ?? 0, 230), 400)
@@ -554,13 +559,14 @@ struct FolderView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 26) {
                     if request.isEmpty {
+                        if typing, drawer == nil { TalkHint().modifier(Beside()) }
                         if id == nil { first } else if drawer != nil { crumbs }
                         storage
                     } else { results.modifier(Beside()) }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 // No room for the menu here: with it, all of this would be laid out in every picture while it opens.
-                .padding(.horizontal, 26).padding(.bottom, 80)
+                .padding(.horizontal, 26).padding(.bottom, 100)
             }
             // Below the header, and so is the sign that shows when it is pulled down.
             .contentMargins(.top, 122, for: .scrollContent)
@@ -576,6 +582,10 @@ struct FolderView: View {
             .id(id)
             .transition(.opacity)
             header
+            // An open notebook has the AI in its own bar.
+            if drawer == nil {
+                TalkLayer(folder: id, front: path.last == id.map { .folder($0) }, busy: chosen != nil || typing || home.top.seeking || !request.isEmpty, wide: !narrow, search: seek, follow: follow)
+            }
         }
     }
 
@@ -820,7 +830,6 @@ struct FolderView: View {
             }
             // Over a notebook there are only the files.
             if drawer == nil { VStack(spacing: 2) {
-                SideRow(name: String(localized: "Organize"), symbol: "", mark: .organizing) { organizing = true }
                 SideRow(name: String(localized: "Appearance"), symbol: "paintbrush", clue: .customize) { customizing = true }
                 SideRow(name: String(localized: "Settings"), symbol: "gearshape", clue: .settings) { settings = true }
             }
@@ -936,8 +945,8 @@ struct FolderView: View {
     private var finder: some View {
         HStack(spacing: 10) {
             Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-            // Beside the buttons of an iPhone there is room for one word.
-            TextField(Phone.here || !Job.finding.ready ? String(localized: "Search") : String(localized: "Ask \(Job.finding.name) to find anything"), text: $request)
+            // An AI that is there helps with it, and nothing on the home screen makes a point of that.
+            TextField("Search", text: $request)
                 .submitLabel(.search)
                 .onSubmit { ask(opening: true) }
                 .autocorrectionDisabled()
@@ -947,8 +956,6 @@ struct FolderView: View {
             if !request.isEmpty {
                 Button("Clear", systemImage: "xmark.circle.fill") { request = "" }.labelStyle(.iconOnly).foregroundStyle(.secondary)
             }
-            // Whoever looks for it.
-            if Job.finding.ready { Mark(.finding, size: 22).accessibilityHidden(true) }
         }
         .padding(.horizontal, 14).frame(height: 44)
         .onChange(of: request) {
@@ -998,7 +1005,7 @@ struct FolderView: View {
             } else if keeper?.reachable == false, keeper is OnDrive {
                 Text("Sign in to Google again in Settings.")
             } else if keeper?.reachable == false {
-                Text("What you write on your iPad comes here through your iCloud. Sign in to iCloud in the Settings app of this iPhone, with the same Apple Account as on your iPad, and switch on iCloud Drive.")
+                Text("Sign in to iCloud in the Settings app, with the same Apple Account as on your iPad, and switch on iCloud Drive.")
             } else if let trouble = keeper?.trouble {
                 Text(trouble)
             } else if let moved = Keeping.shared.moved {
@@ -1009,11 +1016,11 @@ struct FolderView: View {
                     if keeper is Vault { Text("Looking for your notebooks in the Open Write cloud…") } else if keeper is OnDrive { Text("Looking for your notebooks on your Google Drive…") } else { Text("Looking for your notebooks in your iCloud…") }
                 }
             } else if keeper is Vault {
-                Text("What you write on your iPad appears here, if it is signed in to the same Open Write account. The plus scans or imports something on this iPhone.")
+                Text("What you write on your iPad appears here, if it is signed in to the same Open Write account.")
             } else if keeper is OnDrive {
-                Text("What you write on your iPad appears here, if it uses the same Google Drive. The plus scans or imports something on this iPhone.")
+                Text("What you write on your iPad appears here, if it uses the same Google Drive.")
             } else {
-                Text("What you write on your iPad appears here, if it uses the same Apple Account. The plus scans or imports something on this iPhone.")
+                Text("What you write on your iPad appears here, if it uses the same Apple Account.")
             }
         }
         .multilineTextAlignment(.center).foregroundStyle(.secondary).frame(maxWidth: .infinity).padding(.top, 40)

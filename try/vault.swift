@@ -106,6 +106,11 @@ extension Try {
         open()
         for _ in 0..<600 where !FileManager.default.fileExists(atPath: "/tmp/vault/up") { await wait(0.2) }
         guard FileManager.default.fileExists(atPath: "/tmp/vault/up") else { return check(false, "the cloud isn't there") }
+        if CommandLine.arguments.contains("doors") {
+            await entrance()
+            _ = await Net.helper("/end")
+            return
+        }
         if CommandLine.arguments.contains("pays") {
             await pays()
             say("vault: \(wrong) things wrong")
@@ -408,7 +413,7 @@ extension Try {
         host.didMove(toParent: self)
         await wait(1)
         let format = UIGraphicsImageRendererFormat()
-        format.scale = 1
+        format.scale = doors ? 2 : 1
         looks.append(UIGraphicsImageRenderer(size: size, format: format).image { _ in host.view.drawHierarchy(in: host.view.bounds, afterScreenUpdates: false) })
         host.willMove(toParent: nil)
         host.view.removeFromSuperview()
@@ -492,6 +497,26 @@ extension Try {
         one.wipe()
         await comes(false, "Claude after switching it off elsewhere and installing again")
         await one.settle()
+    }
+
+    /// "vault doors": only pictures of the page where one signs in, on an iPhone and an iPad.
+    private func entrance() async {
+        let one = Gadget("one").take(), phone = CGSize(width: 390, height: 720)
+        doors = true
+        await look(one, KeepingPage(), "en", phone)
+        await look(one, KeepingPage(), "he", dark: true, phone)
+        await look(one, KeepingPage(), "de")
+        // The same row without any distance: does the list cut it here too?
+        await look(one, Sheeted { Section { Color.black.frame(height: 102).listRowInsets(EdgeInsets()).listRowBackground(Color.clear) } }, "en", CGSize(width: 390, height: 300))
+        doors = false
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 2
+        shots.append(("doors", UIGraphicsImageRenderer(size: CGSize(width: 1740, height: 770), format: format).image { _ in
+            var x = 0.0
+            for one in looks { one.draw(at: CGPoint(x: x, y: 0)); x += one.size.width + 10 }
+        }))
+        high = true
+        say("doors: drawn")
     }
 
     // MARK: Who pays

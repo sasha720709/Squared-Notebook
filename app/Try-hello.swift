@@ -65,7 +65,7 @@ extension Try {
         var frames: [(Double, UIImage)] = []
         while CACurrentMediaTime() - start < 2.9 {
             let now = CACurrentMediaTime() - start
-            if now > 1.9 { frames.append((now, shot(home, CGRect(x: 0, y: 700, width: 300, height: 120)))) }
+            if now > 1.9 { frames.append((now, shot(home, CGRect(x: 0, y: 650, width: 300, height: 120)))) }
             await wait(0.03)
         }
         say("jumps of settings \(first.jumps[.settings] ?? 0), \(frames.count) pictures of it")
@@ -86,11 +86,12 @@ extension Try {
         await wait(5.5)
         say("jumps of settings \(first.jumps[.settings] ?? 0), of customize \(first.jumps[.customize] ?? 0)")
         check(first.jumps[.settings] == 3, "the settings jumped \(first.jumps[.settings] ?? 0) times")
-        // A notebook is opened and closed: now it is the turn of Customize.
+        // A notebook is opened and closed: now it is the turn of Appearance.
         first.leave()
         first.home()
         await wait(2.5)
         check((first.jumps[.customize] ?? 0) == 1, "customize jumped \(first.jumps[.customize] ?? 0) times")
+        first.found(.customize)
         first.found(.settings)
         await wait(3)
         check(first.jumps[.ai] == 2, "the AI jumped \(first.jumps[.ai] ?? 0) times")
@@ -104,10 +105,6 @@ extension Try {
             shots.append((name, shot(one)))
             away(one)
         }
-        let organize = put(ZStack { Color.gray.opacity(0.4); OrganizeView() }, CGSize(width: 620, height: 360))
-        await wait(0.8)
-        shots.append(("Organize without an AI", shot(organize)))
-        away(organize)
         say("hello: \(wrong) things wrong")
         high = true
     }

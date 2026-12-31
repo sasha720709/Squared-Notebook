@@ -393,7 +393,7 @@ extension Try {
         // The whole notebook, with the line below the page.
         func put(_ all: some View, _ size: CGSize, _ language: String = "en", dark: Bool = false) -> UIViewController {
             let right = ["he", "ar"].contains(language)
-            let host = UIHostingController(rootView: AnyView(all.environment(store).environment(cloud).environment(icloud).environment(reading)
+            let host = UIHostingController(rootView: AnyView(all.environment(store).environment(cloud).environment(icloud).environment(reading).environment(Talk())
                 .environment(\.locale, Locale(identifier: language)).environment(\.layoutDirection, right ? .rightToLeft : .leftToRight)))
             host.traitOverrides.layoutDirection = right ? .rightToLeft : .leftToRight
             host.traitOverrides.activeAppearance = .active

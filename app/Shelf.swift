@@ -121,7 +121,7 @@ struct Shelf {
             case .notebook(let id):
                 guard let notebook = store[id] else { continue }
                 line = "[\(tag)] notebook “\(notebook.name)”, \(notebook.pages.count) pages" + place(notebook.folder)
-                if dated { line += ", changed \(Self.day(notebook.changed))" }
+                if dated { line += (notebook.quick == true ? ", a quick note" : "") + ", changed \(Self.day(notebook.changed))" }
                 let about = notebook.pages.enumerated().compactMap { index, page in
                     (reading.texts[notebook.id]?[page.uuidString]?.about).flatMap { $0.isEmpty ? nil : "\(index + 1) \($0.split(separator: "|")[0].trimmingCharacters(in: .whitespaces))" }
                 }

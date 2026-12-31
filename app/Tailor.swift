@@ -432,13 +432,13 @@ enum Tailor {
         var parts = Phone.here ? [] : TopBar.Kind.allCases.filter { one == nil || $0 == one }.map { story($0) + ($0 == open ? "\nThis one is open now." : "") }
         parts.append(settings)
         // What the user sees has these names.
-        let menu = String(localized: "Settings")
+        let menu = String(localized: "Settings"), mind = String(localized: "Your AI")
         parts.append("""
         # Only by hand
         These can't be changed with a tool, so that a misunderstood sentence never does it. Tell the user where they are:
-        - keys, models, and what the AI may read or organize by itself: \(menu) › \(String(localized: "AI"))
+        - keys, models, and what the AI may read or organize by itself: \(menu) › \(mind)\(Phone.here ? "" : " › \(String(localized: "In your notebook"))")
         - where notebooks are kept, and the account: \(menu) › \(String(localized: "Your notebooks"))
-        - the connection to Claude: \(menu) › \(String(localized: "Connect to Claude"))
+        - the connection to Claude: \(Phone.here ? "only on the iPad, " : "")\(menu) › \(mind) › \(String(localized: "In your Claude app"))
         - the languages of the handwriting: \(menu) › \(String(localized: "Handwriting"))
         """)
         return parts.joined(separator: "\n\n")

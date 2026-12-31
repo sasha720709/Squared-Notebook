@@ -122,7 +122,7 @@ if os.path.exists('app/Hands.swift'):
 # "marks": the check sees the marks of a page, and nothing ever reaches the real cloud (more/marks.swift).
 if os.path.exists('app/Remarks.swift'):
     for p,pairs in (('app/PageView.swift',[('    private var signs: [RemarkSign] = []','    private(set) var signs: [RemarkSign] = []')]),
-                    ('app/Remote.swift',[('URL(string: "https://mcp.open-write.workers.dev")','URL(string: Calls.on ? "https://nowhere.invalid" : "http://localhost:8787")'),
+                    ('app/Remote.swift',[('URL(string: "https://mcp.open-write.app")','URL(string: Calls.on ? "https://nowhere.invalid" : "http://localhost:8787")'),
                                          ('.replacingOccurrences(of: "https:", with: "wss:")','.replacingOccurrences(of: "https:", with: "wss:").replacingOccurrences(of: "http:", with: "ws:")'),
                                          ('UIApplication.shared.applicationState == .background','(Calls.away || UIApplication.shared.applicationState == .background)'),
                                          ('    private(set) var linked = ','    var linked = '), ('    private(set) var on = ','    var on = '), ('    private func hangUp() {','    func hangUp() {'),
@@ -191,13 +191,36 @@ if os.path.exists('app/Drawer.swift'):
 # "vault": the page of the places begins with the sign-in open, for its picture (try/vault.swift).
 if os.path.exists('app/Vault.swift'):
     p='app/Keeping.swift'; s=open(p).read(); a='@State private var entering = false'; assert s.count(a)==1; open(p,'w').write(s.replace(a,'@State private var entering = doors'))
+    p='app/Google.swift'; s=open(p).read(); a='static var ready: Bool { '; assert s.count(a)==1; open(p,'w').write(s.replace(a,a+'CommandLine.arguments.contains("doors") || '))
 
 # "talk": there is no microphone here, so the check plays one (try/talk.swift).
 if os.path.exists('app/Talk.swift'):
     p='app/Voice.swift'; s=open(p).read()
     for a,b in (('private(set) var state = State.off','var state = State.off'),('private(set) var levels','var levels')):
         assert s.count(a)==1, a; s=s.replace(a,b)
-    open(p,'w').write(s.replace('    func start() async {\n','    func start() async {\n        if CommandLine.arguments.contains("talk") { return }\n'))
+    # "talk touch": it listens a moment after it was asked, and then this was said.
+    begin='''
+        if CommandLine.arguments.contains("talk") {
+            guard CommandLine.arguments.contains("touch") else { return }
+            try? await Task.sleep(for: .milliseconds(120))
+            (state, levels) = (.listening, [0.4, 0.6, 0.5])
+            return
+        }
+'''
+    for a,b in (('    func start(_ terms: [String] = []) async {\n',begin),('    func finish(_ terms: [String]) async -> String? {\n','''
+        if CommandLine.arguments.contains("talk") { defer { state = .off }; return state == .listening ? "Where is Optics?" : nil }
+''')):
+        assert s.count(a)==1, a; s=s.replace(a,a+b)
+    open(p,'w').write(s)
+    p='app/Talk.swift'; s=open(p).read(); a='    init() { chat.away'; assert s.count(a)==1; open(p,'w').write(s.replace(a,'    static var last: Talk?\n'+a))
+    # Who takes the finger from the button.
+    s=open(p).read()
+    for a,b in (('            super.reset()\n            guard touch != nil else { return }\n','            super.reset()\n            guard touch != nil else { return }\n            say("    the touch is gone without a word, state \\(state.rawValue), view \\(view?.window == nil ? "away" : "there"): " + Thread.callStackSymbols.dropFirst(1).prefix(14).map { $0.split(separator: " ", omittingEmptySubsequences: true).dropFirst(3).prefix(3).joined(separator: " ").prefix(90) }.joined(separator: " < "))\n'),
+                ('            (self.touch, state) = (nil, .cancelled)\n','            say("    the touch is cancelled: " + Thread.callStackSymbols.dropFirst(1).prefix(14).map { $0.split(separator: " ", omittingEmptySubsequences: true).dropFirst(3).prefix(3).joined(separator: " ").prefix(90) }.joined(separator: " < "))\n            (self.touch, state) = (nil, .cancelled)\n')):
+        if s.count(a)==1: s=s.replace(a,b)
+        else: print('nothing to listen to in Talk.swift')
+    open(p,'w').write(s)
+    p='app/LibraryView.swift'; s=open(p).read(); a='            .environment(talk)\n'; assert s.count(a)==1; open(p,'w').write(s.replace(a,a+'            .onAppear { Talk.last = talk }\n'))
 else: open('app/Try-talk.swift','w').write('extension Try { func talking() async {} }\n')
 
 # "vault pays": there is no App Store here, so the check says what somebody has bought.

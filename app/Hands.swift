@@ -105,8 +105,8 @@ extension Shelf {
         ] + Tailor.hands
     }()
 
-    /// On the home screen of an iPhone no page is open, and no notebooks are begun. Several places can be offered there.
-    nonisolated static let outside = hands.filter { !["page", "point", "new"].contains($0["name"] as? String ?? "") } + [
+    /// On the home screen no page is open. Several places can be offered there.
+    nonisolated static let outside = hands.filter { !["page", "point"].contains($0["name"] as? String ?? "") } + [
         ["name": "offer", "description": "Shows the user up to three places below your answer, each with a button that opens it. Use it when more than one may be meant.",
          "input_schema": ["type": "object", "properties": ["places": ["type": "array", "items": ["type": "object", "properties": [
             "item": ["type": "string", "description": "Its tag"], "page": ["type": "integer", "description": "The page of a notebook, counted from 1"],
