@@ -7,7 +7,7 @@ final class Home {
     static let shared = Home()
 
     /// The menu stands beside the notebooks. In a narrow window it lies over them, and starts closed.
-    var open: Bool { didSet { keep(open, "menu") } }
+    var open: Bool { didSet { keepLater() } }
     var over = false
     /// A finger pulls it in or out. It is opened or closed as soon as that begins, and the finger says how much of the way
     /// there everything has gone.
@@ -49,6 +49,15 @@ final class Home {
     }
 
     private func keep(_ value: Any, _ key: String) { UserDefaults.standard.set(value, forKey: key) }
+    @ObservationIgnored private var keeping: Task<Void, Never>?
+    /// Every page that looks at a setting is made anew when any of them is written. Not while the menu moves.
+    private func keepLater() {
+        keeping?.cancel()
+        keeping = Task {
+            try? await Task.sleep(for: .seconds(1))
+            if !Task.isCancelled { keep(open, "menu") }
+        }
+    }
     /// What is folded away is so in every menu.
     private func pass<Value>(_ part: ReferenceWritableKeyPath<Home, Value>) { if self !== Self.shared { Self.shared[keyPath: part] = self[keyPath: part] } }
     /// Takes over what was folded in the other menu meanwhile.
