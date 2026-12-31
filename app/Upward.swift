@@ -113,9 +113,10 @@ private struct Swipe: UIGestureRecognizerRepresentable {
         case .changed: moves(sign * pan.translation(in: nil).x)
         case .ended, .cancelled, .failed:
             let way = sign * pan.translation(in: nil).x, speed = sign * pan.velocity(in: nil).x
-            // While the app is busy, a quick one may be nearly over before it is known to be one: its first points count.
+            // While the app is busy, a quick one may be nearly over before it is known to be one: its first points count,
+            // and its speed, taken from few places, comes out too low.
             let whole = sign * (pan.location(in: nil).x - context.coordinator.place)
-            leaves(pan.state == .ended && speed > -200 && (way > Upward.far || whole > 20 && speed > 500))
+            leaves(pan.state == .ended && speed > -200 && (way > Upward.far || whole > 20 && speed > 300))
             Task {
                 try? await Task.sleep(for: .seconds(0.1))
                 Upward.busy = false

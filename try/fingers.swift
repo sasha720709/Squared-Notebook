@@ -137,6 +137,9 @@ final class Ear: NSObject {
         view.subviews.forEach(listen)
     }
 
+    /// SwiftUI brings some only when a finger has come down.
+    func hear(_ gesture: UIGestureRecognizer) { if heard.insert(ObjectIdentifier(gesture)).inserted { gesture.addTarget(self, action: #selector(seen)) } }
+
     @objc private func seen(_ gesture: UIGestureRecognizer) {
         if "\(type(of: gesture))".contains("WK") { return }
         let state = ["possible", "began", "changed", "ended", "cancelled", "failed"][gesture.state.rawValue]
@@ -202,6 +205,7 @@ extension Try {
             if changed, let ear, ear.close {
                 for finger in fingers.compactMap({ $0 }) {
                     for case let pan as UIPanGestureRecognizer in finger.touch.gestureRecognizers ?? [] where !(pan.view is UIScrollView) {
+                        ear.hear(pan)
                         ear.tell("at \(Int(now * 1000)): x \(Int(finger.at.x)) \(["possible", "began", "changed", "ended", "cancelled", "failed"][pan.state.rawValue]) way \(Int(pan.translation(in: nil).x)) speed \(Int(pan.velocity(in: nil).x))")
                     }
                 }
