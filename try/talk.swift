@@ -35,6 +35,7 @@ extension Try {
         let size = pad ? CGSize(width: 820, height: 900) : CGSize(width: 393, height: 852)
         // What the line before has left behind would be meant as well.
         for old in store.notebooks { store.update(old.id) { $0.name = "Older" } }
+        for old in store.folders { store.update(folder: old.id) { $0.name = "Older" } }
         let term = store.addFolder("Semester 1", in: nil), algebra = store.addFolder("Algebra", in: nil)
         for (name, folder, cover) in [("Optics", term.id, "waves.navy"), ("Linear algebra", algebra.id, nil), ("Eigenvalues lecture", nil, "stripes.sand"), ("Exercise sheet 4", nil, nil), ("Mechanics", term.id, nil)] as [(String, UUID?, String?)] {
             let book = make(3, down: false)
@@ -219,10 +220,16 @@ extension Try {
         let around = Around(), pan = UIPanGestureRecognizer(target: around, action: #selector(Around.seen))
         all.addGestureRecognizer(pan)
         defer { all.removeGestureRecognizer(pan) }
-        await play([Glide(from: CGPoint(x: 30, y: all.bounds.maxY - 40), to: CGPoint(x: 150, y: all.bounds.maxY - 40))], ear)
-        check(around.began == 1, "the swipe around everything doesn't work here, so it can't be tried")
-        around.began = 0
-        await wait(0.5)
+        if let pad = pads(all).last {
+            // It would, if the button didn't keep its touch.
+            pad.gestureRecognizers?.forEach { $0.isEnabled = false }
+            let at = pad.convert(CGPoint(x: pad.bounds.midX, y: pad.bounds.midY), to: nil)
+            await play([Glide(from: at, to: CGPoint(x: at.x - 120, y: at.y - 20))], ear)
+            check(around.began == 1, "the swipe around everything doesn't work here, so it can't be tried")
+            pad.gestureRecognizers?.forEach { $0.isEnabled = true }
+            around.began = 0
+            await wait(0.5)
+        }
         func go(_ name: String, long: Double, by: CGSize = .zero, cancelled: Bool = false, busy: Double = 0, half: (() -> Void)? = nil) async {
             guard let pad = pads(all).last else { return check(false, "\(name): no button to touch") }
             let at = pad.convert(CGPoint(x: pad.bounds.midX, y: pad.bounds.midY), to: nil)
