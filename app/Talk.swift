@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit.UIGestureRecognizerSubclass
 
 /// One request, typed or said, from the round button at the lower right of the home screen. An AI that can use the app
 /// does it. With the one on this device, which can't, what is typed or said is searched, and it can still tidy up.
@@ -46,21 +47,24 @@ final class Talk {
 
     // MARK: Holding the button
 
-    func hold() {
+    func hold(_ terms: [String]) {
         // One thing after the other: what is being done can be seen and stopped.
         guard !chat.busy else { return show() }
         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
         (out, held) = (false, true)
         show()
-        Task { await voice.start() }
+        Task { await voice.start(terms) }
     }
 
     /// The finger was lifted. The first time, iOS asks for the microphone in between: then the card stays, and goes on
     /// listening until it is told to send.
     func letGo(_ terms: [String]) async -> String? {
-        withAnimation(.smooth(duration: 0.3)) { held = false }
+        stay()
         return voice.state == .listening ? await voice.finish(terms) : nil
     }
+
+    /// It goes on without the finger, with the buttons on the card.
+    func stay() { withAnimation(.smooth(duration: 0.3)) { held = false } }
 
     // MARK: Asking
 
@@ -95,7 +99,8 @@ struct TalkLayer: View {
     @Environment(Reading.self) private var reading
     @Doer(.answers) private var doer
     @Doer(.organizing) private var tidier
-    @GestureState private var touch: CGSize?
+    /// How far the finger has gone from where it came down.
+    @State private var way = CGSize.zero
     private enum Press { case none, down, long }
     @State private var press = Press.none
     @State private var timer: Task<Void, Never>?
@@ -103,7 +108,7 @@ struct TalkLayer: View {
     private var able: Bool { doer.ready && Talk.able }
     private var some: Bool { doer.ready || tidier.ready }
     /// The finger was moved away from the button: nothing is sent then.
-    private var leaving: Bool { touch.map(Self.far) ?? false }
+    private var leaving: Bool { Self.far(way) }
     private static func far(_ way: CGSize) -> Bool { hypot(way.width, way.height) > 90 }
 
     var body: some View {
@@ -144,16 +149,14 @@ struct TalkLayer: View {
         }
         .foregroundStyle(Color.sign)
         .frame(width: 62, height: 62).contentShape(Circle())
-        .modifier(Glass(shape: Circle(), lively: true)).modifier(Near.round)
+        .modifier(Glass(shape: Circle()))
         .overlay(alignment: .topTrailing) { if talk.unread { Circle().fill(Color.vivid).frame(width: 13, height: 13).offset(x: -3, y: 3) } }
         .scaleEffect(talk.held ? 1.2 : press == .down ? 0.92 : 1)
         .animation(.spring(duration: 0.35, bounce: 0.4), value: press)
         .animation(.spring(duration: 0.35, bounce: 0.4), value: talk.held)
-        .gesture(DragGesture(minimumDistance: 0, coordinateSpace: .global).updating($touch) { drag, way, _ in way = drag.translation }.onEnded { up($0.translation) })
-        .onChange(of: touch != nil) { _, on in
-            // The system can take a touch away, and then nobody says that it has ended.
-            if on { down() } else { Task { lost() } }
-        }
+        .overlay { Fingertip(down: down, moved: { way = $0 }, up: up, lost: lost).clipShape(Circle()) }
+        // Around the one above, or that would keep a hovering Pencil from it.
+        .modifier(Near.round)
         .padding(.trailing, 20).padding(.bottom, Home.shared.word == nil ? 14 : 84)
         .animation(.glide, value: Home.shared.word?.id)
         .accessibilityElement()
@@ -162,19 +165,19 @@ struct TalkLayer: View {
         .accessibilityAction { tap() }
         .accessibilityAction(named: Text("Say it")) {
             talk.show()
-            Task { await talk.voice.start() }
+            Task { await talk.voice.start(terms) }
         }
         .accessibilityIdentifier("talk")
     }
 
     private func down() {
         guard press == .none else { return }
-        press = .down
+        (press, way) = (.down, .zero)
         timer = Task {
             try? await Task.sleep(for: .seconds(0.3))
             guard !Task.isCancelled, press == .down else { return }
             press = .long
-            talk.hold()
+            talk.hold(terms)
         }
     }
 
@@ -192,12 +195,13 @@ struct TalkLayer: View {
         }
     }
 
+    /// The system took the touch away, as it does when it asks for the microphone. Nothing of it is thrown away: the
+    /// card goes on listening until it is told to send.
     private func lost() {
         guard press != .none else { return }
         timer?.cancel()
         press = .none
-        guard talk.held else { return }
-        if talk.voice.state == .listening { talk.close() } else { Task { _ = await talk.letGo([]) } }
+        if talk.held { talk.stay() }
     }
 
     private func tap() { if some || talk.chat.busy || talk.unread { talk.show() } else { search(nil) } }
@@ -285,6 +289,48 @@ struct TalkLayer: View {
     private var terms: [String] { store.folders.map(\.name) + store.recent.prefix(60).map(\.name) }
 }
 
+/// The finger on the button. UIKit says clearly whether it was lifted or taken away. SwiftUI's own gesture didn't: on a
+/// real iPhone every touch looked as if the system had taken it away, so a tap did nothing.
+private struct Fingertip: UIViewRepresentable {
+    let down: () -> Void, moved: (CGSize) -> Void, up: (CGSize) -> Void, lost: () -> Void
+
+    func makeUIView(context: Context) -> Pad { Pad() }
+    func updateUIView(_ pad: Pad, context: Context) { pad.finger = self }
+
+    /// The touch is its own: nothing that lies around it, such as the swipe back, may take it away or begin with it.
+    private final class Press: UILongPressGestureRecognizer {
+        override func canBePrevented(by other: UIGestureRecognizer) -> Bool { false }
+    }
+
+    final class Pad: UIView {
+        var finger: Fingertip?
+        private var from = CGPoint.zero
+
+        init() {
+            super.init(frame: .zero)
+            let press = Press(target: self, action: #selector(pressed))
+            (press.minimumPressDuration, press.allowableMovement) = (0, .greatestFiniteMagnitude)
+            addGestureRecognizer(press)
+        }
+
+        required init?(coder: NSCoder) { nil }
+
+        /// Counted in the window: the button grows under the finger.
+        @objc private func pressed(_ press: UILongPressGestureRecognizer) {
+            let at = press.location(in: nil), way = CGSize(width: at.x - from.x, height: at.y - from.y)
+            switch press.state {
+            case .began:
+                from = at
+                finger?.down()
+            case .changed: finger?.moved(way)
+            case .ended: finger?.up(way)
+            case .cancelled, .failed: finger?.lost()
+            default: break
+            }
+        }
+    }
+}
+
 /// The line on the card, to type in or to say it.
 private struct TalkLine: View {
     let talk: Talk
@@ -303,7 +349,7 @@ private struct TalkLine: View {
                         .lineLimit(1...5).focused($writing)
                         .padding(.leading, 15).padding(.vertical, 11)
                         .accessibilityIdentifier("talk-type")
-                    if !talk.chat.busy { button("Say it", "mic.fill", 17) { Task { await talk.voice.start() } }.foregroundStyle(.secondary) }
+                    if !talk.chat.busy { button("Say it", "mic.fill", 17) { Task { await talk.voice.start(terms()) } }.foregroundStyle(.secondary) }
                 case .listening:
                     button("Cancel", "xmark", 14) { talk.voice.cancel() }.foregroundStyle(.secondary)
                     Waves(levels: talk.voice.levels).frame(maxWidth: .infinity).frame(height: 44)

@@ -73,12 +73,18 @@ extension Try {
         func fields(_ view: UIView) -> [UIView] { (view is UITextField || view is UITextView ? [view] : []) + view.subviews.flatMap(fields) }
         func hold() {
             // No microphone here: as if somebody were speaking.
-            talk.hold()
+            talk.hold([])
             talk.voice.state = .listening
             talk.voice.levels = (0..<70).map { 0.12 + 0.75 * abs(sin(Double($0) * 0.55) * cos(Double($0) * 0.17)) }
         }
         await wait(2)
         shot()
+        if CommandLine.arguments.contains("touch") {
+            await touched(talk, host.view, store, shot)
+            sheet("touched")
+            say("talk: \(wrong) things wrong")
+            return
+        }
         if CommandLine.arguments.contains("qwen") {
             check(!Talk.able && Talk.some && Job.organizing.model.here, "the AI on this device is taken for another")
             talk.show()
@@ -202,4 +208,79 @@ extension Try {
         check(!talk.open, "the card is still there")
         say("talk: \(wrong) things wrong")
     }
+}
+
+extension Try {
+    /// A real touch on the button: short, long, slid away, taken away, and while the app is busy.
+    func touched(_ talk: Talk, _ all: UIView, _ store: Store, _ shot: @escaping () -> Void) async {
+        func pads(_ view: UIView) -> [UIView] { ("\(type(of: view))" == "Pad" ? [view] : []) + view.subviews.flatMap(pads) }
+        let ear = Ear(), some = Talk.some
+        // A swipe that lies around everything, as the one back does: a finger on the button doesn't begin it.
+        let around = Around(), pan = UIPanGestureRecognizer(target: around, action: #selector(Around.seen))
+        all.addGestureRecognizer(pan)
+        defer { all.removeGestureRecognizer(pan) }
+        await play([Glide(from: CGPoint(x: 30, y: all.bounds.maxY - 40), to: CGPoint(x: 150, y: all.bounds.maxY - 40))], ear)
+        check(around.began == 1, "the swipe around everything doesn't work here, so it can't be tried")
+        around.began = 0
+        await wait(0.5)
+        func go(_ name: String, long: Double, by: CGSize = .zero, cancelled: Bool = false, busy: Double = 0, half: (() -> Void)? = nil) async {
+            guard let pad = pads(all).last else { return check(false, "\(name): no button to touch") }
+            let at = pad.convert(CGPoint(x: pad.bounds.midX, y: pad.bounds.midY), to: nil)
+            ear.told = []
+            ear.listen(to: all)
+            var done = false
+            await play([Glide(from: at, to: CGPoint(x: at.x + by.width, y: at.y + by.height), start: long * 0.7, long: long * 0.3, lift: 0, cancelled: cancelled)], ear) { now in
+                if busy > 0, now < 0.03 { Thread.sleep(forTimeInterval: busy) }
+                if !done, now > long * 0.65 { done = true; half?() }
+            }
+            await wait(0.15)
+            say("\(name): open \(talk.open), held \(talk.held), voice \(talk.voice.state), asked \(talk.chat.turns.map(\.text)), at \(at)")
+        }
+        func away() async {
+            talk.close()
+            talk.chat.stop()
+            await wait(0.8)
+        }
+        for (name, long, busy) in [("a tap", 0.08, 0.0), ("a very quick tap", 0.015, 0), ("a tap while the app is busy", 0.08, 0.25), ("a slow tap", 0.22, 0), ("a tap again", 0.08, 0)] {
+            await go(name, long: long, busy: busy)
+            if some { check(talk.open && !talk.held && talk.voice.state == .off, "\(name) doesn't open the card") } else { check(!talk.open, "\(name) opens a card without an AI") }
+            if name == "a tap" { await wait(1); shot() }
+            await away()
+            if !some { all.endEditing(true); NotificationCenter.default.post(name: Notification.Name("go"), object: [Route]()); await wait(0.5) }
+        }
+        guard Talk.able else { return }
+        for round in 1...3 {
+            let before = talk.chat.turns.count
+            await go("held \(round)", long: 1.3) {
+                check(talk.open && talk.held && talk.voice.state == .listening, "held \(round): it doesn't listen")
+                if round == 1 { shot() }
+            }
+            check(!talk.held && talk.open && talk.voice.state == .off, "held \(round): it isn't over")
+            check(talk.chat.turns.count == before + 1 && talk.chat.turns.last?.text == "Where is Optics?", "held \(round): nothing was asked")
+            for _ in 0..<60 where talk.chat.busy { await wait(0.1) }
+            if round == 1 { await wait(0.8); shot() }
+            await away()
+        }
+        let before = talk.chat.turns.count
+        await go("slid away", long: 1.3, by: CGSize(width: -60, height: -160))
+        check(!talk.open && !talk.held && talk.voice.state == .off && talk.chat.turns.count == before, "slid away: it isn't called off")
+        check(around.began == 0, "slid away: a swipe around it began too")
+        await away()
+        await go("a little to the side", long: 1.3, by: CGSize(width: -30, height: -30))
+        check(talk.chat.turns.count == before + 1, "a little to the side: nothing was asked")
+        check(around.began == 0, "a little to the side: a swipe around it began too")
+        for _ in 0..<60 where talk.chat.busy { await wait(0.1) }
+        await away()
+        await go("taken away by the system", long: 1.3, cancelled: true)
+        check(talk.open && !talk.held && talk.voice.state == .listening && talk.chat.turns.count == before + 1, "taken away: it doesn't go on listening")
+        shot()
+        await away()
+        await go("a tap at the end", long: 0.08)
+        check(talk.open && !talk.held, "a tap at the end doesn't open the card")
+    }
+}
+
+private final class Around: NSObject {
+    var began = 0
+    @objc func seen(_ pan: UIPanGestureRecognizer) { if pan.state == .began { began += 1 } }
 }

@@ -197,7 +197,20 @@ if os.path.exists('app/Talk.swift'):
     p='app/Voice.swift'; s=open(p).read()
     for a,b in (('private(set) var state = State.off','var state = State.off'),('private(set) var levels','var levels')):
         assert s.count(a)==1, a; s=s.replace(a,b)
-    open(p,'w').write(s.replace('    func start() async {\n','    func start() async {\n        if CommandLine.arguments.contains("talk") { return }\n'))
+    # "talk touch": it listens a moment after it was asked, and then this was said.
+    begin='''
+        if CommandLine.arguments.contains("talk") {
+            guard CommandLine.arguments.contains("touch") else { return }
+            try? await Task.sleep(for: .milliseconds(120))
+            (state, levels) = (.listening, [0.4, 0.6, 0.5])
+            return
+        }
+'''
+    for a,b in (('    func start(_ terms: [String] = []) async {\n',begin),('    func finish(_ terms: [String]) async -> String? {\n','''
+        if CommandLine.arguments.contains("talk") { defer { state = .off }; return state == .listening ? "Where is Optics?" : nil }
+''')):
+        assert s.count(a)==1, a; s=s.replace(a,a+b)
+    open(p,'w').write(s)
     p='app/Talk.swift'; s=open(p).read(); a='    init() { chat.away'; assert s.count(a)==1; open(p,'w').write(s.replace(a,'    static var last: Talk?\n'+a))
     p='app/LibraryView.swift'; s=open(p).read(); a='            .environment(talk)\n'; assert s.count(a)==1; open(p,'w').write(s.replace(a,a+'            .onAppear { Talk.last = talk }\n'))
 else: open('app/Try-talk.swift','w').write('extension Try { func talking() async {} }\n')
