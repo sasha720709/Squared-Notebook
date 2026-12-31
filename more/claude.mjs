@@ -83,17 +83,19 @@ async function pocket(claude) {
   await until('page 2 is open', (now) => now.at === 1, 5000);
   check((await claude.call('edit_pages', { do: 'add_after' })).said.includes('only read'), 'a page is added on an iPhone');
   const set = await claude.call('change_settings', { settings: { tabs: false, theme: 'mint' } });
-  check(set.said.includes('only on the iPad') && state().theme === 'mint', 'the theme: ' + state().theme);
+  check(set.said.includes('only on the iPad'), 'the tabs of an iPhone');
+  await until('the theme', (now) => now.theme === 'mint', 4000);
   await claude.call('change_settings', { back: true });
   await claude.call('see_settings');
   await claude.call('organize_library', { changes: [{ item: tag('Old'), title: 'Old', name: 'Waves', folder: ['Physics', 'Optics'] }], folders: [['Empty']] });
   await until('moved and renamed', (now) => now.things.includes('Physics › Optics/Waves') && now.folders.includes('Empty'), 4000);
   await claude.call('save_document', { name: 'Summary', text: 'A wave is $y = 1$.', folder: ['Physics'] });
   await until('a file', (now) => now.things.includes('Physics/Summary.pdf'), 8000);
-  check((await claude.call('create_notebook', { name: 'Week 1', folder: ['Lectures'] })).said.includes('on an iPad'), 'it doesn’t say where one can write in it');
+  check((await claude.call('create_notebook', { name: 'Week 1', folder: ['Lectures'], cover: 'waves', colour: 'sky' })).said.match(/cover waves sky.*on an iPad/), 'it doesn’t say where one can write in it');
   await until('a notebook', (now) => now.things.includes('Lectures/Week 1'), 4000);
   list = await claude.call('list_library');
-  await claude.call('open_in_app', { item: tag('Physics') });
+  check(/“Week 1”.*cover waves sky/.test(list.said), 'the list doesn’t say the cover');
+  await claude.call('open_in_app', { item: list.said.match(/\[(\w+)\] folder “Physics”/)[1] });
   await until('the folder is shown, and it says what was done', (now) => !now.open && now.word.includes('changes') && !now.told, 7000);
   await phase('picture: the iPhone says what Claude did');
 

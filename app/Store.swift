@@ -293,14 +293,15 @@ final class Store {
 
     // MARK: Notebooks
 
-    func add(_ name: String, in folder: UUID?, board: Bool = false, cover: String? = nil, id: UUID = UUID()) -> Notebook {
+    /// What isn't said about its pages is as it was in the last one.
+    func add(_ name: String, in folder: UUID?, board: Bool = false, cover: String? = nil, id: UUID = UUID(), wide: Bool? = nil, down: Bool? = nil, sheet: Sheet? = nil, tint: Tint? = nil) -> Notebook {
         var notebook = Notebook(id: id, name: name, folder: folder)
         if board { (notebook.board, notebook.endless) = (true, true) } else {
-            let page = notebook.pages[0].uuidString
-            if Sheet.usual != .squares { notebook.sheets = [page: Sheet.usual] }
-            notebook.lay(Tint.usual, on: page)
-            if Usual.wide { notebook.wides = [page] }
-            if Usual.down { notebook.down = true }
+            let page = notebook.pages[0].uuidString, sheet = sheet ?? Sheet.usual
+            if sheet != .squares { notebook.sheets = [page: sheet] }
+            notebook.lay(tint ?? Tint.usual, on: page)
+            if wide ?? Usual.wide { notebook.wides = [page] }
+            if down ?? Usual.down { notebook.down = true }
             notebook.cover = cover
         }
         adopt(notebook)
@@ -309,14 +310,14 @@ final class Store {
     }
 
     /// A canvas to sketch on right away. A name can wait.
-    func sketch(in folder: UUID?, id: UUID = UUID()) -> Notebook {
+    func sketch(in folder: UUID?, id: UUID = UUID(), wide: Bool? = nil) -> Notebook {
         let names = Set(notebooks.map(\.name))
         let first = String(localized: "Canvas")
         var name = first, number = 1
         while names.contains(name) { number += 1; name = first + " \(number)" }
         var notebook = Notebook(id: id, name: name, folder: folder)
         notebook.canvas = true
-        if Kit.lies { notebook.wides = [notebook.pages[0].uuidString] }
+        if wide ?? Kit.lies { notebook.wides = [notebook.pages[0].uuidString] }
         adopt(notebook)
         changed()
         return notebook

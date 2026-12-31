@@ -234,6 +234,41 @@ extension Try {
             check(!store.notebooks.contains { $0.name == "New \(kind)" } && !store.foldersTopDown.contains { $0.name == "New" }, "a new \(kind) wasn't taken back")
         }
 
+        // Covers: the one that most wear, one that was asked for, and another one later.
+        let bare = store.notebooks.map { ($0.id, $0.cover) }
+        for (id, _) in bare { store.update(id, quietly: true) { $0.cover = nil } }
+        func made(_ more: [String: Any]) async -> Notebook? {
+            await act("new", more.merging(["name": "Covered", "folder": ["Optics"]]) { $1 })
+            let new = store.notebooks.first { $0.name == "Covered" }
+            if let new { store.rename(.notebook(new.id), to: "Covered before") }
+            return new
+        }
+        var new = await made([:])
+        check(new != nil && new?.cover == nil, "nobody has a cover, and the new one has \(new?.cover ?? "nothing")")
+        store.update(lecture, quietly: true) { $0.cover = "dots.rose" }
+        store.update(light, quietly: true) { $0.cover = "dots.rose" }
+        store.update(other, quietly: true) { $0.cover = "waves.navy" }
+        new = await made([:])
+        check(new?.cover == "dots.rose", "the usual cover: \(new?.cover ?? "none")")
+        new = await made(["colour": "sage", "shape": "landscape", "scroll": "downwards", "sheet": "music", "tint": "gray"])
+        check(new?.cover == "dots.sage" && new.map { $0.wide($0.pages[0]) && $0.down == true && $0.sheet($0.pages[0]) == .music && $0.grays?.count == 1 } == true, "asked for: \(new?.cover ?? "none"), \(String(describing: new))")
+        new = await made(["cover": "none", "shape": "portrait", "scroll": "sideways", "sheet": "squares"])
+        check(new != nil && new?.cover == nil && new.map { !$0.wide($0.pages[0]) && $0.down != true && $0.sheet($0.pages[0]) == .squares } == true, "asked for none: \(new?.cover ?? "none")")
+        new = await made(["kind": "canvas", "cover": "waves", "shape": "portrait"])
+        check(new?.isCanvas == true && new?.cover == nil && new.map { !$0.wide($0.pages[0]) } == true, "a canvas has \(new?.cover ?? "no cover")")
+        let worn = one.list ?? ""
+        check(worn.contains("cover waves navy"), "the list doesn't say the covers")
+        await act("arrange", ["changes": [change(tag(.notebook(other)), store.name(.notebook(other))).merging(["colour": "plum"]) { $1 }]])
+        check(store[other]?.cover == "waves.plum" && done.last?.goal == .folder(graphs.id), "another colour: \(store[other]?.cover ?? "none")")
+        say("said: \(done.last?.text ?? "")")
+        done.last?.back?()
+        check(store[other]?.cover == "waves.navy", "taken back: \(store[other]?.cover ?? "none")")
+        await act("arrange", ["changes": [change("this", store.name(.notebook(lecture))).merging(["cover": "none"]) { $1 }, change(tag(.notebook(light)), store.name(.notebook(light))).merging(["cover": "arches", "colour": "sky"]) { $1 }, change(tag(.notebook(board)), store.name(.notebook(board))).merging(["cover": "arches"]) { $1 }]])
+        check(store[lecture]?.cover == nil && store[light]?.cover == "arches.sky" && store[board]?.cover == nil, "several covers: \(store[lecture]?.cover ?? "none"), \(store[light]?.cover ?? "none")")
+        say("said: \(done.last?.text ?? ""), \(done.last?.more ?? [])")
+        for gone in store.notebooks where gone.name == "Covered before" || gone.name == "Covered" { store.delete(.notebook(gone.id)) }
+        for (id, cover) in bare { store.update(id, quietly: true) { $0.cover = cover } }
+
         let text = "\\section*{Wellen}\nEine Welle mit $\\lambda = \\frac{v}{f}$ hat ein Ende.\n\\[ \\int_0^1 x^2\\,dx = \\frac13 \\]\n\\section*{גלים}\nאור הוא גל.\n\\begin{itemize}\n\\item eins\n\\item zwei\n\\end{itemize}"
         await act("write", ["name": "Zusammenfassung", "text": text, "title": "Optik", "lines": "Vorlesung 5\nSommer"])
         func pdf(_ document: Document?) -> PDFDocument? { document.flatMap { try? cloud.file($0) }.flatMap { PDFDocument(url: $0) } }
@@ -309,6 +344,14 @@ extension Try {
         await act("page", ["do": "paper", "sheet": "lines", "tint": "dark", "everywhere": true])
         await wait(0.5)
         check(store[lecture].map { book in book.pages.allSatisfy { book.sheet($0) == .lines && book.tint($0) == .dark } } == true, "the paper is wrong")
+        let upright = desk.wide
+        await act("page", ["do": "landscape"])
+        check(desk.wide && !upright, "the page doesn't lie")
+        await act("page", ["do": "portrait"])
+        await act("page", ["do": "downwards"])
+        check(!desk.wide && desk.down && store[lecture]?.down == true, "the page isn't upright, or its pages don't go down")
+        await act("page", ["do": "sideways"])
+        check(!desk.down && store[lecture]?.down == nil, "its pages don't go sideways")
         await act("page", ["do": "burn"])
         await act("nonsense", [:])
 
