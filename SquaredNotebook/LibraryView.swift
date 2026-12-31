@@ -371,7 +371,6 @@ struct FolderView: View {
     @State private var copying: Item?
     @State private var customizing = false
     /// The page about the AI.
-    @State private var minding = false
     /// The languages of the handwriting are being chosen.
     @State private var teaching = false
     @AppStorage("handwriting") private var languages = ""
@@ -407,7 +406,6 @@ struct FolderView: View {
         page
             .overlay(alignment: .bottom) { if chosen != nil { selection } else if !talk.open { taken } }
             .sheet(isPresented: $settings) { SettingsView() }
-            .sheet(isPresented: $minding) { YourAI() }
             .sheet(isPresented: $customizing, onDismiss: { Keeping.shared.sync() }) { Customize() }
             .sheet(isPresented: $teaching, onDismiss: { ask() }) {
                 NavigationStack {
@@ -546,7 +544,7 @@ struct FolderView: View {
             return 78 + Double(min(depth, 6)) * 16 + Double((name as NSString).size(withAttributes: [.font: font]).width.rounded(.up)) + more
         }
         // Behind a name: the arrow or its room, how many, and the plus.
-        var all = [line(String(localized: "Your AI"), 0, 40), line(String(localized: "Appearance"), 0, 40), line(String(localized: "Settings"), 0, 40), line(String(localized: "Pinned"), 0, 76), line(String(localized: "Folders"), 0, 112)]
+        var all = [line(String(localized: "Appearance"), 0, 40), line(String(localized: "Settings"), 0, 40), line(String(localized: "Pinned"), 0, 76), line(String(localized: "Folders"), 0, 112)]
         if home.pinsOpen { all += pinnedFolders.map { line($0.name, 1, 40) } + pinnedNotebooks.map { line($0.name, 1, 40) } }
         if home.foldersOpen { all += tree.map { line($0.folder.name, $0.depth, 76) } }
         return min(max(all.max() ?? 0, 230), 400)
@@ -829,9 +827,8 @@ struct FolderView: View {
             }
             // Over a notebook there are only the files.
             if drawer == nil { VStack(spacing: 2) {
-                SideRow(name: String(localized: "Your AI"), symbol: "", mark: .answers, clue: .ai) { minding = true }
                 SideRow(name: String(localized: "Appearance"), symbol: "paintbrush", clue: .customize) { customizing = true }
-                SideRow(name: String(localized: "Settings"), symbol: "gearshape") { settings = true }
+                SideRow(name: String(localized: "Settings"), symbol: "gearshape", clue: .settings) { settings = true }
             }
             .padding(.horizontal, 10).padding(.vertical, 6) }
         }
@@ -945,8 +942,8 @@ struct FolderView: View {
     private var finder: some View {
         HStack(spacing: 10) {
             Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-            // Beside the buttons of an iPhone there is room for one word.
-            TextField(Phone.here || !Job.finding.ready ? String(localized: "Search") : String(localized: "Ask \(Job.finding.name) to find anything"), text: $request)
+            // An AI that is there helps with it, and nothing on the home screen makes a point of that.
+            TextField("Search", text: $request)
                 .submitLabel(.search)
                 .onSubmit { ask(opening: true) }
                 .autocorrectionDisabled()
@@ -956,8 +953,6 @@ struct FolderView: View {
             if !request.isEmpty {
                 Button("Clear", systemImage: "xmark.circle.fill") { request = "" }.labelStyle(.iconOnly).foregroundStyle(.secondary)
             }
-            // Whoever looks for it.
-            if Job.finding.ready { Mark(.finding, size: 22).accessibilityHidden(true) }
         }
         .padding(.horizontal, 14).frame(height: 44)
         .onChange(of: request) {
@@ -1007,7 +1002,7 @@ struct FolderView: View {
             } else if keeper?.reachable == false, keeper is OnDrive {
                 Text("Sign in to Google again in Settings.")
             } else if keeper?.reachable == false {
-                Text("What you write on your iPad comes here through your iCloud. Sign in to iCloud in the Settings app of this iPhone, with the same Apple Account as on your iPad, and switch on iCloud Drive.")
+                Text("Sign in to iCloud in the Settings app, with the same Apple Account as on your iPad, and switch on iCloud Drive.")
             } else if let trouble = keeper?.trouble {
                 Text(trouble)
             } else if let moved = Keeping.shared.moved {
@@ -1018,11 +1013,11 @@ struct FolderView: View {
                     if keeper is Vault { Text("Looking for your notebooks in the Open Write cloud…") } else if keeper is OnDrive { Text("Looking for your notebooks on your Google Drive…") } else { Text("Looking for your notebooks in your iCloud…") }
                 }
             } else if keeper is Vault {
-                Text("What you write on your iPad appears here, if it is signed in to the same Open Write account. The plus scans or imports something on this iPhone.")
+                Text("What you write on your iPad appears here, if it is signed in to the same Open Write account.")
             } else if keeper is OnDrive {
-                Text("What you write on your iPad appears here, if it uses the same Google Drive. The plus scans or imports something on this iPhone.")
+                Text("What you write on your iPad appears here, if it uses the same Google Drive.")
             } else {
-                Text("What you write on your iPad appears here, if it uses the same Apple Account. The plus scans or imports something on this iPhone.")
+                Text("What you write on your iPad appears here, if it uses the same Apple Account.")
             }
         }
         .multilineTextAlignment(.center).foregroundStyle(.secondary).frame(maxWidth: .infinity).padding(.top, 40)

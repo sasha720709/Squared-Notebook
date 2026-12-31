@@ -327,7 +327,7 @@ const pages: ExportedHandler<Env> = {
     const path = new URL(request.url).pathname;
     if (path === '/authorize') return authorize(request, env);
     if (path === '/app' || path.startsWith('/app/')) return app(request, env, path);
-    if (path === '/') return show(sheet('<h1>Open Write</h1><p>This is where Claude and the app Open Write meet. You turn it on in the app: in the menu, tap “Your AI”, then “In your AI app”.</p>'));
+    if (path === '/') return show(sheet('<h1>Open Write</h1><p>This is where Claude and the app Open Write meet. You turn it on in the app: in its settings, tap “Your AI”, then “In your Claude app”.</p>'));
     return new Response(null, { status: 404 });
   },
 };
