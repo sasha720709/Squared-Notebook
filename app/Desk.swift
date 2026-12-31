@@ -101,8 +101,15 @@ final class Desk {
     var panelAt = UserDefaults.standard.string(forKey: "panel.at").map { NSCoder.cgPoint(for: $0) }
     /// Only the page is there, to be read. A tap ends it.
     private(set) var still = false
-    /// How much of the top the glasses above the pages take.
+    /// How much of the top what lies above the pages takes, and how much of that are glasses with the page behind them.
     @ObservationIgnored var bar = 0.0 { didSet { if bar != oldValue { strip.layOver() } } }
+    @ObservationIgnored private(set) var afloat = 0.0
+    func cover(_ bar: Double, afloat: Double) {
+        let other = afloat != self.afloat
+        self.afloat = afloat
+        // Both at once, or the page would go two ways.
+        if bar != self.bar { self.bar = bar } else if other { strip.layOver() }
+    }
     /// Something is being written, or was a moment ago.
     private(set) var writing = false
     /// Where the Pencil was squeezed, in the window; its menu is open there.
@@ -265,19 +272,21 @@ final class Desk {
         if let id { store?.update(id, quietly: true) { $0.open = at } }
     }
 
-    enum Spot { case before, after, last }
+    enum Spot { case before, after, first, last }
 
-    /// A new page beside the open one, or at the end.
+    /// A new page beside the open one, or at one of the ends.
     func addPage(_ spot: Spot) {
         guard let book, !reading else { return }
         Steps.log("new page")
-        let page = UUID(), sheet = sheet, tint = tint, index = switch spot {
+        let page = UUID(), index = switch spot {
         case .before: at
         case .after: at + 1
+        case .first: 0
         case .last: book.pages.count
         }
-        // It has the shape of the one it comes after, or before.
-        let near = book.pages[min(spot == .last ? book.pages.count - 1 : at, book.pages.count - 1)], wide = book.size(near).width > book.size(near).height
+        // It has the shape of the one it comes after, or before, and the paper of the open one.
+        let near = book.pages[spot == .first ? 0 : min(spot == .last ? book.pages.count - 1 : at, book.pages.count - 1)], wide = book.size(near).width > book.size(near).height
+        let sheet = sheet, tint = tint
         store?.update(book.id) {
             $0.pages.insert(page, at: index)
             if wide { $0.wides = ($0.wides ?? []).union([page.uuidString]) }
@@ -295,18 +304,22 @@ final class Desk {
         Steps.log("file added")
         preparing = Papers.slides(url)
         defer { preparing = false }
-        let new = try await Papers.take(url, into: id)
+        add(try await Papers.take(url, into: id))
+    }
+
+    /// Lays in pages whose file is beside the notebook already: behind the open one, or behind this one. Returns the last.
+    @discardableResult func add(_ new: [(page: UUID, print: Print)], behind last: UUID? = nil) -> UUID? {
         flush()
-        guard let book else { return }
-        store?.update(book.id) { book in
-            book.pages.insert(contentsOf: new.map(\.page), at: at + 1)
-            book.prints = (book.prints ?? [:]).merging(new.map { ($0.page.uuidString, $0.print) }) { $1 }
-            book.changed = .now
-        }
+        guard let book else { return nil }
+        let spot = (last.flatMap { book.pages.firstIndex(of: $0) } ?? at) + 1
+        store?.update(book.id) { $0.lay(new, at: spot) }
         count = book.pages.count + new.count
-        strip.arrange(self.book?.pages ?? [], at: at + 1)
-        turned(to: at + 1)
+        // Of several files, the first one is what is looked at.
+        let shown = last == nil ? spot : at < spot ? at : at + new.count
+        strip.arrange(self.book?.pages ?? [], at: shown)
+        turned(to: shown)
         rested()
+        return new.last?.page
     }
 
     func print(_ page: UUID) -> Print? { book?.print(page) }

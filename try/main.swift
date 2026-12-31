@@ -188,6 +188,11 @@ final class Try: UIViewController {
 
     func run() async {
         await wait(0.5)
+        Swallowed.listen()
+        if CommandLine.arguments.contains("ring") { return await ring() }
+        if CommandLine.arguments.contains("early") { return await early() }
+        if CommandLine.arguments.contains("saves") { return await saves() }
+        if CommandLine.arguments.contains("float") { return await floats() }
         if CommandLine.arguments.contains("deeds") { return await deeds() }
         if CommandLine.arguments.contains("marks") { return await marks() }
         if CommandLine.arguments.contains("claude") { return await claude() }
@@ -585,7 +590,7 @@ final class Try: UIViewController {
             await wait(0.9)
             let high = id == nil || tall != nil ? host.view.bounds.height : 190
             let format = UIGraphicsImageRendererFormat()
-            format.scale = CommandLine.arguments.contains("picture") || CommandLine.arguments.contains("phone") ? 2 : 1
+            format.scale = CommandLine.arguments.contains("float") || CommandLine.arguments.contains("picture") || CommandLine.arguments.contains("phone") ? 2 : 1
             shots.append((name + " (\(Int(width)))", UIGraphicsImageRenderer(size: CGSize(width: width, height: high), format: format).image { _ in host.view.drawHierarchy(in: host.view.bounds, afterScreenUpdates: false) }))
             say("\(name): window \(host.view.bounds.size)")
             host.willMove(toParent: nil)
@@ -635,9 +640,9 @@ final class Try: UIViewController {
     private var stacked = false
 
     func finish() {
-        if high {
+        if high, !shots.isEmpty {
             let format = UIGraphicsImageRendererFormat()
-            format.scale = CommandLine.arguments.contains("picture") || CommandLine.arguments.contains("phone") ? 2 : 1
+            format.scale = CommandLine.arguments.contains("float") || CommandLine.arguments.contains("picture") || CommandLine.arguments.contains("phone") ? 2 : 1
             let size = CGSize(width: shots.map(\.1.size.width).max() ?? 1, height: shots.reduce(0) { $0 + $1.1.size.height + 24 })
             let sheet = UIGraphicsImageRenderer(size: size, format: format).image { _ in
                 var y = 0.0
