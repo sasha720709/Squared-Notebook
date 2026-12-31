@@ -331,7 +331,7 @@ extension Try {
         Heaven.clear()
         var dice = Dice(state: seed &* 7919 &+ (calm ? 1 : 0)), next = 1, written: Set<Int> = [], story: [String] = []
         let start = Date.now, old = wrong
-        let all = (0..<(seed % 2 == 0 ? 2 : 3)).map { Gadget("g\(calm) \(seed) \($0)") }
+        let all = (0..<(seed % 2 == 0 ? 2 : 3)).map { Gadget("\(Gadget.round) g\(calm) \(seed) \($0)") }
         var online = all.map { _ in true }
         func turn(_ index: Int, _ work: (Gadget) -> Void = { _ in }) async {
             let gadget = all[index].take()

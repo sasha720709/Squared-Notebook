@@ -112,6 +112,7 @@ struct Dice: RandomNumberGenerator {
 @MainActor
 final class Gadget {
     static var now: Gadget?
+    static var round = 0
     private static let own = [Disk.root, Disk.bin, Disk.outbox, Disk.library, URL.applicationSupportDirectory.appending(path: "icloud.json"), URL.applicationSupportDirectory.appending(path: "ondrive.json"), URL.applicationSupportDirectory.appending(path: "versions.json")]
     let name: String
     private(set) var store: Store!
@@ -237,13 +238,15 @@ extension Try {
         say("icloud: \(wrong) things wrong")
     }
 
-    /// Storms until the time is up, each other than the last. Of one that goes wrong, everything that happened is told.
+    /// Storms until the time is up, each other than the last, or with "same" always the same dice: the order of what the app
+    /// does and the ids are still others every time. Of one that goes wrong, everything that happened is told.
     func hunt(_ storm: (UInt64) async -> Void) async {
         let first = CommandLine.arguments.compactMap { UInt64($0) }.first ?? 1, start = Date.now
         var seed = first
         while start.timeIntervalSinceNow > -390 {
-            await storm(seed)
+            await storm(CommandLine.arguments.contains("same") ? first : seed)
             seed += 1
+            Gadget.round += 1
         }
         say("hunt: \(seed - first) storms from \(first) on, \(wrong) things wrong")
     }
@@ -616,7 +619,7 @@ extension Try {
         var dice = Dice(state: seed &* 7919), faults: [String] = [], copies = 0, story: [String] = []
         let start = Date.now
         Wire.clear()
-        let all = (0..<(seed % 2 == 0 ? 2 : 3)).map { Gadget("\(weather) \(seed) \($0)") }
+        let all = (0..<(seed % 2 == 0 ? 2 : 3)).map { Gadget("\(Gadget.round) \(weather) \(seed) \($0)") }
         var online = Array(repeating: true, count: all.count), next = 1, written: Set<Int> = []
         var clocks = Array(repeating: 0.0, count: all.count)
         let askew = weather == .back || weather == .clock || weather == .alone, single = weather == .one || weather == .alone
