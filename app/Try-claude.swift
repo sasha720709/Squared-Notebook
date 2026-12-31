@@ -67,6 +67,23 @@ extension Try {
                 case "leave":
                     Calls.away = true
                     remote.leave()
+                case "settings":
+                    for (name, page) in [("Your AI", AnyView(YourAI())), ("connecting", AnyView(RemoteSettings()))] {
+                        let one = UIHostingController(rootView: AnyView(NavigationStack { page }.environment(store).environment(cloud).environment(icloud).environment(reading)))
+                        one.traitOverrides.activeAppearance = .active
+                        one.traitOverrides.horizontalSizeClass = .compact
+                        addChild(one)
+                        one.view.frame = host.view.frame
+                        view.addSubview(one.view)
+                        one.didMove(toParent: self)
+                        await wait(2)
+                        let format = UIGraphicsImageRendererFormat()
+                        format.scale = 2
+                        shots.append((name, UIGraphicsImageRenderer(size: one.view.bounds.size, format: format).image { _ in one.view.drawHierarchy(in: one.view.bounds, afterScreenUpdates: false) }))
+                        one.willMove(toParent: nil)
+                        one.view.removeFromSuperview()
+                        one.removeFromParent()
+                    }
                 case "home": remote.goal = .folder(physics.id)
                 case "undo": Home.shared.word?.undo?()
                 case "lecture": remote.goal = .notebook(lecture, page: 0)

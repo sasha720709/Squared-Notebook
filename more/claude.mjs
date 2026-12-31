@@ -109,6 +109,11 @@ async function pocket(claude) {
   await phase('back');
   await until('done once it is open', (now) => now.things.includes('Lectures/Week 2') && !now.things.some((name) => name.endsWith('/Waves')), 8000);
   await until('told', (now) => now.word && !now.told, 6000);
+  list = await claude.call('list_library');
+  const gone = await claude.call('move_to_trash', { items: [{ item: tag('Summary.pdf'), title: 'Summary.pdf' }, { item: list.said.match(/\[(\w+)\] folder “Lectures”/)[1], title: 'Lectures' }] });
+  check(gone.said.includes('“Lectures”: in the trash, with everything in it'), 'a folder isn’t deleted');
+  await until('a file and a folder are deleted', (now) => !now.things.includes('Physics/Summary.pdf') && !now.folders.includes('Lectures') && !now.things.some((name) => name.startsWith('Lectures/')), 4000);
+  await phase('undo');
   await phase('lecture');
   await until('the lecture is open', (now) => now.open === 'Lecture 5', 6000);
   await phase('leave');
@@ -133,6 +138,7 @@ try {
   now = await until('a code', (now) => now.code, 15_000);
   check(/^[A-Z2-9]{4}-[A-Z2-9]{4}$/.test(now.code), 'the code is ' + now.code + ', trouble ' + now.trouble);
   check(!now.linked, 'it is connected already');
+  if (now.phone) { await phase('settings'); await wait(500); now = await until('a code still', (now) => now.code, 5000); }
   check(await claude.connect(now.code.toLowerCase()) === 200, 'the code isn’t taken');
   now = await until('connected', (now) => now.linked && !now.code, 5000);
 

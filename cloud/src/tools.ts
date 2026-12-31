@@ -38,7 +38,7 @@ export const patterns = ['plain', 'stripes', 'dots', 'grid', 'waves', 'triangles
 const cover = one(['none', ...patterns], 'The pattern on the cover'), colour = one(tones, 'The colour of the cover, the nearest to what the user said');
 const sheets = ['blank', 'dots', 'squares', 'lines', 'cornell', 'halves', 'tasks', 'music'];
 const buttons = [
-  'home', 'pages', 'read', 'pen', 'fountain_pen', 'fineliner', 'pencil', 'brush', 'highlighter', 'eraser', 'lasso', 'shape', 'ruler', 'text', 'note', 'laser_pointer',
+  'home', 'pages', 'read', 'pen', 'fountain_pen', 'fineliner', 'pencil', 'brush', 'highlighter', 'eraser', 'lasso', 'shape', 'ruler', 'text', 'note', 'laser_pointer', 'tape', 'stickers', 'timer', 'speech_to_text',
   'insert', 'add_page', 'paper', 'share', 'ai', 'undo', 'redo', 'paste', 'bookmark', 'page_number', 'zoom_level', 'zoom_in', 'zoom_out', 'show_all',
 ];
 
@@ -144,8 +144,8 @@ export const tools: Tool[] = [
     required: ['item', 'name'],
   },
   {
-    name: 'move_to_trash', app: 'trash', reads: false, changes: true, waits: true, title: 'Move notebooks to the trash',
-    description: 'Moves notebooks to the trash of Open Write, where they stay for 30 days and can be put back. Only when the user asks for it. Folders and other files can’t be deleted this way.',
+    name: 'move_to_trash', app: 'trash', reads: false, changes: true, waits: true, title: 'Move to the trash',
+    description: 'Moves notebooks, documents, and folders with everything in them to the trash of Open Write. Notebooks and documents stay there for 30 days and can be put back. Only when the user asks for it.',
     properties: { items: { type: 'array', items: { type: 'object', required: ['item', 'title'], properties: { item, title: text('Its present name, copied exactly') } } } }, required: ['items'],
   },
   {
@@ -195,7 +195,7 @@ export const tools: Tool[] = [
       tools: {
         type: 'array', description: 'How the pens and the other tools are', items: {
           type: 'object', required: ['tool'], properties: {
-            tool: one(['pen', 'fountain_pen', 'fineliner', 'pencil', 'brush', 'highlighter', 'laser_pointer', 'eraser', 'lasso'], 'Which one'), colour: text('Six hex digits, as it looks on white paper, such as 2338B8'),
+            tool: one(['pen', 'fountain_pen', 'fineliner', 'pencil', 'brush', 'highlighter', 'laser_pointer', 'eraser', 'lasso', 'tape'], 'Which one'), colour: text('Six hex digits, as it looks on white paper, such as 2338B8'),
             width: { type: 'number', description: 'In millimetres. The pen usually has 0.6, the highlighter 4.5' }, size: one(['small', 'medium', 'large'], 'Only of the eraser'),
             erases: one(['touched', 'whole_strokes', 'highlighter_only'], 'Only of the eraser: what it touches, whole strokes, or the highlighter alone'), freehand: yes('Only of the lasso: drawn freely, and not as a rectangle'),
           },

@@ -64,11 +64,12 @@ export class Library {
   private parent(item: Item) { return this.folder(item.kind === 'folder' ? item.it.parent : item.it.folder)?.id ?? null; }
 
   /** From the top down to the folder itself. */
-  path(id: string | null | undefined): string[] {
-    const way: string[] = [], seen = new Set<string>();
-    for (let next = this.folder(id); next && !seen.has(next.id); next = this.folder(next.parent)) { seen.add(next.id); way.unshift(next.name); }
+  private way(id: string | null | undefined) {
+    const way: Folder[] = [];
+    for (let next = this.folder(id); next && !way.includes(next); next = this.folder(next.parent)) way.unshift(next);
     return way;
   }
+  path(id: string | null | undefined): string[] { return this.way(id).map((one) => one.name); }
   place(item: Item) { return this.path(this.parent(item)); }
 
   private inside(place: string | null) { return this.folders.filter((one) => (this.folder(one.parent)?.id ?? null) === place); }
@@ -181,13 +182,22 @@ export class Library {
     const said = list(input.items).map((one) => {
       const title = words(one.title), item = this.item(one.item);
       if (!item || plain(item.it.name) !== plain(title)) return `“${title}”: not done, there is nothing with this tag and this name.`;
-      if (item.kind !== 'notebook') return `“${title}”: not done. Only notebooks can be deleted from here; the user can delete it by holding it on the home screen.`;
-      this.books.splice(this.books.indexOf(item.it), 1);
-      this.tags.delete(tag('notebook', item.it.id));
+      if (item.kind === 'folder') {
+        const all = this.folders.filter((one) => this.way(one.id).some((above) => above.id === item.it.id)).map((one) => one.id), inside = (one: Book | File) => all.includes(one.folder ?? '');
+        for (const it of this.books.filter(inside)) this.drop({ kind: 'notebook', it });
+        for (const it of this.files.filter(inside)) this.drop({ kind: 'document', it });
+        for (const it of this.folders.filter((one) => all.includes(one.id))) this.drop({ kind: 'folder', it });
+      } else this.drop(item);
       gone++;
-      return `“${title}”: goes to the trash. It can be put back for 30 days, in Settings under Trash.`;
+      return `“${title}”: goes to the trash${item.kind === 'folder' ? ', with everything in it' : ''}. ${item.kind === 'folder' ? 'Its notebooks and documents' : 'It'} can be put back for 30 days, in Settings under Trash.`;
     });
     return { said: said.join('\n') || 'Say what to delete.', nothing: !gone };
+  }
+
+  private drop(item: Item) {
+    const all: { id: string }[] = item.kind === 'folder' ? this.folders : item.kind === 'notebook' ? this.books : this.files;
+    all.splice(all.indexOf(item.it), 1);
+    this.tags.delete(tag(item.kind, item.it.id));
   }
 
   // For Claude
