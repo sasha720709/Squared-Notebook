@@ -1,3 +1,4 @@
+import SwiftUI
 import UIKit
 
 /// Shows one of Apple's sheets over whatever is there.
@@ -31,8 +32,35 @@ enum Share {
         Front.show(UIActivityViewController(activityItems: [url], applicationActivities: nil)) { CGRect(x: $0.maxX - 107, y: 36, width: 36, height: 36) }
     }
 
-    /// What was chosen among the notebooks: they become PDFs, and other files stay what they are.
-    static func files(_ notebooks: [Notebook], _ documents: [Document], _ cloud: Cloud) async throws {
+    /// What is being made right now, and the line on the home screen that says so.
+    private static var going: (work: Task<Void, Never>, line: UUID?)?
+
+    /// What was chosen among the notebooks. One after the other: what is asked for next ends what went on before.
+    static func files(_ notebooks: [Notebook], _ documents: [Document], _ cloud: Cloud, trouble: @escaping @MainActor (String) -> Void) {
+        stop()
+        // One short notebook is there at once.
+        let slow = notebooks.count > 1 || notebooks.contains { $0.pages.count > 15 }
+        if slow { Home.shared.working("Getting ready to share…") { stop() } }
+        let line = slow ? Home.shared.word?.id : nil
+        going = (Task {
+            do { try await hand(notebooks, documents, cloud) } catch { if !Task.isCancelled { trouble(error.localizedDescription) } }
+            if !Task.isCancelled { hush(line) }
+        }, line)
+    }
+
+    private static func stop() {
+        going?.work.cancel()
+        hush(going?.line)
+        going = nil
+    }
+
+    /// Takes the line away, unless it is already about something else.
+    private static func hush(_ line: UUID?) {
+        if let line, Home.shared.word?.id == line { withAnimation(.glide) { Home.shared.word = nil } }
+    }
+
+    /// Notebooks become PDFs, and other files stay what they are.
+    private static func hand(_ notebooks: [Notebook], _ documents: [Document], _ cloud: Cloud) async throws {
         var urls: [URL] = []
         for notebook in notebooks {
             try Task.checkCancellation()
