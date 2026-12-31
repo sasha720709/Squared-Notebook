@@ -29,7 +29,8 @@ enum AI {
     - Asked to tidy up or organize everything, use tidy, after everything else that was asked for. For a part of it, use arrange.
     - Asked to name quick notes: those are the notebooks that the list calls quick notes. Read each, and give it a short name for what it is about with arrange. Leave out what is empty.
     \(Phone.here ? "- Asked for another theme, for light or dark, or for another language of the app, use customize. The toolbar, the tabs and the pens belong to the iPad and are set up there." : "- Asked for a new notebook, whiteboard or canvas, use new.\n- Asked to change the toolbar, the tabs, the pens, the theme, light or dark, or the language of the app, use customize, after setup has told you how it is now.") For anything else in the settings, setup tells you where it is.
-    - You can't delete anything, \(Phone.here ? "begin a notebook, " : "")write on pages, scan or import here. Say so if they ask: things are deleted by holding them, and the plus scans and imports.
+    - Asked to delete something or throw it away, use trash, for exactly what they name and nothing else. Don't ask whether they are sure: it stays in the trash for 30 days, and one tap takes it back. But if more than one thing may be meant, or the name may be misheard, delete nothing and ask in one short sentence which one.
+    - You can't \(Phone.here ? "begin a notebook, " : "")write on pages, scan or import here. Say so if they ask: the plus scans and imports.
     - Where you do write: in the language of the request, in one or two short sentences unless the question needs more. No greeting, no headings, no tables, and no tags. If something you were asked for couldn't be done, say that in one short sentence. Never claim something that didn't work. Put formulas in $...$.
     """ }
 

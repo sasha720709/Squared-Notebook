@@ -230,6 +230,8 @@ final class Chat {
     var goal: Goal?
     /// Where to go once the answer is there.
     @ObservationIgnored private var next: Goal?
+    /// What closes this notebook, and so comes last of all.
+    @ObservationIgnored private var after: [@MainActor () -> Void] = []
     /// A question that was chosen and may still get remarks before it is asked.
     var offer: String?
     /// Where no notebook belongs to it: nobody sees the answers right now.
@@ -279,11 +281,12 @@ final class Chat {
             [["role": "user", "content": Self.content(old, page: nil)], ["role": "assistant", "content": old.answer.isEmpty ? "Done: " + (old.did ?? "") : old.answer]]
         }
         turns.append(turn)
-        (busy, deeds, goal, next) = (true, [], nil, nil)
+        (busy, deeds, goal, next, after) = (true, [], nil, nil, [])
         var shelf = shelf
         shelf?.sight = sight
         shelf?.did = { [weak self] in self?.did($0) }
         shelf?.goes = { [weak self] in self?.next = $0 }
+        shelf?.ends = { [weak self] in self?.after.append($0) }
         if let notebook { Self.going[notebook] = self }
         let id = turn.id
         task = Task { [shelf] in
@@ -303,10 +306,17 @@ final class Chat {
             (busy, doing) = (false, nil)
             save()
             if let notebook, Self.going[notebook] === self { Self.going[notebook] = nil }
-            guard let next, !Task.isCancelled else { return }
+            guard next != nil || !after.isEmpty, !Task.isCancelled else { return }
             // A moment to read what it says about it.
             if turns.last?.answer.isEmpty == false || !deeds.isEmpty { try? await Task.sleep(for: .seconds(1.2)) }
-            if !Task.isCancelled, !busy { goal = next }
+            guard !Task.isCancelled, !busy else { return }
+            if let next { goal = next }
+            guard !after.isEmpty else { return }
+            // It is left first, if the way leads somewhere else.
+            if next != nil { try? await Task.sleep(for: .seconds(0.6)) }
+            let last = after
+            after = []
+            for one in last { one() }
         }
     }
 

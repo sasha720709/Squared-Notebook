@@ -286,6 +286,50 @@ extension Try {
         await act("transcribe", ["item": "this", "name": "Empty"])
         check(!store.documents.contains { $0.name.hasPrefix("Empty") || $0.name.hasPrefix("x") }, "a file was made of nothing")
 
+        // Deleting: into the trash, and back.
+        let paper = back[0], itsTag = one.tags.tag(.document(paper.id)), typedOne = typed!
+        before = done.count
+        await act("trash", ["items": [change(tag(.notebook(light)), "Lecture 6"), change("n99", "Light")]])
+        await act("trash", [:])
+        check(store[light] != nil && done.count == before, "something with a wrong name was deleted")
+        await act("trash", ["items": [change(itsTag, paper.name), change(itsTag, paper.name)]])
+        check(store.document(paper.id) == nil && store.thrownFiles.first?.id == paper.id && done.count == before + 1 && done.last?.more.isEmpty == true, "the document isn't in the trash")
+        say("said: \(done.last?.text ?? "")")
+        done.last?.back?()
+        check(store.document(paper.id) == paper && !store.thrownFiles.contains { $0.id == paper.id } && pdf(paper)?.string?.contains("eins") == true && Typed.of(paper.id)?.body == text, "the document came back wrong")
+        await act("trash", ["items": [change(tag(.folder(optics.id)), "Optics"), change(tag(.notebook(other)), "Lecture 6")]])
+        check(store.folder(optics.id) == nil && store[light] == nil && store[other] == nil && store.document(typedOne.id) == nil && done.last?.more == ["Optics", "Lecture 6"], "a folder and a notebook: \(done.last?.more ?? [])")
+        say("said: \(done.last?.text ?? "")")
+        done.last?.back?()
+        check(place(.notebook(light)) == "Optics" && place(.notebook(other)) == "Algorithms/Graphs" && place(.document(typedOne.id)) == "Optics/Typed" && pdf(typedOne)?.pageCount == 4, "a folder came back wrong: \(place(.notebook(light))), \(place(.document(typedOne.id)))")
+        // By hand, looked at in the trash, and put back from there after the app was opened again.
+        store.delete(.document(paper.id))
+        store.delete(.notebook(light))
+        let bin = put(TrashView(), CGSize(width: 820, height: 560))
+        await wait(1)
+        shots.append(("the trash with a notebook and a file", shot(bin)))
+        away(bin)
+        Disk.queue.sync {}
+        let again = Store()
+        check(again.thrownFiles.map(\.id) == store.thrownFiles.map(\.id) && again.thrownFiles.contains { $0.id == paper.id }, "the trash isn't kept")
+        let list2 = try! Data(contentsOf: Disk.library)
+        var older = try! JSONSerialization.jsonObject(with: list2) as! [String: Any]
+        older["thrownFiles"] = nil
+        try! JSONSerialization.data(withJSONObject: older).write(to: Disk.library)
+        let earlier = Store()
+        check(earlier.documents.map(\.id) == store.documents.map(\.id) && !earlier.folders.isEmpty && earlier.thrownFiles.isEmpty, "a list of an older build isn't read")
+        // What has been there for more than 30 days goes.
+        var old = try! JSONSerialization.jsonObject(with: list2) as! [String: Any]
+        old["thrownFiles"] = (old["thrownFiles"] as! [[String: Any]]).map { $0["id"] == nil && ($0["document"] as? [String: Any])?["id"] as? String != paper.id ? $0.merging(["date": 0]) { $1 } : $0 }
+        try! JSONSerialization.data(withJSONObject: old).write(to: Disk.library)
+        let later = Store()
+        Disk.queue.sync {}
+        check(later.thrownFiles.map(\.id) == [paper.id], "\(later.thrownFiles.count) files are left in the trash after 30 days")
+        try! list2.write(to: Disk.library)
+        store.putBack(document: paper.id)
+        store.putBack(light)
+        check(pdf(paper)?.string?.contains("eins") == true && store[light] != nil, "it isn't put back")
+
         // Opening, finding, pages.
         await act("open", ["item": tag(.notebook(other)), "page": 2])
         check(goals.last == .notebook(other, page: 1), "it opens \(String(describing: goals.last))")
@@ -399,6 +443,28 @@ extension Try {
         for _ in 0..<100 where stage.sheets == 1 { await wait(0.2) }
         await wait(0.5)
         check(stage.sheets == 2 && Home.shared.word?.text == "Something else", "\(stage.sheets) sheets, and it says \(Home.shared.word?.text ?? "nothing")")
+        Home.shared.word = nil
+
+        // The open notebook: it stays until the answer is there, and is closed then.
+        open(lecture)
+        await wait(0.8)
+        stage.script = [("", [("trash", ["items": [change("this", store.name(.notebook(lecture)))]])]), ("It is in the trash.", [])]
+        chat = await ask("Delete this notebook")
+        check(store[lecture] != nil && chat.turns.last?.answer == "It is in the trash.", "it is gone before the answer can be read")
+        await wait(1.8)
+        check(store[lecture] == nil && store.bin.contains { $0.id == lecture } && desk.gone, "the open notebook isn't in the trash")
+        say("the home screen says \(Home.shared.word?.text ?? "nothing")")
+        Home.shared.word?.undo?()
+        check(store[lecture] != nil && place(.notebook(lecture)) == "Algorithms/Graphs", "the open notebook wasn't taken back")
+        Home.shared.word = nil
+        // Stopped before the end: nothing is deleted.
+        open(lecture)
+        await wait(0.8)
+        stage.script = [("", [("trash", ["items": [change(tag(.folder(algorithms.id)), "Algorithms")]])]), ("Done.", [])]
+        chat = await ask("Delete the folder with this")
+        chat.stop()
+        await wait(1.8)
+        check(store.folder(algorithms.id) != nil && store[lecture] != nil, "deleted although it was stopped")
         say("deeds: \(wrong) things wrong")
     }
 }

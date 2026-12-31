@@ -883,17 +883,12 @@ struct FolderView: View {
     private func delete(_ items: [Item]) {
         let gone = withAnimation(.glide) {
             chosen = nil
-            return items.map { store.delete($0) }
+            return items.compactMap { store.delete($0) }
         }
-        let back = gone.compactMap { $0 }
-        if items.count == 1 {
-            if let one = back.first { home.say("“\(one.name)” deleted") { store.takeBack(one) } }
-        } else if back.count == items.count {
-            home.say("\(items.count) items deleted") { for one in back { store.takeBack(one) } }
-        } else if !back.isEmpty {
-            // Other files don't come back.
-            home.say("\(items.count) items deleted. \(back.count) of them can come back.") { for one in back { store.takeBack(one) } }
-        } else { home.say("\(items.count) items deleted") }
+        guard let one = gone.first else { return }
+        if gone.count == 1 { home.say("“\(one.name)” deleted") { store.takeBack(one) } } else {
+            home.say("\(gone.count) items deleted") { for one in gone { store.takeBack(one) } }
+        }
     }
 
     /// For a few seconds, what was done can be taken back.
@@ -1141,24 +1136,11 @@ struct FolderView: View {
     }
 
     private func warning(_ items: [Item]) -> String {
-        guard items.count == 1 else {
-            var folders: Set<UUID> = [], files: [String] = []
-            for item in items {
-                if case .folder(let id) = item { folders.formUnion(store.inside(id)) }
-                if case .document(let id) = item { files.append(id) }
-            }
-            files += store.documents.filter { $0.folder.map(folders.contains) ?? false }.map(\.id)
-            var words = [folders.isEmpty ? "" : String(localized: "Folders go with everything in them."), String(localized: "Notebooks stay in the trash, in Settings, for 30 days.")]
-            if !files.isEmpty { words.append(String(localized: "Other files will be gone for good.")) }
-            return words.filter { !$0.isEmpty }.joined(separator: " ")
-        }
-        switch items[0] {
-        case .notebook: return String(localized: "It stays in the trash, in Settings, for 30 days.")
-        case .document: return String(localized: "It will be gone for good.")
-        case .folder(let id):
-            let all = store.inside(id), books = store.notebooks.filter { $0.folder.map(all.contains) ?? false }.count
-            return books == 0 ? String(localized: "And everything in it.") : books == 1 ? String(localized: "And everything in it. Its notebook will stay in the trash, in Settings, for 30 days.") : String(localized: "And everything in it. Its \(books) notebooks will stay in the trash, in Settings, for 30 days.")
-        }
+        let folders = items.contains { if case .folder = $0 { true } else { false } }
+        guard folders || items.count > 1 else { return String(localized: "It stays in the trash, in Settings, for 30 days.") }
+        let stay = String(localized: "Notebooks and files stay in the trash, in Settings, for 30 days.")
+        guard folders else { return stay }
+        return (items.count == 1 ? String(localized: "And everything in it.") : String(localized: "Folders go with everything in them.")) + " " + stay
     }
 
     private func open(_ notebook: UUID) { path = Route.to(store[notebook]?.folder, in: store) + [.notebook(notebook)] }
