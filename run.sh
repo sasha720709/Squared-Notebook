@@ -52,8 +52,8 @@ one() { # name, device, what to run
   grep -E "^Test Case .*(passed|failed)|error: |Restarting after|TEST EXECUTE" /tmp/$name.log | sed -E "s#/Users/runner/work/[^ ]*/app/##" > $N/out/$name.txt
   tail -c 3000000 /tmp/$name.log | gzip > $N/out/$name.log.gz
   # What the Mac itself says about its graphics.
-  if grep -q "Timed out while requesting screenshot" /tmp/$name.log; then
-    log show --last 12m --style compact --predicate 'process == "kernel" OR process == "backboardd" OR process == "WindowServer"' 2>/dev/null | grep -iE "gpu|hang|hung|stall|restart|reset|metal|paravirt|timed out|watchdog" | tail -400 | cut -c1-400 > $N/out/$name-graphics.txt
+  if grep -qE "Timed out while requesting screenshot|a picture took" /tmp/$name.log; then
+    log show --last 12m --style compact --predicate 'process == "kernel" OR process == "SimMetalHost" OR process == "SimRenderServer" OR process == "backboardd"' 2>/dev/null | grep -iE "gpu|hang|hung|stall|restart|reset|metal|paravirt|timed out|watchdog" | grep -v "ParavirtMapper\|ParavirtIOSurface" | tail -1500 | cut -c1-500 > $N/out/$name-graphics.txt
   fi
 }
 # And while a question to it (the file "asking", made by a test) has no answer yet.
