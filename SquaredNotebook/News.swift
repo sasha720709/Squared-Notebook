@@ -163,6 +163,10 @@ struct News: View {
         [
             Change(sign: "graduationcap", title: "Homework from Moodle", text: "For Ben-Gurion University, in Settings under Moodle. New homework appears on the main page, and a tap makes it a notebook. Or ask the AI for the syllabus of a course."),
         ],
+        [
+            Change(sign: "doc.richtext", title: "Better typed documents", text: "Drawings, coloured tables, and translations that look like the original."),
+            Change(sign: "arrow.left.arrow.right", title: "Homework in your order", text: "Drag one to another place."),
+        ],
     ]
 
     /// How many of the updates are known already.
