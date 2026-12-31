@@ -81,6 +81,7 @@ extension Try {
             await go(CGPoint(x: 120, y: 296), CGPoint(x: 330, y: 304), 0.3, kind)
             check(strips.count == 1 && sheet.drawing.strokes.count == ink, "\(name): \(strips.count) strips, \(sheet.drawing.strokes.count - ink) new strokes")
             guard let strip = strips.first else { continue }
+            await wait(0.6)
             say("\(name): tape \(short(strip.tape ?? 0)) wide, box \(strip.box)")
             check(abs(strip.box.height - (strip.tape ?? 0)) < 0.01, "\(name): it doesn't lie straight")
             check(strip.color == "BFE3B4", "\(name): it is \(strip.color)")
@@ -107,12 +108,16 @@ extension Try {
             check(sheet.drawing.strokes.count == ink + 1 && !sheet.raised.contains(strip.id), "\(name): a line over it: \(sheet.drawing.strokes.count - ink) new strokes, lifted \(sheet.raised.contains(strip.id))")
             open.undo()
             await wait(0.4)
+            say("\(name): after undo of the line \(strips.count) strips, \(sheet.drawing.strokes.count - ink) new strokes")
+            // Made-up touches don't end a group of undo.
+            if strips.isEmpty { open.redo(); await wait(0.5) }
             // Only read.
             open.toggleStill()
             await wait(0.8)
             await tap(CGPoint(x: 250, y: 300), .direct)
             check(sheet.raised.contains(strip.id), "\(name): it can't be lifted while only reading")
-            open.toggleStill()
+            say("\(name): still only reading: \(open.still)")
+            if open.still { open.toggleStill() }
             await wait(0.8)
             open.undo()
             await wait(0.6)
@@ -133,7 +138,7 @@ extension Try {
         await wait(0.6)
         open.stick(.cat)
         await wait(0.8)
-        check(sheet.pictures.count == 2 && open.trouble == nil, "\(sheet.pictures.count) stickers, \(open.trouble ?? "no trouble")")
+        check(Set(sheet.pictures.map { "\($0.box)" }).count == 2 && open.trouble == nil, "\(sheet.pictures.count) stickers, \(open.trouble ?? "no trouble")")
         say("stickers at \(sheet.pictures.map(\.box))")
         shot("stickers")
         let files = Set(sheet.pictures.map(\.file))

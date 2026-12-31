@@ -23,7 +23,11 @@ extension Desk {
     func stick(_ sticker: Sticker) {
         guard let id = notebook, let page = strip.page else { return }
         Steps.log("sticker")
-        do { page.add(try sticker.keep(in: id, at: page.middle, on: page.size, wide: page.handy(96))) } catch { trouble = error.localizedDescription }
+        let wide = page.handy(96)
+        var middle = page.middle
+        // The next one doesn't hide the last.
+        for _ in 0..<8 where page.pictures.contains(where: { hypot($0.box.midX - middle.x, $0.box.midY - middle.y) < wide / 4 }) { middle = CGPoint(x: middle.x + wide / 3, y: middle.y + wide / 3) }
+        do { page.add(try sticker.keep(in: id, at: middle, on: page.size, wide: wide)) } catch { trouble = error.localizedDescription }
     }
 }
 
