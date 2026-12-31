@@ -51,7 +51,7 @@ if s.count(a)==1: open(p,'w').write(s.replace(a,'@State private var from = Comma
 
 # "key": as if somebody had saved a key for Claude. "earlier": on an iPhone the earlier answers are out.
 p='app/Chat.swift'; s=open(p).read(); a='    static func kept(_ provider: Provider) -> String? {\n'
-assert s.count(a)==1; open(p,'w').write(s.replace(a,a+'        if CommandLine.arguments.contains("key") { return provider == .claude ? "sk-ant-none" : nil }\n'))
+assert s.count(a)==1; open(p,'w').write(s.replace(a,a+'        if CommandLine.arguments.contains("flow") { return "sk-none" }\n        if CommandLine.arguments.contains("key") { return provider == .claude ? "sk-ant-none" : nil }\n'))
 p='app/AskPanel.swift'; s=open(p).read()
 for a,b in (('@State private var open = false\n    @State private var tall = false\n','@State private var open = CommandLine.arguments.contains("earlier")\n    @State private var tall = CommandLine.arguments.contains("earlier")\n'),
             ('chat.answers.only(from: form == .low ? chat.turns.count - (coming ? 1 : 0) : 0)','chat.answers.only(from: form == .low && !CommandLine.arguments.contains("earlier") ? chat.turns.count - (coming ? 1 : 0) : 0)')):
@@ -150,6 +150,10 @@ if os.path.exists('app/Remarks.swift'):
                 ('func save(_ secret: String?) -> Bool {\n','func save(_ secret: String?) -> Bool {\n        if name == "remote" || name == "account" { Calls.secrets[name] = secret; return true }\n')):
         assert s.count(a)==1, a; s=s.replace(a,b)
     open(p,'w').write(s)
+
+# "extras": the dashes around what is circled can be seen.
+p='app/PageView.swift'; s=open(p).read(); a='    private let line = CAShapeLayer()\n'
+assert s.count(a)==1; open(p,'w').write(s.replace(a,a.replace('private ','')))
 
 # "ring": what is circled can be seen, and every menu that is offered is noted (more/ring.swift).
 if 'func circles' in open('app/PageView.swift').read():
@@ -265,4 +269,4 @@ p='app/Moodle.swift'; s=open(p).read(); s=s.replace('Self.ticket.saved','Campus.
 a='    func signOut() {'; assert s.count(a)==1
 open(p,'w').write(s.replace(a,'    func pretend() { signed = true }\n\n'+a))
 p='app/SquaredApp.swift'; s=open(p).read(); a='        way.urlCache = nil\n'; assert s.count(a)==1
-open(p,'w').write(s.replace(a,a+'        way.protocolClasses = [Campus.self] + (way.protocolClasses ?? [])\n'))
+open(p,'w').write(s.replace(a,a+'        way.protocolClasses = [Campus.self, Wire.self] + (way.protocolClasses ?? [])\n'))

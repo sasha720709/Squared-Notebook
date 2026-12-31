@@ -129,7 +129,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     private let print = PrintView()
     /// The print once more, less sharp, until it is drawn.
     private let under = UIImageView()
-    private let line = CAShapeLayer()
+    let line = CAShapeLayer()
     /// How wide the eraser is, right where it is.
     private let ring = CAShapeLayer()
     private let loop = LoopGesture()

@@ -30,15 +30,9 @@ final class Mover {
         }
         work = Task {
             // The screen stays on, and there is a little time to finish when the user goes to another app.
-            UIApplication.shared.isIdleTimerDisabled = true
-            var rest = UIBackgroundTaskIdentifier.invalid
-            rest = UIApplication.shared.beginBackgroundTask {
-                UIApplication.shared.endBackgroundTask(rest)
-                rest = .invalid
-            }
+            Awake.begin()
             await run(files, folder, store)
-            UIApplication.shared.isIdleTimerDisabled = false
-            if rest != .invalid { UIApplication.shared.endBackgroundTask(rest) }
+            Awake.end()
             work = nil
             then()
         }

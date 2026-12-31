@@ -126,6 +126,32 @@ extension Try {
         }
         kept.set(true, forKey: "pencil")
 
+        // Tape in what the lasso holds: a tap lifts it, and what is circled stays circled, with its dashes.
+        open.pick(.tape)
+        await wait(0.3)
+        await go(CGPoint(x: 120, y: 296), CGPoint(x: 330, y: 304))
+        await wait(1.7)
+        open.pick(.lasso)
+        await wait(0.4)
+        let round = (0...24).map { step in place(CGPoint(x: 225 - cos(Double(step) / 12 * .pi) * 165, y: 300 - sin(Double(step) / 12 * .pi) * 90)) }
+        await play([Glide(from: round[0], to: round[24], by: Array(round[1..<24]), long: 0.6)])
+        await wait(0.6)
+        check(sheet.picked != nil && sheet.line.path != nil, "the lasso holds nothing")
+        if let strip = strips.first {
+            for up in [true, false] {
+                await tap(CGPoint(x: 250, y: 300))
+                await wait(0.4)
+                check(sheet.raised.contains(strip.id) == up, "a tap on the tape in the lasso: \(up ? "still lies" : "still lifted")")
+                check(sheet.picked != nil && sheet.line.path != nil, "the tap takes the dashes away, picked: \(sheet.picked != nil)")
+                shot("tape in the lasso, \(up ? "lifted" : "down again")")
+            }
+        }
+        open.pick(.pen)
+        await wait(0.3)
+        check(sheet.picked == nil && sheet.line.path == nil, "the dashes stay behind")
+        for _ in 0..<4 where !strips.isEmpty { open.undo(); await wait(0.4) }
+        check(strips.isEmpty, "undo leaves the tape")
+
         // Written down and read again, by this version, and as a line by those before.
         let slant = Thing(tape: 30, from: CGPoint(x: 100, y: 500), to: CGPoint(x: 300, y: 600), color: "FFD98A"), again = try! JSONDecoder().decode(Thing.self, from: JSONEncoder().encode(slant))
         check(again.tape == 30 && again.kind == .line && again.box == slant.box, "it comes back as \(again)")

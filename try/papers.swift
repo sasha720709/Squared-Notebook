@@ -44,12 +44,19 @@ extension Try {
         say("ten pages: \(last.count - 1) pictures, \((last.first?["text"] as? String ?? "").replacingOccurrences(of: "\n", with: " / ")). The app stood still for \(still.longest) ms")
         check(last.count == 11, "the AI sees \(last.count - 1) of ten pages")
         if let deed = chat.deeds.last { chat.takeBack(deed) }
-        for (name, text) in [("much", Self.much), ("Hebrew", Self.hebrew)] {
+        for (name, text) in [("much", Self.much), ("Hebrew", Self.hebrew), ("loose", Self.loose)] {
             let begun = CACurrentMediaTime()
             guard let made = try? await Typeset.whole(name, front: name == "much", "A title", "Somebody\n2027", text, ink: nil) else { check(false, "\(name) wasn't made"); continue }
             say("\(name): \(made.document.pageCount) pages in \(String(format: "%.2f", CACurrentMediaTime() - begun)) s, busy \(made.busy), faults \(made.faults)")
             for page in 0..<made.document.pageCount { if let one = made.document.page(at: page) { shots.append((name, one.thumbnail(of: CGSize(width: 600, height: 850), for: .mediaBox))) } }
             if name == "Hebrew" { check((made.document.string ?? "").contains { ("א"..."ת").contains($0) }, "no Hebrew letter on the page") }
+            if name == "loose" {
+                // Half of it is no LaTeX at all, and nothing of that may be seen or be lost.
+                let said = (made.document.string ?? "").replacingOccurrences(of: "\n", with: " ")
+                for left in ["**", "##", "`", "|--", "\\", "- каждая"] where said.contains(left) { check(false, "“\(left)” is left on the page") }
+                for there in ["50%", "5%", "n % 2 == 0", "is_even(7)", "[5 баллов]", "(2)", "Можно работать"] where !said.contains(there) { check(false, "“\(there)” isn't on the page") }
+                check(made.faults.isEmpty, "something couldn't be set: \(made.faults)")
+            }
             say("words: \((made.document.string ?? "").prefix(200).replacingOccurrences(of: "\n", with: " / "))")
         }
         say("papers: \(wrong) things wrong")
@@ -119,6 +126,44 @@ def f(x):  # 100% kept
 \begin{weird}Inside weird.\end{weird}
 \end{document}
 
+"""#
+    private static let loose = #"""
+# Домашнее задание 4
+
+**Срок сдачи:** 4 января, 23:59. Задание стоит 50% оценки; правки приносят ещё 5\%.
+
+\noindent\fbox{%
+\begin{minipage}{0.97\textwidth}
+\textbf{Важно.} Функции нельзя переименовывать, а `import` запрещён. Проверка идёт автоматически:
+- каждая функция проверяется отдельно
+- за ошибку в `count_words` снимается до 10 баллов
+\end{minipage}}
+
+## Вопрос 1 (25 баллов)
+
+Напишите функцию \verb|is_even(n)|, которая возвращает `n % 2 == 0`. Пусть
+\begin{equation}\label{sum} S(n)=\sum_{i=1}^{n} \abs{x_i} \end{equation}
+\begin{align} T(n) &= 2\,T\!\left(\tfrac n2\right)+n \label{rec}\\ T(1) &= 1 \nonumber \end{align}
+Докажите по индукции, что из \eqref{rec} следует $T(n)=\Theta(n\log n)$, и найдите \eqref{sum} для $n=3$.
+
+```python
+def is_even(n):
+    return n % 2 == 0   # 100% верно
+```
+
+1. Что вернёт `is_even(7)`?
+2. А для $n=-2$?
+   Объясните в одной строке.
+3. Заполните таблицу:
+
+| Ввод | $f(x)$ | Верно? |
+|:-----|:------:|-------:|
+| `[1, 2]` | $x^2+1$ | \ding{51} |
+| `[]` | — | \ding{55} |
+
+\paragraph{Подсказка.} Слово «остаток» по-английски — `remainder'. Ответ: \fbox{42}\\ [5 баллов]
+
+\fcolorbox{blue!60}{blue!6}{\parbox{\linewidth}{\textbf{Замечание.} Можно работать в парах.}}
 """#
     private static let hebrew = #"""
 \lhead{תשפ"ז}\rhead{אוניברסיטה כלשהי \\ המחלקה למדעי המחשב}\chead{מבני נתונים}

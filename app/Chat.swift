@@ -103,6 +103,7 @@ enum Key {
 
     /// The key that is here, allowed or not.
     static func kept(_ provider: Provider) -> String? {
+        if CommandLine.arguments.contains("flow") { return "sk-none" }
         if CommandLine.arguments.contains("key") { return provider == .claude ? "sk-ant-none" : nil }
         if let key = known.withLock({ $0[provider] }) { return key }
         let key = secret(provider).saved

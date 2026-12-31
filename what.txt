@@ -1,16 +1,8 @@
-drawer
-drawer right -AppleLanguages (he)
-upward held
+flow
 upward held right -AppleLanguages (he)
-menu 40 beside
-menu 40 stops
-back 12
-ring near
-squeeze corner
-ring other pause
-skip
-upward held quick
-skip
-talk iphone key
-skip
-far
+deeds key
+upward held
+papers key
+extras
+moodle
+deeds key iphone

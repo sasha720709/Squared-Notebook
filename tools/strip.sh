@@ -1,4 +1,5 @@
 # Puts the app's own code beside a small program that opens notebooks and moves their pages, on the branch "symbols".
+# R is the folder with the app's sources, C the folder of the cloud's code where that isn't the one beside them.
 R=${R:-/home/claude/squared-notebook/SquaredNotebook}; cd /tmp/sym && rm -rf app && mkdir app && cp $R/*.swift $R/Slides/*.swift app/ && rm -f app/Scanner.swift.bak
 [ -d "$R/../Handover" ] && cp "$R"/../Handover/*.swift /tmp/sym/app/
 [ -f "$R/../ShareMenu/ShareController.swift" ] && cp "$R/../ShareMenu/ShareController.swift" /tmp/sym/app/
@@ -82,7 +83,7 @@ if [ -f app/Tone.swift ]; then cp more/soaks.swift app/Try-soaks.swift; else ech
 if [ -f app/Hands.swift ]; then cp more/deeds.swift app/Try-deeds.swift; else echo 'extension Try { func deeds() async {} }' > app/Try-deeds.swift; fi
 if grep -q "func circles" app/PageView.swift; then cp more/ring.swift app/Try-ring.swift; else printf 'enum Swallowed { static func listen() {} }\nextension Try { func ring() async {} }\n' > app/Try-ring.swift; fi
 if [ -f app/Remarks.swift ]; then cp more/marks.swift app/Try-marks.swift; else echo 'extension Try { func marks() async {} }' > app/Try-marks.swift; fi
-if [ -f app/Remote.swift ]; then cp more/claude.swift app/Try-claude.swift; rm -rf cloud; mkdir cloud; cp -r "$R"/../cloud/src "$R"/../cloud/package.json "$R"/../cloud/package-lock.json "$R"/../cloud/wrangler.jsonc "$R"/../cloud/tsconfig.json cloud/; else echo 'extension Try { func claude() async {} }' > app/Try-claude.swift; fi
+if [ -f app/Remote.swift ]; then cp more/claude.swift app/Try-claude.swift; rm -rf cloud; mkdir cloud; C=${C:-$R/../cloud}; cp -r "$C"/src "$C"/package.json "$C"/package-lock.json "$C"/wrangler.jsonc "$C"/tsconfig.json cloud/; else echo 'extension Try { func claude() async {} }' > app/Try-claude.swift; fi
 [ -f try/ways.py ] && { python3 try/ways.py || exit 1; }
 git add -A && git commit -qm "The pages of the app, moved by a small program
 

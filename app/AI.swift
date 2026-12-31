@@ -47,6 +47,9 @@ enum AI {
 
     /// The answer to a question, piece by piece as it is written. On the way the model may open other notebooks.
     @MainActor static func answer(_ messages: [[String: Any]], along: [String], shelf: Shelf?, doing: @escaping @MainActor (String?) -> Void, piece: @escaping @MainActor (String) -> Void) async throws {
+        // Many pages take minutes, in which nobody touches the screen.
+        Awake.begin()
+        defer { Awake.end() }
         let home = shelf != nil && shelf?.id == nil
         var system: [[String: Any]] = [["type": "text", "text": home ? errands : rules]], messages = messages, said = false, acted = false, went = false
         var shelf = shelf
@@ -73,8 +76,14 @@ enum AI {
         for step in 0..<14 {
             let last = step == 13
             if last { messages.append(["role": "user", "content": [["type": "text", "text": "Answer now with what you have seen."]]]) }
-            var fresh = said, held = ""
-            let reply = try await run(model, system, messages, room: 32_000, tools: able ? Shelf.tools + (home ? Shelf.outside.filter { one in one["name"] as? String != (Phone.here ? "new" : "") && (one["name"] as? String != "tidy" || shelf?.tidies != nil) } : Shelf.hands) + (Moodle.shared.signed && !Phone.here ? Shelf.school : []) : []) { text in
+            var fresh = said, held = "", told = Date.distantPast
+            // A document of many pages needs more room than any answer.
+            let reply = try await run(model, system, messages, room: able ? 64_000 : 32_000, tools: able ? Shelf.tools + (home ? Shelf.outside.filter { one in one["name"] as? String != (Phone.here ? "new" : "") && (one["name"] as? String != "tidy" || shelf?.tidies != nil) } : Shelf.hands) + (Moodle.shared.signed && !Phone.here ? Shelf.school : []) : [], typing: { words in
+                // That takes minutes. Twice a second is enough to look at.
+                guard Date.now.timeIntervalSince(told) > 0.5 else { return }
+                told = .now
+                doing(String(localized: "\(Job.answers.name) is typing: \(words) words"))
+            }) { text in
                 // On the home screen, what it says on the way is of no use to anybody.
                 if home { return held += text }
                 // What was said before looking something up is a paragraph of its own.
@@ -156,15 +165,16 @@ enum AI {
         ["type": "image", "source": ["type": "base64", "media_type": "image/jpeg", "data": jpeg.base64EncodedString()]]
     }
 
-    private static func run(_ model: Model, _ system: [[String: Any]], _ messages: [[String: Any]], effort: String? = nil, room: Int = 16000, tools: [[String: Any]] = [], _ piece: (String) async -> Void) async throws -> Reply {
+    /// `typing` hears how many words of a document are there while it is being written.
+    private static func run(_ model: Model, _ system: [[String: Any]], _ messages: [[String: Any]], effort: String? = nil, room: Int = 16000, tools: [[String: Any]] = [], typing: (Int) async -> Void = { _ in }, _ piece: (String) async -> Void) async throws -> Reply {
         if let stage = await Stage.now { return try await stage.play(system, messages, tools, piece) }
         if model.here { return try await Qwen.run(system, messages, room: room, piece) }
         let provider = Provider(rawValue: Helper.of(model.id).rawValue) ?? .gemini
         guard let key = Key.saved(provider) else { throw Trouble(text: "Add an API key first, under “Your AI”.") }
         return switch provider {
         case .gemini: try await Gemini.run(key, model, system, messages, effort: effort, room: room, tools: tools, piece)
-        case .chatgpt: try await ChatGPT.run(key, model, system, messages, effort: effort, room: room, tools: tools, piece)
-        default: try await Claude.run(key, provider, model, system, messages, effort: effort, room: room, tools: tools, piece)
+        case .chatgpt: try await ChatGPT.run(key, model, system, messages, effort: effort, room: room, tools: tools, typing, piece)
+        default: try await Claude.run(key, provider, model, system, messages, effort: effort, room: room, tools: tools, typing, piece)
         }
     }
 
@@ -184,6 +194,34 @@ enum AI {
         }
     }
 
+    /// So long nothing at all may come. With tools it thinks longer, and some write a whole document before they send it.
+    fileprivate static func patience(_ tools: [[String: Any]]) -> TimeInterval { tools.isEmpty ? 180 : 600 }
+
+    /// Nearly how many words begin in a piece of what is being written.
+    fileprivate static func words(in piece: String?) -> Int { piece?.reduce(0) { $1 == " " ? $0 + 1 : $0 } ?? 0 }
+
+    /// What a tool is given. Nobody has looked over what comes while it is written: with one \ too few in some formula, or
+    /// a line that ends in the middle of a text, all of it would be lost.
+    fileprivate static func given(_ text: String) -> [String: Any] {
+        func read(_ text: String) -> [String: Any]? { (try? JSONSerialization.jsonObject(with: Data(text.utf8))) as? [String: Any] }
+        if let given = read(text) { return given }
+        var new = String.UnicodeScalarView(), inside = false, rest = Substring(text).unicodeScalars
+        while let one = rest.popFirst() {
+            if one == "\"" { inside.toggle() }
+            guard inside else {
+                new.append(one)
+                continue
+            }
+            if one == "\\" {
+                new.append(one)
+                let code = rest.dropFirst().prefix(4)
+                if let next = rest.first, "\"\\/bfnrt".unicodeScalars.contains(next) || next == "u" && code.count == 4 && code.allSatisfy(\.properties.isASCIIHexDigit) { new.append(rest.removeFirst()) } else { new.append(one) }
+            } else if one.value < 32 { new.append(contentsOf: String(format: "\\u%04x", one.value).unicodeScalars) } else { new.append(one) }
+        }
+        // Then it sees what came, and why that is no use.
+        return read(String(new)) ?? (text.isEmpty ? [:] : ["INVALID_JSON": text])
+    }
+
     fileprivate static func message(_ body: Data) -> String? {
         let json = try? JSONSerialization.jsonObject(with: body)
         return ((json as? [String: Any] ?? (json as? [[String: Any]])?.first)?["error"] as? [String: Any])?["message"] as? String
@@ -200,8 +238,8 @@ enum Claude {
         }
     }
 
-    fileprivate static func run(_ key: String, _ provider: Provider, _ model: Model, _ system: [[String: Any]], _ messages: [[String: Any]], effort: String?, room: Int, tools: [[String: Any]], _ piece: (String) async -> Void) async throws -> AI.Reply {
-        var request = URLRequest(url: URL(string: home(provider) + "/v1/messages")!, timeoutInterval: 180)
+    fileprivate static func run(_ key: String, _ provider: Provider, _ model: Model, _ system: [[String: Any]], _ messages: [[String: Any]], effort: String?, room: Int, tools: [[String: Any]], _ typing: (Int) async -> Void, _ piece: (String) async -> Void) async throws -> AI.Reply {
+        var request = URLRequest(url: URL(string: home(provider) + "/v1/messages")!, timeoutInterval: AI.patience(tools))
         request.httpMethod = "POST"
         if provider == .kimi { request.setValue("Bearer " + key, forHTTPHeaderField: "Authorization") } else { request.setValue(key, forHTTPHeaderField: "x-api-key") }
         request.setValue("2023-06-01", forHTTPHeaderField: "anthropic-version")
@@ -216,34 +254,38 @@ enum Claude {
         switch provider {
         case .deepseek:
             // Its thoughts count too, and small jobs go without them.
-            body["max_tokens"] = max(room, 16_000)
+            body["max_tokens"] = min(max(room, 16_000), 32_000)
             if effort == "low" { body["thinking"] = ["type": "disabled"] }
         case .kimi:
-            body["max_tokens"] = max(room, 16_000)
+            body["max_tokens"] = min(max(room, 16_000), 32_000)
             // Left to itself it thinks as long as it can, and the answer takes minutes.
             body["output_config"] = ["effort": effort ?? "high"]
         default: if let effort { body["output_config"] = ["effort": effort] }
         }
-        if !tools.isEmpty { body["tools"] = tools }
-        request.httpBody = try JSONSerialization.data(withJSONObject: body)
+        // What Claude writes into a file comes word by word, and not all at once after minutes of silence.
+        if !tools.isEmpty { body["tools"] = provider == .claude ? tools.map { $0["name"] as? String == "write" ? $0.merging(["eager_input_streaming": true]) { $1 } : $0 } : tools }
 
-        var reply = AI.Reply(), part: [String: Any] = [:], input = "", whole = false
-        try await AI.events(request, { words(provider, $0, $1) }) { event in
+        var reply = AI.Reply(), part: [String: Any] = [:], input = "", typed = 0, whole = false
+        func hear(_ event: [String: Any]) async throws {
             let delta = event["delta"] as? [String: Any]
             func add(_ key: String, _ more: String?) { if let more { part[key] = (part[key] as? String ?? "") + more } }
             switch event["type"] as? String {
-            case "content_block_start": (part, input) = (event["content_block"] as? [String: Any] ?? [:], "")
+            case "content_block_start": (part, input, typed) = (event["content_block"] as? [String: Any] ?? [:], "", 0)
             case "content_block_delta":
                 add("thinking", delta?["thinking"] as? String)
                 add("signature", delta?["signature"] as? String)
-                input += delta?["partial_json"] as? String ?? ""
+                if let more = delta?["partial_json"] as? String {
+                    input += more
+                    typed += AI.words(in: more)
+                    if typed > 0, part["name"] as? String == "write" { await typing(typed) }
+                }
                 if let text = delta?["text"] as? String {
                     add("text", text)
                     await piece(text)
                 }
             case "content_block_stop":
                 if part["type"] as? String == "tool_use" {
-                    let given = (try? JSONSerialization.jsonObject(with: Data(input.utf8))) as? [String: Any] ?? [:]
+                    let given = AI.given(input)
                     part["input"] = given
                     reply.calls.append((part["id"] as? String ?? "", part["name"] as? String ?? "", given))
                 }
@@ -257,6 +299,15 @@ enum Claude {
             case "max_tokens": throw Trouble(text: "The answer was too long and stopped here. Ask for the rest.")
             default: break
             }
+        }
+        func ask() async throws {
+            request.httpBody = try JSONSerialization.data(withJSONObject: body)
+            try await AI.events(request, { words(provider, $0, $1) }, hear)
+        }
+        do { try await ask() } catch let trouble as Trouble where trouble.status == 400 && trouble.text.contains("eager_input_streaming") {
+            // Whoever doesn't know this word gets the question without it.
+            body["tools"] = tools
+            try await ask()
         }
         guard whole else { throw Trouble(text: AI.broken) }
         return reply
@@ -296,7 +347,7 @@ enum Claude {
 enum ChatGPT {
     private static let home = "https://api.openai.com/v1/"
 
-    fileprivate static func run(_ key: String, _ model: Model, _ system: [[String: Any]], _ messages: [[String: Any]], effort: String?, room: Int, tools: [[String: Any]], _ piece: (String) async -> Void) async throws -> AI.Reply {
+    fileprivate static func run(_ key: String, _ model: Model, _ system: [[String: Any]], _ messages: [[String: Any]], effort: String?, room: Int, tools: [[String: Any]], _ typing: (Int) async -> Void, _ piece: (String) async -> Void) async throws -> AI.Reply {
         var body: [String: Any] = [
             "model": model.id, "instructions": system.compactMap { $0["text"] as? String }.joined(separator: "\n\n"), "input": messages.flatMap(turned), "stream": true,
             // Otherwise OpenAI keeps every answer for a month. What it thought then has to come along to be sent back.
@@ -309,10 +360,14 @@ enum ChatGPT {
             body["tools"] = tools.map { ["type": "function", "name": $0["name"] ?? "", "description": $0["description"] ?? "", "parameters": $0["input_schema"] ?? [:], "strict": false] }
         }
 
-        var reply = AI.Reply(), whole = false
+        var reply = AI.Reply(), writes = false, typed = 0, whole = false
         do {
-            try await AI.events(try request(key, body, 180), words) { event in
+            try await AI.events(try request(key, body, AI.patience(tools)), words) { event in
                 switch event["type"] as? String {
+                case "response.output_item.added": (writes, typed) = ((event["item"] as? [String: Any])?["name"] as? String == "write", 0)
+                case "response.function_call_arguments.delta" where writes:
+                    typed += AI.words(in: event["delta"] as? String)
+                    if typed > 0 { await typing(typed) }
                 case "response.output_text.delta": if let text = event["delta"] as? String, !text.isEmpty { await piece(text) }
                 case "response.output_item.done": if let item = event["item"] as? [String: Any] { try take(item, &reply) }
                 case "response.completed", "response.incomplete", "response.failed":
@@ -353,7 +408,7 @@ enum ChatGPT {
         reply.parts.append(["type": "chatgpt", "item": item.filter { !($0.value is NSNull) }])
         switch item["type"] as? String {
         case "function_call":
-            let given = (try? JSONSerialization.jsonObject(with: Data((item["arguments"] as? String ?? "").utf8))) as? [String: Any] ?? [:]
+            let given = AI.given(item["arguments"] as? String ?? "")
             reply.calls.append((item["call_id"] as? String ?? "", item["name"] as? String ?? "", given))
         case "message": if (item["content"] as? [[String: Any]] ?? []).contains(where: { $0["type"] as? String == "refusal" }) { throw declined }
         default: break
@@ -414,7 +469,7 @@ enum Gemini {
     private static let home = "https://generativelanguage.googleapis.com/v1beta/"
 
     fileprivate static func run(_ key: String, _ model: Model, _ system: [[String: Any]], _ messages: [[String: Any]], effort: String?, room: Int, tools: [[String: Any]], _ piece: (String) async -> Void) async throws -> AI.Reply {
-        var request = URLRequest(url: URL(string: home + "models/\(model.id):streamGenerateContent?alt=sse")!, timeoutInterval: 180)
+        var request = URLRequest(url: URL(string: home + "models/\(model.id):streamGenerateContent?alt=sse")!, timeoutInterval: AI.patience(tools))
         request.httpMethod = "POST"
         request.setValue(key, forHTTPHeaderField: "x-goog-api-key")
         request.setValue("application/json", forHTTPHeaderField: "content-type")

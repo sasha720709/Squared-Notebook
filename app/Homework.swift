@@ -11,6 +11,8 @@ struct HomeworkList: View {
     @State private var all = false
     @State private var pick: Pick?
     @State private var trouble: String?
+    /// The one that Moodle is asked about, which may take seconds.
+    @State private var asking: Int?
     /// What opens after the words about what is missing.
     @State private var next: UUID?
     /// The one that is being dragged.
@@ -82,7 +84,7 @@ struct HomeworkList: View {
             .frame(height: Leaves<EmptyView>.high)
             .contentShape(Rectangle())
         }
-        .buttonStyle(Springy()).disabled(moodle.bringing != nil)
+        .buttonStyle(Springy()).disabled(moodle.bringing != nil || asking != nil)
         .contextMenu {
             // The whole of what is shown shortly.
             Section {
@@ -108,7 +110,7 @@ let course = moodle.course(homework.course)?.name ?? homework.name
 
     private func leaf(_ homework: Moodle.Homework) -> some View {
         VStack(spacing: 0) {
-            if moodle.bringing == homework.id { ProgressView() } else if let due = homework.due {
+            if [moodle.bringing, asking].contains(homework.id) { ProgressView() } else if let due = homework.due {
                 Text(due, format: .dateTime.weekday(.abbreviated)).font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
                 Text(due, format: .dateTime.day()).font(.system(size: 23, weight: .semibold)).monospacedDigit().foregroundStyle(Color.sign)
             } else { Image(systemName: "pencil.line").font(.system(size: 20)).foregroundStyle(Color.sign.opacity(0.65)) }
@@ -125,7 +127,9 @@ let course = moodle.course(homework.course)?.name ?? homework.name
     private func tap(_ homework: Moodle.Homework) {
         if let there = moodle.notebook(homework, store) { return open(there) }
         guard homework.files.isEmpty else { return bring(homework, homework.files) }
+        asking = homework.id
         Task {
+            defer { asking = nil }
             do {
                 let near = try await moodle.beside(homework)
                 if near.all.isEmpty { bring(homework, []) } else { pick = Pick(homework: homework, files: near.all, chosen: near.likely) }

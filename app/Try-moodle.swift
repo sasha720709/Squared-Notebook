@@ -376,6 +376,14 @@ extension Try {
             check(store[some]?.pages.count == 1 && part.lost == ["gone.pdf"], "one missing: \(store[some]?.pages.count ?? 0) pages, lost \(part.lost)")
             let (odd, rest) = try await moodle.bring(moodle.homework(28)!, moodle.homework(28)!.files, store)
             check(store[odd] != nil && rest.lost.isEmpty && store.documents(in: rest.folder).contains { $0.name == "odd.ipynb" }, "what isn't really Jupyter is lost")
+            // One with the web's own marks in it.
+            let web = FileManager.default.temporaryDirectory.appending(path: "web.ipynb")
+            try WebJupyter.file.write(to: web, atomically: true, encoding: .utf8)
+            let sheets = await Typeset.jupyter(web), said = sheets?.string ?? ""
+            say("with marks of the web: \(sheets?.pageCount ?? 0) pages, \(said.count) letters")
+            check((3...5).contains(sheets?.pageCount ?? 0) && said.contains("dictionaries and recursion"), "with marks of the web it didn't become pages")
+            for left in ["<img", "<b>", "<code>", "</", "&nbsp;", "**", "attachment:", "<style", "alert("] where said.replacingOccurrences(of: "<div>not a tag</div>", with: "").contains(left) { check(false, "“\(left)” is left of the web's marks") }
+            for page in 0..<(sheets?.pageCount ?? 0) { shots.append(("marks of the web", Papers.image(sheets!.page(at: page)!, CGSize(width: 595, height: 842)))) }
         } catch { check(false, "Jupyter failed: \(error)") }
 
         // The AI.
