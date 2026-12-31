@@ -35,11 +35,7 @@ struct Upward: ViewModifier {
             .accessibilityAction(.escape) { go?() }
     }
 
-    /// Whether it was far enough, or fast enough, and not turned back in the end.
-    static func meant(_ way: Double, _ speed: Double) -> Bool { speed > -200 && (way > far || way > 20 && speed > 500) }
-
-    private func leave(_ way: Double, _ speed: Double) {
-        let meant = Self.meant(way, speed)
+    private func leave(_ meant: Bool) {
         if meant, opens { return home.toggle(narrow) }
         if meant, let go { return go() }
         withAnimation(.smooth(duration: 0.35)) {
@@ -75,8 +71,8 @@ struct Outward: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .gesture(Swipe(sign: reads == .rightToLeft ? 1 : -1, on: open, moves: { home.pull = open ? min(0, -$0) : nil }) { way, speed in
-                if open, Upward.meant(way, speed) { return home.toggle(narrow) }
+            .gesture(Swipe(sign: reads == .rightToLeft ? 1 : -1, on: open, moves: { home.pull = open ? min(0, -$0) : nil }) { meant in
+                if open, meant { return home.toggle(narrow) }
                 withAnimation(.smooth(duration: 0.35)) { home.pull = nil }
             })
             .onDisappear { if on { home.pull = nil } }
@@ -90,8 +86,8 @@ private struct Swipe: UIGestureRecognizerRepresentable {
     let sign: Double
     let on: Bool
     let moves: (Double) -> Void
-    /// How far it was, and how fast in the end.
-    let leaves: (Double, Double) -> Void
+    /// Whether it was far enough, or fast enough, and not turned back in the end.
+    let leaves: (Bool) -> Void
 
     func makeCoordinator(converter: CoordinateSpaceConverter) -> Judge { Judge() }
 
@@ -116,8 +112,11 @@ private struct Swipe: UIGestureRecognizerRepresentable {
             pan.setTranslation(.zero, in: nil)
         case .changed: moves(sign * pan.translation(in: nil).x)
         case .ended, .cancelled, .failed:
-            let ended = pan.state == .ended
-            leaves(ended ? sign * pan.translation(in: nil).x : 0, ended ? sign * pan.velocity(in: nil).x : 0)
+            let way = sign * pan.translation(in: nil).x, speed = sign * pan.velocity(in: nil).x
+            // While the app is busy, a quick one may be nearly over before it is known to be one: its first points count,
+            // and its speed, taken from few places, comes out too low.
+            let whole = sign * (pan.location(in: nil).x - context.coordinator.place)
+            leaves(pan.state == .ended && speed > -200 && (way > Upward.far || whole > 20 && speed > 300))
             Task {
                 try? await Task.sleep(for: .seconds(0.1))
                 Upward.busy = false
@@ -129,6 +128,8 @@ private struct Swipe: UIGestureRecognizerRepresentable {
     final class Judge: NSObject, UIGestureRecognizerDelegate {
         var sign = 1.0
         var on = false
+        /// Where and when the finger came down.
+        private(set) var place = 0.0
         private var landed = 0.0
 
         func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
@@ -141,7 +142,7 @@ private struct Swipe: UIGestureRecognizerRepresentable {
                 if one is UITextInput { return false }
                 view = one.superview
             }
-            landed = touch.timestamp
+            (place, landed) = (touch.location(in: nil).x, touch.timestamp)
             return true
         }
 
