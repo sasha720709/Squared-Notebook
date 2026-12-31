@@ -37,6 +37,9 @@ if os.path.exists(p):
     s=open(p).read(); a='@Environment(\\.accessibilityReduceMotion) private var still'
     assert s.count(a)==2; open(p,'w').write(s.replace(a,'private var still: Bool { false }'))
 
+p='app/Upward.swift'; s=open(p).read() if os.path.exists(p) else ''
+if 'var calm' in s: open(p,'w').write(s.replace('@Environment(\\.accessibilityReduceMotion) private var calm','private var calm: Bool { false }'))
+
 # With "iphone" at the start, the app thinks that it is on one.
 for p,a,b in (('app/Kit.swift','static let here = UIDevice.current.userInterfaceIdiom == .phone','static let here = CommandLine.arguments.contains("iphone")'),
               ('app/LibraryView.swift','static let pad = UIDevice.current.userInterfaceIdiom == .pad','static let pad = !CommandLine.arguments.contains("iphone")')):
