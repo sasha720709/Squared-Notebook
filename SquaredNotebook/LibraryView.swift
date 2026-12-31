@@ -17,6 +17,8 @@ struct LibraryView: View {
     @State private var folder: UUID?
     @State private var open: [Route] = []
     @State private var arrived: [URL] = []
+    /// Files that another app has opened here. First it is asked where they go.
+    @State private var asked: [URL] = []
     /// What is open in this window.
     @State private var tabs = Tabs()
     @Environment(\.scenePhase) private var phase
@@ -46,10 +48,12 @@ struct LibraryView: View {
             }
             // Classic leaves the switches green, as the system has them.
             .tint(ColorTheme.now == .classic ? nil : Color.vivid)
-            .onOpenURL { if $0.isFileURL { arrived.append($0) } }
+            .onOpenURL { if $0.isFileURL { if Asking.can { asked.append($0) } else { arrived.append($0) } } }
             // What was put down in the share menu of another app meanwhile.
             .onChange(of: phase, initial: true) { if phase == .active { arrived += Handed.take() } }
             .onReceive(NotificationCenter.default.publisher(for: Handed.came)) { _ in if phase == .active { arrived += Handed.take() } }
+            .modifier(Asking(files: $asked, chosen: $arrived))
+            .modifier(Telling())
             .modifier(Importing(files: $arrived, folder: Self.pad ? store.folder(folder)?.id : path.compactMap { if case .folder(let id) = $0 { id } else { nil } }.last, path: Self.pad ? way : $path))
     }
 
@@ -128,9 +132,13 @@ private struct Importing: ViewModifier {
         files = []
         Task {
             var twins = 0, zips: [URL] = []
+            // Several files for one notebook come one behind the other.
+            var last: [UUID: UUID] = [:]
             for file in all {
                 if await Mover.fits(file) {
                     zips.append(file)
+                } else if case .book(let id)? = Asking.wish(file)?.goal, store[id] != nil {
+                    last[id] = await lay(file, into: id, behind: last[id], opens: all.count == 1)
                 } else if let old = store.twin(of: file) {
                     if all.count == 1 { twin = (file, old) } else {
                         twins += 1
@@ -152,8 +160,16 @@ private struct Importing: ViewModifier {
             done(file)
         }
         do {
+            let wish = Asking.wish(file)
+            // The folder that is open, unless another one was chosen. One that is gone by now is the main page.
+            let folder: UUID? = switch wish?.goal {
+            case nil: self.folder
+            case .folder(let id): store.folder(id)?.id
+            case .ai, .book: nil
+            }
             guard Papers.fits(file) else { return try store.take([file], into: folder) }
-            let new = try await store.importPages(file, in: folder)
+            let new = try await store.importPages(file, in: folder, named: wish?.name)
+            if wish?.goal == .ai { Organizer.house(new.id, naming: wish?.name == nil, store) }
             // A scan has no name of its own yet.
             if file.lastPathComponent.hasPrefix(Scanner.name) { store.update(new.id, quietly: true) { $0.quick = true } }
             if opens, opening { return open(new.id) }
@@ -162,12 +178,135 @@ private struct Importing: ViewModifier {
         } catch { trouble = error.localizedDescription }
     }
 
+    /// The pages go into a notebook that is there. Returns the last of them.
+    private func lay(_ file: URL, into id: UUID, behind last: UUID?, opens: Bool) async -> UUID? {
+        preparing = Papers.slides(file)
+        defer {
+            preparing = false
+            done(file)
+        }
+        do {
+            guard let new = try await store.addPages(file, to: id, behind: last), let book = store[id] else { return last }
+            if opens, opening { open(id) } else { Home.shared.say("Added to “\(book.name)”") }
+            // One that is open is read when it is closed.
+            if !store.inUse.contains(id) { Task { await reading.read(id) } }
+            return new
+        } catch {
+            trouble = error.localizedDescription
+            return last
+        }
+    }
+
     private func open(_ notebook: UUID) { path = Route.to(store[notebook]?.folder, in: store) + [.notebook(notebook)] }
 
     /// iOS leaves a copy of what another app handed over, which nobody needs afterwards.
     private func done(_ file: URL) {
         if file.path.contains("/Documents/Inbox/") { try? FileManager.default.removeItem(at: file) }
         Handed.done(file)
+        Asking.wishes[file] = nil
+    }
+}
+
+/// Another app has opened a file here: the same choice as in the share menu, in a small window.
+private struct Asking: ViewModifier {
+    @Binding var files: [URL]
+    @Binding var chosen: [URL]
+    @Environment(Store.self) private var store
+    @Environment(\.horizontalSizeClass) private var width
+    @Doer(.naming) private var namer
+    @State private var choice: Choice?
+    /// They are taken in once the window is gone: a question about one of them could not come while it goes.
+    @State private var waiting: [URL] = []
+
+    /// What was chosen here, until the file is in.
+    static var wishes: [URL: Wish] = [:]
+    /// What was chosen for a file, here or in the share menu.
+    static func wish(_ file: URL) -> Wish? { wishes[file] ?? Handed.wish(file) }
+
+    /// Not while something else lies over everything: then this window would never be seen.
+    static var can: Bool {
+        guard !First.shared.open else { return false }
+        guard let over = Front.window?.rootViewController?.presentedViewController else { return true }
+        return over.isBeingDismissed || shown
+    }
+    private static var shown = false
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: files) { if !files.isEmpty { ask() } }
+            .sheet(isPresented: Binding(get: { choice != nil }, set: { if !$0 { end() } }), onDismiss: {
+                chosen += waiting
+                waiting = []
+            }) {
+                if let choice {
+                    Window(choice: choice, close: end) { save(choice) }.modifier(SmallWindow(width: width == .compact ? nil : 480))
+                }
+            }
+    }
+
+    /// Follows what is chosen in it by itself.
+    private struct Window: View {
+        let choice: Choice
+        let close: () -> Void
+        let save: () -> Void
+
+        var body: some View {
+            VStack(spacing: 16) {
+                PaneHead(title: "Import", action: "Save", ready: choice.ready, close: close, act: save)
+                Choosing(choice: choice, most: 330)
+            }
+            .tint(ColorTheme.now == .classic ? nil : Color.vivid)
+        }
+    }
+
+    private func ask() {
+        // A whole library in a zip keeps its own folders.
+        let those = files.filter(Papers.fits), others = files.filter { !Papers.fits($0) }
+        files = []
+        chosen += others
+        guard !those.isEmpty else { return }
+        let new = those.map { Choice.File(id: $0.absoluteString, name: $0.deletingPathExtension().lastPathComponent) }
+        // Several come one after the other.
+        if let choice { choice.files += new } else {
+            choice = Choice(Rack(store, namer), new)
+            Self.shown = true
+        }
+    }
+
+    private func save(_ choice: Choice) {
+        let all = choice.files.compactMap { file in URL(string: file.id).map { ($0, choice.wish(file)) } }
+        for (file, wish) in all { Self.wishes[file] = wish }
+        Rack.keep(choice.goal)
+        waiting += all.map(\.0)
+        (self.choice, Self.shown) = (nil, false)
+    }
+
+    /// Nothing is taken in.
+    private func end() {
+        for file in choice?.files ?? [] {
+            if let url = URL(string: file.id), url.path.contains("/Documents/Inbox/") { try? FileManager.default.removeItem(at: url) }
+        }
+        (choice, Self.shown) = (nil, false)
+    }
+}
+
+/// Writes down for the share menu which folders there are, and what was opened last.
+private struct Telling: ViewModifier {
+    @Environment(Store.self) private var store
+    @Doer(.naming) private var namer
+
+    func body(content: Content) -> some View {
+        content.onChange(of: Rack(store, namer), initial: true) { _, new in new.write() }
+    }
+}
+
+extension Rack {
+    @MainActor init(_ store: Store, _ namer: Job) {
+        folders = store.folders.map { Folder(id: $0.id, name: $0.name, parent: store.folder($0.parent)?.id) }
+        // On an iPhone, notebooks are only read.
+        let last = Phone.here ? nil : store.notebooks.filter { $0.seen != nil && !$0.isBoard && !$0.isCanvas && !Guide.fresh($0) }.max { ($0.seen ?? .distantPast) < ($1.seen ?? .distantPast) }
+        book = last.map { Book(id: $0.id, name: $0.name) }
+        ai = namer.ready ? namer.name : nil
     }
 }
 
@@ -242,9 +381,9 @@ struct FolderView: View {
     var body: some View {
         page
             .overlay(alignment: .bottom) { if chosen != nil { selection } else { taken } }
-            .sheet(isPresented: $settings, onDismiss: { Mirror.shared.covered = false }) { SettingsView() }
+            .sheet(isPresented: $settings) { SettingsView() }
             .sheet(isPresented: $organizing) { OrganizeView(narrow: narrow) }
-            .sheet(isPresented: $customizing, onDismiss: { icloud.sync() }) { Customize() }
+            .sheet(isPresented: $customizing, onDismiss: { icloud.sync(); Vault.shared.later() }) { Customize() }
             .sheet(isPresented: $teaching, onDismiss: { ask() }) {
                 NavigationStack {
                     Sheeted { HandwritingSection() }.navigationTitle("Handwriting").navigationBarTitleDisplayMode(.inline).toolbar { Button("Done") { teaching = false } }
@@ -430,7 +569,9 @@ struct FolderView: View {
             }
             label("Folders and notebooks").padding(.bottom, -12).modifier(Along())
         } else if store.folders.isEmpty, store.documents.isEmpty {
-            if icloud.coming > 0 {
+            if Vault.shared.coming > 0 {
+                ContentUnavailableView("Your notebooks are coming back", systemImage: "icloud.and.arrow.down", description: Text("\(Vault.shared.coming) on the way from the Open Write cloud.")).padding(.top, 60).modifier(Beside())
+            } else if icloud.coming > 0 {
                 ContentUnavailableView("Your notebooks are coming back", systemImage: "icloud.and.arrow.down", description: Text("\(icloud.coming) on the way from your iCloud.")).padding(.top, 60).modifier(Beside())
             } else {
                 ContentUnavailableView("Nothing here yet", systemImage: "book.closed", description: Text("The plus makes your first notebook.")).padding(.top, 60).modifier(Beside())
@@ -802,6 +943,10 @@ struct FolderView: View {
         Group {
             if id != nil || !store.folders.isEmpty {
                 Text("Nothing here yet.")
+            } else if Vault.shared.on {
+                if Vault.shared.coming > 0 || !Vault.shared.compared, Vault.shared.trouble == nil { ProgressView() } else { Text(Vault.shared.trouble ?? String(localized: "Nothing here yet.")) }
+            } else if icloud.moved {
+                Text("Your notebooks are in the Open Write cloud now. Sign in there in Settings.")
             } else if !icloud.on {
                 Text("Your notebooks are in your iCloud, but saving to iCloud is off. Switch it on in Settings.")
             } else if icloud.reachable == false {

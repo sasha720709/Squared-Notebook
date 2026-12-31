@@ -22,6 +22,7 @@ struct SettingsView: View {
                     }
                 } footer: { if !Phone.here { Text("Who answers and what the AI may do, and the languages you write in, to find your words. The colours, the pen and the buttons are under Appearance, in the menu.") } }
                 if Remote.home != nil, !Phone.here { RemoteSection() }
+                VaultSection()
                 ICloudSection()
                 LeavingSection()
                 Section {
@@ -54,10 +55,7 @@ struct SettingsView: View {
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { Button("Done") { dismiss() } }
-            .onAppear {
-                First.shared.found(.settings)
-                Mirror.shared.covered = true
-            }
+            .onAppear { First.shared.found(.settings) }
             .fullScreenCover(isPresented: $trash) { TrashView() }
             .modifier(Exporting(everything: everything))
         }

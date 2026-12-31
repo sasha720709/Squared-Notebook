@@ -5,9 +5,22 @@
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["global_fetch_strictly_public", "nodejs_compat"],
   // Where it can be reached. It has to be exactly the address that is typed into Claude, without /mcp.
-  "vars": { "ORIGIN": "https://mcp.open-write.workers.dev" },
+  "vars": {
+    "ORIGIN": "https://mcp.open-write.workers.dev",
+    // Everything is kept in the European Union. This can't be changed later.
+    "PLACE": "eu",
+    // Apple and Google say who somebody is, for these apps of ours. Google's name for the app comes from GitHub's settings.
+    "APPLE_KEYS": "https://appleid.apple.com/auth/keys", "APPLE_APPS": "com.sasha.squarednotebook",
+    "GOOGLE_KEYS": "https://www.googleapis.com/oauth2/v3/certs", "GOOGLE_APPS": "",
+    // So many bytes one person may keep, and all together. Below 10 GB nothing is charged.
+    "EACH": "5000000000", "ROOM": "9500000000"
+  },
+  // And a secret, MASTER: without it nothing of what is kept for accounts can be opened. It is never to be changed or lost.
+  "secrets": { "required": ["MASTER"] },
   // Who is connected. Only hashes of the keys are in it.
   "kv_namespaces": [{ "binding": "OAUTH_KV" }],
+  // The pieces that notebooks are made of. They are locked before they leave the device.
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "notebooks", "jurisdiction": "eu" }],
   "durable_objects": {
     "bindings": [
       { "name": "PERSON", "class_name": "Person" },

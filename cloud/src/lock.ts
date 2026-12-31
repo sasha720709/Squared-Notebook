@@ -2,6 +2,8 @@ import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:
 
 /** What is kept for longer than a moment lies here locked. The keys come along with every request, from the app or with Claude's key. */
 export type Key = string;
+/** Who asks: a device with the key made of its own secret, or an account with the one made of ours. */
+export type Device = { key: Key; account: boolean };
 
 export const newKey = (): Key => randomBytes(32).toString('base64url');
 /** The key that only this device has. */
