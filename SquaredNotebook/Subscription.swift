@@ -150,15 +150,15 @@ struct SubscriptionPage: View {
 
     private var offer: some View {
         ScrollView {
-            VStack(spacing: Phone.here ? 24 : 30) {
-                Solved().padding(.top, Phone.here ? 66 : 58)
+            VStack(spacing: Phone.here ? 20 : 26) {
+                Solved().padding(.top, Phone.here ? 60 : 50)
                 VStack(spacing: 8) {
                     Text("Your notebooks in your own AI").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
                     Text("Connect the Claude you already talk to. It runs on your own plan, without an API key.").font(.body).foregroundStyle(.secondary)
                 }
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
-                VStack(alignment: .leading, spacing: Phone.here ? 14 : 20) {
+                VStack(alignment: .leading, spacing: Phone.here ? 12 : 16) {
                     row("text.bubble", "From every chat", "Ask about any page, on your phone or computer, even while Open Write is closed.")
                     row("sparkles", "It does the work too", "Write “check” and it points at the mistake. It also makes, sorts and types up notebooks.")
                     row("cloud", "Saved in the Open Write cloud", "On your iPad and iPhone, also after a reinstall. Up to 5 GB.")
@@ -221,10 +221,11 @@ struct SubscriptionPage: View {
                 .fixedSize(horizontal: false, vertical: true)
             }
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 22) { links }
-                VStack(spacing: 10) { links }
+                HStack(spacing: 22) { links }.font(.footnote.weight(.medium))
+                HStack(spacing: 12) { links }.font(.caption2.weight(.medium))
+                VStack(spacing: 8) { links }.font(.footnote.weight(.medium))
             }
-            .font(.footnote.weight(.medium)).foregroundStyle(.primary)
+            .foregroundStyle(.primary)
         }
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
@@ -301,6 +302,8 @@ struct SubscriptionPage: View {
 
 /// A solution with a wrong sign in it, and what Claude says to it. The paper stays white at night too.
 private struct Solved: View {
+    private static let dark = Color(white: 0.07)
+
     var body: some View {
         Image("Solved").resizable().aspectRatio(560 / 184, contentMode: .fit)
             .background(.white).clipShape(.rect(cornerRadius: 16))
@@ -317,14 +320,14 @@ private struct Solved: View {
                 }
             }
             .overlay(alignment: .topTrailing) {
-                said("check").background(.primary, in: UnevenRoundedRectangle(topLeadingRadius: 17, bottomLeadingRadius: 17, bottomTrailingRadius: 5, topTrailingRadius: 17))
+                said("check").background(Self.dark, in: UnevenRoundedRectangle(topLeadingRadius: 17, bottomLeadingRadius: 17, bottomTrailingRadius: 5, topTrailingRadius: 17))
                     .offset(x: 8, y: -20)
             }
             .overlay(alignment: .bottomLeading) {
-                said("Sort my notes").background(.primary, in: UnevenRoundedRectangle(topLeadingRadius: 17, bottomLeadingRadius: 5, bottomTrailingRadius: 17, topTrailingRadius: 17))
+                said("Sort my notes").background(Self.dark, in: UnevenRoundedRectangle(topLeadingRadius: 17, bottomLeadingRadius: 5, bottomTrailingRadius: 17, topTrailingRadius: 17))
                     .offset(x: -8, y: 20)
             }
-            .frame(maxWidth: 470)
+            .frame(maxWidth: Phone.here ? 340 : 410)
             // Formulas are written from left to right everywhere.
             .environment(\.layoutDirection, .leftToRight)
             .accessibilityHidden(true)
@@ -332,7 +335,7 @@ private struct Solved: View {
 
     /// What somebody writes in a chat.
     private func said(_ words: LocalizedStringKey) -> some View {
-        Text(words).font(.system(size: Phone.here ? 14.5 : 16, weight: .medium)).foregroundStyle(Color.welcome)
+        Text(words).font(.system(size: Phone.here ? 14.5 : 16, weight: .medium)).foregroundStyle(Color(red: 0.969, green: 0.914, blue: 0.863))
             .padding(.horizontal, 15).padding(.vertical, 8)
     }
 }
