@@ -12,8 +12,9 @@ the container `iCloud.com.sasha.squarednotebook`, and iCloud switched on for the
 
 Apple's Xcode Cloud builds every push to `main` and sends it to TestFlight. `ci_scripts` prepares the
 code and looks at the finished app. A push to the branch `store` becomes the version for the App Store
-there. The same workflow does both. The workflow itself is in App Store Connect, under Xcode Cloud,
-and Apple keeps the certificates. The bundle ID is `com.sasha.squarednotebook`.
+there, with the number in `ci_scripts/store-version`. The same workflow does both. The workflow itself
+is in App Store Connect, under Xcode Cloud, and Apple keeps the certificates. The bundle ID is
+`com.sasha.squarednotebook`.
 
 - `Podfile.lock` and `Package.resolved` (in `SquaredNotebook.xcworkspace`) must be committed whenever a
   package changes, or the build stops.
