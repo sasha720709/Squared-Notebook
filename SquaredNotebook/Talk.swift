@@ -288,25 +288,33 @@ struct TalkLayer: View {
     private var terms: [String] { store.folders.map(\.name) + store.recent.prefix(60).map(\.name) }
 }
 
-/// The finger on the button. UIKit says clearly whether it was lifted or taken away. SwiftUI's own gesture didn't: on a
-/// real iPhone every touch looked as if the system had taken it away, so a tap did nothing.
+/// The finger on the button, from touch to lift. When the card opens, SwiftUI takes the button out of the window for a
+/// moment and puts it back, and every gesture that is on it loses the finger. So this one is on the window.
 private struct Fingertip: UIViewRepresentable {
     let down: () -> Void, moved: (CGSize) -> Void, up: (CGSize) -> Void, lost: () -> Void
 
-    func makeUIView(context: Context) -> UIView {
-        let pad = UIView()
-        pad.addGestureRecognizer(Press())
-        return pad
+    func makeUIView(context: Context) -> Pad { Pad() }
+    func updateUIView(_ pad: Pad, context: Context) { pad.press.finger = self }
+    static func dismantleUIView(_ pad: Pad, coordinator: ()) { pad.press.view?.removeGestureRecognizer(pad.press) }
+
+    /// Where the button is.
+    final class Pad: UIView {
+        let press = Press()
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            guard let window, press.view !== window else { return }
+            press.pad = self
+            window.addGestureRecognizer(press)
+        }
     }
 
-    func updateUIView(_ pad: UIView, context: Context) { (pad.gestureRecognizers?.first as? Press)?.finger = self }
-
-    /// It begins at once, also with a finger that rests. The touch is its own: nothing that lies around it, such as the
-    /// swipe back, may take it away or begin with it.
-    private final class Press: UIGestureRecognizer {
+    /// It begins at once, also with a finger that rests. The touch is its own: nothing that lies around the button, such
+    /// as the swipe back, may take it away or begin with it.
+    final class Press: UIGestureRecognizer {
         var finger: Fingertip?
+        weak var pad: Pad?
         private var touch: UITouch?, from = CGPoint.zero
-        /// Counted in the window: the button grows under the finger.
         private var way: CGSize { touch.map { CGSize(width: $0.location(in: nil).x - from.x, height: $0.location(in: nil).y - from.y) } ?? .zero }
 
         init() { super.init(target: nil, action: nil) }
@@ -315,7 +323,7 @@ private struct Fingertip: UIViewRepresentable {
 
         override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
             for new in touches {
-                guard touch == nil else { ignore(new, for: event); continue }
+                guard touch == nil, let pad, new.view === pad else { ignore(new, for: event); continue }
                 (touch, from, state) = (new, new.location(in: nil), .began)
                 finger?.down()
             }
