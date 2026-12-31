@@ -34,6 +34,7 @@ extension Try {
         high = true
         let size = pad ? CGSize(width: 820, height: 900) : CGSize(width: 393, height: 852)
         // What the line before has left behind would be meant as well.
+        for left in [Tabs.key, TopBar.key] { UserDefaults.standard.removeObject(forKey: left) }
         for old in store.notebooks { store.update(old.id) { $0.name = "Older" } }
         for old in store.folders { store.update(folder: old.id) { $0.name = "Older" } }
         let term = store.addFolder("Semester 1", in: nil), algebra = store.addFolder("Algebra", in: nil)

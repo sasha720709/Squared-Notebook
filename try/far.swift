@@ -76,6 +76,13 @@ extension Try {
         for (name, part) in [("half", 0.5), ("a quarter", 0.5), ("as far as it goes", 0.1), ("nearer", 3), ("near", 4), ("all at once", 0.02)] {
             strip.page?.zoom(by: part)
             await wait(0.45)
+            // From so near only one cross fits in: it has to come into the middle.
+            if name == "near", let one = strip.page {
+                let cross = one.convert(one.place(of: CGRect(x: places[0].x - 150, y: places[0].y - 150, width: 300, height: 300)), to: view)
+                one.canvas.contentOffset.x += cross.midX - view.bounds.midX
+                one.canvas.contentOffset.y += cross.midY - view.bounds.midY
+                await wait(0.3)
+            }
             await until(name)
         }
         // Left and opened again.

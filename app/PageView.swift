@@ -2049,15 +2049,16 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         let start = spot(first), end = spot(last)
         let still = loop.points.allSatisfy { hypot($0.x - first.x, $0.y - first.y) < 8 }
         if loop.state == .began { onWords = signs.contains { $0.place.contains(start) } }
+        // If such a tap was inside of what is circled, that stays circled.
         if loop.state == .ended, still, onWords {
-            line.path = nil
+            if picked == nil { line.path = nil }
             strip?.hold(false)
             _ = putAway(at: end)
             return
         }
         if loop.state == .began { onTape = tape(at: start) != nil }
         if loop.state == .ended, still, onTape, peel(at: end) {
-            line.path = nil
+            if picked == nil { line.path = nil }
             strip?.hold(false)
             return
         }

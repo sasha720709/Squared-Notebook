@@ -1,20 +1,16 @@
-marks key
-icloud
-tailor key
-drive
-claude
-drive ghost
-claude iphone
-drive watch
-deeds key iphone
-vault
-marks key quick
-icloud many 1
-marks key iphone
-drive many 1
-ghosts
+drawer
+drawer right -AppleLanguages (he)
+upward held
+upward held right -AppleLanguages (he)
+menu 40 beside
+menu 40 stops
+back 12
+ring near
+squeeze corner
+ring other pause
 skip
-pinched
+upward held quick
 skip
-leaf
+talk iphone key
 skip
+far
