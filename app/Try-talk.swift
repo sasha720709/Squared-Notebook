@@ -214,7 +214,9 @@ extension Try {
 extension Try {
     /// A real touch on the button: short, long, slid away, taken away, and while the app is busy.
     func touched(_ talk: Talk, _ all: UIView, _ store: Store, _ shot: @escaping () -> Void) async {
-        func pads(_ view: UIView) -> [UIView] { (view.gestureRecognizers?.contains { "\(type(of: $0))" == "Press" } == true ? [view] : []) + view.subviews.flatMap(pads) }
+        func pads(_ view: UIView) -> [UIView] { ("\(type(of: view))" == "Pad" ? [view] : []) + view.subviews.flatMap(pads) }
+        let own = (all.window?.gestureRecognizers ?? []).filter { "\(type(of: $0))" == "Press" }
+        check(!own.isEmpty, "the button has no gesture")
         let ear = Ear(), some = Talk.some
         // A swipe that lies around everything, as the one back does: a finger on the button doesn't begin it.
         let around = Around(), pan = UIPanGestureRecognizer(target: around, action: #selector(Around.seen))
@@ -222,11 +224,11 @@ extension Try {
         defer { all.removeGestureRecognizer(pan) }
         if let pad = pads(all).last {
             // It would, if the button didn't keep its touch.
-            pad.gestureRecognizers?.forEach { $0.isEnabled = false }
+            own.forEach { $0.isEnabled = false }
             let at = pad.convert(CGPoint(x: pad.bounds.midX, y: pad.bounds.midY), to: nil)
             await play([Glide(from: at, to: CGPoint(x: at.x - 120, y: at.y - 20))], ear)
             check(around.began == 1, "the swipe around everything doesn't work here, so it can't be tried")
-            pad.gestureRecognizers?.forEach { $0.isEnabled = true }
+            own.forEach { $0.isEnabled = true }
             around.began = 0
             await wait(0.5)
         }
@@ -234,7 +236,7 @@ extension Try {
             guard let pad = pads(all).last else { return check(false, "\(name): no button to touch") }
             let at = pad.convert(CGPoint(x: pad.bounds.midX, y: pad.bounds.midY), to: nil)
             ear.told = []
-            ear.listen(to: all)
+            ear.listen(to: all.window ?? all)
             var done = false
             await play([Glide(from: at, to: CGPoint(x: at.x + by.width, y: at.y + by.height), start: long * 0.7, long: long * 0.3, lift: 0, cancelled: cancelled)], ear) { now in
                 if busy > 0, now < 0.03 { Thread.sleep(forTimeInterval: busy) }
