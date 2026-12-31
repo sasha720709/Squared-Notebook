@@ -58,6 +58,7 @@ enum AI {
                 if hand {
                     acted = true
                     content = [["type": "text", "text": await shelf.act(call.name, call.input, doing)]]
+                    try Task.checkCancellation()
                 } else {
                     doing(shelf.title(call.input))
                     content = await shelf.look(call.name, call.input)
