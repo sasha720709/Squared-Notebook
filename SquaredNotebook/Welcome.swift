@@ -175,7 +175,7 @@ struct Welcome: View {
                         row("sparkles", "Ask about any page", LocalAI.fits ? "With your own AI key, or a private AI on this iPhone." : "With your own AI key.", 2)
                         row("function", "From handwriting to LaTeX", "The AI types up your pages, as a PDF or a .tex file.", 3)
                     } else {
-                        row("paintbrush", "Set it up your way", "Colours, pens and buttons.", 1)
+                        row("paintbrush", "Set it up your way", "Or just ask. The AI changes buttons, tabs and colours.", 1)
                         row("text.bubble", "Works with your Claude app", "It checks your page and tidies your files.", 2)
                         row("sparkles", "Or bring your own AI", LocalAI.fits ? "With your own key, or a private one on this iPad." : "With your own key.", 3)
                     }

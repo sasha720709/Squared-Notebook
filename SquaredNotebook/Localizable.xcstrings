@@ -471,52 +471,6 @@
         }
       }
     },
-    "Colours, pens and buttons." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Цвета, ручки и кнопки."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "צבעים, עטים וכפתורים."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "الألوان والأقلام والأزرار."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Farben, Stifte und Knöpfe."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Couleurs, stylos et boutons."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Colores, bolígrafos y botones."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Colori, penne e pulsanti."
-          }
-        }
-      }
-    },
     "Draw a circle and keep the pen still at the end. It becomes a perfect one." : {
       "localizations" : {
         "ru" : {
@@ -10149,6 +10103,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Oppure porta la tua IA"
+          }
+        }
+      }
+    },
+    "Or just ask. The AI changes buttons, tabs and colours." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Или просто попросите. ИИ поменяет кнопки, вкладки и цвета."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "או פשוט מבקשים. ה-AI משנה כפתורים, כרטיסיות וצבעים."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أو اطلب فقط. يغيّر الذكاء الاصطناعي الأزرار وعلامات التبويب والألوان."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oder sag es einfach. Die KI ändert Knöpfe, Tabs und Farben."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ou demandez simplement. L'IA change les boutons, les onglets et les couleurs."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O solo pídelo. La IA cambia botones, pestañas y colores."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oppure chiedilo. L'IA cambia pulsanti, schede e colori."
           }
         }
       }
