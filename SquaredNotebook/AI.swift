@@ -1,6 +1,6 @@
 import Foundation
 
-/// Asks whoever answers. Messages and pictures have Claude's form here, which DeepSeek and Kimi take too, and
+/// Asks whoever answers: Claude or Gemini. Messages and pictures have Claude's form here, and
 /// are put into Google's on the way to Gemini.
 enum AI {
     private static var rules: String { """
@@ -27,18 +27,16 @@ enum AI {
     }
 
     /// The answer to a question, piece by piece as it is written. On the way the model may open other notebooks.
-    @MainActor static func answer(_ messages: [[String: Any]], along: [String], shelf: Shelf?, doing: @escaping @MainActor (String?) -> Void, piece: @escaping @MainActor (String) -> Void) async throws {
-        var system: [[String: Any]] = [["type": "text", "text": rules]], messages = messages, said = false, acted = false
-        let model = Job.answers.model, able = shelf != nil && !model.here
-        if able { system.append(["type": "text", "text": Shelf.manners]) }
+    @MainActor static func answer(_ messages: [[String: Any]], along: [String], shelf: Shelf?, doing: (String?) -> Void, piece: @escaping @MainActor (String) -> Void) async throws {
+        var system: [[String: Any]] = [["type": "text", "text": rules]], messages = messages, said = false
         // Kept ready on Claude's side for a few minutes, so the next questions cost less.
         for text in along { system.append(["type": "text", "text": text, "cache_control": ["type": "ephemeral"]]) }
         // At the end it has to answer with what it has.
-        for step in 0..<14 {
-            let last = step == 13
+        for step in 0..<7 {
+            let model = Job.answers.model, last = step == 6
             if last { messages.append(["role": "user", "content": [["type": "text", "text": "Answer now with what you have seen."]]]) }
             var fresh = said
-            let reply = try await run(model, system, messages, tools: able ? Shelf.tools + Shelf.hands : []) { text in
+            let reply = try await run(model, system, messages, tools: shelf == nil || model.here ? [] : Shelf.tools) { text in
                 // What was said before looking something up is a paragraph of its own.
                 if fresh { piece("\n\n") }
                 (fresh, said) = (false, true)
@@ -46,24 +44,15 @@ enum AI {
                 piece(text)
             }
             guard let shelf, !reply.calls.isEmpty, !last else {
-                // What it has done is shown below the answer, also if it says nothing about it.
-                if !said, !acted { throw Trouble(text: "No answer came back. Try again.") }
+                if !said { throw Trouble(text: "No answer came back. Try again.") }
                 return
             }
             messages.append(["role": "assistant", "content": reply.parts])
             var results: [[String: Any]] = []
             for call in reply.calls {
                 try Task.checkCancellation()
-                let hand = Shelf.does(call.name), content: [[String: Any]]
-                if hand {
-                    acted = true
-                    content = [["type": "text", "text": await shelf.act(call.name, call.input, doing)]]
-                    try Task.checkCancellation()
-                } else {
-                    doing(shelf.title(call.input))
-                    content = await shelf.look(call.name, call.input)
-                }
-                results.append(["type": "tool_result", "tool_use_id": call.id, "name": call.name, "content": content])
+                doing(shelf.title(call.input))
+                results.append(["type": "tool_result", "tool_use_id": call.id, "name": call.name, "content": await shelf.look(call.name, call.input)])
             }
             messages.append(["role": "user", "content": results])
         }
@@ -104,11 +93,11 @@ enum AI {
 
     private static func run(_ model: Model, _ system: [[String: Any]], _ messages: [[String: Any]], effort: String? = nil, room: Int = 16000, tools: [[String: Any]] = [], _ piece: (String) async -> Void) async throws -> Reply {
         if model.here { return try await Qwen.run(system, messages, room: room, piece) }
-        let provider = Provider(rawValue: Helper.of(model.id).rawValue) ?? .gemini
+        let provider: Provider = model.id.hasPrefix("claude") ? .claude : .gemini
         guard let key = Key.saved(provider) else { throw Trouble(text: "Add an API key in Settings first, under AI.") }
-        return try await provider == .gemini
-            ? Gemini.run(key, model, system, messages, effort: effort, room: room, tools: tools, piece)
-            : Claude.run(key, provider, model, system, messages, effort: effort, room: room, tools: tools, piece)
+        return try await provider == .claude
+            ? Claude.run(key, model, system, messages, effort: effort, room: room, tools: tools, piece)
+            : Gemini.run(key, model, system, messages, effort: effort, room: room, tools: tools, piece)
     }
 
     /// Each event of a streamed answer.
@@ -133,20 +122,11 @@ enum AI {
     }
 }
 
-/// Claude, and those who are asked in the same form.
-enum Claude {
-    private static func home(_ provider: Provider) -> String {
-        switch provider {
-        case .deepseek: "https://api.deepseek.com/anthropic"
-        case .kimi: "https://api.moonshot.ai/anthropic"
-        default: "https://api.anthropic.com"
-        }
-    }
-
-    fileprivate static func run(_ key: String, _ provider: Provider, _ model: Model, _ system: [[String: Any]], _ messages: [[String: Any]], effort: String?, room: Int, tools: [[String: Any]], _ piece: (String) async -> Void) async throws -> AI.Reply {
-        var request = URLRequest(url: URL(string: home(provider) + "/v1/messages")!, timeoutInterval: 180)
+private enum Claude {
+    static func run(_ key: String, _ model: Model, _ system: [[String: Any]], _ messages: [[String: Any]], effort: String?, room: Int, tools: [[String: Any]], _ piece: (String) async -> Void) async throws -> AI.Reply {
+        var request = URLRequest(url: URL(string: "https://api.anthropic.com/v1/messages")!, timeoutInterval: 180)
         request.httpMethod = "POST"
-        if provider == .kimi { request.setValue("Bearer " + key, forHTTPHeaderField: "Authorization") } else { request.setValue(key, forHTTPHeaderField: "x-api-key") }
+        request.setValue(key, forHTTPHeaderField: "x-api-key")
         request.setValue("2023-06-01", forHTTPHeaderField: "anthropic-version")
         request.setValue("application/json", forHTTPHeaderField: "content-type")
         // The name of a tool is said only where it is called.
@@ -156,22 +136,12 @@ enum Claude {
             return message.merging(["content": parts]) { $1 }
         }
         var body: [String: Any] = ["model": model.id, "max_tokens": room, "stream": true, "system": system, "messages": messages]
-        switch provider {
-        case .deepseek:
-            // Its thoughts count too, and small jobs go without them.
-            body["max_tokens"] = max(room, 16_000)
-            if effort == "low" { body["thinking"] = ["type": "disabled"] }
-        case .kimi:
-            body["max_tokens"] = max(room, 16_000)
-            // Left to itself it thinks as long as it can, and the answer takes minutes.
-            body["output_config"] = ["effort": effort ?? "high"]
-        default: if let effort { body["output_config"] = ["effort": effort] }
-        }
+        if let effort { body["output_config"] = ["effort": effort] }
         if !tools.isEmpty { body["tools"] = tools }
         request.httpBody = try JSONSerialization.data(withJSONObject: body)
 
         var reply = AI.Reply(), part: [String: Any] = [:], input = "", whole = false
-        try await AI.events(request, { words(provider, $0, $1) }) { event in
+        try await AI.events(request, words) { event in
             let delta = event["delta"] as? [String: Any]
             func add(_ key: String, _ more: String?) { if let more { part[key] = (part[key] as? String ?? "") + more } }
             switch event["type"] as? String {
@@ -196,7 +166,7 @@ enum Claude {
             }
             if delta?["stop_reason"] is String || event["type"] as? String == "message_stop" { whole = true }
             switch delta?["stop_reason"] as? String {
-            case "refusal": throw provider == .claude ? Trouble(text: "Claude declined to answer that one. Try asking differently.") : Trouble(text: "\(provider.name) declined to answer that one. Try asking differently.")
+            case "refusal": throw Trouble(text: "Claude declined to answer that one. Try asking differently.")
             case "max_tokens": throw Trouble(text: "The answer was too long and stopped here. Ask for the rest.")
             default: break
             }
@@ -205,29 +175,8 @@ enum Claude {
         return reply
     }
 
-    /// Whether DeepSeek or Kimi takes the key. Asks only for their list of models, which costs nothing.
-    static func check(_ key: String, _ provider: Provider) async throws {
-        let list = provider == .kimi ? "https://api.moonshot.ai/v1/models" : "https://api.deepseek.com/models"
-        var request = URLRequest(url: URL(string: list)!, timeoutInterval: 30)
-        request.setValue("Bearer " + key, forHTTPHeaderField: "Authorization")
-        let (_, response) = try await URLSession.own.data(for: request), status = (response as? HTTPURLResponse)?.statusCode ?? 0
-        guard status == 200 else { throw Trouble(said: words(provider, status, nil), status: status) }
-    }
-
-    private static func words(_ provider: Provider, _ status: Int, _ message: String?) -> String {
-        guard provider == .claude else {
-            let name = provider.name
-            // Kimi says it like too many questions when there is no money left.
-            let empty = status == 402 || status == 429 && ["balance", "billing", "suspended"].contains { message?.localizedCaseInsensitiveContains($0) == true }
-            return switch status {
-            case _ where empty: String(localized: "There is no money left in your \(name) account. Add some there and ask again.")
-            case 401: String(localized: "\(name) didn't accept the API key. Check it in Settings, under AI.")
-            case 429: String(localized: "Too many questions at once for your API limit. Wait a minute and ask again.")
-            case 503, 529: String(localized: "\(name) is overloaded right now. Try again in a moment.")
-            default: message ?? String(localized: "\(name) couldn't answer (error \(status)). Try again.")
-            }
-        }
-        return switch status {
+    private static func words(_ status: Int, _ message: String?) -> String {
+        switch status {
         case 401: String(localized: "Claude didn't accept the API key. Check it in Settings, under AI.")
         case 429: String(localized: "Too many questions at once for your API limit. Wait a minute and ask again.")
         case 529: String(localized: "Claude is overloaded right now. Try again in a moment.")

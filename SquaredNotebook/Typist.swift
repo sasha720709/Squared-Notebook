@@ -14,14 +14,6 @@ struct Typist {
     let hints: String
     let progress: (String) -> Void
 
-    /// What helps to read the pages: the course, its instructions, and the terms on the pages.
-    static func hints(_ notebook: Notebook, _ store: Store, _ reading: Reading) -> String {
-        var hints = store.path(notebook.folder).map(\.name) + [notebook.name]
-        hints += (reading.texts[notebook.id] ?? [:]).values.map(\.about).filter { !$0.isEmpty }.sorted()
-        hints += store.path(notebook.folder).compactMap(\.course).map { String($0.prefix(4000)) }
-        return hints.joined(separator: "\n")
-    }
-
     private static let rules = #"""
     You type a student's pages in LaTeX, from pictures. Each page comes as two pictures, its upper and its lower half. The halves overlap by a few lines: type those once.
     - Copy what is written by hand, also when the page was imported from another app and the handwriting is part of the picture: same content, order and language. Do not solve, correct, complete, translate or comment.

@@ -11,9 +11,9 @@ final class Home {
     var over = false
     var width: Double
     /// Everything in the menu is folded away until it is opened, and stays as it was left.
-    var pinsOpen: Bool { didSet { keep(pinsOpen, "menu.pinned"); pass(\.pinsOpen) } }
-    var foldersOpen: Bool { didSet { if !beside { keep(foldersOpen, "menu.folders") } } }
-    var unfolded: Set<UUID> { didSet { keep(unfolded.map(\.uuidString).sorted().joined(separator: " "), "menu.unfolded"); pass(\.unfolded) } }
+    var pinsOpen: Bool { didSet { keep(pinsOpen, "menu.pinned") } }
+    var foldersOpen: Bool { didSet { keep(foldersOpen, "menu.folders") } }
+    var unfolded: Set<UUID> { didSet { keep(unfolded.map(\.uuidString).sorted().joined(separator: " "), "menu.unfolded") } }
 
     /// The header of the page beside the menu.
     let top = Top()
@@ -28,24 +28,16 @@ final class Home {
         var stop: (() -> Void)?
     }
 
-    /// It is that of the files over an open notebook. Whoever goes on to its menu wants the folders, so they are there at once.
-    private let beside: Bool
-
-    init(beside: Bool = false) {
-        self.beside = beside
+    private init() {
         let kept = UserDefaults.standard
         open = kept.object(forKey: "menu") as? Bool ?? true
         width = kept.object(forKey: "menu.width") as? Double ?? 280
         pinsOpen = kept.bool(forKey: "menu.pinned")
-        foldersOpen = beside || kept.bool(forKey: "menu.folders")
+        foldersOpen = kept.bool(forKey: "menu.folders")
         unfolded = Set((kept.string(forKey: "menu.unfolded") ?? "").split(separator: " ").compactMap { UUID(uuidString: String($0)) })
     }
 
     private func keep(_ value: Any, _ key: String) { UserDefaults.standard.set(value, forKey: key) }
-    /// What is folded away is so in every menu.
-    private func pass<Value>(_ part: ReferenceWritableKeyPath<Home, Value>) { if self !== Self.shared { Self.shared[keyPath: part] = self[keyPath: part] } }
-    /// Takes over what was folded in the other menu meanwhile.
-    func fold(as other: Home) { (pinsOpen, unfolded, width) = (other.pinsOpen, other.unfolded, other.width) }
     func keepWidth() { keep(width, "menu.width") }
 
     func isOpen(_ narrow: Bool) -> Bool { narrow ? over : open }
@@ -126,10 +118,6 @@ struct Split<Side: View, Main: View>: View {
                     // The keyboard lies over it and pushes nothing up.
                     .ignoresSafeArea(.keyboard, edges: .bottom)
                     .offset(x: open ? 0 : -wide - 40)
-                    // One thing with others in it. Or, once it was closed, its first button is as large as all of it to VoiceOver.
-                    .accessibilityElement(children: .contain)
-                    // It is read before what is beside it.
-                    .accessibilitySortPriority(1)
                     .accessibilityHidden(!open)
             }
         }

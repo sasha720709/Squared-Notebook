@@ -307,7 +307,7 @@ struct AskPanel: View {
         let able = Helper.able
         if able.count > 1 {
             Picker("Answers come from", selection: Binding { doer.helper } set: { Helper.answers = $0 }) {
-                ForEach(able) { one in Label(one.name, image: "Own").tag(one) }
+                ForEach(able) { one in Label(one.name, image: one.sign).tag(one) }
             }
             .pickerStyle(.inline)
         }
@@ -325,7 +325,6 @@ struct AskPanel: View {
     @ViewBuilder private var foot: some View {
         if doer.ready {
             VStack(spacing: 0) {
-                if !chat.deeds.isEmpty { DeedList(chat: chat).padding(.top, 10) }
                 if !chat.busy, desk.circled != nil || chat.turns.isEmpty { ideas }
                 Question(desk: desk, chat: chat, low: form == .low, earlier: form == .low && !open && !chat.turns.isEmpty ? { withAnimation(.smooth(duration: 0.3)) { earlier() } } : nil, terms: { terms }, send: send)
             }
@@ -342,31 +341,20 @@ struct AskPanel: View {
 
     /// Questions that are asked with one tap.
     private var ideas: some View {
-        let whole = desk.circled == nil
-        let all = whole ? [String(localized: "Explain this page"), String(localized: "Find my mistakes"), String(localized: "Quiz me on it")] : [String(localized: "Explain this"), String(localized: "Is this right?"), String(localized: "Solve this")]
-        return ScrollView(.horizontal) {
+        ScrollView(.horizontal) {
             HStack(spacing: 7) {
-                ForEach(all, id: \.self) { one in
-                    idea(one) { send(one) }
-                    // This one takes minutes, and remarks belong to it: it is written down first, and not asked yet.
-                    // Nobody would look for it at the end of the row, out of sight.
-                    if whole, one == all[0], !Job.answers.model.here, !store.boards.contains(id), !store.canvases.contains(id) {
-                        idea(String(localized: "Type up the notebook")) { chat.offer = String(localized: "Type up this whole notebook and save it in its folder.") }
+                ForEach(desk.circled == nil ? [String(localized: "Explain this page"), String(localized: "Find my mistakes"), String(localized: "Quiz me on it")] : [String(localized: "Explain this"), String(localized: "Is this right?"), String(localized: "Solve this")], id: \.self) { idea in
+                    Button { send(idea) } label: {
+                        Text(idea).font(.subheadline).lineLimit(1).padding(.horizontal, 13).frame(height: 34)
+                            .background(.primary.opacity(0.06), in: Capsule()).contentShape(Capsule())
                     }
+                    .buttonStyle(.plain)
                 }
             }
             .padding(.horizontal, 12)
         }
         .scrollIndicators(.hidden)
         .padding(.top, form == .low ? 2 : 10)
-    }
-
-    private func idea(_ words: String, _ act: @escaping () -> Void) -> some View {
-        Button(action: act) {
-            Text(words).font(.subheadline).lineLimit(1).padding(.horizontal, 13).frame(height: 34)
-                .background(.primary.opacity(0.06), in: Capsule()).contentShape(Capsule())
-        }
-        .buttonStyle(.plain)
     }
 
     /// Words that are likely to come up: names, and what the pages are about.
@@ -377,9 +365,7 @@ struct AskPanel: View {
 
     private func send(_ words: String) {
         guard !chat.busy, !words.isEmpty || desk.circled != nil else { return }
-        // The list that goes along and what is done with it have the same tags.
-        let shelf = Shelf(store: store, cloud: cloud, reading: reading, id: id)
-        let circled = desk.circled, along = shelf.along(at: desk.at, for: words), page = circled?.page ?? desk.picture(), sight = circled.map(\.sight) ?? desk.sight()
+        let circled = desk.circled, along = Shelf.along(id, at: desk.at, for: words, store, cloud, reading), page = circled?.page ?? desk.picture()
         chat.knows = along.names
         desk.circled = nil
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
@@ -387,7 +373,7 @@ struct AskPanel: View {
             chat.answers.only(from: chat.turns.count)
             withAnimation(.smooth(duration: 0.3)) { open = true }
         }
-        Task { chat.ask(Turn(text: words, part: await circled?.part.value), page: page, sight: sight, along: along.texts, shelf: shelf) }
+        Task { chat.ask(Turn(text: words, part: await circled?.part.value), page: page, along: along.texts, shelf: Shelf(store: store, cloud: cloud, reading: reading, id: id)) }
     }
 }
 
@@ -438,12 +424,6 @@ private struct Question: View {
             circled = await UIImage(data: data)?.byPreparingThumbnail(ofSize: Self.small(data))
         }
         .onChange(of: text) { chat.draft = text }
-        .onChange(of: chat.offer) {
-            guard let offer = chat.offer else { return }
-            chat.offer = nil
-            text = offer + " "
-            writing = true
-        }
         .onDisappear { voice.cancel() }
     }
 
