@@ -246,6 +246,12 @@ def testers(numbers):
 
 def whole():
     """What is on the page besides texts."""
+    for v in versions:
+        build = (get(f'/v1/appStoreVersions/{v["id"]}/build') or {}).get("data")
+        print("state:", v["attributes"].get("versionString"), v["attributes"].get("appStoreState"), v["attributes"].get("appVersionState"), "build", build and build["attributes"]["version"])
+    for r in (get(f'/v1/reviewSubmissions?filter[app]={app["id"]}&limit=5') or {"data": []})["data"]:
+        print("submission:", r["attributes"].get("state"), r["attributes"].get("submittedDate"))
+    if not any(v["attributes"].get("appStoreState") == "PREPARE_FOR_SUBMISSION" for v in versions): return print("nothing here can be changed right now")
     build = (get(f"/v1/appStoreVersions/{draft()}/build") or {}).get("data")
     print("\nbuild on the page:", build and build["attributes"]["version"])
     for size, group in sets()[1].items():
