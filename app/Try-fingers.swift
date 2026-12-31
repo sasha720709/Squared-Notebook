@@ -167,9 +167,11 @@ extension Try {
         var fingers: [Finger?] = ways.map { _ in nil }, left = Set<Int>()
         let begun = CACurrentMediaTime()
         ear?.begun = begun
-        var asked = false
+        var asked = false, now = 0.0, last = begun
         while left.count < ways.count {
-            let now = CACurrentMediaTime() - begun
+            // While the app is busy the finger waits: on an iPad nothing that it does meanwhile gets lost.
+            let time = CACurrentMediaTime()
+            (now, last) = (now + min(time - last, 0.04), time)
             var changed = false, gone: [Int] = []
             for (index, way) in ways.enumerated() where !left.contains(index) {
                 guard let finger = fingers[index] else {
