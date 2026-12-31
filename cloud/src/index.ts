@@ -305,7 +305,7 @@ function ask(details: ConsentDescription, handle: string, trouble = ''): string 
   const name = escape(details.clientName), from = details.clientDomain ? ` (${escape(details.clientDomain)})` : '';
   return sheet(`<h1>Connect ${name} to Open Write</h1>
 <p>${name}${from} will see the page you have open and your notebooks, and can point at places, make, rename and move things, change how the app is set up, and put notebooks into the trash. It can never change your handwriting.</p>
-<p class="quiet">Access goes to <b>${escape(details.redirectHost)}</b>. You can end it at any time in Open Write. <a href="https://sasha720709.github.io/open-write/privacy/">Privacy policy</a></p>
+<p class="quiet">Access goes to <b>${escape(details.redirectHost)}</b>. You can end it at any time in Open Write. <a href="https://open-write.app/privacy/">Privacy policy</a></p>
 ${details.redirectIsLoopback ? '<p class="wrong">This gives access to a program on this computer. Go on only if you have just started this there.</p>' : ''}
 ${trouble ? `<p class="wrong" role="alert">${escape(trouble)}</p>` : ''}
 <form method="post"><input type="hidden" name="handle" value="${escape(handle)}">
