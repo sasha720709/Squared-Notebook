@@ -86,4 +86,4 @@ if [ -f app/Remote.swift ]; then cp more/claude.swift app/Try-claude.swift; rm -
 git add -A && git commit -qm "The pages of the app, moved by a small program
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
-Claude-Session: https://claude.ai/code/session_014eoQdE9nD4xBRUe3TVd8Kv"; git push -q origin HEAD:refs/heads/symbols 2>&1 | grep -v "remote\|negotiation\|acknowledg"
+Claude-Session: https://claude.ai/code/session_014eoQdDQWCJhTrEA4Qh4xkf"; git push -q origin HEAD:refs/heads/good-documents-check 2>&1 | grep -v "remote\|negotiation\|acknowledg"
