@@ -637,7 +637,7 @@ final class Try: UIViewController {
     private var stacked = false
 
     func finish() {
-        if high {
+        if high, !shots.isEmpty {
             let format = UIGraphicsImageRendererFormat()
             format.scale = CommandLine.arguments.contains("picture") || CommandLine.arguments.contains("phone") ? 2 : 1
             let size = CGSize(width: shots.map(\.1.size.width).max() ?? 1, height: shots.reduce(0) { $0 + $1.1.size.height + 24 })

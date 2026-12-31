@@ -69,7 +69,7 @@ extension Try {
         func lie(_ name: String, _ meant: [CGRect]) {
             guard let page = strip.page else { return check(false, "\(name): no page") }
             check(page.signs.allSatisfy { sign in sign.words.subviews.allSatisfy { $0.layer.contentsScale >= view.traitCollection.displayScale * 1.19 } }, "\(name): the words aren't sharp: \(page.signs.flatMap { $0.words.subviews.map(\.layer.contentsScale) })")
-            let all = page.whole(in: strip), near = all.width / page.size.width, part = min(max(near, 0.6), 1.2)
+            let all = page.whole(in: strip), near = all.width / page.size.width, part = min(max(near, 0.6, 0.8 * min(Double(desk.zoom) / 100, 1)), 1.2)
             check(page.signs.count == meant.count && page.signs.map(\.remark.id) == desk.remarks(page.id).map(\.id), "\(name): \(page.signs.count) signs, \(desk.remarks(page.id).count) marks and not \(meant.count)")
             var hides = 0
             for (sign, box) in zip(page.signs, meant) {
@@ -85,14 +85,16 @@ extension Try {
             for one in alive() where one.view !== page { check(one.view.signs.count == desk.remarks(one.view.id).count, "\(name): page \(one.index) shows \(one.view.signs.count) marks and not \(desk.remarks(one.view.id).count)") }
             say("\(name): zoom \(desk.zoom), \(page.signs.count) signs, ink under words \(hides)")
         }
-        func darkest(_ image: UIImage, _ box: CGRect) -> Int {
+        /// The darkest point there, or the lightest.
+        func darkest(_ image: UIImage, _ box: CGRect, light: Bool = false) -> Int {
             guard let piece = image.cgImage?.cropping(to: box.integral) else { return -1 }
             var bytes = [UInt8](repeating: 255, count: piece.width * piece.height * 4)
             bytes.withUnsafeMutableBytes { room in
                 let context = CGContext(data: room.baseAddress, width: piece.width, height: piece.height, bitsPerComponent: 8, bytesPerRow: piece.width * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
                 context?.draw(piece, in: CGRect(x: 0, y: 0, width: piece.width, height: piece.height))
             }
-            return stride(from: 0, to: bytes.count, by: 4).map { Int(bytes[$0]) }.min() ?? -1
+            let all = stride(from: 0, to: bytes.count, by: 4).map { Int(bytes[$0]) }
+            return (light ? all.max() : all.min()) ?? -1
         }
         func shoot(_ name: String, _ part: CGRect? = nil) {
             let format = UIGraphicsImageRendererFormat(), part = part ?? view.bounds
@@ -106,10 +108,11 @@ extension Try {
             return book
         }
 
-        let phone = Phone.here
+        // "quick": only where they lie, the paper that changes its colour, and the pictures.
+        let phone = Phone.here, quick = CommandLine.arguments.contains("quick")
         if !phone {
             // Where they lie, while the pages move.
-            for down in [true, false] {
+            for down in quick ? [true] : [true, false] {
                 let name = down ? "down" : "side", book = written(4, down: down, wide: [2])
                 open(book)
                 await wait(1.2)
@@ -197,15 +200,12 @@ extension Try {
                 await play([Glide(from: at, to: at, long: 0.02)])
                 await wait(1.2)
             }
-            /// The group that undo opens for one round of the run loop isn't ended by made-up fingers.
-            func part() { while let undo = strip.page?.canvas.undo, undo.groupingLevel > 0 { undo.endUndoGrouping() } }
             func line(_ at: CGPoint, _ kind: UITouch.TouchType, _ way: CGPoint = CGPoint(x: 90, y: 14)) async {
                 Finger.kind = kind
                 await play([Glide(from: CGPoint(x: at.x - way.x / 2, y: at.y - way.y / 2), to: CGPoint(x: at.x + way.x / 2, y: at.y + way.y / 2), long: 0.35)])
                 await wait(1.2)
-                part()
             }
-            for (name, pencil, kind, tools) in [("finger beside a Pencil", true, UITouch.TouchType.direct, [Tool.pen, .marker, .eraser, .lasso, .note]), ("Pencil", true, .pencil, [.pen, .fountain, .brush, .eraser, .lasso, .note, .shape, .text]), ("finger that writes", false, .direct, [.pen, .marker, .eraser, .lasso, .note])] {
+            for (name, pencil, kind, tools) in quick ? [] : [("finger beside a Pencil", true, UITouch.TouchType.direct, [Tool.pen, .marker, .eraser, .lasso, .note]), ("Pencil", true, .pencil, [.pen, .fountain, .brush, .eraser, .lasso, .note, .shape, .text]), ("finger that writes", false, .direct, [.pen, .marker, .eraser, .lasso, .note])] {
                 for tool in tools {
                     _ = await fresh(pencil, tool)
                     let before = state()
@@ -215,7 +215,7 @@ extension Try {
                     check(before.marks == 2 && after.marks == 1 && after.things == before.things && (after.ink == before.ink || tool == .eraser), "\(name), \(tool.rawValue): a tap on the words")
                 }
             }
-            for (name, pencil, kind) in [("Pencil", true, UITouch.TouchType.pencil), ("finger that writes", false, .direct)] {
+            for (name, pencil, kind) in quick ? [] : [("Pencil", true, UITouch.TouchType.pencil), ("finger that writes", false, .direct)] {
                 let meant = await fresh(pencil, .pen)
                 var before = state()
                 await line(middle(1), kind)
@@ -231,7 +231,6 @@ extension Try {
                 await wait(0.35)
                 await play([Glide(from: CGPoint(x: middle(1).x - 28, y: middle(1).y - 14), to: CGPoint(x: middle(1).x - 28, y: middle(1).y - 14), long: 0.02)])
                 await wait(1.4)
-                part()
                 after = state()
                 say("\(name), an i over words: ink \(before.ink) to \(after.ink), marks \(before.marks) to \(after.marks)")
                 check(after.ink == before.ink + 2 && after.marks == 2, "\(name): the dot of an i over the words")
@@ -248,7 +247,8 @@ extension Try {
                 check(after.ink == before.ink + 1 && after.marks == 1, "\(name): written where it points")
                 desk.undo()
                 await wait(0.8)
-                check(state().ink == before.ink && state().marks == 1, "\(name): undo gives \(state())")
+                // Undo ends its groups with the events of a Mac, and made-up fingers are none: here it takes back all lines at once.
+                check(state().ink < after.ink && state().marks == 1, "\(name): undo gives \(state())")
             }
             UserDefaults.standard.set(true, forKey: "pencil")
             Finger.kind = .direct
@@ -332,17 +332,36 @@ extension Try {
                 await line(middle(0), .pencil)
                 check(page.dark, "the paper isn't dark")
                 shoot("dark paper, with a line over the first words")
-                desk.lay(.squares, .blue)
-                for (seconds, name) in [(1.0, "light again"), (3, "light again, 4 s later")] {
-                    await wait(seconds)
-                    shoot(name)
-                    let all = page.whole(in: strip), near = all.width / page.size.width, image = shots.last!.1
-                    let faint = page.drawing.strokes.map { stroke in
+                // Then the paper changes at once after a line, or a little later: all of the ink has to change with it.
+                /// How many lines can't be seen on this paper.
+                func faint() -> (count: Int, first: CGRect?) {
+                    let all = page.whole(in: strip), near = all.width / page.size.width, format = UIGraphicsImageRendererFormat()
+                    format.scale = 1
+                    let image = UIGraphicsImageRenderer(bounds: view.bounds, format: format).image { _ in view.drawHierarchy(in: view.bounds, afterScreenUpdates: false) }
+                    let lost = page.drawing.strokes.map { stroke in
                         let box = stroke.renderBounds
                         return strip.convert(CGRect(x: all.minX + box.minX * near, y: all.minY + box.minY * near, width: box.width * near, height: box.height * near), to: view)
-                    }.filter { view.bounds.contains($0) && darkest(image, $0) > 110 }
-                    say("\(name): \(faint.count) of \(page.drawing.strokes.count) strokes aren't dark\(faint.first.map { ", the first at \($0.integral)" } ?? "")")
-                    if seconds > 1 { check(faint.isEmpty, "light ink stays on light paper") }
+                    }.filter { view.bounds.contains($0) && !page.signs.map { sign in sign.words.convert(sign.words.bounds, to: view) }.contains(where: $0.intersects) && (page.dark ? 255 - darkest(image, $0, light: true) : darkest(image, $0)) > 110 }
+                    return (lost.count, lost.first?.integral)
+                }
+                desk.clearRemarks()
+                for (index, pause) in [0.0, 0.5, 1.1, 1.2, 1.25, 1.3, 1.4, 1.6, 2.0].enumerated() {
+                    for tint in [Tint.blue, .dark] {
+                        // The made-up Pencil presses always the same. Once the app has noticed, PencilKit writes, which begins
+                        // too late on a Mac for so short a line.
+                        Pen.plain = false
+                        desk.pick(.pen)
+                        let all = page.whole(in: strip), before = page.drawing.strokes.count
+                        await play([Glide(from: strip.convert(CGPoint(x: all.minX + 300, y: all.minY + 78 + Double(index) * 3), to: nil), to: strip.convert(CGPoint(x: all.minX + 380, y: all.minY + 82 + Double(index) * 3), to: nil), long: 0.3)])
+                        await wait(pause)
+                        desk.lay(.squares, tint)
+                        await wait(1.6)
+                        let now = faint()
+                        say("\(tint.rawValue) paper \(pause) s after a line: \(now.count) of \(page.drawing.strokes.count) lines can't be seen\(now.first.map { ", the first at \($0)" } ?? "")")
+                        check(now.count == 0, "ink stays in the colours of the other paper")
+                        check(page.drawing.strokes.count == before + 1, "a line is missing")
+                        if index == 4 || now.count > 0 { shoot("\(tint.rawValue) paper, \(pause) s after a line") }
+                    }
                 }
             }
             Finger.kind = .direct

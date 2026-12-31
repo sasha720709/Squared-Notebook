@@ -155,10 +155,10 @@ if os.path.exists('app/Remarks.swift'):
         s=open(p).read()
         for a,b in pairs: assert s.count(a)==1, a; s=s.replace(a,b)
         open(p,'w').write(s)
-    # "claude": the secret of this device is kept without a Keychain.
+    # The secret of this device is kept without a Keychain.
     p='app/Chat.swift'; s=open(p).read()
-    for a,b in (('    var saved: String? {\n        var ask = query','    var saved: String? {\n        if !Calls.on { return Calls.secrets[name] }\n        var ask = query'),
-                ('func save(_ secret: String?) -> Bool {\n','func save(_ secret: String?) -> Bool {\n        if !Calls.on { Calls.secrets[name] = secret; return true }\n')):
+    for a,b in (('    var saved: String? {\n        var ask = query','    var saved: String? {\n        if name == "remote" { return Calls.secrets[name] }\n        var ask = query'),
+                ('func save(_ secret: String?) -> Bool {\n','func save(_ secret: String?) -> Bool {\n        if name == "remote" { Calls.secrets[name] = secret; return true }\n')):
         assert s.count(a)==1, a; s=s.replace(a,b)
     open(p,'w').write(s)
 

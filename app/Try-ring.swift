@@ -259,7 +259,9 @@ extension Try {
             await tap(CGPoint(x: first.midX, y: first.midY + 190))
             await wait(0.4)
             let page = strip.page
-            check(picked() == nil && page?.canvas.drawingGestureRecognizer.isEnabled == true && (page?.canvas.tool as? PKInkingTool)?.inkType == .pen, "a Pencil without pressure: it can't write afterwards")
+            let held = page?.canvas.tool as? PKInkingTool
+            // Without pressure the pen is PencilKit's even line, see `Pen.tool`.
+            check(picked() == nil && page?.canvas.drawingGestureRecognizer.isEnabled == true && held?.inkType == Pen.tool(.pen, .black).inkType, "a Pencil without pressure: afterwards \(picked()?.count ?? 0) picked, writing \(page?.canvas.drawingGestureRecognizer.isEnabled == true ? "on" : "off"), \(held?.inkType.rawValue ?? "no pen")")
         }
         say("circles: \(wrong) things wrong")
     }
