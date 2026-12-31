@@ -14,6 +14,8 @@ final class Voice {
     /// How loud it was lately, from 0 to 1.
     private(set) var levels: [Double] = []
     private(set) var trouble: String?
+    /// The one that has listened last.
+    private weak static var last: Voice?
     @ObservationIgnored private var recording: Recording?
     @ObservationIgnored private var early: (language: String, hearing: Hearing)?
     /// Goes up with every start and every cancel: a start that was called off on its way must not begin to listen.
@@ -28,6 +30,9 @@ final class Voice {
     /// `terms` are words that are likely to come up.
     func start(_ terms: [String] = []) async {
         guard state == .off else { return }
+        // There is one microphone for all.
+        if let other = Self.last, other !== self, other.state == .listening { other.cancel() }
+        Self.last = self
         turn += 1
         let mine = turn
         // One that was called off a moment ago has to let go of the microphone first.

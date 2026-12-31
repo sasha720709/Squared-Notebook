@@ -154,6 +154,7 @@ struct News: View {
             Change(sign: "key", title: "ChatGPT", text: "Use it with your own key. Add it under “Your AI”."),
         ],
         [
+            Change(sign: "face.smiling", title: "New tools for your bar", text: "Stickers, a timer, speech to text, and tape that hides an answer until you tap it. Add them in Appearance, under “Arrange the buttons”."),
             Change(sign: "iphone", title: "In your Claude app, from your iPhone too", text: "Claude finds, reads and tidies up what is there. In Settings, under “Your AI”."),
         ],
     ]
