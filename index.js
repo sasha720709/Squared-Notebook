@@ -6062,10 +6062,12 @@ var Codes = class _Codes extends DurableObject {
     this.sql.exec(`
       CREATE TABLE IF NOT EXISTS codes (code TEXT PRIMARY KEY, person TEXT NOT NULL, until INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS tries (who TEXT NOT NULL, at INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS taken (code TEXT NOT NULL, asked TEXT NOT NULL, person TEXT NOT NULL, until INTEGER NOT NULL);
     `);
   }
   tidy() {
     this.sql.exec("DELETE FROM codes WHERE until < ?", Date.now());
+    this.sql.exec("DELETE FROM taken WHERE until < ?", Date.now());
     this.sql.exec("DELETE FROM tries WHERE at < ?", Date.now() - 10 * minute);
   }
   /** A new one, for ten minutes. The one before no longer works. */
@@ -6077,12 +6079,19 @@ var Codes = class _Codes extends DurableObject {
     this.sql.exec("INSERT INTO codes VALUES (?, ?, ?)", code, person2, Date.now() + 10 * minute);
     return code;
   }
-  /** Whose it is. It works once, and nobody can try many. */
-  take(typed, who) {
+  /**
+   * Whose it is. It works once, and nobody can try many. The same page of the same sign-in may arrive twice, by a second tap or a
+   * bad connection: then it gets the same answer again, for a minute.
+   */
+  take(typed, who, asked) {
     this.tidy();
+    const code = typed.toUpperCase().replace(/[^A-Z0-9]/g, "");
+    const again = this.sql.exec("SELECT person FROM taken WHERE code = ? AND asked = ?", code, asked).toArray()[0];
+    if (again) return { person: again.person };
     if (this.sql.exec("SELECT count(*) AS n FROM tries WHERE who = ?", who).one().n >= 10) return { tooMany: true };
-    const code = typed.toUpperCase().replace(/[^A-Z0-9]/g, ""), found = this.sql.exec("DELETE FROM codes WHERE code = ? RETURNING person", code).toArray()[0];
-    if (!found) this.sql.exec("INSERT INTO tries VALUES (?, ?)", who, Date.now());
+    const found = this.sql.exec("DELETE FROM codes WHERE code = ? RETURNING person", code).toArray()[0];
+    if (found) this.sql.exec("INSERT INTO taken VALUES (?, ?, ?, ?)", code, asked, found.person, Date.now() + minute);
+    else this.sql.exec("INSERT INTO tries VALUES (?, ?)", who, Date.now());
     return { person: found?.person };
   }
 };
@@ -6230,13 +6239,15 @@ ${trouble ? `<p class="wrong" role="alert">${escape(trouble)}</p>` : ""}
 <form method="post"><input type="hidden" name="handle" value="${escape(handle)}">
 <label for="code">The code from Settings, \u201CConnect to Claude\u201D, in the app</label>
 <input id="code" name="code" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="XXXX-XXXX" autofocus>
-<button name="decision" value="yes">Connect</button><button class="no" name="decision" value="no" formnovalidate>Not now</button></form>`);
+<button name="decision" value="yes">Connect</button><button class="no" name="decision" value="no" formnovalidate>Not now</button></form>
+<script>let sent = false; onsubmit = (event) => { if (sent) event.preventDefault(); sent = true; }; onpageshow = () => { sent = false; };<\/script>`);
 }
 __name(ask, "ask");
 var show = /* @__PURE__ */ __name((html, headers = new Headers(), status = 200) => {
   headers.set("Content-Type", "text/html; charset=utf-8");
-  headers.append("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'");
-  return new Response(html, { status, headers });
+  const ours = crypto.randomUUID();
+  headers.append("Content-Security-Policy", `default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${ours}'; base-uri 'none'`);
+  return new Response(html.replace("<script>", `<script nonce="${ours}">`), { status, headers });
 }, "show");
 async function authorize(request, env) {
   const oauth = env.OAUTH_PROVIDER;
@@ -6249,7 +6260,8 @@ async function authorize(request, env) {
     if (request.method !== "POST") return new Response(null, { status: 405 });
     const form = await request.formData(), handle = String(form.get("handle"));
     if (form.get("decision") !== "yes") return new Response(null, { status: 302, headers: (await oauth.denyConsent(request, handle)).headers });
-    const approved = await oauth.approveConsent(request, handle), found = await codes(env).take(String(form.get("code")), request.headers.get("CF-Connecting-IP") ?? "here");
+    const approved = await oauth.approveConsent(request, handle), { clientId, codeChallenge, state } = approved.request;
+    const found = await codes(env).take(String(form.get("code")), request.headers.get("CF-Connecting-IP") ?? "here", JSON.stringify([clientId, codeChallenge, state]));
     if (!found.person) return await page(found.tooMany ? "That was too often. Wait ten minutes and try again." : "This code isn\u2019t right, or it is older than ten minutes. Take a new one in the app.");
     const { redirectTo } = await oauth.completeAuthorization({ request: approved.request, userId: found.person, metadata: {}, scope: approved.request.scope, props: { person: found.person } });
     await person(env, found.person).link();
