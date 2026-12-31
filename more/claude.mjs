@@ -164,9 +164,10 @@ try {
   await phase('back');
   now = await until('done once it is open', (now) => now.things.includes('Monday/Algebra') && now.things.includes('Monday/Geometry') && !now.things.some((name) => /Scrap|Twice|From Claude/.test(name)), 8000);
   now = await until('marked once it is open', (now) => now.marks.some((mark) => mark.words === 'Said while it was closed'), 6000);
-  check((await claude.call('see_settings')).said.includes('- theme: sand'), 'the theme that was asked for while it was closed isn’t there');
-  await claude.call('change_settings', { usual: ['theme'] });
-  check((await claude.call('list_library')).said.includes('finished in the meantime'), 'it doesn’t say what was done');
+  const meanwhile = (await claude.call('see_settings')).said;
+  check(meanwhile.includes('finished in the meantime'), 'it doesn’t say what was done');
+  check(meanwhile.includes('- theme: sand'), 'the theme that was asked for while it was closed isn’t there');
+  await claude.call('change_settings', { back: true });
   await phase('picture: marked while it was closed');
 
   // What was told before may still stand there under the notebook.
