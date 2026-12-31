@@ -461,12 +461,15 @@ struct FolderView: View {
 
     /// Everything that lies in this place, side by side: folders, notebooks and other files.
     private var storage: some View {
-        Tiles {
-            ForEach(store.folders(in: id)) { folder in
+        // Over a notebook, more than can be seen comes once the finger has left.
+        let most = drawer?.whole == false ? 12 : Int.max, folders = store.folders(in: id).prefix(most)
+        let notebooks = store.notebooks(in: id).prefix(most - folders.count), documents = store.documents(in: id).prefix(most - folders.count - notebooks.count)
+        return Tiles {
+            ForEach(folders) { folder in
                 tile(folder)
             }
-            ForEach(store.notebooks(in: id)) { cover($0) }
-            ForEach(store.documents(in: id)) { card($0) }
+            ForEach(notebooks) { cover($0) }
+            ForEach(documents) { card($0) }
         }
     }
 

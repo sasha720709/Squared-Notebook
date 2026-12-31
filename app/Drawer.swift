@@ -17,6 +17,8 @@ final class Drawer {
     /// How wide the files are, and how wide the folders over them.
     @ObservationIgnored fileprivate var wide = 400.0
     @ObservationIgnored fileprivate var menu = 300.0
+    /// Only as many files are there while they come in as can be seen at once: more would hold up the finger.
+    private(set) var whole = false
     /// Where the finger took hold of them.
     @ObservationIgnored private var start = 0.0
 
@@ -29,14 +31,27 @@ final class Drawer {
 
     func take(at folder: UUID?, in window: Double) {
         start = goal
-        if !there {
-            wide = Self.wide(window)
-            self.folder = folder
-            home.top.low = false
-            home.fold(as: .shared)
-            there = true
-        }
+        ready(at: folder, in: window)
         pull = start
+    }
+
+    /// A finger has landed at the edge. The files are made before it moves, so that they come with its first step.
+    func expect(at folder: UUID?, in window: Double) {
+        guard !there else { return }
+        ready(at: folder, in: window)
+        Task {
+            try? await Task.sleep(for: .seconds(0.7))
+            if !open, pull == nil { there = false }
+        }
+    }
+
+    private func ready(at folder: UUID?, in window: Double) {
+        guard !there else { return }
+        wide = Self.wide(window)
+        self.folder = folder
+        home.top.low = false
+        home.fold(as: .shared)
+        (whole, there) = (false, true)
     }
 
     /// One pull goes one step, however far.
@@ -75,7 +90,7 @@ final class Drawer {
             open = new >= 1
             home.over = new >= 2
         } completion: {
-            if !self.open, self.pull == nil { self.there = false }
+            if self.open { self.whole = true } else if self.pull == nil { self.there = false }
         }
     }
 }
@@ -253,20 +268,31 @@ struct DrawerPull: UIViewRepresentable {
         override func didMoveToWindow() {
             super.didMoveToWindow()
             guard let pan = judge?.pan else { return }
-            pan.view?.removeGestureRecognizer(pan)
-            if let window { (window.rootViewController?.view ?? window).addGestureRecognizer(pan) }
+            for one in [pan, judge?.line].compactMap({ $0 }) {
+                one.view?.removeGestureRecognizer(one)
+                if let window { (window.rootViewController?.view ?? window).addGestureRecognizer(one) }
+            }
         }
     }
 
     @MainActor final class Judge: NSObject, UIGestureRecognizerDelegate {
         let pan = UIPanGestureRecognizer()
+        /// For the edge where fingers write: there every other gesture has to wait for PencilKit, which begins its line with
+        /// the first touch. This one only goes along.
+        let line = Follower()
+        /// Where that finger landed, and where it was in the last moments.
+        private var from = CGPoint.zero
+        private var last: [Touched] = []
+        /// Whether it pulls. Nil until that is clear.
+        private var pulls: Bool?
         private let drawer: Drawer
         var on = false
         /// Which way opens it: 1 is to the right.
         var sign = 1.0
         var folder: () -> UUID? = { nil }
+        private weak var touch: UITouch?
         private var landed = 0.0
-        /// It landed at the edge, where a finger may also write.
+        /// It landed at the very edge.
         private var edge = false
 
         init(_ drawer: Drawer) {
@@ -277,6 +303,9 @@ struct DrawerPull: UIViewRepresentable {
             pan.allowedTouchTypes = [UITouch.TouchType.direct, .pencil].map { NSNumber(value: $0.rawValue) }
             pan.delegate = self
             pan.addTarget(self, action: #selector(pulled))
+            line.begins = { [weak self] in self?.follows($0) == true }
+            line.goes = { [weak self] in self?.goes($0) }
+            line.ends = { [weak self] in self?.ends($0) }
         }
 
         /// The notebook in this window.
@@ -286,10 +315,6 @@ struct DrawerPull: UIViewRepresentable {
             switch pan.state {
             case .began:
                 Upward.busy = true
-                if writes, let strip = desk?.strip {
-                    // The line that began under it was never meant.
-                    strip.paired()
-                }
                 drawer.take(at: folder(), in: Double(pan.view?.bounds.width ?? 800))
                 // The first points were needed to know what it is. Nothing jumps over them.
                 pan.setTranslation(.zero, in: nil)
@@ -308,7 +333,7 @@ struct DrawerPull: UIViewRepresentable {
         func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
             say("    lands: on \(on), sign \(sign), writing \(desk?.writing == true), desk \(desk != nil), at \(touch.location(in: pan.view).x)")
             guard on, !First.shared.open, let all = pan.view else { return false }
-            (landed, edge) = (touch.timestamp, false)
+            (self.touch, landed, edge) = (touch, touch.timestamp, false)
             var strip: StripView?, view = touch.view
             while let one = view, one !== all {
                 // In words that are being written, a finger moves the cursor.
@@ -320,9 +345,13 @@ struct DrawerPull: UIViewRepresentable {
             }
             if drawer.open { return true }
             guard touch.type == .direct, let desk, !desk.writing else { return false }
-            let x = touch.location(in: all).x
-            edge = (sign > 0 ? x : all.bounds.width - x) < DrawerPull.edge
-            if edge { return true }
+            edge = atEdge(touch)
+            if edge {
+                // On the page itself fingers may write.
+                if strip != nil, desk.strip.fingers { return false }
+                if strip != nil { expect() }
+                return true
+            }
             // Pages that lie side by side are turned this way, and so is a page that is wider than the window moved.
             guard let strip, strip === desk.strip, strip.down, !strip.fingers, let page = strip.page(at: touch.location(in: strip)) else { return false }
             return page.canvas.contentSize.width <= page.canvas.bounds.width + 1 && !page.holds(from: strip, touch.location(in: strip))
@@ -332,21 +361,56 @@ struct DrawerPull: UIViewRepresentable {
             let speed = pan.velocity(in: nil), way = speed.x * sign
             guard abs(speed.x) > 1.4 * abs(speed.y), way > 0 ? drawer.goal < 2 : drawer.open else { return false }
             // One that has rested for a while holds something: a file to drag it, or a word to select it.
-            return edge || ProcessInfo.processInfo.systemUptime - landed < 0.35
+            // Counted by the touch itself: the app may have been busy meanwhile.
+            return edge || (touch?.timestamp ?? landed) - landed < 0.4
         }
 
         /// Whatever moves or writes there waits until it is clear that this isn't meant, which it is as soon as the finger
         /// moves. That is asked only for touches that this one hears at all.
         func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldBeRequiredToFailBy other: UIGestureRecognizer) -> Bool {
-            other is UIPanGestureRecognizer || writes && other is PenGesture
+            other is UIPanGestureRecognizer
         }
 
-        /// Where fingers write, a line begins with the very first touch, and at the edge too. It is taken back once this is a
-        /// pull, as when a second finger lands.
-        func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
-            writes && !(other is UIPanGestureRecognizer) && desk.map { other.view?.isDescendant(of: $0.strip) == true } == true
+        private func atEdge(_ touch: UITouch) -> Bool {
+            guard let all = pan.view else { return false }
+            let x = touch.location(in: all).x
+            return (sign > 0 ? x : all.bounds.width - x) < DrawerPull.edge
         }
 
-        private var writes: Bool { edge && !drawer.open && desk?.strip.fingers == true }
+        /// Not within the touch itself, which goes on to others.
+        private func expect() {
+            DispatchQueue.main.async { [self] in drawer.expect(at: folder(), in: Double(pan.view?.bounds.width ?? 800)) }
+        }
+
+        // MARK: Where fingers write
+
+        private func follows(_ touch: UITouch) -> Bool {
+            guard on, !First.shared.open, !drawer.open, touch.type == .direct, let desk, desk.strip.fingers, !desk.writing, touch.view?.isDescendant(of: desk.strip) == true, atEdge(touch) else { return false }
+            (from, last, pulls) = (touch.location(in: nil), [], nil)
+            return true
+        }
+
+        private func goes(_ new: [Touched]) {
+            guard let now = new.last, pulls != false else { return }
+            last = (last + new).filter { now.time - $0.time < 0.08 }
+            let x = now.at.x - from.x, y = now.at.y - from.y
+            if pulls == true { return drawer.move(by: sign * x) }
+            guard hypot(x, y) > 10 else { return }
+            // Two fingers move the page, and a line that goes up or down is one.
+            guard let desk, !desk.strip.pair, sign * x > 1.4 * abs(y) else { return pulls = false }
+            pulls = true
+            // The line that began under it was never meant.
+            desk.strip.paired()
+            desk.trace.end()
+            drawer.take(at: folder(), in: Double(pan.view?.bounds.width ?? 800))
+            from = now.at
+        }
+
+        private func ends(_ whole: Bool) {
+            guard pulls == true, let now = last.last, let old = last.first else { return }
+            pulls = nil
+            let time = now.time - old.time
+            drawer.leave(whole ? sign * (now.at.x - from.x) : 0, whole && time > 0.01 ? sign * (now.at.x - old.at.x) / time : 0)
+        }
     }
 }

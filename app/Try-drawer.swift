@@ -103,7 +103,7 @@ extension Try {
             say("    longest pictures: \(beats.gaps.sorted(by: >).prefix(6).map { short($0) }.joined(separator: ", ")) ms of \(beats.gaps.count)")
             await swipe(CGPoint(x: 330, y: 520), CGPoint(x: -260, y: 0))
         }
-        await swipe(CGPoint(x: 8, y: 520), CGPoint(x: 330, y: 8), long: 0.9) { shot("half pulled") }
+        await swipe(CGPoint(x: 8, y: 520), CGPoint(x: 330, y: 8), long: 0.5)
         shot("the files")
         await swipe(CGPoint(x: 120, y: 620), CGPoint(x: 4, y: -200))
         see("scrolled", 1)
@@ -211,9 +211,11 @@ extension Try {
         await wait(0.8)
         shot("tools on the left")
         say("    writing \(strip?.desk?.writing == true), open \(Desk.opened.count), in the window \(strip?.window != nil)")
-        await swipe(CGPoint(x: 8, y: 420), CGPoint(x: 330, y: 0))
+        await swipe(CGPoint(x: 8, y: 420), CGPoint(x: 330, y: 0), long: 0.4)
         see("over the tools", 1)
         shot("the files over the tools")
+        await swipe(CGPoint(x: 330, y: 520), CGPoint(x: -260, y: 0))
+        await swipe(CGPoint(x: 8, y: 420), CGPoint(x: 330, y: 0), long: 0.9) { shot("half pulled") }
         UserDefaults.standard.set(true, forKey: TopBar.solidKey)
         UserDefaults.standard.removeObject(forKey: Dock.key)
         say("drawer: \(wrong) things wrong")
