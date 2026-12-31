@@ -4,6 +4,7 @@ import SwiftUI
 enum BarItem: String, Codable, CaseIterable, Identifiable {
     case home, pages, read, pen, marker, eraser, lasso, page, share, ai, undo, redo, photo, paste, template, bookmark, shape, note, text, all
     case fountain, liner, brush, pencil, laser, number, zoom, closer, away, ruler, colours, widths
+    case sticker, tape, timer, speech
     var id: String { rawValue }
 
     var name: String { String(localized: label) }
@@ -41,6 +42,10 @@ enum BarItem: String, Codable, CaseIterable, Identifiable {
         case .ruler: "Ruler"
         case .colours: "Colours"
         case .widths: "Width"
+        case .sticker: "Stickers"
+        case .tape: "Tape"
+        case .timer: "Timer"
+        case .speech: "Speech"
         }
     }
 
@@ -67,7 +72,7 @@ enum BarItem: String, Codable, CaseIterable, Identifiable {
         case .text: Thing.Kind.text.symbol
         case .all: "arrow.up.left.and.arrow.down.right"
         // These are drawn here.
-        case .fountain, .liner, .brush, .pencil, .laser: rawValue
+        case .fountain, .liner, .brush, .pencil, .laser, .tape: rawValue
         case .number: "number"
         case .zoom: "percent"
         case .closer: "plus.magnifyingglass"
@@ -75,6 +80,9 @@ enum BarItem: String, Codable, CaseIterable, Identifiable {
         case .ruler: "ruler"
         case .colours: "paintpalette"
         case .widths: "lineweight"
+        case .sticker: "face.smiling"
+        case .timer: "timer"
+        case .speech: "mic"
         }
     }
 
@@ -347,7 +355,7 @@ struct BarSign: View {
 
     private var sign: some View {
         Group {
-            if item == .ai { Mark(.answers, size: 24 * size).foregroundStyle(Color.sign) } else if item.counts {
+            if item == .ai { Mark(.answers, size: 24 * size).foregroundStyle(Color.sign) } else if item.counts || text != nil {
                 Text(text ?? (item == .number ? "3/12" : "100%")).font(.system(size: 14 * size, weight: .semibold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.5).foregroundStyle(Color.sign.opacity(0.85))
             } else { ToolSign(symbol: symbol ?? item.symbol, color: color, size: 17 * size).opacity(on ? 1 : 0.3) }
         }
@@ -359,7 +367,7 @@ struct BarSign: View {
     }
 
     /// Only where the bar is set up: in a notebook the tools have buttons of their own.
-    private var color: String? { Tool(rawValue: item.rawValue).flatMap { $0.writes || $0 == .laser ? Ink.last($0) : nil } }
+    private var color: String? { Tool(rawValue: item.rawValue).flatMap { $0.coloured ? Ink.last($0) : nil } }
 }
 
 extension View {
@@ -504,7 +512,7 @@ struct BarEditor: View {
             }
             .pickerStyle(.segmented).frame(maxWidth: 380).padding(.bottom, 14)
             Group {
-                Text("Drag the buttons to where you want them: to the top, below it, or to the bottom of the page. Swipe one out of the bar to put it away. What is over the page goes away while you write. In a notebook, drag the tools by their handle to any side.")
+                Text("Drag the buttons to where you want them. Swipe one out to put it away.")
                     .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: 460).padding(.horizontal, 24)
                 Spacer(minLength: 0)
                 BarLayout { ForEach(TopBar.Zone.feet, id: \.self) { zone($0, bar.fit(width, TopBar.Zone.feet), glass: true) } }

@@ -187,7 +187,10 @@ struct NotebookView: View {
             }
             if desk.still || !writes, !isBoard, !desk.panel || stands { Counter(desk: desk) }
             VStack(spacing: 8) {
-                if writes { SetUpWord() }
+                if writes {
+                    SetUpWord()
+                    Dictating(desk: desk)
+                }
                 RemarkBar(desk: desk, covered: desk.panel && !stands)
             }
                 .padding(.bottom, 60).padding(.trailing, side)
@@ -371,7 +374,7 @@ struct NotebookView: View {
         case .home: homeButton(size)
         case .pages: button(item, size, lit: desk.overview) { desk.toggleOverview() }
         case .read: button(item, size) { desk.toggleStill() }
-        case .pen, .fountain, .liner, .brush, .pencil, .marker, .eraser, .lasso, .shape, .note, .text, .laser:
+        case .pen, .fountain, .liner, .brush, .pencil, .marker, .eraser, .lasso, .shape, .note, .text, .laser, .tape:
             if let tool = Tool(rawValue: item.rawValue) { ToolButton(desk: desk, tool: tool, size: size) }
         case .all: button(item, size) { desk.showAll() }
         case .page: menu(item, size) { pageMenu }.popover(isPresented: Binding { laying && !papered } set: { laying = $0 }) { SheetPicker(desk: desk) }
@@ -385,6 +388,9 @@ struct NotebookView: View {
         case .number, .zoom: Count(desk: desk, item: item, size: size)
         case .closer: button(item, size) { desk.zoom(closer: true) }
         case .away: button(item, size) { desk.zoom(closer: false) }
+        case .sticker: StickerButton(desk: desk, size: size)
+        case .timer: TimerButton(size: size)
+        case .speech: SpeechButton(desk: desk, size: size)
         case .ruler: button(item, size, lit: desk.ruled) { desk.rule() }
         case .colours, .widths: Spread(desk: desk, item: item, size: size)
         }
@@ -462,7 +468,7 @@ struct NotebookView: View {
         Task {
             let picture = await Studio.make { () -> UIImage? in
                 let page = book.pages[0], area = book.area(page), scale = min(3, 4000 / max(area.width, area.height))
-                let size = CGSize(width: area.width * scale, height: area.height * scale), inside = Export.picture(book, page, scale: scale)
+                let size = CGSize(width: area.width * scale, height: area.height * scale), inside = Export.picture(book, page, scale: scale, shown: true)
                 return UIImage(data: Desk.render(size) { _ in inside.draw(in: CGRect(origin: .zero, size: size)) })
             }
             if let picture { Front.show(UIActivityViewController(activityItems: [picture], applicationActivities: nil)) { CGRect(x: $0.maxX - 107, y: 36, width: 36, height: 36) } }

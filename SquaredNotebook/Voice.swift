@@ -14,6 +14,8 @@ final class Voice {
     /// How loud it was lately, from 0 to 1.
     private(set) var levels: [Double] = []
     private(set) var trouble: String?
+    /// The one that has listened last.
+    private weak static var last: Voice?
     @ObservationIgnored private var recording: Recording?
     @ObservationIgnored private var early: (language: String, hearing: Hearing)?
     /// Goes up with every start and every cancel: a start that was called off on its way must not begin to listen.
@@ -22,10 +24,15 @@ final class Voice {
     @ObservationIgnored private var meter: Task<Void, Never>?
     /// Apple writes down a minute at a time.
     nonisolated private static let longest = 58.0
+    /// Shorter than that and without a sound, somebody only rested the finger on the button.
+    private static let brief = 1.2
 
     /// `terms` are words that are likely to come up.
     func start(_ terms: [String] = []) async {
         guard state == .off else { return }
+        // There is one microphone for all.
+        if let other = Self.last, other !== self, other.state == .listening { other.cancel() }
+        Self.last = self
         turn += 1
         let mine = turn
         // One that was called off a moment ago has to let go of the microphone first.
@@ -84,7 +91,7 @@ final class Voice {
     /// Stops listening and returns what was said. `terms` are words that are likely to come up.
     func finish(_ terms: [String]) async -> String? {
         guard state == .listening, let recording else { return nil }
-        let long = recording.end(), early = self.early
+        let long = recording.end(), quiet = recording.quiet, early = self.early
         self.early = nil
         rest()
         state = .writing
@@ -97,6 +104,7 @@ final class Voice {
             if long == 0 { trouble = String(localized: "The microphone didn't start. Try again.") }
             return nil
         }
+        if quiet, long < Self.brief { return nil }
         let terms = Self.useful(terms)
         var heard: [(language: String, text: String, sure: Double)] = []
         var failed: Failure?, late = 0
@@ -108,8 +116,10 @@ final class Voice {
                 let live = early?.language == language
                 if live, let early {
                     let end = await early.hearing.end(within: 5)
-                    if case .failure(.silence) = end { continue }
+                    if case .failure(.silence) = end, quiet { continue }
                     said = try? end.get()
+                    // Something could be heard, so it is worth a second try with the recording.
+                    if said?.0.isEmpty == true { said = nil }
                 }
                 if said == nil { said = try await Self.listen(to: file, locale, terms) }
                 guard let (text, sure) = said, !text.isEmpty else { continue }
@@ -128,7 +138,8 @@ final class Voice {
         }
         guard state == .writing else { return nil }
         guard !heard.isEmpty else {
-            trouble = failed?.said ?? String(localized: "I didn't catch that. Try again, or type it.")
+            // After a moment in which nobody has said a word, there is nothing to complain about.
+            if failed != nil || long >= Self.brief { trouble = failed?.said ?? String(localized: "I didn't catch that. Try again, or type it.") }
             return nil
         }
         // The one that is surest, if nobody can choose.
@@ -296,14 +307,18 @@ final class Voice {
     nonisolated private final class Recording: @unchecked Sendable {
         let url = URL.temporaryDirectory.appending(path: "question-\(UUID().uuidString).caf")
         private let engine = AVAudioEngine(), lock = NSLock()
-        private var file: AVAudioFile?, live: SFSpeechAudioBufferRecognitionRequest?, long = 0.0, power = -160.0
+        private var file: AVAudioFile?, live: SFSpeechAudioBufferRecognitionRequest?, long = 0.0, power = -160.0, most = -160.0
         /// How loud it is now, in decibels.
         var loud: Double { lock.withLock { power } }
+        /// Nothing in it was as loud as somebody who speaks to the device.
+        var quiet: Bool { lock.withLock { most < -45 } }
 
         /// Not on the main thread: waking the microphone takes a moment, and the button would stand still.
         static func begin(_ live: SFSpeechAudioBufferRecognitionRequest?, longest: Double) async throws -> Recording {
             let session = AVAudioSession.sharedInstance()
             try session.setCategory(.record, mode: .default)
+            // Or nobody would feel that it listens now.
+            try? session.setAllowHapticsAndSystemSoundsDuringRecording(true)
             try session.setActive(true)
             let one = Recording(), input = one.engine.inputNode, format = input.outputFormat(forBus: 0)
             guard format.sampleRate > 0, format.channelCount > 0 else { throw Trouble(said: "") }
@@ -326,6 +341,8 @@ final class Voice {
                 guard let wave = buffer.floatChannelData?[0], buffer.frameLength > 0 else { return }
                 let sum = (0..<Int(buffer.frameLength)).reduce(0.0) { $0 + Double(wave[$1] * wave[$1]) }
                 power = 10 * log10(max(sum / Double(buffer.frameLength), 1e-16))
+                // Waking up, the microphone may crackle.
+                if long > 0.15 { most = max(most, power) }
             }
         }
 
