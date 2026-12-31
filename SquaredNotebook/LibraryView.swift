@@ -665,7 +665,7 @@ struct FolderView: View {
 
     /// What is to be done for the university. Not over an open notebook.
     @ViewBuilder private var homework: some View {
-        if drawer == nil { HomeworkList(open: open).modifier(Beside()) }
+        if drawer == nil { HomeworkList(open: open) }
     }
 
     /// Everything that lies in this place, side by side: folders, notebooks and other files.
