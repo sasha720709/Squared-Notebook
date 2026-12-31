@@ -118,12 +118,32 @@ extension Try {
         // Where a whole page has room below the buttons, it stays in the middle of that room.
         size(700, 900)
         await wait(1)
-        for index in 2..<3 {
+        for index in 2..<4 {
             await go(index)
             let whole = page.whole(in: host.view), room = 900 - head
-            at("a slide in a high window", head + (room - whole.height) / 2)
-            shot("a slide in a high window", 760)
+            if index == 2 { at("a slide in a high window", head + (room - whole.height) / 2) }
+            if index == 2 { shot("a slide in a high window", 760) }
         }
+        // From the middle of a high window into a low one, open and opened again.
+        await go(2)
+        size(1000, 700)
+        await wait(0.6)
+        at("a slide, the window is low again", top + 45)
+        size(700, 900)
+        await wait(0.6)
+        await go(3)
+        page.zoom(by: 0.1)
+        await wait(1.2)
+        say("two slides from far away begin at \(short(begins)), the buttons end at \(short(head))")
+        size(1000, 700)
+        await wait(0.6)
+        say("and in a low window at \(short(begins)), zoom \(strip.desk!.zoom)")
+        size(700, 900)
+        await go(2)
+        await go(0)
+        size(1000, 700)
+        await go(2)
+        at("a slide left in a high window and opened in a low one", top + 45)
         size(420, 700)
         await go(1)
         shot("a narrow window", 260)
@@ -145,7 +165,7 @@ extension Try {
                     await wait(1.4)
                     if tabs.open.count == 1 { shot("purple, one notebook", 300) }
                 }
-            } else { await go(2) }
+            } else { await go(2); at("dark", top + 45) }
             shot(theme.rawValue + (dark ? ", dark" : ""))
         }
         Themes.shared.now = .classic
