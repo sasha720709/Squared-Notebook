@@ -373,6 +373,8 @@ struct FolderView: View {
     @State private var paper: Shown?
     @State private var copying: Item?
     @State private var customizing = false
+    /// The page about the AI.
+    @State private var minding = false
     /// The languages of the handwriting are being chosen.
     @State private var teaching = false
     @AppStorage("handwriting") private var languages = ""
@@ -408,6 +410,7 @@ struct FolderView: View {
         page
             .overlay(alignment: .bottom) { if chosen != nil { selection } else if !talk.open { taken } }
             .sheet(isPresented: $settings) { SettingsView() }
+            .sheet(isPresented: $minding) { YourAI() }
             .sheet(isPresented: $customizing, onDismiss: { Keeping.shared.sync() }) { Customize() }
             .sheet(isPresented: $teaching, onDismiss: { ask() }) {
                 NavigationStack {
@@ -546,7 +549,7 @@ struct FolderView: View {
             return 78 + Double(min(depth, 6)) * 16 + Double((name as NSString).size(withAttributes: [.font: font]).width.rounded(.up)) + more
         }
         // Behind a name: the arrow or its room, how many, and the plus.
-        var all = [line(String(localized: "Appearance"), 0, 40), line(String(localized: "Settings"), 0, 40), line(String(localized: "Pinned"), 0, 76), line(String(localized: "Folders"), 0, 112)]
+        var all = [line(String(localized: "Your AI"), 0, 40), line(String(localized: "Appearance"), 0, 40), line(String(localized: "Settings"), 0, 40), line(String(localized: "Pinned"), 0, 76), line(String(localized: "Folders"), 0, 112)]
         if home.pinsOpen { all += pinnedFolders.map { line($0.name, 1, 40) } + pinnedNotebooks.map { line($0.name, 1, 40) } }
         if home.foldersOpen { all += tree.map { line($0.folder.name, $0.depth, 76) } }
         return min(max(all.max() ?? 0, 230), 400)
@@ -829,8 +832,9 @@ struct FolderView: View {
             }
             // Over a notebook there are only the files.
             if drawer == nil { VStack(spacing: 2) {
+                SideRow(name: String(localized: "Your AI"), symbol: "", mark: .answers, clue: .ai) { minding = true }
                 SideRow(name: String(localized: "Appearance"), symbol: "paintbrush", clue: .customize) { customizing = true }
-                SideRow(name: String(localized: "Settings"), symbol: "gearshape", clue: .settings) { settings = true }
+                SideRow(name: String(localized: "Settings"), symbol: "gearshape") { settings = true }
             }
             .padding(.horizontal, 10).padding(.vertical, 6) }
         }
@@ -901,11 +905,7 @@ struct FolderView: View {
         if let word = home.word {
             HStack(spacing: 6) {
                 if word.stop != nil { ProgressView().padding(.trailing, 6) }
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(word.text).lineLimit(3)
-                    Lines(all: word.more, most: 6)
-                }
-                .padding(.vertical, word.more.isEmpty ? 0 : 10).padding(.trailing, word.stop == nil && word.undo == nil ? 10 : 0)
+                Text(word.text).lineLimit(3).padding(.trailing, word.stop == nil && word.undo == nil ? 10 : 0)
                 if let stop = word.stop { Button("Stop", action: stop).fontWeight(.semibold) }
                 if let undo = word.undo {
                     Button("Undo") {
@@ -920,13 +920,11 @@ struct FolderView: View {
             .font(.subheadline)
             .buttonStyle(Reach(high: 48))
             .padding(.leading, 20).padding(.trailing, 10).frame(minHeight: 48)
-            .onGeometryChange(for: Double.self) { $0.size.height } action: { home.tall = $0 }
-            .modifier(Below(tall: !word.more.isEmpty))
+            .modifier(Below())
             .transition(.move(edge: .bottom).combined(with: .opacity))
             .task(id: word.id) {
                 guard word.stop == nil else { return }
-                // Longer, the more there is to read.
-                try? await Task.sleep(for: .seconds(7 + 2 * Double(min(word.more.count, 6))))
+                try? await Task.sleep(for: .seconds(7))
                 if !Task.isCancelled, home.word?.id == word.id { withAnimation(.glide) { home.word = nil } }
             }
         }
@@ -950,8 +948,8 @@ struct FolderView: View {
     private var finder: some View {
         HStack(spacing: 10) {
             Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-            // An AI that is there helps with it, and nothing on the home screen makes a point of that.
-            TextField("Search", text: $request)
+            // Beside the buttons of an iPhone there is room for one word.
+            TextField(Phone.here || !Job.finding.ready ? String(localized: "Search") : String(localized: "Ask \(Job.finding.name) to find anything"), text: $request)
                 .submitLabel(.search)
                 .onSubmit { ask(opening: true) }
                 .autocorrectionDisabled()
@@ -961,6 +959,8 @@ struct FolderView: View {
             if !request.isEmpty {
                 Button("Clear", systemImage: "xmark.circle.fill") { request = "" }.labelStyle(.iconOnly).foregroundStyle(.secondary)
             }
+            // Whoever looks for it.
+            if Job.finding.ready { Mark(.finding, size: 22).accessibilityHidden(true) }
         }
         .padding(.horizontal, 14).frame(height: 44)
         .onChange(of: request) {
@@ -1010,7 +1010,7 @@ struct FolderView: View {
             } else if keeper?.reachable == false, keeper is OnDrive {
                 Text("Sign in to Google again in Settings.")
             } else if keeper?.reachable == false {
-                Text("Sign in to iCloud in the Settings app, with the same Apple Account as on your iPad, and switch on iCloud Drive.")
+                Text("What you write on your iPad comes here through your iCloud. Sign in to iCloud in the Settings app of this iPhone, with the same Apple Account as on your iPad, and switch on iCloud Drive.")
             } else if let trouble = keeper?.trouble {
                 Text(trouble)
             } else if let moved = Keeping.shared.moved {
@@ -1021,11 +1021,11 @@ struct FolderView: View {
                     if keeper is Vault { Text("Looking for your notebooks in the Open Write cloud…") } else if keeper is OnDrive { Text("Looking for your notebooks on your Google Drive…") } else { Text("Looking for your notebooks in your iCloud…") }
                 }
             } else if keeper is Vault {
-                Text("What you write on your iPad appears here, if it is signed in to the same Open Write account.")
+                Text("What you write on your iPad appears here, if it is signed in to the same Open Write account. The plus scans or imports something on this iPhone.")
             } else if keeper is OnDrive {
-                Text("What you write on your iPad appears here, if it uses the same Google Drive.")
+                Text("What you write on your iPad appears here, if it uses the same Google Drive. The plus scans or imports something on this iPhone.")
             } else {
-                Text("What you write on your iPad appears here, if it uses the same Apple Account.")
+                Text("What you write on your iPad appears here, if it uses the same Apple Account. The plus scans or imports something on this iPhone.")
             }
         }
         .multilineTextAlignment(.center).foregroundStyle(.secondary).frame(maxWidth: .infinity).padding(.top, 40)
@@ -1285,6 +1285,8 @@ private struct SideRow: View {
     var folded = false
     /// Makes a new one.
     var add: (() -> Void)?
+    /// The sign is that of whoever does this.
+    var mark: Job?
     /// Its sign jumps when it is time to look here.
     var clue: First.Clue?
     let go: () -> Void
@@ -1300,7 +1302,7 @@ private struct SideRow: View {
         HStack(spacing: 0) {
             Button { if !Upward.busy { go() } } label: {
                 HStack(spacing: 12) {
-                    Image(systemName: symbol).font(.system(size: 18)).foregroundStyle(Color.sign).frame(width: 26).modifier(Hopping(clues: clue.map { [$0] } ?? []))
+                    Group { if let mark { Mark(mark, size: 22) } else { Image(systemName: symbol).font(.system(size: 18)) } }.foregroundStyle(Color.sign).frame(width: 26).modifier(Hopping(clues: clue.map { [$0] } ?? []))
                     Text(name).font(.body.weight(depth == 0 ? .medium : .regular)).lineLimit(1).truncationMode(.tail)
                     Spacer(minLength: 0)
                     if count > 0 { Text("\(count)").font(.subheadline).monospacedDigit().foregroundStyle(.secondary).padding(.trailing, 6) }

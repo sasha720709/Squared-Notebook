@@ -1,6 +1,6 @@
 import { env as settings, WorkerEntrypoint } from 'cloudflare:workers';
 import { AuthorizationError, CimdFetchError, OAuthProvider, type ConsentDescription, type OAuthHelpers } from '@cloudflare/workers-oauth-provider';
-import { about, listed, tools, trouble } from './tools';
+import { about, listed, tools } from './tools';
 import { keyFor, opened, ring, said, type Giver } from './account';
 import { keyOf, type Device, type Key } from './lock';
 import { codes, inside, stranger, type Answer, type Outcome, type Page, type Shot } from './person';
@@ -51,8 +51,8 @@ export class Connector extends WorkerEntrypoint<Env, { person: string; key?: Key
       case 'tools/call': {
         const tool = tools.find((one) => one.name === call.params?.name);
         if (!tool) return wrong(id, -32602, 'There is no such tool.');
-        const input = call.params?.arguments ?? {}, wrongly = trouble(tool, input);
-        if (wrongly) return right({ content: [{ type: 'text', text: wrongly }], isError: true });
+        const input = call.params?.arguments ?? {}, missing = (tool.required ?? []).filter((key) => input[key] === undefined);
+        if (missing.length) return right({ content: [{ type: 'text', text: `Missing: ${missing.join(', ')}.` }], isError: true });
         // The types of calls between the two can't say what the app keeps in `sight`.
         const who = this.ctx.props.person, me = await settled(this.env, who);
         // Whoever was connected before there were keys has none. The one of an account can be made here.
@@ -269,7 +269,7 @@ const sheet = (inside: string) => `<!doctype html>
   @media (prefers-color-scheme: dark) { :root { --ground: #171614; --card: #232120; --ink: #f2eeea; --quiet: #a39c94; --line: #45413d } }
   * { box-sizing: border-box } body { margin: 0; min-height: 100dvh; display: grid; place-items: center; padding: 24px; background: var(--ground); color: var(--ink); font: 17px/1.5 -apple-system, system-ui, sans-serif }
   main { width: 100%; max-width: 420px; background: var(--card); border-radius: 24px; padding: 32px 28px } h1 { font-size: 24px; line-height: 1.25; margin: 0 0 12px } p { margin: 0 0 16px } .quiet { color: var(--quiet); font-size: 15px }
-  a { color: inherit } .wrong { color: #c2412f; font-weight: 600 } label { display: block; font-weight: 600; margin: 20px 0 8px }
+  .wrong { color: #c2412f; font-weight: 600 } label { display: block; font-weight: 600; margin: 20px 0 8px }
   input[name=code] { width: 100%; font: 600 26px/1 ui-monospace, monospace; letter-spacing: .12em; text-align: center; text-transform: uppercase; padding: 16px 8px; border-radius: 14px; border: 1.5px solid var(--line); background: transparent; color: inherit }
   button { width: 100%; font: inherit; font-weight: 600; min-height: 50px; border-radius: 14px; border: 0; margin-top: 12px; background: var(--ink); color: var(--card); cursor: pointer } button.no { background: transparent; color: var(--quiet) }
 </style><main>${inside}</main></html>`;
@@ -277,8 +277,8 @@ const sheet = (inside: string) => `<!doctype html>
 function ask(details: ConsentDescription, handle: string, trouble = ''): string {
   const name = escape(details.clientName), from = details.clientDomain ? ` (${escape(details.clientDomain)})` : '';
   return sheet(`<h1>Connect ${name} to Open Write</h1>
-<p>${name}${from} will see the page you have open and your notebooks, and can point at places, make, rename and move things, change how the app is set up, and put notebooks into the trash. It can never change your handwriting.</p>
-<p class="quiet">Access goes to <b>${escape(details.redirectHost)}</b>. You can end it at any time in the settings of Open Write. <a href="https://sasha720709.github.io/open-write/privacy/">Privacy policy</a></p>
+<p>${name}${from} will see the page you have open and your notebooks, and can point at places, make, rename and move things, and put notebooks into the trash. It can never change your handwriting.</p>
+<p class="quiet">Access goes to <b>${escape(details.redirectHost)}</b>. You can end it at any time in the settings of Open Write.</p>
 ${details.redirectIsLoopback ? '<p class="wrong">This gives access to a program on this computer. Go on only if you have just started this there.</p>' : ''}
 ${trouble ? `<p class="wrong" role="alert">${escape(trouble)}</p>` : ''}
 <form method="post"><input type="hidden" name="handle" value="${escape(handle)}">
@@ -327,13 +327,12 @@ const pages: ExportedHandler<Env> = {
     const path = new URL(request.url).pathname;
     if (path === '/authorize') return authorize(request, env);
     if (path === '/app' || path.startsWith('/app/')) return app(request, env, path);
-    if (path === '/') return show(sheet('<h1>Open Write</h1><p>This is where Claude and the app Open Write meet. You turn it on in the app: in its settings, tap “Your AI”, then “In your Claude app”.</p>'));
+    if (path === '/') return show(sheet('<h1>Open Write</h1><p>This is where Claude and the app Open Write meet. You turn it on in the app: in the menu, tap “Your AI”, then “In your AI app”.</p>'));
     return new Response(null, { status: 404 });
   },
 };
 
-/** One for each address: Claude wants to find exactly the address that it was given. */
-const entrance = (origin: string) => new OAuthProvider<Env>({
+export default new OAuthProvider<Env>({
   apiRoute: '/mcp',
   apiHandler: Connector,
   defaultHandler: pages as any,
@@ -356,10 +355,3 @@ const entrance = (origin: string) => new OAuthProvider<Env>({
   refreshTokenTTL: 90 * 24 * 3600,
   refreshTokenIdleTTL: 90 * 24 * 3600,
 });
-
-const main = entrance(settings.ORIGIN), before = settings.BEFORE ? entrance(settings.BEFORE) : undefined;
-export default {
-  // Whoever connected Claude or got the app before there was an address of our own goes on with the one from then.
-  // Each one puts its own helpers into `env`, but only if there are none yet: so it gets one of its own every time.
-  fetch: (request, env, ctx) => (before && new URL(request.url).host === new URL(settings.BEFORE).host ? before : main).fetch(request, { ...env }, ctx),
-} satisfies ExportedHandler<Env>;

@@ -495,13 +495,15 @@ struct RemoteSettings: View {
     var body: some View {
         Sheeted {
             Section {
-                Label("Manages your files", systemImage: "folder")
-                Label("Writes down what you want", systemImage: "square.and.pencil")
-                Label("Checks what you write", systemImage: "checkmark.circle")
-            }
-            Section {
                 Toggle("Claude can use Open Write", isOn: Binding(get: { remote.on }, set: { remote.turn($0) }))
                 if remote.on, remote.linked { LabeledContent("Claude") { Text("Connected") } }
+            } footer: {
+                Text("Claude then sees the page you have open, finds and reads your notebooks, points at places on the page, and makes, moves and renames things and sets up the app when you ask for it there. It never changes your handwriting, and what it deletes goes to the trash.\n\nFor this, pages pass through our server when Claude asks for one and when you leave the app. The last page stays there for a day at most, and the list of your notebooks, with a few words about each, and how the app is set up, for a week: so Claude can also make and move things while the app is closed. When you switch this off, everything there is deleted at once.")
+            }
+            if remote.on {
+                Section {} footer: {
+                    Text(Vault.shared.on ? "While the app is closed, Claude also finds and reads the notebooks in your Open Write cloud. They stay there when you switch this off." : "If you also keep your notebooks in the Open Write cloud, Claude finds and reads all of them while the app is closed. You choose that in Settings, under “Your notebooks”.")
+                }
             }
             if connecting { connect } else if remote.on { Section { Button("Connect another Claude account") { more = true; fresh() } } }
         }
@@ -536,7 +538,7 @@ struct RemoteSettings: View {
             } else { ProgressView() }
             Button("New code") { fresh() }
         } header: { Text("Connect") } footer: {
-            Text("Copy the code. In Claude, add the connector, tap Connect and type it in. Never give it to anyone.")
+            Text("Copy the code and open Claude. Add the connector there, tap Connect, and type in the code. It is good for ten minutes. Never give it to anyone.")
         }
     }
 

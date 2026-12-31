@@ -64,6 +64,9 @@ struct NotebookView: View {
     private var tabsLow: Bool { solid && lowTabs }
     /// How much of the top has no page behind it. What else there is floats over the paper.
     private var ground: Double { solid ? head : tabs > 0 ? tabs - Self.gap : 0 }
+    /// The row below the bar, if the colours or widths are in it: that is more than a few buttons at the side, and the page
+    /// begins below it.
+    private var second: Double { solid && !isBoard && TopBar.Zone.low.contains { bar[$0].contains(where: \.item.spreads) } ? TopBar.low + 4 : 0 }
     private var homeUp: Bool { tabs > 0 && homeTabbed }
     /// How high the row above the tools is in a narrow window, and how much all buttons take, and the tabs with them.
     private var above: Double { stacked ? bar.tall(fit, [.left, .right]) + (solid ? 4 : 8) : 0 }
@@ -81,7 +84,7 @@ struct NotebookView: View {
 
     var body: some View {
         whole
-        .onChange(of: [head, ground], initial: true) { desk.cover(writes ? head : 0, afloat: writes ? head - ground : 0) }
+        .onChange(of: [head, ground, second], initial: true) { desk.cover(writes ? head + second : 0, afloat: writes ? head - ground : 0) }
         .onChange(of: stands, initial: true) { desk.stands = stands }
         .onChange(of: side) { desk.side = side }
         .onAppear {
@@ -383,6 +386,7 @@ struct NotebookView: View {
         case .closer: button(item, size) { desk.zoom(closer: true) }
         case .away: button(item, size) { desk.zoom(closer: false) }
         case .ruler: button(item, size, lit: desk.ruled) { desk.rule() }
+        case .colours, .widths: Spread(desk: desk, item: item, size: size)
         }
     }
 

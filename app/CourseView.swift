@@ -48,13 +48,13 @@ struct CourseView: View {
                     TextEditor(text: $text).frame(minHeight: 200).font(.callout)
                         .overlay(alignment: .topLeading) {
                             if text.isEmpty {
-                                Text("For example: Explain in English. Use only what we have proved.")
+                                Text("For example: Explain in English, but use the Hebrew terms from the lectures. Never use a theorem we haven't proved. We write δ(s,v) for the distance.")
                                     .font(.callout).foregroundStyle(.tertiary).padding(.top, 8).padding(.leading, 5).allowsHitTesting(false)
                             }
                         }
                         .accessibilityIdentifier("instructions")
                 } footer: {
-                    Text("\(Job.answers.name) gets this with every question in “\(name)”.")
+                    Text("\(Job.answers.name) gets this with every question you ask in “\(name)”, so you never have to repeat it.")
                 }
                 Section {
                     Button(copied ? "Copied" : "Copy the request", systemImage: copied ? "checkmark" : "doc.on.doc") {
@@ -64,7 +64,7 @@ struct CourseView: View {
                     Button("Open Claude", systemImage: "arrow.up.forward") { Self.openClaude() }
                     Button("Paste the answer", systemImage: "clipboard") { if let new = UIPasteboard.general.string { text = Self.clean(new) } }
                 } header: { Text("Or let your Claude project write it") } footer: {
-                    Text("Send the request to your project and paste its answer here.")
+                    Text("Your project for the course knows most of this already. Send it the request in a new chat, copy its answer and paste it here.")
                 }
                 if let folder {
                     let along = store.documents(in: folder).filter { $0.isText && !$0.brief }

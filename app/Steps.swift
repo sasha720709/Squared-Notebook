@@ -98,7 +98,7 @@ struct ReportSection: View {
                     Steps.forget()
                     self.when = nil
                 }
-            } footer: { Text("Open Write closed by itself (\(when.formatted(date: .abbreviated, time: .shortened))). The report never says what you wrote.") }
+            } footer: { Text("Open Write closed by itself (\(when.formatted(date: .abbreviated, time: .shortened))). The report says which buttons were used last and where the app stopped, never what you wrote.") }
         }
     }
 }

@@ -7,8 +7,6 @@ struct Deed: Identifiable {
     let id = UUID()
     let sign: String
     let text: String
-    /// One by one, if it was more than one thing.
-    var more: [String] = []
     var goal: Goal?
     /// If something of the app was set up: what.
     var names: [String]?
@@ -52,7 +50,7 @@ extension Shelf {
     - To type up, transcribe or digitize a notebook, use transcribe, and hand on every remark of the user about how to do it. Never do it from the text that you have here: that is less exact. For anything else that should become a file, such as a summary, an exercise sheet or a list of formulas, read what you need and use write.
     - To show where something is on the page, use point: it lights up the place and puts a few words beside it, over the page and without changing it. Do it whenever you check something and find a mistake, together with your written answer, and whenever the user asks where something is or for remarks on the page. If all is right, point at nothing, or at the result.
     - New files go into the folder of the open notebook, unless the user says otherwise.
-    - To set up the app, such as the toolbar, its buttons, tabs, colours, light or dark, gestures and how the pens write, use customize, and setup to see how it is now. A wish like “I need a ruler” or “get rid of the tabs” is enough. If they want it as it was before, use customize with back. For keys, models, accounts, where notebooks are kept and what an AI may read, say where in the settings it is: setup tells you.
+    - To set up the app, such as the toolbar, its buttons, tabs, colours, light or dark, gestures and how the pens write, use customize, and setup to see how it is now. A wish like “I need a ruler” or “get rid of the tabs” is enough. If they want it to look like another app, use its layout. If they want it as it was before, use customize with back. For keys, models, accounts, where notebooks are kept and what an AI may read, say where in the settings it is: setup tells you.
     - You can't delete anything or write into the notes themselves. Say so if they ask for it. A thing on the home screen is deleted by holding it.
     - Then say in one short sentence what you did. The app shows it too, so don't repeat what is in the file. If something didn't work, say that and never claim that it did.
     """
@@ -113,8 +111,6 @@ extension Shelf {
          "input_schema": ["type": "object", "properties": ["places": ["type": "array", "items": ["type": "object", "properties": [
             "item": ["type": "string", "description": "Its tag"], "page": ["type": "integer", "description": "The page of a notebook, counted from 1"],
          ] as [String: Any], "required": ["item"]] as [String: Any], "description": "The best first"] as [String: Any]] as [String: Any], "required": ["places"]] as [String: Any]],
-        ["name": "tidy", "description": "Puts all of the user's notebooks and files in order: names, folders, what belongs together. It goes on by itself, and the app shows what was done. Use it when they ask to tidy up or organize everything, and not for single things or one folder.",
-         "input_schema": ["type": "object", "properties": ["wish": ["type": "string", "description": "How they want it, in their own words, if they said so"]] as [String: Any]] as [String: Any]],
     ]
 
     nonisolated static func does(_ tool: String) -> Bool { (hands + outside).contains { $0["name"] as? String == tool } }
@@ -127,10 +123,6 @@ extension Shelf {
             case "open": return open(input)
             case "offer": return offer(input)
             case "arrange": return arrange(input)
-            case "tidy":
-                guard let tidies else { return "It can't be done here. Use arrange." }
-                tidies(Self.words(input["wish"]))
-                return "It has begun."
             case "transcribe": return try await transcribe(input, doing)
             case "write": return try await write(input, doing)
             case "change": return try await change(input, doing)
@@ -236,8 +228,7 @@ extension Shelf {
             text = String(localized: "New folder “\(store.folder(folder)?.name ?? "")”")
             goal = .folder(folder)
         }
-        let more = count == 1 ? [] : Organizer.told(changes, store) + made.compactMap { store.folder($0) }.map { String(localized: "New folder “\($0.name)”") }
-        did(Deed(sign: "folder", text: text, more: more, goal: goal) { [store] in
+        did(Deed(sign: "folder", text: text, goal: goal) { [store] in
             withAnimation(.glide) {
                 // The last first: some of the empty ones may lie in a folder that was made for a move.
                 Organizer.sweep(made, store)
@@ -466,22 +457,6 @@ extension Shelf {
 
 // MARK: What the user sees of it
 
-/// What was done one by one, small below the line that says how much it was.
-struct Lines: View {
-    let all: [String]
-    let most: Int
-
-    var body: some View {
-        if !all.isEmpty {
-            VStack(alignment: .leading, spacing: 3) {
-                ForEach(Array(all.prefix(most).enumerated()), id: \.offset) { Text($0.element).lineLimit(2) }
-                if all.count > most { Text(verbatim: "+ \(all.count - most)") }
-            }
-            .font(.footnote).foregroundStyle(.secondary)
-        }
-    }
-}
-
 /// What was done for the last question, above the line to type in.
 struct DeedList: View {
     let chat: Chat
@@ -491,11 +466,7 @@ struct DeedList: View {
             ForEach(chat.deeds.suffix(3)) { deed in
                 HStack(spacing: 4) {
                     Image(systemName: deed.sign).foregroundStyle(.tint).frame(width: 26)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(deed.text).lineLimit(deed.more.isEmpty ? 3 : 2)
-                        Lines(all: deed.more, most: 8)
-                    }
-                    .padding(.vertical, 6).frame(maxWidth: .infinity, alignment: .leading)
+                    Text(deed.text).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
                     if let goal = deed.goal { button("Open") { chat.goal = goal } }
                     if deed.back != nil { button("Undo") { withAnimation(.smooth(duration: 0.3)) { chat.takeBack(deed) } } }
                 }

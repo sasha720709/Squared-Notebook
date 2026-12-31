@@ -189,6 +189,7 @@ final class Try: UIViewController {
     func run() async {
         await wait(0.5)
         Swallowed.listen()
+        if CommandLine.arguments.contains("looks") { return await looks() }
         if CommandLine.arguments.contains("talk") { return await talking() }
         if CommandLine.arguments.contains("ring") { return await ring() }
         if CommandLine.arguments.contains("drawer") { return await drawer() }

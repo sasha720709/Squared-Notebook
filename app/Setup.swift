@@ -9,7 +9,7 @@ enum Setup {
 
     /// What belongs to it. Whatever else the app remembers is about this device, or is only what was used last.
     private static let keys: [String] = {
-        let buttons = [TopBar.key, TopBar.boardKey, TopBar.canvasKey, TopBar.solidKey, TopBar.glassKey, TopBar.staysKey, Dock.key, Tabs.key, Tabs.lowKey, Tabs.sizeKey, Tabs.homeKey]
+        let buttons = [TopBar.key, TopBar.boardKey, TopBar.canvasKey, TopBar.solidKey, TopBar.glassKey, TopBar.staysKey, Dock.key, Tabs.key, Tabs.lowKey, Tabs.sizeKey, Tabs.homeKey, Familiar.ownKey]
         let ways = [Themes.key, Look.key, Figure.key, "gestures", "palm", "pull.adds", "import.opens", "pen.feels", "pen.touch"]
         let tools = ["inks", "lights"] + [Tool.pen, .fountain, .liner, .pencil, .brush, .marker].map { $0.rawValue + ".width" }
         return buttons + ways + tools + tools.map { "canvas." + $0 }
@@ -28,6 +28,7 @@ enum Setup {
     private static func words(_ value: Any?) -> String {
         if let data = value as? Data { return data.base64EncodedString() }
         if let list = value as? [String] { return list.joined(separator: " ") }
+        if let some = value as? [String: Any] { return "{" + print(some) + "}" }
         return value.map { "\($0)" } ?? ""
     }
 
