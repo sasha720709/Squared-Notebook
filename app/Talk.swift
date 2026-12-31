@@ -303,7 +303,9 @@ struct TalkLayer: View {
 /// What is understood without asking an AI, in the languages of the app.
 enum Asked {
     static func parts(_ words: String) -> [String] {
-        words.lowercased().folding(options: .diacriticInsensitive, locale: nil).split { !$0.isLetter }.map(String.init)
+        // The small signs above and below Arabic and Hebrew letters stay otherwise, and would cut a word in two.
+        let plain = words.lowercased().folding(options: .diacriticInsensitive, locale: nil).unicodeScalars.filter { $0.properties.generalCategory != .nonspacingMark }
+        return String(String.UnicodeScalarView(plain)).split { !$0.isLetter }.map(String.init)
     }
 
     /// Whole words, or beginnings with a star. Both a word for tidying up and one for the files have to be there:

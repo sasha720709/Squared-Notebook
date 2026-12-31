@@ -240,3 +240,13 @@ if os.path.exists('app/Tailor.swift'):
     p='app/Remote.swift'; s=open(p).read(); a='    private(set) var deeds: [Deed] = []'
     assert s.count(a)==1; open(p,'w').write(s.replace(a,'    var deeds: [Deed] = []'))
 else: open('app/Try-tailor.swift','w').write('extension Try { func tailor() async {} }\n')
+
+# "extras": what hangs from the new buttons, drawn by itself (try/extras.swift).
+if os.path.exists('app/Countdown.swift'):
+    for p,a in (('app/Countdown.swift','private struct TimerChoices'),('app/Tools.swift','private struct TapeChoices')):
+        s=open(p).read(); assert s.count(a)==1, a; open(p,'w').write(s.replace(a,a[8:]))
+    p='app/PageView.swift'; s=open(p).read()
+    for a in ('private var raised: Set<UUID>','private var held: UUID?'):
+        assert s.count(a)==1, a; s=s.replace(a,a[8:])
+    open(p,'w').write(s)
+else: open('app/Try-extras.swift','w').write('extension Try { func extras() async {} }\n')

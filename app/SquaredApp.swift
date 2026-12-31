@@ -13,6 +13,7 @@ struct SquaredApp: App {
         URLSession.tidy()
         AppSign.follow()
         _ = LocalAI.shared
+        Countdown.wake()
         let store = Store(), cloud = Cloud(store), icloud = ICloud(store), drive = OnDrive(store), reading = Reading(store)
         First.shared.begin(store)
         Guide.begin(store)

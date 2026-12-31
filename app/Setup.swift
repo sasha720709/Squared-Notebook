@@ -11,7 +11,7 @@ enum Setup {
     private static let keys: [String] = {
         let buttons = [TopBar.key, TopBar.boardKey, TopBar.canvasKey, TopBar.solidKey, TopBar.glassKey, TopBar.staysKey, Dock.key, Tabs.key, Tabs.lowKey, Tabs.sizeKey, Tabs.homeKey]
         let ways = [Themes.key, Look.key, Figure.key, "gestures", "palm", "pull.adds", "import.opens", "pen.feels", "pen.touch"]
-        let tools = ["inks", "lights"] + [Tool.pen, .fountain, .liner, .pencil, .brush, .marker].map { $0.rawValue + ".width" }
+        let tools = ["inks", "lights"] + [Tool.pen, .fountain, .liner, .pencil, .brush, .marker, .tape].map { $0.rawValue + ".width" }
         return buttons + ways + tools + tools.map { "canvas." + $0 }
     }()
 

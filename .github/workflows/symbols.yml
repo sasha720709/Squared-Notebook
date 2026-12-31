@@ -30,7 +30,7 @@ jobs:
             mkdir -p Sheet.app/Contents/Resources
             xcrun actool Assets.xcassets --compile Sheet.app/Contents/Resources --platform macosx --ui-framework-family uikit --target-device mac --minimum-deployment-target 15.0 --output-partial-info-plist /tmp/part.plist > actool.txt 2>&1 || tail -5 actool.txt | sed 's/^/Z L /'
           fi
-          mkdir -p Sheet.app/Contents/Resources && cp answers.html Guide.json Sheet.app/Contents/Resources/ && xcrun xcstringstool compile Localizable.xcstrings --output-directory Sheet.app/Contents/Resources 2>&1 | tail -3 | sed 's/^/Z L /'
+          mkdir -p Sheet.app/Contents/Resources && cp answers.html Guide.json $(ls Stickers/*.pdf 2>/dev/null) Sheet.app/Contents/Resources/ && xcrun xcstringstool compile Localizable.xcstrings --output-directory Sheet.app/Contents/Resources 2>&1 | tail -3 | sed 's/^/Z L /'
           codesign --force --sign - Sheet.app
           # "claude": the cloud between Claude and the app runs on this Mac.
           if grep -qE "^(claude|vault)" what.txt; then (cd cloud && npm ci --no-audit --no-fund > /tmp/npm.txt 2>&1) || tail -5 /tmp/npm.txt | sed 's/^/Z L /'; fi

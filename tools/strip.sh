@@ -4,6 +4,7 @@ R=${R:-/home/claude/squared-notebook/SquaredNotebook}; cd /tmp/sym && rm -rf app
 [ -f "$R/../ShareMenu/ShareController.swift" ] && cp "$R/../ShareMenu/ShareController.swift" /tmp/sym/app/
 cp $R/Localizable.xcstrings $R/answers.html $R/Guide.json /tmp/sym/
 rm -rf Assets.xcassets && cp -r $R/Assets.xcassets .
+rm -rf Stickers; [ -d $R/Stickers ] && cp -r $R/Stickers .
 python3 - <<'P'
 import re
 p='app/Qwen.swift'; s=open(p).read()

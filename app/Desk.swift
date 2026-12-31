@@ -16,13 +16,15 @@ enum Paper {
 enum Tool: String {
     case pen, marker, eraser, lasso, shape, note, text
     /// Only for those who put them in the bar.
-    case fountain, liner, brush, pencil, laser
+    case fountain, liner, brush, pencil, laser, tape
 
     /// They share the colours to choose from.
     static let pens: [Tool] = [.pen, .fountain, .liner, .brush, .pencil]
     var isPen: Bool { Self.pens.contains(self) }
     /// Whether it leaves ink.
     var writes: Bool { isPen || self == .marker }
+    /// Whether it has a colour of its own to choose.
+    var coloured: Bool { writes || self == .laser || self == .tape }
     /// Whether scratching something out and tapping a circle mean something. In a drawing they would be a part of it.
     var signs: Bool { isPen && self != .pencil && self != .brush }
     /// Its button in the bar.
@@ -91,6 +93,8 @@ final class Desk {
     /// What lies over the page, by name, in the window.
     @ObservationIgnored var covers: [String: CGRect] = [:]
     @ObservationIgnored lazy var trace = Trace()
+    /// For what is said to be written on the page.
+    @ObservationIgnored lazy var voice = Voice()
     /// The dot of the laser pointer, over everything.
     @ObservationIgnored lazy var laser = Laser()
     /// While pages are only read, the Pencil is the laser pointer for whoever has one in the bar.
@@ -183,7 +187,7 @@ final class Desk {
         unpack()
         // What is laid down belongs to the last whiteboard; one starts with a pen. So does one whose tool was put away.
         let first = Tool.pens.first(where: has) ?? .pen
-        if [.shape, .note, .text, .laser].contains(tool) || !has(tool) { tool = first }
+        if [.shape, .note, .text, .laser, .tape].contains(tool) || !has(tool) { tool = first }
         nib = tool.isPen ? tool : first
         writer = tool.writes ? tool : first
         // The colour in use can always be chosen.
@@ -191,6 +195,7 @@ final class Desk {
         if !lights.contains(light) { keep(lights + [light], light: true) }
         count = notebook.pages.count
         at = min(max(notebook.open, 0), count - 1)
+        Remote.shared.used()
         // Whoever comes back to it from another notebook finds it as it was.
         if others, let left = Self.left[id] {
             (panel, panelLeft, circled) = (left.panel, left.panelLeft, left.circled)
@@ -233,6 +238,7 @@ final class Desk {
 
     func close() {
         Steps.log("closed")
+        voice.cancel()
         flush()
         remember()
         Self.all = Self.opened.filter { $0 !== self }.map(Open.init)
@@ -262,6 +268,7 @@ final class Desk {
     /// The strip has come to another page.
     func turned(to index: Int) {
         Steps.log("page \(index + 1)")
+        Remote.shared.used()
         at = index
         circled = nil
         undoChanged()
@@ -510,6 +517,7 @@ final class Desk {
                 if let sheet = copied.sheet { $0.sheets = ($0.sheets ?? [:]).merging([key: sheet]) { $1 } }
                 $0.lay(copied.dark == true ? .dark : copied.gray == true ? .gray : .blue, on: key)
                 if copied.wide == true { $0.wides = ($0.wides ?? []).union([key]) }
+                if let things = copied.things { $0.things = ($0.things ?? [:]).merging([key: things]) { $1 } }
                 if let pictures = copied.pictures { $0.pictures = ($0.pictures ?? [:]).merging([key: pictures]) { $1 } }
                 $0.changed = .now
             }
@@ -817,6 +825,7 @@ final class Desk {
     func changed(_ page: PageView) {
         guard !gone else { return }
         Steps.log("page changed")
+        Remote.shared.used()
         unsaved[page.id] = page
         pending?.cancel()
         pending = Task { [weak self] in
@@ -992,6 +1001,7 @@ final class Desk {
                     if let id { Picture.draw(pictures, id, in: context) }
                     Thing.draw(things, in: context)
                     Export.lay(drawing, part, scale, on: tone)
+                    Thing.cover(things, in: context, lifted: true)
                     guard let ring else { return }
                     context.setStrokeColor(UIColor.systemRed.cgColor)
                     context.setLineWidth(3)
@@ -1015,6 +1025,7 @@ final class Desk {
             if let id { Picture.draw(page?.pictures ?? [], id, in: context.cgContext) }
             Thing.draw(page?.things ?? [], in: context.cgContext, dark: dark)
             Export.lay(page?.drawing ?? PKDrawing(), part, format.scale, on: page?.tone, dark: dark)
+            Thing.cover(page?.things ?? [], in: context.cgContext)
         }
     }
 
