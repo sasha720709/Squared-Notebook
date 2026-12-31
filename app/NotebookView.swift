@@ -10,6 +10,7 @@ struct NotebookView: View {
     @Environment(Tabs.self) private var open: Tabs?
     @Environment(\.scenePhase) private var phase
     @Environment(\.horizontalSizeClass) private var width
+    @Environment(\.colorScheme) private var scheme
     @State private var desk = Desk()
     @State private var chat: Chat
     @State private var removing = false
@@ -79,6 +80,7 @@ struct NotebookView: View {
     private var wide: Bool { width != .compact }
 
     var body: some View {
+        let _ = Beat.note(start, room, stacked, fit)
         whole
         .onChange(of: [head, ground], initial: true) { desk.cover(writes ? head : 0, afloat: writes ? head - ground : 0) }
         .onChange(of: stands, initial: true) { desk.stands = stands }
@@ -150,6 +152,7 @@ struct NotebookView: View {
             if desk.still {
                 EmptyView()
             } else if writes {
+                if !solid, tabs == 0, (scheme == .dark) != desk.dark { clock }
                 HStack(spacing: 0) {
                     Spacer(minLength: 0)
                     if stands, desk.panel { asking(.column, CGSize(width: room, height: 0)).frame(width: column).transition(.move(edge: .trailing)) }
@@ -172,7 +175,7 @@ struct NotebookView: View {
                     }
                     Spacer(minLength: 0)
                 }
-                .onGeometryChange(for: Double.self) { $0.size.width } action: { take(room: $0) }
+                .onGeometryChange(for: Double.self) { $0.size.width } action: { if !Beat.stuck { take(room: $0) } }
                 toolbox
                 ZStack { floating }.frame(maxWidth: .infinity, maxHeight: .infinity).padding(.top, head)
                 TraceCanvas(desk: desk).ignoresSafeArea().allowsHitTesting(false)
@@ -193,6 +196,15 @@ struct NotebookView: View {
     }
 
     private static let space = "notebook"
+
+    /// Where nothing else is at the top, the clock and the battery lie on the paper. They are as light or dark as the app:
+    /// on paper that is too, nobody could read them.
+    private var clock: some View {
+        Color.clear.frame(height: 6)
+            .background { LinearGradient(colors: [.desk, .desk.opacity(0.75), .desk.opacity(0)], startPoint: .top, endPoint: .bottom).ignoresSafeArea(edges: .top) }
+            .frame(maxHeight: .infinity, alignment: .top)
+            .allowsHitTesting(false)
+    }
 
     // MARK: Over the page
 
@@ -257,7 +269,7 @@ struct NotebookView: View {
         return VStack(spacing: 0) {
             if !tabsLow { tabRow }
             HStack(spacing: 0) {
-                row(bar, .left, fit).onGeometryChange(for: Double.self) { $0.frame(in: .named(Self.space)).minX } action: { take(start: $0) }
+                row(bar, .left, fit).onGeometryChange(for: Double.self) { $0.frame(in: .named(Self.space)).minX } action: { if !Beat.stuck { take(start: $0) } }
                 Spacer(minLength: 0)
                 row(bar, .right, fit)
             }
@@ -300,7 +312,7 @@ struct NotebookView: View {
     private var pills: some View {
         let bar = bar, fit = fit
         return ZStack(alignment: .top) {
-            pill(bar, .left, fit).onGeometryChange(for: Double.self) { $0.frame(in: .named(Self.space)).minX } action: { take(start: $0) }
+            pill(bar, .left, fit).onGeometryChange(for: Double.self) { $0.frame(in: .named(Self.space)).minX } action: { if !Beat.stuck { take(start: $0) } }
                 .covers(desk, "left")
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.leading, 12)

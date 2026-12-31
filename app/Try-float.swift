@@ -168,6 +168,14 @@ extension Try {
             } else { await go(2); at("dark", top + 45) }
             shot(theme.rawValue + (dark ? ", dark" : ""))
         }
+        // White paper in the dark look, with nothing else at the top: the clock lies on it.
+        for book in tabs.open { tabs.close(book) }
+        let alone = make(1, down: false)
+        store.update(alone) { $0.name = "Alone" }
+        withTransaction(Transaction(animation: nil)) { way.path = [.notebook(alone)] }
+        await wait(1.4)
+        at("dark, one notebook", 0)
+        shot("dark, one notebook", 200)
         Themes.shared.now = .classic
         kept.removeObject(forKey: TopBar.solidKey)
         kept.removeObject(forKey: Tabs.lowKey)

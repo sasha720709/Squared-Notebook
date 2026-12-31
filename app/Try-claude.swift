@@ -43,7 +43,7 @@ extension Try {
             let desk = Desk.opened.last, book = desk?.notebook.flatMap { store[$0] }
             func way(_ folder: UUID?, _ name: String) -> String { store.pathName(folder) + "/" + name }
             let all: [String: Any] = [
-                "phase": done, "on": remote.on, "linked": remote.linked, "code": remote.code ?? "", "trouble": remote.trouble ?? "",
+                "phase": done, "word": Home.shared.word?.text ?? "", "told": remote.deeds.count, "on": remote.on, "linked": remote.linked, "code": remote.code ?? "", "trouble": remote.trouble ?? "",
                 "open": book?.name ?? "", "at": desk?.at ?? -1, "count": desk?.count ?? 0, "dark": desk?.dark ?? false,
                 "size": [Double(desk?.strip.page?.size.width ?? 840), Double(desk?.strip.page?.size.height ?? 1188)], "signs": desk?.strip.page?.signs.count ?? 0,
                 "marks": (desk?.remarks ?? []).map { mark in ["page": book?.pages.firstIndex(of: mark.page) ?? -1, "words": mark.words, "kind": mark.kind.rawValue, "box": [mark.box.minX, mark.box.minY, mark.box.width, mark.box.height].map { Double($0) }] as [String: Any] },
@@ -67,6 +67,9 @@ extension Try {
                 case "leave":
                     Calls.away = true
                     remote.leave()
+                case "home": remote.goal = .folder(physics.id)
+                case "undo": Home.shared.word?.undo?()
+                case "lecture": remote.goal = .notebook(lecture, page: 0)
                 case "back":
                     Calls.away = false
                     remote.arrive()

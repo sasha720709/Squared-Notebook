@@ -15,7 +15,7 @@ const wait = (time) => new Promise((done) => setTimeout(done, time));
 const say = (text) => console.log(text);
 const check = (right, what) => { if (!right) { wrong++; say('WRONG ' + what); } return right; };
 const short = (text, most = 230) => String(text).replace(/\s*\n\s*/g, ' / ').slice(0, most);
-setTimeout(() => { say('WRONG it takes too long: ' + short(log.slice(-600), 600)); end(1); }, 330_000).unref();
+setTimeout(() => { say('WRONG it takes too long: ' + short(log.slice(-600), 600)); end(1); }, 390_000).unref();
 const end = (code) => { try { process.kill(-server.pid); } catch { /* It is gone. */ } process.exit(code); };
 
 const state = () => { try { return JSON.parse(readFileSync(spot + '/state.json', 'utf8')); } catch { return {}; } };
@@ -126,16 +126,47 @@ try {
   now = await until('the lecture is open again', (now) => now.open === 'Lecture 5' && now.at === 0, 6000);
 
   // The app is left, and opened again
+  await claude.call('create_notebook', { name: 'Scrap' });
+  await until('something to delete', (now) => now.things.some((name) => name.endsWith('/Scrap')), 4000);
+  list = await claude.call('list_library');
+  await phase('home');
+  now = await until('it says what was done', (now) => now.word.includes('changes') && !now.told, 5000);
+  say('the home screen says: ' + now.word);
+  await phase('picture: the home screen says what Claude did');
+  await phase('lecture');
+  await until('the lecture is open once more', (now) => now.open === 'Lecture 5' && now.at === 0, 6000);
   await phase('leave');
   await wait(2500);
   seen = await claude.call('see_open_page');
   check(seen.said.includes('Lecture 5') && seen.said.includes('as it was left') && seen.shots.length === 1, 'the page as it was left isn’t there');
-  check((await claude.call('point_at_page', { picture: seen.shots[0]?.name, places: [place(180, 180, 'mistake', 'Said while it was closed')] })).said.includes('not done yet'), 'it says that it is done');
-  check((await claude.call('move_to_trash', { items: [{ item: tag('Lecture 5'), title: 'Lecture 5' }] })).failed, 'it deletes while nobody is there');
+  const taken = async (what, name, args) => {
+    const answer = await claude.call(name, args);
+    check(!answer.failed && answer.said.startsWith('Taken on') && answer.said.includes('as soon as it is opened'), what + ' isn’t taken on: ' + short(answer.said));
+    return answer.said.match(/w[0-9a-f]{6}/)?.[0];
+  };
+  await taken('pointing', 'point_at_page', { picture: seen.shots[0]?.name, places: [place(180, 180, 'mistake', 'Said while it was closed')] });
+  const closed = await claude.call('list_library');
+  check(!closed.failed && closed.said.includes('as it was left') && closed.said.includes('“Lecture 5”') && closed.said.includes('“Scrap”'), 'the list as it was left isn’t there: ' + short(closed.said, 600));
+  await taken('a new notebook', 'create_notebook', { name: 'Algebra', folder: ['Monday'] });
+  const twice = await taken('another one', 'create_notebook', { name: 'Twice' });
+  await taken('moving', 'organize_library', { changes: [{ item: tag('From Claude'), title: 'From Claude', name: 'Geometry', folder: ['Monday'] }] });
+  await taken('deleting', 'move_to_trash', { items: [{ item: tag('Scrap'), title: 'Scrap' }] });
+  check((await claude.call('cancel_waiting', { numbers: [twice] })).said.startsWith('Cancelled: ' + twice), 'it can’t be cancelled');
+  check((await claude.call('edit_pages', { do: 'add_last' })).failed, 'a page is added while nobody is there');
   await phase('back');
+  now = await until('done once it is open', (now) => now.things.includes('Monday/Algebra') && now.things.includes('Monday/Geometry') && !now.things.some((name) => /Scrap|Twice|From Claude/.test(name)), 8000);
   now = await until('marked once it is open', (now) => now.marks.some((mark) => mark.words === 'Said while it was closed'), 6000);
   check((await claude.call('list_library')).said.includes('finished in the meantime'), 'it doesn’t say what was done');
   await phase('picture: marked while it was closed');
+
+  check(now.word === '' && now.told === 3, `told while the notebook is open: “${now.word}”, ${now.told} left to tell`);
+  await phase('home');
+  now = await until('it says what was done meanwhile', (now) => now.word.includes('3') && !now.told, 5000);
+  say('the home screen says: ' + now.word);
+  await phase('undo');
+  now = await until('taken back', (now) => now.things.some((name) => name.endsWith('/Scrap')) && now.things.some((name) => name.endsWith('/From Claude')) && !now.things.some((name) => /Algebra|Geometry/.test(name)), 4000);
+  await phase('lecture');
+  await until('the lecture is open a third time', (now) => now.open === 'Lecture 5' && now.at === 0, 6000);
 
   // Many questions at once
   const begun = Date.now(), many = await Promise.all([0, 1, 2, 3].map((n) => n % 2 ? claude.call('list_library') : claude.call('see_open_page')));

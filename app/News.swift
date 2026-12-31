@@ -131,6 +131,7 @@ struct News: View {
             Change(sign: "lasso", title: "Circle it, tap it, move it", text: "Draw a circle around something with the pen, then tap the circle. What is inside is selected: move it, copy it or ask about it. If you hold the pen on the circle, you can move it right away."),
             Change(sign: "doc.badge.plus", title: "Pages at the beginning", text: "Pull past the first page and let go, and there is a new one before it. It is the same as at the end."),
             Change(sign: "folder.badge.plus", title: "Choose where shared files go", text: "Share a PDF or slides from another app and tap Open Write. Now you can change the name, pick the folder, add the pages to the notebook you opened last, or let the AI find the right place."),
+            Change(sign: "clock.badge.checkmark", title: "Claude works while the app is closed", text: "Ask it in the Claude app to make, move or rename notebooks. It is done as soon as you open Open Write, and you can undo it."),
         ],
     ]
 
