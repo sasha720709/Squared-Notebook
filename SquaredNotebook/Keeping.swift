@@ -90,6 +90,7 @@ final class Keeping {
         guard place != now else { return }
         let old = now
         now = place
+        if place == .cloud { UserDefaults.standard.set(old == .device, forKey: "keeping.alone") }
         // Of three places, only the last two are left on.
         before = place == .device || places[old]?.on != true ? nil : old
         keep()
@@ -102,16 +103,19 @@ final class Keeping {
         guard place == now, let old = before else { return }
         before = nil
         keep()
-        // The user's other devices may still look for them there.
-        if let icloud = places[old] as? ICloud { return icloud.leave(for: place.rawValue) }
+        // The user's other devices may still look for them there. If it isn't known yet where that is, it stays on a bit.
+        if let icloud = places[old] as? ICloud {
+            if icloud.reachable == nil { before = old } else { icloud.leave(for: place.rawValue) }
+            return keep()
+        }
         off(old)
     }
 
-    /// Signed out of our cloud, here or because the account is gone. What was there before goes on, or the user's iCloud.
+    /// Signed out of our cloud, here or because the account is gone. The user's iCloud goes on, unless they had said no to it.
     func left() {
         if before == .cloud { before = nil }
         guard now == .cloud else { return keep() }
-        choose(before ?? .icloud)
+        choose(before ?? (UserDefaults.standard.bool(forKey: "keeping.alone") ? .device : .icloud))
     }
 
     /// Another device has left the place that this one uses, and keeps its notebooks there now.
