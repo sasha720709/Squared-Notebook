@@ -4,6 +4,7 @@ import SwiftUI
 enum BarItem: String, Codable, CaseIterable, Identifiable {
     case home, pages, read, pen, marker, eraser, lasso, page, share, ai, undo, redo, photo, paste, template, bookmark, shape, note, text, all
     case fountain, liner, brush, pencil, laser, number, zoom, closer, away, ruler
+    case sticker, tape, timer, speech
     var id: String { rawValue }
 
     var name: String { String(localized: label) }
@@ -39,6 +40,10 @@ enum BarItem: String, Codable, CaseIterable, Identifiable {
         case .closer: "Zoom in"
         case .away: "Zoom out"
         case .ruler: "Ruler"
+        case .sticker: "Stickers"
+        case .tape: "Tape"
+        case .timer: "Timer"
+        case .speech: "Speech"
         }
     }
 
@@ -65,12 +70,15 @@ enum BarItem: String, Codable, CaseIterable, Identifiable {
         case .text: Thing.Kind.text.symbol
         case .all: "arrow.up.left.and.arrow.down.right"
         // These are drawn here.
-        case .fountain, .liner, .brush, .pencil, .laser: rawValue
+        case .fountain, .liner, .brush, .pencil, .laser, .tape: rawValue
         case .number: "number"
         case .zoom: "percent"
         case .closer: "plus.magnifyingglass"
         case .away: "minus.magnifyingglass"
         case .ruler: "ruler"
+        case .sticker: "face.smiling"
+        case .timer: "timer"
+        case .speech: "mic"
         }
     }
 
@@ -332,7 +340,7 @@ struct BarSign: View {
 
     var body: some View {
         Group {
-            if item == .ai { Mark(.answers, size: 24 * size).foregroundStyle(Color.sign) } else if item.counts {
+            if item == .ai { Mark(.answers, size: 24 * size).foregroundStyle(Color.sign) } else if item.counts || text != nil {
                 Text(text ?? (item == .number ? "3/12" : "100%")).font(.system(size: 14 * size, weight: .semibold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.5).foregroundStyle(Color.sign.opacity(0.85))
             } else { ToolSign(symbol: symbol ?? item.symbol, color: color, size: 17 * size).opacity(on ? 1 : 0.3) }
         }
@@ -344,7 +352,7 @@ struct BarSign: View {
     }
 
     /// Only where the bar is set up: in a notebook the tools have buttons of their own.
-    private var color: String? { Tool(rawValue: item.rawValue).flatMap { $0.writes || $0 == .laser ? Ink.last($0) : nil } }
+    private var color: String? { Tool(rawValue: item.rawValue).flatMap { $0.coloured ? Ink.last($0) : nil } }
 }
 
 extension View {
