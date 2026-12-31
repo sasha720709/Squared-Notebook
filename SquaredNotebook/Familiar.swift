@@ -157,9 +157,13 @@ private struct Glimpse: View {
                 }
                 if dock != .top {
                     let way = dock.upright ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
-                    way { ForEach(tools.prefix(dock.upright ? 3 : 5)) { BarSign(item: $0.item, size: size) } }
+                    // Colours stand below each other there, and all of it has to fit between the bar and the edge.
+                    let few = Array(tools.prefix(dock.upright ? 3 : 5)), high = few.reduce(0) { $0 + ($1.item.spreads ? $1.item.long : 40) }
+                    way { ForEach(few) { BarSign(item: $0.item, size: dock.upright ? min(size, 58 / max(high, 1)) : size) } }
+                        .environment(\.dock, dock)
                         .background(Color.card, in: Capsule()).padding(5)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: dock == .left ? .leading : dock == .right ? .trailing : .bottom)
+                        .padding(.top, dock.upright && solid ? 26 : 0)
                 }
             }
         }
