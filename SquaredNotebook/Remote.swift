@@ -74,7 +74,7 @@ final class Remote {
     func newCode() async {
         do {
             let answer = try await ask("/app/code", "POST")
-            guard let new = answer["code"] as? String, new.count == 8 else { throw Trouble(text: String(localized: "This didn’t work. Try again.")) }
+            guard let new = answer["code"] as? String, new.count == 8 else { throw Trouble(text: "This didn’t work. Try again.") }
             (code, trouble) = (new.prefix(4) + "-" + new.suffix(4), nil)
         } catch { (code, trouble) = (nil, error.localizedDescription) }
     }
@@ -90,7 +90,7 @@ final class Remote {
     // MARK: The line
 
     private func request(_ path: String, _ method: String, secret: String? = nil) throws -> URLRequest {
-        guard let home = Self.home, let secret = secret ?? Self.secret.saved else { throw Trouble(text: String(localized: "This didn’t work. Try again.")) }
+        guard let home = Self.home, let secret = secret ?? Self.secret.saved else { throw Trouble(text: "This didn’t work. Try again.") }
         var request = URLRequest(url: home.appending(path: path), timeoutInterval: 20)
         request.httpMethod = method
         request.setValue("Bearer " + secret, forHTTPHeaderField: "Authorization")
@@ -104,7 +104,7 @@ final class Remote {
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         }
         let (data, answer) = try await URLSession.own.data(for: request), status = (answer as? HTTPURLResponse)?.statusCode ?? 0
-        guard (200..<300).contains(status) else { throw Trouble(text: String(localized: "This didn’t work. Try again.")) }
+        guard (200..<300).contains(status) else { throw Trouble(text: "This didn’t work. Try again.") }
         return (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
     }
 
