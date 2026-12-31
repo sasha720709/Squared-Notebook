@@ -413,13 +413,7 @@ struct DrawerPull: UIViewRepresentable {
 
         /// Not within the touch itself, which goes on to others.
         private func expect() {
-            func told(_ when: String) { say("    \(when): pull \(pan.state.rawValue), \(pan.numberOfTouches) fingers, page \((desk?.strip.page?.canvas).map { "\($0.panGestureRecognizer.state.rawValue) \($0.isDecelerating) \($0.isTracking)" } ?? "none")") }
-            told("lands")
-            DispatchQueue.main.async { [self] in
-                told("before the files")
-                drawer.expect(at: folder(), in: Double(pan.view?.bounds.width ?? 800))
-                DispatchQueue.main.async { told("after them") }
-            }
+            DispatchQueue.main.async { [self] in drawer.expect(at: folder(), in: Double(pan.view?.bounds.width ?? 800)) }
         }
 
         // MARK: Where fingers write
