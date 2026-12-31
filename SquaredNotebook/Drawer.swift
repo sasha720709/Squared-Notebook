@@ -6,7 +6,7 @@ import UIKit
 @MainActor @Observable
 final class Drawer {
     /// The header and the menu of these files. Those of the home screen, which lies under the notebook, stay as they are.
-    let home = Home()
+    let home = Home(beside: true)
     /// They are in the window, also while they are still going away.
     private(set) var there = false
     private(set) var open = false
@@ -99,10 +99,16 @@ struct DrawerView: View {
             let wide = Drawer.wide(box.size.width)
             if drawer.there {
                 ZStack(alignment: .topLeading) {
-                    Shade(drawer: drawer, from: 0, most: 0.3).onTapGesture { drawer.close() }
+                    Shade(drawer: drawer, from: 0, most: 0.3) { drawer.close() }
                     FolderView(id: store.folder(drawer.folder)?.id, path: path, drawer: drawer)
                         .frame(width: wide)
-                        .background { Color.desk.shadow(color: .black.opacity(0.22), radius: 14).ignoresSafeArea() }
+                        .background {
+                            ZStack {
+                                Color.desk.shadow(color: .black.opacity(0.22), radius: 14)
+                                Wall()
+                            }
+                            .ignoresSafeArea()
+                        }
                         .modifier(Sliding(drawer: drawer, from: 0, wide: wide))
                         .accessibilityElement(children: .contain)
                         .accessibilityAddTraits(.isModal)
@@ -143,7 +149,7 @@ struct DrawerSplit<Side: View, Main: View>: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .environment(\.lead, 0)
                     .environment(\.room, whole)
-                Shade(drawer: drawer, from: 1, most: 0.3).onTapGesture { drawer.home.toggle(true) }
+                Shade(drawer: drawer, from: 1, most: 0.3) { drawer.home.toggle(true) }
                 side
                     .frame(width: wide)
                     .frame(maxHeight: .infinity)
@@ -177,13 +183,36 @@ private struct Shade: View {
     let drawer: Drawer
     let from: Double
     let most: Double
+    let tap: () -> Void
 
     var body: some View {
         let part = min(max(drawer.at - from, 0), 1)
-        Color.black.opacity(part * most).ignoresSafeArea()
-            .contentShape(Rectangle())
+        Color.black.opacity(part * most)
+            .overlay { Wall(tap: tap) }
+            .ignoresSafeArea()
             .allowsHitTesting(part > 0)
             .accessibilityHidden(true)
+    }
+}
+
+/// Keeps fingers and the Pencil from the page below. The page is a view of UIKit, and only another one is sure to be hit
+/// before it.
+private struct Wall: UIViewRepresentable {
+    var tap: () -> Void = {}
+
+    func makeCoordinator() -> Ear { Ear() }
+
+    func makeUIView(context: Context) -> UIView {
+        let view = UIView()
+        view.addGestureRecognizer(UITapGestureRecognizer(target: context.coordinator, action: #selector(Ear.tapped)))
+        return view
+    }
+
+    func updateUIView(_ view: UIView, context: Context) { context.coordinator.tap = tap }
+
+    @MainActor final class Ear: NSObject {
+        var tap: () -> Void = {}
+        @objc func tapped() { tap() }
     }
 }
 
@@ -255,10 +284,9 @@ struct DrawerPull: UIViewRepresentable {
             switch pan.state {
             case .began:
                 Upward.busy = true
-                if edge, !drawer.open, let strip = desk?.strip, strip.fingers {
+                if writes, let strip = desk?.strip {
                     // The line that began under it was never meant.
-                    strip.page?.giveUp()
-                    strip.hold(false, meant: false)
+                    strip.paired()
                 }
                 drawer.take(at: folder(), in: Double(pan.view?.bounds.width ?? 800))
                 // The first points were needed to know what it is. Nothing jumps over them.
@@ -307,9 +335,15 @@ struct DrawerPull: UIViewRepresentable {
         /// Whatever moves or writes there waits until it is clear that this isn't meant, which it is as soon as the finger
         /// moves. That is asked only for touches that this one hears at all.
         func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldBeRequiredToFailBy other: UIGestureRecognizer) -> Bool {
-            if other is UIPanGestureRecognizer { return true }
-            guard edge, !drawer.open else { return false }
-            return other is LoopGesture || other is PenGesture || other === desk?.strip.page?.canvas.drawingGestureRecognizer
+            other is UIPanGestureRecognizer || writes && other is PenGesture
         }
+
+        /// Where fingers write, a line begins with the very first touch, and at the edge too. It is taken back once this is a
+        /// pull, as when a second finger lands.
+        func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
+            writes && !(other is UIPanGestureRecognizer) && desk.map { other.view?.isDescendant(of: $0.strip) == true } == true
+        }
+
+        private var writes: Bool { edge && !drawer.open && desk?.strip.fingers == true }
     }
 }
