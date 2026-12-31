@@ -1246,7 +1246,10 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         guard !more.isEmpty else { return }
         layoutIfNeeded()
         let zoom = canvas.zoomScale, page = CGRect(origin: .zero, size: size)
-        let taken = drawing.strokes.map(\.renderBounds) + pictures.map(\.box) + things.map(\.box)
+        // The buttons below the bar lie over the upper corners, and nobody can scroll them free.
+        let corner = CGSize(width: 120 / zoom, height: TopBar.low / zoom)
+        let corners = Phone.here ? [] : [0, size.width - corner.width].map { CGRect(origin: CGPoint(x: $0, y: 0), size: corner) }
+        let taken = drawing.strokes.map(\.renderBounds) + pictures.map(\.box) + things.map(\.box) + corners
         for one in more {
             let sign = RemarkSign(one, dark: dark) { [weak self] in self?.strip?.desk?.remove(one) }
             // No light lies over the words of another one.
@@ -1258,7 +1261,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         }
         // All of them once more: none may lie over another one's place.
         var others = new.map(\.box)
-        for sign in signs { others.append(sign.settle(on: page, zoom: zoom, taken: taken, others: others)) }
+        for sign in signs { others.append(sign.settle(on: page, zoom: zoom, fit: fit, taken: taken, others: others)) }
         laySigns()
     }
 
@@ -1267,7 +1270,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         guard !signs.isEmpty else { return }
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        for sign in signs { sign.lay(canvas.zoomScale) }
+        for sign in signs { sign.lay(canvas.zoomScale, fit: fit) }
         CATransaction.commit()
     }
 
@@ -1318,7 +1321,13 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         (line.fillColor, line.strokeColor) = (Ink.mark(on).withAlphaComponent(0.06).cgColor, Ink.mark(on).cgColor)
         show(things)
         self.tint()
-        if !fresh, known > 0 { set(canvas.drawing) }
+        guard !fresh, known > 0 else { return }
+        // What was still being drawn in the old colours would stay like that, white ink on white paper too: to the canvas
+        // it is the same ink. So it gets something else in between.
+        let all = canvas.drawing
+        quiet = true
+        canvas.drawing = Self.dot
+        set(all)
     }
 
     /// The middle of what is seen of the page.
