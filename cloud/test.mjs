@@ -84,8 +84,11 @@ try {
   assert(claude.html.includes('claude.ai') && !claude.html.includes('Claude <b>'), claude.html.slice(-600));
   answer = await claude.take(await claude.send('WRONGONE'));
   assert(answer.status === 200 && claude.html.includes('isn’t right'));
-  answer = await claude.send(code.slice(0, 4).toLowerCase() + '-' + code.slice(4));
-  assert.equal(answer.status, 302);
+  // Tapped twice: whatever comes of the second one, it never says that the code is wrong.
+  const [first, twice] = await Promise.all([0, 1].map(() => claude.send(code.slice(0, 4).toLowerCase() + '-' + code.slice(4))));
+  assert(!(await twice.text()).includes('isn’t right'));
+  answer = first.status === 302 ? first : twice;
+  assert.equal(answer.status, 302, answer.status === 302 ? '' : (await answer.text()).slice(-900));
   const back = new URL(answer.headers.get('Location'));
   assert(back.href.startsWith(claude.back) && back.searchParams.get('state') === 'abc');
   assert.equal(await claude.keys({ grant_type: 'authorization_code', code: back.searchParams.get('code'), redirect_uri: claude.back, code_verifier: claude.proof, resource: here + '/mcp' }), 200);
@@ -161,7 +164,8 @@ try {
 
   const guesser = new Claude();
   await guesser.begin();
-  for (let i = 0; i < 9; i++) await guesser.take(await guesser.send('AAAAAAA' + 'BCDEFGHJK'[i]));
+  // There, this computer may come from many addresses, and each one has its ten tries.
+  for (let i = 0; i < (server ? 9 : 150) && !guesser.html.includes('too often'); i++) await guesser.take(await guesser.send('AAAAAA' + 'BCDEFGHJK'[i % 9] + 'BCDEFGHJKMNPQRSTU'[i % 17]));
   assert(guesser.html.includes('too often'));
   passed('nobody can try many codes');
 } catch (error) {
