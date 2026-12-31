@@ -299,12 +299,12 @@ enum Job: String, CaseIterable, Identifiable {
 
 /// Those who can work for the app: whoever there is a key for, and the one on this device.
 enum Helper: String, CaseIterable, Identifiable {
-    case claude, gemini, deepseek, kimi, qwen
+    case claude, chatgpt, gemini, deepseek, kimi, qwen
     var id: String { rawValue }
     var name: String { self == .qwen ? LocalAI.chosen.family : Provider(rawValue: rawValue)?.name ?? rawValue.capitalized }
 
     /// Whose model it is.
-    static func of(_ model: String) -> Helper { model == Model.qwen.id ? .qwen : model.hasPrefix("claude") ? .claude : model.hasPrefix("deepseek") ? .deepseek : model.hasPrefix("kimi") ? .kimi : .gemini }
+    static func of(_ model: String) -> Helper { model == Model.qwen.id ? .qwen : model.hasPrefix("claude") ? .claude : model.hasPrefix("gpt") ? .chatgpt : model.hasPrefix("deepseek") ? .deepseek : model.hasPrefix("kimi") ? .kimi : .gemini }
 
     static var able: [Helper] {
         allCases.filter { one in Provider(rawValue: one.rawValue).map { Key.saved($0) != nil } ?? LocalAI.ready }
@@ -334,6 +334,7 @@ enum Helper: String, CaseIterable, Identifiable {
     @AppStorage("qwen.ready") private var here = false
     @AppStorage(LocalAI.choice) private var which = ""
     @AppStorage("model") private var claude = ""
+    @AppStorage("chatgpt.model") private var chatgpt = ""
     @AppStorage("gemini.model") private var gemini = ""
     @AppStorage("deepseek.model") private var deepseek = ""
     @AppStorage("kimi.model") private var kimi = ""
@@ -349,7 +350,7 @@ enum Helper: String, CaseIterable, Identifiable {
 
     var wrappedValue: Job {
         // Read, so that the view is drawn again when one of them changes.
-        _ = (provider, keys, here, which, claude, gemini, deepseek, kimi, rest, local, own)
+        _ = (provider, keys, here, which, claude, chatgpt, gemini, deepseek, kimi, rest, local, own)
         return job
     }
 }

@@ -21,6 +21,8 @@ struct Shelf {
     /// Hears what was done, and what is to be opened after the answer.
     var did: @MainActor (Deed) -> Void = { _ in }
     var goes: @MainActor (Goal) -> Void = { _ in }
+    /// Puts everything in order, with what the user wants of it. It goes on by itself, in the bar at the bottom.
+    var tidies: (@MainActor (String) -> Void)?
 
     /// What each tag of the list means. It stays so until the answer is there, whatever is written, moved or made in
     /// the meantime: otherwise something else would be moved.

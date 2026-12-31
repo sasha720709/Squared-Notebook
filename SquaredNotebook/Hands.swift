@@ -7,6 +7,8 @@ struct Deed: Identifiable {
     let id = UUID()
     let sign: String
     let text: String
+    /// One by one, if it was more than one thing.
+    var more: [String] = []
     var goal: Goal?
     /// If something of the app was set up: what.
     var names: [String]?
@@ -111,6 +113,8 @@ extension Shelf {
          "input_schema": ["type": "object", "properties": ["places": ["type": "array", "items": ["type": "object", "properties": [
             "item": ["type": "string", "description": "Its tag"], "page": ["type": "integer", "description": "The page of a notebook, counted from 1"],
          ] as [String: Any], "required": ["item"]] as [String: Any], "description": "The best first"] as [String: Any]] as [String: Any], "required": ["places"]] as [String: Any]],
+        ["name": "tidy", "description": "Puts all of the user's notebooks and files in order: names, folders, what belongs together. It goes on by itself, and the app shows what was done. Use it when they ask to tidy up or organize everything, and not for single things or one folder.",
+         "input_schema": ["type": "object", "properties": ["wish": ["type": "string", "description": "How they want it, in their own words, if they said so"]] as [String: Any]] as [String: Any]],
     ]
 
     nonisolated static func does(_ tool: String) -> Bool { (hands + outside).contains { $0["name"] as? String == tool } }
@@ -123,6 +127,10 @@ extension Shelf {
             case "open": return open(input)
             case "offer": return offer(input)
             case "arrange": return arrange(input)
+            case "tidy":
+                guard let tidies else { return "It can't be done here. Use arrange." }
+                tidies(Self.words(input["wish"]))
+                return "It has begun."
             case "transcribe": return try await transcribe(input, doing)
             case "write": return try await write(input, doing)
             case "change": return try await change(input, doing)
@@ -228,7 +236,8 @@ extension Shelf {
             text = String(localized: "New folder “\(store.folder(folder)?.name ?? "")”")
             goal = .folder(folder)
         }
-        did(Deed(sign: "folder", text: text, goal: goal) { [store] in
+        let more = count == 1 ? [] : Organizer.told(changes, store) + made.compactMap { store.folder($0) }.map { String(localized: "New folder “\($0.name)”") }
+        did(Deed(sign: "folder", text: text, more: more, goal: goal) { [store] in
             withAnimation(.glide) {
                 // The last first: some of the empty ones may lie in a folder that was made for a move.
                 Organizer.sweep(made, store)
@@ -457,6 +466,22 @@ extension Shelf {
 
 // MARK: What the user sees of it
 
+/// What was done one by one, small below the line that says how much it was.
+struct Lines: View {
+    let all: [String]
+    let most: Int
+
+    var body: some View {
+        if !all.isEmpty {
+            VStack(alignment: .leading, spacing: 3) {
+                ForEach(Array(all.prefix(most).enumerated()), id: \.offset) { Text($0.element).lineLimit(2) }
+                if all.count > most { Text(verbatim: "+ \(all.count - most)") }
+            }
+            .font(.footnote).foregroundStyle(.secondary)
+        }
+    }
+}
+
 /// What was done for the last question, above the line to type in.
 struct DeedList: View {
     let chat: Chat
@@ -466,7 +491,11 @@ struct DeedList: View {
             ForEach(chat.deeds.suffix(3)) { deed in
                 HStack(spacing: 4) {
                     Image(systemName: deed.sign).foregroundStyle(.tint).frame(width: 26)
-                    Text(deed.text).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(deed.text).lineLimit(deed.more.isEmpty ? 3 : 2)
+                        Lines(all: deed.more, most: 8)
+                    }
+                    .padding(.vertical, 6).frame(maxWidth: .infinity, alignment: .leading)
                     if let goal = deed.goal { button("Open") { chat.goal = goal } }
                     if deed.back != nil { button("Undo") { withAnimation(.smooth(duration: 0.3)) { chat.takeBack(deed) } } }
                 }

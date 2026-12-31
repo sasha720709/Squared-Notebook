@@ -94,14 +94,8 @@ struct AISettings: View {
                 }
                 Button("Save") { asking = whose }.disabled(checking || whose == nil)
             }
-            if saved.isEmpty {
-                Link("Get a key from Claude", destination: URL(string: "https://platform.claude.com/settings/keys")!)
-                Link("Get a key from Gemini", destination: URL(string: "https://aistudio.google.com/apikey")!)
-                Link("Get a key from DeepSeek", destination: URL(string: "https://platform.deepseek.com/api_keys")!)
-                Link("Get a key from Kimi", destination: URL(string: "https://platform.kimi.ai/console/api-keys")!)
-            }
         } header: { Text("API keys") } footer: {
-            Text("A key stays in this device's Keychain and is sent only to its own company. Questions are paid from your account there.")
+            Text("For \(Provider.allCases.map(\.name).formatted(.list(type: .or))). The key stays on this device and goes only to its company. You pay for questions there.")
         }
     }
 
@@ -121,14 +115,18 @@ struct AISettings: View {
         AppSign.follow()
     }
 
-    /// Google is asked for its models, which also shows whether the key works. DeepSeek and Kimi are asked for that alone.
+    /// Google is asked for its models, which also shows whether the key works. ChatGPT, DeepSeek and Kimi are asked for that alone.
     private func save(for whose: Provider) {
         let new = typed
         checking = true
         Task {
             do {
-                if whose == .gemini { try await Gemini.list(new) }
-                if Provider.alike.contains(whose) { try await Claude.check(new, whose) }
+                switch whose {
+                case .claude: break
+                case .chatgpt: try await ChatGPT.check(new)
+                case .gemini: try await Gemini.list(new)
+                case .deepseek, .kimi: try await Claude.check(new, whose)
+                }
                 guard Key.save(new, for: whose) else { throw Trouble(text: "The key wasn't saved. Try again.") }
                 Key.allow(whose, true)
                 (key, from) = ("", nil)
