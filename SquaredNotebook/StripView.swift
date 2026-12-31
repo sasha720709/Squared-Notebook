@@ -623,7 +623,8 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
     func insert(_ id: UUID, at index: Int) {
         if down {
             halt()
-            let part = part
+            // Pulled past the first page, the open one stays under the finger.
+            let part = part(at: top.y - lapped)
             pages.insert(id, at: index)
             if index <= at { at += 1 }
             stack(part)
@@ -776,7 +777,8 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
     private var far: Double { top.y < 0 ? 0 : top.y - lapped }
 
     /// Where the top of what is seen is on the open page, as a part of its width: at 0 the page is where it begins.
-    private var part: Double { places.indices.contains(at) ? (far / near - places[at].minY) / places[at].width : 0 }
+    private var part: Double { part(at: far) }
+    private func part(at far: Double) -> Double { places.indices.contains(at) ? (far / near - places[at].minY) / places[at].width : 0 }
 
     /// How far away the sheet can go: until the highest page is seen as a whole.
     var least: Double {
