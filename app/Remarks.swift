@@ -5,7 +5,7 @@ import SwiftUI
 struct Sight: Codable {
     let page: UUID
     let area: CGRect
-    /// How large the picture is, in pixels. Google's models count every picture as 1000 by 1000.
+    /// How large the picture is, in pixels. Google's and OpenAI's models count every picture as 1000 by 1000.
     let size: CGSize
 
     /// How large a page is drawn for the AI. Claude makes a picture smaller if it has more than 4784 squares of 28

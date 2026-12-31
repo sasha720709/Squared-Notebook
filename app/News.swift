@@ -151,6 +151,7 @@ struct News: View {
         ],
         [
             Change(sign: "arrow.right.circle", title: "The round button gets it done", text: "Ask it for something, and it goes straight to the page or folder. Let it name or tidy up, and it tells you in a few words what is where now, with Undo. Only a question gets an answer in text."),
+            Change(sign: "key", title: "ChatGPT", text: "Use it with your own key. Add it under “Your AI”."),
         ],
     ]
 

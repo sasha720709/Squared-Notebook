@@ -286,7 +286,11 @@ struct TalkLayer: View {
             return
         }
         // An AI with tools knows by itself what is meant. The one on this device can only tidy up.
-        if able { return talk.ask(words, in: folder, store, cloud, reading, tidy: tidier.ready ? tidy : nil) }
+        if able {
+            var tidies: (@MainActor (String) -> Void)?
+            if tidier.ready { tidies = { tidy($0) } }
+            return talk.ask(words, in: folder, store, cloud, reading, tidy: tidies)
+        }
         if tidier.ready, Asked.tidying(words) { return tidy(words) }
         talk.close()
         search(words)
