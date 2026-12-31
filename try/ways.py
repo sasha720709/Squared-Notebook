@@ -165,7 +165,7 @@ if os.path.exists('app/Remarks.swift'):
 # "ring": what is circled can be seen, and every menu that is offered is noted (more/ring.swift).
 p='app/PageView.swift'; s=open(p).read()
 for a,b in (('    private struct Picked {','    struct Picked {'),('    private var picked: Picked?','    private(set) var picked: Picked?'),
-            ('    private func present(_ name: String, at point: CGPoint) {\n','    private func present(_ name: String, at point: CGPoint) {\n        Offers.all.append((name, CACurrentMediaTime()))\n'),
+            ('    private func present(_ name: String, at point: CGPoint) {\n','    private func present(_ name: String, at point: CGPoint) {\n        Offers.all.append((name, CACurrentMediaTime()))\n        say("  offered \\(name)")\n        if CommandLine.arguments.contains("unseen") { return }\n'),
             ('!UIAccessibility.isReduceMotionEnabled, let start','let start'), ('        if !Pen.plain, new.contains','        if Offers.numb, !Pen.plain, new.contains')):
     assert s.count(a)==1, a; s=s.replace(a,b)
 open(p,'w').write(s)

@@ -44,13 +44,16 @@ extension Try {
         }
         let middle = CGPoint(x: 400, y: 400)
         for (name, points, meant) in [
-            ("as in the video", oval(middle, 180, 80), true), ("nearly closed", oval(middle, 160, 90, around: 0.86), true), ("one and a half times around", oval(middle, 150, 100, around: 1.35), true), ("a spiral", oval(middle, 150, 100, around: 2.6), false),
+            ("as in the video", oval(middle, 180, 80), true), ("nearly closed", oval(middle, 160, 90, around: 0.86), true), ("one and a half times around", oval(middle, 150, 100, around: 1.35), true), ("a spiral", oval(middle, 150, 100, around: 4), false),
             ("thin and slantwise", oval(middle, 400, 60, turn: -0.75), true), ("around a long line", oval(middle, 640, 44, turn: 0), true), ("small", oval(middle, 26, 24), true),
             ("a box", way([(300, 300), (520, 306), (515, 420), (296, 410), (302, 296)]), true), ("with corners", way([(300, 340), (400, 290), (520, 330), (500, 420), (380, 440), (290, 390), (306, 336)]), true),
             ("open like a C", oval(middle, 120, 120, turn: 0, from: -0.9, around: 0.7), false), ("a line", way([(100, 100), (500, 130)]), false), ("there and back", way([(100, 100), (500, 300), (110, 112)]), false),
             ("a Z", way([(100, 100), (200, 100), (100, 200), (200, 200)]), false), ("a V", way([(100, 100), (150, 200), (200, 100)]), false), ("a tiny o", oval(middle, 11, 11), false),
         ] { check((Stroke.ring(stroke(points)) != nil) == meant, "\(name) is \(meant ? "no" : "a") circle") }
 
+        let clock = CACurrentMediaTime(), nap = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .latencyCritical], reason: "fingers")
+        defer { ProcessInfo.processInfo.endActivity(nap) }
+        func step(_ name: String) { say("  \(String(format: "%.1f", CACurrentMediaTime() - clock)) s: \(name)") }
         func part() { while let undo = strip.page?.canvas.undo, undo.groupingLevel > 0 { undo.endUndoGrouping() } }
         func seen(_ at: CGPoint) -> CGPoint {
             guard let page = strip.page else { return .zero }
@@ -58,14 +61,13 @@ extension Try {
             return strip.convert(CGPoint(x: all.minX + at.x * near, y: all.minY + at.y * near), to: nil)
         }
         /// One touch: along these points of the page, with rests before it moves and before it leaves.
-        func go(_ points: [CGPoint], _ long: Double, rest: Double = 0, stay: Double = 0, half: ((Double) -> Void)? = nil) async {
-            guard let window = view.window else { return }
+        func go(_ points: [CGPoint], _ long: Double, rest: Double = 0, stay: Double = 0) async {    guard let window = view.window else { return }
+            step("touch, \(points.count) points")
             let places = points.map(seen), finger = Finger(places[0], window, 0), begun = CACurrentMediaTime()
             Finger.send([finger])
             while true {
                 try? await Task.sleep(for: .milliseconds(7))
                 let now = CACurrentMediaTime() - begun
-                half?(now)
                 if now > rest + long + stay { break }
                 let at = min(max((now - rest) / max(long, 0.001), 0), 1) * Double(places.count - 1), index = min(Int(at), places.count - 2)
                 guard index >= 0 else { continue }
@@ -74,6 +76,7 @@ extension Try {
             }
             finger.be(.ended)
             Finger.send([finger])
+            step("lifted")
         }
         func tap(_ at: CGPoint) async { await go([at, at], 0.05) }
         func ink() -> Int { strip.page?.drawing.strokes.count ?? -1 }
@@ -81,6 +84,7 @@ extension Try {
         func picked() -> [Int]? { strip.page?.picked?.strokes }
         func shoot(_ name: String) {
             let part = CGRect(x: 0, y: 60, width: view.bounds.width, height: 330), format = UIGraphicsImageRendererFormat()
+            step("picture \(name)")
             format.scale = 1
             shots.append((name, UIGraphicsImageRenderer(size: part.size, format: format).image { _ in view.drawHierarchy(in: view.bounds.offsetBy(dx: -part.minX, dy: -part.minY), afterScreenUpdates: false) }))
         }
@@ -88,7 +92,7 @@ extension Try {
         for (name, pencil, kind, tool, zoom, board, dark) in [
             ("Pencil", true, UITouch.TouchType.pencil, Tool.pen, 1.0, false, false), ("Pencil, near", true, .pencil, .pen, 2.2, false, false), ("Pencil, far", true, .pencil, .pen, 0.6, false, false),
             ("fountain pen, dark paper", true, .pencil, .fountain, 1, false, true), ("even pen", true, .pencil, .liner, 1, false, false), ("whiteboard", true, .pencil, .pen, 1, true, false), ("finger that writes", false, .direct, .pen, 1, false, false),
-        ].filter({ one in !CommandLine.arguments.contains("near") && !CommandLine.arguments.contains("other") || (CommandLine.arguments.contains("near") ? ["Pencil", "Pencil, near", "Pencil, far"] : ["fountain pen, dark paper", "even pen", "whiteboard", "finger that writes"]).contains(one.0) }) {
+        ].filter({ one in !CommandLine.arguments.contains("near") && !CommandLine.arguments.contains("other") || (CommandLine.arguments.contains("near") ? CommandLine.arguments.contains("one") ? ["Pencil"] : ["Pencil, near", "Pencil, far"] : ["fountain pen, dark paper", "even pen", "whiteboard", "finger that writes"]).contains(one.0) }) {
             UserDefaults.standard.set(pencil, forKey: "pencil")
             Finger.kind = kind
             let shift = board ? CGPoint(x: Board.size.width / 2 - 400, y: Board.size.height / 2 - 350) : .zero

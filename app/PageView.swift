@@ -2221,6 +2221,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
 
     private func present(_ name: String, at point: CGPoint) {
         Offers.all.append((name, CACurrentMediaTime()))
+        say("  offered \(name)")
+        if CommandLine.arguments.contains("unseen") { return }
         menu.presentEditMenu(with: UIEditMenuConfiguration(identifier: name as NSString, sourcePoint: place(of: CGRect(origin: point, size: .zero)).origin))
     }
 
