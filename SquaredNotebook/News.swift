@@ -136,6 +136,9 @@ struct News: View {
         [
             Change(sign: "sidebar.left", title: "Your files over the page", text: "Swipe in from the left edge of the screen, and your files slide over the notebook. Swipe once more for the folders. If the pages scroll downwards and you write with a Pencil, you can swipe with a finger anywhere on the page."),
         ],
+        [
+            Change(sign: "mic", title: "Talk to it on your iPhone", text: "Hold the round button at the lower right and say what to find, open, move or type up. Without an AI, it searches."),
+        ],
     ]
 
     /// How many of the updates are known already.
