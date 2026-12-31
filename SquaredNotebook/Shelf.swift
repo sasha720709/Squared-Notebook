@@ -14,6 +14,8 @@ struct Shelf {
     let tags: Tags
     /// What it was shown of the open page.
     var sight: Sight?
+    /// Where the AI looks over what it has written, if it can.
+    var proofs: Proofs?
     /// Where new things go if no notebook is open: the folder on the screen.
     var spot: UUID?
     /// The list says when each thing was changed or came, for “the PDFs from today”.
@@ -41,6 +43,9 @@ struct Shelf {
             let sign = switch item { case .folder: "f"; case .notebook: "n"; case .document: "d" }
             return sign + SHA256.hash(data: Data(item.id.utf8)).prefix(4).map { String(format: "%02x", $0) }.joined()
         }
+
+        /// Another thing has taken its place.
+        func move(_ old: Item, to new: Item) { for at in all.indices where all[at].item == old { all[at].item = new } }
 
         /// Something new, or something that isn't in the list.
         func tag(_ item: Item) -> String {
