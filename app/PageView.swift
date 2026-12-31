@@ -90,6 +90,13 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     /// so they stay with the ink while a zoom springs back.
     private let paper = UIView()
     private let marks = UIView()
+    /// What the AI points at: light and words between the paper and the ink, and how each of them is drawn.
+    private let shine = UIView()
+    private(set) var signs: [RemarkSign] = []
+    /// The words that were tapped last. Several gestures hear of one tap, and it means only this.
+    private var away = (place: CGRect.null, time: Date.distantPast)
+    /// A tool of the app has touched down on such words.
+    private var onWords = false
     private let squares = CAShapeLayer(), filled = CAShapeLayer()
     private var sheet: Sheet?
     private var hue = Tint.blue
@@ -200,15 +207,26 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     private var dab: (at: CGPoint, time: Double)?
     /// The pen lends the lasso its touches while something is circled with it.
     private var lent = false
-    /// How much of the top lies under the header.
-    var head = 0.0 {
-        didSet {
-            guard head != oldValue, fitted != .zero else { return }
-            let far = canvas.contentOffset.y + canvas.contentInset.top
-            measure()
-            settle()
-            if !down { canvas.contentOffset = within(CGPoint(x: canvas.contentOffset.x, y: far - canvas.contentInset.top)) }
-        }
+    /// How much of the top lies under the header, and how much of that are glasses that float over the paper.
+    private(set) var head = 0.0
+    private var lap = 0.0
+    /// How far behind the glasses it begins. Not at all, if the whole page has room below them.
+    private var slack = 0.0
+    /// All of it has room below the header.
+    private var whole = false
+    /// How it is scrolled where it begins. It can be pulled further down, until its first line is clear of the glasses.
+    private var start: Double { slack - canvas.contentInset.top }
+    /// Where the finger took hold of it.
+    private var gripped = 0.0
+
+    func cover(_ head: Double, _ lap: Double) {
+        guard (head, lap) != (self.head, self.lap) else { return }
+        (self.head, self.lap) = (head, lap)
+        guard fitted != .zero else { return }
+        let far = canvas.contentOffset.y - start
+        measure()
+        settle()
+        if !down { canvas.contentOffset = within(CGPoint(x: canvas.contentOffset.x, y: far + start)) }
     }
 
     /// The circled strokes, by their place in the drawing. None, if there is only paper or print inside.
@@ -243,6 +261,14 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     private var cut = false
     private var left: [(stroke: PKStroke, box: CGRect)] = []
     private var hadPicked = false
+    /// Where the pen that is held on its circle came down: from there it carries what is inside.
+    private var grip: CGPoint?
+    /// The light that goes around a tapped circle.
+    private var glow: CAShapeLayer?
+    /// The tool has to be given anew, once nothing is circled any more.
+    private var renews = false
+    /// The menu of what is circled comes once the pen rests.
+    private var offering: DispatchWorkItem?
     private var pastePoint = CGPoint.zero
 
     /// The whole drawing, also while a part of it is in the air or isn't on the canvas yet.
@@ -260,7 +286,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         paper.addSubview(print)
         squares.fillColor = nil
         lay(.squares, .blue, fresh: true)
-        for view in [paper, marks] {
+        for view in [paper, shine, marks] {
             view.isUserInteractionEnabled = false
             view.layer.anchorPoint = .zero
             view.center = .zero
@@ -287,6 +313,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         canvas.showsHorizontalScrollIndicator = false
         canvas.accessibilityIdentifier = "page"
         canvas.insertSubview(paper, at: 0)
+        canvas.insertSubview(shine, aboveSubview: paper)
         canvas.addSubview(marks)
         dots.isHidden = true
         addSubview(dots)
@@ -350,6 +377,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         (now, figure, fresh, drying) = (nil, nil, [], [])
         (exact, way, looks) = (nil, [], looks + 1)
         for old in ground.sublayers ?? [] { old.removeFromSuperlayer() }
+        for sign in signs { sign.leave(slowly: false) }
+        signs = []
         self.board = board
         self.id = id
         self.printed = printed
@@ -388,13 +417,13 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         if let place { return follow(place.near, place.offset) }
         canvas.zoomScale = fit
         settle()
-        canvas.contentOffset = CGPoint(x: -canvas.contentInset.left, y: -canvas.contentInset.top)
+        canvas.contentOffset = within(CGPoint(x: -canvas.contentInset.left, y: start))
         if let left { look(left) } else if board { look(at: Board.area(drawing.bounds, pictures, things)) }
     }
 
     private func cut(to size: CGSize) {
         self.size = size
-        for view in [paper, marks] {
+        for view in [paper, shine, marks] {
             view.transform = .identity
             view.bounds = CGRect(origin: .zero, size: size)
         }
@@ -411,8 +440,12 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         dots.follow(canvas.contentOffset, zoom)
     }
 
-    /// Which of its points is at the upper left, below the header.
-    var corner: CGPoint { spot(from: self, CGPoint(x: 0, y: head)) }
+    /// Which of its points is at the upper left, where a page begins.
+    var corner: CGPoint {
+        let spot = spot(from: self, CGPoint(x: 0, y: head - lap))
+        // In the middle of the height nothing was scrolled. In a lower window it begins where every page does.
+        return whole && !board ? CGPoint(x: spot.x, y: max(spot.y, 0)) : spot
+    }
 
     /// Shows it as it was left.
     func look(_ left: StripView.Look) {
@@ -421,7 +454,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         canvas.zoomScale = min(max(left.near * fit, canvas.minimumZoomScale), canvas.maximumZoomScale)
         settle()
         let zoom = canvas.zoomScale
-        canvas.contentOffset = within(CGPoint(x: left.corner.x * zoom, y: left.corner.y * zoom - head))
+        canvas.contentOffset = within(CGPoint(x: left.corner.x * zoom, y: left.corner.y * zoom - head + lap))
         if board { dots.follow(canvas.contentOffset, zoom) }
     }
 
@@ -590,7 +623,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         let on = tone != nil && (tool == .marker || lights) && !sunk && !sinking
         guard on != soaked else { return }
         soaked = on
-        for part in canvas.subviews where part !== paper && part !== marks && part !== holder { part.layer.compositingFilter = on ? "multiplyBlendMode" : nil }
+        for part in canvas.subviews where ![paper, shine, marks, holder].contains(part) { part.layer.compositingFilter = on ? "multiplyBlendMode" : nil }
     }
 
     /// Looks at the ink once it rests, beside the main thread: there can be very much of it.
@@ -716,6 +749,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         wet.add([first])
         still = (first.at, first.time)
         if Figure.on { watch(wet) }
+        if tool?.signs == true { press(wet) }
     }
 
     private func moment(_ touch: Touched) -> Line.Moment {
@@ -724,6 +758,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
 
     private func penGoes(_ touches: [Touched], _ next: [CGPoint]) {
         if pointing { waves(touches) }
+        if let grip, let last = touches.last { return pull(from: grip, to: moment(last).at) }
         guard let now, !touches.isEmpty else { return }
         let moments = touches.map(moment)
         if let figure { return now.become(figure.moved(to: moments[moments.count - 1].at).line(now.line)) }
@@ -739,6 +774,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     private func penUp(_ last: Touched?) {
         if last == nil { dab = nil }
         if pointing { point(nil) }
+        if grip != nil { return letGrip(last) }
         guard let wet = now else { return }
         now = nil
         strip?.hold(false)
@@ -766,6 +802,40 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             self.strip?.desk?.changed(self)
             self.mergeSoon()
         }
+    }
+
+    /// Held on a circle that was just drawn, the pen has what is inside in its hand, without being lifted.
+    private func press(_ wet: Wet, after wait: Double = 0.3) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + wait) { [weak self] in
+            guard let self, self.now === wet, self.figure == nil, self.strip?.desk?.canvas != true else { return }
+            let here = wet.line.pen, slack = Stroke.slack / min(self.canvas.zoomScale, 1)
+            guard wet.line.nodes.allSatisfy({ hypot($0.at.x - here.x, $0.at.y - here.y) < slack }) else { return }
+            // It may have trembled when it came down.
+            guard CACurrentMediaTime() - self.still.since > 0.25 else { return self.press(wet, after: 0.05) }
+            guard let act = self.circles(here, self.drawing.strokes, held: true) else { return }
+            self.now = nil
+            wet.layer.removeFromSuperlayer()
+            act(self)
+            self.grip = here
+            self.strip?.desk?.changed(self)
+        }
+    }
+
+    /// It carries what is circled as soon as it moves for sure.
+    private func pull(from start: CGPoint, to here: CGPoint) {
+        guard lifted != nil || hypot(here.x - start.x, here.y - start.y) * canvas.zoomScale > 6, picked?.strokes.isEmpty == false else { return }
+        carry(by: CGPoint(x: here.x - start.x, y: here.y - start.y))
+    }
+
+    /// It was lifted, or taken away. From the next touch on, the lasso has them.
+    private func letGrip(_ last: Touched?) {
+        grip = nil
+        wrote = .now
+        strip?.hold(false)
+        steady(false)
+        guard last != nil else { return deselect() }
+        if lifted == nil { offerSoon(0.1) } else { drop() }
+        DispatchQueue.main.async { if self.picked != nil { self.lend(true) } }
     }
 
     /// Held still at its end, a line becomes what it was meant to be, and the pen goes on changing it.
@@ -941,7 +1011,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         if Offers.numb, !Pen.plain, new.contains(where: { $0.line.feel.much == 0 && !$0.line.exact }) {
             // This pen doesn't feel the hand.
             Pen.plain = true
-            DispatchQueue.main.async { self.strip?.useTool() }
+            // Another tool in the hand would let go of what was just circled.
+            DispatchQueue.main.async { if self.picked == nil { self.strip?.useTool() } else { self.renews = true } }
         }
         drying += new
         set(canvas.drawing.appending(PKDrawing(strokes: new.map(\.stroke))))
@@ -976,7 +1047,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     /// This page is put away: nothing is left that isn't on the canvas.
     func finish() {
         Leaf.note(self, "away")
-        if now != nil {
+        if now != nil || grip != nil {
             pen.isEnabled = false
             lend(lent || tool == .lasso)
         }
@@ -996,7 +1067,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         dots.frame = bounds
         if board { dots.follow(canvas.contentOffset, canvas.zoomScale) }
         guard bounds.size != fitted, bounds.width > 0, bounds.height > 0 else { return }
-        let wasFit = fitted == .zero || abs(canvas.zoomScale - fit) < 0.01, far = (canvas.contentOffset.y + canvas.contentInset.top) / canvas.zoomScale
+        let wasFit = fitted == .zero || abs(canvas.zoomScale - fit) < 0.01, far = (canvas.contentOffset.y - start) / canvas.zoomScale
         fitted = bounds.size
         measure()
         loose = true
@@ -1004,7 +1075,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         if wasFit { canvas.zoomScale = fit }
         settle()
         // What was at the top stays there.
-        if wasFit, !board { canvas.contentOffset = CGPoint(x: -canvas.contentInset.left, y: far * canvas.zoomScale - canvas.contentInset.top) }
+        if wasFit, !board { canvas.contentOffset = CGPoint(x: -canvas.contentInset.left, y: far * canvas.zoomScale + start) }
         canvas.contentOffset = within(canvas.contentOffset)
     }
 
@@ -1032,7 +1103,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         var size = CGSize(width: self.size.width * zoom, height: self.size.height * zoom)
         // Exactly as wide as the screen, or the page would catch the sideways swipe.
         if abs(size.width - bounds.width) < 1 { size.width = bounds.width }
-        for view in [paper, marks] { view.transform = CGAffineTransform(scaleX: zoom, y: zoom) }
+        for view in [paper, shine, marks] { view.transform = CGAffineTransform(scaleX: zoom, y: zoom) }
         // Below each other, it scrolls over the whole sheet.
         let over = above * near, under = beyond * near
         let side = max(0, (bounds.width - size.width) / 2), below = bounds.height - head - over - size.height - under, half = max(below / 2, 0)
@@ -1049,6 +1120,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         // In the middle, if it is narrower than the screen. Its end can be pulled up a little.
         // What is lower than the room below the header, like a slide, is in the middle of the height too.
         canvas.contentInset = UIEdgeInsets(top: head + half + over, left: side, bottom: (below < 0 && head > 0 ? StripView.foot : half) + under + lifts, right: side)
+        (slack, whole) = (below < 0 ? lap : 0, below >= 0)
+        laySigns()
     }
 
     /// The nearest place where the page may rest.
@@ -1092,7 +1165,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     }
 
     /// Something of it is touched or in the hand: it can't be put away.
-    var clings: Bool { busy || pointing || held != nil || writing != nil || lifted != nil || canvas.isTracking || canvas.isDragging }
+    var clings: Bool { busy || pointing || held != nil || writing != nil || lifted != nil || grip != nil || canvas.isTracking || canvas.isDragging }
 
     /// Something of it is circled, selected or in the hand.
     var keeps: Bool { picked != nil || chosen.range != nil || held != nil || writing != nil }
@@ -1159,9 +1232,14 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         if board { dots.follow(canvas.contentOffset, canvas.zoomScale) }
     }
 
-    func scrollViewWillBeginDragging(_ scrollView: UIScrollView) { strip?.begins(self) }
+    func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
+        gripped = canvas.contentOffset.y
+        strip?.begins(self)
+    }
     func scrollViewWillEndDragging(_ scrollView: UIScrollView, withVelocity velocity: CGPoint, targetContentOffset: UnsafeMutablePointer<CGPoint>) {
-        if strip?.pulled(self) == true { targetContentOffset.pointee = canvas.contentOffset }
+        if strip?.pulled(self) == true { return targetContentOffset.pointee = canvas.contentOffset }
+        // With a swing from further down it comes to where it begins. Only from there it goes on, clear of the glasses.
+        if slack > 0, gripped > start + 1, canvas.contentOffset.y > start, targetContentOffset.pointee.y < start { targetContentOffset.pointee.y = start }
     }
     func scrollViewDidEndDragging(_ scrollView: UIScrollView, willDecelerate: Bool) { if !willDecelerate { strip?.came(self) } }
     func scrollViewDidEndDecelerating(_ scrollView: UIScrollView) { strip?.came(self) }
@@ -1195,6 +1273,61 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         }
     }
 
+    // MARK: What the AI points at
+
+    /// - Parameter slowly: they come and go while one looks.
+    func show(_ new: [Remark], slowly: Bool = true) {
+        guard new.map(\.id) != signs.map(\.remark.id) else { return }
+        for sign in signs where !new.contains(where: { $0.id == sign.remark.id }) { sign.leave(slowly: slowly) }
+        signs.removeAll { sign in !new.contains { $0.id == sign.remark.id } }
+        let more = new.filter { one in !signs.contains { $0.remark.id == one.id } }
+        guard !more.isEmpty else { return }
+        layoutIfNeeded()
+        let zoom = canvas.zoomScale, page = CGRect(origin: .zero, size: size)
+        // Glasses may lie over the top of the page where it begins, and the buttons below them over its corners.
+        let top = slack / zoom, corner = CGSize(width: 120 / zoom, height: TopBar.low / zoom)
+        let corners = [0, size.width - corner.width].map { CGRect(origin: CGPoint(x: $0, y: top), size: corner) }
+        let glass = Phone.here ? [] : corners + [CGRect(x: 0, y: 0, width: size.width, height: top)]
+        let taken = drawing.strokes.map(\.renderBounds) + pictures.map(\.box) + things.map(\.box) + glass
+        for one in more {
+            let sign = RemarkSign(one, dark: dark) { [weak self] in self?.strip?.desk?.remove(one) }
+            // No light lies over the words of another one.
+            shine.layer.insertSublayer(sign.light, at: 0)
+            shine.addSubview(sign.words)
+            marks.layer.addSublayer(sign.arrow)
+            signs.append(sign)
+            if slowly { sign.appear() }
+        }
+        // All of them once more: none may lie over another one's place.
+        var others = new.map(\.box)
+        for sign in signs { others.append(sign.settle(on: page, zoom: zoom, fit: fit, taken: taken, others: others)) }
+        laySigns()
+    }
+
+    /// The page has another size on the screen, and the words keep theirs.
+    private func laySigns() {
+        guard !signs.isEmpty else { return }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        for sign in signs { sign.lay(canvas.zoomScale, fit: fit) }
+        CATransaction.commit()
+    }
+
+    /// A tap on the words of a mark puts it away, and nothing else happens. Whether there were any.
+    func putAway(at point: CGPoint) -> Bool {
+        guard let sign = signs.last(where: { $0.place.contains(point) }) else { return away.place.contains(point) && away.time.timeIntervalSinceNow > -0.4 }
+        away = (sign.place, .now)
+        strip?.desk?.remove(sign.remark)
+        return true
+    }
+
+    /// The same for the dot of a pen, unless it belongs to what was written just before it.
+    private func putsAway(_ new: PKStroke, _ pause: TimeInterval) -> Bool {
+        guard pause > 1.5, !signs.isEmpty || away.time.timeIntervalSinceNow > -0.4, Stroke.isTap(new, zoom: canvas.zoomScale) else { return false }
+        let box = new.renderBounds
+        return putAway(at: CGPoint(x: box.midX, y: box.midY))
+    }
+
     // MARK: Paper and pictures
 
     /// - Parameter fresh: other ink comes right after it.
@@ -1221,12 +1354,19 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         merge()
         bare()
         dark = on
+        for sign in signs { sign.words.wear(on) }
         canvas.overrideUserInterfaceStyle = on ? .dark : .light
         holder.dark = on
         (line.fillColor, line.strokeColor) = (Ink.mark(on).withAlphaComponent(0.06).cgColor, Ink.mark(on).cgColor)
         show(things)
         self.tint()
-        if !fresh, known > 0 { set(canvas.drawing) }
+        guard !fresh, known > 0 else { return }
+        // What was still being drawn in the old colours would stay like that, white ink on white paper too: to the canvas
+        // it is the same ink. So it gets something else in between.
+        let all = canvas.drawing
+        quiet = true
+        canvas.drawing = Self.dot
+        set(all)
     }
 
     /// The middle of what is seen of the page.
@@ -1277,7 +1417,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
                 self.measure()
                 self.canvas.zoomScale = self.fit
                 self.settle()
-                self.canvas.contentOffset = CGPoint(x: -self.canvas.contentInset.left, y: -self.canvas.contentInset.top)
+                self.canvas.contentOffset = self.within(CGPoint(x: -self.canvas.contentInset.left, y: self.start))
             }
             // Below each other, the strip lays all of them out anew, as near as they were.
             strip.reshaped()
@@ -1345,7 +1485,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     @objc private func tapped(_ tap: UITapGestureRecognizer) {
         guard held == nil, writing == nil, chosen.range == nil, strip?.fingers == false, tool != nil else { return }
         let point = spot(tap.location(in: canvas))
-        if !take(at: point) { drop(at: point) }
+        if !putAway(at: point), !take(at: point) { drop(at: point) }
     }
 
     /// Takes the shape or the picture at a point into the hand.
@@ -1637,7 +1777,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         if more == 1, let last = strokes.last, let tool = canvas.tool as? PKInkingTool { Tip.learn(last, tool) }
         let pause = -wrote.timeIntervalSinceNow
         wrote = .now
-        if tool?.signs == true, more == 1, let last = strokes.last, let act = meaning(of: last, among: Array(strokes.dropLast()), after: pause) {
+        if tool?.writes == true, more == 1, let last = strokes.last, let act = meaning(of: last, among: Array(strokes.dropLast()), after: pause) {
             // As if it had never been written.
             quiet = true
             return DispatchQueue.main.async {
@@ -1793,7 +1933,11 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         CGPoint(x: point.x / canvas.zoomScale, y: point.y / canvas.zoomScale)
     }
 
-    private func holds(_ point: CGPoint) -> Bool { picked?.path.contains(point) ?? false }
+    /// Its line belongs to it.
+    private func holds(_ point: CGPoint) -> Bool {
+        guard let path = picked?.path else { return false }
+        return path.contains(point) || path.cgPath.copy(strokingWithWidth: 16 / canvas.zoomScale, lineCap: .round, lineJoin: .round, miterLimit: 1).contains(point)
+    }
 
     func deselect() {
         if let lifted {
@@ -1801,25 +1945,38 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             lifted.image.removeFromSuperview()
             self.lifted = nil
         }
+        offering?.cancel()
         if picked != nil || chosen.range != nil { menu.dismissMenu() }
         chosen.drop()
         picked = nil
+        dim()
         line.removeAllAnimations()
         line.path = nil
         if lent { lend(false) }
+        guard renews else { return }
+        renews = false
+        DispatchQueue.main.async { self.strip?.useTool() }
     }
 
     @objc private func looped() {
         if rubs { return rub() }
-        if lays { return layDown() }
         guard let first = loop.points.first, let last = loop.points.last else { return }
         let start = spot(first), end = spot(last)
         let still = loop.points.allSatisfy { hypot($0.x - first.x, $0.y - first.y) < 8 }
+        if loop.state == .began { onWords = signs.contains { $0.place.contains(start) } }
+        if loop.state == .ended, still, onWords {
+            line.path = nil
+            strip?.hold(false)
+            _ = putAway(at: end)
+            return
+        }
+        if lays { return layDown() }
         switch loop.state {
         case .began:
             strip?.hold(true, by: self)
             window?.endEditing(true)
             hadPicked = picked != nil
+            offering?.cancel()
             carrying = holds(start)
             if !carrying {
                 // For the pen this touch only lets go of what is circled.
@@ -1896,13 +2053,14 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     /// A tap on a circle that was just drawn turns it into a lasso, and scratching over something deletes it. A tap
     /// anywhere puts the answers away. Nil for ordinary writing. The new stroke isn't among the others.
     private func meaning(of new: PKStroke, among old: @autoclosure () -> [PKStroke], after pause: TimeInterval) -> ((PageView) -> Void)? {
-        let sketches = strip?.desk?.canvas == true
-        if Stroke.isTap(new) {
-            if !sketches, let act = circles(new, old()) { return act }
+        if putsAway(new, pause) { return { _ in } }
+        // Hatching in a sketch is no scratching out, and a dot in a circle may be an eye.
+        let signs = tool?.signs == true && strip?.desk?.canvas != true
+        if Stroke.isTap(new, zoom: canvas.zoomScale) {
+            if signs, let act = circles(CGPoint(x: new.renderBounds.midX, y: new.renderBounds.midY), old()) { return act }
             return pause > 1.5 && strip?.desk?.closePanel() == true ? { _ in } : nil
         }
-        // Hatching in a sketch is no scratching out, and a dot in a circle may be an eye.
-        guard !sketches, let patch = Stroke.scratch(new) else { return nil }
+        guard signs, let patch = Stroke.scratch(new) else { return nil }
         let strokes = old(), shape = patch.cgPath, area = patch.bounds
         let gone = Set(strokes.indices.filter { strokes[$0].renderBounds.intersects(area) && Self.share(strokes[$0], in: shape) >= 0.5 })
         guard !gone.isEmpty else { return nil }
@@ -1916,14 +2074,16 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         }
     }
 
-    /// Whether a tap is on or in a circle that was drawn just before it.
-    private func circles(_ tap: PKStroke, _ old: [PKStroke]) -> ((PageView) -> Void)? {
-        guard old.count > 1, let ring = Stroke.ring(old[old.count - 1]) else { return nil }
-        let spot = tap.renderBounds, middle = CGPoint(x: spot.midX, y: spot.midY)
-        // Not as far from a small one: a 0 or a number in a circle may have a point behind it.
-        let box = ring.bounds, near = ring.cgPath.copy(strokingWithWidth: min(18, min(box.width, box.height) / 2), lineCap: .round, lineJoin: .round, miterLimit: 1)
-        guard ring.contains(middle) || near.contains(middle) else { return nil }
-        let rest = Array(old.dropLast()), shape = ring.cgPath
+    /// What to do if a tap is on or in a circle that was drawn just before it.
+    /// - Parameter held: the pen is still down, and keeps what is inside in its hand.
+    private func circles(_ tap: CGPoint, _ old: [PKStroke], held: Bool = false) -> ((PageView) -> Void)? {
+        guard old.count > 1 || printed != nil && !old.isEmpty, let around = Stroke.ring(old[old.count - 1]) else { return nil }
+        let ring = Stroke.outline(around), shape = ring.cgPath, box = ring.bounds
+        // As far away on the screen as a hand misses it, however small the page is there. Not as far from a small one: a 0
+        // or a number in a circle may have a point behind it.
+        let near = shape.copy(strokingWithWidth: min(max(18, 28 / canvas.zoomScale), min(box.width, box.height) / 2), lineCap: .round, lineJoin: .round, miterLimit: 1)
+        guard ring.contains(tap) || near.contains(tap) else { return nil }
+        let rest = Array(old.dropLast())
         let chosen = rest.indices.filter { rest[$0].renderBounds.intersects(box) && Self.share(rest[$0], in: shape) >= 0.5 }
         // Without ink in it, it is around something printed, or it is a letter.
         guard !chosen.isEmpty || printed != nil && tone?.empty(box) != true else { return nil }
@@ -1932,11 +2092,50 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             page.merge()
             if page.canvas.undo.canUndo { page.canvas.undo.undo() }
             if page.known != rest.count { page.set(PKDrawing(strokes: rest)) }
-            page.pick(chosen, ring)
+            page.pick(chosen, ring, still: true)
+            page.sweep(around, from: tap)
+            page.nudge(tap)
+            guard !held else { return }
             page.lend(true)
-            page.present("picked", at: middle)
-            page.nudge(middle)
+            page.offerSoon(0.7)
         }
+    }
+
+    /// Light goes around the circle from where it was tapped, both ways at once, and leaves the dashes behind.
+    private func sweep(_ around: [CGPoint], from tap: CGPoint) {
+        dim()
+        guard let start = around.indices.min(by: { hypot(around[$0].x - tap.x, around[$0].y - tap.y) < hypot(around[$1].x - tap.x, around[$1].y - tap.y) }) else { return }
+        let light = CAShapeLayer()
+        light.path = Stroke.outline(Array(around[start...] + around[..<start])).cgPath
+        (light.fillColor, light.strokeColor, light.lineWidth, light.lineJoin) = (nil, line.strokeColor, 2 * line.lineWidth, .round)
+        (light.strokeStart, light.strokeEnd) = (0.5, 0.5)
+        marks.layer.insertSublayer(light, above: line)
+        glow = light
+        CATransaction.begin()
+        CATransaction.setCompletionBlock { light.removeFromSuperlayer() }
+        for (key, from) in [("strokeStart", 0.0), ("strokeEnd", 1.0)] {
+            let run = CABasicAnimation(keyPath: key)
+            (run.fromValue, run.toValue, run.duration) = (from, 0.5, 0.38)
+            run.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+            light.add(run, forKey: key)
+        }
+        CATransaction.commit()
+    }
+
+    private func dim() {
+        glow?.removeFromSuperlayer()
+        glow = nil
+    }
+
+    /// The menu of what is circled, unless the pen comes back before.
+    private func offerSoon(_ wait: Double) {
+        offering?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            guard let self, let box = self.picked?.path.bounds, self.lifted == nil, self.grip == nil, !self.works, self.window != nil else { return }
+            self.present("picked", at: CGPoint(x: box.midX, y: box.midY))
+        }
+        offering = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + wait, execute: work)
     }
 
     /// The Pencil Pro lets the hand feel it.
@@ -1954,9 +2153,11 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         } completion: { _ in image.removeFromSuperview() }
     }
 
-    private func pick(_ strokes: [Int], _ path: UIBezierPath) {
+    /// - Parameter still: its dashes rest, as those of a circle that was tapped.
+    private func pick(_ strokes: [Int], _ path: UIBezierPath, still: Bool = false) {
         picked = Picked(path: path, strokes: strokes)
         line.path = path.cgPath
+        guard !still else { return }
         let march = CABasicAnimation(keyPath: "lineDashPhase")
         march.fromValue = 0
         march.toValue = 13 / canvas.zoomScale
@@ -1969,6 +2170,9 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     private func carry(by shift: CGPoint) {
         guard let picked else { return }
         if lifted == nil {
+            offering?.cancel()
+            menu.dismissMenu()
+            dim()
             merge()
             bare()
             let before = canvas.drawing, all = before.strokes, taken = Set(picked.strokes)
@@ -2010,6 +2214,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         lifted.image.layer.shadowOpacity = 0
         // The canvas needs a moment to draw the ink in its new place.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { lifted.image.removeFromSuperview() }
+        offerSoon(0.25)
     }
 
     // MARK: Printed words
@@ -2074,7 +2279,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             return UIMenu(children: [UIAction(title: String(localized: "Paste")) { [weak self] _ in if let self { self.strip?.desk?.paste(at: self.pastePoint) } }])
         }
         let words = configuration.identifier as? String == "words"
-        let ask = UIAction(title: String(localized: "Ask \(Job.answers.name)"), image: UIImage(named: Job.answers.sign)) { [weak self] _ in if words { self?.askWords() } else { self?.ask() } }
+        let ask = UIAction(title: String(localized: "Ask \(Job.answers.name)"), image: UIImage(named: "Own")) { [weak self] _ in if words { self?.askWords() } else { self?.ask() } }
         if words {
             return UIMenu(children: [UIAction(title: String(localized: "Copy")) { [weak self] _ in
                 UIPasteboard.general.string = self?.chosen.text
@@ -2226,30 +2431,47 @@ enum Stroke {
         return rest.map { PKStroke(ink: stroke.ink, path: PKStrokePath(controlPoints: $0, creationDate: path.creationDate), transform: stroke.transform, mask: nil) }
     }
 
-    static func isTap(_ stroke: PKStroke) -> Bool {
+    /// How far a tap may slip.
+    static let slack = 5.0
+
+    /// - Parameter zoom: on a page that is small on the screen, a hand slips further.
+    static func isTap(_ stroke: PKStroke, zoom: Double) -> Bool {
         let points = points(stroke, every: 1)
         guard let first = points.first else { return true }
-        return points.allSatisfy { hypot($0.x - first.x, $0.y - first.y) < 5 }
+        return points.allSatisfy { hypot($0.x - first.x, $0.y - first.y) < slack / min(zoom, 1) }
+    }
+
+    /// Closed, from its last point to its first.
+    static func outline(_ points: [CGPoint]) -> UIBezierPath {
+        let path = UIBezierPath()
+        for (index, point) in points.enumerated() { if index == 0 { path.move(to: point) } else { path.addLine(to: point) } }
+        if !points.isEmpty { path.close() }
+        return path
     }
 
     /// The outline if the stroke goes around something and ends about where it began.
-    static func ring(_ stroke: PKStroke) -> UIBezierPath? {
-        let points = points(stroke, every: 4)
-        guard points.count > 14, let first = points.first, let last = points.last else { return nil }
-        let path = UIBezierPath()
-        path.move(to: first)
-        for point in points.dropFirst() { path.addLine(to: point) }
-        path.close()
-        let box = path.bounds
-        guard min(box.width, box.height) > 16, hypot(first.x - last.x, first.y - last.y) < 0.4 * hypot(box.width, box.height) else { return nil }
-        // Round enough: its area fills a good part of its box, and it goes around about once.
+    static func ring(_ stroke: PKStroke) -> [CGPoint]? {
+        var points = points(stroke, every: 4)
+        guard points.count > 14, var first = points.first, let last = points.last else { return nil }
+        let across = points.map(\.x), along = points.map(\.y)
+        let wide = across.max()! - across.min()!, high = along.max()! - along.min()!, long = hypot(wide, high)
+        func far(_ point: CGPoint) -> CGFloat { hypot(point.x - last.x, point.y - last.y) }
+        if far(first) >= 0.4 * long {
+            // It may have gone on over its beginning: then it begins where it has come back to.
+            guard let back = points.indices.prefix(points.count * 2 / 5).min(by: { far(points[$0]) < far(points[$1]) }), far(points[back]) < 0.2 * long else { return nil }
+            points.removeFirst(back)
+            first = points[0]
+        }
+        // Round enough, also if it lies slantwise: it fills a good part of the smallest shape around it, which isn't
+        // thin, and it goes around about once.
         var area = 0.0, length = 0.0
         for (a, b) in zip(points, points.dropFirst() + [first]) {
             area += Double(a.x * b.y - b.x * a.y) / 2
             length += hypot(b.x - a.x, b.y - a.y)
         }
-        guard abs(area) > 0.4 * box.width * box.height, length < 1.7 * 2 * (box.width + box.height) else { return nil }
-        return path
+        let room = hull(points).area
+        guard room > 9 * long, abs(area) > 0.6 * room, length < 1.7 * 2 * (wide + high) else { return nil }
+        return points
     }
 
     /// The patch that a stroke fills if it goes to and fro over the same place.

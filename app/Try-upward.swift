@@ -1,1 +1,98 @@
-extension Try { func upward() async {} }
+import SwiftUI
+import UIKit
+
+/// The home screen beside its menu, in whatever folder it is told.
+private struct Swiped: View {
+    @Bindable var spot: Spot
+    var body: some View {
+        FolderView(id: spot.path.compactMap { if case .folder(let id) = $0 { id } else { nil } }.last, path: $spot.path)
+    }
+    @Observable final class Spot { var path: [Route] = [] }
+}
+
+extension Try {
+    /// "upward": swipes over the files, and everything that is no such swipe. "upward right": from right to left.
+    func upward() async {
+        let cloud = Cloud(store), icloud = ICloud(store), reading = Reading(store), spot = Swiped.Spot(), home = Home.shared
+        let right = CommandLine.arguments.contains("right"), turn = right ? -1.0 : 1
+        UserDefaults.standard.set(true, forKey: "welcomed")
+        UserDefaults.standard.set(News.updates.count, forKey: "news")
+        home.open = true
+        let one = store.addFolder("Semester 1", in: nil), two = store.addFolder("Optics", in: one.id), three = store.addFolder("Exercises", in: two.id)
+        for index in 0..<24 {
+            let book = make(2, down: false)
+            store.update(book) { ($0.name, $0.folder) = ("Sheet \(index + 1)", index < 20 ? three.id : two.id) }
+        }
+        let host = UIHostingController(rootView: AnyView(NavigationStack { Swiped(spot: spot) }.environment(store).environment(cloud).environment(icloud).environment(reading).environment(Tabs()).environment(\.layoutDirection, right ? .rightToLeft : .leftToRight)))
+        host.traitOverrides.layoutDirection = right ? .rightToLeft : .leftToRight
+        host.traitOverrides.activeAppearance = .active
+        host.traitOverrides.horizontalSizeClass = .regular
+        addChild(host)
+        host.view.frame = view.bounds
+        view.addSubview(host.view)
+        host.didMove(toParent: self)
+        await wait(1.5)
+        func shot(_ name: String) {
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = 1
+            shots.append((name, UIGraphicsImageRenderer(size: host.view.bounds.size, format: format).image { _ in host.view.drawHierarchy(in: host.view.bounds, afterScreenUpdates: false) }))
+        }
+        func here() -> String { spot.path.last.map { if case .folder(let id) = $0 { store.folder(id)?.name ?? "?" } else { "a notebook" } } ?? "Main" }
+        func lifts(_ view: UIView) -> [UILongPressGestureRecognizer] {
+            (view.gestureRecognizers ?? []).filter { "\(type(of: $0))".contains("DragLift") }.compactMap { $0 as? UILongPressGestureRecognizer } + view.subviews.flatMap(lifts)
+        }
+        var seen: Set<String> = []
+        let wide = view.bounds.width, ear = Ear()
+        /// Places count from the side of the menu.
+        func go(_ name: String, from: CGPoint, by: CGPoint, long: Double = 0.25, rest: Double = 0.03, lift: Double = 0.02, in folder: UUID? = three.id, want: String, picture: Bool = false) async {
+            spot.path = Route.to(folder, in: store)
+            await wait(0.7)
+            func at(_ point: CGPoint) -> CGPoint { CGPoint(x: right ? wide - point.x : point.x, y: point.y) }
+            // A Mac lifts a tile at once, an iPad only when it is held.
+            for lift in lifts(host.view) {
+                if seen.insert("\(lift.minimumPressDuration)").inserted { say("    a tile is lifted after \(lift.minimumPressDuration) s") }
+                if CommandLine.arguments.contains("held") { lift.minimumPressDuration = 0.5 }
+            }
+            ear.told = []
+            ear.listen(to: host.view)
+            var shown = false
+            await play([Glide(from: at(from), to: at(CGPoint(x: from.x + by.x, y: from.y + by.y)), start: rest, long: long, lift: lift)], ear) { now in
+                if picture, !shown, now > rest + long * 0.98 { shown = true; shot(name) }
+            }
+            await wait(0.6)
+            let now = here()
+            say("\(name): in \(now)")
+            check(now == want, "\(name): in \(now) and not in \(want)")
+            if now != want || name.contains("held") || name.contains("further") { for line in ear.told { say("    " + line) } }
+        }
+        let start = CGPoint(x: 420, y: 480)
+        await go("a swipe", from: start, by: CGPoint(x: 260, y: 10), want: "Optics", picture: true)
+        await go("one folder further up", from: start, by: CGPoint(x: 260, y: -10), in: two.id, want: "Semester 1")
+        await go("from the topmost folder", from: start, by: CGPoint(x: 260, y: 0), in: one.id, want: "Main")
+        await go("on the main page", from: start, by: CGPoint(x: 260, y: 0), in: nil, want: "Main")
+        await go("a quick short one", from: start, by: CGPoint(x: 80, y: 4), long: 0.08, lift: 0, want: "Optics")
+        await go("a slow short one", from: start, by: CGPoint(x: 70, y: 0), long: 0.6, lift: 0.3, want: "Exercises", picture: true)
+        shot("after the slow short one")
+        await go("the other way", from: CGPoint(x: 700, y: 480), by: CGPoint(x: -260, y: 0), want: "Exercises")
+        await go("scrolling", from: start, by: CGPoint(x: 10, y: -260), want: "Exercises")
+        await go("scrolling at a slant", from: start, by: CGPoint(x: 150, y: -220), want: "Exercises")
+        await go("held first", from: start, by: CGPoint(x: 260, y: 0), rest: 0.7, want: "Exercises")
+        await go("over the menu", from: CGPoint(x: 60, y: 600), by: CGPoint(x: 180, y: 0), want: "Exercises")
+        home.toggle(false)
+        await wait(1)
+        await go("with the menu closed", from: CGPoint(x: 200, y: 480), by: CGPoint(x: 260, y: 0), want: "Optics", picture: true)
+        home.toggle(false)
+        // Three in a row, as somebody does who wants to get to the main page.
+        spot.path = Route.to(three.id, in: store)
+        await wait(1)
+        for _ in 0..<3 {
+            let x = right ? wide - start.x : start.x
+            await play([Glide(from: CGPoint(x: x, y: start.y), to: CGPoint(x: x + turn * 240, y: start.y), start: 0.02, long: 0.15)])
+            await wait(0.15)
+        }
+        await wait(0.6)
+        say("three in a row: in \(here())")
+        check(here() == "Main", "three in a row: in \(here())")
+        say("upward: \(wrong) things wrong")
+    }
+}

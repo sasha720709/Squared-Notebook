@@ -19,6 +19,7 @@ struct SquaredApp: App {
         cloud.leaving.fetched = { reading.load() }
         icloud.fetched = { reading.load() }
         cloud.also = { icloud.sync() }
+        Remote.shared.begin(store, cloud, reading)
         _store = State(initialValue: store)
         _cloud = State(initialValue: cloud)
         _icloud = State(initialValue: icloud)
@@ -34,6 +35,7 @@ struct SquaredApp: App {
             case .active:
                 Look.use()
                 cloud.sync()
+                Remote.shared.arrive()
                 Task {
                     // A note that waits for its name doesn't wait for the whole library.
                     Task { await Organizer.tidy(store, reading) }
@@ -41,6 +43,7 @@ struct SquaredApp: App {
                 }
             case .background:
                 icloud.finish()
+                Remote.shared.leave()
             default:
                 break
             }

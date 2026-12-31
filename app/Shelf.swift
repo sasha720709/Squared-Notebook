@@ -1,15 +1,63 @@
+import CryptoKit
 import PDFKit
 import UIKit
 
 /// Everything else the user has, for the questions: the AI sees a list of it and opens what
-/// it needs. So a question costs more only when something was opened for it.
+/// it needs. So a question costs more only when something was opened for it. What it can do with it is in Hands.swift.
 @MainActor
 struct Shelf {
     let store: Store
     let cloud: Cloud
     let reading: Reading
-    /// The notebook that is open.
-    let id: UUID
+    /// The notebook that is open. From outside there may be none.
+    let id: UUID?
+    let tags: Tags
+    /// What it was shown of the open page.
+    var sight: Sight?
+    /// Hears what was done, and what is to be opened after the answer.
+    var did: @MainActor (Deed) -> Void = { _ in }
+    var goes: @MainActor (Goal) -> Void = { _ in }
+
+    /// What each tag of the list means. It stays so until the answer is there, whatever is written, moved or made in
+    /// the meantime: otherwise something else would be moved.
+    @MainActor
+    final class Tags {
+        /// In the order of the list.
+        fileprivate(set) var all: [(tag: String, item: Item, near: Bool)] = []
+        private var made = 0
+        /// From outside a chat goes on for days: there a tag comes from the thing itself, and never means another one.
+        let lasting: Bool
+        fileprivate init(lasting: Bool) { self.lasting = lasting }
+
+        fileprivate static func own(_ item: Item) -> String {
+            let sign = switch item { case .folder: "f"; case .notebook: "n"; case .document: "d" }
+            return sign + SHA256.hash(data: Data(item.id.utf8)).prefix(4).map { String(format: "%02x", $0) }.joined()
+        }
+
+        /// Something new, or something that isn't in the list.
+        func tag(_ item: Item) -> String {
+            if let known = all.first(where: { $0.item == item }) { return known.tag }
+            made += 1
+            let new = lasting ? Self.own(item) : "x\(made)"
+            all.append((new, item, false))
+            return new
+        }
+    }
+
+    init(store: Store, cloud: Cloud, reading: Reading, id: UUID?, lasting: Bool = false) {
+        (self.store, self.cloud, self.reading, self.id, tags) = (store, cloud, reading, id, Tags(lasting: lasting))
+        let folder = id.flatMap { store[$0] }?.folder, books = store.recent.filter { $0.id != id }
+        let near = books.filter { $0.folder == folder }, far = books.filter { $0.folder != folder }
+        // The numbers go by when something was made, so they stay the same from question to question.
+        let number = Dictionary(uniqueKeysWithValues: store.notebooks.map(\.id).enumerated().map { ($1, $0 + 1) })
+        // Those of the same folder come first, then the last used.
+        if let id { tags.all = [("this", .notebook(id), true)] }
+        tags.all += store.foldersTopDown.enumerated().map { ("f\($0 + 1)", .folder($1.id), $1.id == folder) }
+        tags.all += near.map { ("n\(number[$0.id] ?? 0)", .notebook($0.id), true) }
+        tags.all += store.documents.filter { !$0.brief }.enumerated().map { ("d\($0 + 1)", .document($1.id), $1.folder == folder) }
+        tags.all += far.map { ("n\(number[$0.id] ?? 0)", .notebook($0.id), false) }
+        if lasting { tags.all = tags.all.map { (Tags.own($0.item), $0.item, $0.near) } }
+    }
 
     nonisolated static let tools: [[String: Any]] = {
         let item: [String: Any] = ["type": "string", "description": "The tag of the notebook or document in the list, such as n3 or d1"]
@@ -27,21 +75,16 @@ struct Shelf {
         var name: String { switch self { case .notebook(let one): one.name; case .document(let one): one.name } }
     }
 
-    /// The things in the same folder come first, then the last used.
-    private var things: [(tag: String, thing: Thing, near: Bool)] {
-        let folder = store[id]?.folder, books = store.recent.filter { $0.id != id }
-        let papers = store.documents.filter { !$0.brief && !$0.isText && ($0.type == "application/pdf" || Papers.slides(URL(filePath: $0.name))) }
-        let near = books.filter { $0.folder == folder }, far = books.filter { $0.folder != folder }
-        // The numbers go by when something was made, so they stay the same from question to question.
-        let number = Dictionary(uniqueKeysWithValues: store.notebooks.map(\.id).enumerated().map { ($1, $0 + 1) })
-        return near.map { ("n\(number[$0.id] ?? 0)", .notebook($0), true) } + papers.enumerated().map { ("d\($0 + 1)", .document($1), $1.folder == folder) } + far.map { ("n\(number[$0.id] ?? 0)", .notebook($0), false) }
+    /// What goes along with a question besides the open page: the course first, then the other pages.
+    static func along(_ id: UUID, at page: Int, _ store: Store, _ cloud: Cloud, _ reading: Reading) -> (names: [String], texts: [String]) {
+        Shelf(store: store, cloud: cloud, reading: reading, id: id).along(at: page)
     }
 
-    /// What goes along with a question besides the open page: the course first, then the other pages.
-    static func along(_ id: UUID, at page: Int, for question: String = "", _ store: Store, _ cloud: Cloud, _ reading: Reading) -> (names: [String], texts: [String]) {
+    func along(at page: Int, for question: String = "") -> (names: [String], texts: [String]) {
+        guard let id else { return ([], []) }
         var (names, course) = cloud.knowledge(id)
         var texts = course.isEmpty ? [] : [course]
-        if let list = Shelf(store: store, cloud: cloud, reading: reading, id: id).list {
+        if let list {
             names.append(String(localized: "your other notebooks"))
             texts.append(list)
         }
@@ -54,13 +97,24 @@ struct Shelf {
 
     /// What there is, with what each page nearby is about.
     var list: String? {
-        var lines: [String] = [], room = 16_000
-        for (tag, thing, near) in things {
-            guard room > 0 else { break }
+        // The one on this device has no tools: folders and files that it can't open are of no use to it.
+        let able = tags.lasting || !Job.answers.model.here, all = tags.all.filter { $0.tag != "this" }
+        var lines: [String] = [], room = 16_000, left = 0
+        for (tag, item, near) in all {
+            guard room > 0 else {
+                left += 1
+                continue
+            }
             var line: String
-            switch thing {
-            case .document(let document): line = "[\(tag)] document “\(document.name)”" + place(document.folder)
-            case .notebook(let notebook):
+            switch item {
+            case .folder(let id):
+                guard able, let folder = store.folder(id) else { continue }
+                line = "[\(tag)] folder “\(folder.name)”" + place(folder.parent)
+            case .document(let id):
+                guard let document = store.document(id), able || !document.isText else { continue }
+                line = "[\(tag)] document “\(document.name)”" + place(document.folder)
+            case .notebook(let id):
+                guard let notebook = store[id] else { continue }
                 line = "[\(tag)] notebook “\(notebook.name)”, \(notebook.pages.count) pages" + place(notebook.folder)
                 let about = notebook.pages.enumerated().compactMap { index, page in
                     (reading.texts[notebook.id]?[page.uuidString]?.about).flatMap { $0.isEmpty ? nil : "\(index + 1) \($0.split(separator: "|")[0].trimmingCharacters(in: .whitespaces))" }
@@ -71,6 +125,8 @@ struct Shelf {
             lines.append(line)
         }
         guard !lines.isEmpty else { return nil }
+        if left > 0, able { lines.append("And \(left) more, which find looks through too.") }
+        if tags.lasting { return lines.joined(separator: "\n") }
         return "# What else the user has in the app\nWhen a question is about one of these, or needs what a lecture or a sheet says, open it with the tools, without asking and without announcing it. Say in the answer where it is from, with the page. Otherwise leave them closed.\n" + lines.joined(separator: "\n")
     }
 
@@ -79,10 +135,24 @@ struct Shelf {
         return path.isEmpty ? "" : " in “\(path)”"
     }
 
+    /// What a tag means, if that is still there.
+    func item(_ tag: Any?) -> Item? {
+        let tag = (tag as? String ?? "").trimmingCharacters(in: CharacterSet(charactersIn: "[] "))
+        guard let item = tags.all.first(where: { $0.tag == tag })?.item ?? (tag == "this" ? id.map { .notebook($0) } : nil) else { return nil }
+        let there = switch item {
+        case .folder(let id): store.folder(id) != nil
+        case .notebook(let id): store[id] != nil
+        case .document(let id): store.document(id) != nil
+        }
+        return there ? item : nil
+    }
+
     private func thing(_ input: [String: Any]) -> Thing? {
-        let tag = (input["item"] as? String ?? "").trimmingCharacters(in: CharacterSet(charactersIn: "[] "))
-        if tag == "this" { return store[id].map { .notebook($0) } }
-        return things.first { $0.tag == tag }?.thing
+        switch item(input["item"]) {
+        case .notebook(let id): store[id].map { .notebook($0) }
+        case .document(let id): store.document(id).map { .document($0) }
+        default: nil
+        }
     }
 
     /// What is being done, to be shown.
@@ -101,7 +171,11 @@ struct Shelf {
                 }
                 return say(await text(notebook, number("from"), number("to")))
             case .document(let document):
-                let file = try cloud.file(document), pdf = try await Papers.read(file).pdf
+                // What was typed here is there as LaTeX, with its formulas.
+                if tool == "read", let typed = Typed.of(document.id) { return say(String(typed.body.prefix(60_000))) }
+                let file = try cloud.file(document)
+                if document.isText { return say(String(String(decoding: try Data(contentsOf: file), as: UTF8.self).prefix(60_000))) }
+                let pdf = try await Papers.read(file).pdf
                 guard let pages = PDFDocument(data: pdf), pages.pageCount > 0 else { return say("It can't be opened.") }
                 if tool == "look" {
                     guard let page = number("page"), let one = pages.page(at: page - 1) else { return say("It has pages 1 to \(pages.pageCount).") }
