@@ -381,9 +381,9 @@ struct FolderView: View {
     var body: some View {
         page
             .overlay(alignment: .bottom) { if chosen != nil { selection } else { taken } }
-            .sheet(isPresented: $settings, onDismiss: { Mirror.shared.covered = false }) { SettingsView() }
+            .sheet(isPresented: $settings) { SettingsView() }
             .sheet(isPresented: $organizing) { OrganizeView(narrow: narrow) }
-            .sheet(isPresented: $customizing, onDismiss: { icloud.sync() }) { Customize() }
+            .sheet(isPresented: $customizing, onDismiss: { icloud.sync(); Vault.shared.later() }) { Customize() }
             .sheet(isPresented: $teaching, onDismiss: { ask() }) {
                 NavigationStack {
                     Sheeted { HandwritingSection() }.navigationTitle("Handwriting").navigationBarTitleDisplayMode(.inline).toolbar { Button("Done") { teaching = false } }
@@ -569,7 +569,9 @@ struct FolderView: View {
             }
             label("Folders and notebooks").padding(.bottom, -12).modifier(Along())
         } else if store.folders.isEmpty, store.documents.isEmpty {
-            if icloud.coming > 0 {
+            if Vault.shared.coming > 0 {
+                ContentUnavailableView("Your notebooks are coming back", systemImage: "icloud.and.arrow.down", description: Text("\(Vault.shared.coming) on the way from the Open Write cloud.")).padding(.top, 60).modifier(Beside())
+            } else if icloud.coming > 0 {
                 ContentUnavailableView("Your notebooks are coming back", systemImage: "icloud.and.arrow.down", description: Text("\(icloud.coming) on the way from your iCloud.")).padding(.top, 60).modifier(Beside())
             } else {
                 ContentUnavailableView("Nothing here yet", systemImage: "book.closed", description: Text("The plus makes your first notebook.")).padding(.top, 60).modifier(Beside())
@@ -941,6 +943,10 @@ struct FolderView: View {
         Group {
             if id != nil || !store.folders.isEmpty {
                 Text("Nothing here yet.")
+            } else if Vault.shared.on {
+                if Vault.shared.coming > 0 || !Vault.shared.compared, Vault.shared.trouble == nil { ProgressView() } else { Text(Vault.shared.trouble ?? String(localized: "Nothing here yet.")) }
+            } else if icloud.moved {
+                Text("Your notebooks are in the Open Write cloud now. Sign in there in Settings.")
             } else if !icloud.on {
                 Text("Your notebooks are in your iCloud, but saving to iCloud is off. Switch it on in Settings.")
             } else if icloud.reachable == false {

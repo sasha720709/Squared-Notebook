@@ -36,14 +36,14 @@ enum Guide {
         work?.cancel()
         work = Task {
             guard let store, let icloud, let since = UserDefaults.standard.object(forKey: key) as? Date else { return }
-            // Whether this is really someone new, iCloud knows, if it can be reached. If it only says so later, the
+            // Whether this is really someone new, the clouds know, if they can be reached. If it only says so later, the
             // notebook goes again.
-            for _ in 0..<40 where icloud.on && icloud.reachable != false && !icloud.compared {
+            for _ in 0..<40 where icloud.on && icloud.reachable != false && !icloud.compared || Vault.shared.on && !Vault.shared.compared {
                 try? await Task.sleep(for: .seconds(0.5))
                 guard !Task.isCancelled else { return }
             }
             UserDefaults.standard.removeObject(forKey: key)
-            guard !icloud.buried(id), icloud.coming == 0, store.notebooks.allSatisfy({ $0.changed > since }), !store.bin.contains(where: { $0.id == id }) else { return }
+            guard !Versions.shared.buried(id), icloud.coming == 0, Vault.shared.coming == 0, store.notebooks.allSatisfy({ $0.changed > since }), !store.bin.contains(where: { $0.id == id }) else { return }
             make(in: store)
         }
     }

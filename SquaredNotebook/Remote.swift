@@ -5,7 +5,7 @@ import SwiftUI
 /// this device by itself, so both meet in a small cloud of ours (the folder `cloud`). While the app is on the screen it
 /// keeps a line to there and answers at once; when it is left, it sends the open page along, for a "check" in Claude,
 /// and the list of what is here. What Claude is asked for meanwhile waits there, and is done as soon as the app is back.
-/// If the user wants it, Claude also has a readable copy of all pages there: see Mirror.swift.
+/// Who also keeps their notebooks in our cloud lets Claude read all of them there: see Vault.swift.
 @MainActor @Observable
 final class Remote {
     static let shared = Remote()
@@ -35,7 +35,7 @@ final class Remote {
     /// What came in already. After a bad connection something may come twice.
     @ObservationIgnored private var seen: Set<String> = []
     /// How far the clock of this device is ahead of the cloud's, in milliseconds.
-    @ObservationIgnored private var ahead = 0.0
+    @ObservationIgnored private var ahead: Double?
     /// One after the other.
     @ObservationIgnored private var last: Task<Void, Never>?
     /// It was switched off, and the cloud hasn't heard of it yet.
@@ -48,7 +48,6 @@ final class Remote {
 
     func begin(_ store: Store, _ cloud: Cloud, _ reading: Reading) {
         (self.store, self.cloud, self.reading) = (store, cloud, reading)
-        Mirror.shared.begin(store, cloud, reading)
     }
 
     // MARK: On and off
@@ -60,7 +59,7 @@ final class Remote {
         (code, trouble) = (nil, nil)
         if on {
             // Whatever the cloud still has belongs to the old secret.
-            if Self.secret.saved == nil || leaving {
+            if Account.shared.pass == nil, Self.secret.saved == nil || leaving {
                 let old = leaving ? Self.secret.saved : nil
                 var bytes = [UInt8](repeating: 0, count: 32)
                 guard SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes) == errSecSuccess else { return }
@@ -68,20 +67,32 @@ final class Remote {
                 leaving = false
                 if let old { Task { _ = try? await ask("/app", "DELETE", secret: old) } }
             }
+            leaving = false
             arrive()
         } else {
             hangUp()
-            Mirror.shared.stop()
             (linked, leaving) = (false, true)
             Task { await forget() }
         }
     }
 
-    /// Everything about this device goes away there, and Claude can't do anything any more.
+    /// Everything that is there for Claude goes away, and Claude can't do anything any more.
     private func forget() async {
         guard leaving, (try? await ask("/app", "DELETE")) != nil, leaving else { return }
         leaving = false
         Self.secret.save(nil)
+    }
+
+    /// From now on this device belongs to an account, or to none any more. In an account, other devices may go on using
+    /// what is connected.
+    func moved(out: Bool = false) {
+        hangUp()
+        Self.secret.save(nil)
+        code = nil
+        if out {
+            (on, linked, leaving) = (false, false, false)
+            UserDefaults.standard.set(false, forKey: "remote")
+        } else if UIApplication.shared.applicationState != .background { arrive() }
     }
 
     /// A new one each time: it is good for ten minutes, and once. The cloud knows only the one that it made last, so
@@ -91,14 +102,14 @@ final class Remote {
         asking = true
         defer { asking = false }
         while on {
-            let secret = Self.secret.saved
+            let secret = pass
             var new: String?, trouble: String?
             do {
                 new = try await ask("/app/code", "POST", secret: secret)["code"] as? String
                 if new?.count != 8 { throw Trouble(text: "This didn’t work. Try again.") }
             } catch { (new, trouble) = (nil, error.localizedDescription) }
             // Who switched it off and on again meanwhile has another secret, and this code is for the old one.
-            guard secret == Self.secret.saved else { continue }
+            guard secret == pass else { continue }
             (until, code, self.trouble) = (.now + 570, new.map { $0.prefix(4) + "-" + $0.suffix(4) }, trouble)
             return
         }
@@ -114,11 +125,14 @@ final class Remote {
 
     // MARK: The line
 
+    /// By this the cloud knows who asks: the account, or without one only this device.
+    private var pass: String? { Account.shared.pass?.token ?? Self.secret.saved }
+
     private func request(_ path: String, _ method: String, secret: String? = nil) throws -> URLRequest {
-        guard let place = Self.home.flatMap({ URL(string: $0.absoluteString + path) }), let secret = secret ?? Self.secret.saved else { throw Trouble(text: "This didn’t work. Try again.") }
+        guard let place = Self.home.flatMap({ URL(string: $0.absoluteString + path) }) else { throw Trouble(text: "This didn’t work. Try again.") }
         var request = URLRequest(url: place, timeoutInterval: 20)
         request.httpMethod = method
-        request.setValue("Bearer " + secret, forHTTPHeaderField: "Authorization")
+        if let secret = secret ?? pass { request.setValue("Bearer " + secret, forHTTPHeaderField: "Authorization") }
         return request
     }
 
@@ -132,32 +146,41 @@ final class Remote {
     /// The cloud said no.
     struct Refused: LocalizedError {
         let status: Int
+        var said = Data()
         var errorDescription: String? { String(localized: "This didn’t work. Try again.") }
     }
 
-    /// What is `large` can wait for a connection that costs nothing.
-    @discardableResult func ask(_ path: String, _ method: String, _ body: [String: Any]? = nil, secret: String? = nil, large: Bool = false) async throws -> [String: Any] {
+    @discardableResult func ask(_ path: String, _ method: String, _ body: [String: Any]? = nil, secret: String? = nil) async throws -> [String: Any] {
         var request = try request(path, method, secret: secret)
         if let body {
             request.httpBody = try JSONSerialization.data(withJSONObject: body)
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            if (request.httpBody?.count ?? 0) > 200_000 { request.timeoutInterval = 60 }
         }
-        return (try? JSONSerialization.jsonObject(with: try await done(request, large))) as? [String: Any] ?? [:]
+        return (try? JSONSerialization.jsonObject(with: try await done(request))) as? [String: Any] ?? [:]
     }
 
-    /// A picture.
-    func send(_ path: String, _ picture: Data, large: Bool) async throws {
+    /// A piece of a notebook. What is `large` waits for a connection that costs nothing.
+    func send(_ path: String, _ piece: Data, large: Bool) async throws {
         var request = try request(path, "PUT")
-        request.httpBody = picture
-        request.setValue("image/jpeg", forHTTPHeaderField: "Content-Type")
-        _ = try await done(request, large)
+        request.httpBody = piece
+        request.setValue("application/octet-stream", forHTTPHeaderField: "Content-Type")
+        // Even over a slow line, 16 MB have to get through.
+        request.timeoutInterval = 60
+        if large { (request.allowsExpensiveNetworkAccess, request.allowsConstrainedNetworkAccess) = (false, false) }
+        _ = try await done(request)
     }
 
-    private func done(_ request: URLRequest, _ large: Bool) async throws -> Data {
-        var request = request
-        if large { (request.allowsExpensiveNetworkAccess, request.allowsConstrainedNetworkAccess, request.timeoutInterval) = (false, false, 60) }
+    func fetch(_ path: String, _ part: Range<Int>? = nil) async throws -> Data {
+        var request = try request(path, "GET")
+        request.timeoutInterval = 60
+        if let part { request.setValue("bytes=\(part.lowerBound)-\(part.upperBound - 1)", forHTTPHeaderField: "Range") }
+        return try await done(request)
+    }
+
+    private func done(_ request: URLRequest) async throws -> Data {
         let (data, answer) = try await URLSession.own.data(for: request), status = (answer as? HTTPURLResponse)?.statusCode ?? 0
-        guard (200..<300).contains(status) else { throw Refused(status: status) }
+        guard (200..<300).contains(status) else { throw Refused(status: status, said: data) }
         return data
     }
 
@@ -169,7 +192,7 @@ final class Remote {
             return
         }
         // On a new device the settings came along, but not the secret: nothing is connected there.
-        guard Self.secret.saved != nil else { return turn(false) }
+        guard pass != nil else { return turn(false) }
         guard run == nil else { return }
         run = Task { [weak self] in
             var pause = 1.0
@@ -219,17 +242,24 @@ final class Remote {
             page["id"] = nil
             if let shot = (page["shots"] as? [[String: Any]])?.first { page["shot"] = shot }
             page["shots"] = nil
-            // With a copy, the list goes along with that.
-            if Mirror.shared.on != true { page["library"] = Shelf(store: store, cloud: cloud, reading: reading, id: nil, lasting: true).list ?? "" }
+            // Who has the notebooks there has the list there too.
+            if !Vault.shared.on { page["library"] = Shelf(store: store, cloud: cloud, reading: reading, id: nil, lasting: true).list ?? "" }
             _ = try? await ask("/app/page", "PUT", page)
             // It may be back on the screen by now.
             if run == ours, UIApplication.shared.applicationState == .background { hangUp() }
-            await Mirror.shared.sync()?.value
             done()
         }
     }
 
     // MARK: What Claude asks for
+
+    /// Until everything is done that has come in so far. Returns what the clock of the cloud said before that.
+    func quiet() async -> Double? {
+        guard line != nil, let ahead else { return nil }
+        let now = Date.now.timeIntervalSince1970 * 1000 - ahead
+        await last?.value
+        return now
+    }
 
     private func hear(_ text: String, _ line: URLSessionWebSocketTask) {
         guard let message = (try? JSONSerialization.jsonObject(with: Data(text.utf8))) as? [String: Any] else { return }
@@ -237,12 +267,16 @@ final class Remote {
             // The first word on a line only says how things are. Any other means that a code was taken just now.
             if now, !linked || message["now"] == nil { code = nil }
             linked = now
-            if now { Mirror.shared.later() } else { Mirror.shared.stop() }
+            if now != Vault.shared.linked {
+                Vault.shared.linked = now
+                // Now it needs pictures of the pages too.
+                if now { Vault.shared.later() }
+            }
         }
         if let now = (message["now"] as? NSNumber)?.doubleValue { ahead = Date.now.timeIntervalSince1970 * 1000 - now }
         guard let id = message["id"] as? String, let tool = message["tool"] as? String else { return }
         // What can't wait isn't done later either, when the device was asleep.
-        if let until = (message["until"] as? NSNumber)?.doubleValue, Date.now.timeIntervalSince1970 * 1000 - ahead > until { return }
+        if let until = (message["until"] as? NSNumber)?.doubleValue, Date.now.timeIntervalSince1970 * 1000 - (ahead ?? 0) > until { return }
         Task { try? await line.send(.string("got:" + id)) }
         guard seen.insert(id).inserted else { return }
         let input = message["input"] as? [String: Any] ?? [:], before = last
@@ -381,7 +415,6 @@ struct Called: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .modifier(Copying(away: Mirror.shared.covered || inside))
             .fullScreenCover(item: $paper) { DocumentView(url: $0.url) }
             .quickLookPreview($other)
             .onChange(of: Remote.shared.goal) {
@@ -448,10 +481,13 @@ struct RemoteSettings: View {
             } footer: {
                 Text("Claude then sees the page you have open, finds and reads your notebooks, points at places on the page, and makes, moves and renames things when you ask for it there. It never changes your handwriting, and what it deletes goes to the trash.\n\nFor this, pages pass through our server when Claude asks for one and when you leave the app. The last page stays there for a day at most, and the list of your notebooks, with a few words about each, for a week: so Claude can also make and move things while the app is closed. When you switch this off, everything there is deleted at once.")
             }
-            if remote.on { CopySection() }
+            if remote.on {
+                Section {} footer: {
+                    Text(Vault.shared.on ? "While the app is closed, Claude also finds and reads the notebooks in your Open Write cloud. They stay there when you switch this off." : "If you also use the Open Write cloud, in Settings, Claude finds and reads all your notebooks while the app is closed.")
+                }
+            }
             if connecting { connect } else if remote.on { Section { Button("Connect another Claude account") { more = true; fresh() } } }
         }
-        .modifier(Copying())
         .navigationTitle("Connect to Claude").navigationBarTitleDisplayMode(.inline)
         .onChange(of: remote.linked && remote.code == nil) { if $1 { more = false } }
         // Not on the section: there it runs once for every row. And a new one when the old one isn't good any more, as
