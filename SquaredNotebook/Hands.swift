@@ -633,11 +633,9 @@ extension Shelf {
 
     // MARK: Small things
 
-    /// It takes minutes, in which nobody touches the screen, and an iPad that sleeps would stop it.
     private func awake<Result>(_ work: () async throws -> Result) async throws -> Result {
-        let app = UIApplication.shared, before = app.isIdleTimerDisabled
-        app.isIdleTimerDisabled = true
-        defer { app.isIdleTimerDisabled = before }
+        Awake.begin()
+        defer { Awake.end() }
         return try await work()
     }
 
@@ -656,6 +654,19 @@ extension Shelf {
     private static func number(_ value: Any?) -> Int? { (value as? NSNumber)?.intValue }
     /// A name without the ending of a file made here.
     private static func bare(_ name: String) -> String { [".pdf", ".tex"].contains { name.lowercased().hasSuffix($0) } ? String(name.dropLast(4)) : name }
+}
+
+/// The screen stays on while something takes minutes in which nobody touches it: an iPad that sleeps would stop it.
+/// Several things may do that at once, so the last one to end lets it sleep again.
+@MainActor
+enum Awake {
+    private static var count = 0
+    static func begin() { change(1) }
+    static func end() { change(-1) }
+    private static func change(_ by: Int) {
+        count += by
+        UIApplication.shared.isIdleTimerDisabled = count > 0
+    }
 }
 
 // MARK: What the user sees of it
