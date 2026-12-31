@@ -241,7 +241,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
 
     /// Where fingers write, two that landed together move, zoom, turn or tap. What the first of them has begun was never
     /// meant.
-    private func paired() {
+    func paired() {
         guard fingers else { return }
         for view in views.values { view.giveUp() }
         hold(false, meant: false)
