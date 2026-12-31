@@ -53,6 +53,9 @@ final class Reading {
         }
     }
 
+    /// Until what was read before is here.
+    func loaded() async { await loading?.value }
+
     nonisolated private static func file(_ notebook: UUID) -> URL { Disk.folder(notebook).appending(path: "pages.json") }
 
     /// Reads what has changed in a notebook, or in all of them. Returns when that is done.
@@ -99,6 +102,8 @@ final class Reading {
             queue.removeAll { $0 == next }
         }
         (busy, hurry) = (false, nil)
+        // What was read and written since goes along.
+        Mirror.shared.later()
     }
 
     private func go(through id: UUID) async -> Bool {

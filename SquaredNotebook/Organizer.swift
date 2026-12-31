@@ -116,13 +116,16 @@ enum Organizer {
     // MARK: Doing
 
     /// The folder at the end of this way from the top. What isn't there yet is made, and added to `made`.
-    static func place(_ folder: [String], _ made: inout [UUID], was: [UUID: String] = [:], _ store: Store) -> UUID? {
+    /// In `ids` stands which id a new one gets, by its way from the top, if that was decided elsewhere already.
+    static func place(_ folder: [String], _ made: inout [UUID], was: [UUID: String] = [:], ids: [[String]: UUID] = [:], _ store: Store) -> UUID? {
         var place: UUID?
-        for name in way(folder) {
+        let way = way(folder)
+        for (at, name) in way.enumerated() {
             let here = store.folders(in: place)
             func same(_ one: String?) -> Bool { one?.localizedCaseInsensitiveCompare(name) == .orderedSame }
             if let there = here.first(where: { same($0.name) }) ?? here.first(where: { same(was[$0.id]) }) { place = there.id } else {
-                place = store.addFolder(name, in: place).id
+                let known = ids[way.prefix(at + 1).map { $0.lowercased() }].flatMap { store.folder($0) == nil ? $0 : nil }
+                place = store.addFolder(name, in: place, id: known ?? UUID()).id
                 if let place { made.append(place) }
             }
         }
@@ -135,7 +138,7 @@ enum Organizer {
     }
 
     /// Makes the changes, and returns what takes all of them back.
-    @discardableResult static func apply(_ changes: [Change], _ store: Store) -> () -> Void {
+    @discardableResult static func apply(_ changes: [Change], ids: [[String]: UUID] = [:], _ store: Store) -> () -> Void {
         var made: [UUID] = []
         let before = changes.map { ($0, store.name($0.item), store.parent($0.item), store.pinned($0.item)) }
         // New names of folders come first. The way to a folder may be told with its old name or its new one.
@@ -146,7 +149,7 @@ enum Organizer {
             store.rename(change.item, to: name)
         }
         for change in changes {
-            if let folder = change.folder { store.move(change.item, to: place(folder, &made, was: was, store)) }
+            if let folder = change.folder { store.move(change.item, to: place(folder, &made, was: was, ids: ids, store)) }
             if let name = change.name, store.name(change.item) != name { store.rename(change.item, to: name) }
             if let pin = change.pin { store.pin(change.item, pin) }
         }

@@ -5,6 +5,7 @@ import SwiftUI
 /// this device by itself, so both meet in a small cloud of ours (the folder `cloud`). While the app is on the screen it
 /// keeps a line to there and answers at once; when it is left, it sends the open page along, for a "check" in Claude,
 /// and the list of what is here. What Claude is asked for meanwhile waits there, and is done as soon as the app is back.
+/// If the user wants it, Claude also has a readable copy of all pages there: see Mirror.swift.
 @MainActor @Observable
 final class Remote {
     static let shared = Remote()
@@ -45,7 +46,10 @@ final class Remote {
 
     private static let secret = Secret(name: "remote", whenLocked: true)
 
-    func begin(_ store: Store, _ cloud: Cloud, _ reading: Reading) { (self.store, self.cloud, self.reading) = (store, cloud, reading) }
+    func begin(_ store: Store, _ cloud: Cloud, _ reading: Reading) {
+        (self.store, self.cloud, self.reading) = (store, cloud, reading)
+        Mirror.shared.begin(store, cloud, reading)
+    }
 
     // MARK: On and off
 
@@ -67,6 +71,7 @@ final class Remote {
             arrive()
         } else {
             hangUp()
+            Mirror.shared.stop()
             (linked, leaving) = (false, true)
             Task { await forget() }
         }
@@ -124,15 +129,36 @@ final class Remote {
         return request
     }
 
-    @discardableResult private func ask(_ path: String, _ method: String, _ body: [String: Any]? = nil, secret: String? = nil) async throws -> [String: Any] {
+    /// The cloud said no.
+    struct Refused: LocalizedError {
+        let status: Int
+        var errorDescription: String? { String(localized: "This didn’t work. Try again.") }
+    }
+
+    /// What is `large` can wait for a connection that costs nothing.
+    @discardableResult func ask(_ path: String, _ method: String, _ body: [String: Any]? = nil, secret: String? = nil, large: Bool = false) async throws -> [String: Any] {
         var request = try request(path, method, secret: secret)
         if let body {
             request.httpBody = try JSONSerialization.data(withJSONObject: body)
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         }
+        return (try? JSONSerialization.jsonObject(with: try await done(request, large))) as? [String: Any] ?? [:]
+    }
+
+    /// A picture.
+    func send(_ path: String, _ picture: Data, large: Bool) async throws {
+        var request = try request(path, "PUT")
+        request.httpBody = picture
+        request.setValue("image/jpeg", forHTTPHeaderField: "Content-Type")
+        _ = try await done(request, large)
+    }
+
+    private func done(_ request: URLRequest, _ large: Bool) async throws -> Data {
+        var request = request
+        if large { (request.allowsExpensiveNetworkAccess, request.allowsConstrainedNetworkAccess, request.timeoutInterval) = (false, false, 60) }
         let (data, answer) = try await URLSession.own.data(for: request), status = (answer as? HTTPURLResponse)?.statusCode ?? 0
-        guard (200..<300).contains(status) else { throw Trouble(text: "This didn’t work. Try again.") }
-        return (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
+        guard (200..<300).contains(status) else { throw Refused(status: status) }
+        return data
     }
 
     /// The app is on the screen.
@@ -193,10 +219,12 @@ final class Remote {
             page["id"] = nil
             if let shot = (page["shots"] as? [[String: Any]])?.first { page["shot"] = shot }
             page["shots"] = nil
-            page["library"] = Shelf(store: store, cloud: cloud, reading: reading, id: nil, lasting: true).list ?? ""
+            // With a copy, the list goes along with that.
+            if Mirror.shared.on != true { page["library"] = Shelf(store: store, cloud: cloud, reading: reading, id: nil, lasting: true).list ?? "" }
             _ = try? await ask("/app/page", "PUT", page)
             // It may be back on the screen by now.
             if run == ours, UIApplication.shared.applicationState == .background { hangUp() }
+            await Mirror.shared.sync()?.value
             done()
         }
     }
@@ -209,6 +237,7 @@ final class Remote {
             // The first word on a line only says how things are. Any other means that a code was taken just now.
             if now, !linked || message["now"] == nil { code = nil }
             linked = now
+            if now { Mirror.shared.later() } else { Mirror.shared.stop() }
         }
         if let now = (message["now"] as? NSNumber)?.doubleValue { ahead = Date.now.timeIntervalSince1970 * 1000 - now }
         guard let id = message["id"] as? String, let tool = message["tool"] as? String else { return }
@@ -317,7 +346,7 @@ final class Remote {
     private static var name: String { "p" + UUID().uuidString.prefix(6).lowercased() }
 
     /// Claude's app takes about 150,000 letters as an answer, pictures included: it is made smaller until it fits.
-    nonisolated private static func fit(_ image: UIImage) -> (data: Data, size: CGSize) {
+    nonisolated static func fit(_ image: UIImage) -> (data: Data, size: CGSize) {
         let whole = CGSize(width: image.size.width * image.scale, height: image.size.height * image.scale)
         // Things from elsewhere may be larger than any page.
         let most = min(1, 2300 / max(whole.width, whole.height, 1))
@@ -352,6 +381,7 @@ struct Called: ViewModifier {
 
     func body(content: Content) -> some View {
         content
+            .modifier(Copying(away: Mirror.shared.covered || inside))
             .fullScreenCover(item: $paper) { DocumentView(url: $0.url) }
             .quickLookPreview($other)
             .onChange(of: Remote.shared.goal) {
@@ -368,11 +398,8 @@ struct Called: ViewModifier {
     }
 
     /// How much there is to tell. Inside a notebook it waits until the user is back on the home screen.
-    private var news: Int {
-        if phase != .active { return 0 }
-        if case .notebook? = path.last { return 0 }
-        return Remote.shared.deeds.count
-    }
+    private var news: Int { phase != .active || inside ? 0 : Remote.shared.deeds.count }
+    private var inside: Bool { if case .notebook? = path.last { true } else { false } }
 
     private func follow(_ goal: Goal) {
         switch goal {
@@ -421,8 +448,10 @@ struct RemoteSettings: View {
             } footer: {
                 Text("Claude then sees the page you have open, finds and reads your notebooks, points at places on the page, and makes, moves and renames things when you ask for it there. It never changes your handwriting, and what it deletes goes to the trash.\n\nFor this, pages pass through our server when Claude asks for one and when you leave the app. The last page stays there for a day at most, and the list of your notebooks, with a few words about each, for a week: so Claude can also make and move things while the app is closed. When you switch this off, everything there is deleted at once.")
             }
+            if remote.on { CopySection() }
             if connecting { connect } else if remote.on { Section { Button("Connect another Claude account") { more = true; fresh() } } }
         }
+        .modifier(Copying())
         .navigationTitle("Connect to Claude").navigationBarTitleDisplayMode(.inline)
         .onChange(of: remote.linked && remote.code == nil) { if $1 { more = false } }
         // Not on the section: there it runs once for every row. And a new one when the old one isn't good any more, as

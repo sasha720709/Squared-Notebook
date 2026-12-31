@@ -95,7 +95,7 @@ async function app(request: Request, env: Env, path: string): Promise<Response> 
   const who = await known(request);
   if (!who) return new Response(null, { status: 401 });
   const { id, device } = who;
-  if (large(request, 4_000_000)) return new Response(null, { status: 413 });
+  if (large(request, path.startsWith('/app/book/') ? 8_000_000 : 4_000_000)) return new Response(null, { status: 413 });
   const me = person(env, id), body = async () => { try { return await request.json<any>(); } catch { return null; } };
   const [, , kind, book, leaf] = path.split('/');
   if (request.method === 'PUT' && kind === 'book' && isId(book) && leaf === undefined) {

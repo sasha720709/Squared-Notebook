@@ -242,7 +242,7 @@ struct FolderView: View {
     var body: some View {
         page
             .overlay(alignment: .bottom) { if chosen != nil { selection } else { taken } }
-            .sheet(isPresented: $settings) { SettingsView() }
+            .sheet(isPresented: $settings, onDismiss: { Mirror.shared.covered = false }) { SettingsView() }
             .sheet(isPresented: $organizing) { OrganizeView(narrow: narrow) }
             .sheet(isPresented: $customizing, onDismiss: { icloud.sync() }) { Customize() }
             .sheet(isPresented: $teaching, onDismiss: { ask() }) {

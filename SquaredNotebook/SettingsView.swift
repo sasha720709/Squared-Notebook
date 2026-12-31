@@ -54,7 +54,10 @@ struct SettingsView: View {
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { Button("Done") { dismiss() } }
-            .onAppear { First.shared.found(.settings) }
+            .onAppear {
+                First.shared.found(.settings)
+                Mirror.shared.covered = true
+            }
             .fullScreenCover(isPresented: $trash) { TrashView() }
             .modifier(Exporting(everything: everything))
         }
