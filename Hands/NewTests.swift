@@ -317,6 +317,14 @@ final class NewTests: HandsCase {
         again(["-look", "dark"]); errand("Write a summary", 14); shot("dark"); undo(); shot("undone"); again(); self.open("Waves"); ask("Type up Waves", 12); shot("typed-up"); home(); shot("home-typed", wait: 1); here("typed documents")
     }
 
+    /// Away for a moment while the AI types, and the line breaks: it is asked once more by itself. And a long document in Hebrew with a table.
+    func testNewBackAgain() {
+        begin("sk-ant-demo"); make("Notebook", "Waves"); word(0.2, 0.3, 0.4); home()
+        any("talk").tap(); let line = any("talk-type"); XCTAssertTrue(line.waitForExistence(timeout: 5)); drive("do=cut"); line.tap(); line.typeText("Write a summary"); any("talk-send").tap(); Thread.sleep(forTimeInterval: 1); XCUIDevice.shared.press(.home); Thread.sleep(forTimeInterval: 14); app.activate(); shot("back", wait: 1); for _ in 0..<40 where file("Summary").isEmpty { Thread.sleep(forTimeInterval: 1) }; shot("then", wait: 2); note("after coming back: \(file("Summary"))"); XCTAssertFalse(file("Summary").isEmpty, "what the AI was typing is lost after a look at another app"); here("away while it types")
+        // Without having been away, a broken line is said.
+        again(); drive("do=cut"); any("talk").tap(); line.tap(); line.typeText("Pin Waves"); any("talk-send").tap(); shot("broken", wait: 9); here("a broken line")
+    }
+
     // MARK: How it looks at the top edge
 
     func testNewTopEdge() {

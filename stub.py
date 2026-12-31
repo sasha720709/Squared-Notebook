@@ -124,6 +124,10 @@ class H(BaseHTTPRequestHandler):
         return deeds.plan(ask,all_,tools) or ('The made-up AI says: **yes**, $x=2$. בדיקה.',[])
     def stream(s,events):
         s.send_response(200);s.send_header('content-type','text/event-stream');s.send_header('connection','close');s.end_headers();s.close_connection=True
+        if state.pop('cut',0):
+            # The line breaks in the middle, as when the app was away for too long.
+            for d in list(events)[:4]:s.wfile.write(f"event: {d['type']}\ndata: {json.dumps(d)}\n\n".encode());s.wfile.flush()
+            time.sleep(6);return
         for d in events:s.wfile.write(f"event: {d['type']}\ndata: {json.dumps(d)}\n\n".encode());s.wfile.flush();time.sleep(.03)
     lines=[]
     def socket(s,q):
@@ -144,6 +148,7 @@ class H(BaseHTTPRequestHandler):
                 if k in q:campus.state[k]=q[k]=='1'
             if 'slow' in q:campus.state['slow']=float(q['slow'])
             return s.send(200,{'files':'campus'})
+        if do=='cut':state['cut']=1;return s.send(200,{'files':'cut'})
         if do=='linked':
             state['linked']=q['to']=='1'
             for one in H.lines:one.word({'linked':state['linked'],'now':int(time.time()*1000)})
