@@ -58,7 +58,12 @@ extension Try {
                 case "on":
                     remote.turn(true)
                     await remote.newCode()
+                case "another": await remote.newCode()
                 case "off": remote.turn(false)
+                case "lost":
+                    // As on a new iPad: the settings came along, and the Keychain didn't.
+                    Calls.secrets = [:]
+                    remote.arrive()
                 case "leave":
                     Calls.away = true
                     remote.leave()

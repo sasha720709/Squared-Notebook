@@ -142,6 +142,14 @@ try {
   check(many.every((one) => !one.failed), 'four at once don’t work');
   say(`four at once: ${Date.now() - begun} ms`);
 
+  // Another account of Claude beside the first
+  await phase('another');
+  now = await until('a code while it is connected', (now) => now.linked && now.code, 15_000);
+  const second = new Claude();
+  check(await second.connect(now.code) === 200, 'the code for another account isn’t taken');
+  now = await until('that code was taken', (now) => now.linked && !now.code, 5000);
+  check((await second.call('see_open_page')).said.includes('Lecture 5') && !(await claude.call('list_library')).failed, 'two accounts don’t work');
+
   // Switched off, and on again
   await phase('off');
   await wait(1500);
@@ -155,6 +163,8 @@ try {
   check(await again.connect(now.code) === 200, 'the new code isn’t taken');
   now = await until('connected again', (now) => now.linked, 5000);
   check((await again.call('see_open_page')).said.includes('Lecture 5'), 'the page isn’t seen after connecting again');
+  await phase('lost');
+  await until('off without its secret', (now) => !now.on && !now.linked, 3000);
 } catch (error) {
   check(false, short(error.stack ?? error, 600));
   say(short(log.slice(-900), 900));
