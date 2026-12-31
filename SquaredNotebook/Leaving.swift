@@ -1,8 +1,6 @@
-import AuthenticationServices
 import CryptoKit
 import Foundation
 import Observation
-import SwiftUI
 
 /// Everything in the folder “Squared” on Drive.
 private struct Tree {
@@ -29,11 +27,10 @@ private struct Tree {
     func first(_ kind: String, _ book: UUID) -> DriveFile? { files.first { $0.kind == kind && $0.book == book } }
 }
 
-/// The app no longer uses Google Drive. Before the last of it goes, this brings over what is still only there:
-/// notebooks, the PDFs behind their pages, instructions and other files. Then it forgets the sign-in.
-/// Nothing on Drive is changed or deleted. What was brought over goes to iCloud like everything else, and two devices
-/// that both bring the same file give it the same id, so that it stays one.
-/// Once everybody has had this build, this file goes, with Drive.swift, Google.swift and the client ID.
+/// Until build 45 the app kept everything on Google Drive in another way, in the folder “Squared”. Who signs in to
+/// Drive gets what is still only there: notebooks, the PDFs behind their pages, instructions and other files.
+/// Nothing in that folder is changed or deleted. Two devices that both bring the same file give it the same id, so that
+/// it stays one. OnDrive.swift is how the app uses Drive now.
 @MainActor @Observable
 final class Leaving {
     private static let key = "drive.moved"
@@ -85,11 +82,8 @@ final class Leaving {
             } catch {
                 trouble = error is URLError ? String(localized: "No connection to Google Drive. It will try again.") : error.localizedDescription
                 if error is Google.SignedOut { signedIn = false }
-                if error is Elsewhere {
-                    // Another account can be chosen. The list stays as it is.
-                    signedIn = false
-                    await Google.shared.forget()
-                }
+                // Somebody who never had such a folder.
+                if let error = error as? Elsewhere, error.all, store.documents.allSatisfy(\.waiting) { finish() }
             }
             (busy, run) = (false, nil)
             if brought > 0 {
@@ -106,20 +100,13 @@ final class Leaving {
         } else if brought > 0 { Home.shared.say("Your files from Google Drive are here now.") }
     }
 
-    /// The user wants nothing more from there.
-    func leave() {
-        run?.cancel()
-        finish()
-    }
-
     private func finish() {
-        (over, signedIn, trouble) = (true, false, nil)
+        (over, trouble) = (true, nil)
         UserDefaults.standard.set(true, forKey: Self.key)
         // What is still in the list is no file of its own: instructions that are kept with their folder, or what opens
         // only in Google.
         store.setDocuments(store.documents.filter(\.waiting))
         for old in ["drive.root", "drive.last"] { UserDefaults.standard.removeObject(forKey: old) }
-        Task { await Google.shared.forget() }
     }
 
     /// One thing that fails doesn't hold up the others.
@@ -267,61 +254,5 @@ final class Leaving {
         if old != nil, store.document(there.id) == nil { return try FileManager.default.removeItem(at: spot) }
         store.adopt(Document(id: id, name: name, type: type, folder: folder, size: data.count))
         brought += 1
-    }
-}
-
-/// In the settings, for as long as there may be something on Drive.
-struct LeavingSection: View {
-    @Environment(Store.self) private var store
-    @Environment(Cloud.self) private var cloud
-    @State private var asking = false
-
-    var body: some View {
-        let leaving = cloud.leaving
-        // An iPhone gets everything from iCloud, so it only asks when something in its list is missing.
-        if !leaving.over, leaving.signedIn || !Phone.here || store.documents.contains(where: { !$0.waiting }) {
-            Section {
-                if leaving.busy {
-                    LabeledContent("Bringing your files here") { ProgressView() }
-                } else {
-                    if leaving.signedIn { Button("Bring my files here") { leaving.start() } } else { GoogleButton() }
-                    Button("I need nothing from there") { asking = true }
-                }
-                if let trouble = leaving.trouble { Text(trouble).foregroundStyle(.red) }
-            } header: { Text("Google Drive") } footer: {
-                Text("The app no longer uses Google Drive. If you have files there that aren't here, bring them over now. Nothing on your Drive is changed or deleted.")
-            }
-            .alert("Leave the rest on Google Drive?", isPresented: $asking) {
-                Button("Leave it there") { leaving.leave() }
-                Button("Cancel", role: .cancel) {}
-            } message: { Text("Everything stays on your Drive, in the folder “Squared”. The app won't ask again.") }
-        }
-    }
-}
-
-private struct GoogleButton: View {
-    @Environment(Cloud.self) private var cloud
-    @Environment(\.webAuthenticationSession) private var web
-    @State private var busy = false
-    @State private var trouble: String?
-
-    var body: some View {
-        Button("Sign in to Google and bring them") {
-            busy = true
-            Task {
-                do {
-                    let start = Google.start()
-                    let back = try await web.authenticate(using: start.url, callbackURLScheme: Google.scheme, preferredBrowserSession: .shared)
-                    try await Google.shared.finish(back, start)
-                    cloud.leaving.signedInNow()
-                } catch let error as ASWebAuthenticationSessionError where error.code == .canceledLogin {
-                } catch { trouble = error.localizedDescription }
-                busy = false
-            }
-        }
-        .disabled(busy)
-        .alert("You aren't signed in", isPresented: Binding(get: { trouble != nil }, set: { if !$0 { trouble = nil } })) {
-            Button("OK") {}
-        } message: { Text(trouble ?? "") }
     }
 }
