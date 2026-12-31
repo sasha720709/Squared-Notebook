@@ -8,7 +8,7 @@ struct Tiles<Content: View>: View {
     @Environment(\.room) private var room
     @Environment(\.lead) private var lead
     @Environment(\.aside) private var aside
-    @State private var sight = Sight()
+    @State private var sight = TileSight()
     /// Where nobody says how much room there is.
     @State private var measured = 0.0
     /// The name in two lines, and what is below it.
@@ -16,28 +16,29 @@ struct Tiles<Content: View>: View {
 
     var body: some View {
         // Without the margins of the page.
-        let width = room.map { $0 - 52 } ?? measured, plan = Plan(lead: lead, width: width, words: words), high = plan.high
+        let width = room.map { $0 - 52 } ?? measured, plan = TilePlan(lead: lead, width: width, words: words), high = plan.high
         // How it is once the menu is opened or closed.
-        let next = aside.map { Plan(lead: $0.lead, width: $0.room - 52, words: words) } ?? plan, glide = aside?.home.glide ?? .glide
+        let next = aside.map { TilePlan(lead: $0.lead, width: $0.room - 52, words: words) } ?? plan, glide = aside?.home.glide ?? .glide
         ZStack(alignment: .topLeading) {
             // Before the room is known there are no tiles: they would fly in from a wrong place.
             if width > 0 {
                 Group(subviews: content) { all in
-                    let tall = plan.tall(all.count), before = sight.count > 0 ? sight.count : plan.count
+                    let tall = plan.tall(all.count), later = next.tall(all.count), before: Int = sight.count > 0 ? sight.count : plan.count
                     ZStack(alignment: .topLeading) {
                         ForEach(Array(all.enumerated()), id: \.element.id) { index, tile in
-                            let place = plan.place(index)
+                            let place = plan.place(index), was = Double(index / before) * (high + TilePlan.line)
+                            let seen = sight.meets(was, place.height, 2 * high)
                             tile
                                 .frame(width: plan.wide, height: high, alignment: .top)
-                                .modifier(Going(aside: aside, sight: sight, here: place, there: next.place(index), more: 2 * high))
+                                .modifier(TileOnWay(aside: aside, sight: sight, here: place, there: next.place(index), more: 2 * high))
                                 // One that can't be seen, neither before nor after, is there at once: every one that
                                 // moves costs time in every picture.
-                                .animation(sight.meets(Double(index / before) * (high + Plan.line), place.height, 2 * high) ? glide : nil, value: place)
+                                .animation(seen ? glide : nil, value: place)
                         }
                     }
                     // Whatever the height does, they aren't measured again.
                     .fixedSize()
-                    .modifier(Growing(aside: aside, sight: sight, here: tall, there: next.tall(all.count), more: high, glide: sight.meets(sight.tall, tall, high) ? glide : nil))
+                    .modifier(TilesHeight(aside: aside, sight: sight, here: tall, there: later, more: high, glide: sight.meets(sight.tall, tall, high) ? glide : nil))
                     .onChange(of: plan.count, initial: true) { sight.count = plan.count }
                     .onChange(of: tall, initial: true) { sight.tall = tall }
                 }
@@ -50,7 +51,7 @@ struct Tiles<Content: View>: View {
 }
 
 /// Where everything is when there is so much room.
-private struct Plan {
+private struct TilePlan {
     private static let size = 156.0, gap = 16.0
     static let line = 18.0
     let lead: Double
@@ -76,7 +77,7 @@ private struct Plan {
 }
 
 /// What can be seen of the tiles, and how they stood before. Nothing is made anew when this changes.
-private final class Sight {
+private final class TileSight {
     var span: ClosedRange<Double>?
     var count = 0
     var tall = 0.0
@@ -89,9 +90,9 @@ private final class Sight {
 
 /// Where a tile is. While a finger pulls the menu, it is on its way to where it will be then. Only this is made anew at
 /// every step, and only for tiles near what can be seen.
-private struct Going: ViewModifier {
-    let aside: Aside?
-    let sight: Sight
+private struct TileOnWay: ViewModifier {
+    let aside: MenuWay?
+    let sight: TileSight
     let here: CGSize
     let there: CGSize
     let more: Double
@@ -103,9 +104,9 @@ private struct Going: ViewModifier {
 }
 
 /// How high all of them are, in the same way.
-private struct Growing: ViewModifier {
-    let aside: Aside?
-    let sight: Sight
+private struct TilesHeight: ViewModifier {
+    let aside: MenuWay?
+    let sight: TileSight
     let here: Double
     let there: Double
     let more: Double
