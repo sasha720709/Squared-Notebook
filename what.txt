@@ -1,2 +1,6 @@
 moodle
 deeds key
+papers key
+moodle glide
+moodle heavy
+moodle glide right -AppleLanguages (he)

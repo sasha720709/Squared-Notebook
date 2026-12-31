@@ -56,6 +56,12 @@ final class Campus: URLProtocol {
 
     private static func answer(_ what: String, _ fields: [String: String]) -> Any {
         let now = Date.now.timeIntervalSince1970.rounded(), day = 86_400.0
+        if CommandLine.arguments.contains("glide") {
+            let names = ["מבני נתונים להנדסת תוכנה ומערכות מידע מתקדמות סמ 1", "בסיסי נתונים 202-1-9999 סמסטר א' תשפ״ז", "מבוא לבינה מלאכותית (קבוצה 2)", "Introduction to Probability and Statistics for Engineers 2 / הסתברות למהנדסים 2"]
+            let tasks = ["מטלה 3", "מטלה 4", "עבודת בית 2 - רשתות נוירונים, רגרסיה לוגיסטית והערכת מודלים על נתונים אמיתיים", "Homework 5"]
+            if what == "core_enrol_get_users_courses" { return names.enumerated().map { ["id": $0 + 1, "fullname": $1, "startdate": now - 60 * day, "enddate": 0] } }
+            if what == "mod_assign_get_assignments" { return ["courses": tasks.enumerated().map { ["id": $0 + 1, "assignments": [["id": $0 + 1, "cmid": $0 + 101, "course": $0 + 1, "name": $1, "duedate": now + Double($0 + 1) * day, "timemodified": now, "intro": "", "introattachments": []]]] as [String: Any] }] }
+        }
         if heavy, what == "core_enrol_get_users_courses" { return crowd(now - 60 * day) }
         if heavy, what == "mod_assign_get_assignments" { return pile(now) }
         func task(_ id: Int, _ course: Int, _ name: String, due: Double, from: Double = 0, changed: Double = 0, words: String = "", _ files: [[String: Any]] = []) -> [String: Any] {
@@ -126,7 +132,7 @@ final class Campus: URLProtocol {
 }
 
 /// How long nothing else could happen, such as a line of the pen.
-@MainActor private final class Still: NSObject {
+@MainActor final class Still: NSObject {
     private(set) var gaps: [Double] = []
     private var last = 0.0, link: CADisplayLink?
     func start() { link = CADisplayLink(target: self, selector: #selector(step)); link?.add(to: .main, forMode: .common) }
@@ -160,7 +166,106 @@ extension Try {
         say("moodle heavy: \(wrong) things wrong")
     }
 
+    /// "moodle glide": does a homework move as one thing with the left menu? In every picture, how far its words are from where
+    /// they belong beside its leaf. And whether its names fit.
+    private func gliding() async {
+        for (name, long) in [("מבני נתונים להנדסת תוכנה ומערכות מידע מתקדמות סמ 1", 3), ("בסיסי נתונים 202-1-9999 סמסטר א' תשפ״ז", 1), ("מבוא לבינה מלאכותית (קבוצה 2)", 2), ("Introduction to Probability and Statistics for Engineers 2 / הסתברות למהנדסים 2", 2), ("Calculus 2", 1), ("2026-1 | Operating Systems - Semester B", 1), ("Semantics", 1), ("אלגברה לינארית 1", 1), ("סמינר בקבוצות", 1), ("202-1-9999", 1), ("Линейная алгебра и геометрия, группа 3", 2), ("Drawing (sketches)", 1)] {
+            let all = Short.course(name)
+            say("SHORT \(name) = \(all)")
+            check(all.count >= long && !all.contains(""), "\(name) isn't shortened")
+        }
+        say("SHORT homework = \(Short.homework("עבודת בית 2 - רשתות נוירונים, רגרסיה לוגיסטית והערכת מודלים")), \(Short.homework("Homework assignment number 5"))")
+        UserDefaults.standard.set(true, forKey: "welcomed")
+        UserDefaults.standard.set(News.updates.count, forKey: "news")
+        First.shared.done()
+        high = true
+        Campus.token = "secret+/token"
+        let cloud = Cloud(store), icloud = ICloud(store), reading = Reading(store), home = Home.shared, moodle = Moodle.shared, right = CommandLine.arguments.contains("right")
+        for one in store.notebooks { store.delete(.notebook(one.id)) }
+        for one in store.folders(in: nil) { store.delete(.folder(one.id)) }
+        for index in 0..<8 { let book = make(1, down: false); store.update(book) { $0.name = "Notebook \(index)" }; store.touch(book) }
+        for index in 0..<4 { _ = store.addFolder("Semester \(index + 1)", in: nil) }
+        moodle.pretend()
+        await moodle.look(now: true)
+        check(moodle.open.count == 4, "\(moodle.open.count) homeworks")
+        home.open = true
+        for size in [CGSize(width: 820, height: 1000), CGSize(width: 1180, height: 820)] {
+            let host = UIHostingController(rootView: AnyView(LibraryView().environment(store).environment(cloud).environment(icloud).environment(reading).environment(\.layoutDirection, right ? .rightToLeft : .leftToRight)))
+            host.traitOverrides.activeAppearance = .active
+            host.traitOverrides.horizontalSizeClass = .regular
+            host.traitOverrides.layoutDirection = right ? .rightToLeft : .leftToRight
+            addChild(host)
+            view.window?.frame.size = CGSize(width: size.width, height: size.height + 80)
+            host.view.frame = CGRect(origin: .zero, size: size)
+            view.addSubview(host.view)
+            host.didMove(toParent: self)
+            await wait(2.5)
+            func shot(_ name: String) {
+                let format = UIGraphicsImageRendererFormat()
+                format.scale = 1
+                shots.append((name, UIGraphicsImageRenderer(size: size, format: format).image { _ in host.view.drawHierarchy(in: host.view.bounds, afterScreenUpdates: false) }))
+            }
+            shot("\(Int(size.width)) wide, menu \(home.open ? "open" : "closed")")
+            /// Everything that is drawn, and where it is in this picture.
+            func place(_ layer: CALayer) -> CGRect {
+                let top = host.view.layer
+                return (layer.presentation() ?? layer).convert((layer.presentation() ?? layer).bounds, to: top.presentation() ?? top)
+            }
+            func drawn(_ layer: CALayer) -> [CALayer] { [layer] + (layer.sublayers ?? []).flatMap(drawn) }
+            func rows() -> [(leaf: CALayer, words: [(CALayer, Double, Double)])] {
+                let all = drawn(host.view.layer).filter { !$0.isHidden }.map { ($0, place($0)) }
+                var leaves: [(CALayer, CGRect)] = []
+                for one in all where abs(one.1.width - 48) < 2 && abs(one.1.height - 62) < 2 && !leaves.contains(where: { abs($0.1.minX - one.1.minX) < 3 && abs($0.1.minY - one.1.minY) < 3 }) { leaves.append(one) }
+                return leaves.map { leaf in
+                    let area = (right ? CGRect(x: leaf.1.maxX - 238, y: leaf.1.minY - 1, width: 240, height: 64) : CGRect(x: leaf.1.minX - 1, y: leaf.1.minY - 1, width: 240, height: 64))
+                    return (leaf.0, all.filter { $0.0 !== leaf.0 && area.contains($0.1) && $0.1.width > 3 && $0.1.width < 200 && ($0.0.sublayers ?? []).isEmpty }.map { ($0.0, $0.1.minX - leaf.1.minX, $0.1.minY - leaf.1.minY) })
+                }
+            }
+            for (name, long) in [("quick", 0.1), ("slow", 0.45), ("button", 0)] {
+                var most = 0.0, pictures = 0, moved = 0.0, lost = 0
+                for _ in 0..<4 {
+                    let opens = !home.open, now = rows(), meter = Meter()
+                    let starts = now.map { place($0.leaf).minX }
+                    check(now.count == 4 && now.allSatisfy { $0.words.count >= 4 }, "found \(now.map(\.words.count))")
+                    meter.each = {
+                        pictures += 1
+                        for (index, row) in now.enumerated() {
+                            let leaf = place(row.leaf)
+                            moved = max(moved, abs(leaf.minX - starts[index]))
+                            for word in row.words {
+                                if word.0.superlayer == nil { lost += 1; continue }
+                                let there = place(word.0)
+                                most = max(most, abs(there.minX - leaf.minX - word.1), abs(there.minY - leaf.minY - word.2))
+                            }
+                        }
+                    }
+                    meter.start()
+                    if long > 0 {
+                        let from = opens ? 330.0 : 700, to = opens ? 570.0 : 460, y = size.height - 90
+                        await play([Glide(from: CGPoint(x: right ? size.width - from : from, y: y), to: CGPoint(x: right ? size.width - to : to, y: y + 3), start: 0.02, long: long, lift: 0)])
+                    } else { home.toggle(false) }
+                    await wait(0.7)
+                    meter.stop()
+                    check(home.open == opens, "\(name): the menu didn't move")
+                    await wait(0.5)
+                }
+                say("GLIDE \(Int(size.width)) \(name): at most \(String(format: "%.2f", most)) points apart in \(pictures) pictures, moved by \(Int(moved)), lost \(lost)")
+                check(moved > 100 && most < 0.51, "\(name): the parts of a homework are \(most) points apart")
+            }
+            home.toggle(false)
+            await wait(1)
+            shot("\(Int(size.width)) wide, menu \(home.open ? "open" : "closed")")
+            home.toggle(false)
+            await wait(1)
+            host.willMove(toParent: nil)
+            host.view.removeFromSuperview()
+            host.removeFromParent()
+        }
+        say("moodle glide: \(wrong) things wrong")
+    }
+
     func moodle() async {
+        if CommandLine.arguments.contains("glide") { return await gliding() }
         if Campus.heavy { return await heavily() }
         UserDefaults.standard.set(true, forKey: "welcomed")
         UserDefaults.standard.set(News.updates.count, forKey: "news")
@@ -222,6 +327,20 @@ extension Try {
         for name in ["Graphs", "Trees"] { let one = make(1, down: false); store.update(one) { ($0.name, $0.folder) = (name, algorithms.id) } }
         await shot("the main page", NavigationStack { FolderView(id: nil, path: .constant([])) })
         await shot("the main page, in Hebrew and dark", NavigationStack { FolderView(id: nil, path: .constant([])) }, CGSize(width: 840, height: 900), "he", dark: true)
+
+        Themes.shared.now = .mint
+        await shot("mint", NavigationStack { FolderView(id: nil, path: .constant([])) })
+        Themes.shared.now = .classic
+        // In another order.
+        let usual = moodle.open.map(\.id)
+        moodle.move(22, to: 11)
+        check(moodle.open.map(\.id) == [22] + usual.dropLast() && moodle.sorted, "not moved to the front: \(moodle.open.map(\.id))")
+        moodle.move(22, to: 13)
+        check(moodle.open.map(\.id).prefix(4) == [11, 21, 13, 22], "not moved back: \(moodle.open.map(\.id))")
+        await moodle.look(now: true)
+        check(moodle.open.map(\.id).prefix(4) == [11, 21, 13, 22], "the order doesn't last: \(moodle.open.map(\.id))")
+        moodle.sort()
+        check(moodle.open.map(\.id) == usual && !moodle.sorted, "not by deadline again")
 
         // A tap.
         do {

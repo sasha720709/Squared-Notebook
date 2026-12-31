@@ -5,6 +5,7 @@ R=${R:-/home/claude/squared-notebook/SquaredNotebook}; cd /tmp/sym && rm -rf app
 cp $R/Localizable.xcstrings $R/answers.html $R/Guide.json /tmp/sym/
 rm -rf Assets.xcassets && cp -r $R/Assets.xcassets .
 rm -rf Stickers; [ -d $R/Stickers ] && cp -r $R/Stickers .
+rm -rf Fonts; [ -d $R/Fonts ] && cp -r $R/Fonts .
 python3 - <<'P'
 import re
 p='app/Qwen.swift'; s=open(p).read()
