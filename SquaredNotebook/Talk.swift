@@ -206,7 +206,7 @@ struct TalkLayer: View {
             } else {
                 if talk.out {
                     AnswersView(answers: chat.answers, turns: chat.turns, busy: chat.busy, doing: chat.doing, desk: nil)
-                        .frame(height: max(min(chat.answers.long, 340), 40)).padding(.top, 6)
+                        .frame(height: max(min(chat.answers.long, 340), 40))
                     if !chat.deeds.isEmpty { DeedList(chat: chat).padding(.top, 6) }
                 }
                 TalkLine(talk: talk, able: able, terms: { terms }, send: send)
