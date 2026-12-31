@@ -39237,98 +39237,6 @@
         }
       }
     },
-    "It finds the mistake in your solution" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Он находит ошибку в вашем решении"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "הוא מוצא את הטעות בפתרון שלכם"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "يجد الخطأ في حلّك"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sie findet den Fehler in deiner Lösung"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Elle trouve l’erreur dans votre solution"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Encuentra el error en tu solución"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Trova l’errore nella tua soluzione"
-          }
-        }
-      }
-    },
-    "It reads your handwriting and points at the place. You choose which AI does it." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Он читает ваш почерк и показывает место. Какой ИИ это делает, выбираете вы."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "הוא קורא את כתב היד שלכם ומצביע על המקום. אתם בוחרים איזה AI עושה את זה."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "يقرأ خط يدك ويشير إلى الموضع. أنت تختار أي ذكاء اصطناعي يفعل ذلك."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sie liest deine Handschrift und zeigt auf die Stelle. Welche KI das macht, wählst du."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Elle lit votre écriture et montre l’endroit. Vous choisissez quelle IA le fait."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lee tu letra y señala el lugar. Tú eliges qué IA lo hace."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Legge la tua scrittura e indica il punto. Scegli tu quale IA lo fa."
-          }
-        }
-      }
-    },
     "In your notebook" : {
       "localizations" : {
         "ru" : {
@@ -39371,144 +39279,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nel tuo quaderno"
-          }
-        }
-      }
-    },
-    "Ask about the page you are writing on. With your own key, or a free AI that stays on this %@." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Спрашивайте о странице, на которой пишете. Со своим ключом или с бесплатным ИИ, который остаётся на этом %@."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "שואלים על הדף שכותבים בו. עם מפתח משלכם, או עם AI חינמי שנשאר על ה-%@ הזה."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "اسأل عن الصفحة التي تكتب عليها، بمفتاحك الخاص أو بذكاء اصطناعي مجاني يبقى على هذا الـ %@."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Frag nach der Seite, auf der du schreibst. Mit deinem eigenen Schlüssel oder einer kostenlosen KI, die auf diesem %@ bleibt."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Posez vos questions sur la page où vous écrivez. Avec votre propre clé, ou une IA gratuite qui reste sur cet %@."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pregunta sobre la página en la que escribes. Con tu propia clave o con una IA gratuita que se queda en este %@."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chiedi della pagina su cui scrivi. Con la tua chiave o con un’IA gratuita che resta su questo %@."
-          }
-        }
-      }
-    },
-    "In your AI app" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "В приложении вашего ИИ"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "באפליקציית ה-AI שלכם"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "في تطبيق ذكائك الاصطناعي"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In deiner KI-App"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dans votre app d’IA"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En tu app de IA"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nella tua app di IA"
-          }
-        }
-      }
-    },
-    "Ask from any Claude chat, on the plan you already have. No key needed." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Спрашивайте из любого чата Claude, по подписке, которая у вас уже есть. Ключ не нужен."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "שואלים מכל צ׳אט עם Claude, במנוי שכבר יש לכם. לא צריך מפתח."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "اسأل من أي محادثة في Claude، ضمن الاشتراك الذي لديك. لا حاجة إلى مفتاح."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Frag aus jedem Chat mit Claude, mit dem Abo, das du schon hast. Ohne Schlüssel."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Demandez depuis n’importe quel chat Claude, avec l’abonnement que vous avez déjà. Sans clé."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pregunta desde cualquier chat de Claude, con el plan que ya tienes. Sin clave."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chiedi da qualsiasi chat di Claude, con il piano che hai già. Senza chiave."
           }
         }
       }
@@ -40801,48 +40571,324 @@
         }
       }
     },
-    "In the menu, tap “Your AI”, then “In your AI app”. Then write “check” in the Claude app: it looks at the page you have open here, answers there, and points at the places on your page." : {
+    "In the menu, tap “Your AI”, then “In your Claude app”. Then write “check” in the Claude app: it looks at the page you have open here, answers there, and points at the places on your page." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "В меню нажмите «Ваш ИИ», затем «В приложении вашего ИИ». Потом напишите в приложении Claude «check» («проверь»): он посмотрит на страницу, которая открыта здесь, ответит там и покажет места на вашей странице."
+            "value" : "В меню нажмите «Ваш ИИ», затем «В вашем приложении Claude». Потом напишите в приложении Claude «check» («проверь»): он посмотрит на страницу, которая открыта здесь, ответит там и покажет места на вашей странице."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "בתפריט, הקישו על ״ה-AI שלכם״ ואז על ״באפליקציית ה-AI שלכם״. אחר כך כתבו באפליקציה של Claude ״תבדוק״: הוא מסתכל על הדף שפתוח כאן, עונה שם ומצביע על המקומות בדף שלכם."
+            "value" : "בתפריט, הקישו על ״ה-AI שלכם״ ואז על ״באפליקציית Claude שלכם״. אחר כך כתבו באפליקציה של Claude ״תבדוק״: הוא מסתכל על הדף שפתוח כאן, עונה שם ומצביע על המקומות בדף שלכם."
           }
         },
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "في القائمة، اضغط على «ذكاؤك الاصطناعي» ثم «في تطبيق ذكائك الاصطناعي». ثم اكتب «تحقّق» في تطبيق Claude: ينظر إلى الصفحة المفتوحة هنا، ويجيب هناك، ويشير إلى المواضع في صفحتك."
+            "value" : "في القائمة، اضغط على «ذكاؤك الاصطناعي» ثم «في تطبيق Claude لديك». ثم اكتب «تحقّق» في تطبيق Claude: ينظر إلى الصفحة المفتوحة هنا، ويجيب هناك، ويشير إلى المواضع في صفحتك."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tippe im Menü auf „Deine KI“, dann auf „In deiner KI-App“. Schreib dann in der Claude-App „prüf das“: Claude sieht sich die Seite an, die hier offen ist, antwortet dort und zeigt auf die Stellen auf deiner Seite."
+            "value" : "Tippe im Menü auf „Deine KI“, dann auf „In deiner Claude-App“. Schreib dann in der Claude-App „prüf das“: Claude sieht sich die Seite an, die hier offen ist, antwortet dort und zeigt auf die Stellen auf deiner Seite."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dans le menu, touchez « Votre IA », puis « Dans votre app d’IA ». Écrivez ensuite « vérifie » dans l’app Claude : il regarde la page ouverte ici, répond là-bas et montre les endroits sur votre page."
+            "value" : "Dans le menu, touchez « Votre IA », puis « Dans votre app Claude ». Écrivez ensuite « vérifie » dans l’app Claude : il regarde la page ouverte ici, répond là-bas et montre les endroits sur votre page."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En el menú, toca «Tu IA» y luego «En tu app de IA». Después escribe «revisa» en la app de Claude: mira la página que tienes abierta aquí, responde allí y señala los sitios en tu página."
+            "value" : "En el menú, toca «Tu IA» y luego «En tu app de Claude». Después escribe «revisa» en la app de Claude: mira la página que tienes abierta aquí, responde allí y señala los sitios en tu página."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nel menu, tocca «La tua IA», poi «Nella tua app di IA». Poi scrivi «controlla» nell’app Claude: guarda la pagina aperta qui, risponde lì e indica i punti sulla tua pagina."
+            "value" : "Nel menu, tocca «La tua IA», poi «Nella tua app Claude». Poi scrivi «controlla» nell’app Claude: guarda la pagina aperta qui, risponde lì e indica i punti sulla tua pagina."
+          }
+        }
+      }
+    },
+    "In your Claude app" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В вашем приложении Claude"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "באפליקציית Claude שלכם"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "في تطبيق Claude لديك"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In deiner Claude-App"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans votre app Claude"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En tu app de Claude"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nella tua app Claude"
+          }
+        }
+      }
+    },
+    "More than another AI feature" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не просто ещё одна функция ИИ"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "יותר מעוד פיצ׳ר AI"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أكثر من مجرد ميزة ذكاء اصطناعي أخرى"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mehr als noch eine KI-Funktion"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus qu’une fonction IA de plus"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Más que otra función de IA"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Più di un’altra funzione IA"
+          }
+        }
+      }
+    },
+    "It searches, checks, organizes and answers. Feels like magic." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ищет, проверяет, наводит порядок и отвечает. Как по волшебству."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מחפש, בודק, מסדר ועונה. מרגיש כמו קסם."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يبحث ويتحقّق وينظّم ويجيب. كأنه سحر."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sie sucht, prüft, ordnet und antwortet. Wie Magie."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elle cherche, vérifie, range et répond. Comme par magie."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Busca, revisa, organiza y responde. Parece magia."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerca, controlla, organizza e risponde. Sembra magia."
+          }
+        }
+      }
+    },
+    "The one with your own API key" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тот, что с вашим ключом API"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "זה עם מפתח ה-API שלכם"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الذي يعمل بمفتاح API الخاص بك"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die mit deinem eigenen API-Schlüssel"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Celle avec votre propre clé API"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La que usa tu propia clave de API"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quella con la tua chiave API"
+          }
+        }
+      }
+    },
+    "The private one on this %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Приватный, на этом %@"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הפרטי, על ה-%@ הזה"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الخاص، على هذا الـ %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die private auf diesem %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’IA privée sur cet %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La privada de este %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quella privata su questo %@"
+          }
+        }
+      }
+    },
+    "The one you use every day" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тот, которым вы пользуетесь каждый день"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "זה שאתם משתמשים בו כל יום"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الذي تستخدمه كل يوم"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die, die du jeden Tag nutzt"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Celle que vous utilisez tous les jours"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La que usas todos los días"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quella che usi ogni giorno"
           }
         }
       }

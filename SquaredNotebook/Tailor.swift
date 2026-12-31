@@ -438,7 +438,7 @@ enum Tailor {
         These can't be changed with a tool, so that a misunderstood sentence never does it. Tell the user where they are:
         - keys, models, and what the AI may read or organize by itself: \(Phone.here ? "\(menu) › \(mind)" : "\(mind) › \(String(localized: "In your notebook"))")
         - where notebooks are kept, and the account: \(menu) › \(String(localized: "Your notebooks"))
-        - the connection to Claude: \(Phone.here ? "only on the iPad, " : "")\(mind) › \(String(localized: "In your AI app"))
+        - the connection to Claude: \(Phone.here ? "only on the iPad, " : "")\(mind) › \(String(localized: "In your Claude app"))
         - the languages of the handwriting: \(menu) › \(String(localized: "Handwriting"))
         """)
         return parts.joined(separator: "\n\n")
