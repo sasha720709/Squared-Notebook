@@ -24215,48 +24215,48 @@
         }
       }
     },
-    "Tap the name above the chat to take Claude, Gemini or Qwen. The sign changes with it, everywhere." : {
+    "Tap the name above the chat to take Claude, Gemini or Qwen." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Коснитесь имени над чатом, чтобы выбрать Claude, Gemini или Qwen. Значок меняется везде."
+            "value" : "Коснитесь имени над чатом, чтобы выбрать Claude, Gemini или Qwen."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "נוגעים בשם שמעל הצ׳אט כדי לבחור את Claude, Gemini או Qwen. הסימן משתנה בכל מקום."
+            "value" : "נוגעים בשם שמעל הצ׳אט כדי לבחור את Claude, Gemini או Qwen."
           }
         },
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "اضغط على الاسم أعلى المحادثة لاختيار Claude أو Gemini أو Qwen. تتغير العلامة معه في كل مكان."
+            "value" : "اضغط على الاسم أعلى المحادثة لاختيار Claude أو Gemini أو Qwen."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tippe oben in der Unterhaltung auf den Namen und wähle Claude, Gemini oder Qwen. Das Zeichen ändert sich überall mit."
+            "value" : "Tippe oben in der Unterhaltung auf den Namen und wähle Claude, Gemini oder Qwen."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Touchez le nom en haut de la conversation pour choisir Claude, Gemini ou Qwen. Le signe change partout avec lui."
+            "value" : "Touchez le nom en haut de la conversation pour choisir Claude, Gemini ou Qwen."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toca el nombre en la parte de arriba de la conversación para elegir Claude, Gemini o Qwen. El símbolo cambia con él en todas partes."
+            "value" : "Toca el nombre en la parte de arriba de la conversación para elegir Claude, Gemini o Qwen."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tocca il nome in cima alla conversazione per scegliere Claude, Gemini o Qwen. Il simbolo cambia con lui ovunque."
+            "value" : "Tocca il nome in cima alla conversazione per scegliere Claude, Gemini o Qwen."
           }
         }
       }

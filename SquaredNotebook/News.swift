@@ -31,7 +31,7 @@ struct News: View {
         ],
         [
             Change(sign: "sidebar.right", title: "The AI beside the page", text: "It comes in from the right, and the page makes room. The button next to the X makes it a window again."),
-            Change(sign: "arrow.left.arrow.right", title: "Choose who answers, right there", text: "Tap the name above the chat to take Claude, Gemini or Qwen. The sign changes with it, everywhere."),
+            Change(sign: "arrow.left.arrow.right", title: "Choose who answers, right there", text: "Tap the name above the chat to take Claude, Gemini or Qwen."),
             Change(sign: "scribble.variable", title: "Write across the AI window", text: "What you write lands on the page below, and a trace of it shows where. Then it fades."),
             Change(sign: "gearshape", title: "Shorter settings", text: "Everything about the AI is behind one row: the keys, who answers, and the AI on this device."),
             Change(sign: "cpu", title: "Qwen on more iPads", text: "A smaller one runs on iPads with 4 GB of memory too, such as the iPad Air 4."),
