@@ -156,6 +156,10 @@ struct News: View {
         [
             Change(sign: "face.smiling", title: "New tools for your bar", text: "Stickers, a timer, speech to text, and tape that hides an answer until you tap it. Add them in Appearance, under “Arrange the buttons”."),
         ],
+        [
+            Change(sign: "rectangle.3.group", title: "What are you used to?", text: "Choose a layout in Appearance, or ask the AI for one. What you have arranged yourself is kept."),
+            Change(sign: "paintpalette", title: "Colours in the bar", text: "Your colours and three widths, one tap away. You find both under “Arrange the buttons”."),
+        ],
     ]
 
     /// How many of the updates are known already.
