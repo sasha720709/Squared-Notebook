@@ -1,0 +1,124 @@
+import SwiftUI
+
+/// A finger that swipes over the files goes back to the folder above. The files come along with the finger, and a
+/// sign beside them says where it leads.
+struct Upward: ViewModifier {
+    /// Which way the finger goes: 1 is away from the menu, as everywhere on an iPad, and -1 is towards it. In Hebrew
+    /// and Arabic, where the menu is on the right, both turn round by themselves.
+    static let way = 1.0
+    /// From here on it goes there when the finger leaves. A quick swipe may be shorter.
+    static let far = 110.0
+    /// A finger is swiping, or has done so a moment ago: what is under it is not meant.
+    @MainActor static var busy = false
+
+    /// Where it leads.
+    let name: String
+    /// Nil where nothing is above, or where a swipe would only be in the way.
+    let go: (() -> Void)?
+    @Environment(\.layoutDirection) private var reads
+    @State private var pull = 0.0
+
+    func body(content: Content) -> some View {
+        content
+            // This is turned round in Hebrew and Arabic, unlike the way of a finger.
+            .offset(x: pull * Self.way)
+            .overlay(alignment: Self.way > 0 ? .leading : .trailing) { if pull > 0 { sign } }
+            .gesture(Swipe(sign: Self.way * (reads == .rightToLeft ? -1 : 1), on: go != nil, moves: { pull = max(0, $0) }, leaves: leave))
+            .accessibilityAction(.escape) { go?() }
+    }
+
+    private func leave(_ way: Double, _ speed: Double) {
+        if let go, speed > -200, way > Self.far || way > 20 && speed > 500 { return go() }
+        withAnimation(.smooth(duration: 0.35)) { pull = 0 }
+    }
+
+    private var sign: some View {
+        let there = pull > Self.far
+        return Label(name, systemImage: "chevron.backward")
+            .font(.headline).lineLimit(1).foregroundStyle(there ? Color.onAccent : Color.sign)
+            .padding(.horizontal, 18).frame(height: 44)
+            .background(there ? Color.vivid : .card, in: Capsule())
+            .shadow(color: .black.opacity(0.18), radius: 8, y: 3)
+            .scaleEffect(there ? 1.08 : 1)
+            .animation(.spring(duration: 0.3, bounce: 0.4), value: there)
+            .opacity(min(1, pull / 60))
+            .frame(maxWidth: 280, alignment: Self.way > 0 ? .leading : .trailing)
+            .padding(.horizontal, 20)
+            .modifier(Beside())
+            .allowsHitTesting(false).accessibilityHidden(true)
+    }
+}
+
+/// One finger or the Pencil, sideways. Everything else is left to those who were there before: the scrolling, a tile
+/// that is held to be dragged, a name that is being written.
+private struct Swipe: UIGestureRecognizerRepresentable {
+    /// Where to: 1 is to the right.
+    let sign: Double
+    let on: Bool
+    let moves: (Double) -> Void
+    /// How far it was, and how fast in the end.
+    let leaves: (Double, Double) -> Void
+
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> Judge { Judge() }
+
+    func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
+        let pan = UIPanGestureRecognizer()
+        pan.maximumNumberOfTouches = 1
+        // Not a pointer: that drags a tile at once, without holding it first.
+        pan.allowedTouchTypes = [UITouch.TouchType.direct, .pencil].map { NSNumber(value: $0.rawValue) }
+        pan.delegate = context.coordinator
+        return pan
+    }
+
+    func updateUIGestureRecognizer(_ pan: UIPanGestureRecognizer, context: Context) {
+        (context.coordinator.sign, context.coordinator.on) = (sign, on)
+    }
+
+    func handleUIGestureRecognizerAction(_ pan: UIPanGestureRecognizer, context: Context) {
+        switch pan.state {
+        case .began:
+            Upward.busy = true
+            // The first points were needed to know that it is a swipe. The files don't jump over them.
+            pan.setTranslation(.zero, in: nil)
+        case .changed: moves(sign * pan.translation(in: nil).x)
+        case .ended, .cancelled, .failed:
+            let ended = pan.state == .ended
+            leaves(ended ? sign * pan.translation(in: nil).x : 0, ended ? sign * pan.velocity(in: nil).x : 0)
+            Task {
+                try? await Task.sleep(for: .seconds(0.1))
+                Upward.busy = false
+            }
+        default: break
+        }
+    }
+
+    final class Judge: NSObject, UIGestureRecognizerDelegate {
+        var sign = 1.0
+        var on = false
+        private var landed = 0.0
+
+        func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+            guard on else { return false }
+            // In a name that is being written, a finger moves the cursor.
+            var view = touch.view
+            while let one = view {
+                if one is UITextInput { return false }
+                view = one.superview
+            }
+            landed = touch.timestamp
+            return true
+        }
+
+        func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
+            guard on, let pan = gesture as? UIPanGestureRecognizer else { return false }
+            let speed = pan.velocity(in: nil)
+            // One that has rested for a while holds a tile, for its menu or to drag it.
+            return speed.x * sign > 1.4 * abs(speed.y) && ProcessInfo.processInfo.systemUptime - landed < 0.35
+        }
+
+        /// The scrolling waits until it is clear that this is no swipe, which it is as soon as the finger moves.
+        func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldBeRequiredToFailBy other: UIGestureRecognizer) -> Bool {
+            other is UIPanGestureRecognizer && other.view is UIScrollView
+        }
+    }
+}

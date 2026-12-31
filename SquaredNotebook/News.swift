@@ -120,6 +120,9 @@ struct News: View {
         [
             Change(sign: "key", title: "DeepSeek and Kimi", text: "Two more AIs that you can use with your own key. Add it in Settings, under AI."),
         ],
+        [
+            Change(sign: "arrow.uturn.backward", title: "Swipe back to the folder above", text: "On the home screen, swipe sideways over your files. From a folder that lies in no other, it leads to Main."),
+        ],
     ]
 
     /// How many of the updates are known already.
