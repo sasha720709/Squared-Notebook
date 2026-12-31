@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import assert from 'node:assert/strict';
 
 const here = 'http://localhost:8787', folder = mkdtempSync(tmpdir() + '/cloud-');
-const server = spawn('npx', ['wrangler', 'dev', '--port', '8787', '--persist-to', folder], { cwd: import.meta.dirname, detached: true, env: { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' } });
+const server = spawn('npx', ['wrangler', 'dev', '--port', '8787', '--persist-to', folder, '--var', 'ORIGIN:' + here], { cwd: import.meta.dirname, detached: true, env: { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' } });
 let log = '';
 for (const out of [server.stdout, server.stderr]) out.on('data', (data) => (log += data));
 const wait = (time) => new Promise((done) => setTimeout(done, time));
