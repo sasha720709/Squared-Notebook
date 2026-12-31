@@ -64,6 +64,7 @@ extension Try {
         /// Light on its stroke, words of the right size on the page, and the pages beside it without any.
         func lie(_ name: String, _ meant: [CGRect]) {
             guard let page = strip.page else { return check(false, "\(name): no page") }
+            check(page.signs.allSatisfy { sign in sign.words.subviews.allSatisfy { $0.layer.contentsScale >= view.traitCollection.displayScale * 1.19 } }, "\(name): the words aren't sharp: \(page.signs.flatMap { $0.words.subviews.map(\.layer.contentsScale) })")
             let all = page.whole(in: strip), near = all.width / page.size.width, part = min(max(near, 0.6), 1.2)
             check(page.signs.count == meant.count && page.signs.map(\.remark.id) == desk.remarks(page.id).map(\.id), "\(name): \(page.signs.count) signs, \(desk.remarks(page.id).count) marks and not \(meant.count)")
             var hides = 0
@@ -79,6 +80,15 @@ extension Try {
             for (one, other) in zip(page.signs, page.signs.dropFirst()) { check(!one.place.intersects(other.place), "\(name): two words lie over each other") }
             for one in alive() where one.view !== page { check(one.view.signs.count == desk.remarks(one.view.id).count, "\(name): page \(one.index) shows \(one.view.signs.count) marks and not \(desk.remarks(one.view.id).count)") }
             say("\(name): zoom \(desk.zoom), \(page.signs.count) signs, ink under words \(hides)")
+        }
+        func darkest(_ image: UIImage, _ box: CGRect) -> Int {
+            guard let piece = image.cgImage?.cropping(to: box.integral) else { return -1 }
+            var bytes = [UInt8](repeating: 255, count: piece.width * piece.height * 4)
+            bytes.withUnsafeMutableBytes { room in
+                let context = CGContext(data: room.baseAddress, width: piece.width, height: piece.height, bitsPerComponent: 8, bytesPerRow: piece.width * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+                context?.draw(piece, in: CGRect(x: 0, y: 0, width: piece.width, height: piece.height))
+            }
+            return stride(from: 0, to: bytes.count, by: 4).map { Int(bytes[$0]) }.min() ?? -1
         }
         func shoot(_ name: String, _ part: CGRect? = nil) {
             let format = UIGraphicsImageRendererFormat(), part = part ?? view.bounds
@@ -183,10 +193,13 @@ extension Try {
                 await play([Glide(from: at, to: at, long: 0.02)])
                 await wait(1.2)
             }
+            /// The group that undo opens for one round of the run loop isn't ended by made-up fingers.
+            func part() { while let undo = strip.page?.canvas.undo, undo.groupingLevel > 0 { undo.endUndoGrouping() } }
             func line(_ at: CGPoint, _ kind: UITouch.TouchType, _ way: CGPoint = CGPoint(x: 90, y: 14)) async {
                 Finger.kind = kind
                 await play([Glide(from: CGPoint(x: at.x - way.x / 2, y: at.y - way.y / 2), to: CGPoint(x: at.x + way.x / 2, y: at.y + way.y / 2), long: 0.35)])
                 await wait(1.2)
+                part()
             }
             for (name, pencil, kind, tools) in [("finger beside a Pencil", true, UITouch.TouchType.direct, [Tool.pen, .marker, .eraser, .lasso, .note]), ("Pencil", true, .pencil, [.pen, .fountain, .brush, .eraser, .lasso, .note, .shape, .text]), ("finger that writes", false, .direct, [.pen, .marker, .eraser, .lasso, .note])] {
                 for tool in tools {
@@ -214,6 +227,7 @@ extension Try {
                 await wait(0.35)
                 await play([Glide(from: CGPoint(x: middle(1).x - 28, y: middle(1).y - 14), to: CGPoint(x: middle(1).x - 28, y: middle(1).y - 14), long: 0.02)])
                 await wait(1.4)
+                part()
                 after = state()
                 say("\(name), an i over words: ink \(before.ink) to \(after.ink), marks \(before.marks) to \(after.marks)")
                 check(after.ink == before.ink + 2 && after.marks == 2, "\(name): the dot of an i over the words")
@@ -255,6 +269,39 @@ extension Try {
                 check(gone.isEmpty, "\(gone.count) marks would go though nothing was written")
             }
 
+            // Over print the highlighter is multiplied with the page: not so what is said about it.
+            let sheet = CGRect(x: 0, y: 0, width: 595, height: 842), file = FileManager.default.temporaryDirectory.appending(path: "Sheet.pdf")
+            try! UIGraphicsPDFRenderer(bounds: sheet).pdfData { context in
+                context.beginPage()
+                (String(repeating: "What is printed stays dark. ", count: 130) as NSString).draw(in: sheet.insetBy(dx: 40, dy: 40), withAttributes: [.font: UIFont.systemFont(ofSize: 14)])
+            }.write(to: file)
+            let print = store.add("Print", in: nil).id, new = try! await Papers.take(file, into: print)
+            store.update(print) {
+                $0.pages = new.map(\.page)
+                $0.prints = Dictionary(uniqueKeysWithValues: new.map { ($0.page.uuidString, $0.print) })
+            }
+            let light = PKStroke(ink: PKInk(.marker, color: Ink.color(Ink.lights[0])), path: PKStrokePath(controlPoints: (0...30).map {
+                PKStrokePoint(location: CGPoint(x: 70 + Double($0) * 22, y: 200), timeOffset: Double($0) / 30, size: CGSize(width: 36, height: 36), opacity: 1, force: 1, azimuth: 0, altitude: 1)
+            }, creationDate: .now))
+            for page in new { try! Disk.write(PKDrawing(strokes: [light]).dataRepresentation(), to: Disk.ink(print, page.page)) }
+            open(print)
+            desk.pick(.marker)
+            await wait(2)
+            if let page = strip.page {
+                check(await point([CGRect(x: 60, y: 300, width: 320, height: 26), CGRect(x: 120, y: 620, width: 200, height: 26)]) == "2 marked.", "nothing is marked on a printed page")
+                await wait(1.2)
+                let format = UIGraphicsImageRendererFormat()
+                format.scale = 1
+                let image = UIGraphicsImageRenderer(bounds: view.bounds, format: format).image { _ in view.drawHierarchy(in: view.bounds, afterScreenUpdates: false) }
+                for sign in page.signs {
+                    let at = sign.words.convert(CGPoint(x: 5, y: sign.words.bounds.midY), to: view), tone = color(image, at)
+                    check(tone.count >= 3 && tone.prefix(3).allSatisfy { $0 > 245 }, "print: the words are \(tone) and not white, soaked \(page.soaked)")
+                }
+                say("print: soaked \(page.soaked), \(page.signs.count) signs")
+                check(page.soaked, "the highlighter isn't multiplied, so this says nothing")
+                shoot("print, with a highlighter")
+            }
+
             // Whiteboard and dark paper.
             let board = store.add("Board", in: nil, board: true).id
             try! Disk.write(notes(3, lines: 8, shift: CGPoint(x: Board.size.width / 2 - 380, y: Board.size.height / 2 - 300)).dataRepresentation(), to: Disk.ink(board, store[board]!.pages[0]))
@@ -282,8 +329,17 @@ extension Try {
                 check(page.dark, "the paper isn't dark")
                 shoot("dark paper, with a line over the first words")
                 desk.lay(.squares, .blue)
-                await wait(1)
-                shoot("light again")
+                for (seconds, name) in [(1.0, "light again"), (3, "light again, 4 s later")] {
+                    await wait(seconds)
+                    shoot(name)
+                    let all = page.whole(in: strip), near = all.width / page.size.width, image = shots.last!.1
+                    let faint = page.drawing.strokes.map { stroke in
+                        let box = stroke.renderBounds
+                        return strip.convert(CGRect(x: all.minX + box.minX * near, y: all.minY + box.minY * near, width: box.width * near, height: box.height * near), to: view)
+                    }.filter { view.bounds.contains($0) && darkest(image, $0) > 110 }
+                    say("\(name): \(faint.count) of \(page.drawing.strokes.count) strokes aren't dark\(faint.first.map { ", the first at \($0.integral)" } ?? "")")
+                    if seconds > 1 { check(faint.isEmpty, "light ink stays on light paper") }
+                }
             }
             Finger.kind = .direct
             desk.close()
@@ -324,6 +380,7 @@ extension Try {
                 for one in some { one.draw(at: CGPoint(x: x, y: 0)); x += one.size.width + 8 }
             }))
         }
+        Voices.on()
         let lecture = written(3, down: !phone)
         store.update(lecture) { $0.name = "Lecture 5" }
         for (size, languages) in phone ? [(CGSize(width: 393, height: 760), ["en", "he"]), (CGSize(width: 320, height: 568), ["de", "ru"])] : [(CGSize(width: 1180, height: 820), ["en"]), (CGSize(width: 420, height: 800), ["de", "ru", "he"])] {
@@ -335,12 +392,22 @@ extension Try {
                 desk = open
                 let meant = strip.page.map { page in [4, 17, 30].map { box(page.drawing.strokes[$0]) } } ?? []
                 _ = await point(meant)
-                await wait(1)
+                await wait(1.2)
+                some.append(shot(host))
+                let line = Voices.of(host.view).filter { $0.name.hasPrefix("Marks on the page") || $0.name == "Clear" }
+                say("\(Int(size.width)) wide, \(language): \(open.remarksHere) marks here, writing \(open.writing), the line: \(line.map { "\($0.name) \($0.box.integral)" })")
+                check(language != "en" || line.count == 2, "the line about the marks isn't there")
+                open.togglePanel()
+                await wait(3)
                 some.append(shot(host))
                 open.togglePanel()
-                await wait(1.5)
-                some.append(shot(host))
-                open.togglePanel()
+                await wait(0.8)
+                if language == "en", let clear = Voices.of(host.view).last(where: { $0.name == "Clear" }) {
+                    Finger.kind = .direct
+                    await play([Glide(from: CGPoint(x: clear.box.midX, y: clear.box.midY), to: CGPoint(x: clear.box.midX, y: clear.box.midY), long: 0.05)])
+                    await wait(1)
+                    say("a tap on Clear leaves \(open.remarksHere) marks, the line: \(Voices.of(host.view).filter { $0.name.hasPrefix("Marks on the page") }.count)")
+                }
                 away(host)
                 await wait(0.5)
             }
@@ -359,7 +426,7 @@ extension Try {
                 let host = put(NavigationStack { RemoteSettings() }, CGSize(width: 500, height: 640), language, dark: language == "de")
                 await wait(1.2)
                 some.append(shot(host))
-                if on, !linked { check(Calls.codes <= 1, "\(language): \(Calls.codes) codes were asked for at once") }
+                if on, !linked { check(Calls.codes == 1 && Remote.shared.code != nil, "\(language): \(Calls.codes) codes were asked for at once, shown \(Remote.shared.code ?? "none")") }
                 away(host)
                 Remote.shared.turn(false)
                 await wait(0.3)
@@ -370,7 +437,7 @@ extension Try {
         Calls.codes = 0
         let host = put(NavigationStack { RemoteSettings() }, CGSize(width: 500, height: 640))
         await wait(1)
-        say("asked for a code \(Calls.codes) times, shown \(Remote.shared.code ?? "none")")
+        say("asked for a code \(Calls.codes) times, shown \(Remote.shared.code ?? "none"), other calls \(Set(Calls.others).sorted())")
         away(host)
         Remote.shared.turn(false)
         let settings = put(SettingsView(), CGSize(width: 560, height: 900))
