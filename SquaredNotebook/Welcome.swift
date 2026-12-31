@@ -170,10 +170,10 @@ struct Welcome: View {
                 .modifier(coming(0))
                 VStack(alignment: .leading, spacing: Phone.here ? 26 : 34) {
                     if Phone.here {
-                        // What is written on the iPad is read, asked about and typed up here.
-                        row("iphone", "Your notebooks on your iPhone", "What you write on your iPad comes here through your own iCloud.", 1)
-                        row("sparkles", "Ask about any page", LocalAI.fits ? "With your own AI key, or a private AI on this iPhone." : "With your own AI key.", 2)
-                        row("function", "From handwriting to LaTeX", "The AI types up your pages, as a PDF or a .tex file.", 3)
+                        // Here files are looked after. The AI on the device can't do that, it only answers.
+                        row("folder", "Claude manages your notes and files", "Just ask in your Claude app.", 1)
+                        row("sparkles", "Or your own AI does", "Add your key, hold the round button and talk.", 2)
+                        if LocalAI.fits { row("lock", "Or ask in private", "With an AI on this iPhone.", 3) }
                     } else {
                         row("paintbrush", "Set it up your way", "Or just ask. The AI changes buttons, tabs and colours.", 1)
                         row("text.bubble", "Works with your Claude app", "It checks your page and tidies your files.", 2)
