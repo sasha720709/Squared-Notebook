@@ -108,7 +108,7 @@ struct AskPanel: View {
         VStack(spacing: 10) {
             Mark(.answers, size: 38).foregroundStyle(.secondary)
             Text("Ask about this page").font(.title3.weight(.semibold))
-            Text("To ask about one part, draw a circle around it with the pen and tap the circle.").font(.subheadline).foregroundStyle(.secondary)
+            Text("Or circle a part with the pen and tap it.").font(.subheadline).foregroundStyle(.secondary)
             Button("Add instructions") { course = true }.font(.subheadline).padding(.top, 4)
         }
         .multilineTextAlignment(.center)
@@ -332,7 +332,7 @@ struct AskPanel: View {
             .asRead()
         } else {
             VStack(spacing: 12) {
-                Text("Add an API key from Claude or Gemini once, or download a free AI, and you can ask.").multilineTextAlignment(.center)
+                Text("Add an API key, or download a free AI.").multilineTextAlignment(.center)
                 Button { settings = true } label: { Text("Set it up").modifier(OnAccent()) }.buttonStyle(.borderedProminent)
             }
             .padding(24)

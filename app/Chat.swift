@@ -59,14 +59,9 @@ enum Provider: String, CaseIterable, Identifiable {
         String(localized: "\(company) gets your questions, your pages and documents, and the names of your notebooks and folders. While “Let the AI read my pages” is on, changed pages go there by themselves. To end this, remove the key.")
             + (more.map { "\n\n" + $0 } ?? "")
     }
-    /// What else has to be known about this company.
+    /// What else has to be known about this company. The rest is in the privacy policy.
     private var more: String? {
-        switch self {
-        case .claude: nil
-        case .gemini: String(localized: "With a free key, Google may use what is sent to improve its products, and people may read it. In the European Economic Area, Switzerland and the United Kingdom you need a paid key.")
-        case .deepseek: String(localized: "DeepSeek keeps what is sent on servers in China and may use it to improve its AI.")
-        case .kimi: String(localized: "Moonshot AI may use what is sent to improve its AI.")
-        }
+        self == .gemini ? String(localized: "With a free key, Google may use what is sent to improve its products, and people may read it.") : nil
     }
     /// Google's and Moonshot's terms are for adults, and DeepSeek's ask for a parent before that.
     var yes: String { self == .claude ? String(localized: "Allow") : String(localized: "I'm 18 or older, allow") }

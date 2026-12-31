@@ -216,6 +216,15 @@ extension Try {
         talk.close()
         await wait(1.5)
         check(talk.unread, "nothing says that the answer is there")
+        // What was done takes many lines: the button keeps above all of them.
+        Home.shared.say(plain: "Organized: 4 changes", more: (1...4).map { "“Exercise sheet \($0)” → “Eigenvalues and diagonalization, exercises \($0)”, Linear algebra" }, undo: {})
+        await wait(1)
+        shot()
+        func pads(_ view: UIView) -> [UIView] { ("\(type(of: view))" == "Pad" ? [view] : []) + view.subviews.flatMap(pads) }
+        let low = pads(host.view).map { $0.convert($0.bounds, to: host.view).maxY }.max() ?? 0, free = size.height - host.view.safeAreaInsets.bottom - 20 - Home.shared.tall
+        say("the bar is \(Home.shared.tall) high, the button ends at \(low) and has room until \(free)")
+        check(Home.shared.tall > 90 && low > 0 && low <= free, "the button lies over what was done: it ends at \(low), the bar begins at \(free)")
+        Home.shared.word = nil
         // Opened.
         await ask("Open page 3 of linear algebra", [("Let me look.", [("find", ["words": "algebra"])]), ("Here it is:", [("open", ["item": tag("Linear algebra"), "page": 3])]), ("Not asked for.", [])])
         check(talk.chat.turns.last?.answer == "" && stage.script.count == 1, "it talks instead of going there: \(talk.chat.turns.last?.answer ?? "")")
