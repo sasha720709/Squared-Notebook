@@ -156,6 +156,7 @@ struct News: View {
         [
             Change(sign: "book.closed", title: "Ask for a cover", text: "Say “a landscape notebook with a blue cover”. If you don’t name one, the AI takes the one you use most."),
             Change(sign: "iphone", title: "In your Claude app, from your iPhone too", text: "Claude finds, reads and tidies up what is there. In Settings, under “Your AI”."),
+            Change(sign: "trash", title: "The AI can delete", text: "Ask it to. Files now stay in the trash for 30 days too, as notebooks do."),
         ],
     ]
 
