@@ -100,9 +100,10 @@ export class Person extends DurableObject<Env> {
   private get linked() { return this.get('linked') !== undefined; }
   isLinked() { return this.linked; }
 
-  async link() {
+  /** `keyed`: Claude has got the key along with it. */
+  async link(keyed = true) {
     // A second Claude account changes nothing for the first.
-    if (!this.linked) this.set('keyed', '1');
+    if (!this.linked && keyed) this.set('keyed', '1');
     this.set('linked', '1');
     this.set('checked', '1');
     this.send({ linked: true });
