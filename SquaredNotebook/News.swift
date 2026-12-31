@@ -147,7 +147,14 @@ struct News: View {
         ],
         [
             Change(sign: "sparkles", title: "One place for your AI", text: "In Settings, under “Your AI”: the one in your notebook, and the one in your Claude app."),
-            Change(sign: "mic", title: "The round button, on the iPad too", text: "At the lower right of the home screen. Hold it and say what to find, open, move or type up. Tap it, then “Tidy up my files”, for what Organize did."),
+            Change(sign: "mic", title: "The round button, on the iPad too", text: "At the lower right of the home screen. Hold it and say what to find, open, move or type up. “Tidy up my files” does what Organize did."),
+        ],
+        [
+            Change(sign: "arrow.right.circle", title: "The round button gets it done", text: "Ask it for something, and it goes straight to the page or folder. Let it name or tidy up, and it tells you in a few words what is where now, with Undo. Only a question gets an answer in text."),
+            Change(sign: "key", title: "ChatGPT", text: "Use it with your own key. Add it under “Your AI”."),
+        ],
+        [
+            Change(sign: "iphone", title: "In your Claude app, from your iPhone too", text: "Claude finds, reads and tidies up what is there. In Settings, under “Your AI”."),
         ],
     ]
 
