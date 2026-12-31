@@ -528,7 +528,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         for view in views.values { view.cover(head, lap) }
         arranging = false
         // What was at the top stays there, also if that is now behind glasses.
-        top.y += lap - lapped
+        top.y = far + lap
         lapped = lap
         if down { spread() }
         guard wanted != nil else { return }
@@ -760,8 +760,11 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
     /// How high the whole sheet is.
     private var sheet: Double { places.last.map { Double($0.maxY) } ?? 0 }
 
+    /// How far the sheet is from where it begins. Below zero, it lies in the middle of the height, and nothing was scrolled.
+    private var far: Double { top.y < 0 ? 0 : top.y - lapped }
+
     /// Where the top of what is seen is on the open page, as a part of its width: at 0 the page is where it begins.
-    private var part: Double { places.indices.contains(at) ? ((top.y - lap) / near - places[at].minY) / places[at].width : 0 }
+    private var part: Double { places.indices.contains(at) ? (far / near - places[at].minY) / places[at].width : 0 }
 
     /// How far away the sheet can go: until the highest page is seen as a whole.
     var least: Double {
