@@ -39420,6 +39420,98 @@
           }
         }
       }
+    },
+    "While the app is closed, Claude also finds and reads the notebooks in your Open Write cloud. They stay there when you switch this off." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "عندما يكون التطبيق مغلقًا، يجد Claude أيضًا الدفاتر الموجودة في سحابة Open Write الخاصة بك ويقرؤها. وتبقى هناك عند إيقاف هذا الخيار."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bei geschlossener App findet und liest Claude auch die Notizbücher in deiner Open-Write-Cloud. Sie bleiben dort, wenn du das hier ausschaltest."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con la app cerrada, Claude también encuentra y lee los cuadernos de tu nube de Open Write. Se quedan allí aunque desactives esto."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quand l’app est fermée, Claude trouve et lit aussi les carnets de votre cloud Open Write. Ils y restent si vous désactivez cette option."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "כשהאפליקציה סגורה, Claude מוצא וקורא גם את המחברות שבענן של Open Write שלכם. הן נשארות שם גם כשמכבים את זה."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quando l’app è chiusa, Claude trova e legge anche i quaderni nel tuo cloud di Open Write. Restano lì anche se disattivi questa opzione."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Когда приложение закрыто, Claude находит и читает блокноты и в вашем облаке Open Write. Если выключить это, они там останутся."
+          }
+        }
+      }
+    },
+    "If you also keep your notebooks in the Open Write cloud, Claude finds and reads all of them while the app is closed. You choose that in Settings, under “Your notebooks”." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إذا كنت تحفظ دفاترك في سحابة Open Write، فإن Claude يجدها كلها ويقرؤها والتطبيق مغلق. تختار ذلك في الإعدادات، ضمن «دفاترك»."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn deine Notizbücher in der Open-Write-Cloud sind, findet und liest Claude sie alle auch bei geschlossener App. Das wählst du in den Einstellungen unter „Deine Notizbücher“."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si guardas tus cuadernos en la nube de Open Write, Claude los encuentra y los lee todos con la app cerrada. Lo eliges en Ajustes, en «Tus cuadernos»."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si vous gardez vos carnets dans le cloud Open Write, Claude les trouve et les lit tous quand l’app est fermée. Cela se choisit dans Réglages, sous « Vos carnets »."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "אם אתם שומרים את המחברות בענן של Open Write, Claude מוצא וקורא את כולן גם כשהאפליקציה סגורה. בוחרים את זה בהגדרות, תחת ״המחברות שלכם״."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se tieni i tuoi quaderni nel cloud di Open Write, Claude li trova e li legge tutti anche ad app chiusa. Lo scegli in Impostazioni, sotto «I tuoi quaderni»."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Если вы храните блокноты в облаке Open Write, Claude находит и читает их все, даже когда приложение закрыто. Это выбирается в Настройках, в разделе «Ваши блокноты»."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

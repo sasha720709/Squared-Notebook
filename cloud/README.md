@@ -10,7 +10,7 @@ One Cloudflare Worker with two jobs: it keeps the notebooks of people who want t
 
 ## Whole notebooks
 
-- **An account** is who Apple says somebody is (`src/account.ts`): a hash of that leads to a random number, and the app gets a key for its device. No name and no email address are kept.
+- **An account** is who Apple or Google says somebody is (`src/account.ts`): a hash of that leads to a random number, and the app gets a key for its device. Several ways can lead into one account. No name and no email address are kept.
 - **Everything is locked by the app** before it is sent, with a key for each person. That key lies here locked too, with the secret `MASTER` of the Worker. So whoever finds the storage can read nothing, but we could: Claude's questions are answered here, and that takes opening a page for a moment. Never promise anything else.
 - **A thing** is a notebook, a folder, a file or the settings. It has a small `head` for lists, a `value` that says which parts it is made of, and `pages` with the text of each page, for Claude. The app says which state it changes (`base`); if another device was first, it is told so and nothing is written over (`src/vault.ts`).
 - **The large parts** (ink, pictures, PDFs) lie in R2, bucket `notebooks`, in the European Union. A part never changes, so what stays the same is never sent twice.
@@ -21,4 +21,4 @@ If `MASTER` is lost, everything is lost. It has to be kept in a second place.
 
 ## Trying and publishing
 
-`npm install`, then `npm test` runs everything on this computer and plays Apple, two iPads and Claude. `npm run check` checks the types. `npm run deploy` publishes it; `ORIGIN` in `wrangler.jsonc` has to be its address by then, and `Remote.home` in the app too. Before the first time: `wrangler r2 bucket create notebooks --jurisdiction eu` and `wrangler secret put MASTER` (32 random bytes in hex).
+`npm install`, then `npm test` runs everything on this computer and plays Apple, Google, two iPads and Claude. `npm run check` checks the types. `npm run deploy` publishes it; `ORIGIN` in `wrangler.jsonc` has to be its address by then, and `Remote.home` in the app too. Before the first time: `wrangler r2 bucket create notebooks --jurisdiction eu` and `wrangler secret put MASTER` (32 random bytes in hex).
