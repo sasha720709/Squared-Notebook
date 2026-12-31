@@ -152,7 +152,7 @@ struct TalkLayer: View {
         .scaleEffect(talk.held ? 1.2 : press == .down ? 0.92 : 1)
         .animation(.spring(duration: 0.35, bounce: 0.4), value: press)
         .animation(.spring(duration: 0.35, bounce: 0.4), value: talk.held)
-        .overlay { Finger(down: down, moved: { way = $0 }, up: up, lost: lost).clipShape(Circle()) }
+        .overlay { Fingertip(down: down, moved: { way = $0 }, up: up, lost: lost).clipShape(Circle()) }
         .padding(.trailing, 20).padding(.bottom, Home.shared.word == nil ? 14 : 84)
         .animation(.glide, value: Home.shared.word?.id)
         .accessibilityElement()
@@ -287,14 +287,14 @@ struct TalkLayer: View {
 
 /// The finger on the button. UIKit says clearly whether it was lifted or taken away. SwiftUI's own gesture didn't: on a
 /// real iPhone every touch looked as if the system had taken it away, so a tap did nothing.
-private struct Finger: UIViewRepresentable {
+private struct Fingertip: UIViewRepresentable {
     let down: () -> Void, moved: (CGSize) -> Void, up: (CGSize) -> Void, lost: () -> Void
 
     func makeUIView(context: Context) -> Pad { Pad() }
     func updateUIView(_ pad: Pad, context: Context) { pad.finger = self }
 
     final class Pad: UIView, UIGestureRecognizerDelegate {
-        var finger: Finger?
+        var finger: Fingertip?
         private var from = CGPoint.zero
 
         init() {

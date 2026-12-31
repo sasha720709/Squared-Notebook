@@ -102,7 +102,11 @@ final class Voice {
                 var said: (String, Double)?
                 // It was listening all the while. If that went wrong, the recording is still there.
                 let live = early?.language == language
-                if live, let early { said = try? await early.hearing.end(within: 5).get() }
+                if live, let early {
+                    let end = await early.hearing.end(within: 5)
+                    if case .failure(.silence) = end { continue }
+                    said = try? end.get()
+                }
                 if said == nil { said = try await Self.listen(to: file, locale, terms) }
                 guard let (text, sure) = said, !text.isEmpty else { continue }
                 // People mostly go on in the language they spoke last.
