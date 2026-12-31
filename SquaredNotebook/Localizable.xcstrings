@@ -10752,6 +10752,98 @@
         }
       }
     },
+    "Swipe back to the folder above" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Назад смахиванием"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "החלקה חזרה לתיקייה שמעל"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "السحب للرجوع إلى المجلد الأعلى"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zurückwischen zum Ordner darüber"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Balayer pour revenir au dossier parent"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desliza para volver a la carpeta superior"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scorri per tornare alla cartella superiore"
+          }
+        }
+      }
+    },
+    "On the home screen, swipe sideways over your files. From a folder that lies in no other, it leads to Main." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На главном экране проведите пальцем вбок по файлам, и откроется папка уровнем выше. Из папки верхнего уровня вы попадёте на страницу «Главная»."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "במסך הבית מחליקים הצידה על הקבצים, ועוברים לתיקייה שמעל. מתיקייה שאינה בתוך תיקייה אחרת מגיעים אל ״ראשי״."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "في الشاشة الرئيسية، اسحب جانبيًا فوق ملفاتك لتنتقل إلى المجلد الأعلى. ومن مجلد ليس داخل مجلد آخر تصل إلى «الرئيسية»."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wische auf dem Startbildschirm der App seitlich über deine Dateien, und du bist im Ordner darüber. Von einem Ordner der obersten Ebene geht es zu „Start“."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sur l’écran d’accueil de l’app, balayez vos fichiers sur le côté pour passer au dossier parent. Depuis un dossier du premier niveau, vous arrivez à « Accueil »."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En la pantalla principal de la app, desliza de lado sobre tus archivos y pasarás a la carpeta superior. Desde una carpeta del primer nivel llegas a «Inicio»."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nella schermata iniziale dell’app, scorri di lato sui file e passi alla cartella superiore. Da una cartella del primo livello arrivi a «Principale»."
+          }
+        }
+      }
+    },
     "Folders go with everything in them." : {
       "localizations" : {
         "ru" : {
@@ -24215,48 +24307,48 @@
         }
       }
     },
-    "Tap the name above the chat to take Claude, Gemini or Qwen. The sign changes with it, everywhere." : {
+    "Tap the name above the chat to take Claude, Gemini or Qwen." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Коснитесь имени над чатом, чтобы выбрать Claude, Gemini или Qwen. Значок меняется везде."
+            "value" : "Коснитесь имени над чатом, чтобы выбрать Claude, Gemini или Qwen."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "נוגעים בשם שמעל הצ׳אט כדי לבחור את Claude, Gemini או Qwen. הסימן משתנה בכל מקום."
+            "value" : "נוגעים בשם שמעל הצ׳אט כדי לבחור את Claude, Gemini או Qwen."
           }
         },
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "اضغط على الاسم أعلى المحادثة لاختيار Claude أو Gemini أو Qwen. تتغير العلامة معه في كل مكان."
+            "value" : "اضغط على الاسم أعلى المحادثة لاختيار Claude أو Gemini أو Qwen."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tippe oben in der Unterhaltung auf den Namen und wähle Claude, Gemini oder Qwen. Das Zeichen ändert sich überall mit."
+            "value" : "Tippe oben in der Unterhaltung auf den Namen und wähle Claude, Gemini oder Qwen."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Touchez le nom en haut de la conversation pour choisir Claude, Gemini ou Qwen. Le signe change partout avec lui."
+            "value" : "Touchez le nom en haut de la conversation pour choisir Claude, Gemini ou Qwen."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toca el nombre en la parte de arriba de la conversación para elegir Claude, Gemini o Qwen. El símbolo cambia con él en todas partes."
+            "value" : "Toca el nombre en la parte de arriba de la conversación para elegir Claude, Gemini o Qwen."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tocca il nome in cima alla conversazione per scegliere Claude, Gemini o Qwen. Il simbolo cambia con lui ovunque."
+            "value" : "Tocca il nome in cima alla conversazione per scegliere Claude, Gemini o Qwen."
           }
         }
       }
