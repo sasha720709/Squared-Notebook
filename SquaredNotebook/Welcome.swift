@@ -156,7 +156,7 @@ struct Welcome: View {
     private var low: Bool { height == .compact }
 
     var body: some View {
-        let halves = low ? AnyLayout(HStackLayout(spacing: 56)) : AnyLayout(VStackLayout(spacing: Phone.here ? 44 : 54))
+        let halves = low ? AnyLayout(HStackLayout(spacing: 56)) : AnyLayout(VStackLayout(spacing: Phone.here ? 34 : 54))
         ScrollView {
             halves {
                 VStack(spacing: 14) {
@@ -168,7 +168,7 @@ struct Welcome: View {
                         .accessibilityAddTraits(.isHeader)
                 }
                 .modifier(coming(0))
-                VStack(alignment: .leading, spacing: Phone.here ? 26 : 34) {
+                VStack(alignment: .leading, spacing: Phone.here ? 22 : 34) {
                     if Phone.here {
                         // Here files are looked after. The AI on the device can't do that, it only answers.
                         row("folder", "Claude manages your notes and files", "Just ask in your Claude app.", 1)
