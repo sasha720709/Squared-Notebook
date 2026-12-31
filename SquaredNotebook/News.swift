@@ -120,6 +120,10 @@ struct News: View {
         [
             Change(sign: "key", title: "DeepSeek and Kimi", text: "Two more AIs that you can use with your own key. Add it in Settings, under AI."),
         ],
+        [
+            Change(sign: "square.and.arrow.up", title: "Share from the home screen", text: "Hold a notebook, a file or a folder and tap Share. Notebooks go out as PDFs, to Telegram or any other app. Select several to send them together."),
+            Change(sign: "wand.and.stars", title: "Ask the AI to do it", text: "From inside a notebook: “Type up this notebook, short, without the examples”, “Open the lecture on graphs” or “Put this into Algorithms”. What it made or moved is shown below the answer, with Undo."),
+        ],
     ]
 
     /// How many of the updates are known already.
