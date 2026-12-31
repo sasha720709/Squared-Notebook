@@ -165,6 +165,11 @@ try {
   assert.equal((await (await claude.raw('server/discover')).json()).error.code, -32601);
   const { tools } = (await (await claude.raw('tools/list')).json()).result;
   assert(tools.length > 10 && tools.every((tool) => tool.title && tool.name.length <= 64 && typeof tool.annotations.readOnlyHint === 'boolean'));
+  assert.deepEqual(tools.filter((tool) => tool.annotations.destructiveHint).map((tool) => tool.name), ['organize_library', 'edit_pages', 'move_to_trash', 'change_settings', 'cancel_waiting']);
+  for (const [name, input, says] of [
+    ['read_pages', {}, 'Missing: item.'], ['read_pages', { item: 'n1', pages: 3 }, '“pages” is not known here. read_pages takes item, from, to.'], ['look_at_page', { item: 'n1', page: 'last' }, 'page has to be a number.'],
+    ['edit_pages', { do: 'burn' }, 'do can\'t be “burn”.'], ['organize_library', { changes: [{ item: 'n1' }] }, 'Missing: changes[0].title.'], ['create_notebook', { name: 'A', folder: 'B' }, 'folder has to be a list.'],
+  ]) { const { content, isError } = await claude.call(name, input); assert(isError && content[0].text.startsWith(says), content[0].text); }
   passed(`${tools.length} tools`);
 
   app.does = ({ tool }) => tool === 'see' ? { said: 'Page 3 of “Analysis”', shots: [{ name: 'p1', picture, sight: { page: 'A', area: [0, 0, 840, 1188] } }] } : { said: 'Marked.' };
