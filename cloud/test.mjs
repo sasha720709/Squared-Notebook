@@ -127,8 +127,8 @@ try {
   await wait(200);
   seen = await claude.call('see_open_page');
   assert(seen.content[0].text.includes('Page 4') && seen.content[0].text.includes('as it was left') && seen.content[2].data === picture);
-  assert((await claude.call('point_at_page', { picture: 'p2', places: [] })).content[0].text.includes('not done yet'));
-  assert((await claude.call('move_to_trash', { items: [] })).isError);
+  assert((await claude.call('point_at_page', { picture: 'p2', places: [] })).content[0].text.includes('as soon as it is opened'));
+  assert((await claude.call('edit_pages', { do: 'add_last' })).isError);
   app.jobs = [];
   await app.open();
   await wait(500);
@@ -140,12 +140,31 @@ try {
 
   app.hears = false;
   assert((await claude.call('see_open_page')).content[0].text.includes('Page 4'));
-  assert((await claude.call('create_notebook', { name: 'New' })).content[0].text.includes('not done yet'));
+  assert((await claude.call('create_notebook', { name: 'New' })).content[0].text.includes('as soon as it is opened'));
   app.hears = true; app.jobs = [];
   await app.open();
   await wait(300);
   assert(app.jobs.length === 1 && app.jobs[0].tool === 'new');
   passed('an iPad that fell asleep without a word');
+
+  await app.close();
+  await wait(200);
+  const says = async (name, args) => { const answer = await claude.call(name, args); return (answer.isError ? 'No: ' : '') + answer.content[0].text; };
+  // An older version of the app sends no list.
+  assert.match(await says('list_library'), /^(?!No)[^]*create_notebook/);
+  assert.equal((await app.ask('/app/page', 'PUT', { said: 'No page', library: '[n1] notebook “Quick note”' })).status, 204);
+  assert.match(await says('find_in_notebooks', { words: 'graphs' }), /^(?!No)[^]*Quick note/);
+  assert((await says('see_open_page')).includes('Page 4'), 'a list alone leaves the page as it was');
+  const taken = [];
+  for (const [name, args] of [['create_notebook', { name: 'Algebra', folder: ['Monday'] }], ['create_notebook', { name: 'Twice' }], ['organize_library', { changes: [{ item: 'n1', title: 'Quick note', folder: ['Monday'] }] }], ['move_to_trash', { items: [{ item: 'n1', title: 'Quick note' }] }]]) taken.push((await says(name, args)).match(/^Taken on, with the number (w\w{6})/)[1]);
+  assert.match(await says('cancel_waiting', { numbers: [taken[1]] }), new RegExp(`^Cancelled: ${taken[1]}[^]*Algebra[^]*Quick note`));
+  assert.match(await says('cancel_waiting', { numbers: [taken[1]] }), /^No: Nothing/);
+  assert(!(await says('list_library')).includes('Twice') && (await says('list_library')).includes(taken[0]));
+  app.jobs = [];
+  await app.open();
+  await wait(500);
+  assert.deepEqual(app.jobs.map((job) => job.tool), ['new', 'arrange', 'trash']);
+  passed('with the app closed: made, moved and deleted in order once it is open, and one thing cancelled');
 
   const stranger = new App();
   assert.equal((await (await stranger.ask('/app/state')).json()).linked, false);

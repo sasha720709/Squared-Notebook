@@ -100,8 +100,8 @@ async function app(request: Request, env: Env, path: string): Promise<Response> 
     case 'GET /app/state': return Response.json({ linked: await me.isLinked() });
     case 'PUT /app/page': {
       const page = await body() as Page | null;
-      if (typeof page?.said !== 'string' || (page.shot && !fine(page.shot))) return new Response(null, { status: 400 });
-      return new Response(null, { status: await me.keep({ said: page.said, shot: page.shot }) });
+      if (typeof page?.said !== 'string' || (page.shot && !fine(page.shot)) || !['string', 'undefined'].includes(typeof page.library)) return new Response(null, { status: 400 });
+      return new Response(null, { status: await me.keep({ said: page.said, shot: page.shot, library: page.library }) });
     }
     case 'POST /app/answer': {
       const answer = await body() as Answer | null;
