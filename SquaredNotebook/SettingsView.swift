@@ -14,14 +14,13 @@ struct SettingsView: View {
                 if Phone.here { ThemeSettings() }
                 LanguageSection()
                 Section {
-                    NavigationLink { AISettings().onAppear { First.shared.found(.ai) } } label: { AIRow() }
-                    if !Phone.here {
+                    // On an iPad the AI has a place of its own in the menu.
+                    if Phone.here { NavigationLink { AISettings().onAppear { First.shared.found(.ai) } } label: { AIRow() } } else {
                         NavigationLink { Sheeted { HandwritingSection() }.navigationTitle("Handwriting").navigationBarTitleDisplayMode(.inline) } label: {
                             LabeledContent { Text(Handwriting.names(languages)).lineLimit(1) } label: { Label("Handwriting", systemImage: "text.magnifyingglass") }
                         }
                     }
-                } footer: { if !Phone.here { Text("Who answers and what the AI may do, and the languages you write in, to find your words. The colours, the pen and the buttons are under Appearance, in the menu.") } }
-                if Remote.home != nil, !Phone.here { RemoteSection() }
+                } footer: { if !Phone.here { Text("The languages you write in, so that your words are found. The AI, the colours, the pen and the buttons are in the menu, under “Your AI” and “Appearance”.") } }
                 KeepingRow()
                 Section {
                     Button { trash = true } label: {
