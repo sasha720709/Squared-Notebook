@@ -6105,52 +6105,6 @@
         }
       }
     },
-    "Bring my files here" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Перенести мои файлы сюда"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "העברת הקבצים שלי לכאן"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "نقل ملفاتي إلى هنا"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Meine Dateien hierher holen"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Transférer mes fichiers ici"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Traer mis archivos aquí"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Trasferisci qui i miei file"
-          }
-        }
-      }
-    },
     "Bring your own AI" : {
       "localizations" : {
         "ru" : {
@@ -6285,52 +6239,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Trasferisci i quaderni"
-          }
-        }
-      }
-    },
-    "Bringing your files here" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Файлы переносятся сюда"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "הקבצים שלכם עוברים לכאן"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "جارٍ نقل ملفاتك إلى هنا"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deine Dateien werden hierher geholt"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Transfert de vos fichiers ici"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Trayendo tus archivos aquí"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Trasferimento dei tuoi file qui"
           }
         }
       }
@@ -9970,52 +9878,6 @@
         }
       }
     },
-    "Everything stays on your Drive, in the folder “Squared”. The app won't ask again." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Всё остаётся на вашем Диске, в папке «Squared». Приложение больше не спросит."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "הכול נשאר ב-Drive שלכם, בתיקייה ״Squared״. האפליקציה לא תשאל שוב."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "يبقى كل شيء على Drive لديك، في المجلد «Squared». لن يسألك التطبيق مرة أخرى."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alles bleibt in deinem Drive, im Ordner „Squared“. Die App fragt nicht noch einmal."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tout reste dans votre Drive, dans le dossier « Squared ». L'app ne demandera plus."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Todo se queda en tu Drive, en la carpeta «Squared». La app no volverá a preguntar."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tutto resta nel tuo Drive, nella cartella «Squared». L'app non lo chiederà più."
-          }
-        }
-      }
-    },
     "Explain this" : {
       "localizations" : {
         "ru" : {
@@ -12132,52 +11994,6 @@
         }
       }
     },
-    "Google wasn't allowed to share your Drive with the app." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Google не получил разрешения открыть приложению ваш Диск."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "‏Google לא קיבלה אישור לשתף את ה-Drive שלכם עם האפליקציה."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "لم يُسمح لـ Google بمشاركة Drive مع التطبيق."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Google durfte deinen Drive nicht für die App freigeben."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Google n'a pas été autorisé à partager votre Drive avec l'app."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Google no recibió permiso para compartir tu Drive con la app."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Google non ha avuto il permesso di condividere il tuo Drive con l'app."
-          }
-        }
-      }
-    },
     "Graphite" : {
       "localizations" : {
         "ru" : {
@@ -12866,52 +12682,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Non si è capito. Riprova o scrivilo."
-          }
-        }
-      }
-    },
-    "I need nothing from there" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Мне оттуда ничего не нужно"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "לא נחוץ לי משם כלום"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "لا أحتاج إلى شيء من هناك"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ich brauche nichts von dort"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Je n'ai besoin de rien là-bas"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No necesito nada de allí"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Non mi serve niente da lì"
           }
         }
       }
@@ -14984,98 +14754,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lascialo vuoto, e %@ gli darà un nome quando lo chiudi."
-          }
-        }
-      }
-    },
-    "Leave it there" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Оставить там"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "להשאיר שם"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "تركه هناك"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dort lassen"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Laisser là-bas"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dejarlo allí"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lascia lì"
-          }
-        }
-      }
-    },
-    "Leave the rest on Google Drive?" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Оставить остальное на Google Drive?"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "להשאיר את השאר ב-Google Drive?"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "هل تريد ترك الباقي على Google Drive؟"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Den Rest in Google Drive lassen?"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Laisser le reste dans Google Drive ?"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "¿Dejar el resto en Google Drive?"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lasciare il resto su Google Drive?"
           }
         }
       }
@@ -21715,52 +21393,6 @@
         }
       }
     },
-    "Save to iCloud" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Сохранять в iCloud"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "שמירה ב-iCloud"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "الحفظ في iCloud"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In iCloud sichern"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enregistrer dans iCloud"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Guardar en iCloud"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Salva in iCloud"
-          }
-        }
-      }
-    },
     "Saved" : {
       "localizations" : {
         "ru" : {
@@ -23201,52 +22833,6 @@
         }
       }
     },
-    "Sign in again and tick the box for Google Drive: without it the app can't see your files there." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Войдите ещё раз и поставьте галочку у Google Drive: без неё приложение не видит ваши файлы там."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "היכנסו שוב וסמנו את התיבה של Google Drive: בלעדיה האפליקציה לא רואה את הקבצים שלכם שם."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "سجّل الدخول مجددًا وحدّد مربع Google Drive: من دونه لا يستطيع التطبيق رؤية ملفاتك هناك."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Melde dich noch einmal an und setze das Häkchen bei Google Drive: Ohne das kann die App deine Dateien dort nicht sehen."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reconnectez-vous et cochez la case Google Drive : sans elle, l'app ne peut pas y voir vos fichiers."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Inicia sesión de nuevo y marca la casilla de Google Drive: sin ella, la app no puede ver tus archivos allí."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Accedi di nuovo e spunta la casella di Google Drive: senza, l'app non può vedere i tuoi file lì."
-          }
-        }
-      }
-    },
     "Sign in to Google again in Settings." : {
       "localizations" : {
         "ru" : {
@@ -23289,52 +22875,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Accedi di nuovo a Google in Impostazioni."
-          }
-        }
-      }
-    },
-    "Sign in to Google and bring them" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Войти в Google и перенести файлы"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "כניסה ל-Google והעברת הקבצים"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "تسجيل الدخول إلى Google ونقلها"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bei Google anmelden und Dateien holen"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Se connecter à Google et les transférer"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Iniciar sesión en Google y traerlos"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Accedi a Google e trasferiscili"
           }
         }
       }
@@ -25317,52 +24857,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La risposta era troppo lunga e si interrompe qui. Chiedi il resto."
-          }
-        }
-      }
-    },
-    "The app no longer uses Google Drive. If you have files there that aren't here, bring them over now. Nothing on your Drive is changed or deleted." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Приложение больше не использует Google Drive. Если там есть файлы, которых нет здесь, перенесите их сейчас. На вашем Диске ничего не меняется и не удаляется."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "האפליקציה כבר לא משתמשת ב-Google Drive. אם יש לכם שם קבצים שאינם כאן, העבירו אותם עכשיו. שום דבר ב-Drive שלכם לא משתנה ולא נמחק."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "لم يعد التطبيق يستخدم Google Drive. إذا كانت لديك هناك ملفات ليست هنا، فانقلها الآن. لا يتغيّر شيء على Drive لديك ولا يُحذف."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die App nutzt Google Drive nicht mehr. Wenn du dort Dateien hast, die nicht hier sind, hol sie jetzt herüber. In deinem Drive wird nichts geändert oder gelöscht."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L'app n'utilise plus Google Drive. Si vous y avez des fichiers qui ne sont pas ici, transférez-les maintenant. Rien n'est modifié ni supprimé dans votre Drive."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La app ya no usa Google Drive. Si tienes allí archivos que no están aquí, tráelos ahora. En tu Drive no se cambia ni se elimina nada."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L'app non usa più Google Drive. Se lì hai file che non sono qui, trasferiscili ora. Nel tuo Drive non viene cambiato né eliminato niente."
           }
         }
       }
@@ -31082,52 +30576,6 @@
         }
       }
     },
-    "Your notebooks are in your iCloud, but saving to iCloud is off. Switch it on in Settings." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ваши блокноты в вашем iCloud, но сохранение в iCloud выключено. Включите его в Настройках."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "המחברות שלכם ב-iCloud שלכם, אבל השמירה ל-iCloud כבויה. הפעילו אותה בהגדרות."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "دفاترك في iCloud الخاص بك، لكن الحفظ في iCloud متوقف. فعّله في الإعدادات."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deine Notizbücher sind in deiner iCloud, aber das Sichern in iCloud ist aus. Schalte es in den Einstellungen ein."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vos carnets sont dans votre iCloud, mais l'enregistrement dans iCloud est désactivé. Activez-le dans Réglages."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tus cuadernos están en tu iCloud, pero guardar en iCloud está desactivado. Actívalo en Ajustes."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "I tuoi quaderni sono nel tuo iCloud, ma il salvataggio in iCloud è disattivato. Attivalo in Impostazioni."
-          }
-        }
-      }
-    },
     "Your notebooks on your iPhone" : {
       "localizations" : {
         "ru" : {
@@ -32140,52 +31588,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "«%@» è danneggiato."
-          }
-        }
-      }
-    },
-    "“%@” is still on Google Drive. Bring it here in Settings." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "«%@» пока на Google Drive. Перенесите файл сюда в Настройках."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "״%@״ עדיין ב-Google Drive. אפשר להעביר לכאן בהגדרות."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ما زال «%@» على Google Drive. انقله إلى هنا في الإعدادات."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%@“ ist noch in Google Drive. Hol es in den Einstellungen hierher."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "« %@ » est encore dans Google Drive. Transférez-le ici dans Réglages."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "«%@» sigue en Google Drive. Tráelo aquí en Ajustes."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "«%@» è ancora su Google Drive. Trasferiscilo qui in Impostazioni."
           }
         }
       }
@@ -38313,6 +37715,1984 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cerchia qualcosa con la penna, poi tocca il cerchio. Quello che c’è dentro è selezionato: spostalo, copialo o fai una domanda. Se tieni la penna sul cerchio, puoi spostarlo subito."
+          }
+        }
+      }
+    },
+    "Only on this device" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Только на этом устройстве"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "רק במכשיר הזה"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "على هذا الجهاز فقط"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur auf diesem Gerät"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seulement sur cet appareil"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo en este dispositivo"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo su questo dispositivo"
+          }
+        }
+      }
+    },
+    "Your notebooks are being copied to the new place. Until all of them have arrived, they are saved in the old one too. What is there then stays there, and you can delete it yourself." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ваши блокноты копируются на новое место. Пока все не перенесены, они сохраняются и на старом. То, что там есть, там и останется, и вы можете удалить это сами."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "המחברות שלכם מועתקות למקום החדש. עד שכולן יגיעו, הן נשמרות גם במקום הישן. מה שנמצא שם יישאר שם, ואפשר למחוק אותו בעצמכם."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يجري نسخ دفاترك إلى المكان الجديد. وإلى أن تصل كلها، تُحفظ في المكان القديم أيضًا. ما هو موجود هناك يبقى هناك، ويمكنك حذفه بنفسك."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Notizbücher werden an den neuen Ort kopiert. Bis alle angekommen sind, werden sie auch am alten gesichert. Was dort liegt, bleibt dort, und du kannst es selbst löschen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos carnets sont en cours de copie vers le nouvel emplacement. Jusqu'à ce qu'ils soient tous arrivés, ils sont aussi enregistrés dans l'ancien. Ce qui s'y trouve y reste, et vous pouvez le supprimer vous-même."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus cuadernos se están copiando al nuevo lugar. Hasta que lleguen todos, también se guardan en el anterior. Lo que hay allí se queda allí, y puedes eliminarlo tú."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I tuoi quaderni vengono copiati nel nuovo posto. Finché non sono arrivati tutti, vengono salvati anche in quello vecchio. Ciò che si trova lì resta lì, e puoi eliminarlo tu."
+          }
+        }
+      }
+    },
+    "Keep them only on this device?" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Хранить только на этом устройстве?"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "לשמור רק במכשיר הזה?"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "هل تريد حفظها على هذا الجهاز فقط؟"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur auf diesem Gerät behalten?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les garder seulement sur cet appareil ?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Guardarlos solo en este dispositivo?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tenerli solo su questo dispositivo?"
+          }
+        }
+      }
+    },
+    "If you delete the app or lose this device, what you write from now on can't come back." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Если вы удалите приложение или потеряете это устройство, вернуть то, что вы напишете с этого момента, будет нельзя."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "אם תמחקו את האפליקציה או תאבדו את המכשיר הזה, לא יהיה אפשר להחזיר את מה שתכתבו מעכשיו."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إذا حذفت التطبيق أو فقدت هذا الجهاز، فلن يمكن استعادة ما تكتبه من الآن فصاعدًا."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn du die App löschst oder dieses Gerät verlierst, kommt nicht zurück, was du ab jetzt schreibst."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si vous supprimez l'app ou perdez cet appareil, ce que vous écrivez à partir de maintenant ne pourra pas revenir."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si eliminas la app o pierdes este dispositivo, lo que escribas a partir de ahora no se podrá recuperar."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se elimini l'app o perdi questo dispositivo, ciò che scrivi da ora in poi non si potrà recuperare."
+          }
+        }
+      }
+    },
+    "If you delete the app or lose this device, your notebooks can't come back." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Если вы удалите приложение или потеряете это устройство, вернуть блокноты будет нельзя."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "אם תמחקו את האפליקציה או תאבדו את המכשיר הזה, לא יהיה אפשר להחזיר את המחברות."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إذا حذفت التطبيق أو فقدت هذا الجهاز، فلن يمكن استعادة دفاترك."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn du die App löschst oder dieses Gerät verlierst, kommen deine Notizbücher nicht zurück."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si vous supprimez l'app ou perdez cet appareil, vos carnets ne pourront pas revenir."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si eliminas la app o pierdes este dispositivo, tus cuadernos no se podrán recuperar."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se elimini l'app o perdi questo dispositivo, i tuoi quaderni non si potranno recuperare."
+          }
+        }
+      }
+    },
+    "They are in the folder “Open Write” on your own Google Drive, not on a server of ours. The app sees only the files it has put there itself. On your other devices, and after you install the app again, choose Google Drive here too, with the same account. Please don't change these files on Drive." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Они лежат в папке «Open Write» на вашем Google Диске, а не на нашем сервере. Приложение видит только те файлы, которые само туда положило. На других устройствах и после переустановки тоже выберите здесь Google Диск с тем же аккаунтом. Пожалуйста, не меняйте эти файлы на Диске."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הן נמצאות בתיקייה ״Open Write״ ב-Google Drive שלכם, ולא בשרת שלנו. האפליקציה רואה רק את הקבצים שהיא עצמה שמה שם. במכשירים האחרים שלכם, וגם אחרי התקנה מחדש, בחרו כאן ב-Google Drive עם אותו חשבון. נא לא לשנות את הקבצים האלה ב-Drive."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "توجد في المجلد «Open Write» على Google Drive الخاص بك، وليس على خادم تابع لنا. لا يرى التطبيق إلا الملفات التي وضعها هناك بنفسه. على أجهزتك الأخرى، وبعد إعادة تثبيت التطبيق، اختر Google Drive هنا أيضًا بالحساب نفسه. يُرجى عدم تغيير هذه الملفات على Drive."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sie liegen im Ordner „Open Write“ in deinem eigenen Google Drive, nicht auf einem Server von uns. Die App sieht nur die Dateien, die sie selbst dort abgelegt hat. Wähle auf deinen anderen Geräten und nach einer Neuinstallation hier wieder Google Drive, mit demselben Konto. Bitte ändere diese Dateien in Drive nicht."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ils sont dans le dossier « Open Write » de votre propre Google Drive, pas sur un serveur à nous. L'app ne voit que les fichiers qu'elle y a mis elle-même. Sur vos autres appareils, et après une réinstallation, choisissez aussi Google Drive ici, avec le même compte. Merci de ne pas modifier ces fichiers dans Drive."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Están en la carpeta «Open Write» de tu propio Google Drive, no en un servidor nuestro. La app solo ve los archivos que ella misma ha puesto allí. En tus otros dispositivos, y después de volver a instalar la app, elige también Google Drive aquí, con la misma cuenta. No cambies estos archivos en Drive."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sono nella cartella «Open Write» del tuo Google Drive, non su un nostro server. L'app vede solo i file che ha messo lì lei stessa. Sugli altri tuoi dispositivi, e dopo aver reinstallato l'app, scegli anche qui Google Drive, con lo stesso account. Non modificare questi file su Drive."
+          }
+        }
+      }
+    },
+    "Account" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Аккаунт"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "חשבון"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الحساب"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konto"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compte"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuenta"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Account"
+          }
+        }
+      }
+    },
+    "Sign in to Google" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Войти в Google"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "כניסה ל-Google"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تسجيل الدخول إلى Google"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bei Google anmelden"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se connecter à Google"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Iniciar sesión en Google"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accedi a Google"
+          }
+        }
+      }
+    },
+    "“%@” is still on Google Drive. Choose Google Drive in Settings to bring it here." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» пока на Google Диске. Чтобы перенести файл сюда, выберите Google Диск в Настройках."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "״%@״ עדיין ב-Google Drive. כדי להעביר לכאן, בחרו ב-Google Drive בהגדרות."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ما زال «%@» على Google Drive. اختر Google Drive في الإعدادات لنقله إلى هنا."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ ist noch in Google Drive. Wähle in den Einstellungen Google Drive, um es hierher zu holen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %@ » est encore dans Google Drive. Choisissez Google Drive dans Réglages pour le transférer ici."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» sigue en Google Drive. Elige Google Drive en Ajustes para traerlo aquí."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» è ancora su Google Drive. Scegli Google Drive in Impostazioni per trasferirlo qui."
+          }
+        }
+      }
+    },
+    "%lld on the way from your Google Drive." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Загружается с вашего Google Диска: %lld."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏%lld בדרך מה-Google Drive שלכם."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "في الطريق من Google Drive الخاص بك: %lld."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld auf dem Weg aus deinem Google Drive."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld en route depuis votre Google Drive."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld en camino desde tu Google Drive."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld in arrivo dal tuo Google Drive."
+          }
+        }
+      }
+    },
+    "Your notebooks are kept only on this iPhone. To see those from your iPad, choose the same place in Settings that the iPad uses." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ваши блокноты хранятся только на этом iPhone. Чтобы видеть блокноты с iPad, выберите в Настройках то же место, что и на iPad."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "המחברות שלכם נשמרות רק ב-iPhone הזה. כדי לראות את אלה שב-iPad, בחרו בהגדרות באותו מקום שבו ה-iPad משתמש."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "دفاترك محفوظة على هذا الـ iPhone فقط. لرؤية دفاتر الـ iPad، اختر في الإعدادات المكان نفسه الذي يستخدمه الـ iPad."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Notizbücher sind nur auf diesem iPhone. Um die von deinem iPad zu sehen, wähle in den Einstellungen denselben Ort wie auf dem iPad."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos carnets sont seulement sur cet iPhone. Pour voir ceux de votre iPad, choisissez dans Réglages le même emplacement que sur l'iPad."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus cuadernos están solo en este iPhone. Para ver los de tu iPad, elige en Ajustes el mismo lugar que usa el iPad."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I tuoi quaderni sono solo su questo iPhone. Per vedere quelli dell'iPad, scegli in Impostazioni lo stesso posto usato dall'iPad."
+          }
+        }
+      }
+    },
+    "Looking for your notebooks on your Google Drive…" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ищем ваши блокноты на вашем Google Диске…"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מחפשים את המחברות שלכם ב-Google Drive…"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "جارٍ البحث عن دفاترك في Google Drive الخاص بك…"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sucht deine Notizbücher in deinem Google Drive…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recherche de vos carnets dans votre Google Drive…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buscando tus cuadernos en tu Google Drive…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ricerca dei tuoi quaderni nel tuo Google Drive…"
+          }
+        }
+      }
+    },
+    "What you write on your iPad appears here, if it uses the same Google Drive. The plus scans or imports something on this iPhone." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Всё, что вы пишете на iPad, появляется здесь, если на нём тот же Google Диск. Плюс сканирует или импортирует что-нибудь на этом iPhone."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מה שאתם כותבים ב-iPad מופיע כאן, אם הוא משתמש באותו Google Drive. הפלוס סורק או מייבא משהו ב-iPhone הזה."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ما تكتبه على iPad يظهر هنا إذا كان يستخدم Google Drive نفسه. علامة الزائد تمسح شيئًا ضوئيًا أو تستورده على هذا الـ iPhone."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was du auf deinem iPad schreibst, erscheint hier, wenn es dasselbe Google Drive nutzt. Mit dem Plus scannst oder importierst du etwas auf diesem iPhone."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce que vous écrivez sur votre iPad apparaît ici s'il utilise le même Google Drive. Le plus numérise ou importe quelque chose sur cet iPhone."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo que escribes en tu iPad aparece aquí si usa el mismo Google Drive. El botón más escanea o importa algo en este iPhone."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ciò che scrivi su iPad appare qui, se usa lo stesso Google Drive. Il più scansiona o importa qualcosa su questo iPhone."
+          }
+        }
+      }
+    },
+    "Sign in again and tick the box for Google Drive: without it the app can't save your notebooks there." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Войдите ещё раз и поставьте галочку у Google Диска: без неё приложение не сможет сохранять там блокноты."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "היכנסו שוב וסמנו את התיבה של Google Drive: בלעדיה האפליקציה לא יכולה לשמור שם את המחברות."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "سجّل الدخول مرة أخرى وضع علامة في مربع Google Drive: من دونها لا يستطيع التطبيق حفظ دفاترك هناك."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melde dich noch einmal an und setze das Häkchen bei Google Drive: Ohne das kann die App deine Notizbücher dort nicht sichern."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reconnectez-vous et cochez la case Google Drive : sans elle, l'app ne peut pas y enregistrer vos carnets."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inicia sesión de nuevo y marca la casilla de Google Drive: sin ella, la app no puede guardar allí tus cuadernos."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accedi di nuovo e spunta la casella di Google Drive: senza, l'app non può salvare lì i tuoi quaderni."
+          }
+        }
+      }
+    },
+    "Google didn't get your permission. Try again if you want to use it." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google не получил вашего разрешения. Попробуйте ещё раз, если хотите им пользоваться."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏Google לא קיבלה את האישור שלכם. נסו שוב אם תרצו להשתמש בה."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لم يحصل Google على إذنك. حاول مرة أخرى إذا أردت استخدامه."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google hat deine Erlaubnis nicht bekommen. Versuch es noch einmal, wenn du es nutzen möchtest."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google n'a pas reçu votre autorisation. Réessayez si vous voulez l'utiliser."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google no recibió tu permiso. Inténtalo de nuevo si quieres usarlo."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google non ha ricevuto il tuo permesso. Riprova se vuoi usarlo."
+          }
+        }
+      }
+    },
+    "Google Drive, if you prefer it" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Диск, если вам так удобнее"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Drive, אם נוח לכם יותר"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Drive، إذا كنت تفضله"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Drive, wenn dir das lieber ist"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Drive, si vous préférez"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Drive, si lo prefieres"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Drive, se lo preferisci"
+          }
+        }
+      }
+    },
+    "In Settings, under “Your notebooks”, you choose where they are kept: in your iCloud, on your Google Drive, or only on this device. The app sees only the files on your Drive that it has put there itself." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В Настройках, в разделе «Ваши блокноты», вы выбираете, где они хранятся: в вашем iCloud, на вашем Google Диске или только на этом устройстве. На вашем Диске приложение видит только те файлы, которые само туда положило."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "בהגדרות, תחת ״המחברות שלכם״, בוחרים איפה הן נשמרות: ב-iCloud שלכם, ב-Google Drive שלכם או רק במכשיר הזה. ב-Drive שלכם האפליקציה רואה רק את הקבצים שהיא עצמה שמה שם."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "في الإعدادات، تحت «دفاترك»، تختار أين تُحفظ: في iCloud الخاص بك، أو على Google Drive الخاص بك، أو على هذا الجهاز فقط. لا يرى التطبيق على Drive إلا الملفات التي وضعها هناك بنفسه."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In den Einstellungen wählst du unter „Deine Notizbücher“, wo sie liegen: in deiner iCloud, in deinem Google Drive oder nur auf diesem Gerät. In deinem Drive sieht die App nur die Dateien, die sie selbst dort abgelegt hat."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans Réglages, sous « Vos carnets », vous choisissez où ils sont conservés : dans votre iCloud, dans votre Google Drive ou seulement sur cet appareil. Dans votre Drive, l'app ne voit que les fichiers qu'elle y a mis elle-même."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En Ajustes, en «Tus cuadernos», eliges dónde se guardan: en tu iCloud, en tu Google Drive o solo en este dispositivo. En tu Drive, la app solo ve los archivos que ella misma ha puesto allí."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Impostazioni, sotto «I tuoi quaderni», scegli dove tenerli: nel tuo iCloud, nel tuo Google Drive o solo su questo dispositivo. Nel tuo Drive l'app vede solo i file che ha messo lì lei stessa."
+          }
+        }
+      }
+    },
+    "Open Write cloud" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "سحابة Open Write"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open-Write-Cloud"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nube de Open Write"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cloud Open Write"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הענן של Open Write"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cloud di Open Write"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Облако Open Write"
+          }
+        }
+      }
+    },
+    "The Open Write cloud isn’t open yet. Try again later." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "سحابة Open Write غير متاحة بعد. حاول مرة أخرى لاحقًا."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Open-Write-Cloud ist noch nicht offen. Versuche es später noch einmal."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La nube de Open Write aún no está abierta. Vuelve a intentarlo más tarde."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le cloud Open Write n’est pas encore ouvert. Réessayez plus tard."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הענן של Open Write עוד לא פתוח. נסו שוב מאוחר יותר."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il cloud di Open Write non è ancora aperto. Riprova più tardi."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Облако Open Write ещё не открыто. Попробуйте позже."
+          }
+        }
+      }
+    },
+    "There is another Open Write account with this sign-in already. Delete that one first, or go on using it." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يوجد بالفعل حساب Open Write آخر بطريقة الدخول هذه. احذف ذلك الحساب أولًا، أو واصل استخدامه."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu dieser Anmeldung gibt es schon ein anderes Open-Write-Konto. Lösche zuerst jenes oder benutze es weiter."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ya hay otra cuenta de Open Write con este inicio de sesión. Elimina primero esa cuenta o sigue usándola."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il existe déjà un autre compte Open Write avec cette connexion. Supprimez d’abord celui-là, ou continuez à l’utiliser."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "כבר יש חשבון Open Write אחר עם הכניסה הזאת. מחקו קודם אותו, או המשיכו להשתמש בו."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esiste già un altro account Open Write con questo accesso. Elimina prima quello, oppure continua a usarlo."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "С этим входом уже есть другой аккаунт Open Write. Сначала удалите тот аккаунт или продолжайте пользоваться им."
+          }
+        }
+      }
+    },
+    "Continue with Google" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "المتابعة باستخدام Google"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weiter mit Google"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continuar con Google"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continuer avec Google"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "המשך עם Google"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continua con Google"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Продолжить с Google"
+          }
+        }
+      }
+    },
+    "Ways to sign in" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "طرق تسجيل الدخول"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anmeldung mit"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Formas de iniciar sesión"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Façons de se connecter"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "דרכי כניסה"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modi per accedere"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Способы входа"
+          }
+        }
+      }
+    },
+    "With a second way you also get in on a device that doesn’t have the first one." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "بطريقة ثانية يمكنك الدخول أيضًا على جهاز لا تتوفر فيه الأولى."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit einem zweiten Weg kommst du auch auf einem Gerät hinein, das den ersten nicht hat."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con una segunda forma también puedes entrar en un dispositivo que no tenga la primera."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avec une deuxième façon, vous pouvez aussi vous connecter sur un appareil qui n’a pas la première."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "עם דרך שנייה תיכנסו גם במכשיר שאין בו את הראשונה."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con un secondo modo accedi anche da un dispositivo che non ha il primo."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Со вторым способом вы войдёте и на устройстве, где нет первого."
+          }
+        }
+      }
+    },
+    "Sign out" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تسجيل الخروج"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abmelden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerrar sesión"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se déconnecter"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "יציאה מהחשבון"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esci"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выйти"
+          }
+        }
+      }
+    },
+    "Sign out?" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "هل تريد تسجيل الخروج؟"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abmelden?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Cerrar sesión?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se déconnecter ?"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "לצאת מהחשבון?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vuoi uscire?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выйти из аккаунта?"
+          }
+        }
+      }
+    },
+    "Your notebooks stay on this device and in the cloud. What you write from then on isn’t sent there any more." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تبقى دفاترك على هذا الجهاز وفي السحابة. وما تكتبه بعد ذلك لا يُرسل إليها."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Notizbücher bleiben auf diesem Gerät und in der Cloud. Was du danach schreibst, wird nicht mehr dorthin gesendet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus cuadernos se quedan en este dispositivo y en la nube. Lo que escribas después ya no se envía allí."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos carnets restent sur cet appareil et dans le cloud. Ce que vous écrivez ensuite n’y est plus envoyé."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "המחברות נשארות במכשיר הזה ובענן. מה שתכתבו אחר כך כבר לא יישלח לשם."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I tuoi quaderni restano su questo dispositivo e nel cloud. Ciò che scrivi dopo non viene più inviato lì."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Блокноты останутся на этом устройстве и в облаке. То, что вы напишете потом, туда больше не отправляется."
+          }
+        }
+      }
+    },
+    "Delete account" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "حذف الحساب"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konto löschen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminar cuenta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer le compte"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מחיקת החשבון"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elimina account"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалить аккаунт"
+          }
+        }
+      }
+    },
+    "Delete your account?" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "هل تريد حذف حسابك؟"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Konto löschen?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Eliminar tu cuenta?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer votre compte ?"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "למחוק את החשבון שלכם?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminare il tuo account?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалить ваш аккаунт?"
+          }
+        }
+      }
+    },
+    "Everything in the Open Write cloud is deleted at once. The notebooks on your devices and in your iCloud stay." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يُحذف كل ما في سحابة Open Write فورًا. وتبقى الدفاتر على أجهزتك وفي iCloud الخاص بك."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alles in der Open-Write-Cloud wird sofort gelöscht. Die Notizbücher auf deinen Geräten und in deiner iCloud bleiben."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todo lo que hay en la nube de Open Write se elimina al momento. Los cuadernos de tus dispositivos y de tu iCloud se quedan."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tout ce qui est dans le cloud Open Write est supprimé aussitôt. Les carnets sur vos appareils et dans votre iCloud restent."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "כל מה שבענן של Open Write נמחק מיד. המחברות שבמכשירים שלכם וב-iCloud שלכם נשארות."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tutto ciò che è nel cloud di Open Write viene eliminato subito. I quaderni sui tuoi dispositivi e nel tuo iCloud restano."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Всё, что есть в облаке Open Write, сразу удаляется. Блокноты на ваших устройствах и в вашем iCloud останутся."
+          }
+        }
+      }
+    },
+    "This can’t be taken back. Notebooks that are only in the cloud are gone then." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا يمكن التراجع عن ذلك. وستضيع الدفاتر الموجودة في السحابة فقط."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das lässt sich nicht rückgängig machen. Notizbücher, die nur in der Cloud sind, sind dann weg."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esto no se puede deshacer. Los cuadernos que solo están en la nube se perderán."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "C’est irréversible. Les carnets qui ne sont que dans le cloud seront perdus."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "אי אפשר לבטל את זה. מחברות שנמצאות רק בענן יאבדו."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non si può annullare. I quaderni che sono solo nel cloud andranno persi."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отменить это нельзя. Блокноты, которые есть только в облаке, пропадут."
+          }
+        }
+      }
+    },
+    "Your other device doesn't save to iCloud any more, but here: %@. Choose the same place on this device too, or the two don't hear of each other." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لم يعد جهازك الآخر يحفظ في iCloud، بل هنا: %@. اختر المكان نفسه على هذا الجهاز أيضًا، وإلا فلن يعرف أحدهما بالآخر."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein anderes Gerät sichert nicht mehr in iCloud, sondern hier: %@. Wähle denselben Ort auch auf diesem Gerät, sonst erfahren die beiden nichts voneinander."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu otro dispositivo ya no guarda en iCloud, sino aquí: %@. Elige el mismo lugar también en este dispositivo o no sabrán el uno del otro."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre autre appareil n’enregistre plus dans iCloud, mais ici : %@. Choisissez le même emplacement sur cet appareil aussi, sinon les deux ne se verront plus."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "המכשיר האחר שלכם כבר לא שומר ב-iCloud אלא כאן: %@. בחרו באותו מקום גם במכשיר הזה, אחרת השניים לא ידעו זה על זה."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’altro tuo dispositivo non salva più su iCloud, ma qui: %@. Scegli lo stesso posto anche su questo dispositivo, altrimenti i due non sapranno l’uno dell’altro."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Другое ваше устройство больше не сохраняет в iCloud, а сохраняет сюда: %@. Выберите то же место и на этом устройстве, иначе они не узнают друг о друге."
+          }
+        }
+      }
+    },
+    "Your folders, notebooks and files come back if you delete the app and install it again, and are on all your devices, also on those without iCloud. They take no space in your iCloud.\n\nThey are locked on this device before they are sent, and lie on servers in the European Union. The key lies there too, or you would need a password that nobody can bring back. If you connect Claude, it can also read them while the app is closed." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تعود مجلداتك ودفاترك وملفاتك إذا حذفت التطبيق وثبّته مجددًا، وتكون على كل أجهزتك، حتى التي بلا iCloud. وهي لا تأخذ مساحة من iCloud الخاص بك.\n\nتُقفل على هذا الجهاز قبل إرسالها، وتُحفظ على خوادم في الاتحاد الأوروبي. والمفتاح محفوظ هناك أيضًا، وإلا لاحتجت إلى كلمة مرور لا يستطيع أحد استعادتها. وإذا وصلت Claude، فيمكنه قراءتها أيضًا والتطبيق مغلق."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Ordner, Notizbücher und Dateien kommen zurück, wenn du die App löschst und neu installierst, und sind auf allen deinen Geräten, auch auf denen ohne iCloud. In deiner iCloud brauchen sie keinen Platz.\n\nSie werden auf diesem Gerät verschlüsselt, bevor sie gesendet werden, und liegen auf Servern in der Europäischen Union. Der Schlüssel liegt auch dort, sonst bräuchtest du ein Passwort, das niemand wiederherstellen kann. Wenn du Claude verbindest, kann es sie auch bei geschlossener App lesen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus carpetas, cuadernos y archivos vuelven si eliminas la app y la instalas de nuevo, y están en todos tus dispositivos, también en los que no tienen iCloud. No ocupan espacio en tu iCloud.\n\nSe cifran en este dispositivo antes de enviarse y están en servidores de la Unión Europea. La clave también está allí; si no, necesitarías una contraseña que nadie puede recuperar. Si conectas Claude, también puede leerlos con la app cerrada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos dossiers, carnets et fichiers reviennent si vous supprimez l’app et la réinstallez, et ils sont sur tous vos appareils, même ceux sans iCloud. Ils ne prennent pas de place dans votre iCloud.\n\nIls sont chiffrés sur cet appareil avant d’être envoyés, et se trouvent sur des serveurs dans l’Union européenne. La clé s’y trouve aussi, sinon il vous faudrait un mot de passe que personne ne peut récupérer. Si vous connectez Claude, il peut aussi les lire quand l’app est fermée."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "התיקיות, המחברות והקבצים חוזרים אם מוחקים את האפליקציה ומתקינים אותה שוב, ונמצאים בכל המכשירים שלכם, גם באלה שבלי iCloud. הם לא תופסים מקום ב-iCloud שלכם.\n\nהם ננעלים במכשיר הזה לפני שהם נשלחים, ונשמרים בשרתים באיחוד האירופי. גם המפתח נמצא שם, אחרת הייתם צריכים סיסמה שאף אחד לא יכול לשחזר. אם תחברו את Claude, הוא יוכל לקרוא אותם גם כשהאפליקציה סגורה."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le tue cartelle, i tuoi quaderni e i tuoi file tornano se elimini l’app e la installi di nuovo, e sono su tutti i tuoi dispositivi, anche su quelli senza iCloud. Non occupano spazio nel tuo iCloud.\n\nVengono cifrati su questo dispositivo prima dell’invio e si trovano su server nell’Unione Europea. Anche la chiave è lì, altrimenti ti servirebbe una password che nessuno può recuperare. Se colleghi Claude, può leggerli anche quando l’app è chiusa."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Папки, блокноты и файлы вернутся, если удалить приложение и установить его снова, и они есть на всех ваших устройствах, даже без iCloud. Место в вашем iCloud они не занимают.\n\nПеред отправкой они шифруются на этом устройстве и хранятся на серверах в Европейском союзе. Ключ хранится там же: иначе понадобился бы пароль, который никто не сможет восстановить. Если вы подключите Claude, он сможет читать их и тогда, когда приложение закрыто."
+          }
+        }
+      }
+    },
+    "There is no more room" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لم تعد هناك مساحة"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein Platz mehr"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No queda espacio"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il n’y a plus de place"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "אין יותר מקום"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non c’è più spazio"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Места больше нет"
+          }
+        }
+      }
+    },
+    "Waiting for Wi-Fi" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "بانتظار Wi-Fi"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wartet auf WLAN"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esperando Wi-Fi"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En attente du Wi-Fi"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ממתין ל-Wi-Fi"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In attesa del Wi-Fi"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ждёт Wi-Fi"
+          }
+        }
+      }
+    },
+    "You were signed out. Sign in again." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تم تسجيل خروجك. سجّل الدخول مرة أخرى."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du wurdest abgemeldet. Melde dich noch einmal an."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se ha cerrado tu sesión. Inicia sesión de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous avez été déconnecté. Connectez-vous à nouveau."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "נותקתם מהחשבון. היכנסו שוב."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La sessione è terminata. Accedi di nuovo."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вы вышли из аккаунта. Войдите снова."
+          }
+        }
+      }
+    },
+    "Something was saved by a newer version of the app. Update the app." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "حُفظ شيء بإصدار أحدث من التطبيق. حدّث التطبيق."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Etwas wurde von einer neueren Version der App gesichert. Aktualisiere die App."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Algo se guardó con una versión más nueva de la app. Actualiza la app."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quelque chose a été enregistré par une version plus récente de l’app. Mettez l’app à jour."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "משהו נשמר בגרסה חדשה יותר של האפליקציה. עדכנו את האפליקציה."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qualcosa è stato salvato da una versione più recente dell’app. Aggiorna l’app."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Что-то сохранено более новой версией приложения. Обновите приложение."
+          }
+        }
+      }
+    },
+    "%lld on the way from the Open Write cloud." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "في الطريق من سحابة Open Write: %lld."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld auf dem Weg aus der Open-Write-Cloud."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld en camino desde la nube de Open Write."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld en route depuis le cloud Open Write."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏%lld בדרך מהענן של Open Write."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld in arrivo dal cloud di Open Write."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Загружается из облака Open Write: %lld."
+          }
+        }
+      }
+    },
+    "Looking for your notebooks in the Open Write cloud…" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "جارٍ البحث عن دفاترك في سحابة Open Write…"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sucht deine Notizbücher in der Open-Write-Cloud…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buscando tus cuadernos en la nube de Open Write…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recherche de vos carnets dans le cloud Open Write…"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מחפשים את המחברות שלכם בענן של Open Write…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ricerca dei tuoi quaderni nel cloud di Open Write…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ищем ваши блокноты в облаке Open Write…"
+          }
+        }
+      }
+    },
+    "What you write on your iPad appears here, if it is signed in to the same Open Write account. The plus scans or imports something on this iPhone." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ما تكتبه على iPad يظهر هنا إذا كان مسجّل الدخول إلى حساب Open Write نفسه. علامة الزائد تمسح شيئًا ضوئيًا أو تستورده على هذا الـ iPhone."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was du auf deinem iPad schreibst, erscheint hier, wenn es mit demselben Open-Write-Konto angemeldet ist. Mit dem Plus scannst oder importierst du etwas auf diesem iPhone."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo que escribes en tu iPad aparece aquí si ha iniciado sesión en la misma cuenta de Open Write. El botón más escanea o importa algo en este iPhone."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce que vous écrivez sur votre iPad apparaît ici s’il est connecté au même compte Open Write. Le plus numérise ou importe quelque chose sur cet iPhone."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מה שאתם כותבים ב-iPad מופיע כאן, אם הוא מחובר לאותו חשבון Open Write. הפלוס סורק או מייבא משהו ב-iPhone הזה."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ciò che scrivi su iPad appare qui, se ha effettuato l’accesso allo stesso account Open Write. Il più scansiona o importa qualcosa su questo iPhone."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Всё, что вы пишете на iPad, появляется здесь, если на нём выполнен вход в тот же аккаунт Open Write. Плюс сканирует или импортирует что-нибудь на этом iPhone."
+          }
+        }
+      }
+    },
+    "While the app is closed, Claude also finds and reads the notebooks in your Open Write cloud. They stay there when you switch this off." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "عندما يكون التطبيق مغلقًا، يجد Claude أيضًا الدفاتر الموجودة في سحابة Open Write الخاصة بك ويقرؤها. وتبقى هناك عند إيقاف هذا الخيار."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bei geschlossener App findet und liest Claude auch die Notizbücher in deiner Open-Write-Cloud. Sie bleiben dort, wenn du das hier ausschaltest."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con la app cerrada, Claude también encuentra y lee los cuadernos de tu nube de Open Write. Se quedan allí aunque desactives esto."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quand l’app est fermée, Claude trouve et lit aussi les carnets de votre cloud Open Write. Ils y restent si vous désactivez cette option."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "כשהאפליקציה סגורה, Claude מוצא וקורא גם את המחברות שבענן של Open Write שלכם. הן נשארות שם גם כשמכבים את זה."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quando l’app è chiusa, Claude trova e legge anche i quaderni nel tuo cloud di Open Write. Restano lì anche se disattivi questa opzione."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Когда приложение закрыто, Claude находит и читает блокноты и в вашем облаке Open Write. Если выключить это, они там останутся."
+          }
+        }
+      }
+    },
+    "If you also keep your notebooks in the Open Write cloud, Claude finds and reads all of them while the app is closed. You choose that in Settings, under “Your notebooks”." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إذا كنت تحفظ دفاترك في سحابة Open Write، فإن Claude يجدها كلها ويقرؤها والتطبيق مغلق. تختار ذلك في الإعدادات، ضمن «دفاترك»."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn deine Notizbücher in der Open-Write-Cloud sind, findet und liest Claude sie alle auch bei geschlossener App. Das wählst du in den Einstellungen unter „Deine Notizbücher“."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si guardas tus cuadernos en la nube de Open Write, Claude los encuentra y los lee todos con la app cerrada. Lo eliges en Ajustes, en «Tus cuadernos»."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si vous gardez vos carnets dans le cloud Open Write, Claude les trouve et les lit tous quand l’app est fermée. Cela se choisit dans Réglages, sous « Vos carnets »."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "אם אתם שומרים את המחברות בענן של Open Write, Claude מוצא וקורא את כולן גם כשהאפליקציה סגורה. בוחרים את זה בהגדרות, תחת ״המחברות שלכם״."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se tieni i tuoi quaderni nel cloud di Open Write, Claude li trova e li legge tutti anche ad app chiusa. Lo scegli in Impostazioni, sotto «I tuoi quaderni»."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Если вы храните блокноты в облаке Open Write, Claude находит и читает их все, даже когда приложение закрыто. Это выбирается в Настройках, в разделе «Ваши блокноты»."
+          }
+        }
+      }
+    },
+    "Your notebooks in the Open Write cloud" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "دفاترك في سحابة Open Write"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Notizbücher in der Open-Write-Cloud"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus cuadernos en la nube de Open Write"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos carnets dans le cloud Open Write"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "המחברות שלכם בענן של Open Write"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I tuoi quaderni nel cloud di Open Write"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ваши блокноты в облаке Open Write"
+          }
+        }
+      }
+    },
+    "You can also keep them with us now. Sign in with Apple or Google, and they come back on every device and take no space in your iCloud. If Claude is connected, it can read them while the app is closed." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يمكنك الآن حفظها لدينا أيضًا. سجّل الدخول باستخدام Apple أو Google، فتعود إليك على كل جهاز ولا تشغل مساحة في iCloud الخاص بك. وإذا كان Claude متصلًا، فيمكنه قراءتها والتطبيق مغلق."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du kannst sie jetzt auch bei uns aufbewahren. Melde dich mit Apple oder Google an, dann kommen sie auf jedem Gerät zurück und brauchen keinen Platz in deiner iCloud. Wenn Claude verbunden ist, kann es sie bei geschlossener App lesen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ahora también puedes guardarlos con nosotros. Inicia sesión con Apple o Google: vuelven en cada dispositivo y no ocupan espacio en tu iCloud. Si Claude está conectado, puede leerlos con la app cerrada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous pouvez maintenant aussi les garder chez nous. Connectez-vous avec Apple ou Google : ils reviennent sur chaque appareil et ne prennent pas de place dans votre iCloud. Si Claude est connecté, il peut les lire quand l’app est fermée."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "עכשיו אפשר לשמור אותן גם אצלנו. התחברו עם Apple או Google, והן יחזרו בכל מכשיר ולא יתפסו מקום ב-iCloud שלכם. אם Claude מחובר, הוא יכול לקרוא אותן כשהאפליקציה סגורה."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ora puoi tenerli anche da noi. Accedi con Apple o Google: tornano su ogni dispositivo e non occupano spazio nel tuo iCloud. Se Claude è collegato, può leggerli ad app chiusa."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Теперь их можно хранить и у нас. Войдите через Apple или Google, и они появятся на каждом устройстве и не займут места в вашем iCloud. Если подключён Claude, он сможет читать их, когда приложение закрыто."
           }
         }
       }
