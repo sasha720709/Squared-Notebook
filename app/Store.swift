@@ -194,7 +194,7 @@ final class Store {
     private(set) var goneFiles: [String] = []
     private(set) var goneBooks: [UUID] = []
     /// Notebooks that are open right now, in any window.
-    var inUse: Set<UUID> { Set(Desk.opened.compactMap(\.notebook)) }
+    var inUse: Set<UUID> { Gadget.held ?? Set(Desk.opened.compactMap(\.notebook)) }
     /// Called after every change that iCloud has to hear about.
     @ObservationIgnored var changed: () -> Void = {}
     /// Called with what is no longer here: deleted, or, for a file, because a notebook has it now.

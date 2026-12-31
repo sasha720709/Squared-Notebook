@@ -257,7 +257,7 @@ final class Vault {
     private func ids(_ kind: String) -> Set<UUID> { Set(names(kind).compactMap(UUID.init)) }
 
     private func byDate(_ ids: Set<UUID>) async -> [UUID] {
-        let dates = (try? await Self.off { Dictionary(uniqueKeysWithValues: ids.map { id in
+        let dates = (try? await Self.off { Dictionary(uniqueKeysWithValues: ids.map { id -> (UUID, Date) in
             let book = Self.known("Notebooks/" + id.uuidString)?.book
             return (id, book?.seen ?? book?.changed ?? .distantPast)
         }) }) ?? [:]
@@ -314,7 +314,7 @@ final class Vault {
 
     private func value(_ key: String) async throws -> Value {
         let value = try await Self.off { try JSONDecoder().decode(Value.self, from: Data(contentsOf: Self.file(key))) }
-        guard value.v == 1 else { throw Trouble(text: String(localized: "Something was saved by a newer version of the app. Update the app.")) }
+        guard value.v == 1 else { throw Trouble(text: "Something was saved by a newer version of the app. Update the app.") }
         return value
     }
 
@@ -494,7 +494,7 @@ final class Vault {
             return false
         }
         let value = try await value(key), mark = state.marks[key], mine = store[id]
-        guard let new = value.book, new.id == id else { throw Trouble(text: String(localized: "This didn’t work. Try again.")) }
+        guard let new = value.book, new.id == id else { throw Trouble(text: "This didn’t work. Try again.") }
         if let mine {
             switch versions.choose(mine, new, touched: mark?.mine != print || print == nil, agreed: mark != nil, base: mark?.changed) {
             case .mine(let asked):
@@ -523,7 +523,7 @@ final class Vault {
                 // Written by a device that knows nothing of PencilKit.
                 if let data = got[name + ".ink"] { inks[name] = data } else if let data = got[name + ".strokes"] { inks[name] = try JSONDecoder().decode(Strokes.self, from: Self.inflated(data)).drawing.dataRepresentation() }
                 // A page whose ink is missing there is not an empty one.
-                else if let look = ink(value.looks[name]), look != "0" { throw Trouble(text: String(localized: "“\(new.name)” isn't complete yet. It will come with the next sync.")) }
+                else if let look = ink(value.looks[name]), look != "0" { throw Trouble(text: "“\(new.name)” isn't complete yet. It will come with the next sync.") }
             }
             func extra(_ name: String) -> Data? { value.files[name] == nil ? nil : got[name] ?? extras[name]?.data }
             return try Export.lay(Export.pack(new, inks: inks, chat: extra("chat.json"), texts: extra("pages.json"), copy: extra("copy.json"))).files
@@ -858,7 +858,7 @@ final class Vault {
             try Task.checkCancellation()
             guard let from = some.map({ $0.spot.from }).min(), let to = some.map({ $0.spot.from + $0.spot.length }).max() else { continue }
             let data = try await Remote.shared.fetch("/app/cloud/blob/" + blob, from..<to)
-            guard data.count == to - from else { throw Trouble(text: String(localized: "This didn’t work. Try again.")) }
+            guard data.count == to - from else { throw Trouble(text: "This didn’t work. Try again.") }
             let opened = try await Self.off { try some.map { try lock.unseal(data.dropFirst($0.spot.from - from).prefix($0.spot.length)) } }
             for (one, data) in zip(some, opened) { all[one.name, default: [:]][one.part] = data }
         }
@@ -867,7 +867,7 @@ final class Vault {
 
     /// One that may be very large, straight to its place.
     private func fetch(_ name: String, _ value: Value, to place: URL) async throws {
-        guard let spots = value.files[name] else { throw Trouble(text: String(localized: "This didn’t work. Try again.")) }
+        guard let spots = value.files[name] else { throw Trouble(text: "This didn’t work. Try again.") }
         let lock = try lock(), new = URL.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: new) }
         try Data().write(to: new)

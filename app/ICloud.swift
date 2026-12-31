@@ -228,7 +228,7 @@ final class ICloud {
 
     /// Finds the app's place in iCloud and starts to list what is in it. False as long as there is no list.
     private func ready() async throws -> Bool {
-        if CommandLine.arguments.contains("icloud"), Sky.on {
+        if CommandLine.arguments.contains("icloud") || CommandLine.arguments.contains("vault"), Sky.on {
             if query == nil {
                 try FileManager.default.createDirectory(at: Sky.place, withIntermediateDirectories: true)
                 (place, reachable, query) = (Sky.place, true, NSMetadataQuery())
@@ -323,7 +323,7 @@ final class ICloud {
 
     /// Takes the list as iCloud has it now.
     private func look() {
-        if CommandLine.arguments.contains("icloud"), Sky.on {
+        if CommandLine.arguments.contains("icloud") || CommandLine.arguments.contains("vault"), Sky.on {
             (list, done) = ([:], [:])
             for name in Sky.files { list[name.replacingOccurrences(of: "~", with: "/")] = Spot(url: Sky.place.appending(path: name), date: Sky.date(name), here: true, up: true, clash: !Sky.versions(Sky.place.appending(path: name)).isEmpty) }
             return

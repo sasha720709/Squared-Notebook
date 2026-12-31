@@ -85,7 +85,7 @@ if 'struct LocalModel' in s:
 # "icloud": a folder that several pretend devices share stands in for the user's iCloud (try/icloud.swift).
 p='app/ICloud.swift'; s=open(p).read()
 for a,b in (('    private func ready() async throws -> Bool {\n','''    private func ready() async throws -> Bool {
-        if CommandLine.arguments.contains("icloud"), Sky.on {
+        if CommandLine.arguments.contains("icloud") || CommandLine.arguments.contains("vault"), Sky.on {
             if query == nil {
                 try FileManager.default.createDirectory(at: Sky.place, withIntermediateDirectories: true)
                 (place, reachable, query) = (Sky.place, true, NSMetadataQuery())
@@ -95,7 +95,7 @@ for a,b in (('    private func ready() async throws -> Bool {\n','''    private 
         }
 '''),
             ('    private func look() {\n','''    private func look() {
-        if CommandLine.arguments.contains("icloud"), Sky.on {
+        if CommandLine.arguments.contains("icloud") || CommandLine.arguments.contains("vault"), Sky.on {
             (list, done) = ([:], [:])
             for name in Sky.files { list[name.replacingOccurrences(of: "~", with: "/")] = Spot(url: Sky.place.appending(path: name), date: Sky.date(name), here: true, up: true, clash: !Sky.versions(Sky.place.appending(path: name)).isEmpty) }
             return
@@ -159,10 +159,20 @@ if os.path.exists('app/Remarks.swift'):
         s=open(p).read()
         for a,b in pairs: assert s.count(a)==1, a; s=s.replace(a,b)
         open(p,'w').write(s)
+    # "vault": requests get lost on the way (try/vault.swift).
+    s=open(p).read()
+    for a,b in (('        let (data, answer) = try await URLSession.own.data(for: request), status = ','        try Net.before(request)\n        let (data, answer) = try await URLSession.own.data(for: request), status = '),
+                ('        guard (200..<300).contains(status) else { throw Refused(status: status, said: data) }\n','        try Net.after(request, data)\n        guard (200..<300).contains(status) else { throw Refused(status: status, said: data) }\n')):
+        assert s.count(a)==1, a; s=s.replace(a,b)
+    open(p,'w').write(s)
+    p='app/Account.swift'; s=open(p).read(); a='    private(set) var pass = '
+    assert s.count(a)==1; open(p,'w').write(s.replace(a,'    var pass = '))
+    p='app/Store.swift'; s=open(p).read(); a='var inUse: Set<UUID> { Set('
+    assert s.count(a)==1; open(p,'w').write(s.replace(a,'var inUse: Set<UUID> { Gadget.held ?? Set('))
     # The secret of this device is kept without a Keychain.
     p='app/Chat.swift'; s=open(p).read()
-    for a,b in (('    var saved: String? {\n        var ask = query','    var saved: String? {\n        if name == "remote" { return Calls.secrets[name] }\n        var ask = query'),
-                ('func save(_ secret: String?) -> Bool {\n','func save(_ secret: String?) -> Bool {\n        if name == "remote" { Calls.secrets[name] = secret; return true }\n')):
+    for a,b in (('    var saved: String? {\n        var ask = query','    var saved: String? {\n        if name == "remote" || name == "account" { return Calls.secrets[name] }\n        var ask = query'),
+                ('func save(_ secret: String?) -> Bool {\n','func save(_ secret: String?) -> Bool {\n        if name == "remote" || name == "account" { Calls.secrets[name] = secret; return true }\n')):
         assert s.count(a)==1, a; s=s.replace(a,b)
     open(p,'w').write(s)
 

@@ -180,7 +180,9 @@ final class Remote {
     }
 
     private func done(_ request: URLRequest) async throws -> Data {
+        try Net.before(request)
         let (data, answer) = try await URLSession.own.data(for: request), status = (answer as? HTTPURLResponse)?.statusCode ?? 0
+        try Net.after(request, data)
         guard (200..<300).contains(status) else { throw Refused(status: status, said: data) }
         return data
     }

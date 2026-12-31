@@ -24,7 +24,7 @@ final class Account {
     }
 
     /// It stays in the Keychain when the app is deleted: installed again, the notebooks come back by themselves.
-    private(set) var pass = Account.secret.saved.flatMap { try? JSONDecoder().decode(Pass.self, from: Data($0.utf8)) }
+    var pass = Account.secret.saved.flatMap { try? JSONDecoder().decode(Pass.self, from: Data($0.utf8)) }
     private(set) var busy = false
     private(set) var trouble: String?
     /// How one can come into this account.
@@ -76,7 +76,7 @@ final class Account {
         do {
             // Claude may be connected to this device already: it stays so, and belongs to the account from then on.
             let new = pass == nil, answer = try await Remote.shared.ask("/app/account", "POST", [way.rawValue: ["token": token, "nonce": nonce]])
-            guard let account = answer["account"] as? String, let key = answer["key"] as? String, let token = answer["token"] as? String else { throw Trouble(text: String(localized: "This didn’t work. Try again.")) }
+            guard let account = answer["account"] as? String, let key = answer["key"] as? String, let token = answer["token"] as? String else { throw Trouble(text: "This didn’t work. Try again.") }
             keep(Pass(account: account, key: key, token: token, user: user ?? pass?.user))
             ways.insert(way)
             guard new else { return }
@@ -172,7 +172,7 @@ struct Doors: View {
 /// Google's G in its four colours, as Google wants it on such a button.
 private struct GoogleSign: View {
     var body: some View {
-        Canvas { context, size in
+        SwiftUI.Canvas { context, size in
             let side = min(size.width, size.height), line = side * 0.2, middle = CGPoint(x: side / 2, y: side / 2), radius = (side - line) / 2
             func arc(_ from: Double, _ to: Double, _ color: Color) {
                 context.stroke(Path { $0.addArc(center: middle, radius: radius, startAngle: .degrees(from), endAngle: .degrees(to), clockwise: false) }, with: .color(color), lineWidth: line)

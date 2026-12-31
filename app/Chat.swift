@@ -12,7 +12,7 @@ struct Secret {
     private var query: [CFString: Any] { [kSecClass: kSecClassGenericPassword, kSecAttrService: name] }
 
     var saved: String? {
-        if name == "remote" { return Calls.secrets[name] }
+        if name == "remote" || name == "account" { return Calls.secrets[name] }
         var ask = query, found: CFTypeRef?
         ask[kSecReturnData] = true
         guard SecItemCopyMatching(ask as CFDictionary, &found) == errSecSuccess, let data = found as? Data else { return nil }
@@ -21,7 +21,7 @@ struct Secret {
 
     /// Returns false if the Keychain didn't take it.
     @discardableResult func save(_ secret: String?) -> Bool {
-        if name == "remote" { Calls.secrets[name] = secret; return true }
+        if name == "remote" || name == "account" { Calls.secrets[name] = secret; return true }
         SecItemDelete(query as CFDictionary)
         guard let secret else { return true }
         var add = query

@@ -1,0 +1,434 @@
+import CryptoKit
+import PDFKit
+import PencilKit
+import SwiftUI
+import UIKit
+
+/// The way to the cloud: it can be gone, or lose what is sent or what comes back. ways.py puts it into Remote.
+@MainActor enum Net {
+    static var online = true
+    /// One of so many requests is lost, on the way there or on the way back.
+    static var bad = 0
+    static var dice = Dice(state: 1)
+    static var calls: [String] = [], sent = 0, got = 0, lost = 0
+
+    static func before(_ request: URLRequest) throws {
+        guard online else { throw URLError(.notConnectedToInternet) }
+        if bad > 0, dice.one(in: bad) { lost += 1; throw URLError(.networkConnectionLost) }
+        calls.append((request.httpMethod ?? "") + " " + (request.url?.path ?? ""))
+        sent += request.httpBody?.count ?? 0
+    }
+    static func after(_ request: URLRequest, _ data: Data) throws {
+        got += data.count
+        if bad > 0, dice.one(in: bad) { lost += 1; throw URLError(.networkConnectionLost) }
+    }
+    static func fresh() { (calls, sent, got) = ([], 0, 0) }
+    static func count(_ start: String) -> Int { calls.count { $0.hasPrefix(start) } }
+    static var told: String { "\(calls.count) requests, \(sent / 1000) k there, \(got / 1000) k back" }
+
+    /// more/vault.mjs
+    static func helper(_ path: String, _ ask: [String: String] = [:]) async -> [String: Any] {
+        var way = URLComponents(string: "http://localhost:8799" + path)!
+        way.queryItems = ask.map { .init(name: $0.key, value: $0.value) }
+        guard let (data, _) = try? await URLSession.own.data(from: way.url!) else { return [:] }
+        return (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? ["said": String(decoding: data, as: UTF8.self)]
+    }
+}
+
+extension Gadget {
+    /// As SquaredApp puts it together.
+    func began() {
+        Calls.secrets = secrets
+        Account.shared.pass = secrets["account"].flatMap { try? JSONDecoder().decode(Account.Pass.self, from: Data($0.utf8)) }
+        let cloud = Cloud(store), reading = Reading(store)
+        Remote.shared.begin(store, cloud, reading)
+        Vault.shared.begin(store, cloud, reading)
+        Vault.shared.fetched = { reading.load() }
+        Vault.shared.settled = {}
+        Account.shared.left = {}
+    }
+
+    func ended() {
+        Vault.shared.stop()
+        Gadget.held = nil
+        secrets = Calls.secrets
+        Remote.shared.turn(false)
+        Calls.secrets = [:]
+        Account.shared.pass = nil
+    }
+
+    func signIn(_ sub: String, _ way: Account.Way = .apple) async {
+        let nonce = UUID().uuidString, hash = SHA256.hash(data: Data(nonce.utf8)).map { String(format: "%02x", $0) }.joined()
+        guard let token = await Net.helper("/token", ["by": way.rawValue, "sub": sub, "nonce": hash])["token"] as? String else { return check(false, "\(name): no token") }
+        await Account.shared.enter(way, token, nonce, way == .apple ? sub : nil)
+    }
+
+    /// Until there is nothing more to do, or it doesn't get any further.
+    func settle(_ rounds: Int = 4) async {
+        for _ in 0..<rounds where !Vault.shared.whole { await sync() }
+    }
+
+    /// Everything that a person would miss.
+    var all: [String: String] {
+        var all: [String: String] = [:]
+        func sum(_ data: Data?) -> String { data.map { SHA256.hash(data: $0).prefix(4).map { String(format: "%02x", $0) }.joined() + " \($0.count)" } ?? "none" }
+        for book in store.notebooks {
+            all["book " + book.name] = "\(book.pages.count) pages in \(store.pathName(book.folder)), print \(Versions.print(book).suffix(30))"
+            for file in ((try? FileManager.default.contentsOfDirectory(atPath: Disk.folder(book.id).path)) ?? []).sorted() where !file.hasPrefix(".") { all["\(book.name)/\(file.prefix(12))\(file.suffix(6))"] = sum(try? Data(contentsOf: Disk.folder(book.id).appending(path: file))) }
+        }
+        for folder in store.folders { all["folder " + store.pathName(folder.id)] = Versions.print(folder).suffix(30).description }
+        for one in store.documents {
+            let place = Disk.outbox.appending(path: one.id), file = (try? FileManager.default.contentsOfDirectory(atPath: place.path))?.first
+            all["file " + one.name] = "in \(store.pathName(one.folder)), \(file ?? "nothing") \(sum(file.flatMap { try? Data(contentsOf: place.appending(path: $0)) }))"
+        }
+        return all
+    }
+}
+
+extension Try {
+    func vault() async {
+        for old in ["/tmp/sky", "/tmp/sky-versions", "/tmp/devices"] { try? FileManager.default.removeItem(atPath: old) }
+        (Gadget.vault, Gadget.sky) = (true, false)
+        UserDefaults.standard.set(true, forKey: "welcomed")
+        First.shared.done()
+        open()
+        for _ in 0..<600 where !FileManager.default.fileExists(atPath: "/tmp/vault/up") { await wait(0.2) }
+        guard FileManager.default.fileExists(atPath: "/tmp/vault/up") else { return check(false, "the cloud isn't there") }
+        await whole()
+        await tempests()
+        say("vault: \(wrong) things wrong")
+        if wrong > 0 { say("the cloud said: \((await Net.helper("/log")["said"] as? String ?? "").suffix(700))") }
+        _ = await Net.helper("/end")
+    }
+
+    /// The handwriting in a form that anybody can read, and back.
+    private func open() {
+        var dice = Dice(state: 5)
+        func stroke(_ kind: PKInk.InkType, _ color: UIColor, _ many: Int, mask: Bool = false, moved: Bool = false) -> PKStroke {
+            var at = CGPoint(x: Double.random(in: 100...700, using: &dice), y: Double.random(in: 100...900, using: &dice))
+            let points = (0..<many).map { step -> PKStrokePoint in
+                at.x += Double.random(in: -3...6, using: &dice)
+                at.y += Double.random(in: -5...5, using: &dice)
+                return PKStrokePoint(location: at, timeOffset: Double(step) * 0.008, size: CGSize(width: Double.random(in: 2...6, using: &dice), height: 3), opacity: 1, force: Double.random(in: 0...3, using: &dice), azimuth: 1.1, altitude: 0.8)
+            }
+            return PKStroke(ink: PKInk(kind, color: color), path: PKStrokePath(controlPoints: points, creationDate: Date(timeIntervalSince1970: 1_790_000_000)),
+                            transform: moved ? CGAffineTransform(rotationAngle: 0.2).translatedBy(x: 20, y: -10) : .identity, mask: mask ? UIBezierPath(ovalIn: CGRect(x: at.x - 40, y: at.y - 40, width: 60, height: 60)) : nil)
+        }
+        let kinds: [PKInk.InkType] = [.pen, .pencil, .marker, .monoline, .fountainPen, .watercolor, .crayon]
+        let drawing = PKDrawing(strokes: kinds.enumerated().flatMap { index, kind in (0..<12).map { stroke(kind, UIColor(hue: Double(index) / 7, saturation: 0.8, brightness: 0.7, alpha: kind == .marker ? 0.5 : 1), 60, mask: $0 == 3, moved: $0 == 4) } })
+        guard let data = try? JSONEncoder().encode(Strokes(drawing)), let back = try? JSONDecoder().decode(Strokes.self, from: data).drawing else { return check(false, "the open form can't be read") }
+        check(back.strokes.count == drawing.strokes.count, "\(back.strokes.count) of \(drawing.strokes.count) strokes")
+        var far = 0.0, thick = 0.0
+        for (one, two) in zip(drawing.strokes, back.strokes) {
+            check(one.ink.inkType == two.ink.inkType && one.path.count == two.path.count && (one.mask == nil) == (two.mask == nil) && one.transform.b == two.transform.b, "a \(one.ink.inkType.rawValue) became a \(two.ink.inkType.rawValue) with \(two.path.count) of \(one.path.count) points")
+            for (a, b) in zip(one.path, two.path) { (far, thick) = (max(far, hypot(a.location.x - b.location.x, a.location.y - b.location.y)), max(thick, abs(a.size.width - b.size.width), abs(a.force - b.force))) }
+        }
+        check(far < 0.02 && thick < 0.02, "points moved by \(far), sizes by \(thick)")
+        let box = CGRect(x: 0, y: 0, width: 840, height: 1188), was = drawing.image(from: box, scale: 0.5), now = back.image(from: box, scale: 0.5)
+        func bytes(_ image: UIImage) -> [UInt8] {
+            let wide = 420, high = 594
+            var all = [UInt8](repeating: 255, count: wide * high * 4)
+            let context = CGContext(data: &all, width: wide, height: high, bitsPerComponent: 8, bytesPerRow: wide * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+            context.draw(image.cgImage!, in: CGRect(x: 0, y: 0, width: wide, height: high))
+            return all
+        }
+        let differ = zip(bytes(was), bytes(now)).count { abs(Int($0) - Int($1)) > 40 }
+        check(differ < 1500, "it looks different in \(differ) places")
+        say("the open form: \(data.count / 1000) k as text and \(((try? (data as NSData).compressed(using: .zlib).length) ?? 0) / 1000) k packed for \(drawing.dataRepresentation().count / 1000) k, \(differ) colours differ")
+    }
+
+    private func differ(_ one: [String: String], _ two: [String: String]) -> String {
+        Set(one.keys).union(two.keys).sorted().filter { one[$0] != two[$0] }.prefix(8).map { "\($0): \(one[$0] ?? "nothing") / \(two[$0] ?? "nothing")" }.joined(separator: "; ")
+    }
+
+    /// One library with everything in it goes there, to another device, and comes back after the app was deleted.
+    private func whole() async {
+        let vault = Vault.shared, one = Gadget("one").take(), store = one.store!
+        let physics = store.addFolder("Physics", in: nil), optics = store.addFolder("Optics", in: physics.id)
+        let waves = make(25, down: true, into: store), small = store.add("Small", in: physics.id).id
+        store.update(waves) { ($0.name, $0.folder) = ("Waves", optics.id) }
+        one.write(small, 100)
+        one.ask(waves)
+        let texts = Dictionary(uniqueKeysWithValues: store[waves]!.pages.enumerated().map { ($1.uuidString, PageText(ink: "x", about: "Waves, part \($0 + 1) | wave", text: "A wave on page \($0 + 1).")) })
+        try! Disk.write(JSONEncoder().encode(texts), to: Disk.folder(waves).appending(path: "pages.json"))
+        // A PDF with writing on it, and one that is only a file. A large file that goes in two parts.
+        let paper = URL.temporaryDirectory.appending(path: "Slides.pdf"), book = URL.temporaryDirectory.appending(path: "Book.pdf"), large = URL.temporaryDirectory.appending(path: "Large.txt")
+        let made = UIGraphicsPDFRenderer(bounds: CGRect(x: 0, y: 0, width: 500, height: 700)).pdfData { context in for page in 1...3 { context.beginPage(); ("Slide number \(page)" as NSString).draw(at: CGPoint(x: 60, y: 80), withAttributes: [.font: UIFont.systemFont(ofSize: 30)]) } }
+        try! made.write(to: paper)
+        try! made.write(to: book)
+        try! Data((0..<20_000_000).map { UInt8(97 + ($0 * 7 + $0 / 1000) % 26) }).write(to: large)
+        do {
+            let slides = try await store.importPages(paper, in: physics.id)
+            try! Disk.write(grid.dataRepresentation(), to: Disk.ink(slides.id, slides.pages[1]))
+            store.touch(slides.id)
+            store.settle()
+            try store.take([book, large], into: optics.id)
+        } catch { check(false, "it can't be brought in: \(error)") }
+        await wait(0.5)
+        await one.signIn("first")
+        check(vault.on, "not signed in: \(Account.shared.trouble ?? "")")
+        Net.fresh()
+        let begun = Date.now
+        await one.settle()
+        check(vault.whole, "not everything is there: \(vault.trouble ?? "no trouble"), coming \(vault.coming), full \(vault.full), waits \(vault.waits)")
+        say("everything there after \(short(-begun.timeIntervalSinceNow)) s: \(Net.told)")
+        Net.fresh()
+        await one.sync()
+        check(Net.calls.count == 1, "nothing is new, and it asks for \(Net.calls)")
+        let mine = one.all
+
+        let two = Gadget("two").take()
+        two.store.add("Own", in: nil)
+        two.write(two.store.notebooks[0].id, 100)
+        await two.signIn("first", .apple)
+        Net.fresh()
+        await two.settle()
+        var theirs = two.all
+        for key in theirs.keys where key.contains("Own") { theirs[key] = nil }
+        check(mine == theirs, "on the second device: \(differ(mine, theirs))")
+        check(vault.whole, "the second device isn't done: \(vault.trouble ?? "no trouble")")
+        say("on the second device: \(Net.told)")
+        // One stroke: how much is sent for it?
+        two.write(waves, 333)
+        Net.fresh()
+        await two.sync()
+        check(Net.count("PUT /app/cloud/blob") == 1, "one stroke: \(Net.calls)")
+        say("one stroke there: \(Net.told)")
+        one.take()
+        Net.fresh()
+        await one.settle()
+        check(one.marks(waves).contains(333), "the stroke of the other isn't here")
+        check(one.names.contains("Own"), "the notebook of the other isn't here: \(one.names)")
+        check(Net.count("GET /app/cloud/blob") <= 2, "one stroke and one notebook: \(Net.calls)")
+        say("and here: \(Net.told)")
+
+        // Moved, renamed, deleted, taken back.
+        one.store.update(folder: optics.id) { $0.name = "Light" }
+        one.store.delete(.notebook(small))
+        await one.sync()
+        two.take()
+        await two.sync()
+        check(two.store.folder(optics.id)?.name == "Light", "the folder is called \(two.store.folder(optics.id)?.name ?? "nothing")")
+        check(two.store[small] == nil && two.store.bin.contains { $0.id == small }, "deleted there, and not in the bin here")
+        two.store.putBack(small)
+        await two.sync()
+        one.take()
+        await one.sync()
+        check(one.store[small] != nil && one.strokes(small) == 1, "taken back there, and not here: \(one.names)")
+        one.store.delete(.folder(optics.id))
+        await one.sync()
+        two.take()
+        await two.sync()
+        check(two.store.folder(optics.id) == nil && two.store[waves] == nil && two.store.documents.isEmpty, "a folder with everything in it: still \(two.names), \(two.store.documents.map(\.name))")
+        one.take()
+        for gone in one.store.bin where gone.name == "Waves" { one.store.putBack(gone.id) }
+        await one.sync()
+
+        // The app is deleted and installed again. Nobody has to sign in.
+        let before = one.all
+        one.wipe()
+        check(vault.on && one.store.notebooks.isEmpty, "after installing it again: signed in \(vault.on), \(one.names)")
+        Net.fresh()
+        await one.settle()
+        check(before == one.all, "after installing it again: \(differ(before, one.all))")
+        say("installed again: \(Net.told)")
+
+        await claude(one, waves)
+
+        // Signed out: it stays, and what is written then doesn't go anywhere. Signed in again, it does.
+        one.take()
+        Account.shared.signOut()
+        let kept = one.names
+        one.write(small, 777)
+        await wait(0.2)
+        check(!vault.on && one.names == kept && vault.sync() == nil, "signed out, and \(one.names)")
+        await one.signIn("first")
+        await one.settle()
+        two.take()
+        await two.settle()
+        check(two.marks(small).contains(777), "written while signed out: \(two.marks(small))")
+        check(two.names == one.takeNames(), "after signing in again: \(two.names)")
+        // Another way into the same account.
+        one.take()
+        await one.signIn("g-first", .google)
+        check(Account.shared.ways.contains(.google) && Account.shared.trouble == nil, "no second way: \(Account.shared.trouble ?? "")")
+        let three = Gadget("three").take()
+        await three.signIn("g-first", .google)
+        await three.settle()
+        check(three.names == one.takeNames(), "in through Google: \(three.names)")
+        // The account is deleted: what is on the devices stays.
+        one.take()
+        let last = one.names
+        await Account.shared.delete()
+        check(!vault.on && one.names == last, "deleted: \(vault.on), \(one.names)")
+        two.take()
+        await two.sync()
+        check(!vault.on && two.names == last, "deleted on another device: signed in \(vault.on), \(two.names)")
+        say("whole: \(wrong) things wrong")
+    }
+
+    private func make(_ count: Int, down: Bool, into store: Store) -> UUID {
+        let book = store.add("Try", in: nil).id, pages = (0..<count).map { _ in UUID() }
+        store.update(book) { ($0.pages, $0.down) = (pages, down ? true : nil) }
+        for (index, page) in pages.enumerated() where index != 7 { try! Disk.write(PKDrawing(strokes: Array(grid.strokes.prefix(20 + index))).dataRepresentation(), to: Disk.ink(book, page)) }
+        return book
+    }
+
+    /// The app is closed, and Claude reads what is in the cloud.
+    private func claude(_ one: Gadget, _ waves: UUID) async {
+        let vault = Vault.shared, remote = Remote.shared
+        remote.turn(true)
+        await remote.newCode()
+        guard let code = remote.code else { return check(false, "no code: \(remote.trouble ?? "")") }
+        let status = await Net.helper("/connect", ["code": code])["status"] as? Int
+        check(status == 200, "Claude can't connect: \(status ?? 0)")
+        for _ in 0..<50 where !vault.linked { await wait(0.1) }
+        check(vault.linked, "the app doesn't know that Claude is connected")
+        Net.fresh()
+        await one.sync()
+        await one.sync()
+        say("the pictures for Claude: \(Net.told), \(vault.trouble ?? "no trouble")")
+        // The app is closed. The iPad keeps what it has.
+        let secrets = Calls.secrets
+        remote.moved()
+        one.secrets = secrets
+        let empty = Gadget("nobody").take()
+        await wait(0.5)
+        func ask(_ name: String, _ args: String = "{}") async -> (said: String, shots: [String]) {
+            let answer = await Net.helper("/call", ["name": name, "args": args]), said = answer["said"] as? String ?? "nothing", shots = answer["shots"] as? [String] ?? []
+            check(answer["failed"] as? Bool == false, "\(name) \(args) fails: \(said.prefix(300))")
+            say("  Claude \(name): \(said.replacing("\n", with: " / ").prefix(260)), \(shots.count) pictures")
+            return (said, shots)
+        }
+        let list = await ask("list_library").said
+        check(list.contains("“Waves”") && list.contains("“Slides”"), "not everything is in the list")
+        let tag = list.split(separator: "\n").first { $0.contains("“Waves”") }?.firstMatch(of: /\[(\w+)\]/)?.output.1 ?? ""
+        let read = await ask("read_pages", "{\"item\":\"\(tag)\",\"from\":3,\"to\":4}").said
+        check(read.contains("A wave on page 3."), "it doesn't read the page")
+        let look = await ask("look_at_page", "{\"item\":\"\(tag)\",\"page\":3}").shots
+        check(look.first.flatMap { Data(base64Encoded: $0) }.flatMap(UIImage.init) != nil, "it doesn't see the page")
+        if let picture = look.first.flatMap({ Data(base64Encoded: $0) }).flatMap(UIImage.init) { shots.append(("claude sees page 3", picture)) }
+        check(await ask("find_in_notebooks", "{\"words\":\"page 21\"}").said.contains("Waves"), "it isn't found")
+        _ = empty
+    }
+
+    // MARK: Everything at once
+
+    enum Sea: String { case calm, one, wild, both }
+
+    private func tempests() async {
+        let before = wrong, begun = Date.now
+        for seed in 1...3 { await tempest(UInt64(seed), .calm) }
+        for seed in 1...6 { await tempest(UInt64(seed), .one) }
+        for seed in 1...14 { await tempest(UInt64(seed), .wild) }
+        Gadget.sky = true
+        Sky.on = true
+        for seed in 1...8 { await tempest(UInt64(seed), .both) }
+        Gadget.sky = false
+        say("31 storms in \(short(-begun.timeIntervalSinceNow)) s: \(wrong - before) things wrong")
+    }
+
+    /// Several devices write, rename, ask, are left open, lose their connection in the middle of it, are signed out and
+    /// installed anew. In the end every stroke is there, on all of them.
+    private func tempest(_ seed: UInt64, _ sea: Sea) async {
+        var dice = Dice(state: seed &* 104_729 &+ UInt64(sea.rawValue.count)), next = 1, written: Set<Int> = [], faults: [String] = [], strays = 0
+        Wire.clear()
+        Net.dice = Dice(state: seed)
+        (Net.lost, Net.bad, Net.online) = (0, sea == .calm ? 0 : 12, true)
+        Net.fresh()
+        let sub = "\(sea) \(seed)", all = (0..<(seed % 2 == 0 ? 2 : 3)).map { Gadget("\(sub) \($0)") }
+        var online = Array(repeating: true, count: all.count)
+        func turn(_ index: Int, _ work: (Gadget) -> Void = { _ in }, during: ((Gadget) async -> Void)? = nil) async {
+            let gadget = all[index].take()
+            Wire.enter(gadget.name)
+            (Sky.online, Net.online) = (online[index], online[index])
+            if sea == .both, online[index] { Wire.meet(gadget.name) }
+            for _ in 0..<5 where !Vault.shared.on && online[index] { await gadget.signIn(sub) }
+            work(gadget)
+            let more = during.map { work in Task { @MainActor in await work(gadget) } }
+            await gadget.sync()
+            await more?.value
+            await Vault.shared.sync()?.value
+            if sea == .both, online[index] { Wire.meet(gadget.name) }
+            if Gadget.held != nil {
+                // It is closed again.
+                Gadget.held = nil
+                gadget.store.settle()
+            }
+        }
+        func write(_ gadget: Gadget, _ id: UUID) {
+            gadget.write(id, Double(next))
+            written.insert(next)
+            next += 1
+        }
+        func any(_ gadget: Gadget) -> Notebook? { gadget.store.notebooks.sorted { $0.id.uuidString < $1.id.uuidString }.randomElement(using: &dice) }
+        await turn(0, { write($0, $0.store.add("Physics", in: nil).id) })
+        for index in all.indices { await turn(index) }
+        for _ in 0..<40 {
+            let index = Int.random(in: 0..<all.count, using: &dice), writes = index == 0 || sea != .one
+            if sea != .calm, dice.one(in: 4) { online[index].toggle() }
+            if sea == .calm || dice.one(in: 2) { await turn(index) }
+            let meanwhile = sea != .calm && dice.one(in: 3), pause = Int.random(in: 0...60, using: &dice), opens = sea != .calm && dice.one(in: 5)
+            await turn(index, { gadget in
+                for _ in 0..<Int.random(in: 0...2, using: &dice) {
+                    guard let book = any(gadget) else { return }
+                    switch Int.random(in: 0..<6, using: &dice) {
+                    case 0: gadget.store.update(book.id) { $0.name = "Name \(next)" }
+                    case 1: gadget.ask(book.id)
+                    default: if writes { write(gadget, book.id) }
+                    }
+                }
+                if opens, let book = any(gadget) { Gadget.held = [book.id] }
+            }, during: meanwhile ? { gadget in
+                // While it is being sent.
+                try? await Task.sleep(for: .milliseconds(pause))
+                if writes, let book = any(gadget) { write(gadget, book.id) }
+            } : nil)
+            guard online[index], dice.one(in: 15), sea != .both else { continue }
+            if dice.one(in: 2) {
+                Account.shared.signOut()
+                if writes, let book = any(all[index]) { write(all[index], book.id) }
+            } else {
+                // Only what has got there can come back.
+                Net.bad = 0
+                await turn(index)
+                await all[index].settle()
+                if Vault.shared.whole {
+                    strays += 1
+                    all[index].wipe()
+                }
+                Net.bad = sea == .calm ? 0 : 12
+            }
+        }
+        Net.bad = 0
+        online = online.map { _ in true }
+        for _ in 0..<4 { for index in all.indices { await turn(index) } }
+        var shelves: [[UUID: Set<Int>]] = []
+        for index in all.indices {
+            await turn(index)
+            let gadget = all[index], shelf = Dictionary(uniqueKeysWithValues: gadget.store.notebooks.map { ($0.id, gadget.marks($0.id)) }), lost = written.subtracting(shelf.values.reduce(into: []) { $0.formUnion($1) })
+            shelves.append(shelf)
+            if !lost.isEmpty { faults.append("device \(index) has lost \(lost.sorted()) of \(written.count) strokes") }
+            if sea == .calm || sea == .one, shelf.count > 1 { faults.append("device \(index) has \(shelf.count) notebooks with \(shelf.values.map(\.count).sorted()) strokes") }
+            if !Vault.shared.whole { faults.append("device \(index) isn't done: \(Vault.shared.trouble ?? "no trouble")") }
+        }
+        if Set(shelves).count > 1 { faults.append("the devices don't have the same: \(shelves.map(\.count))") }
+        let many = Net.calls.count
+        await turn(0)
+        if Net.calls.count - many > 3 { faults.append("it doesn't come to rest: \(Net.calls.suffix(from: many).prefix(8))") }
+        for fault in faults { check(false, "\(sub): \(fault)") }
+        let needless = shelves[0].count { one in shelves[0].contains { $0.key != one.key && one.value.isSubset(of: $0.value) } }
+        say("\(sub): \(all.count) devices, \(written.count) strokes, \(Net.lost) requests lost, \(strays) installed again, \(shelves[0].count) notebooks, \(needless) of them needless, \(Net.calls.count) requests")
+    }
+}
+
+extension Gadget {
+    /// What is on another device, without leaving this one for good.
+    @MainActor func takeNames() -> [String] {
+        let before = Gadget.now
+        take()
+        let all = names
+        before?.take()
+        return all
+    }
+}

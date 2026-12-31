@@ -4,7 +4,7 @@ import UIKit
 
 /// Stands in for the cloud: it gives codes, each only good until the next. "claude" has the real one, on this Mac.
 enum Calls {
-    static let on = !CommandLine.arguments.contains("claude")
+    static let on = !CommandLine.arguments.contains("claude") && !CommandLine.arguments.contains("vault")
     /// As if the app wasn't on the screen.
     static var away = false
     /// There is no Keychain for this small program.

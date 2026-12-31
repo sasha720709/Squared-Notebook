@@ -54,7 +54,7 @@ actor Google {
 
     /// Only who somebody is, for our own cloud. Nothing of it is kept.
     func identity(_ callback: URL, _ start: Start) async throws -> String {
-        guard let token = try await answer(callback, start).id_token else { throw Trouble(text: String(localized: "This didn’t work. Try again.")) }
+        guard let token = try await answer(callback, start).id_token else { throw Trouble(text: "This didn’t work. Try again.") }
         return token
     }
 

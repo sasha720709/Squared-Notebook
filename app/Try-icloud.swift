@@ -111,7 +111,13 @@ struct Dice: RandomNumberGenerator {
 @MainActor
 final class Gadget {
     static var now: Gadget?
-    private static let own = [Disk.root, Disk.bin, Disk.outbox, Disk.library, URL.applicationSupportDirectory.appending(path: "icloud.json"), URL.applicationSupportDirectory.appending(path: "versions.json")]
+    private static let own = [Disk.root, Disk.bin, Disk.outbox, Disk.library, URL.applicationSupportDirectory.appending(path: "icloud.json"), URL.applicationSupportDirectory.appending(path: "versions.json"), URL.applicationSupportDirectory.appending(path: "Vault")]
+    /// Our own cloud (try/vault.swift), and whether the user's iCloud is there too.
+    static var vault = false, sky = true
+    /// Notebooks that are open, as if somebody was writing in them.
+    static var held: Set<UUID>?
+    /// The Keychain. It stays when the app is deleted.
+    var secrets: [String: String] = [:]
     let name: String
     private(set) var store: Store!
     private(set) var icloud: ICloud!
@@ -135,15 +141,17 @@ final class Gadget {
         // A new start reads it, and writes nothing.
         Themes.shared.read()
         if kept[Themes.key] == nil { UserDefaults.standard.removeObject(forKey: Themes.key) }
+        if !Self.sky { UserDefaults.standard.set(false, forKey: ICloud.key) }
         store = Store()
         icloud = ICloud(store)
-        Guide.begin(store, icloud)
+        if Self.vault { began() } else { Guide.begin(store, icloud) }
         return self
     }
 
     /// It is closed and put away.
     private func away() {
         icloud.stop()
+        if Self.vault { ended() }
         Disk.queue.sync {}
         kept = UserDefaults.standard.persistentDomain(forName: Self.domain) ?? [:]
         try? FileManager.default.removeItem(at: place)
@@ -162,7 +170,8 @@ final class Gadget {
 
     func sync(_ seconds: Double = 600) async {
         Sky.since = .now - seconds
-        await icloud.sync()?.value
+        if Self.vault { await Vault.shared.sync()?.value }
+        if Self.sky { await icloud.sync()?.value }
         Disk.queue.sync {}
     }
 
