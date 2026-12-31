@@ -31,7 +31,7 @@ struct HomeworkList: View {
         if moodle.signed, !todo.isEmpty || moodle.ended {
             VStack(alignment: .leading, spacing: 14) {
                 HStack {
-                    Text("Homework").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary).accessibilityAddTraits(.isHeader)
+                    Text("Homework").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary).accessibilityAddTraits(.isHeader).modifier(Along())
                     Spacer()
                     if todo.count > Self.few {
                         Button(all ? "Show less" : "Show all") { withAnimation(.glide) { all.toggle() } }.font(.subheadline.weight(.medium)).foregroundStyle(Color.sign).buttonStyle(Springy())
@@ -42,9 +42,9 @@ struct HomeworkList: View {
                         Text("Sign in to Moodle again").font(.subheadline.weight(.semibold)).foregroundStyle(Color.sign)
                             .padding(.horizontal, 20).frame(minHeight: 44).background(Color.card, in: Capsule()).contentShape(Capsule())
                     }
-                    .buttonStyle(Springy()).disabled(moodle.busy)
+                    .buttonStyle(Springy()).disabled(moodle.busy).modifier(Along())
                 }
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 220), spacing: 24, alignment: .leading)], alignment: .leading, spacing: 18) {
+                Leaves {
                     ForEach(all ? todo : Array(todo.prefix(Self.few))) { row($0) }
                 }
             }
@@ -70,23 +70,28 @@ struct HomeworkList: View {
                 leaf(homework)
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 6) {
-                        Text(verbatim: homework.name).font(.subheadline.weight(.semibold)).lineLimit(2).multilineTextAlignment(.leading)
+                        Fitting(names: Short.homework(homework.name), lines: true).font(.subheadline.weight(.semibold)).multilineTextAlignment(.leading)
                         if moodle.isNew(homework) { Circle().fill(Color.sign).frame(width: 7, height: 7).accessibilityLabel("New") }
                     }
-                    HStack(spacing: 6) {
-                        if let due = homework.due { Text(due, format: .dateTime.hour().minute()).monospacedDigit().fixedSize() }
-                        if let course = moodle.course(homework.course) { Text(verbatim: course.name).lineLimit(1) }
+                    if let course = moodle.course(homework.course) {
+                        Fitting(names: Short.course(course.name)).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true).layoutPriority(1)
                     }
-                    .font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 0)
             }
+            .frame(height: Leaves<EmptyView>.high)
             .contentShape(Rectangle())
         }
         .buttonStyle(Springy()).disabled(moodle.bringing != nil)
         .contextMenu {
+            // The whole of what is shown shortly.
+            Section {
+                Button("Hide", systemImage: "eye.slash") { withAnimation(.glide) { moodle.hide(homework) } }
+            } header: {
+let course = moodle.course(homework.course)?.name ?? homework.name
+                if let due = homework.due { Text(verbatim: course + "\n") + Text(due, format: .dateTime.weekday(.abbreviated).day().month(.abbreviated).hour().minute()) } else { Text(verbatim: course) }
+            }
             if moodle.sorted { Button("Sort by deadline", systemImage: "calendar") { withAnimation(.glide) { moodle.sort() } } }
-            Button("Hide", systemImage: "eye.slash") { withAnimation(.glide) { moodle.hide(homework) } }
         }
         .onDrag {
             held = homework.id
@@ -109,7 +114,7 @@ struct HomeworkList: View {
             } else { Image(systemName: "pencil.line").font(.system(size: 20)).foregroundStyle(Color.sign.opacity(0.65)) }
         }
         .lineLimit(1).minimumScaleFactor(0.7)
-        .frame(width: 48, height: 62)
+        .frame(width: 48, height: Leaves<EmptyView>.high)
         // The same paper as a notebook.
         .background { RoundedRectangle(cornerRadius: 8).fill(Color.card.shadow(.drop(color: .black.opacity(0.16), radius: 5, y: 2))) }
         .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(.primary.opacity(0.08), lineWidth: 0.5) }
@@ -137,6 +142,113 @@ struct HomeworkList: View {
                 trouble = String(localized: "“\(made.lost.joined(separator: ", "))” couldn't be brought from Moodle. The rest is here.")
             } catch is CancellationError {} catch { trouble = error.localizedDescription }
         }
+    }
+}
+
+/// The homework side by side. As with the files below, each has its place and goes there as one thing, and none is wider
+/// or narrower while the menu moves. If it were laid out beside the menu, every word in it would be put on a pixel by itself.
+struct Leaves<Content: View>: View {
+    static var high: Double { 62 }
+    @ViewBuilder let content: Content
+    @Environment(\.room) private var room
+    @Environment(\.lead) private var lead
+    @Environment(\.home) private var home
+    @State private var measured = 0.0
+
+    var body: some View {
+        let width = room.map { $0 - 52 } ?? measured, gap = 16.0, line = 18.0
+        let wide = min(236, max(60, width)), count = max(1, Int((width + gap + 0.5) / (wide + gap))), step = (width + gap) / Double(count)
+        let glide = home?.glide ?? .glide
+        ZStack(alignment: .topLeading) {
+            if width > 0 {
+                Group(subviews: content) { all in
+                    let rows = (all.count + count - 1) / count
+                    ZStack(alignment: .topLeading) {
+                        ForEach(Array(all.enumerated()), id: \.element.id) { index, one in
+                            let place = CGSize(width: lead + Double(index % count) * step, height: Double(index / count) * (Self.high + line))
+                            one.frame(width: wide, height: Self.high, alignment: .leading).geometryGroup().offset(place).animation(glide, value: place)
+                        }
+                    }
+                    .fixedSize()
+                    .frame(height: max(0, Double(rows) * (Self.high + line) - line), alignment: .topLeading)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .onGeometryChange(for: Double.self) { $0.size.width } action: { if room == nil { measured = $0 } }
+    }
+}
+
+/// The longest of several names that fits as a whole.
+private struct Fitting: View {
+    let names: [String]
+    /// It may take as many lines as there is height for.
+    var lines = false
+
+    var body: some View {
+        ViewThatFits(in: lines ? .vertical : .horizontal) {
+            ForEach(names, id: \.self) { Text(verbatim: $0).lineLimit(lines ? nil : 1) }
+            // A single word that is too long gets smaller.
+            Text(verbatim: names.last ?? "").lineLimit(1).minimumScaleFactor(0.4)
+        }
+        .accessibilityElement(children: .ignore).accessibilityLabel(names.first ?? "")
+    }
+}
+
+/// Names from Moodle without what nobody needs to know which course it is, from the longest to the shortest.
+enum Short {
+    private static let noise = [
+        #"[(\[][^)\]]*[)\]]"#,
+        #"\b\d+(?:[.\-/]\d+)+\b|\b\d{3,}\b"#,
+        #"(?i)(?<!\p{L})(?:סמסטר|סמ|קבוצה|קב|מועד|semester|sem|group|семестр|группа)(?!\p{L})[.'׳’]?\s*(?:(?:\d{1,2}|[אבגק]|[A-D])(?![\p{L}\d])['׳’]?)?"#,
+        #"(?<!\p{L})תש[א-ת]?["״”'׳]?[א-ת](?!\p{L})"#,
+        #"(?i)\b(?:fall|spring|summer|winter)\b"#,
+    ]
+
+    static func course(_ name: String) -> [String] {
+        // Numbers of the course, years, semesters and groups. A small number of its own belongs to the name: Calculus 2.
+        let text = noise.reduce(name) { $0.replacingOccurrences(of: $1, with: " ", options: .regularExpression) }
+        // The same in two languages: the one of the app, if it is there.
+        let parts = text.split(separator: /\s*[\/|–—]\s*|\s+-\s+|\s*[:;]\s+/).map { tidy(String($0)) }.filter { $0.contains(where: \.isLetter) }
+        let right = Tongue.now == "he"
+        guard let first = parts.first(where: { hebrew($0) == right }) ?? parts.first else { return [tidy(name)] }
+        return steps(first)
+    }
+
+    static func homework(_ name: String) -> [String] { steps(tidy(name)) }
+
+    private static func hebrew(_ text: String) -> Bool { text.contains { ("א"..."ת").contains($0) } }
+
+    private static func tidy(_ text: String) -> String {
+        text.replacing(/\s+/, with: " ").trimmingCharacters(in: CharacterSet(charactersIn: " ,.-–—:;|/'׳"))
+    }
+
+    /// Shorter and shorter: first it ends where a new thought begins, then after any word. A number at the end stays.
+    private static func steps(_ name: String) -> [String] {
+        var words = name.split(separator: " ").map(String.init), all = [name]
+        guard words.count > 1 else { return all }
+        let number = words.last.flatMap { $0.count < 4 && $0.contains(where: \.isNumber) ? $0 : nil }
+        if number != nil { words.removeLast() }
+        func add(_ some: ArraySlice<String>) {
+            var some = some
+            while let last = some.last, some.count > 1, small.contains(last.lowercased()) { some.removeLast() }
+            let text = tidy((some + (number.map { [$0] } ?? [])).joined(separator: " "))
+            if !text.isEmpty, !all.contains(text) { all.append(text) }
+        }
+        // "Introduction to" says least.
+        if let bare = name.firstMatch(of: /^(?i:introduction to|intro to|введение в)\s+(.+)$/)?.1 ?? name.firstMatch(of: /^מבוא ל(.+)$/)?.1 {
+            words = bare.split(separator: " ").map(String.init)
+            if number != nil, words.count > 1 { words.removeLast() }
+            add(words[...])
+        }
+        for end in stride(from: words.count - 1, to: 0, by: -1) where opens(words[end]) { add(words[..<end]) }
+        if all.count < 3 { for end in stride(from: words.count - 1, to: 0, by: -1) { add(words[..<end]) } }
+        return all.sorted { $0.count > $1.count }
+    }
+
+    private static let small: Set<String> = ["and", "of", "for", "in", "to", "the", "a", "with", "&", "+", "и", "в", "для", "по", "של", "עם", "את", "על", "-"]
+    private static func opens(_ word: String) -> Bool {
+        small.contains(word.lowercased()) || word.count > 3 && ["ו", "ל", "ב"].contains(word.prefix(1))
     }
 }
 
