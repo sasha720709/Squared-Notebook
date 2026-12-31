@@ -1,36 +1,19 @@
 // Plays both sides, the app and Claude. `npm test` runs the cloud on this computer; with THERE=https://… it tries the real one.
 import { execFileSync, spawn } from 'node:child_process';
-import { createCipheriv, createDecipheriv, createHash, createHmac, createPrivateKey, createPublicKey, createSign, generateKeyPairSync, randomBytes, X509Certificate } from 'node:crypto';
+import { createCipheriv, createDecipheriv, createHash, createHmac, createPrivateKey, createPublicKey, createSign, generateKeyPairSync, randomBytes } from 'node:crypto';
 import { createServer } from 'node:http';
 import { deflateRawSync, inflateRawSync } from 'node:zlib';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import assert from 'node:assert/strict';
+import { Apple } from './apple.mjs';
 
 const here = process.env.THERE ?? 'http://localhost:8787', folder = mkdtempSync(tmpdir() + '/cloud-');
-/** Apple, who signs what somebody has bought: a certificate that vouches for another, which vouches for the one that signs. */
-const paper = mkdtempSync(tmpdir() + '/apple-');
-const openssl = (...ask) => execFileSync('openssl', ask, { cwd: paper, stdio: 'pipe' });
-if (!process.env.THERE) for (const [name, by, ...more] of [
-  ['root', null, 'basicConstraints=critical,CA:TRUE'],
-  ['middle', 'root', 'basicConstraints=critical,CA:TRUE', '1.2.840.113635.100.6.2.1=DER:0500'],
-  ['leaf', 'middle', 'basicConstraints=critical,CA:FALSE', '1.2.840.113635.100.6.11.1=DER:0500'],
-  // One that Apple signed for something else, as every developer has it.
-  ['other', 'middle', 'basicConstraints=critical,CA:FALSE'],
-]) {
-  openssl('ecparam', '-name', 'prime256v1', '-genkey', '-noout', '-out', name + '.key');
-  openssl('req', '-x509', '-new', '-key', name + '.key', '-subj', `/CN=${name}`, '-days', '30', '-out', name + '.pem', ...by ? ['-CA', by + '.pem', '-CAkey', by + '.key'] : [], ...more.flatMap((one) => ['-addext', one]));
-}
-const cert = (name) => new X509Certificate(readFileSync(`${paper}/${name}.pem`));
-const apple = (what, { by = 'leaf', chain = [by, 'middle', 'root'] } = {}) => {
-  const part = (what) => Buffer.from(JSON.stringify(what)).toString('base64url'), text = part({ alg: 'ES256', x5c: chain.map((one) => cert(one).raw.toString('base64')) }) + '.' + part({ signedDate: Date.now(), ...what });
-  return text + '.' + createSign('SHA256').update(text).sign({ key: readFileSync(`${paper}/${by}.key`), dsaEncoding: 'ieee-p1363' }, 'base64url');
-};
-const bought = (more = {}, how) => apple({ bundleId: 'com.sasha.squarednotebook', productId: 'openwrite.cloud.month', environment: 'Production', originalTransactionId: '100', transactionId: '100', expiresDate: Date.now() + 3600_000, ...more }, how);
+const apple = process.env.THERE ? null : new Apple(), bought = (...more) => apple.bought(...more);
 
 let log = '';
 const start = (...more) => {
-  const server = spawn('npx', ['wrangler', 'dev', '--port', '8787', '--persist-to', folder, '--var', 'ORIGIN:' + here, '--var', 'PLACE:', '--var', 'APPLE_KEYS:http://localhost:8799', '--var', 'GOOGLE_KEYS:http://localhost:8799', '--var', 'GOOGLE_APPS:somebody.else ours.apps.googleusercontent.com', '--var', 'ROOM:120000000', '--var', 'MASTER:' + master, '--var', 'APPLE_ROOT:' + cert('root').fingerprint256, ...more], { cwd: import.meta.dirname, detached: true, env: { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' } });
+  const server = spawn('npx', ['wrangler', 'dev', '--port', '8787', '--persist-to', folder, '--var', 'ORIGIN:' + here, '--var', 'PLACE:', '--var', 'APPLE_KEYS:http://localhost:8799', '--var', 'GOOGLE_KEYS:http://localhost:8799', '--var', 'GOOGLE_APPS:somebody.else ours.apps.googleusercontent.com', '--var', 'ROOM:120000000', '--var', 'MASTER:' + master, '--var', 'APPLE_ROOT:' + apple.root, ...more], { cwd: import.meta.dirname, detached: true, env: { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' } });
   for (const out of [server.stdout, server.stderr]) out.on('data', (data) => (log += data));
   return server;
 };
@@ -191,6 +174,11 @@ try {
   assert.equal((await (await claude.raw('server/discover')).json()).error.code, -32601);
   const { tools } = (await (await claude.raw('tools/list')).json()).result;
   assert(tools.length > 10 && tools.every((tool) => tool.title && tool.name.length <= 64 && typeof tool.annotations.readOnlyHint === 'boolean'));
+  assert.deepEqual(tools.filter((tool) => tool.annotations.destructiveHint).map((tool) => tool.name), ['organize_library', 'edit_pages', 'move_to_trash', 'change_settings', 'cancel_waiting']);
+  for (const [name, input, says] of [
+    ['read_pages', {}, 'Missing: item.'], ['read_pages', { item: 'n1', pages: 3 }, '“pages” is not known here. read_pages takes item, from, to.'], ['look_at_page', { item: 'n1', page: 'last' }, 'page has to be a number.'],
+    ['edit_pages', { do: 'burn' }, 'do can\'t be “burn”.'], ['organize_library', { changes: [{ item: 'n1' }] }, 'Missing: changes[0].title.'], ['create_notebook', { name: 'A', folder: 'B' }, 'folder has to be a list.'],
+  ]) { const { content, isError } = await claude.call(name, input); assert(isError && content[0].text.startsWith(says), content[0].text); }
   passed(`${tools.length} tools`);
 
   app.does = ({ tool }) => tool === 'see' ? { said: 'Page 3 of “Analysis”', shots: [{ name: 'p1', picture, sight: { page: 'A', area: [0, 0, 840, 1188] } }] } : { said: 'Marked.' };
@@ -236,6 +224,12 @@ try {
   assert.equal((await app.ask('/app/page', 'PUT', { said: 'No page', library: '[n1] notebook “Quick note”' })).status, 204);
   assert.match(await says('find_in_notebooks', { words: 'graphs' }), /^(?!No)[^]*Quick note/);
   assert((await says('see_open_page')).includes('Page 4'), 'a list alone leaves the page as it was');
+  assert.match(await says('see_settings'), /^(?!No)[^]*change_settings/);
+  assert.equal((await app.ask('/app/page', 'PUT', { said: 'No page', library: '[n1] notebook “Quick note”', setup: '- tabs: on' })).status, 204);
+  assert.match(await says('see_settings'), /^(?!No)[^]*- tabs: on/);
+  const set = (await says('change_settings', { settings: { tabs: false } })).match(/^Taken on, with the number (w\w{6})/)[1];
+  assert.match(await says('see_settings'), new RegExp(`${set}[^]*tabs`));
+  await says('cancel_waiting', { numbers: [set] });
   const taken = [];
   for (const [name, args] of [['create_notebook', { name: 'Algebra', folder: ['Monday'] }], ['create_notebook', { name: 'Twice' }], ['organize_library', { changes: [{ item: 'n1', title: 'Quick note', folder: ['Monday'] }] }], ['move_to_trash', { items: [{ item: 'n1', title: 'Quick note' }] }]]) taken.push((await says(name, args)).match(/^Taken on, with the number (w\w{6})/)[1]);
   assert.match(await says('cancel_waiting', { numbers: [taken[1]] }), new RegExp(`^Cancelled: ${taken[1]}[^]*Algebra[^]*Quick note`));
@@ -416,7 +410,7 @@ try {
   passed('switched off: nothing is left, and Claude is out');
 
   if (server) {
-    const news = (what, more = {}) => fetch(here + '/apple', { method: 'POST', body: JSON.stringify({ signedPayload: apple({ data: { signedTransactionInfo: what, ...more } }) }) }).then((answer) => answer.status);
+    const news = (what, more = {}) => fetch(here + '/apple', { method: 'POST', body: JSON.stringify({ signedPayload: apple.sign({ data: { signedTransactionInfo: what, ...more } }) }) }).then((answer) => answer.status);
     const free = new App(), other = new App(), claude = new Claude(), before = new App();
     const pay = (app, proof) => app.ask('/app/cloud/paid', 'POST', { proof }), may = async (app) => (await (await app.ask('/app/state')).json()).paid;
     const write = async (app, id = randomBytes(16).toString('hex')) => (await app.blob(id, 'PUT', randomBytes(100))).status;
@@ -499,11 +493,11 @@ try {
     // The card doesn't work, and Apple tries it for two weeks more.
     await pay(other, bought({ originalTransactionId: '200', transactionId: '200', expiresDate: now - 4 * day }));
     assert.equal(await may(other), false);
-    await news(bought({ originalTransactionId: '200', transactionId: '200', expiresDate: now - 4 * day }), { signedRenewalInfo: apple({ gracePeriodExpiresDate: now + 12 * day }) });
+    await news(bought({ originalTransactionId: '200', transactionId: '200', expiresDate: now - 4 * day }), { signedRenewalInfo: apple.sign({ gracePeriodExpiresDate: now + 12 * day }) });
     assert(await may(other));
     assert.equal(await news(bought({ originalTransactionId: '999' })), 200, 'nobody has brought it yet');
     assert.equal(await news(undefined), 200, 'a try from Apple');
-    assert.equal((await fetch(here + '/apple', { method: 'POST', body: JSON.stringify({ signedPayload: apple({ data: { signedTransactionInfo: bought() } }, { by: 'other' }) }) })).status, 403);
+    assert.equal((await fetch(here + '/apple', { method: 'POST', body: JSON.stringify({ signedPayload: apple.sign({ data: { signedTransactionInfo: bought() } }, { by: 'other' }) }) })).status, 403);
     passed('Apple says it by itself: renewed, given back, or a card that doesn’t work');
 
     // The account is deleted: the subscription is free for another one.
@@ -525,6 +519,7 @@ try {
   keys?.close();
   if (server) process.kill(-server.pid);
   await wait(500);
-  for (const one of [folder, paper]) rmSync(one, { recursive: true, force: true });
+  rmSync(folder, { recursive: true, force: true });
+  apple?.close();
   process.exit();
 }
