@@ -1870,9 +1870,12 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     }
 
     func textViewDidEndEditing(_ field: UITextView) {
-        guard let (thing, _) = writing else { return }
+        guard var thing = writing?.thing else { return }
         writing = nil
         field.removeFromSuperview()
+        // The columns of a table share its width as the new words need it, unless something is written by hand in it.
+        if let old = things.first(where: { $0.id == thing.id }), let cells = thing.table?.cells, cells != old.table?.cells,
+           !canvas.drawing.strokes.contains(where: { $0.renderBounds.intersects(thing.box) }) { thing = old.filled(cells) }
         if lifts > 0 {
             lifts = 0
             settle()

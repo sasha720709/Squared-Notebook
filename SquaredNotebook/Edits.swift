@@ -267,7 +267,7 @@ extension Shelf {
             }
             func square(_ thing: inout Thing) {
                 guard squared else { return }
-                thing.square(20)
+                thing.square()
                 thing.box.origin = CGPoint(x: (thing.box.minX / 20).rounded() * 20, y: (thing.box.minY / 20).rounded() * 20)
             }
 
