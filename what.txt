@@ -1,6 +1,8 @@
-menu 40 beside
-back 12
-moodle glide
-drawer
-moodle glide right -AppleLanguages (he)
-upward held
+shelf compact
+shelf
+moodle glide carry
+moodle feedback key
+moodle slides
+saves key
+iphone home
+lever

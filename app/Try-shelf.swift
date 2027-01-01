@@ -53,6 +53,12 @@ extension Try {
                 shots.append((name, shot(host)))
                 away(host)
             }
+            // In the bin they still stand on one line.
+            for one in store.notebooks where ["Lecture 4", "Statistics", "Weekend", "Thermodynamics"].contains(one.name) { store.delete(.notebook(one.id)) }
+            let bin = put(AnyView(TrashView()), CGSize(width: 820, height: 420))
+            await wait(2)
+            shots.append(("the bin", shot(bin)))
+            away(bin)
             say("shelf compact: \(wrong) things wrong")
             high = true
             return
