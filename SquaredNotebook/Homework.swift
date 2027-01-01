@@ -2,8 +2,8 @@ import AuthenticationServices
 import SwiftUI
 import UIKit.UIGestureRecognizerSubclass
 
-/// What is to be done for the university, on the main page. It is only there while there is something. A tap makes a
-/// notebook of it, or opens the one that it has become.
+/// What is to be done for the university, on the main page. It is only there while there is something. A tap shows more
+/// about it and what can be done with it. Nothing is brought before the user wants it.
 struct HomeworkList: View {
     let open: (UUID) -> Void
     @Environment(Store.self) private var store
@@ -19,8 +19,9 @@ struct HomeworkList: View {
     @State private var told: Int?
     private var moodle: Moodle { .shared }
     @State private var choice: Moodle.Choice?
-    /// What the teacher said about a homework that has no notebook.
-    @State private var said: Moodle.Homework?
+    /// The one whose window is open, and what didn't work there.
+    @State private var shown: Int?
+    @State private var problem: String?
 
     private static let few = 4
 
@@ -32,13 +33,15 @@ struct HomeworkList: View {
     }
 
     var body: some View {
-        let todo = moodle.row, new = moodle.back.new.count
+        let todo = moodle.row, news = moodle.back.new
         if moodle.signed, !todo.isEmpty || moodle.ended {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
                     Text("Homework").modifier(Heading()).foregroundStyle(.secondary).accessibilityAddTraits(.isHeader).modifier(Along())
                     Spacer()
                     if todo.count > Self.few {
+                        // A new grade that isn't on the screen.
+                        if !all, news.contains(where: { one in !todo.prefix(Self.few).contains { $0.id == one.id } }) { Circle().fill(Color.sign).frame(width: 7, height: 7).accessibilityLabel("New") }
                         Button(all ? "Show less" : "Show all") { withAnimation(.glide) { all.toggle() } }.font(.subheadline.weight(.medium)).foregroundStyle(Color.sign).buttonStyle(Springy())
                     }
                 }
@@ -49,7 +52,7 @@ struct HomeworkList: View {
                     }
                     .buttonStyle(Springy()).disabled(moodle.busy).modifier(Along()).modifier(WaysIn(choice: $choice))
                 }
-                Leaves(move: { one, place in withAnimation(.glide) { moodle.move(one, at: min(max(place - new, 0), moodle.open.count - 1)) } }, still: { told = $0 }) {
+                Leaves(move: { one, place in withAnimation(.glide) { moodle.move(one, at: min(place, moodle.open.count - 1)) } }, still: { told = $0 }) {
                     ForEach(all ? todo : Array(todo.prefix(Self.few))) { row($0) }
                 }
             }
@@ -65,8 +68,10 @@ struct HomeworkList: View {
                     next = nil
                 }
             } message: { Text(trouble ?? "") }
-            .alert(Text(verbatim: said?.name ?? ""), isPresented: Binding(get: { said != nil }, set: { if !$0 { said = nil } }), presenting: said) { _ in Button("OK") {} } message: { one in
-                Text(verbatim: [moodle.checked(one)?.whole, moodle.checked(one)?.words].compactMap { $0?.isEmpty == false ? $0 : nil }.joined(separator: "\n\n"))
+            .onChange(of: shown) { old, _ in
+                problem = nil
+                // Not while it is open: it would go to another place.
+                if let old, let one = moodle.homework(old) { withAnimation(.glide) { moodle.opened(one) } }
             }
         }
     }
@@ -74,7 +79,7 @@ struct HomeworkList: View {
     /// Like a notebook that isn't there yet: a leaf of the calendar with the day it is due, and its name beside it.
     private func row(_ homework: Moodle.Homework) -> some View {
         let checked = moodle.checked(homework)
-        return Button { tap(homework) } label: {
+        return Button { if !Upward.busy { shown = homework.id } } label: {
             HStack(spacing: 14) {
                 leaf(homework)
                 VStack(alignment: .leading, spacing: 3) {
@@ -82,9 +87,7 @@ struct HomeworkList: View {
                         Fitting(names: Short.homework(homework.name), lines: true).font(.subheadline.weight(.semibold)).multilineTextAlignment(.leading)
                         if checked.map({ !$0.opened }) ?? moodle.isNew(homework) { Circle().fill(Color.sign).frame(width: 7, height: 7).accessibilityLabel("New") }
                     }
-                    if let checked, checked.says, !checked.opened {
-                        Text(asking == homework.id ? "Finding it on your pages…" : checked.perfect ? "See the comments" : "See what went wrong").font(.caption).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.6)
-                    } else if let course = moodle.course(homework.course) {
+                    if let course = moodle.course(homework.course) {
                         Fitting(names: Short.course(course.name)).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true).layoutPriority(1)
                     }
                 }
@@ -93,7 +96,11 @@ struct HomeworkList: View {
             .frame(height: Leaves<EmptyView>.high)
             .contentShape(Rectangle())
         }
-        .buttonStyle(Springy()).disabled(moodle.bringing != nil || asking != nil)
+        .buttonStyle(Springy())
+        .popover(isPresented: Binding(get: { shown == homework.id }, set: { if !$0, shown == homework.id { shown = nil } })) {
+            HomeworkCard(homework: homework, working: moodle.bringing != nil || asking != nil, finding: asking == homework.id && moodle.checked(homework) != nil, problem: $problem) { look(homework) } bring: { take(homework) }
+                .presentationCompactAdaptation(.popover)
+        }
         .confirmationDialog(Text(verbatim: moodle.course(homework.course)?.name ?? homework.name), isPresented: Binding(get: { told == homework.id }, set: { if !$0, told == homework.id { told = nil } }), titleVisibility: .visible) {
             choices(homework)
         } message: {
@@ -110,15 +117,18 @@ struct HomeworkList: View {
 
     private func leaf(_ homework: Moodle.Homework) -> some View {
         VStack(spacing: 0) {
-            if [moodle.bringing, asking].contains(homework.id) { ProgressView() } else if let checked = moodle.checked(homework) {
+            if [moodle.bringing, asking].contains(homework.id) { ProgressView() } else if let checked = moodle.checked(homework), !moodle.due(homework), checked.word, !checked.fine {
+                // A word such as "not submitted" says how it stands, and gets no tick.
+                Text(verbatim: checked.grade).font(.system(size: 13, weight: .semibold)).foregroundStyle(.secondary).multilineTextAlignment(.center).lineLimit(3).padding(.horizontal, 3)
+            } else if let checked = moodle.checked(homework), !moodle.due(homework) {
                 Image(systemName: "checkmark").font(.system(size: checked.grade.isEmpty ? 22 : 11, weight: .bold)).foregroundStyle(checked.grade.isEmpty ? Color.sign : .secondary)
-                if !checked.grade.isEmpty { Text(verbatim: checked.grade).font(.system(size: 23, weight: .semibold)).monospacedDigit().foregroundStyle(Color.sign).minimumScaleFactor(0.4).padding(.horizontal, 3) }
+                if !checked.grade.isEmpty { Text(verbatim: checked.grade).font(.system(size: 23, weight: .semibold)).monospacedDigit().foregroundStyle(Color.sign).lineLimit(1).minimumScaleFactor(0.4).padding(.horizontal, 3) }
             } else if let due = homework.due {
                 Text(due, format: .dateTime.weekday(.abbreviated)).font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
                 Text(due, format: .dateTime.day()).font(.system(size: 23, weight: .semibold)).monospacedDigit().foregroundStyle(Color.sign)
             } else { Image(systemName: "pencil.line").font(.system(size: 20)).foregroundStyle(Color.sign.opacity(0.65)) }
         }
-        .lineLimit(1).minimumScaleFactor(0.7)
+        .minimumScaleFactor(0.7)
         .frame(width: 48, height: Leaves<EmptyView>.high)
         // The same paper as a notebook.
         .background { RoundedRectangle(cornerRadius: 8).fill(Color.card.shadow(.drop(color: .black.opacity(0.16), radius: 5, y: 2))) }
@@ -127,44 +137,148 @@ struct HomeworkList: View {
         .accessibilityLabel(moodle.checked(homework).map { Text(verbatim: $0.whole) } ?? homework.due.map { Text($0, format: .dateTime.weekday(.wide).day().month(.wide)) } ?? Text(verbatim: ""))
     }
 
-    private func tap(_ homework: Moodle.Homework) {
-        // The finger that carried it has just let go.
-        guard !Upward.busy else { return }
-        if moodle.checked(homework) != nil { return look(homework) }
-        if let there = moodle.notebook(homework, store) { return open(there) }
+    /// Opens its notebook, or makes one.
+    private func take(_ homework: Moodle.Homework) {
+        if let said = moodle.checked(homework), !said.handed.isEmpty || !said.back.isEmpty && !said.missed { return look(homework, comments: false) }
+        if let there = moodle.notebook(homework, store) { return go(there) }
         guard homework.files.isEmpty else { return bring(homework, homework.files) }
-        asking = homework.id
+        (asking, problem) = (homework.id, nil)
         Task {
             defer { asking = nil }
             do {
                 let near = try await moodle.beside(homework)
-                if near.all.isEmpty { bring(homework, []) } else { pick = Pick(homework: homework, files: near.all, chosen: near.likely) }
-            } catch { trouble = error.localizedDescription }
+                guard !near.all.isEmpty else { return bring(homework, []) }
+                shown = nil
+                // The window has to be gone before the next one comes.
+                try await Task.sleep(for: .seconds(0.4))
+                pick = Pick(homework: homework, files: near.all, chosen: near.likely)
+            } catch { tell(error, homework) }
         }
     }
 
     /// What the teacher said about it, where it belongs.
-    private func look(_ homework: Moodle.Homework) {
+    private func look(_ homework: Moodle.Homework, comments: Bool = true) {
         guard asking == nil else { return }
-        asking = homework.id
+        (asking, problem) = (homework.id, nil)
         Task {
             defer { asking = nil }
             do {
-                if let book = try await moodle.review(homework, store) { open(book) } else { said = homework }
-                moodle.opened(homework)
-            } catch { trouble = error.localizedDescription }
+                let book = try await moodle.review(homework, store, comments: comments)
+                if let book { go(book) } else { shown = nil }
+            } catch { tell(error, homework) }
         }
+    }
+
+    private func go(_ book: UUID) {
+        shown = nil
+        open(book)
+    }
+
+    private func tell(_ error: Error, _ homework: Moodle.Homework) {
+        if error is CancellationError { return }
+        if shown == homework.id { problem = error.localizedDescription } else { trouble = error.localizedDescription }
     }
 
     private func bring(_ homework: Moodle.Homework, _ files: [Moodle.File]) {
         Task {
             do {
                 let (book, made) = try await moodle.bring(homework, files, store)
-                guard !made.lost.isEmpty else { return open(book) }
+                guard !made.lost.isEmpty else { return go(book) }
+                shown = nil
                 next = book
                 trouble = String(localized: "“\(made.lost.joined(separator: ", "))” couldn't be brought from Moodle. The rest is here.")
-            } catch is CancellationError {} catch { trouble = error.localizedDescription }
+            } catch { tell(error, homework) }
         }
+    }
+}
+
+/// The window of a homework: when it is due or what the teacher said, and what can be done with it.
+struct HomeworkCard: View {
+    let homework: Moodle.Homework
+    /// Something is on its way, and whether it is the places of the comments.
+    let working: Bool
+    let finding: Bool
+    @Binding var problem: String?
+    let look: () -> Void
+    let bring: () -> Void
+    @Environment(Store.self) private var store
+    @State private var inspecting = false
+    private var moodle: Moodle { .shared }
+
+    var body: some View {
+        let said = moodle.due(homework) ? nil : moodle.checked(homework), here = moodle.notebook(homework, store) != nil
+        let sees = said.map { $0.says && !$0.laid && !inspecting && (here || !$0.handed.isEmpty || !$0.back.isEmpty) } ?? false
+        VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 2) {
+                if let course = moodle.course(homework.course) { Text(verbatim: Short.course(course.name)[0]).font(.subheadline).foregroundStyle(.secondary) }
+                Text(verbatim: homework.name).font(.title3.weight(.semibold)).accessibilityAddTraits(.isHeader)
+            }
+            if let said { checked(said) } else { todo }
+            if let problem { Text(verbatim: problem).font(.subheadline).foregroundStyle(.red) }
+            VStack(spacing: 10) {
+                if sees, let said {
+                    Button(action: look) { label(Text(finding ? "Finding it on your pages…" : said.fine ? "See the comments" : "See what went wrong")).modifier(OnAccent()) }.buttonStyle(.borderedProminent)
+                    Button(action: bring) { label(Text(here ? "Open notebook" : "Open as notebook")) }.buttonStyle(.bordered)
+                } else {
+                    Button(action: bring) { label(Text(here ? "Open notebook" : "Open as notebook")).modifier(OnAccent()) }.buttonStyle(.borderedProminent)
+                }
+            }
+            .controlSize(.large).disabled(working)
+            .overlay { if working { ProgressView().padding(8).background(.regularMaterial, in: Circle()) } }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(20)
+        .frame(width: 300, alignment: .leading)
+        .asRead()
+        .task {
+            guard let said, said.says, said.words.isEmpty, said.clean == nil, !said.laid else { return }
+            inspecting = true
+            // What can't be found out now is asked again with the button.
+            do { try await moodle.inspect(homework) } catch is CancellationError {} catch { problem = error.localizedDescription }
+            inspecting = false
+        }
+    }
+
+    private func label(_ text: Text) -> some View { text.lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity) }
+
+    @ViewBuilder private var todo: some View {
+        if let due = homework.due {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(due, format: .dateTime.weekday(.wide).day().month(.wide).hour().minute())
+                Text(due, format: .relative(presentation: .named)).foregroundStyle(.secondary)
+            }
+            .font(.subheadline)
+        }
+        if !homework.files.isEmpty {
+            VStack(alignment: .leading, spacing: 4) { ForEach(homework.files.prefix(6)) { Text(verbatim: $0.name) } }.font(.subheadline).foregroundStyle(.secondary)
+        } else if !homework.words.isEmpty { long(homework.words).foregroundStyle(.secondary) }
+    }
+
+    @ViewBuilder private func checked(_ said: Moodle.Checked) -> some View {
+        if said.word { Text(verbatim: said.whole).font(.title3.weight(.semibold)).foregroundStyle(said.fine ? Color.sign : .secondary) } else if !said.grade.isEmpty {
+            let parts = said.grade.split(separator: "/"), most = parts.count > 1 ? String(parts[1]) : said.whole.contains("/") ? "100" : nil
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(verbatim: String(parts.first ?? "")).font(.system(size: 34, weight: .semibold)).foregroundStyle(Color.sign)
+                if let most { Text(verbatim: "/ " + most).font(.headline).foregroundStyle(.secondary) }
+            }
+            .monospacedDigit().environment(\.layoutDirection, .leftToRight).accessibilityElement(children: .combine)
+        } else { Image(systemName: "checkmark").font(.title2.weight(.semibold)).foregroundStyle(Color.sign) }
+        if !said.words.isEmpty {
+            HStack(alignment: .top, spacing: 10) {
+                Image(systemName: "graduationcap").accessibilityLabel("Your teacher")
+                long(said.words)
+            }
+            .font(.subheadline)
+        } else if inspecting { Text("Looking for comments…").font(.subheadline).foregroundStyle(.secondary) } else if !said.says, !said.missed { Text("No comments").font(.subheadline).foregroundStyle(.secondary) }
+    }
+
+    /// A lot of text can be scrolled.
+    private func long(_ text: String) -> some View {
+        ViewThatFits(in: .vertical) {
+            Text(verbatim: text).frame(maxWidth: .infinity, alignment: .leading)
+            ScrollView { Text(verbatim: text).frame(maxWidth: .infinity, alignment: .leading) }
+        }
+        .font(.subheadline).frame(maxHeight: 180)
     }
 }
 
