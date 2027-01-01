@@ -119,6 +119,13 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     private var peeled: (id: UUID, time: Date)?
     /// A tool of the app has touched down on tape.
     private var onTape = false
+    /// The signs of the comments, over everything, the one that was opened last, and the one that is carried.
+    private let pins = UIView()
+    private var pinViews: [UUID: PinView] = [:]
+    private var opened: (id: UUID, time: Date)?
+    private var carried: UUID?
+    /// A new comment, which is no part of the page before something is written in it.
+    private var begun: Thing?
     /// The one that is being drawn, and the one whose words are being written.
     private let sketch = ThingView()
     private var writing: (thing: Thing, field: UITextView)?
@@ -306,6 +313,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         marks.layer.addSublayer(chosen.layer)
         marks.layer.addSublayer(ground)
         marks.addSubview(tapes)
+        marks.addSubview(pins)
         marks.layer.addSublayer(line)
         ring.fillColor = UIColor(white: 1, alpha: 0.35).cgColor
         ring.strokeColor = UIColor(white: 0.45, alpha: 0.9).cgColor
@@ -388,6 +396,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         signs = []
         self.board = board
         if id != self.id { raised = [] }
+        (begun, carried) = (nil, nil)
         self.id = id
         self.printed = printed
         source = print
@@ -437,6 +446,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         }
         ground.frame = CGRect(origin: .zero, size: size)
         tapes.frame = CGRect(origin: .zero, size: size)
+        pins.frame = tapes.frame
     }
 
     /// Goes to a part of a whiteboard, so that all of it is seen if it isn't too large.
@@ -514,7 +524,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     private func give(_ tool: PKInkingTool) { give(tool.inkType.rawValue, tool.color, tool.width) { tool } }
 
     /// Shapes, notes and words are laid down, not written.
-    private var lays: Bool { tool == .shape || tool == .note || tool == .text || tool == .tape }
+    private var lays: Bool { tool == .shape || tool == .note || tool == .text || tool == .tape || tool == .comment }
 
     /// The erasers for whole strokes and for the highlighter are made here: PencilKit's shows no circle for the one,
     /// and doesn't know the other.
@@ -1123,6 +1133,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         canvas.contentInset = UIEdgeInsets(top: head + half + over, left: side, bottom: (below < 0 && head > 0 ? StripView.foot : half) + under + lifts, right: side)
         (slack, whole) = (below < 0 ? lap : 0, below >= 0)
         laySigns()
+        layPins()
     }
 
     /// The nearest place where the page may rest.
@@ -1486,14 +1497,19 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     }
 
     /// The tape first, as it lies on top. Without the tool for it, it is only lifted.
-    private func thing(at point: CGPoint) -> Thing? { (tool == .tape ? things.last { $0.tape != nil && $0.holds(point) } : nil) ?? things.last { $0.tape == nil && $0.holds(point) } }
+    private func thing(at point: CGPoint) -> Thing? { (tool == .tape ? things.last { $0.tape != nil && $0.holds(point) } : nil) ?? things.last { $0.tape == nil && $0.comment == nil && $0.holds(point) } }
 
     // MARK: Tape
 
     private func tape(at point: CGPoint) -> Thing? { things.last { $0.tape != nil && $0.holds(point) } }
 
-    /// Lifts the tape at a point, or lays it down again. Its own tool takes it into the hand instead. False, if there is none.
+    /// Opens the comment at a point. Else it lifts the tape there, or lays it down again; its own tool takes it into the
+    /// hand instead. False, if there is neither.
     func peel(at point: CGPoint) -> Bool {
+        if held == nil, let pin = pin(at: point) {
+            open(pin)
+            return true
+        }
         guard tool != .tape, held == nil, let tape = tape(at: point) else { return false }
         if let peeled, peeled.id == tape.id, peeled.time.timeIntervalSinceNow > -0.4 { return true }
         peeled = (tape.id, .now)
@@ -1527,6 +1543,121 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         default:
             strip?.hold(false, meant: !loop.parted)
             sketch.removeFromSuperview()
+        }
+    }
+
+    // MARK: Comments
+
+    /// The one on top. Its sign is as large at every zoom.
+    private func pin(at point: CGPoint) -> Thing? {
+        let wide = Thing.pin * PinView.part(canvas.zoomScale), edge = 7 / max(canvas.zoomScale, 0.01)
+        return (things + [begun].compactMap { $0 }).last { $0.comment != nil && CGRect(x: $0.tip.x, y: $0.tip.y - wide, width: wide, height: wide).insetBy(dx: -edge, dy: -edge).contains(point) }
+    }
+
+    private func showPins() {
+        let all = (things + [begun].compactMap { $0 }).filter { $0.comment != nil }
+        for (id, view) in pinViews where !all.contains(where: { $0.id == id }) {
+            view.removeFromSuperview()
+            pinViews[id] = nil
+        }
+        for one in all {
+            let id = one.id, view = pinViews[id] ?? PinView { [weak self] in if let self, let one = self.things.first(where: { $0.id == id }) { self.open(one) } }
+            pinViews[id] = view
+            pins.addSubview(view)
+            view.show(one, dark: dark)
+        }
+        layPins()
+    }
+
+    private func layPins() { for view in pinViews.values { view.lay(canvas.zoomScale) } }
+
+    /// From outside, such as what a teacher wrote.
+    func lay(_ new: [Thing]) {
+        letGo()
+        set(new)
+    }
+
+    /// A tap of the tool where no comment is.
+    private func comment(at point: CGPoint) {
+        let size = handy(Thing.pin)
+        let new = Thing(Comment(by: .me), "", at: Thing.tip(point, on: self.size), size: size)
+        begun = new
+        showPins()
+        open(new)
+    }
+
+    private func open(_ one: Thing) {
+        // Several gestures hear of one tap.
+        if let opened, opened.id == one.id, opened.time.timeIntervalSinceNow > -0.4 { return }
+        guard let comment = one.comment, let window, let view = pinViews[one.id] else { return }
+        opened = (one.id, .now)
+        window.endEditing(true)
+        let page = id, reads = strip?.desk?.reading != false
+        let way: CommentCard.Way = begun?.id == one.id ? .new : reads ? .read : comment.teacher ? .teacher : .mine
+        let card = CommentWindow(one, comment, way) { [weak self] words in
+            if way == .new || way == .mine { self?.jot(words, in: one, on: page) }
+        } remove: { [weak self] in
+            guard let self, self.id == page else { return }
+            self.set(self.things.filter { $0.id != one.id })
+        }
+        let place = view.convert(view.bounds, to: nil)
+        Front.show(card) { _ in place }
+    }
+
+    /// What was written in a comment. One without words goes away.
+    private func jot(_ said: String, in one: Thing, on page: UUID) {
+        let words = said.trimmingCharacters(in: .whitespacesAndNewlines)
+        var new = one
+        new.words = words
+        guard page == id else {
+            // Another page is here by now.
+            guard let desk = strip?.desk, !words.isEmpty, desk.holds(page) else { return }
+            let there = desk.things(page)
+            return desk.setThings(there.contains { $0.id == one.id } ? there.map { $0.id == one.id ? new : $0 } : there + [new], on: page)
+        }
+        if begun?.id == one.id {
+            // While the app is only left for a moment, it stays open.
+            if words.isEmpty, UIApplication.shared.applicationState != .active { return }
+            begun = nil
+            if words.isEmpty { showPins() } else { set(things + [new]) }
+        } else if let index = things.firstIndex(where: { $0.id == one.id }), things[index].words != words {
+            var all = things
+            if words.isEmpty { all.remove(at: index) } else { all[index].words = words }
+            set(all)
+        }
+    }
+
+    /// The touch of the tool for comments: a tap writes one, and one that is there can be carried.
+    private func pinUp() {
+        guard let first = loop.points.first, let last = loop.points.last else { return }
+        let start = spot(first), end = spot(last), still = loop.points.allSatisfy { hypot($0.x - first.x, $0.y - first.y) < 10 }
+        let one = things.first { $0.id == carried }
+        func moved(_ one: Thing) -> CGPoint {
+            let tip = Thing.tip(CGPoint(x: one.tip.x + end.x - start.x, y: one.tip.y + end.y - start.y), on: size)
+            return CGPoint(x: tip.x - one.tip.x, y: tip.y - one.tip.y)
+        }
+        switch loop.state {
+        case .began:
+            strip?.hold(true, by: self)
+            window?.endEditing(true)
+            carried = strip?.desk?.reading == false ? pin(at: start)?.id : nil
+        case .changed:
+            if !still, let one { pinViews[one.id]?.lay(canvas.zoomScale, shift: moved(one)) }
+        case .ended:
+            strip?.hold(false)
+            carried = nil
+            if still, one == nil { comment(at: end) } else if !still, let one {
+                let by = moved(one)
+                set(things.map {
+                    var new = $0
+                    if new.id == one.id { new.box = new.box.offsetBy(dx: by.x, dy: by.y) }
+                    return new
+                })
+            }
+        default:
+            strip?.hold(false, meant: !loop.parted)
+            carried = nil
+            layPins()
         }
     }
 
@@ -1564,7 +1695,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             view.removeFromSuperview()
             thingViews[id] = nil
         }
-        for thing in new {
+        for thing in new where thing.comment == nil {
             let view = thingViews[thing.id] ?? ThingView()
             thingViews[thing.id] = view
             // In their order, over the pictures.
@@ -1572,6 +1703,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             view.show(thing, dark: dark, lifted: raised.contains(thing.id))
         }
         things = new
+        showPins()
     }
 
     /// Changes them so that undo brings the old ones back.
@@ -1627,6 +1759,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
 
     /// A tap where nothing is: a note, or a place to write.
     private func drop(at point: CGPoint) {
+        if tool == .comment { return comment(at: point) }
         guard let desk = strip?.desk, tool == .note || tool == .text else { return }
         var new = tool == .note ? Thing(.note, from: CGPoint(x: point.x - 100, y: point.y - 100), to: CGPoint(x: point.x + 100, y: point.y + 100), color: desk.light)
             : Thing(.text, from: point, to: CGPoint(x: point.x + 40, y: point.y + 32), color: desk.shade)
@@ -2030,13 +2163,14 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             _ = putAway(at: end)
             return
         }
-        if loop.state == .began { onTape = tape(at: start) != nil }
+        if loop.state == .began { onTape = tape(at: start) != nil || pin(at: start) != nil }
         if loop.state == .ended, still, onTape, peel(at: end) {
             if picked == nil { line.path = nil }
             strip?.hold(false)
             return
         }
         if tool == .tape { return unroll() }
+        if tool == .comment { return pinUp() }
         if lays { return layDown() }
         switch loop.state {
         case .began:
@@ -2121,6 +2255,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     /// anywhere puts the answers away. Nil for ordinary writing. The new stroke isn't among the others.
     private func meaning(of new: PKStroke, among old: @autoclosure () -> [PKStroke], after pause: TimeInterval) -> ((PageView) -> Void)? {
         if putsAway(new, pause) { return { _ in } }
+        // A dot on a comment opens it.
+        if Stroke.isTap(new, zoom: canvas.zoomScale), case let spot = CGPoint(x: new.renderBounds.midX, y: new.renderBounds.midY), pin(at: spot) != nil { return { _ = $0.peel(at: spot) } }
         // On tape a dot would be out of sight. On what it has uncovered it may well be one.
         if Stroke.isTap(new, zoom: canvas.zoomScale), case let spot = CGPoint(x: new.renderBounds.midX, y: new.renderBounds.midY), let tape = tape(at: spot), pause > 1.5 || !raised.contains(tape.id) { return { _ = $0.peel(at: spot) } }
         // Hatching in a sketch is no scratching out, and a dot in a circle may be an eye.

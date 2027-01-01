@@ -59,7 +59,7 @@ enum Export {
         // Things on a whiteboard may be very far from each other.
         let scale = notebook.isBoard ? min(scale, 4000 / max(whole.width, whole.height)) : scale
         let drawing = Disk.queue.sync { Disk.drawing(notebook.id, page) }, printed = Papers.page(notebook.id, print)
-        let pictures = notebook.pictures(page), things = notebook.things(page)
+        let pictures = notebook.pictures(page), things = notebook.things(page).filter { $0.comment == nil }
         guard printed != nil || !pictures.isEmpty || !things.isEmpty else { return ink(drawing, whole, scale, dark: dark) }
         let format = UIGraphicsImageRendererFormat()
         format.scale = scale
