@@ -54,6 +54,9 @@ extension Moodle {
     /// What was checked before that. It is only there when everything is shown.
     var older: [Homework] { results.filter { $0.1.came <= Self.lately }.map(\.0) }
 
+    /// Nobody has looked at it yet. What was checked long ago is no news, also if it was never opened here.
+    func isNew(_ homework: Homework) -> Bool { checked(homework).map { !$0.opened && $0.came > Self.lately } ?? !kept.seen.contains(homework.id) }
+
     /// Those that were checked lately: not opened yet, and opened already. They stay for ten days.
     var back: (new: [Homework], old: [Homework]) {
         let there = results.filter { $0.1.came > Self.lately }
