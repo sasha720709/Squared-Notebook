@@ -49,7 +49,6 @@ struct Tiles<Content: View>: View {
                             tile
                                 // As high as it likes: should a name need more than was thought, it isn't cut.
                                 .frame(width: wide).fixedSize(horizontal: false, vertical: true)
-                                .environment(\.tile, wide)
                                 .offset(place)
                                 // One that can't be seen, neither before nor after, is there at once: every one that
                                 // moves costs time in every picture.
@@ -62,6 +61,8 @@ struct Tiles<Content: View>: View {
                     .onChange(of: count, initial: true) { sight.count = count }
                     .onChange(of: now.tall, initial: true) { sight.tall = now.tall }
                 }
+                // Said here: a tile doesn't hear what is said to its stand-in above.
+                .environment(\.tile, wide)
             }
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
