@@ -78,6 +78,8 @@ const all = [
   ['1. So\n   $$x=1$$\n   and on.\n2. Then', 'So\n⟨x=1⟩\nand on.\nThen'],
   ['- a\n    - b\n        - c\n- d\n\n    - e after a gap', 'a\nb\nc\nd\ne after a gap'],
   ['| a | b |\n|---|---|\n| x<br>y | [z](https://a.b) |', 'a | b\nxy | z'],
+  ['So:\n\n```c++\nint x = 1;\n  x++;\n```\n\nand on.', 'So:\nint x = 1;\n  x++;\nand on.'],
+  ['1. Code:\n\n   ```python\n   def f(n):\n       return n\n   ```\n\n2. Done, ```x = 1``` too.', 'Code:\ndef f(n):\n    return n\nDone, \nx = 1\n too.'],
 ];
 module.exports = { all };
 if (require.main === module) (async () => {
@@ -97,7 +99,7 @@ if (require.main === module) (async () => {
         else if (!/[⟨]/.test(end.slice(s.length, s.length + 1)) ) { const plain = t.slice(0, n).replace(/\[[^\]]*\]?\(?(?:https?:[^\s]*)?$|\]\(https?:[^\s]*|<\/?[a-z]*>?|&[a-z]*;?|\*\*|^- /gm, '').replace(/\s/g, '').length - s.replace(/[⟨⟩]/g, '').length; if (plain > late && !/\$|\\/.test(t.slice(Math.max(0, t.slice(0,n).lastIndexOf('$')), n).slice(1))) late = plain } }
       if (changed && !open) out.push('CHANGES ' + changed);
       // A table waits for its second line, and a formula for its end.
-      if (late > 12 && !/\|:?-|\]\(https|\\begin|\\qty|\\ce/.test(t)) out.push('LATE by ' + late + ' letters: ' + t);
+      if (late > 12 && !/```|\|:?-|\]\(https|\\begin|\\qty|\\ce/.test(t)) out.push('LATE by ' + late + ' letters: ' + t);
     }
     // Code runs from left to right, also in the middle of a Hebrew line.
     const d = document.createElement('div'); d.style.width = '400px'; log.append(d); rich(d, 'הפלט הוא `[3. 5.]` וגם `f(x)` כאן');
