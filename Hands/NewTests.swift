@@ -344,7 +344,7 @@ final class NewTests: HandsCase {
         func alive() -> Bool { Thread.sleep(forTimeInterval: 1.5); return (try? app.snapshot()) != nil }
         for (way, typed) in [("typed", true), ("nothing typed", false)] {
             begin("sk-ant-demo"); if typed { make("Notebook", "Two"); home() }
-            for name in ["Your AI", "Handwriting", "Your notebooks", "Moodle", "Move from", "What's new"] {
+            for name in ["Your AI", "AI, ", "Handwriting", "Your notebooks", "Moodle", "Move from", "What's new"] {
                 var closed = 0, tries = 0
                 for _ in 0..<(typed ? 5 : 3) {
                     if typed { again(); make("Notebook", "N"); home() } else { again() }
