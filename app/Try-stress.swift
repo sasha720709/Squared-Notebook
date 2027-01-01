@@ -79,10 +79,13 @@ extension Try {
         // A large file that may be here already.
         let large = URL.temporaryDirectory.appending(path: "Large.pdf")
         try! Data(count: 200_000_000).write(to: large)
+        await wait(0.1)
         _ = pulse.take()
         _ = await store.twin(of: large)
+        await wait(0.1)
         say("looked for a file of 200 MB: " + pulse.take())
         // A page full of writing, and an eraser for whole strokes.
+        Finger.kind = .pencil
         for many in [500, 5000] {
             let full = PKDrawing(strokes: (0..<many).map { one in
                 let x = 30 + Double(one % 50) * 15.5, y = 60 + Double(one / 50) * (many > 1000 ? 9 : 40)

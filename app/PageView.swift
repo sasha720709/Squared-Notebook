@@ -1,4 +1,3 @@
-import os
 import PencilKit
 import UIKit
 import UIKit.UIGestureRecognizerSubclass
@@ -85,19 +84,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     let canvas = Canvas()
     private(set) var size = Paper.size
     /// The page of a PDF under the ink.
-    private(set) var printed: Papers.Leaf?
-    /// Small pictures of printed pages are made one after the other, and only while their page is still here.
-    private static let printing = DispatchQueue(label: "printed pages", qos: .userInitiated)
-    private var early: OSAllocatedUnfairLock<Bool>?
-    private func forgoPrint() {
-        early?.withLock { $0 = true }
-        early = nil
-    }
-    /// It was put away. The next page that is shown here brings its own print.
-    func putAway() {
-        forgoPrint()
-        print.show(nil, size)
-    }
+    private(set) var printed: CGPDFPage?
 
     /// Under the ink and over it. Both are as large as the page and are scaled as views,
     /// so they stay with the ink while a zoom springs back.
@@ -260,8 +247,6 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     struct Picked {
         var path: UIBezierPath
         var strokes: [Int]
-        /// Those that are still there.
-        func within(_ all: [PKStroke]) -> [Int] { strokes.filter(all.indices.contains) }
     }
 
     /// The circled strokes while they are carried.
@@ -289,8 +274,6 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     private var rubbing = CGPoint.zero
     private var cut = false
     private var left: [(stroke: PKStroke, box: CGRect)] = []
-    /// A page with thousands of strokes takes its time to show what is left. The finger doesn't wait for it.
-    private var thinning = 0.0, thins = false
     private var hadPicked = false
     /// Where the pen that is held on its circle came down: from there it carries what is inside.
     private var grip: CGPoint?
@@ -399,7 +382,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     override func point(inside point: CGPoint, with event: UIEvent?) -> Bool { super.point(inside: point, with: event) && strip?.owns(self, point) != false }
 
     /// Shows another page, below each other at a place of the long sheet.
-    func load(_ id: UUID, _ drawing: PKDrawing, _ print: Print?, _ printed: Papers.Leaf?, _ size: CGSize, _ sheet: Sheet, _ tint: Tint, _ pictures: [Picture], _ things: [Thing], board: Bool, at place: (near: Double, offset: CGPoint)?, as left: StripView.Look? = nil) {
+    func load(_ id: UUID, _ drawing: PKDrawing, _ print: Print?, _ printed: CGPDFPage?, _ size: CGSize, _ sheet: Sheet, _ tint: Tint, _ pictures: [Picture], _ things: [Thing], board: Bool, at place: (near: Double, offset: CGPoint)?, as left: StripView.Look? = nil) {
         Leaf.note(self, "load")
         letGo()
         (tone, lights, sunk, sinking) = (nil, false, true, false)
@@ -430,14 +413,10 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         show(things)
         self.print.show(printed, size)
         under.frame = CGRect(origin: .zero, size: size)
-        forgoPrint()
         if let printed {
-            let size = size, gone = OSAllocatedUnfairLock(initialState: false)
-            early = gone
-            Self.printing.async {
-                let wanted = { !gone.withLock { $0 } }
-                guard wanted() else { return }
-                let image = autoreleasepool { Papers.image(printed, size, wanted: wanted) }
+            let size = size
+            DispatchQueue.global(qos: .userInitiated).async {
+                let image = Papers.image(printed, size)
                 DispatchQueue.main.async {
                     guard self.id == id, self.printed === printed else { return }
                     self.under.image = image
@@ -474,7 +453,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     /// Goes to a part of a whiteboard, so that all of it is seen if it isn't too large.
     private func look(at part: CGRect) {
         guard fitted != .zero else { return }
-        canvas.zoomScale = min(max(min(bounds.width / max(part.width, 1), (bounds.height - head) / max(part.height, 1)), canvas.minimumZoomScale), 1.2)
+        canvas.zoomScale = min(max(min(bounds.width / part.width, (bounds.height - head) / part.height), canvas.minimumZoomScale), 1.2)
         settle()
         let zoom = canvas.zoomScale
         canvas.contentOffset = within(CGPoint(x: part.midX * zoom - bounds.width / 2, y: part.midY * zoom - (bounds.height + head) / 2))
@@ -1131,8 +1110,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         }
         // Below each other, all of them are equally wide.
         fit = min(bounds.width, 1.5 * (down ? Paper.size.width : size.width)) / size.width
-        // A window can be lower than that for a moment.
-        let whole = max((bounds.height - head - 24) / size.height, 0.05)
+        let whole = (bounds.height - head - 24) / size.height
         canvas.minimumZoomScale = down ? fit * (strip?.least ?? 1) : whole < 0.85 * fit ? whole : fit
         canvas.maximumZoomScale = down ? fit * StripView.most : 6
     }
@@ -2119,7 +2097,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         default:
             strip?.hold(false, meant: !loop.parted)
             ring.path = nil
-            if let rubbed, cut { if loop.parted { set(rubbed) } else { put(PKDrawing(strokes: left.map(\.stroke)), over: rubbed) } }
+            if let rubbed, cut { if loop.parted { set(rubbed) } else { put(canvas.drawing, over: rubbed) } }
             (rubbed, cut, left) = (nil, false, [])
             return
         }
@@ -2143,23 +2121,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         }
         guard hit else { return }
         (cut, left) = (true, rest)
-        thin()
-    }
-
-    /// Shows what the eraser has left, as often as the page can keep up.
-    private func thin() {
-        let now = CACurrentMediaTime()
-        guard now >= thinning else {
-            guard !thins else { return }
-            thins = true
-            return DispatchQueue.main.asyncAfter(deadline: .now() + thinning - now) { [weak self] in
-                guard let self else { return }
-                self.thins = false
-                if self.rubbed != nil, self.cut { self.thin() }
-            }
-        }
-        set(PKDrawing(strokes: left.map(\.stroke)))
-        thinning = CACurrentMediaTime() + min((CACurrentMediaTime() - now) * 2, 0.3)
+        set(PKDrawing(strokes: rest.map(\.stroke)))
     }
 
     private func circle(_ at: CGPoint) {
@@ -2445,8 +2407,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             merge()
             bare()
             let before = canvas.drawing, all = before.strokes, taken = Set(picked.strokes)
-            let part = PKDrawing(strokes: picked.within(all).map { all[$0] })
-            guard !part.strokes.isEmpty else { return }
+            let part = PKDrawing(strokes: picked.strokes.map { all[$0] })
             let box = part.bounds.insetBy(dx: -4, dy: -4), zoom = canvas.zoomScale
             let sharp = min(zoom * traitCollection.displayScale, 4000 / max(box.width, box.height))
             let image = UIImageView(image: Export.ink(part, box, sharp, dark: dark))
@@ -2477,7 +2438,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         guard let lifted, let picked else { return }
         let move = CGAffineTransform(translationX: lifted.shift.x, y: lifted.shift.y)
         var strokes = lifted.before.strokes
-        for index in picked.within(strokes) { strokes[index].transform = strokes[index].transform.concatenating(move) }
+        for index in picked.strokes { strokes[index].transform = strokes[index].transform.concatenating(move) }
         self.lifted = nil
         put(PKDrawing(strokes: strokes), over: lifted.before)
         picked.path.apply(move)
@@ -2580,7 +2541,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
 
     private func ask() {
         guard let picked else { return }
-        let all = canvas.drawing.strokes, ink = picked.within(all).map { all[$0].renderBounds }.reduce(picked.path.bounds) { $0.union($1) }
+        let ink = picked.strokes.map { canvas.drawing.strokes[$0].renderBounds }.reduce(picked.path.bounds) { $0.union($1) }
         let part = ink.insetBy(dx: -14, dy: -14).intersection(CGRect(origin: .zero, size: size))
         if !part.isNull { strip?.desk?.ask(picked.path, around: part) }
     }
@@ -2597,7 +2558,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     private func copyPicked() {
         guard let picked else { return }
         let all = canvas.drawing.strokes
-        Desk.clip = picked.within(all).map { all[$0] }
+        Desk.clip = picked.strokes.map { all[$0] }
         // Other apps get it as a picture.
         let part = PKDrawing(strokes: Desk.clip)
         UIPasteboard.general.image = Export.ink(part, part.bounds.insetBy(dx: -8, dy: -8), 3)
@@ -2626,99 +2587,44 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
 
 /// A page of a PDF, drawn in tiles, so that it stays sharp however near it is.
 private final class PrintView: UIView {
-    private var tiles: Tiled?
+    private final class Tiles: CATiledLayer {
+        override class func fadeDuration() -> CFTimeInterval { 0.1 }
+    }
+
+    override class var layerClass: AnyClass { Tiles.self }
+    /// The tiles are drawn beside the main thread.
+    private let lock = NSLock()
+    private var page: CGPDFPage?
+    private var size = CGSize.zero
 
     init() {
         super.init(frame: .zero)
         backgroundColor = .clear
         isOpaque = false
+        guard let tiles = layer as? CATiledLayer else { return }
+        tiles.tileSize = CGSize(width: 1024, height: 1024)
+        tiles.levelsOfDetail = 5
+        tiles.levelsOfDetailBias = 4
     }
 
     required init?(coder: NSCoder) { fatalError("not from a storyboard") }
 
-    /// Every page gets tiles of its own. Told to show something else, they would hold up the whole app until the tile that
-    /// is being drawn is done, and on a heavy page that takes seconds.
-    func show(_ page: Papers.Leaf?, _ size: CGSize) {
-        tiles?.removeFromSuperview()
-        if let tiles { Tiled.leave(tiles) }
-        tiles = nil
+    func show(_ page: CGPDFPage?, _ size: CGSize) {
+        lock.withLock { (self.page, self.size) = (page, size) }
         frame = CGRect(origin: .zero, size: size)
-        guard let page else { return }
-        let new = Tiled(page, size)
-        addSubview(new)
-        tiles = new
+        layer.contents = nil
+        layer.setNeedsDisplay()
     }
 
-    deinit { if let tiles { Tiled.leave(tiles) } }
+    /// With this, UIKit asks for the tiles.
+    override func draw(_ rect: CGRect) {}
 
-    private final class Tiled: UIView {
-        private final class Tiles: CATiledLayer {
-            override class func fadeDuration() -> CFTimeInterval { 0.1 }
-        }
-
-        private struct State {
-            var page: Papers.Leaf?
-            /// How many tiles are being drawn.
-            var busy = 0
-        }
-
-        override class var layerClass: AnyClass { Tiles.self }
-        /// The tiles are drawn beside the main thread.
-        private let state: OSAllocatedUnfairLock<State>
-        private let size: CGSize
-        /// Those that nobody sees any more, but that are still being drawn.
-        private static let leaving = OSAllocatedUnfairLock<[ObjectIdentifier: Tiled]>(uncheckedState: [:])
-
-        init(_ page: Papers.Leaf, _ size: CGSize) {
-            (state, self.size) = (OSAllocatedUnfairLock(uncheckedState: State(page: page)), size)
-            super.init(frame: CGRect(origin: .zero, size: size))
-            backgroundColor = .clear
-            isOpaque = false
-            isUserInteractionEnabled = false
-            guard let tiles = layer as? CATiledLayer else { return }
-            tiles.tileSize = CGSize(width: 1024, height: 1024)
-            tiles.levelsOfDetail = 5
-            tiles.levelsOfDetailBias = 4
-        }
-
-        required init?(coder: NSCoder) { fatalError("not from a storyboard") }
-
-        /// It goes as soon as nothing of it is being drawn.
-        nonisolated static func leave(_ one: Tiled) {
-            let busy = one.state.withLockUnchecked { state in
-                state.page = nil
-                return state.busy > 0
-            }
-            guard busy else { return }
-            leaving.withLockUnchecked { $0[ObjectIdentifier(one)] = one }
-            // The last tile may have been done just before.
-            one.done(0)
-        }
-
-        private nonisolated func done(_ tiles: Int) {
-            let over = state.withLockUnchecked { state in
-                state.busy -= tiles
-                return state.page == nil && state.busy == 0
-            }
-            guard over, let one = Self.leaving.withLockUnchecked({ $0.removeValue(forKey: ObjectIdentifier(self)) }) else { return }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { withExtendedLifetime(one) {} }
-        }
-
-        /// With this, UIKit asks for the tiles.
-        override func draw(_ rect: CGRect) {}
-
-        override func draw(_ layer: CALayer, in context: CGContext) {
-            let page = state.withLockUnchecked { state in
-                if state.page != nil { state.busy += 1 }
-                return state.page
-            }
-            guard let page else { return }
-            context.setFillColor(gray: 1, alpha: 1)
-            context.fill(context.boundingBoxOfClipPath)
-            // Another page may be here by the time it is its turn.
-            Papers.draw(page, filling: size, in: context) { state.withLockUnchecked { $0.page != nil } }
-            done(1)
-        }
+    override func draw(_ layer: CALayer, in context: CGContext) {
+        let (page, size) = lock.withLock { (self.page, self.size) }
+        guard let page else { return }
+        context.setFillColor(gray: 1, alpha: 1)
+        context.fill(context.boundingBoxOfClipPath)
+        Papers.draw(page, filling: size, in: context)
     }
 }
 

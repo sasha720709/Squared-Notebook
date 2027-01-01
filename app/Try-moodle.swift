@@ -937,7 +937,7 @@ extension Try {
             say("with marks of the web: \(sheets?.pageCount ?? 0) pages, \(said.count) letters")
             check((3...5).contains(sheets?.pageCount ?? 0) && said.contains("dictionaries and recursion"), "with marks of the web it didn't become pages")
             for left in ["<img", "<b>", "<code>", "</", "&nbsp;", "**", "attachment:", "<style", "alert("] where said.replacingOccurrences(of: "<div>not a tag</div>", with: "").contains(left) { check(false, "“\(left)” is left of the web's marks") }
-            for page in 0..<(sheets?.pageCount ?? 0) { shots.append(("marks of the web", Papers.image(Papers.Leaf(sheets!.page(at: page)!.pageRef!), CGSize(width: 595, height: 842)))) }
+            for page in 0..<(sheets?.pageCount ?? 0) { shots.append(("marks of the web", Papers.image(sheets!.page(at: page)!.pageRef!, CGSize(width: 595, height: 842)))) }
         } catch { check(false, "Jupyter failed: \(error)") }
 
         // The AI.
