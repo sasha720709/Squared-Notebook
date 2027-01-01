@@ -564,12 +564,25 @@ final class Desk {
         }
     }
 
-    func removePage() {
+    /// Takes away pages that the AI has laid in. One that the user has written on stays.
+    func discard(_ pages: [UUID]) {
+        flush()
+        for page in pages {
+            guard let book, !reading, book.pages.count > 1, let index = book.pages.firstIndex(of: page), book.pictures(page).isEmpty, book.things(page).isEmpty,
+                  drawing(page)?.strokes.isEmpty == true else { continue }
+            removePage(index)
+        }
+    }
+
+    /// The open page, or another one. Then the open one stays open.
+    func removePage(_ other: Int? = nil) {
         Steps.log("page deleted")
         flush()
         guard let book, !reading else { return }
         var pages = book.pages
-        let gone = pages.remove(at: at), file = Disk.ink(book.id, gone)
+        let index = other ?? at, near = index == at
+        guard pages.indices.contains(index) else { return }
+        let gone = pages.remove(at: index), file = Disk.ink(book.id, gone)
         versions[gone] = nil
         set(remarks.filter { $0.page != gone })
         if pages.isEmpty {
@@ -584,8 +597,11 @@ final class Desk {
             }
             strip.open(book.id, pages: pages, at: 0)
             turned(to: 0)
-        } else {
+        } else if near {
             strip.remove(gone)
+        } else {
+            at = index < at ? at - 1 : at
+            strip.arrange(pages, at: at)
         }
         count = pages.count
         store?.update(book.id) {
