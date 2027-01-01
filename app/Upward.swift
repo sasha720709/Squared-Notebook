@@ -295,7 +295,9 @@ private struct Swipe: UIGestureRecognizerRepresentable {
 
         func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
             if CommandLine.arguments.contains("often") { told("together with \(type(of: other)) on \(other.view.map { "\(type(of: $0))" } ?? "no view"), \(other.state.rawValue)?") }
-            return CommandLine.arguments.contains("both")
+            // On a Mac a tile is lifted as soon as a finger comes down, now and then before the swipe has begun, and then the swipe is
+            // lost. On an iPad that takes half a second.
+            return !CommandLine.arguments.contains("lifted") && ["Drag", "Relationship"].contains { "\(type(of: other))".contains($0) }
         }
         func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldRequireFailureOf other: UIGestureRecognizer) -> Bool {
             if CommandLine.arguments.contains("often") { told("only after \(type(of: other)) on \(other.view.map { "\(type(of: $0))" } ?? "no view"), \(other.state.rawValue)?") }
