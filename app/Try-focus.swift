@@ -40,7 +40,7 @@ extension Try {
         if words.contains("fields") {
             // Every field that lies in a form takes the letters of a real keyboard.
             let folder = store.addFolder("Algorithms", in: nil).id, book = store.add("Waves", in: folder).id
-            for (name, page) in [("the syllabus of a course", AnyView(CourseView(folder: folder))), ("typing it up", AnyView(CopyView(id: book))), ("the key", AnyView(NavigationStack { AISettings() }))] {
+            for (name, page) in [("the syllabus of a course", AnyView(CourseView(folder: folder))), ("typing it up", AnyView(CopyView(id: book))), ("the key", AnyView(NavigationStack { AISettings() })), ("the university", AnyView(NavigationStack { MoodlePage() }))] {
                 let host = kit(page)
                 window.rootViewController = host
                 window.makeKeyAndVisible()

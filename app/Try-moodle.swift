@@ -8,6 +8,8 @@ import UIKit.UIGestureRecognizerSubclass
 final class Campus: URLProtocol {
     nonisolated(unsafe) static var token: String?
     nonisolated(unsafe) static var valid = true
+    /// "moodle slides": how far the semester is.
+    nonisolated(unsafe) static var week = 1
     nonisolated(unsafe) static var asked: [String] = []
     nonisolated(unsafe) static var strangers: [String] = []
     static let jupyter = #####"""
@@ -94,6 +96,36 @@ final class Campus: URLProtocol {
                 ["id": 3, "assignments": []]]]
         case "mod_assign_get_submission_status": return ["lastattempt": fields["assignid"] == "14" ? ["submission": ["status": "submitted"]] : ["submission": ["status": "new"]], "warnings": []] as [String: Any]
         case "core_course_get_contents":
+            if heavy {
+                var weeks: [[String: Any]] = []
+                for week in 1...14 {
+                    var all: [[String: Any]] = []
+                    for one in 1...8 {
+                        var sheet = file("lecture\(week)_\(one).pdf")
+                        sheet["timemodified"] = now - Double(one) * day
+                        all.append(["id": week * 100 + one, "name": "Lecture \(week).\(one)", "modname": "resource", "description": words, "contents": [sheet]])
+                    }
+                    weeks.append(["id": week, "name": "Week \(week)", "summary": words, "modules": all])
+                }
+                return weeks
+            }
+            if CommandLine.arguments.contains("slides") {
+                // What the lecturer puts there from week to week.
+                func sheet(_ id: Int, _ name: String, _ files: [(String, Double)], kind: String = "resource", again: Int = 1) -> [String: Any] {
+                    ["id": id, "name": name, "modname": kind, "contents": files.map { one in
+                        var all = file(one.0)
+                        all["timemodified"] = now - one.1 * day
+                        all["fileurl"] = (all["fileurl"] as! String).replacingOccurrences(of: "/1/", with: "/\(id)/\(again)/")
+                        return all
+                    }]
+                }
+                guard fields["courseid"] == "1" else { return week > 1 && fields["courseid"] == "2" ? [["id": 9, "name": "מצגות", "modules": [sheet(620, "הרצאה 4 - נרמול סכמות", [("lecture norm.pdf", 0)])]]] : [] }
+                var all = [sheet(601, "Lecture 1", [("lecture1.pdf", 30)]), sheet(603, "Exercise sheet", [("ex2.pdf", 1)]), sheet(604, "Syllabus", [("syllabus.pdf", 1)])]
+                if week < 3 { all.append(sheet(602, "Lecture 2", [("lecture2.pdf", 1)])) }
+                if week > 1 { all += [sheet(605, "Lecture 3: Shortest paths", [("lecture3.pdf", 0)], again: week), sheet(606, "Recitations", [("rec_4.pdf", 0), ("rec_4_solutions.pdf", 0)], kind: "folder")] }
+                if week > 3 { all.append(sheet(607, "Chapter 5", [("lecture5.pdf", 0)])) }
+                return [["id": 1, "name": "Week \(week)", "modules": all]]
+            }
             guard fields["courseid"] == "1" else { return [] }
             return [["id": 1, "name": "General", "modules": [["id": 501, "name": "Syllabus", "modname": "resource", "contents": [file("syllabus.pdf")]], ["id": 502, "name": "Zoom", "modname": "url", "contents": [["type": "url", "filename": "x", "fileurl": "https://zoom.us/1"]]]]],
                     ["id": 2, "name": "Homework", "modules": [["id": 113, "name": "Homework 6", "modname": "assign"], ["id": 503, "name": "Sheet 6", "modname": "resource", "contents": [file("sheet.pdf")]], ["id": 504, "name": "Sheet 7", "modname": "resource", "contents": [file("sheet7.pdf")]]]]]
@@ -141,7 +173,18 @@ final class Campus: URLProtocol {
         } else if url.path().contains("pluginfile") {
             let name = url.lastPathComponent
             Self.asked.append(name)
-            if fields["token"] != secret || name == "gone.pdf" { json(["error": "No file", "errorcode": "filenotfound"]) } else if name.hasSuffix("pdf") { (data, type) = (Self.pdf(name, name == "hw5.pdf" ? 3 : 1), "application/pdf") } else if name.hasSuffix("ipynb") { data = Data((name == "odd.ipynb" ? "{\"a\": 1}" : Self.jupyter).utf8) } else if name.hasSuffix("png") {
+            if fields["token"] != secret || name == "gone.pdf" { json(["error": "No file", "errorcode": "filenotfound"]) } else if name.hasPrefix("lecture") {
+                // Slides lie on their side.
+                let page = CGRect(x: 0, y: 0, width: 720, height: 405)
+                (data, type) = (UIGraphicsPDFRenderer(bounds: page).pdfData { context in
+                    for number in 1...3 {
+                        context.beginPage()
+                        UIColor(hue: Double(name.count % 7) / 7, saturation: 0.5, brightness: 0.8, alpha: 1).setFill()
+                        context.fill(CGRect(x: 0, y: 0, width: 720, height: 120))
+                        ("\(name) \(number)" as NSString).draw(at: CGPoint(x: 50, y: 170), withAttributes: [.font: UIFont.boldSystemFont(ofSize: 60)])
+                    }
+                }, "application/pdf")
+            } else if name.hasSuffix("pdf") { (data, type) = (Self.pdf(name, name == "hw5.pdf" ? 3 : 1), "application/pdf") } else if name.hasSuffix("ipynb") { data = Data((name == "odd.ipynb" ? "{\"a\": 1}" : Self.jupyter).utf8) } else if name.hasSuffix("png") {
                 (data, type) = (UIGraphicsImageRenderer(size: CGSize(width: 300, height: 200)).pngData { UIColor.orange.setFill(); $0.fill(CGRect(x: 0, y: 0, width: 300, height: 200)) }, "image/png")
             } else { (data, type) = (Data("zip".utf8), "application/zip") }
         }
@@ -216,6 +259,60 @@ extension Try {
             say("HEAVY \(turn): \(moodle.open.count) open, trouble \(moodle.trouble ?? "none"), \(Int(took * 1000)) ms in all, longest stops \(still.longest) ms")
         }
         say("moodle heavy: \(wrong) things wrong")
+    }
+
+    /// "moodle slides": new slides appear by themselves, and nothing else does. Once opened they are a notebook and no longer new.
+    private func sliding(_ cloud: Cloud, _ reading: Reading, _ shot: (String, AnyView, String, Bool) async -> Void) async {
+        for (title, file, part, yes) in [("Lecture 1", "l1.pdf", "", true), ("הרצאה 3", "a.pdf", "שיעורי בית", true), ("Chapter 4", "ch4.pdf", "Week 4", true), ("Examples of graphs", "examples.pdf", "", true), ("x", "week.pptx", "Homework", true),
+                                         ("HW3_sol", "hw3_sol.pdf", "", false), ("תרגיל 2", "b.pdf", "", false), ("פתרון תרגול 2", "c.pdf", "", false), ("Sheet 6", "sheet.pdf", "Homework", false), ("סילבוס", "s.pdf", "", false), ("Data", "data.csv", "", false), ("Recitation 5", "rec5.pdf", "", true)] {
+            check(Moodle.taught(title, file, part) == yes, "\(title), \(file) in “\(part)” is\(yes ? "n't" : "") taken for slides")
+        }
+        check((try? JSONDecoder().decode(Moodle.Kept.self, from: Data(#"{"courses":[],"homework":[],"done":[1],"seen":[],"hidden":[],"made":{},"last":{}}"#.utf8)))?.done == [1], "what was kept before can't be read")
+        let moodle = Moodle.shared
+        Campus.token = "secret+/token"
+        moodle.pretend()
+        moodle.signOut()
+        (Campus.token, Campus.week) = ("secret+/token", 1)
+        moodle.pretend()
+        for one in store.notebooks { store.delete(.notebook(one.id)) }
+        for one in store.folders(in: nil) { store.delete(.folder(one.id)) }
+        let algorithms = store.addFolder("Algorithms", in: nil)
+        for name in ["Graphs", "Trees"] { let one = make(1, down: false); store.update(one) { ($0.name, $0.folder) = (name, algorithms.id) } }
+        func look(_ week: Int) async { Campus.week = week; await moodle.look(now: true); await wait(1.5); say("SLIDES week \(week): \(moodle.lectures.map(\.name)), pictures \(Larder.shared.pictures.count), trouble \(moodle.trouble ?? "none")") }
+        func has(_ names: [String], _ what: String) { check(moodle.lectures.map(\.name) == names, "\(what): \(moodle.lectures.map(\.name))") }
+        await look(1)
+        has(["Lecture 2"], "the first time")
+        await look(2)
+        check(Set(moodle.lectures.map(\.name)) == ["Lecture 2", "Lecture 3: Shortest paths", "rec 4", "הרצאה 4 - נרמול סכמות"] && moodle.lectures.last?.name == "Lecture 2", "a week later")
+        check(Larder.shared.pictures.count == 4, "\(Larder.shared.pictures.count) pictures")
+        await shot("new slides", AnyView(NavigationStack { FolderView(id: nil, path: .constant([])) }), "en", false)
+        await shot("new slides, in Hebrew and dark", AnyView(NavigationStack { FolderView(id: nil, path: .constant([])) }), "he", true)
+        guard let three = moodle.lectures.first(where: { $0.module == 605 }), let four = moodle.lectures.first(where: { $0.module == 606 }), moodle.lectures.count == 4 else { return say("moodle slides: \(wrong) things wrong") }
+        let first = moodle.lectures[0].id
+        moodle.move(lecture: first, at: 2)
+        check(moodle.lectures[2].id == first && moodle.lectures.count == 4, "not moved")
+        do {
+            let before = Campus.asked.filter { $0 == "lecture3.pdf" }.count, book = try await moodle.bring(three, store)
+            check(before == 1 && Campus.asked.filter { $0 == "lecture3.pdf" }.count == 1, "it was brought again")
+            check(store[book]?.pages.count == 3 && store[book]?.name == "Lecture 3: Shortest paths" && store[book]?.folder == algorithms.id, "\(store[book]?.name ?? "none"), \(store[book]?.pages.count ?? 0) pages, in \(store.pathName(store[book]?.folder))")
+        } catch { check(false, "it didn't come: \(error)") }
+        moodle.hide(four)
+        await look(2)
+        check(!moodle.lectures.contains { [605, 606].contains($0.module) } && moodle.lectures.count == 2, "what was opened or hidden is back")
+        await look(3)
+        has(["הרצאה 4 - נרמול סכמות"], "one was taken away, and one put there again")
+        await look(4)
+        has(["Chapter 5", "הרצאה 4 - נרמול סכמות"], "another week")
+        // The AI knows of them too.
+        let shelf = Shelf(store: store, cloud: cloud, reading: reading, id: nil), list = await shelf.act("courses", [:]) { _ in }
+        say("courses: " + list.replacingOccurrences(of: "\n", with: " / "))
+        check(list.contains("# New slides") && list.contains("“Chapter 5”"), "the AI doesn't know of them")
+        if let tag = moodle.lectures.first?.file.tag { say("fetch: " + (await shelf.act("fetch", ["files": [tag]]) { _ in }).replacingOccurrences(of: "\n", with: " / ")) }
+        has(["הרצאה 4 - נרמול סכמות"], "the AI brought one")
+        check(Campus.strangers.isEmpty, "the sign-in went to \(Campus.strangers)")
+        moodle.signOut()
+        check(moodle.lectures.isEmpty && Larder.shared.pictures.isEmpty, "something is left after signing out")
+        say("moodle slides: \(wrong) things wrong")
     }
 
     /// "moodle glide": does a homework move as one thing with the left menu? In every picture, how far its words are from where
@@ -429,6 +526,8 @@ extension Try {
             host.removeFromParent()
         }
 
+        if CommandLine.arguments.contains("slides") { return await sliding(cloud, reading) { await shot($0, $1, CGSize(width: 840, height: 900), $2, dark: $3) } }
+
         // Signing in: the address, and what comes back.
         let way = Campus.root + "/auth/saml2/login.php?wants&idp=abc&passive=off"
         do {
@@ -554,6 +653,10 @@ extension Try {
         say("course 1: " + inside.replacingOccurrences(of: "\n", with: " / "))
         let tag = inside.components(separatedBy: "\n").first { $0.contains("syllabus.pdf") }.flatMap { $0.firstMatch(of: /\[(m\w+)\]/).map { String($0.1) } } ?? "?"
         let all = (store.notebooks.count, store.documents.count, store.folders.count)
+        // Only read, for an exam.
+        let words = await shelf.act("courses", ["file": tag]) { _ in }
+        say("only read: " + words.replacingOccurrences(of: "\n", with: " / "))
+        check(words.contains("syllabus.pdf, page 1") && all == (store.notebooks.count, store.documents.count, store.folders.count), "the syllabus can't be read, or it stays")
         let came = await shelf.act("fetch", ["files": [tag], "name": "Syllabus"]) { _ in }
         say("fetch: \(came.replacingOccurrences(of: "\n", with: " / "))")
         check(store.notebooks.count == all.0 + 1 && store.notebooks.contains { $0.name == "Syllabus" && store.pathName($0.folder) == "Algo" }, "the syllabus isn't there")

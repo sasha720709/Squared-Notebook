@@ -14,7 +14,7 @@ export const ring = ({ MASTER }: Ours, account: string, device: string) => `${ac
 export function opened({ MASTER }: Ours, token: string): { id: string; device: Device } | null {
   const [, account, device, sign] = token.match(/^([0-9a-f]{32})\.([0-9a-f]{16})\.([A-Za-z0-9_-]{43})$/) ?? [];
   if (!MASTER || !sign || !timingSafeEqual(Buffer.from(sign), Buffer.from(made(MASTER, `device:${account}.${device}`)))) return null;
-  return { id: account, device: { key: lock(MASTER, account), account: true } };
+  return { id: account, device: { key: lock(MASTER, account), account: true, name: device } };
 }
 export const keyFor = ({ MASTER }: Ours, account: string) => lock(MASTER!, account);
 

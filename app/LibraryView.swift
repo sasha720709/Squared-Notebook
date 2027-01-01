@@ -657,7 +657,7 @@ struct FolderView: View {
             }
             homework
             label("Folders and notebooks").padding(.bottom, -12).modifier(Along())
-        } else if Moodle.shared.signed, !Moodle.shared.open.isEmpty || Moodle.shared.ended { homework } else if store.folders.isEmpty, store.documents.isEmpty {
+        } else if Moodle.shared.signed, !Moodle.shared.open.isEmpty || !Moodle.shared.lectures.isEmpty || Moodle.shared.ended { homework } else if store.folders.isEmpty, store.documents.isEmpty {
             if let coming = keeper?.coming, coming > 0 {
                 ContentUnavailableView("Your notebooks are coming back", systemImage: "icloud.and.arrow.down", description: keeper is Vault ? Text("\(coming) on the way from the Open Write cloud.") : keeper is OnDrive ? Text("\(coming) on the way from your Google Drive.") : Text("\(coming) on the way from your iCloud.")).padding(.top, 60).modifier(Beside())
             } else {
@@ -668,7 +668,10 @@ struct FolderView: View {
 
     /// What is to be done for the university. Not over an open notebook.
     @ViewBuilder private var homework: some View {
-        if drawer == nil { HomeworkList(open: open) }
+        if drawer == nil {
+            HomeworkList(open: open)
+            LectureList(open: open)
+        }
     }
 
     /// Everything that lies in this place, side by side: folders, notebooks and other files.

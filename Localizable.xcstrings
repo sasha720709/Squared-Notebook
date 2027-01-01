@@ -44758,6 +44758,144 @@
           }
         }
       }
+    },
+    "New slides" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Новые слайды"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מצגות חדשות"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "شرائح جديدة"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Folien"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouvelles diapos"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diapositivas nuevas"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuove slide"
+          }
+        }
+      }
+    },
+    "Slides come by themselves" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Слайды приходят сами"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "המצגות מגיעות לבד"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الشرائح تأتي وحدها"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folien kommen von selbst"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les diapos arrivent toutes seules"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las diapositivas llegan solas"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le slide arrivano da sole"
+          }
+        }
+      }
+    },
+    "New lecture slides from Moodle wait on the main page. Tap them to write on them, and they move to the folder of their course." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Новые слайды лекций из Moodle ждут на главной странице. Коснитесь их, чтобы писать на них, и они переедут в папку своего курса."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מצגות חדשות מ־Moodle מחכות בעמוד הראשי. הקישו עליהן כדי לכתוב עליהן, והן יעברו לתיקייה של הקורס."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "شرائح المحاضرات الجديدة من Moodle تنتظر في الصفحة الرئيسية. اضغط عليها لتكتب عليها، فتنتقل إلى مجلد مقررها."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Vorlesungsfolien aus Moodle warten auf der Hauptseite. Tippe darauf, um auf ihnen zu schreiben, und sie kommen in den Ordner ihres Kurses."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les nouvelles diapos de cours de Moodle attendent sur la page principale. Touchez-les pour écrire dessus, et elles vont dans le dossier de leur cours."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las diapositivas nuevas de Moodle esperan en la página principal. Tócalas para escribir en ellas y pasan a la carpeta de su curso."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le nuove slide delle lezioni da Moodle aspettano nella pagina principale. Toccale per scriverci sopra e passano nella cartella del loro corso."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

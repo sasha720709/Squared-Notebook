@@ -245,7 +245,7 @@ struct Shelf {
     }
 
     /// The pages asked for, as far as there is room. Many pages take a moment, and somebody may be writing.
-    nonisolated private static func gather(_ count: Int, _ from: Int?, _ to: Int?, _ text: (Int) -> String?) -> String {
+    nonisolated static func gather(_ count: Int, _ from: Int?, _ to: Int?, _ text: (Int) -> String?) -> String {
         guard count > 0 else { return "It has no pages." }
         let first = min(max(from ?? 1, 1), count), last = min(max(to ?? count, first), count)
         var parts: [String] = [], room = 60_000
