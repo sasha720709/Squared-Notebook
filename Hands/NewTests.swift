@@ -337,27 +337,42 @@ final class NewTests: HandsCase {
         here("the top edge")
     }
 
-    /// A page of the settings, and back before it has come in all the way. With a keyboard the iPad closed the app there.
-    func testBackAtOnce() {
-        begin("sk-ant-demo"); make("Notebook", "Two"); word(0.3, 0.3); home(); executionTimeAllowance = 1500; var closed: [String] = [], tries = 0
-        func alive(_ what: String) -> Bool { Thread.sleep(forTimeInterval: 0.3); if app.state == .runningForeground { return true }; closed.append(what); note("THE APP CLOSED: \(what), try \(tries)"); again(); return false }
-        for side in [UIDeviceOrientation.portrait, .landscapeLeft] {
-            XCUIDevice.shared.orientation = side; Thread.sleep(forTimeInterval: 1)
-            for round in 0..<3 {
-                settings(); let size = app.windows.firstMatch.frame.size
-                for name in ["Your AI", "Handwriting", "Your notebooks"] {
-                    let row = app.collectionViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch; guard row.waitForExistence(timeout: 3) else { note("no \(name)"); continue }
-                    let place = (Double(row.frame.midX / size.width), Double(row.frame.midY / size.height)); row.tap(); Thread.sleep(forTimeInterval: 1.2)
-                    let back = app.navigationBars.buttons.firstMatch; guard back.exists else { continue }; let way = (Double(back.frame.midX / size.width), Double(back.frame.midY / size.height)); if round == 0 { note("\(name): \(place), back \(way), “\(back.label)”") }
-                    at(way.0, way.1).tap(); Thread.sleep(forTimeInterval: 1); if !alive(name + ", slowly") { settings(); continue }
-                    for pause in [0.3, 0.45, 0.6, 0.8] { tries += 1; touch([[place, place], [way, way]], seconds: 0.05, late: pause); if !alive("\(name), back after \(pause) s") { settings(); continue }; Thread.sleep(forTimeInterval: 0.7); if !row.exists || !row.isHittable { at(way.0, way.1).tap(); Thread.sleep(forTimeInterval: 0.8); if !alive(name + ", once more") { settings() } } }
-                    // As the random tapping did it.
-                    tries += 1; at(place.0, place.1).tap(); at(way.0, way.1).tap(); if !alive(name + ", two taps") { settings(); continue }; Thread.sleep(forTimeInterval: 0.7); if !row.exists || !row.isHittable { at(way.0, way.1).tap(); Thread.sleep(forTimeInterval: 0.8) }
+    /// A page of the settings and back, with a keyboard: there Apple's own code closed the app. Which pages, how often, and
+    /// whether something has to be typed before.
+    func testBackWithAKeyboard() {
+        executionTimeAllowance = 2400; var sums: [String] = [], all = 0
+        func alive() -> Bool { Thread.sleep(forTimeInterval: 1.5); return (try? app.snapshot()) != nil }
+        for (way, typed) in [("typed", true), ("nothing typed", false)] {
+            begin("sk-ant-demo"); if typed { make("Notebook", "Two"); home() }
+            for name in ["Your AI", "Handwriting", "Your notebooks", "Moodle", "Move from", "What's new"] {
+                var closed = 0, tries = 0
+                for _ in 0..<(typed ? 5 : 3) {
+                    if typed { again(); make("Notebook", "N"); home() } else { again() }
+                    settings(); guard let size = (try? app.snapshot())?.frame.size else { continue }
+                    let row = app.collectionViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch; for _ in 0..<4 where !(row.exists && row.isHittable) { app.swipeUp(velocity: .slow) }; guard row.exists else { note("no \(name)"); break }
+                    row.tap(); Thread.sleep(forTimeInterval: 1.2); let back = app.navigationBars.buttons.firstMatch; guard back.exists else { continue }; let to = (Double(back.frame.midX / size.width), Double(back.frame.midY / size.height))
+                    tries += 1; at(to.0, to.1).tap(); if !alive() { closed += 1; continue }
+                    // And the same once more.
+                    if row.exists, row.isHittable { tries += 1; row.tap(); Thread.sleep(forTimeInterval: 1.2); at(to.0, to.1).tap(); if !alive() { closed += 1 } }
                 }
-                if round == 0 { shot("settings-\(side.rawValue)") }; again()
+                sums.append("\(way), \(name): closed \(closed) of \(tries)"); note(sums.last!); all += closed
             }
         }
-        note("\(tries) times, closed \(closed.count) times"); XCTAssertEqual(closed, [], "the app closed"); XCUIDevice.shared.orientation = .portrait
+        XCTAssertEqual(all, 0, sums.joined(separator: "; "))
+    }
+    /// The left menu by a slow finger that comes down on a notebook or a folder: the iPad could lift it for dragging instead.
+    func testSlowPulls() {
+        begin(); make("Folder", "Physics"); if any("home").exists { home() }; for n in 1...4 { make("Notebook", "Book \(n)"); home() }; again(); let size = app.windows.firstMatch.frame.size
+        var not = 0, all = 0
+        for speed in [300.0, 200] {
+            for n in 0..<20 {
+                let tiles = ["Book 1", "Book 2", "Book 3", "Physics"].map { button(from: $0).frame }.filter { $0.minY > 100 && $0.maxY < size.height - 90 }; guard let tile = tiles.randomElement() else { continue }
+                let before = button(from: "Physics").frame.minX, open = app.buttons["Close the menu"].firstMatch.exists, far = Double(open ? -240 : 240) / size.width, x = Double(tile.midX / size.width), y = Double(tile.midY / size.height)
+                touch([[(x, y), (min(max(x + far, 0.01), 0.99), y)]], seconds: 240 / speed); Thread.sleep(forTimeInterval: 1.2); let after = button(from: "Physics").frame.minX, went = abs(after - before) > 20; all += 1
+                if !went { not += 1; note("\(Int(speed)) points a second, \(open ? "closing" : "opening") from \(Int(tile.midX)): didn't follow"); shot("not-\(not)") }; if !any("add").exists && !app.buttons["Add"].firstMatch.exists { again() }
+            }
+        }
+        note("slow pulls: \(not) of \(all) not followed"); XCTAssertEqual(not, 0)
     }
 
     // MARK: On an iPhone
