@@ -30,7 +30,7 @@ extension Moodle {
     /// Those that were checked lately: not opened yet, and opened already. They stay for ten days.
     var back: (new: [Homework], old: [Homework]) {
         guard let all = kept.checked, !all.isEmpty else { return ([], []) }
-        let there = kept.homework.compactMap { one in all[one.id].map { (one, $0) } }.filter { !kept.hidden.contains($0.0.id) && $0.1.came > .now.addingTimeInterval(-10 * 86_400) }.sorted { $0.1.came > $1.1.came }
+        let there = kept.homework.compactMap { one in all[one.id].map { (one, $0) } }.filter { !kept.hidden.contains($0.0.id) && $0.1.came > .now.addingTimeInterval(-10 * 86_400) }.sorted { $0.1.when > $1.1.when }
         return (there.filter { !$0.1.opened }.map(\.0), there.filter(\.1.opened).map(\.0))
     }
 
@@ -229,7 +229,7 @@ enum Placing {
                 found.append((words, place))
             }
         }
-        let left = rest.map { $0.trimmingCharacters(in: CharacterSet(charactersIn: " ,.;:-–—•*")) }.filter { $0.filter(\.isLetter).count > 1 }
+        let left = rest.map { String($0.drop { " ,.;:-–—•*".contains($0) }).trimmingCharacters(in: .whitespaces) }.filter { $0.filter(\.isLetter).count > 1 }
         // All that is about the whole homework is one comment.
         let whole = found.filter { $0.place == nil }.map(\.words) + left
         return found.filter { $0.place != nil } + (whole.isEmpty ? [] : [(whole.joined(separator: "\n"), nil)])
