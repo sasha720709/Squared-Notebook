@@ -6,7 +6,7 @@
 body{margin:0;padding:14px 16px 20px;font:17px/1.45 -apple-system,system-ui;color:#1b2230;-webkit-text-size-adjust:none;overflow-wrap:break-word}
 .bare .q{display:none}.q{width:fit-content;max-width:86%;box-sizing:border-box;margin:26px 0 14px auto;padding:9px 14px;border-radius:19px;background:#efeff1}.q:first-child{margin-top:0}.q:has(img){padding:9px}.q img+div{padding:0 5px 1px}
 .q img{display:block;max-width:100%;max-height:150px;border-radius:8px;background:#fff;margin:0 0 8px}.q img:last-child{margin-bottom:0}
-p{margin:0 0 .6em}ul,ol{margin:0 0 .6em;padding-inline-start:1.4em}li{margin:.2em 0}
+p{margin:0 0 .6em}ul,ol{margin:0 0 .6em;padding-inline-start:1.4em}li{margin:.2em 0}body:not(.sheet) li>:is(ul,ol){margin:0}
 pre{overflow-x:auto;direction:ltr;text-align:left;padding:10px;border-radius:10px;background:#f3f4f7;font:14px/1.4 ui-monospace,Menlo,monospace}code{font-family:ui-monospace,Menlo,monospace;font-size:.9em;direction:ltr;unicode-bidi:isolate}
 .katex{direction:ltr;unicode-bidi:isolate;font-size:1.08em}.katex-display{direction:ltr;overflow-x:auto;overflow-y:hidden;margin:.4em 0 .7em;padding:4px 0}
 .wide{overflow-x:auto;margin:.3em 0 .8em}.wide table{border-collapse:collapse}.wide td{padding:.35em .7em;border-block-end:1px solid #8b90a040;vertical-align:top;text-align:left}.wide tr:first-child td{font-weight:600}.wide tr:last-child td{border:0}.wide td:first-child{padding-left:0}.wide[dir=rtl] td{text-align:right}.wide[dir=rtl] td:first-child{padding:.35em 0 .35em .7em}
@@ -50,14 +50,17 @@ const POW='(?:(?<=\\d)\\*\\*(?=[A-Za-z\\d(])|(?<=[)\\]])\\*\\*(?=\\d)|(?<=[A-Za-
   BOLD='(?!'+POW+')\\*\\*(?=\\*?[^\\s*)\\]}])',BOLDS='(?<=[^\\s(\\[{])(?!'+POW+')\\*\\*(?!\\*)',
   FAT='(?:`[^`\\n]+`|`(?![^`\\n]*`)|[^*`\\n]|\\*(?!\\*)|\\*(?=\\*\\*(?!\\*))|'+POW+'|(?<=\\s)\\*\\*(?=\\s))',
   THIN='(?:`[^`\\n]+`|`(?![^`\\n]*`)|[^*`\\n])',LEAN='(?<![\\w\\u00c0-\\u052f*)\\]\\\\^])\\*(?=[^\\s*)\\]}])',LEANS='(?<=[^\\s*(\\[{])\\*(?![\\w\\u00c0-\\u052f*])',
-  WITHIN=new RegExp(/\\\$|\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\$((?:\\[^\n]|[^$\\\n])+?)\$|\\\((.+?)\\\)|/.source+BOLD+'('+FAT+'+?)'+BOLDS+'|`([^`]+)`|'+LEAN+'('+THIN+'+?)'+LEANS,'gu'),
-  COMING=new RegExp(/```[\s\S]*?(?:```|$)|\$\$[\s\S]*?(?:\$\$|$)|\\\[[\s\S]*?(?:\\\]|$)|\\\$|\$(?:\\[^\n]|[^$\\\n])*(?:\$|$)|\\\([\s\S]*?(?:\\\)|$)|/.source+BOLD+FAT+'*?(?:'+BOLDS+'|$)|'+/`[^`\n]*(?:`|$)|\\begin\{([a-zA-Z]+\*?)\}[\s\S]*?(?:\\end\{\1\}|$)|/.source+LEAN+THIN+'*?(?:'+LEANS+'|$)','gu'),
+  WITHIN=new RegExp(/\\\$|\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\$((?:\\[^\n]|[^$\\\n])+?)\$|\\\((.+?)\\\)|/.source+BOLD+'('+FAT+'+?)'+BOLDS+'|`([^`]+)`|'+LEAN+'('+THIN+'+?)'+LEANS+/|(?<![\w~])~~([^\s~](?:[^~\n]*[^\s~])?)~~(?![\w~])|\[([^\[\]\n]+)\]\(https?:(?:[^()\s]|\([^()\s]*\))*\)|<(sub|sup|b|strong|i|em|u|s|del)>([^<>\n]+)<\/\10>|[ \t]*<(br)\s*\/?>[ \t]*|&(nbsp|lt|gt|amp|quot|#39);/.source,'gu'),
+  COMING=new RegExp(/```[\s\S]*?(?:```|$)|\$\$[\s\S]*?(?:\$\$|$)|\\\[[\s\S]*?(?:\\\]|$)|\\\$|\$(?:\\[^\n]|[^$\\\n])*(?:\$|$)|\\\([\s\S]*?(?:\\\)|$)|/.source+BOLD+FAT+'*?(?:'+BOLDS+'|$)|'+/`[^`\n]*(?:`|$)|\\begin\{([a-zA-Z]+\*?)\}[\s\S]*?(?:\\end\{\1\}|$)|/.source+LEAN+THIN+'*?(?:'+LEANS+'|$)'+/|(?<![\w~])~~(?=[^\s~]|$)[^~\n]*(?:~~|$)|\[[^\[\]\n]{0,60}(?:\](?:\((?:[^()\s]|\([^()\s]*\))*(?:\)|$)|$)|$)|<(sub|sup|b|strong|i|em|u|s|del)>[^<>\n]*(?:<(?:\/(?:\2(?:>|$)|[a-z]*$)|$)|$)/.source,'gu'),
   LEFT=new RegExp(LEAN+'[^*]*$','u');
 function inline(el,t){const re=new RegExp(WITHIN);let i=0,m;
   while(m=re.exec(t)){el.append(t.slice(i,m.index));const big=m[1]??m[2],tex=m[3]??m[4];
     if(m[0]==='\\$'||m[3]!=null&&money(m[3],t[re.lastIndex]||'')){el.append('$');i=re.lastIndex=m.index+(m[0]==='\\$'?2:1);continue}
     if(big!=null)el.append(math(big,true));else if(tex!=null)el.append(math(tex,false));
     else if(m[5]??m[7]){const b=document.createElement(m[5]?'b':'em');inline(b,m[5]??m[7]);el.append(b)}
+    else if(m[8]??m[11]){const b=document.createElement(m[8]?'s':({strong:'b',i:'em'})[m[10]]||m[10]);inline(b,m[8]??m[11]);el.append(b)}
+    else if(m[9])inline(el,m[9]);else if(m[12])el.append(document.createElement('br'));
+    else if(m[13])el.append(({nbsp:'\u00a0',lt:'<',gt:'>',amp:'&',quot:'"','#39':"'"})[m[13]]);
     else{const c=document.createElement('code');c.textContent=m[6];el.append(c)}i=re.lastIndex;
     const end=tex!=null&&/^[.,;:!?)]+/.exec(t.slice(i));if(end){const n=document.createElement('span');n.style.whiteSpace='nowrap';el.lastChild.replaceWith(n);n.append(math(tex,false),end[0]);re.lastIndex=i+=end[0].length}}
   el.append(t.slice(i));return el}
@@ -65,13 +68,19 @@ function rich(el,t){el.replaceChildren();
   t.split(/```\w*\n?([\s\S]*?)(?:```|$)/).forEach((s,n)=>{if(n%2){const p=document.createElement('pre');p.textContent=s.trimEnd();el.append(p);return}
     s=s.replace(/\$\$([\s\S]+?)\$\$/g,(_,x)=>'$$'+x.replace(/\n+/g,' ')+'$$').replace(/\\\[([\s\S]+?)\\\]/g,(_,x)=>'$$'+x.replace(/\n+/g,' ')+'$$')
       .replace(/\$\$[\s\S]+?\$\$|\\begin\{(align|alignat|gather|equation|eqnarray|multline)\*?\}([\s\S]*?)\\end\{\1\*?\}|\\begin\{(aligned|gathered|split|cases|array|[bBpvV]?matrix)\}[\s\S]*?\\end\{\3\}/g,(x,name,all)=>{if(!name&&x[0]==='$')return x;const n=({eqnarray:'align',multline:'gather'})[name]||name;return'$$'+(name?`\\begin{${n}*}${all}\\end{${n}*}`:x).replace(/\n+/g,' ')+'$$'});
-    let list=null,table=null;const lines=s.split('\n').map(l=>l.replace(/^\s*(?:>\s?)+/,''));for(const[k,line]of lines.entries()){if(!line.trim()||/^\s*([-*_])(?:\s*\1){2,}\s*$/.test(line)){list=table=null;continue}
-      if(line.includes('|')&&(table||RULE.test(lines[k+1]||'')&&lines[k+1].includes('|'))){list=null;if(table&&RULE.test(line))continue;
+    let lists=[],table=null;const lines=s.split('\n').map(l=>l.replace(/^\s*(?:>\s?)+/,''));for(const[k,line]of lines.entries()){if(!line.trim()||/^\s*([-*_])(?:\s*\1){2,}\s*$/.test(line)){lists=[];table=null;continue}
+      if(line.includes('|')&&(table||RULE.test(lines[k+1]||'')&&lines[k+1].includes('|'))){lists=[];if(table&&RULE.test(line))continue;
         if(!table){const w=document.createElement('div');w.className='wide';table=document.createElement('table');w.append(table);el.append(w)}
         const r=table.insertRow();for(const c of cells(line)){const d=r.insertCell();d.dir='auto';inline(d,c)}continue}
-      table=null;const m=/^\s*(?:([-*•])|(\d+)[.)])\s+(.*)/.exec(line);
-      if(m){const T=m[1]?'UL':'OL';if(!list||list.tagName!==T){list=document.createElement(T);if(m[2])list.start=+m[2];list.dir='auto';el.append(list)}list.append(inline(document.createElement('li'),m[3]))}
-      else{list=null;const p=document.createElement('p');p.dir='auto';inline(p,line.replace(/^#+\s*(.*)/,(_,x)=>`**${x.replace(/\*\*/g,'').trim()}**`));el.append(p)}}});
+      table=null;const m=/^\s*(?:([-*•])|(\d+)[.)])\s+(.*)/.exec(line),deep=/^\s*/.exec(line)[0].replace(/\t/g,'    ').length;
+      // A list may stand inside of an item of another one, and so may more words.
+      while(lists.length>1&&(m?deep<lists.at(-1).deep:deep<=lists.at(-1).deep))lists.pop();
+      const now=lists.at(-1);
+      if(m){const T=m[1]?'UL':'OL',inner=now&&deep>now.deep+1,box=/^\[([ xX])\]\s+/.exec(m[3]),li=document.createElement('li');
+        if(!now||inner||now.e.tagName!==T){const e=document.createElement(T);if(m[2])e.start=+m[2];e.dir='auto';(inner?now.e.lastChild:now?now.e.parentNode:el).append(e);if(!now&&deep>1)e.style.marginInlineStart='1.4em';if(now&&!inner)lists.pop();lists.push({e,deep})}
+        if(box)li.style.listStyleType=box[1]===' '?'"☐ "':'"☑\uFE0E "';lists.at(-1).e.append(inline(li,m[3].slice(box?box[0].length:0)))}
+      else if(now&&deep>1){const d=document.createElement('div');d.dir='auto';now.e.lastChild.append(inline(d,line.trim()))}
+      else{lists=[];const p=document.createElement('p');p.dir='auto';inline(p,line.replace(/^#+\s*(.*)/,(_,x)=>`**${x.replace(/\*\*/g,'').trim()}**`));el.append(p)}}});
   for(const w of el.querySelectorAll('.wide'))w.dir=mostly(w)}
 /* Which way a table runs: what most of its words say, and not the first one. */
 function mostly(e){const c=e.cloneNode(true);c.querySelectorAll('code,.katex').forEach(x=>x.remove());const n=r=>(c.textContent.match(r)||[]).length;return n(/[\u0590-\u08ff]/g)*2>n(/[a-z\u00c0-\u04ff]/gi)?'rtl':'ltr'}
@@ -108,7 +117,7 @@ const coin=(x,next)=>/^\$\d/.test(x)&&(x.length>1&&x.endsWith('$')?money(x.slice
 /* Without the half of a formula that bold words end with. */
 function unhalved(s,from){const re=/\\\$|\$(?:\\[^\n]|[^$\\\n])*(\$|$)/g;let m;re.lastIndex=from;while(m=re.exec(s)){if(m[0]==='\\$')continue;if(coin(m[0],s[re.lastIndex]))re.lastIndex=m.index+1;else if(!m[1])return s.slice(0,m.index)}return s}
 /* Without what may still become something else: half a command, and a mark of which the words haven't come yet. */
-const unmarked=s=>s.replace(/\\[a-zA-Z]*\{?[a-zA-Z*]*$|[\\$*`]+$/,'').replace(/(^|\n)[^\S\n]*(?:[-*•_]{1,2}|\d{1,2}[.)]?|#+[^\S\n]*|>)$/,'$1');
+const unmarked=s=>s.replace(/\\[a-zA-Z]*\{?[a-zA-Z*]*$|[\\$*`~]+$|<\/?[a-z]{0,6}$|&[a-z#\d]{0,5}$/,'').replace(/(^|\n)[^\S\n]*(?:[-*•_]{1,2}|[-*•][^\S\n]+(?:\[[ xX]?\]?)?|\d{1,2}[.)]?|#+[^\S\n]*|>)$/,'$1');
 /* A table begins with two lines: before, nobody knows that it is one. And only whole lines of it. */
 function lined(s){const m=/(?:^|\n)((?:[^\S\n]*\|[^\n]*(?:\n|$))+)$/.exec(s);if(!m)return s;const all=m[1].split('\n').slice(0,-1);return s.slice(0,s.length-m[1].length)+(all.length<2?'':all.join('\n')+'\n')}
 /* So much of the text, without half a formula at its end. */
