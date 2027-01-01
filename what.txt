@@ -1,4 +1,6 @@
-moodle slides
-moodle heavy
-moodle feedback key
+shelf compact
+shelf compact right -AppleLanguages (he)
 moodle
+shelf compact -AppleLanguages (ru)
+iphone home
+shelf compact right -AppleLanguages (ar)

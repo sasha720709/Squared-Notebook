@@ -475,7 +475,7 @@ struct FolderView: View {
     private var phone: some View {
         ZStack(alignment: .top) {
             ScrollView {
-                VStack(alignment: .leading, spacing: 28) {
+                VStack(alignment: .leading, spacing: 20) {
                     if request.isEmpty {
                         if typing { TalkHint() }
                         if id != nil { crumbs }
@@ -584,7 +584,7 @@ struct FolderView: View {
     private func level(_ folder: UUID?) -> some View {
         let here = folder == id, count = store.folders(in: folder).count + store.notebooks(in: folder).count + store.documents(in: folder).count
         return ScrollView {
-            VStack(alignment: .leading, spacing: 26) {
+            VStack(alignment: .leading, spacing: 18) {
                 if request.isEmpty || !here {
                     if typing, here, drawer == nil { TalkHint().modifier(Beside()) }
                     if folder == nil { first } else if drawer != nil { crumbs }
@@ -651,12 +651,12 @@ struct FolderView: View {
     /// On the main page, the three notebooks that were open last come before everything else.
     @ViewBuilder private var first: some View {
         if !store.notebooks.isEmpty {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 8) {
                 label("Last opened").modifier(Along())
                 Tiles { ForEach(store.recent.prefix(Self.last)) { cover($0, path: store.pathName($0.folder)) } }
             }
             homework
-            label("Folders and notebooks").padding(.bottom, -12).modifier(Along())
+            label("Folders and notebooks").padding(.bottom, -10).modifier(Along())
         } else if Moodle.shared.signed, !Moodle.shared.row.isEmpty || !Moodle.shared.lectures.isEmpty || Moodle.shared.ended { homework } else if store.folders.isEmpty, store.documents.isEmpty {
             if let coming = keeper?.coming, coming > 0 {
                 ContentUnavailableView("Your notebooks are coming back", systemImage: "icloud.and.arrow.down", description: keeper is Vault ? Text("\(coming) on the way from the Open Write cloud.") : keeper is OnDrive ? Text("\(coming) on the way from your Google Drive.") : Text("\(coming) on the way from your iCloud.")).padding(.top, 60).modifier(Beside())
@@ -688,7 +688,7 @@ struct FolderView: View {
         }
     }
 
-    private func label(_ text: LocalizedStringKey) -> some View { Text(text).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary) }
+    private func label(_ text: LocalizedStringKey) -> some View { Text(text).modifier(Heading()).foregroundStyle(.secondary) }
 
     private func named<Each>(_ things: [Each], _ name: KeyPath<Each, String>) -> [Each] {
         things.sorted { $0[keyPath: name].localizedStandardCompare($1[keyPath: name]) == .orderedAscending }
@@ -699,10 +699,12 @@ struct FolderView: View {
 
     private func cover(_ notebook: Notebook, path place: String? = nil) -> some View {
         tile(.notebook(notebook.id)) { path.append(.notebook(notebook.id)) } label: { Cover(notebook: notebook, path: place) }
+            .containerValue(\.shape, TileShape(name: notebook.name, detail: place != "", ratio: Cover.ratio(notebook)))
     }
 
     private func tile(_ folder: Folder) -> some View {
         tile(.folder(folder.id)) { go(Route.to(folder.id, in: store)) } label: { FolderTile(folder: folder) }
+            .containerValue(\.shape, TileShape(name: folder.name, ratio: 1.2, folder: true))
     }
 
     /// What every tile does. While several are being selected, a tap selects.
@@ -729,6 +731,7 @@ struct FolderView: View {
 
     private func card(_ document: Document) -> some View {
         tile(.document(document.id)) { show(document) } label: { DocumentTile(document: document, busy: fetching == document.id) }
+            .containerValue(\.shape, TileShape(name: DocumentTile.name(document), detail: !document.waiting))
     }
 
     // MARK: Several at once
@@ -1012,7 +1015,7 @@ struct FolderView: View {
     /// On an iPhone: what is pinned, the last opened in a row, and everything in this place.
     @ViewBuilder private var content: some View {
         if id == nil, !pinnedFolders.isEmpty || !pinnedNotebooks.isEmpty {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 8) {
                 label("Pinned")
                 Tiles {
                     ForEach(pinnedFolders) { folder in
@@ -1023,12 +1026,13 @@ struct FolderView: View {
             }
         }
         if id == nil, !store.notebooks.isEmpty {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 5) {
                 label("Last opened")
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(alignment: .top, spacing: 18) {
                         ForEach(store.recent.prefix(Self.row)) { cover($0, path: store.pathName($0.folder)).frame(width: 118) }
                     }
+                    .environment(\.even, true)
                     .padding(.vertical, 4)
                 }
                 .scrollClipDisabled()
