@@ -138,7 +138,7 @@ extension ContainerValues {
 }
 
 extension EnvironmentValues {
-    /// Every picture has the same place, however flat it is: in a row that scrolls sideways.
+    /// Every picture has the same place, however flat it is: in a row that scrolls sideways, and in the bin.
     @Entry var even = false
 }
 
@@ -186,7 +186,8 @@ struct Stand<Content: View>: View {
         .contentShape(Rectangle())
     }
 
-    private var title: some View { Text(name).font(.subheadline.weight(.semibold)).lineLimit(2) }
+    /// A long one gets a little smaller before anything of it is left out.
+    private var title: some View { Text(name).font(.subheadline.weight(.semibold)).lineLimit(2).minimumScaleFactor(0.8) }
 
     private var stood: some View {
         Color.clear
