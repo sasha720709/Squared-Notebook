@@ -675,8 +675,8 @@ struct FolderView: View {
         if drawer == nil {
             // It can take a while. Whoever writes somewhere else by then isn't taken away from there.
             let late: (UUID) -> Void = { if path.isEmpty { open($0) } }
-            HomeworkList(open: late)
-            LectureList(open: late)
+            HomeworkList(open: late).equatable()
+            LectureList(open: late).equatable()
         }
     }
 

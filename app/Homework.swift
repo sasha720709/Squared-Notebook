@@ -4,8 +4,10 @@ import UIKit.UIGestureRecognizerSubclass
 
 /// What is to be done for the university, on the main page. It is only there while there is something. A tap shows more
 /// about it and what can be done with it. Nothing is brought before the user wants it.
-struct HomeworkList: View {
+struct HomeworkList: View, Equatable {
     let open: (UUID) -> Void
+    /// That does the same every time. Two closures never seem equal, so everything in here would be made anew whenever the menu begins to move.
+    nonisolated static func == (one: HomeworkList, other: HomeworkList) -> Bool { true }
     @Environment(Store.self) private var store
     @Environment(\.webAuthenticationSession) private var web
     @State private var all = Campus.whole
