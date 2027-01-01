@@ -33,7 +33,7 @@ struct Shelf {
         let papers = store.documents.filter { !$0.brief && !$0.isText && ($0.type == "application/pdf" || Papers.slides(URL(filePath: $0.name))) }
         let near = books.filter { $0.folder == folder }, far = books.filter { $0.folder != folder }
         // The numbers go by when something was made, so they stay the same from question to question.
-        let number = Dictionary(uniqueKeysWithValues: store.notebooks.map(\.id).enumerated().map { ($1, $0 + 1) })
+        let number = Dictionary(store.notebooks.map(\.id).enumerated().map { ($1, $0 + 1) }) { one, _ in one }
         return near.map { ("n\(number[$0.id] ?? 0)", .notebook($0), true) } + papers.enumerated().map { ("d\($0 + 1)", .document($1), $1.folder == folder) } + far.map { ("n\(number[$0.id] ?? 0)", .notebook($0), false) }
     }
 
