@@ -16,7 +16,7 @@ enum Paper {
 enum Tool: String {
     case pen, marker, eraser, lasso, shape, note, text
     /// Only for those who put them in the bar.
-    case fountain, liner, brush, pencil, laser, tape
+    case fountain, liner, brush, pencil, laser, tape, comment
 
     /// They share the colours to choose from.
     static let pens: [Tool] = [.pen, .fountain, .liner, .brush, .pencil]
@@ -187,7 +187,7 @@ final class Desk {
         unpack()
         // What is laid down belongs to the last whiteboard; one starts with a pen. So does one whose tool was put away.
         let first = Tool.pens.first(where: has) ?? .pen
-        if [.shape, .note, .text, .laser, .tape].contains(tool) || !has(tool) { tool = first }
+        if [.shape, .note, .text, .laser, .tape, .comment].contains(tool) || !has(tool) { tool = first }
         nib = tool.isPen ? tool : first
         writer = tool.writes ? tool : first
         // The colour in use can always be chosen.
@@ -334,6 +334,7 @@ final class Desk {
     func tint(_ page: UUID) -> Tint { book?.tint(page) ?? .blue }
     func size(_ page: UUID) -> CGSize { book?.size(page) ?? Paper.size }
     func pictures(_ page: UUID) -> [Picture] { book?.pictures(page) ?? [] }
+    func holds(_ page: UUID) -> Bool { book?.pages.contains(page) == true }
     func things(_ page: UUID) -> [Thing] { book?.things(page) ?? [] }
     var notebook: UUID? { id }
     var board: Bool { book?.isBoard == true }
@@ -427,6 +428,9 @@ final class Desk {
         }
         versions[page, default: 0] += 1
     }
+
+    /// What lies on a page now, from somewhere else. Undo knows of it if the page is there.
+    func lay(_ things: [Thing], on page: UUID) { if !strip.lay(things, on: page) { setThings(things, on: page) } }
 
     /// Lays a photo on the open page, where one is looking, and leaves it in the hand.
     func insert(_ image: UIImage, at spot: CGPoint? = nil) {

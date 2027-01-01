@@ -654,7 +654,7 @@ struct FolderView: View {
             }
             homework
             label("Folders and notebooks").padding(.bottom, -12).modifier(Along())
-        } else if Moodle.shared.signed, !Moodle.shared.open.isEmpty || !Moodle.shared.lectures.isEmpty || Moodle.shared.ended { homework } else if store.folders.isEmpty, store.documents.isEmpty {
+        } else if Moodle.shared.signed, !Moodle.shared.row.isEmpty || !Moodle.shared.lectures.isEmpty || Moodle.shared.ended { homework } else if store.folders.isEmpty, store.documents.isEmpty {
             if let coming = keeper?.coming, coming > 0 {
                 ContentUnavailableView("Your notebooks are coming back", systemImage: "icloud.and.arrow.down", description: keeper is Vault ? Text("\(coming) on the way from the Open Write cloud.") : keeper is OnDrive ? Text("\(coming) on the way from your Google Drive.") : Text("\(coming) on the way from your iCloud.")).padding(.top, 60).modifier(Beside())
             } else {

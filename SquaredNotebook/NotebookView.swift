@@ -363,7 +363,7 @@ struct NotebookView: View {
         case .home: homeButton(size)
         case .pages: button(item, size, lit: desk.overview) { desk.toggleOverview() }
         case .read: button(item, size) { desk.toggleStill() }
-        case .pen, .fountain, .liner, .brush, .pencil, .marker, .eraser, .lasso, .shape, .note, .text, .laser, .tape:
+        case .pen, .fountain, .liner, .brush, .pencil, .marker, .eraser, .lasso, .shape, .note, .text, .laser, .tape, .comment:
             if let tool = Tool(rawValue: item.rawValue) { ToolButton(desk: desk, tool: tool, size: size) }
         case .all: button(item, size) { desk.showAll() }
         case .page: menu(item, size) { pageMenu }.popover(isPresented: Binding { laying && !papered } set: { laying = $0 }) { SheetPicker(desk: desk) }

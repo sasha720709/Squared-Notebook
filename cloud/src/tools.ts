@@ -45,7 +45,7 @@ const file = {
 
 const kinds = ['notebook', 'whiteboard', 'canvas'];
 const buttons = [
-  'home', 'pages', 'read', 'pen', 'fountain_pen', 'fineliner', 'pencil', 'brush', 'highlighter', 'eraser', 'lasso', 'shape', 'ruler', 'text', 'note', 'laser_pointer', 'tape', 'stickers', 'timer', 'speech_to_text',
+  'home', 'pages', 'read', 'pen', 'fountain_pen', 'fineliner', 'pencil', 'brush', 'highlighter', 'eraser', 'lasso', 'shape', 'ruler', 'text', 'note', 'laser_pointer', 'tape', 'stickers', 'timer', 'speech_to_text', 'comment',
   'insert', 'add_page', 'paper', 'share', 'ai', 'undo', 'redo', 'paste', 'bookmark', 'page_number', 'zoom_level', 'zoom_in', 'zoom_out', 'show_all', 'colours', 'widths',
 ];
 

@@ -48,6 +48,8 @@ struct Thing: Codable, Identifiable, Hashable {
     var to = CGPoint(x: 1, y: 1)
     /// Only its outline, as in a sketch: what is behind it can be seen.
     var bare: Bool?
+    /// It is only a small sign over the page, and opens when it is tapped: see Comment.swift.
+    var comment: Comment?
 
     private static let edge = 14.0
     private static let wide = 3.0
@@ -120,8 +122,8 @@ struct Thing: Codable, Identifiable, Hashable {
 
     // MARK: Drawing
 
-    /// Without the tape, which lies over the ink: see `cover`.
-    static func draw(_ things: [Thing], in context: CGContext, dark: Bool = false) { for thing in things where thing.tape == nil { thing.draw(in: context, dark: dark) } }
+    /// Without the tape, which lies over the ink: see `cover`. Comments are never on what leaves the app.
+    static func draw(_ things: [Thing], in context: CGContext, dark: Bool = false) { for thing in things where thing.tape == nil && thing.comment == nil { thing.draw(in: context, dark: dark) } }
 
     func draw(in context: CGContext, words: Bool = true, dark: Bool = false, lifted: Bool = false) {
         if tape != nil { return stick(in: context, lifted: lifted) }
@@ -302,6 +304,6 @@ extension Notebook {
     /// What of a page is shown outside the app and in small: all of it, or the used part of a whiteboard.
     func area(_ page: UUID) -> CGRect {
         guard isBoard else { return CGRect(origin: .zero, size: size(page)) }
-        return Board.area(Disk.queue.sync { Disk.drawing(id, page) }.bounds, pictures(page), things(page))
+        return Board.area(Disk.queue.sync { Disk.drawing(id, page) }.bounds, pictures(page), things(page).filter { $0.comment == nil })
     }
 }

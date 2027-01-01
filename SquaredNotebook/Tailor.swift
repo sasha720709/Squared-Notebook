@@ -160,7 +160,7 @@ enum Tailor {
     /// The buttons, by names that say what they do.
     nonisolated static let buttons: [(name: String, item: BarItem)] = [
         ("home", .home), ("pages", .pages), ("read", .read), ("pen", .pen), ("fountain_pen", .fountain), ("fineliner", .liner), ("pencil", .pencil), ("brush", .brush),
-        ("highlighter", .marker), ("eraser", .eraser), ("lasso", .lasso), ("shape", .shape), ("ruler", .ruler), ("text", .text), ("note", .note), ("laser_pointer", .laser), ("tape", .tape), ("stickers", .sticker), ("timer", .timer), ("speech_to_text", .speech),
+        ("highlighter", .marker), ("eraser", .eraser), ("lasso", .lasso), ("shape", .shape), ("ruler", .ruler), ("text", .text), ("note", .note), ("laser_pointer", .laser), ("tape", .tape), ("stickers", .sticker), ("timer", .timer), ("speech_to_text", .speech), ("comment", .comment),
         ("insert", .photo), ("add_page", .page), ("paper", .template), ("share", .share), ("ai", .ai), ("undo", .undo), ("redo", .redo), ("paste", .paste), ("bookmark", .bookmark),
         ("page_number", .number), ("zoom_level", .zoom), ("zoom_in", .closer), ("zoom_out", .away), ("show_all", .all), ("colours", .colours), ("widths", .widths),
     ]

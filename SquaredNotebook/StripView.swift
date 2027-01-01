@@ -411,6 +411,11 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
     /// What the AI points at has changed.
     func layRemarks() { for (id, view) in views { view.show(desk?.remarks(id) ?? []) } }
 
+    /// Other shapes, notes and comments for a page. False, if it isn't there just now.
+    func lay(_ things: [Thing], on page: UUID) -> Bool {
+        views[page].map { $0.lay(things) } != nil
+    }
+
     /// The pages have another template.
     func layPaper() { for (id, view) in views { view.lay(desk?.sheet(id) ?? .squares, desk?.tint(id) ?? .blue) } }
 
