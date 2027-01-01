@@ -360,6 +360,32 @@ final class NewTests: HandsCase {
         }
         XCTAssertEqual(all, 0, sums.joined(separator: "; "))
     }
+    /// Every field that lies in a form takes letters, by a tap and by the Tab key of a keyboard.
+    func testFieldsInForms() {
+        begin("sk-ant-demo"); make("Notebook", "Waves"); word(0.3, 0.3); home()
+        func has(_ name: String, _ text: String) { let one = any(name); let value = (one.value as? String) ?? ""; note("\(name): “\(value)”"); XCTAssertTrue(value.contains(text), "\(name) doesn't take letters: “\(value)”") }
+        hold("Waves"); tap("Typed, in LaTeX"); shot("form", wait: 1.5)
+        for (name, text) in [("wishes", "short"), ("title", "My title"), ("lines", "Dana"), ("file", "sheet")] {
+            let one = any(name); for _ in 0..<5 where !(one.exists && one.isHittable) { app.swipeUp(velocity: .slow) }; guard one.exists else { XCTFail("no field \(name)"); continue }
+            one.tap(); Thread.sleep(forTimeInterval: 0.6); app.typeText(text); has(name, text)
+        }
+        shot("filled", wait: 1); app.swipeDown(velocity: .slow); let title = any("title"); if title.exists, title.isHittable { title.tap(); app.typeKey(.tab, modifierFlags: []); Thread.sleep(forTimeInterval: 0.5); app.typeText("Z"); note("after Tab from the title: title “\(any("title").value ?? "")”, lines “\(any("lines").value ?? "")”") }; shot("tabbed"); tap("Cancel"); Thread.sleep(forTimeInterval: 1); here("fields in a form")
+        // A list of its own, after something was typed: "Move to…", and away again.
+        hold("Waves"); tap("Rename"); Thread.sleep(forTimeInterval: 1); app.typeText("2\n"); Thread.sleep(forTimeInterval: 1); let name = books.first?.name ?? ""; note("renamed: \(name)"); again(); make("Notebook", "N"); home()
+        for _ in 0..<3 { hold("N"); tap("Move to…"); shot("move", wait: 1); tap("Cancel"); Thread.sleep(forTimeInterval: 1.5); XCTAssertNotNil(try? app.snapshot(), "the app closed after Move to…") }
+    }
+    /// With Full Keyboard Access: which rows of the settings the keys reach.
+    func testFullKeyboardAccess() {
+        let system = XCUIApplication(bundleIdentifier: "com.apple.Preferences"); system.launch(); Thread.sleep(forTimeInterval: 2)
+        func go(_ name: String) -> Bool { let one = system.descendants(matching: .any).matching(NSPredicate(format: "label == %@", name)).firstMatch; for _ in 0..<8 where !(one.exists && one.isHittable) { system.swipeUp(velocity: .slow) }; guard one.exists else { note("the system has no “\(name)”"); return false }; one.tap(); Thread.sleep(forTimeInterval: 1.5); return true }
+        var on = false; defer { system.activate(); if on { let knob = system.switches.firstMatch; if knob.exists, knob.value as? String == "1" { knob.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap() } } }
+        guard go("Accessibility"), go("Keyboards & Typing") || go("Keyboards"), go("Full Keyboard Access") else { shot("system"); return note("full keyboard access can't be switched on here") }
+        let knob = system.switches.firstMatch; if knob.value as? String == "0" { knob.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap() }; Thread.sleep(forTimeInterval: 1); on = true; shot("switched-on"); note("full keyboard access: \(knob.value ?? "")")
+        begin("sk-ant-demo"); settings(); shot("settings", wait: 1)
+        for n in 1...4 { app.typeKey(.tab, modifierFlags: []); shot("tab-\(n)", wait: 0.5) }
+        for n in 1...4 { app.typeKey(.downArrow, modifierFlags: []); shot("down-\(n)", wait: 0.5) }
+        app.typeKey(" ", modifierFlags: []); shot("space", wait: 1.5); here("full keyboard access")
+    }
     /// Only for the branch night-probe: ways around that fault, one after the other.
     func testProbeBack() { probe([0, 1, 2, 3, 4], 4) }
     func testProbeBackTwo() { probe([2], 14) }
