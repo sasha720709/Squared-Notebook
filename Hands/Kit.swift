@@ -129,7 +129,8 @@ class HandsCase: XCTestCase {
         if let row {
             let one = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@ AND elementType IN %@", row, [XCUIElement.ElementType.button, .cell, .staticText].map(\.rawValue)))
             let found = app.collectionViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", row)).firstMatch
-            if found.waitForExistence(timeout: 4) { found.tap() } else if one.firstMatch.exists { one.firstMatch.tap() } else { shot("missing-" + row); XCTFail("no “\(row)” in the settings") }
+            for _ in 0..<5 where !found.waitForExistence(timeout: 2) { app.swipeUp(velocity: .slow) }
+            if found.exists { found.tap() } else if one.firstMatch.exists { one.firstMatch.tap() } else { shot("missing-" + row); XCTFail("no “\(row)” in the settings") }
         }
         Thread.sleep(forTimeInterval: 1)
     }
