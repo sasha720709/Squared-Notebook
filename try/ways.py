@@ -39,14 +39,18 @@ if os.path.exists(p):
 
 p='app/Upward.swift'; s=open(p).read() if os.path.exists(p) else ''
 if 'var calm' in s: open(p,'w').write(s.replace('@Environment(\\.accessibilityReduceMotion) private var calm','private var calm: Bool { false }'))
+# On a Mac a tile is now and then lifted as soon as a finger comes down, and then the swipe is lost to that. An iPad waits
+# for half a second. So nothing can be lifted here while swipes are tried; with "lifted" it can (try/moodle.swift).
+l='app/LibraryView.swift'; t=open(l).read()
+for a in ('        .draggable(on == true ? selected.map','                    .draggable(Item.folder(id).id)'):
+    if t.count(a)==1: t=t.replace(a,a.replace('.draggable(','.lifted('))
+open(l,'w').write(t)
 # "often": what the app knows of a swipe when it has to decide.
 s=open(p).read() if os.path.exists(p) else ''
 for a,b in (('            let speed = pan.velocity(in: nil)\n','            let speed = pan.velocity(in: nil)\n            if CommandLine.arguments.contains("often") { say("    begin? after \\(time), speed \\(speed), way \\(pan.translation(in: nil)), on \\(on)") }\n'),
             ('        /// The scrolling waits until it is clear','''        func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
             if CommandLine.arguments.contains("often") { told("together with \\(type(of: other)) on \\(other.view.map { "\\(type(of: $0))" } ?? "no view"), \\(other.state.rawValue)?") }
-            // On a Mac a tile is lifted as soon as a finger comes down, now and then before the swipe has begun, and then the swipe is
-            // lost. On an iPad that takes half a second.
-            return !CommandLine.arguments.contains("lifted") && ["Drag", "Relationship"].contains { "\\(type(of: other))".contains($0) }
+            return CommandLine.arguments.contains("both")
         }
         func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldRequireFailureOf other: UIGestureRecognizer) -> Bool {
             if CommandLine.arguments.contains("often") { told("only after \\(type(of: other)) on \\(other.view.map { "\\(type(of: $0))" } ?? "no view"), \\(other.state.rawValue)?") }

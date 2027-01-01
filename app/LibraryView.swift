@@ -719,7 +719,7 @@ struct FolderView: View {
             }
         }
         // Dragged, one that is selected takes the others along.
-        .draggable(on == true ? selected.map(\.id).joined(separator: "\n") : item.id)
+        .lifted(on == true ? selected.map(\.id).joined(separator: "\n") : item.id)
         .contextMenu { if chosen == nil { menu(item, tile: true) } }
         .accessibilityAddTraits(on == true ? .isSelected : [])
     }
@@ -904,7 +904,7 @@ struct FolderView: View {
                 let id = branch.folder.id
                 SideRow(name: branch.folder.name, symbol: "folder", on: self.id == id, folder: id, count: store.notebooks(in: id).count, depth: branch.depth, drops: true,
                         fold: branch.holds ? { fold(id) } : nil, folded: !home.unfolded.contains(id)) { go(Route.to(id, in: store)) }
-                    .draggable(Item.folder(id).id)
+                    .lifted(Item.folder(id).id)
                     .contextMenu { menu(.folder(id)) }
                     .transition(.opacity)
             }

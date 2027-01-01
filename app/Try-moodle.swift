@@ -132,6 +132,14 @@ final class Campus: URLProtocol {
     }
 }
 
+extension View {
+    /// Can be dragged, but not where swipes are tried: see try/ways.py.
+    @ViewBuilder func lifted(_ id: @autoclosure @escaping () -> String) -> some View {
+        let all = CommandLine.arguments
+        if !all.contains("lifted"), ["glide", "menu", "back", "upward"].contains(where: all.contains) { self } else { draggable(id()) }
+    }
+}
+
 /// "often": what happened lately around the swipes, with the time. Only the newest are kept.
 @MainActor var lately: [String] = []
 @MainActor func told(_ text: String) {
