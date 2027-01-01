@@ -204,6 +204,8 @@ struct Leaves<Content: View>: View {
                                     default: break
                                     }
                                 } }
+                                // Words that it passes over are not read through its own.
+                                .background { RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.desk).shadow(color: .black.opacity(0.18), radius: 10, y: 4).padding(-8).opacity(mine ? 1 : 0) }
                                 .scaleEffect(mine ? 1.07 : 1)
                                 .offset(spot).animation(mine ? nil : glide, value: place)
                                 .zIndex(top == id ? 1 : 0)
