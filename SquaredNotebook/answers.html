@@ -40,8 +40,11 @@ pre{overflow-x:auto;padding:10px;border-radius:10px;background:#f3f4f7;font:14px
 const log=document.getElementById('log'),boxes={};
 const kept=new Map;
 function math(tex,big){const k=(big?'1':'0')+tex;let e=kept.get(k);if(!e){e=document.createElement('span');try{katex.render(tex.trim(),e,{displayMode:big,throwOnError:false,trust:false,strict:false})}catch{e.textContent=tex}if(kept.size>900)kept.clear();kept.set(k,e)}return e.cloneNode(true)}
-function inline(el,t){const re=/\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\$([^$\n]+?)\$|\\\((.+?)\\\)|\*\*(.+?)\*\*|`([^`]+)`/g;let i=0,m;
+/* What follows a $ and isn't a formula but money: "5 and ", and then the next one comes. Of an open one nothing is known but what follows. */
+const money=(x,next)=>/^\d[\d.,]*[kKMB]?(?![\w\\^_({=+*<>])/.test(x)&&(next==null||/\d/.test(next)&&/^[\d.,kKMB]+\s*[-–—]\s*$/.test(x)||/\s$/.test(x)&&!/[\\=+*<>^_{}|]/.test(x)&&/\p{L}/u.test(x)&&(/[\p{L}\d\\]/u.test(next)||/\p{L}{3}/u.test(x)));
+function inline(el,t){const re=/\\\$|\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\$((?:\\[^\n]|[^$\\\n])+?)\$|\\\((.+?)\\\)|\*\*(.+?)\*\*|`([^`]+)`/g;let i=0,m;
   while(m=re.exec(t)){el.append(t.slice(i,m.index));const big=m[1]??m[2],tex=m[3]??m[4];
+    if(m[0]==='\\$'||m[3]!=null&&money(m[3],t[re.lastIndex]||'')){el.append('$');i=re.lastIndex=m.index+(m[0]==='\\$'?2:1);continue}
     if(big!=null)el.append(math(big,true));else if(tex!=null)el.append(math(tex,false));
     else if(m[5]!=null){const b=document.createElement('b');inline(b,m[5]);el.append(b)}
     else{const c=document.createElement('code');c.textContent=m[6];el.append(c)}i=re.lastIndex;
@@ -80,16 +83,23 @@ function pieces(t){const out=[];let now=[],code=false,big=false;
   for(const l of t.split('\n')){if(/^\s*```/.test(l))code=!code;else if(!code){if((l.match(/\$\$/g)||[]).length%2)big=!big;if(l.includes('\\[')&&!l.includes('\\]'))big=true;else if(l.includes('\\]'))big=false}
     if(!l.trim()&&!code&&!big){if(now.length)out.push(now.join('\n'));now=[]}else now.push(l)}
   if(now.length)out.push(now.join('\n'));return out}
+/* Whether a formula, or what has come of one, is only money. */
+const coin=(x,next)=>/^\$\d/.test(x)&&(x.length>1&&x.endsWith('$')?money(x.slice(1,-1),next||''):/^\$[\d.,]+[kKMB]?\s+\p{L}{2}/u.test(x)&&money(x.slice(1),null));
+/* Without the half of a formula that bold words end with. */
+function unhalved(s,from){const re=/\\\$|\$(?:\\[^\n]|[^$\\\n])*(\$|$)/g;let m;re.lastIndex=from;while(m=re.exec(s)){if(m[0]==='\\$')continue;if(coin(m[0],s[re.lastIndex]))re.lastIndex=m.index+1;else if(!m[1])return s.slice(0,m.index)}return s}
 /* So much of the text, without half a formula at its end. */
 function upTo(f){let n=f.shown|0;const t=f.text;if(n>=t.length&&!f.waiting)return t;
-  const from=Math.max(t.lastIndexOf('\n\n',n-1),0),re=/```[\s\S]*?(?:```|$)|\$\$[\s\S]*?(?:\$\$|$)|\\\[[\s\S]*?(?:\\\]|$)|\$[^$\n]*(?:\$|$)|\\\([\s\S]*?(?:\\\)|$)|\*\*[^*\n]*(?:\*\*|$)|`[^`\n]*(?:`|$)/g;
+  const from=Math.max(t.lastIndexOf('\n\n',n-1),0),re=/```[\s\S]*?(?:```|$)|\$\$[\s\S]*?(?:\$\$|$)|\\\[[\s\S]*?(?:\\\]|$)|\\\$|\$(?:\\[^\n]|[^$\\\n])*(?:\$|$)|\\\([\s\S]*?(?:\\\)|$)|\*\*[^*\n]*(?:\*\*|$)|`[^`\n]*(?:`|$)/g;
   let start=from,m,whole=0;const open=pieces(t.slice(0,n)).pop();if(open!=null)start=Math.max(t.lastIndexOf(open.slice(0,40),n),0);re.lastIndex=start;
-  while((m=re.exec(t))&&m.index<n){const e=m.index+m[0].length;if(e<n||e===n&&/(?:\$|\\\]|\\\)|\*\*|`)$/.test(m[0])&&m[0].length>2){whole=e;continue}
+  while((m=re.exec(t))&&m.index<n){const e=m.index+m[0].length,x=m[0];
+    if(x==='\\$')continue;
+    if(coin(x,t[e])){re.lastIndex=m.index+1;continue}
+    if(e<n||e===n&&/(?:\$|\\\]|\\\)|\*\*|`)$/.test(m[0])&&m[0].length>2){whole=e;continue}
     if(m[0].startsWith('```'))return t.slice(0,n);
-    if(m[0].startsWith('**')){const s=t.slice(0,n).replace(/\*$/,'');return n-m.index<4?t.slice(0,m.index):s+'**'}
+    if(x.startsWith('**')){const s=unhalved(t.slice(0,n).replace(/(?:\*|\\?\$|\\)$/,''),m.index+2);return s.length-m.index<4?t.slice(0,m.index):s+'**'}
     if(m[0][0]==='`')return n-m.index<2?t.slice(0,m.index):t.slice(0,n)+'`';
     return t.slice(0,m.index)}
-  return whole===n?t.slice(0,n):t.slice(0,n).replace(/[\\$*`]+$/,'')}
+  return whole===n?t.slice(0,n):t.slice(0,n).replace(/[\\$*`]+$/,'').replace(/(^|\n)[^\S\n]*(?:[-*•]|\d{1,2}[.)]?|#+[^\S\n]*)$/,'$1')}
 function paint(id,f){const a=boxes[id];if(!a)return;const now=performance.now(),parts=pieces(f.live?upTo(f):f.text);
   if(f.note){f.note.remove();f.note=null}
   parts.forEach((t,i)=>{let b=f.blocks[i];if(!b){b=f.blocks[i]={e:document.createElement('div'),seen:[]};a.append(b.e)}
@@ -388,7 +398,7 @@ function dollars(t){
   const re=/\\begin\{(lstlisting|verbatim|Verbatim|minted|svg|comment|(?:align|gather|equation|alignat|multline|flalign|eqnarray|displaymath|math)\*?)\}[\s\S]*?\\end\{\1\}|\\\[[\s\S]*?\\\]|\$\$[\s\S]*?\$\$|\\(?:verb\*?|lstinline(?:\[[^\]\n]*\])?)([^a-zA-Z\s{\[*]).*?\2|\\(begin|end)\{([^{}\n]*)\}|\\(?:url|path)\{[^{}]*\}|\\[a-zA-Z]+|\\[\s\S]|[&${}]|\n(?=[^\S\n]*\n)/g,edits=[];let block=[],round=[],deep=0,m;
   const gap=i=>/\s/.test(t[i]||' '),count=(x,c)=>x.split(c).length,one=i=>{block.push(i);if(round.length&&deep<=round.at(-1)[1])round.pop();else round.push([i,deep])},done=()=>{const all=block,rest=[],wrong=[];block=[];round=[];
     for(let k=0;k<all.length;k++){const i=all[k],j=all[k+1],x=t.slice(i+1,j??i+40);
-      if(/^\d[\d.,]*[kKMB]?(?![\w\\^_({=+*<>])/.test(x)&&(j==null||/\d/.test(t[j+1]||'')&&/^[\d.,kKMB]+\s*[-–—]\s*$/.test(x)||gap(j-1)&&!/[\\=+*<>^_{}|]/.test(x)&&/\p{L}/u.test(x)&&(/\d/.test(t[j+1]||'')||/\p{L}{3}/u.test(x))))edits.push([i,'\\']);
+      if(money(x,j==null?null:t[j+1]||''))edits.push([i,'\\']);
       else{rest.push(i);if(j!=null){rest.push(j);k++}}}
     if(rest.length%2===0)return;
     const opens=i=>/[^\s.,;:!?)\]}]/.test(t[i+1]||' '),shuts=i=>!gap(i-1)&&!/[\p{L}\d]/u.test(t[i+1]||' ');
