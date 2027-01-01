@@ -2,3 +2,4 @@ pauses photos
 pauses full library
 papers key
 stress
+pauses asking
