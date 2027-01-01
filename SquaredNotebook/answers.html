@@ -7,7 +7,7 @@ body{margin:0;padding:14px 16px 20px;font:17px/1.45 -apple-system,system-ui;colo
 .bare .q{display:none}.q{width:fit-content;max-width:86%;box-sizing:border-box;margin:26px 0 14px auto;padding:9px 14px;border-radius:19px;background:#efeff1}.q:first-child{margin-top:0}.q:has(img){padding:9px}.q img+div{padding:0 5px 1px}
 .q img{display:block;max-width:100%;max-height:150px;border-radius:8px;background:#fff;margin:0 0 8px}.q img:last-child{margin-bottom:0}
 p{margin:0 0 .6em}ul,ol{margin:0 0 .6em;padding-inline-start:1.4em}li{margin:.2em 0}
-pre{overflow-x:auto;padding:10px;border-radius:10px;background:#f3f4f7;font:14px/1.4 ui-monospace,Menlo,monospace}code{font-family:ui-monospace,Menlo,monospace;font-size:.9em}
+pre{overflow-x:auto;direction:ltr;text-align:left;padding:10px;border-radius:10px;background:#f3f4f7;font:14px/1.4 ui-monospace,Menlo,monospace}code{font-family:ui-monospace,Menlo,monospace;font-size:.9em;direction:ltr;unicode-bidi:isolate}
 .katex{direction:ltr;unicode-bidi:isolate;font-size:1.08em}.katex-display{direction:ltr;overflow-x:auto;overflow-y:hidden;margin:.4em 0 .7em;padding:4px 0}
 .wide{overflow-x:auto;margin:.3em 0 .8em}.wide table{border-collapse:collapse}.wide td{padding:.35em .7em;border-block-end:1px solid #8b90a040;vertical-align:top;text-align:left}.wide tr:first-child td{font-weight:600}.wide tr:last-child td{border:0}.wide td:first-child{padding-left:0}.wide[dir=rtl] td{text-align:right}.wide[dir=rtl] td:first-child{padding:.35em 0 .35em .7em}
 .wait{color:#5c6474;animation:breathe 1.6s ease-in-out infinite}@keyframes breathe{50%{opacity:.45}}@keyframes come{from{opacity:.1}}.bad{color:#c42b30}
@@ -40,7 +40,9 @@ pre{overflow-x:auto;padding:10px;border-radius:10px;background:#f3f4f7;font:14px
 <script>
 const log=document.getElementById('log'),boxes={};
 const kept=new Map;
-function math(tex,big){const k=(big?'1':'0')+tex;let e=kept.get(k);if(!e){e=document.createElement('span');try{katex.render(tex.trim(),e,{displayMode:big,throwOnError:false,trust:false,strict:false})}catch{e.textContent=tex}if(kept.size>900)kept.clear();kept.set(k,e)}return e.cloneNode(true)}
+/* Small matrices with brackets around them, which KaTeX doesn't know. */
+const BRACED={p:['(',')'],b:['[',']'],B:['\\{','\\}'],v:['\\vert','\\vert'],V:['\\Vert','\\Vert']},smaller=t=>t.includes('smallmatrix')?t.replace(/\\(begin|end)\{([pbBvV])smallmatrix\*?\}(?:\[[lcr]\])?/g,(_,w,c)=>w==='begin'?`\\left${BRACED[c][0]}\\begin{smallmatrix}`:`\\end{smallmatrix}\\right${BRACED[c][1]}`):t;
+function math(tex,big){const k=(big?'1':'0')+tex;let e=kept.get(k);if(!e){e=document.createElement('span');try{katex.render(measured(smaller(tex.trim())),e,{displayMode:big,throwOnError:false,trust:false,strict:false,macros:{...KNOWN}})}catch{e.textContent=tex}if(kept.size>900)kept.clear();kept.set(k,e)}return e.cloneNode(true)}
 /* What follows a $ and isn't a formula but money: "5 and ", and then the next one comes. Of an open one nothing is known but what follows. */
 const money=(x,next)=>/^\d[\d.,]*[kKMB]?(?![\w\\^_({=+*<>])/.test(x)&&(next==null||/\d/.test(next)&&/^[\d.,kKMB]+\s*[-–—]\s*$/.test(x)||/\s$/.test(x)&&!/[\\=+*<>^_{}|]/.test(x)&&/\p{L}/u.test(x)&&(/[\p{L}\d\\]/u.test(next)||/\p{L}{3}/u.test(x)));
 /* Where stars make words bold or let them lean: between words. In n**2, (*), x^* and f(*args) they are only stars. */
@@ -183,16 +185,33 @@ function colour(t,model){t=(t||'').trim();const hex=h=>[0,2,4].map(k=>parseInt(h
 function long(t){const m=/^\s*(-?[\d.]*)\s*(pt|bp|px|cm|mm|in|em|ex|\\(?:text|line|column|paper)width|\\baselineskip|\\textheight)/.exec(t||'');if(!m)return'';const n=m[1]===''?1:m[1]==='-'?-1:+m[1];
   return/width/.test(m[2])?n*100+'%':m[2]==='\\baselineskip'?n*1.42+'em':m[2]==='\\textheight'?n*700+'px':/e[mx]/.test(m[2])?n*(m[2]==='ex'?.45:1)+'em':n*({cm:28.35,mm:2.835,in:72}[m[2]]||1)+'px'}
 /* Written by many as if it were known everywhere. */
-const KNOWN={'\\abs':'\\left\\lvert#1\\right\\rvert','\\norm':'\\left\\lVert#1\\right\\rVert','\\ceil':'\\left\\lceil#1\\right\\rceil','\\floor':'\\left\\lfloor#1\\right\\rfloor','\\mathbbm':'\\mathbb{#1}'};
+const KNOWN={'\\textsc':'\\text{#1}','\\abs':'\\left\\lvert#1\\right\\rvert','\\norm':'\\left\\lVert#1\\right\\rVert','\\ceil':'\\left\\lceil#1\\right\\rceil','\\floor':'\\left\\lfloor#1\\right\\rfloor','\\mathbbm':'\\mathbb{#1}'};
+/* Numbers and units as siunitx writes them: \qty{9.81}{\meter\per\second\squared}. */
+const PREFIX={yocto:'y',zepto:'z',atto:'a',femto:'f',pico:'p',nano:'n',micro:'\\text{µ}',milli:'m',centi:'c',deci:'d',deca:'da',hecto:'h',kilo:'k',mega:'M',giga:'G',tera:'T',peta:'P',exa:'E'},
+  UNIT={meter:'m',metre:'m',second:'s',gram:'g',kilogram:'kg',ampere:'A',kelvin:'K',mole:'mol',candela:'cd',hertz:'Hz',newton:'N',pascal:'Pa',joule:'J',watt:'W',coulomb:'C',volt:'V',farad:'F',ohm:'\\Omega',siemens:'S',weber:'Wb',tesla:'T',henry:'H',lumen:'lm',lux:'lx',becquerel:'Bq',gray:'Gy',sievert:'Sv',liter:'L',litre:'L',minute:'min',hour:'h',day:'d',degree:'^{\\circ}',percent:'\\%',celsius:'{}^{\\circ}C',degreeCelsius:'{}^{\\circ}C',electronvolt:'eV',angstrom:'\\text{Å}',bit:'bit',byte:'B',radian:'rad',steradian:'sr',tonne:'t',hectare:'ha',decibel:'dB',dalton:'Da',um:'\\text{µ}m',us:'\\text{µ}s',ug:'\\text{µ}g',uL:'\\text{µ}L',uA:'\\text{µ}A',uF:'\\text{µ}F',uV:'\\text{µ}V',uW:'\\text{µ}W'};
+function unit(u){if(!/\\[a-zA-Z]/.test(u))return`\\mathrm{${u.trim().replace(/[µμ]/g,'\\text{µ}').replace(/°/g,'{}^{\\circ}').replace(/(?<!\\)%/g,'\\%').replace(/\s*[.·~]\s*|\s+/g,'\\,')}}`;
+  const all=[];let pre='',sign=1,next=0;
+  for(const m of u.matchAll(/\\([a-zA-Z]+)\s*(?:\{([^{}]*)\})?|[^\\\s{}.~]+/g)){const n=m[1],last=all.at(-1);if(!n){all.push([m[0],sign]);sign=1;continue}
+    if(n==='per')sign=-1;else if(PREFIX[n]!=null)pre+=PREFIX[n];else if(n==='square')next=2;else if(n==='cubic')next=3;else if(n==='raiseto')next=m[2];
+    else if(n==='squared'||n==='cubed'||n==='tothe'){if(last)last[1]=last[1]<0?'-'+(m[2]||{squared:2,cubed:3}[n]):m[2]||{squared:2,cubed:3}[n]}
+    else if(n==='of'){if(last)last[0]+=`_{${m[2]||''}}`}
+    else{all.push([pre+(UNIT[n]||n),next?(sign<0?'-'+next:next):sign]);pre='';sign=1;next=0}}
+  return`\\mathrm{${all.map(([t,p])=>p===1?t:`${t}^{${p}}`).join('\\,')}}`}
+const number=x=>x.trim().replace(/\s*(?:\+\s*-|\+\/-|\\pm(?![a-zA-Z])|±)\s*/g,' \\pm ').replace(/(\d)\s*[x×]\s*(?=\d)/g,'$1\\times ').replace(/(^|[\d.,)])\s*[eE]\s*([-+]?\d+)/g,(_,a,p)=>(a?a+'\\times ':'')+`10^{${p.replace('+','')}}`).replace(/(\d),(?=\d)/g,'$1{,}');
+const MEASURES=/\\(SI|qty|num|si|unit|ang|SIrange|qtyrange|numrange)(?![a-zA-Z])/;
+function measure(n,q){while(q.may()!=null);if(n==='num')return number(q.arg());if(n==='ang'){const[d,m,s]=q.arg().split(';');return`${number(d)}^{\\circ}`+(m?number(m)+"'":'')+(s?number(s)+"''":'')}if(n==='si'||n==='unit')return unit(q.arg());
+  const range=/range/.test(n),a=number(q.arg()),b=range?number(q.arg()):'';if(n==='numrange')return a+'\\text{–}'+b;while(q.may()!=null);const u=unit(q.arg()),close=/^\\mathrm\{(?:\{\})?\^\{\\circ\}\}$/.test(u);
+  return(/\\pm/.test(a)?`(${a})`:a)+(range?'\\text{–}'+b:'')+(close?'':'\\,')+u}
+function measured(t){let o='',m;while(m=MEASURES.exec(t)){const q=taker(t,m.index+m[0].length),x=measure(m[1],q);o+=t.slice(0,m.index)+'{'+x+'}';t=t.slice(q.at)}return o+t}
 /* A formula. What KaTeX doesn't know is left out of it. */
-function formula(tex,big){tex=tex.trim().replace(/\\(?:label|cite|eqref|ref)\{[^}]*\}/g,'');if(!/\\begin\{(?:align|gather|alignat|equation)\*?\}/.test(tex))tex=tex.replace(/\\(?:nonumber|notag)\b/g,'');
+function formula(tex,big){tex=measured(smaller(tex.trim())).replace(/\\(?:label|cite|eqref|ref)\{[^}]*\}/g,'');if(!/\\begin\{(?:align|gather|alignat|equation)\*?\}/.test(tex))tex=tex.replace(/\\(?:nonumber|notag)\b/g,'');
   for(let n=0;n<8;n++){const e=make('span');try{katex.render(tex,e,{displayMode:big,throwOnError:true,trust:false,strict:false,macros:{...KNOWN,...macros}});return e}
     catch(x){const m=/Undefined control sequence: (\\[a-zA-Z]+|\\.)/.exec(x.message);if(m){fault('Unknown in a formula: '+m[1]);tex=tex.split(new RegExp(m[1].replace(/\W/g,'\\$&')+'(?![a-zA-Z])')).join(' ')}
       else{fault('A formula has a mistake: '+tex.slice(0,80)+' ('+String(x.message).replace(/^KaTeX parse error: /,'').slice(0,100)+')');break}}}
   const e=make(big?'div':'span');e.textContent=tex.replace(/\\(?:begin|end)\{[^}]*\}|\\[a-zA-Z]+|\\.|[{}&$]/g,' ').replace(/\s+/g,' ');if(big)e.style.textAlign='center';return e}
-const knows=tex=>{try{katex.renderToString(tex,{throwOnError:true,strict:false,macros:{...KNOWN,...macros}});return true}catch{return false}};
+const knows=tex=>{try{katex.renderToString(measured(smaller(tex)),{throwOnError:true,strict:false,macros:{...KNOWN,...macros}});return true}catch{return false}};
 const TAGS={textbf:'b',textit:'i',emph:'i',textsl:'i',underline:'u',uline:'u',texttt:'code',textsc:'span',text:'span',mbox:'span',hbox:'span',textrm:'span',textsf:'span',textnormal:'span',textup:'span',textmd:'span',textsuperscript:'sup',textsubscript:'sub',sout:'s',st:'s',makecell:'span',shortstack:'span',thead:'b',LR:'span',RL:'span',textenglish:'span',texthebrew:'span',textarabic:'span',foreignlanguage:'span'};
-const TURNS={bfseries:'font-weight:700',bf:'font-weight:700',itshape:'font-style:italic',it:'font-style:italic',em:'font-style:italic',slshape:'font-style:italic',ttfamily:"font-family:'Sq Mono',monospace;font-size:.88em",normalfont:'font-weight:400;font-style:normal',mdseries:'font-weight:400',upshape:'font-style:normal',tiny:'font-size:.55em',scriptsize:'font-size:.7em',footnotesize:'font-size:.82em',small:'font-size:.91em',large:'font-size:1.2em',Large:'font-size:1.44em',LARGE:'font-size:1.73em',huge:'font-size:2.07em',Huge:'font-size:2.3em'};
+const TURNS={bfseries:'font-weight:700',bf:'font-weight:700',itshape:'font-style:italic',it:'font-style:italic',em:'font-style:italic',slshape:'font-style:italic',ttfamily:"font-family:'Sq Mono',monospace;font-size:.88em",normalfont:'font-weight:400;font-style:normal;font-variant-caps:normal',mdseries:'font-weight:400',upshape:'font-style:normal;font-variant-caps:normal',scshape:'font-variant-caps:small-caps',tiny:'font-size:.55em',scriptsize:'font-size:.7em',footnotesize:'font-size:.82em',small:'font-size:.91em',large:'font-size:1.2em',Large:'font-size:1.44em',LARGE:'font-size:1.73em',huge:'font-size:2.07em',Huge:'font-size:2.3em'};
 const SIGNS={ldots:'…',dots:'…',textellipsis:'…',quad:'\u2003',qquad:'\u2003\u2003',hfill:'\u2003',enspace:'\u2002',thinspace:'\u2009',textbackslash:'\\',textasciitilde:'~',textasciicircum:'^',textendash:'–',textemdash:'—',textbullet:'•',textbar:'|',textless:'<',textgreater:'>',textdegree:'°',degree:'°',S:'§',P:'¶',copyright:'©',pounds:'£',euro:'€',texteuro:'€',LaTeX:'LaTeX',TeX:'TeX',ss:'ß',o:'ø',O:'Ø',ae:'æ',AE:'Æ',aa:'å',AA:'Å',l:'ł',L:'Ł',i:'ı',guillemotleft:'«',guillemotright:'»',textquotedblleft:'“',textquotedblright:'”',textrightarrow:'→',textleftarrow:'←',textregistered:'®',texttrademark:'™'},DINGS={51:'✓',52:'✓',55:'✗',56:'✗',72:'★',73:'☆',108:'●',109:'○',110:'■',111:'□',115:'▲',212:'➔',220:'➜',228:'➤'};
 const SILENT=/^(noindent|indent|centering|raggedright|raggedleft|arraybackslash|medskip|bigskip|smallskip|par|item|hline|normalsize|rmfamily|sffamily|sloppy|leavevmode|protect|relax|strut|null|break|linebreak|nolinebreak|pagebreak|nopagebreak|newpage|clearpage|cleardoublepage|vfill|vfil|maketitle|tableofcontents|frontmatter|mainmatter|appendix|selectlanguage|displaystyle|textstyle|limits|State|Statex|toprule|midrule|bottomrule|RTL|LTR|setRTL|setLTR|flushleft|flushright|allowdisplaybreaks|onehalfspacing|doublespacing|singlespacing|justifying|nobreak|unskip|ignorespaces|boldmath|unboldmath|qedhere|qed|phantomsection|today|columnbreak|FloatBarrier|footnotemark|normalcolor)$/;
 const LOST={label:1,ref:1,eqref:1,pageref:1,cite:1,index:1,vspace:1,phantom:1,hphantom:1,vphantom:1,includegraphics:1,pagestyle:1,thispagestyle:1,pagenumbering:1,setlength:2,addtolength:2,setcounter:2,addtocounter:2,stepcounter:1,usepackage:1,input:1,include:1,bibliographystyle:1,bibliography:1,fontsize:2,setstretch:1,linespread:1,selectfont:0,captionsetup:1,rowcolors:3,cline:1,cmidrule:1,hyphenation:1,markboth:2,markright:1,tikzset:1,usetikzlibrary:1,pgfplotsset:1,selectlanguage:1,color:1,needspace:1,enlargethispage:1};
@@ -218,7 +237,7 @@ function words(host,s){
       const n=m[1],t=taker(s,i+m[0].length);let at=t.at;while(/[ \n]/.test(s[at]||''))at++;
       if(macros['\\'+n]!=null){let d=macros['\\'+n];const count=Math.max(0,...[...d.matchAll(/#(\d)/g)].map(x=>+x[1])),given=[];for(let k=0;k<count;k++)given.push(t.arg());d=d.replace(/#(\d)/g,(_,k)=>given[k-1]||'');i=t.at;if(depths++<40&&spent++<4000)words(put(make('span')),/[_^]/.test(d)&&!d.includes('$')?'$'+d+'$':d);depths--;continue}
       if(n==='verb'||n==='lstinline'||n==='mintinline'){let j=i+m[0].length;if(s[j]==='['){j=s.indexOf(']',j)+1}if(n==='mintinline'&&s[j]==='{')j=s.indexOf('}',j)+1;const q=s[j]==='{'?'}':s[j],e=s[j]==='{'?closing(s,j):s.indexOf(q,j+1);put(make('code')).textContent=s.slice(j+1,e<0?s.length:e);i=(e<0?s.length:e)+1;continue}
-      if(TAGS[n]&&s[at]==='{'){const g=n==='foreignlanguage'?t.arg():'';t.may();const e=put(make(TAGS[n]));if(/^(LR|RL|textenglish|texthebrew|textarabic|foreignlanguage)$/.test(n))e.dir=/^(RL|texthebrew|textarabic)$/.test(n)||/hebrew|arabic/.test(g)?'rtl':'ltr';words(e,t.arg());i=t.at;continue}
+      if(TAGS[n]&&s[at]==='{'){const g=n==='foreignlanguage'?t.arg():'';t.may();const e=put(make(TAGS[n]));if(/^(LR|RL|textenglish|texthebrew|textarabic|foreignlanguage)$/.test(n))e.dir=/^(RL|texthebrew|textarabic)$/.test(n)||/hebrew|arabic/.test(g)?'rtl':'ltr';if(n==='textsc')e.style.fontVariantCaps='small-caps';words(e,t.arg());i=t.at;continue}
       if(TAGS[n]&&s[at]==='['){t.may();words(put(make(TAGS[n])),t.arg());i=t.at;continue}
       if(TURNS[n]||n==='color'){const e=make('span');if(n==='color'){const model=t.may();e.style.color=colour(t.arg(),model)}else e.style.cssText=TURNS[n];put(e);words(e,s.slice(t.at).replace(/^\s+/,''));inside--;return host}
       if(n==='textcolor'){const model=t.may(),e=put(make('span'));e.style.color=colour(t.arg(),model);words(e,t.arg());i=t.at;continue}
@@ -226,6 +245,7 @@ function words(host,s){
       if(n==='parbox'||n==='makebox'){while(t.may()!=null);const e=put(make('span','pb')),w=n==='parbox'?long(t.arg()):'',x=t.arg();if(w&&!/%/.test(w))e.style.width=w;if(/\\begin\{/.test(x))setTex(e,x,kinds);else words(e,x);i=t.at;continue}
       if(n==='raisebox'||n==='rotatebox'){t.arg();while(t.may()!=null);words(put(make('span')),t.arg());i=t.at;continue}
       if(n==='ding'){const k=t.arg();buf+=DINGS[k]||(k>171&&k<212?String.fromCodePoint([0x2460,0x2776,0x2780,0x278a][Math.floor((k-172)/10)]+(k-172)%10):'•');i=t.at;continue}
+      if(MEASURES.test(m[0])){put(formula(measure(n,t)));i=t.at;continue}
       if(n==='footnotetext'){t.may();notes.push(t.arg());i=t.at;continue}
       if(/^(eq)?ref$/.test(n)){fault('\\'+n+': nothing with this label has a number here. Say in words what is meant.');t.arg();i=t.at;continue}
       if(n==='href'){t.arg();words(host,(out(),t.arg()));i=t.at;continue}
@@ -251,7 +271,7 @@ function words(host,s){
       fault('Unknown command: \\'+n);i=t.at;if(/[ \n]/.test(s[i]||''))i++;continue}
     if(c==='~'){buf+='\u00a0';i++;continue}
     if(s.startsWith('---',i)){buf+='—';i+=3;continue}if(s.startsWith('--',i)){buf+='–';i+=2;continue}if(s.startsWith('``',i)){buf+='“';i+=2;continue}if(s.startsWith("''",i)){buf+='”';i+=2;continue}
-    buf+=c;i++}
+    buf+=c==="'"&&/[a-z\u00c0-\u024f\u0400-\u04ff]/i.test(s[i-1]||'')&&/[a-z\u00c0-\u024f\u0400-\u04ff]/i.test(s[i+1]||'')&&!host.closest('code')?'’':c;i++}
   out();inside--;return host}
 /* How deep the document's own commands are in each other, and how many there were: one may mean itself twice. And how deep the words are. */
 let depths=0,spent=0,inside=0;
@@ -387,7 +407,7 @@ function setTex(host,src,names){
         body=body.slice(t.at);const k=/(?:^|,)\s*(?:frame)?title\s*=\s*/.exec(opt),k1=k&&k.index+k[0].length,title=k&&(opt[k1]==='{'?opt.slice(k1+1,closing(opt,k1)):/^[^,]*/.exec(opt.slice(k1))[0]);
         if(/^(center|table|figure|sideways|wrap|titlepage|sub)/.test(E)||/^\s*\\centering/.test(body))o.style.textAlign='center';if(E==='flushright')o.style.textAlign='right';if(E==='flushleft')o.style.textAlign='left';
         if(/^(quote|quotation|verse|abstract)$/.test(E))o.className='quo';if(/^(framed|mdframed|tcolorbox|shaded|snugshade|leftbar)$/.test(E)){o.className='box';const b=/(?:colback|backgroundcolor)\s*=\s*(?:\{([^}]*)\}|([^,\]]+))/.exec(opt),f=/(?:colframe|linecolor)\s*=\s*(?:\{([^}]*)\}|([^,\]]+))/.exec(opt),say=m=>{const c=m[1]??m[2];return/^rgb/.test(c)?c:colour(c)};if(b)o.style.background=say(b);if(f)o.style.borderColor=say(f);if(title){const h=make('p');h.dir=own(title);words(h.appendChild(make('b')),title);o.append(h)}}
-        if(E==='algorithm'){o.className='algo';const c=/\\caption\*?\s*\{/.exec(body);if(c){const s=c.index+c[0].length-1,e=closing(body,s),h=make('p','top');h.dir=own(body);words(h.appendChild(make('b')),(names.algorithm||'Algorithm')+': ');words(h,body.slice(s+1,e));o.append(h);body=body.slice(0,c.index)+body.slice(e+1)}}
+        if(E==='algorithm'){o.className='algo';const c=/\\caption\*?\s*(?:\[#?(\d*)[^\]]*\])?\s*\{/.exec(body);if(c){const s=c.index+c[0].length-1,e=closing(body,s),h=make('p','top');h.dir=own(body);words(h.appendChild(make('b')),(names.algorithm||'Algorithm')+(c[1]?' '+c[1]:'')+': ');words(h,body.slice(s+1,e));o.append(h);body=body.slice(0,c.index)+body.slice(e+1)}}
         else if(!PLAIN.test(E))fault('Unknown environment: '+env+'. Its text was kept.');
         const turn=/^(LTR|english|russian|german|ngerman|french|spanish|italian)$/.test(tongue)?'ltr':/^(RTL|hebrew|arabic)$/.test(tongue)?'rtl':'';if(turn)o.dir=DOCDIR=turn;
         setTex(o,body,names);[rows,ruled,DOCDIR]=keep;into.append(o)}}
@@ -505,9 +525,25 @@ function simpler(t){let o='',i=0,m;const re=/\\(fbox|framebox|fcolorbox|colorbox
     if(!p){o+=t.slice(i,m.index+m[0].length);i=m.index+m[0].length;continue}
     const w=taker(inside,p[0].length);while(w.may()!=null);w.arg();const text=/parbox$/.test(p[0])?w.arg():inside.slice(w.at).replace(/\\end\{minipage\}[\s\S]*$/,'');
     o+=t.slice(i,m.index)+`\n\n\\begin{framed}[${line?'linecolor={'+line+'},':''}${back?'backgroundcolor={'+back+'}':''}]\n${text}\n\\end{framed}\n\n`;i=q.at}
-  t=(o+t.slice(i)).replace(/\\(?:sub)?paragraph\*?\s*\{/g,'\n\n\\textbf{');if(!/\\(?:eq)?ref\{/.test(t))return t;
-  const no={};let count=0;t=t.replace(/\\begin\{(equation|align|gather|alignat|multline|eqnarray)\}([\s\S]*?)\\end\{\1\}/g,(_,env,body)=>`\\begin{${env}*}`+(/^(equation|multline)$/.test(env)?[body]:parted(body,'\\\\')).map(r=>{if(!r.trim()||/\\(?:nonumber|notag|tag)(?![a-zA-Z])/.test(r))return r;const l=/\\label\{([^}]*)\}/.exec(r);count++;if(l)no[l[1]]=count;return r+`\\tag{${count}}`}).join('\\\\')+`\\end{${env}*}`);
-  return t.replace(/\\(eq)?ref\{([^}]*)\}/g,(all,e,l)=>no[l]?e?`(${no[l]})`:no[l]:all)}
+  const no={},kind={};t=counted((o+t.slice(i)).replace(/\\(?:sub)?paragraph\*?\s*\{/g,'\n\n\\textbf{'),no,kind);if(!/\\(?:eq|auto|[cC])?ref\*?\{/.test(t))return t;
+  for(const m of t.matchAll(/\\tag\*?\{((?:[^{}]|\{[^{}]*\})*)\}\s*\\label\{([^}]*)\}|\\label\{([^}]*)\}\s*\\tag\*?\{((?:[^{}]|\{[^{}]*\})*)\}/g))no[m[2]??m[3]]=m[1]??m[4];
+  let count=0;t=t.replace(/\\begin\{(equation|align|gather|alignat|multline|eqnarray)\}([\s\S]*?)\\end\{\1\}/g,(_,env,body)=>`\\begin{${env}*}`+(/^(equation|multline)$/.test(env)?[body]:parted(body,'\\\\')).map(r=>{if(!r.trim()||/\\(?:nonumber|notag|tag)(?![a-zA-Z])/.test(r))return r;const l=/\\label\{([^}]*)\}/.exec(r);count++;if(l)no[l[1]]=count;return r+`\\tag{${count}}`}).join('\\\\')+`\\end{${env}*}`);
+  return t.replace(/\\(eq|auto|[cC])?ref\*?\{([^}]*)\}/g,(all,e,l)=>!no[l]?all:!e?no[l]:kind[l]?kind[l]+'~'+no[l]:`(${no[l]})`)}
+/* Figures, tables and algorithms are counted as LaTeX does it, unless somebody has written the number there by hand. */
+const FLOATS={en:['Figure','Table'],he:['איור','טבלה'],ru:['Рис.','Таблица'],de:['Abbildung','Tabelle'],fr:['Figure','Table'],es:['Figura','Tabla'],it:['Figura','Tabella'],ar:['شكل','جدول']},
+  BYHAND=/^[\s{]*(?:\\(?:text(?:bf|it)|emph|small|footnotesize|bfseries|itshape)(?![a-zA-Z])[\s{]*)*(?:fig|tab|cuadro|abb|рис|таб|איור|תרשים|ציור|טבלה|(?:ال)?(?:شكل|جدول))[\p{L}.]*[\s~№#]*(\d+(?:\.\d+)*)/iu;
+function counted(t,no,kind){if(!/\\caption/.test(t))return t;const names=FLOATS[langOf(plain(t))]||FLOATS.en,n={figure:0,table:0,algorithm:0},open=[];let o='',i=0,m,now=null,parts=0,waits=[];
+  const re=/\\begin\{(lstlisting|verbatim|Verbatim|minted|svg|comment)\}[\s\S]*?\\end\{\1\}|\\(begin|end)\{(?:wrap|sub)?(figure|table|algorithm)\*?\}|\\caption(?:of\s*\{(figure|table)\})?(?![a-zA-Z*])|\\label\{([^}]*)\}/g,
+    say=(l,x,k)=>{no[l]=x;if(k&&k!=='algorithm')kind[l]=names[+(k==='table')]};
+  while(m=re.exec(t)){if(m[1])continue;
+    if(m[2]==='begin'){const sub=/\{sub/.test(m[0]);open.push([m[3],sub]);now=null;if(!sub){parts=0;waits=[]}continue}
+    if(m[2]==='end'){open.pop();now=null;continue}
+    if(m[5]!=null){if(open.length||now)now?say(m[5],now,open.at(-1)?.[0]):waits.push(m[5]);continue}
+    const[k,sub]=m[4]?[m[4],false]:open.at(-1)||[];if(!k)continue;const q=taker(t,m.index+m[0].length);q.may();let text=q.arg(),own=BYHAND.exec(text)?.[1];if(k==='algorithm')text=text.replace(/^\s*(?:algorithm(?:us|e)?|algoritmo|алгоритм|אלגוריתם)[\s~]*(\d+)?\s*[:.]\s*/i,(_,x)=>(own=x,''));
+    const part=sub?'abcdefghijklmnopqrstuvwxyz'[parts++%26]:'';now=own||(sub?n[k]+1+part:String(++n[k]));
+    o+=t.slice(i,m.index)+(k==='algorithm'?`\\caption[#${now}]`:m[0])+'{'+(own||k==='algorithm'?'':sub?`(${part}) `:`${names[+(k==='table')]} ${now}: `)+text+'}';i=q.at;re.lastIndex=i;
+    for(const l of[...waits,...[...text.matchAll(/\\label\{([^}]*)\}/g)].map(x=>x[1])])say(l,now,k);waits=[]}
+  return o+t.slice(i)}
 
 const tidy=t=>t.replace(/\\text(?:it|bf|tt)\{\s*\[(?:\?|[^\]\\$]{0,24}(?:drawing|graph|sketch|diagram|figure|doodle|scribble|illegible|unclear|unreadable|рисунок|схема|неразборчиво|ציור|שרטוט|איור|לא קריא)[^\]]*)\]\s*\}/gi,'').replace(/\[(?:\?+|illegible|unclear|unreadable|неразборчиво|לא קריא|drawing[^\]]*)\]/gi,'').replace(/\n{3,}/g,'\n\n').trim();
 
@@ -564,7 +600,7 @@ function packages(tex,back){const has=r=>r.test(tex),all=[],load=(r,...p)=>{if(h
   load(/\\(?:cellcolor|rowcolors?|columncolor|arrayrulecolor)/,'[table]{xcolor}');if(!all.length)load(/\\(?:text|page)?color(?![a-zA-Z])|\\f?colorbox|\\definecolor|\\colorlet|tikzpicture|\{(?:shaded|snugshade)\}/,'{xcolor}');
   load(/\\newcolumntype|\\arraybackslash|\\begin\{(?:tabular|longtable|array)[^\n]*[>@!<mbLCR]\{/,'{array}');load(/\\multirow/,'{multirow}');load(/\\(?:top|mid|bottom|cmid|special)rule|\\addlinespace/,'{booktabs}');load(/\{tabularx\}/,'{tabularx}');load(/\{tabulary\}/,'{tabulary}');load(/\{longtable\}/,'{longtable}');load(/\\hhline/,'{hhline}');
   load(/\\begin\{(?:itemize|enumerate|description)\}\s*\[|\\setlist/,'[shortlabels]{enumitem}');load(/\{(?:framed|shaded|snugshade|leftbar)\}/,'{framed}');load(/\{mdframed\}/,'{mdframed}');load(/\{multicols\*?\}/,'{multicol}');load(/\{(?:spacing|onehalfspace|doublespace)\}|\\(?:onehalfspacing|doublespacing|setstretch)/,'{setspace}');load(/\\begin\{(?:figure|table)\}\s*\[H\]/,'{float}');load(/\{(?:wrapfigure|wraptable)\}/,'{wrapfig}');load(/\{(?:subfigure|subtable)\}/,'{subcaption}');load(/\{adjustbox\}/,'{adjustbox}');load(/\\captionof/,'{caption}');load(/\{landscape\}/,'{pdflscape}');
-  load(/\\ding\b/,'{pifont}');load(/\{(?:tcolorbox)\}|\\newtcolorbox/,'[most]{tcolorbox}');load(/\\(?:makecell|thead|Xhline)\b/,'{makecell}');load(/\\(?:uline|sout)\b/,'[normalem]{ulem}');load(/\\(?:hl|st)\{/,'{soul}');load(/\\enquote/,'{csquotes}');load(/\\mathbbm\b/,'{bbm}');load(/\\(?:resizebox|scalebox|rotatebox|includegraphics)/,'{graphicx}');load(/\{Verbatim\}/,'{fvextra}');
+  load(/\\ding\b/,'{pifont}');load(/\\(?:SI|qty|num|si|unit|ang|SIrange|qtyrange|numrange)\s*[[{]/,'{siunitx}');load(/\{[pbBvV](?:smallmatrix\*?|matrix\*)\}/,'{mathtools}');load(/\{(?:tcolorbox)\}|\\newtcolorbox/,'[most]{tcolorbox}');load(/\\(?:makecell|thead|Xhline)\b/,'{makecell}');load(/\\(?:uline|sout)\b/,'[normalem]{ulem}');load(/\\(?:hl|st)\{/,'{soul}');load(/\\enquote/,'{csquotes}');load(/\\mathbbm\b/,'{bbm}');load(/\\(?:resizebox|scalebox|rotatebox|includegraphics)/,'{graphicx}');load(/\{Verbatim\}/,'{fvextra}');
   load(/\{algorithm\}/,'{algorithm}');load(/\{algorithmic\}|\{algpseudocode\}/,'{algpseudocode}');load(/tikzpicture/,'{tikz}');
   if(has(/\\(?:[lcr](?:head|foot)|fancy(?:head|foot|hf)|(?:head|foot)rule(?:width)?)(?![a-zA-Z])/))all.push('\\usepackage{fancyhdr}','\\setlength{\\headheight}{30pt}','\\pagestyle{fancy}','\\fancyhf{}');load(/\\(?:href|url)\b/,'[hidelinks]{hyperref}');load(/LastPage/,'{lastpage}');
   if(has(/\{(?:shaded|snugshade)\}/))all.push('\\definecolor{shadecolor}{gray}{0.93}');
