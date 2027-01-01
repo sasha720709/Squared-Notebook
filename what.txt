@@ -1,8 +1,1 @@
-shelf compact
-shelf
-moodle glide carry
-moodle feedback key
-moodle slides
-saves key
-iphone home
-lever
+menu 40 beside
