@@ -623,10 +623,14 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         }
     }
 
+    /// Memory is short: what only waits for its turn goes.
+    func slim() { spare = [] }
+
     private func retire(_ view: PageView) {
         if view === written { written = nil }
         view.finish()
         desk?.save()
+        view.putAway()
         view.removeFromSuperview()
         if down { ready[view.id] = view.canvas.drawing }
         if spare.filter({ $0.inked == view.inked }).count < (down ? 4 : 2) { spare.append(view) }
@@ -796,7 +800,8 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
 
     /// How far away the sheet can go: until the highest page is seen as a whole.
     var least: Double {
-        let whole = (bounds.height - head - 24) / tallest
+        // A window can be lower than that for a moment.
+        let whole = max((bounds.height - head - 24) / tallest, 0.05)
         return whole < 0.85 ? whole : 1
     }
 
