@@ -49,6 +49,7 @@ struct Tiles<Content: View>: View {
                             tile
                                 // As high as it likes: should a name need more than was thought, it isn't cut.
                                 .frame(width: wide).fixedSize(horizontal: false, vertical: true)
+                                .environment(\.tile, wide)
                                 .offset(place)
                                 // One that can't be seen, neither before nor after, is there at once: every one that
                                 // moves costs time in every picture.
@@ -123,12 +124,23 @@ struct TileShape {
     @MainActor private static var widths: [Double: Double] = [:]
 
     /// Whether a name needs a second line.
-    @MainActor static func lines(_ name: String, _ wide: Double) -> Int {
-        let base = UIFont.preferredFont(forTextStyle: .subheadline), key = "\(base.pointSize) \(name)"
-        let long = lengths[key] ?? Double((name as NSString).size(withAttributes: [.font: UIFont.systemFont(ofSize: base.pointSize, weight: .semibold)]).width)
+    @MainActor static func lines(_ name: String, _ wide: Double) -> Int { length(name) * scale(name, wide) > wide || name.contains("\n") ? 2 : 1 }
+
+    /// A word that is a little too long for the tile makes the name smaller, so that it isn't torn in two.
+    @MainActor static func scale(_ name: String, _ wide: Double) -> Double {
+        guard length(name) > wide else { return 1 }
+        let word = name.replacingOccurrences(of: "-", with: "- ").split(whereSeparator: \.isWhitespace).map { length(String($0)) }.max() ?? 0
+        return word > wide && word * 0.8 < wide ? (wide - 1) / word : 1
+    }
+
+    /// How long a name is, or a word of it.
+    @MainActor private static func length(_ text: String) -> Double {
+        let base = UIFont.preferredFont(forTextStyle: .subheadline), key = "\(base.pointSize) \(text)"
+        if let known = lengths[key] { return known }
+        let long = Double((text as NSString).size(withAttributes: [.font: UIFont.systemFont(ofSize: base.pointSize, weight: .semibold)]).width)
         if lengths.count > 4000 { lengths = [:] }
         lengths[key] = long
-        return long > wide || name.contains("\n") ? 2 : 1
+        return long
     }
     @MainActor private static var lengths: [String: Double] = [:]
 }
@@ -140,6 +152,8 @@ extension ContainerValues {
 extension EnvironmentValues {
     /// Every picture has the same place, however flat it is: in a row that scrolls sideways, and in the bin.
     @Entry var even = false
+    /// How wide a tile is, where that is known.
+    @Entry var tile: Double?
 }
 
 /// What a tap on a tile does: on the picture it opens, on the name it lets that be written anew.
@@ -163,6 +177,8 @@ struct Stand<Content: View>: View {
     @ViewBuilder let picture: Content
     @Environment(\.touch) private var touch
     @Environment(\.even) private var even
+    @Environment(\.tile) private var tile
+    @Environment(\.dynamicTypeSize) private var type
     @State private var renaming = false
 
     var body: some View {
@@ -186,8 +202,13 @@ struct Stand<Content: View>: View {
         .contentShape(Rectangle())
     }
 
-    /// A long one gets a little smaller before anything of it is left out.
-    private var title: some View { Text(name).font(.subheadline.weight(.semibold)).lineLimit(2).minimumScaleFactor(0.8) }
+    /// A long one gets a little smaller before a word is torn or anything is left out.
+    private var title: some View {
+        // Read here so that it is made anew when the letters of the whole iPad change their size.
+        _ = type
+        let scale = tile.map { TileShape.scale(name, $0) } ?? 1
+        return Text(name).font(scale < 1 ? .system(size: UIFont.preferredFont(forTextStyle: .subheadline).pointSize * scale, weight: .semibold) : .subheadline.weight(.semibold)).lineLimit(2).minimumScaleFactor(0.8)
+    }
 
     private var stood: some View {
         Color.clear

@@ -1027,7 +1027,7 @@ struct FolderView: View {
                 label("Last opened")
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(alignment: .top, spacing: 18) {
-                        ForEach(store.recent.prefix(Self.row)) { cover($0, path: store.pathName($0.folder)).frame(width: 118) }
+                        ForEach(store.recent.prefix(Self.row)) { cover($0, path: store.pathName($0.folder)).frame(width: 118).environment(\.tile, 118) }
                     }
                     .environment(\.even, true)
                     .padding(.vertical, 4)
