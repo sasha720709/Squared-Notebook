@@ -24,7 +24,21 @@ extension Moodle {
         /// The notebook made from what was handed in.
         var own: UUID?
 
-        var says: Bool { !words.isEmpty || !back.isEmpty }
+        /// The teacher sent a copy back, but wrote nothing into it. Moodle makes such a copy by itself.
+        var clean: Bool?
+
+        /// Whether there is something to see, or may be.
+        var says: Bool { !words.isEmpty || !back.isEmpty && clean != true && !missed }
+        /// Some teachers give a word and not a number: then it says how it stands, and may change.
+        var word: Bool { !grade.isEmpty && !grade.contains(where: \.isNumber) }
+        /// It was never handed in.
+        var missed: Bool { word && Self.has(Self.no, whole) }
+        var fine: Bool { perfect || word && !Self.has(Self.not, whole) && Self.has(Self.yes, whole) }
+
+        private static let no = #"לא\s+(הוגש|הגיש|נמסר)|not\s+(submitted|handed)|no\s+submission|missing|не\s*(сдан|отправлен|представлен)|(لم|عدم).*(سل|قد)ي?م|nicht\s+(abgegeben|eingereicht)|non\s+(rendu|remis|consegnat)|no\s+(entregad|presentad|enviad)"#
+        private static let not = #"(?<!\p{L})(לא|not?|не|لم|nicht|non)(?!\p{L})|incomplete|незач"#
+        private static let yes = #"הוגש|עבר|submitted|handed in|pass|complete|сдан|отправлен|зач[её]т|تم|ناجح|abgegeben|eingereicht|bestanden|rendu|remis|validé|entregad|aprobad|consegnat|superat"#
+        private static func has(_ what: String, _ text: String) -> Bool { text.range(of: what, options: [.regularExpression, .caseInsensitive]) != nil }
     }
 
     func checked(_ homework: Homework) -> Checked? { kept.checked?[homework.id] }
@@ -32,12 +46,15 @@ extension Moodle {
     /// Those that were checked lately: not opened yet, and opened already. They stay for ten days.
     var back: (new: [Homework], old: [Homework]) {
         guard let all = kept.checked, !all.isEmpty else { return ([], []) }
-        let there = kept.homework.compactMap { one in all[one.id].map { (one, $0) } }.filter { !kept.hidden.contains($0.0.id) && $0.1.came > .now.addingTimeInterval(-10 * 86_400) }.sorted { $0.1.when > $1.1.when }
+        let there = kept.homework.compactMap { one in all[one.id].map { (one, $0) } }.filter { !kept.hidden.contains($0.0.id) && !due($0.0) && $0.1.came > .now.addingTimeInterval(-10 * 86_400) }.sorted { $0.1.when > $1.1.when }
         return (there.filter { !$0.1.opened }.map(\.0), there.filter(\.1.opened).map(\.0))
     }
 
-    /// Everything that stands in the row of the homework: what is new from the teacher, what is to be done, and what was looked at.
-    var row: [Homework] { let back = back; return back.new + open + back.old }
+    /// It says "not submitted", but there is still time.
+    func due(_ homework: Homework) -> Bool { checked(homework)?.missed == true && (homework.due ?? .distantPast) > .now }
+
+    /// Everything that stands in the row of the homework: first what is to be done, then what was checked.
+    var row: [Homework] { let back = back; return open + back.new + back.old }
 
     // MARK: Asking
 
@@ -52,15 +69,18 @@ extension Moodle {
             let editorfields: [Field]?
         }
         struct Answer: Decodable { let gradefordisplay: String?; let gradeddate: Double?; let plugins: [Plugin]? }
+        /// What was handed in and checked before that, where a homework may be done again.
+        struct Before: Decodable { let attemptnumber: Int?; let submission: One?; let feedbackplugins: [Plugin]? }
         let lastattempt: Attempt?
         let feedback: Answer?
+        let previousattempts: [Before]?
     }
 
     /// Asks about what was handed in, a few at a time, and each at most every few hours: nobody is checked twice a day.
     func lookForFeedback(now: Bool = false) async {
         let courses = Set(current.map(\.id)), known = kept.checked ?? [:], asked = kept.asked ?? [:], pause = now ? 600.0 : 6 * 3600
         let some = kept.homework.filter { one in
-            guard courses.contains(one.course), known[one.id] == nil, kept.done.contains(one.id) || (one.due ?? .distantFuture) < .now else { return false }
+            guard courses.contains(one.course), known[one.id].map({ $0.grade.isEmpty || $0.word }) ?? true, kept.done.contains(one.id) || (one.due ?? .distantFuture) < .now else { return false }
             return (one.due ?? one.changed) > .now.addingTimeInterval(-100 * 86_400) && (asked[one.id] ?? .distantPast) < .now.addingTimeInterval(-pause)
         }.sorted { (asked[$0.id] ?? .distantPast, $1.due ?? .distantPast) < (asked[$1.id] ?? .distantPast, $0.due ?? .distantPast) }.prefix(12)
         guard !some.isEmpty else { return }
@@ -83,26 +103,49 @@ extension Moodle {
         guard signed else { return }
         var all = kept
         all.asked = (all.asked ?? [:]).merging(heard.map { ($0, Date.now) }) { $1 }
-        all.checked = (all.checked ?? [:]).merging(new) { old, _ in old }
+        // Where there was no grade yet, one may have come.
+        all.checked = (all.checked ?? [:]).merging(new, uniquingKeysWith: Self.newer)
         kept = all
+    }
+
+    /// Whatever the app knows about the old one stays, unless the teacher has changed something.
+    private static func newer(_ old: Checked, _ new: Checked) -> Checked {
+        guard old.whole != new.whole || old.words != new.words || old.back.map(\.link) != new.back.map(\.link) else { return old }
+        var new = new
+        (new.own, new.came, new.opened) = (old.own, old.came, old.opened)
+        return new
     }
 
     /// Nothing if it isn't checked yet.
     @Sendable nonisolated static func feedback(_ data: Data, _ root: String) throws -> Checked? {
         let state = try JSONDecoder().decode(State.self, from: data)
-        guard let said = state.feedback else { return nil }
-        let whole = plain(said.gradefordisplay ?? "").replacing(/\s+/, with: " "), short = short(whole), plugins = said.plugins ?? []
-        let words = plugins.filter { $0.type == "comments" }.flatMap { $0.editorfields ?? [] }.map { plain($0.text ?? "") }.filter { !$0.isEmpty }.joined(separator: "\n")
-        func papers(_ all: [State.Plugin], _ types: Set<String>) -> [File] {
+        guard let answer = state.feedback else { return nil }
+        let whole = plain(answer.gradefordisplay ?? "").replacing(/\s+/, with: " "), short = short(whole)
+        func words(_ all: [State.Plugin]) -> String { all.filter { $0.type == "comments" }.flatMap { $0.editorfields ?? [] }.map { plain($0.text ?? "") }.filter { !$0.isEmpty }.joined(separator: "\n") }
+        func papers(_ all: [State.Plugin], back: Bool) -> [File] {
             var found: [File] = []
-            for one in all where types.contains(one.type) { for area in one.fileareas ?? [] { for file in files(area.files ?? [], nil, root) where !found.contains(where: { $0.name == file.name }) { found.append(file) } } }
-            return found
+            for one in all where back || one.type == "file" {
+                // Where teachers draw on the PDF in Moodle itself, only this is what they made of it. The rest are copies to work with.
+                for area in one.fileareas ?? [] where one.type != "editpdf" || area.area == "download" {
+                    for file in files(area.files ?? [], nil, root) where !found.contains(where: { $0.link == file.link }) { found.append(file) }
+                }
+            }
+            return found.filter { back ? $0.name.lowercased().hasSuffix(".pdf") : Papers.fits(URL(filePath: "/" + $0.name)) }
         }
-        let back = papers(plugins, ["file", "editpdf"]).filter { $0.name.lowercased().hasSuffix(".pdf") }
-        guard !short.grade.isEmpty || !words.isEmpty || !back.isEmpty else { return nil }
-        let one = [state.lastattempt?.submission, state.lastattempt?.teamsubmission].compactMap { $0?.plugins }.flatMap { $0 }, when = date(said.gradeddate) ?? .now
+        var said = (words: words(answer.plugins ?? []), back: papers(answer.plugins ?? [], back: true), handed: papers([state.lastattempt?.submission, state.lastattempt?.teamsubmission].compactMap { $0?.plugins }.flatMap { $0 }, back: false))
+        let when = date(answer.gradeddate) ?? .now
+        if said.words.isEmpty, said.back.isEmpty {
+            // The comments may belong to what was handed in before.
+            for one in (state.previousattempts ?? []).sorted(by: { ($0.attemptnumber ?? 0) > ($1.attemptnumber ?? 0) }) {
+                let all = one.feedbackplugins ?? [], before = (words: words(all), back: papers(all, back: true), handed: papers(one.submission?.plugins ?? [], back: false))
+                guard !before.words.isEmpty || !before.back.isEmpty else { continue }
+                said = before
+                break
+            }
+        }
+        guard !short.grade.isEmpty || !said.words.isEmpty || !said.back.isEmpty else { return nil }
         // What was checked long ago is no news when the app hears of it for the first time.
-        return Checked(grade: short.grade, whole: whole, perfect: short.perfect, words: words, back: back, handed: papers(one, ["file"]).filter { Papers.fits(URL(filePath: "/" + $0.name)) }, when: when, came: when < .now.addingTimeInterval(-14 * 86_400) ? when : .now)
+        return Checked(grade: short.grade, whole: whole, perfect: short.perfect, words: said.words, back: said.back, handed: said.handed, when: when, came: when < .now.addingTimeInterval(-14 * 86_400) ? when : .now)
     }
 
     /// "87.00 / 100.00" is 87. Out of something else than 100, that belongs to it: 8.5/10.
@@ -121,35 +164,65 @@ extension Moodle {
 
     // MARK: Into the notebook
 
-    /// The notebook with the teacher's comments in it. Nothing if there is no notebook it could be about.
-    func review(_ homework: Homework, _ store: Store) async throws -> UUID? {
+    /// Asks once more what the teacher said, and whether anything was written into the copy that came back. Only what is the
+    /// same as before is surely empty.
+    func inspect(_ homework: Homework) async throws {
+        guard checked(homework) != nil else { return }
+        let root = school.root
+        if let new = try await ask("mod_assign_get_submission_status", [("assignid", String(homework.id))], { try Self.feedback($0, root) }), let old = checked(homework) {
+            let now = Self.newer(old, new)
+            if now != old { kept.checked?[homework.id] = now }
+        }
+        guard let said = checked(homework), said.says, said.words.isEmpty, said.clean == nil, !said.laid else { return }
+        let marked = try await Placing.marked(said, self)
+        guard let now = checked(homework), now.back == said.back else { return }
+        if let marked { kept.checked?[homework.id]?.clean = !marked }
+    }
+
+    /// Its own page in Moodle.
+    func page(_ homework: Homework) -> URL? { URL(string: school.root + "/mod/assign/view.php?id=\(homework.module)") }
+
+    /// The notebook, with the teacher's comments in it if they are wanted. Nothing if there is no notebook it could be about.
+    func review(_ homework: Homework, _ store: Store, comments: Bool = true) async throws -> UUID? {
         guard let said = checked(homework) else { return nil }
         var book = notebook(homework, store)
         if let there = book {
             for desk in Desk.opened where desk.notebook == there { desk.flush() }
             if !said.handed.isEmpty, said.own != there, let one = store[there], await !Self.written(one) { book = nil }
         }
-        if book == nil, !said.handed.isEmpty {
+        // Without what was handed in, there is still the copy that the teacher sent back.
+        let copy = said.handed.isEmpty && !said.missed, work = copy ? said.back : said.handed
+        if book == nil, !work.isEmpty {
             // It was done somewhere else: what was handed in is what the teacher talks about.
-            book = try await make(homework.name, said.handed, course: homework.course, store).notebook
+            book = try await make(homework.name, work, course: homework.course, store).notebook
             if let book {
                 kept.made[homework.id] = book
                 kept.checked?[homework.id]?.own = book
+                // What the teacher wrote is on these pages.
+                if copy, said.words.isEmpty { kept.checked?[homework.id]?.laid = true }
             }
         }
         kept.seen.insert(homework.id)
         guard let id = book ?? notebook(homework, store), let one = store[id] else { return nil }
-        if said.says, !said.laid {
-            let new = await Placing.find(said, in: one, self)
+        if comments, said.says, checked(homework)?.laid == false {
+            let new = try await Placing.find(said, in: one, self)
             guard store[id] != nil, kept.checked?[homework.id]?.laid == false else { return id }
-            guard !new.isEmpty else { throw Trouble(text: "Your teacher's remarks couldn't be read. Try again.") }
+            guard !new.isEmpty else {
+                // Marks without words, such as a red circle, can only be seen where they are.
+                guard let copy = try await make(homework.name + " ✓", said.back, course: homework.course, store).notebook else { return id }
+                kept.checked?[homework.id]?.laid = true
+                return copy
+            }
             Comment.add(new.map { Comment.New(id: Self.name(homework.id, $0.words), words: $0.words, date: said.when, place: $0.place) }, by: .teacher, to: id, in: store)
             kept.checked?[homework.id]?.laid = true
         }
         return id
     }
 
-    func opened(_ homework: Homework) { kept.checked?[homework.id]?.opened = true }
+    func opened(_ homework: Homework) {
+        if kept.checked?[homework.id]?.opened == false { kept.checked?[homework.id]?.opened = true }
+        if !kept.seen.contains(homework.id) { kept.seen.insert(homework.id) }
+    }
 
     /// The same remark has the same one, so it never comes twice.
     private static func name(_ homework: Int, _ words: String) -> UUID {
@@ -173,19 +246,25 @@ enum Placing {
     private static let most = 12
 
     /// It always gives back everything that the teacher said. What has no place, or none that is sure, is about the whole homework.
-    @MainActor static func find(_ said: Moodle.Checked, in notebook: Notebook, _ moodle: Moodle) async -> [Said] {
+    /// Nothing means that there is nothing. If it can't be found out, that is an error.
+    @MainActor static func find(_ said: Moodle.Checked, in notebook: Notebook, _ moodle: Moodle) async throws -> [Said] {
         var noted: [Said] = [], sheets: [Data] = []
         for file in said.back.prefix(2) {
-            guard let came = try? await moodle.load(file) else { continue }
+            let came = try await moodle.load(file)
             let (some, drawn) = await notes(came, notebook)
             noted += some
             sheets += drawn
             try? FileManager.default.removeItem(at: came.deletingLastPathComponent())
         }
         let text = flat(said.words), plain = text.isEmpty ? [] : [Said(words: said.words)]
-        guard !text.isEmpty || !sheets.isEmpty, Job.answers.ready, !Job.answers.local else { return noted + plain }
+        func rest() throws -> [Said] {
+            guard sheets.isEmpty || !(noted + plain).isEmpty else { throw Trouble(text: "Your teacher's remarks couldn't be read. Try again.") }
+            return noted + plain
+        }
+        guard !text.isEmpty || !sheets.isEmpty else { return noted }
+        guard Job.answers.ready, !Job.answers.local else { return try rest() }
         let pages = await shown(notebook), model = Job.answers.model
-        guard !pages.isEmpty else { return noted + plain }
+        guard !pages.isEmpty else { return try rest() }
         let thousand = [.gemini, .chatgpt].contains(Job.answers.helper)
         let drawn = await Studio.make { pages.map { page in
             let area = notebook.area(page), sight = Sight(page: page, area: area, thousand: thousand), scale = Sight.scale(area), picture = Export.picture(notebook, page, scale: scale), size = CGSize(width: area.width * scale, height: area.height * scale)
@@ -195,7 +274,7 @@ enum Placing {
         for (index, one) in drawn.enumerated() { content += [["type": "text", "text": "The student's page \(index + 1), \(one.sight.words) pixels:"], AI.picture(one.data)] }
         for (index, one) in sheets.prefix(8).enumerated() { content += [["type": "text", "text": "Page \(index + 1) of the copy that the teacher has marked:"], AI.picture(one)] }
         content.append(["type": "text", "text": "What the teacher wrote about it:\n<<<\n\(text.isEmpty ? "(nothing)" : text)\n>>>"])
-        guard let answer = try? await AI.say(model, rules(!sheets.isEmpty), content, room: 8000) else { return noted + plain }
+        guard let answer = try? await AI.say(model, rules(!sheets.isEmpty), content, room: 8000), text.isEmpty == false || answer.contains("{") else { return try rest() }
         let found = read(answer, text, drawn.map(\.sight), marked: !sheets.isEmpty)
         // A mark at the edge of a line points at the whole of it. What is written there says where it ends.
         let exact = await Studio.make { found.map { one -> Said in
@@ -204,6 +283,54 @@ enum Placing {
             return Said(words: one.words, place: (page, CGPoint(x: place.maxX, y: place.midY)))
         } }
         return noted + exact
+    }
+
+    /// Whether there is anything on the copy that wasn't there before. Nil if that can't be said.
+    @MainActor static func marked(_ said: Moodle.Checked, _ moodle: Moodle) async throws -> Bool? {
+        func papers(_ files: [Moodle.File]) async throws -> [PDFDocument]? {
+            var all: [PDFDocument] = []
+            for file in files {
+                let came = try await moodle.load(file)
+                defer { try? FileManager.default.removeItem(at: came.deletingLastPathComponent()) }
+                guard let paper = PDFDocument(data: try await Papers.read(came).pdf), !paper.isLocked else { return nil }
+                all.append(paper)
+            }
+            return all
+        }
+        guard !said.handed.isEmpty, let back = try await papers(said.back), let handed = try await papers(said.handed) else { return nil }
+        return await Studio.ask {
+            let old = handed.flatMap { paper in (0..<paper.pageCount).compactMap { paper.page(at: $0) } }
+            // Each copy is one of everything.
+            for paper in back {
+                guard paper.pageCount == old.count else { return nil }
+                for index in old.indices { if let page = paper.page(at: index), differ(page, old[index]) { return true } }
+            }
+            return false
+        }
+    }
+
+    /// Edges of letters may be drawn a little differently, a line of a pen is more than that.
+    nonisolated private static func differ(_ one: PDFPage, _ other: PDFPage) -> Bool {
+        let wide = 600, box = one.bounds(for: .cropBox), high = min(max(Int(Double(wide) * (one.rotation % 180 == 0 ? box.height / max(box.width, 1) : box.width / max(box.height, 1))), 1), 3000)
+        func dots(_ page: PDFPage) -> [UInt8] {
+            var all = [UInt8](repeating: 255, count: wide * high * 4)
+            guard let picture = page.thumbnail(of: CGSize(width: wide, height: high), for: .cropBox).cgImage else { return all }
+            CGContext(data: &all, width: wide, height: high, bitsPerComponent: 8, bytesPerRow: wide * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)?.draw(picture, in: CGRect(x: 0, y: 0, width: wide, height: high))
+            return all
+        }
+        let new = dots(one), old = dots(other)
+        var count = 0
+        for y in 1..<max(high - 1, 1) {
+            for x in 1..<(wide - 1) {
+                let at = (y * wide + x) * 4
+                func far(_ there: Int) -> Int { max(abs(Int(new[at]) - Int(old[there])), abs(Int(new[at + 1]) - Int(old[there + 1])), abs(Int(new[at + 2]) - Int(old[there + 2]))) }
+                guard far(at) > 60 else { continue }
+                // Perhaps it only lies a dot further.
+                if ![-1, 0, 1].contains(where: { down in [-1, 0, 1].contains { far(((y + down) * wide + x + $0) * 4) <= 60 } }) { count += 1 }
+                if count > 20 { return true }
+            }
+        }
+        return false
     }
 
     private static func rules(_ marked: Bool) -> String {
