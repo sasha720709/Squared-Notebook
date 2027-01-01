@@ -45,7 +45,7 @@ struct HomeworkList: View {
                         Text("Sign in to Moodle again").font(.subheadline.weight(.semibold)).foregroundStyle(Color.sign)
                             .padding(.horizontal, 20).frame(minHeight: 44).background(Color.card, in: Capsule()).contentShape(Capsule())
                     }
-                    .buttonStyle(Springy()).disabled(moodle.busy).modifier(Along()).modifier(Doors(choice: $choice))
+                    .buttonStyle(Springy()).disabled(moodle.busy).modifier(Along()).modifier(WaysIn(choice: $choice))
                 }
                 Leaves(move: { one, place in withAnimation(.glide) { moodle.move(one, at: place) } }, still: { told = $0 }) {
                     ForEach(all ? todo : Array(todo.prefix(Self.few))) { row($0) }
@@ -466,7 +466,7 @@ struct MoodlePage: View {
                 }
             }
         }
-        .modifier(Doors(choice: $choice))
+        .modifier(WaysIn(choice: $choice))
         .navigationTitle(Text(verbatim: "Moodle")).navigationBarTitleDisplayMode(.inline)
     }
 
@@ -489,7 +489,7 @@ struct MoodlePage: View {
 }
 
 /// Where a university has several ways in: which one, and the name and password where Moodle has no page for them.
-private struct Doors: ViewModifier {
+private struct WaysIn: ViewModifier {
     @Binding var choice: Moodle.Choice?
     @Environment(\.webAuthenticationSession) private var web
     @State private var typing: Moodle.Choice?
