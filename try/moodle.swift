@@ -76,7 +76,7 @@ final class Campus: URLProtocol {
     private static func checked(_ what: String, _ fields: [String: String], _ now: Double) -> Any? {
         let day = 86_400.0
         if what == "mod_assign_get_assignments" {
-            return ["courses": [["id": 1, "assignments": [(31, "Homework 4", -6.0), (32, "Homework 3", -9), (33, "Homework 2", -12), (34, "Homework 5", 3), (35, "Homework 1", -65), (36, "Homework 4b", -2), (37, "Homework 2b", -13), (38, "Homework 1b", -14)].map { ["id": $0.0, "cmid": $0.0 + 100, "course": 1, "name": $0.1, "duedate": now + $0.2 * day, "timemodified": now - 70 * day, "intro": ""] as [String: Any] }]]]
+            return ["courses": [["id": 1, "assignments": [(31, "Homework 4", -6.0), (32, "Homework 3", -9), (33, "Homework 2", -12), (34, "Homework 5", 3), (35, "Homework 1", -65), (36, "Homework 4b", -2), (37, "Homework 2b", -13), (38, "Homework 1b", -14), (39, "מטלה 5", -3), (40, "מטלה 6", -2), (42, "Homework 7", -4), (43, "Homework 8", -5), (44, "Homework 9", -5), (45, "Homework 10", -4)].map { ["id": $0.0, "cmid": $0.0 + 100, "course": 1, "name": $0.1, "duedate": now + $0.2 * day, "timemodified": now - 70 * day, "intro": ""] as [String: Any] }]]]
         }
         guard what == "mod_assign_get_submission_status" else { return nil }
         func said(_ grade: String, _ ago: Double, _ words: String, _ files: [[String: Any]] = [], handed: [[String: Any]] = []) -> [String: Any] {
@@ -90,6 +90,20 @@ final class Campus: URLProtocol {
         case "33": return said("100.00 / 100.00", 3, "")
         case "35": return said("70.00 / 100.00", 60, "Late")
         case "37": return said("95.00 / 100.00", 4, "", handed: [file("mine.pdf")])
+        // At Ben-Gurion, a teacher may give a word. And Moodle makes a copy by itself, also when nothing was written into it.
+        case "39": return said("הוגש", 5, "", [file("same.pdf")], handed: [file("mine.pdf")])
+        case "40": return said("לא הוגש", 5, "", [file("same.pdf")])
+        case "42", "45":
+            // The teacher drew on it in Moodle: then there are also copies that Moodle only works with. Nothing was drawn on 42,
+            // and with 45 the drawings are on what was handed in the time before.
+            func drawn(_ files: [[String: Any]]) -> [String: Any] { ["type": "editpdf", "name": "Annotate PDF", "fileareas": [["area": "download", "files": files], ["area": "combined", "files": [file("combined.pdf")]], ["area": "partial", "files": []], ["area": "stamps", "files": [file("smile.png")]]]] }
+            var all = said(fields["assignid"] == "42" ? "100.00 / 100.00" : "95.00 / 100.00", 5, "", handed: [file("mine.pdf")]), answer = all["feedback"] as! [String: Any]
+            answer["plugins"] = [drawn([])]
+            all["feedback"] = answer
+            if fields["assignid"] == "45" { all["previousattempts"] = [["attemptnumber": 0, "submission": ["plugins": [["type": "file", "name": "x", "fileareas": [["area": "submission_files", "files": [file("mine.pdf")]]]]]], "grade": ["grade": "50"], "feedbackplugins": [drawn([file("red.pdf")])]]] }
+            return all
+        case "43": return said("80.00 / 100.00", 5, "", [file("red.pdf")], handed: [file("mine.pdf")])
+        case "44": return said("60.00 / 100.00", 5, "", [file("gone.pdf")], handed: [file("mine.pdf")])
         case "38": return ["exception": "x", "errorcode": "nopermissions", "message": "No grades here"]
         default: return ["lastattempt": ["submission": ["status": "new", "plugins": []]], "warnings": []] as [String: Any]
         }
@@ -239,6 +253,15 @@ final class Campus: URLProtocol {
                         ("\(name) \(number)" as NSString).draw(at: CGPoint(x: 50, y: 170), withAttributes: [.font: UIFont.boldSystemFont(ofSize: 60)])
                     }
                 }, "application/pdf")
+            } else if name == "same.pdf" { (data, type) = (Self.pdf("mine.pdf", 2), "application/pdf") } else if name == "red.pdf" {
+                // The same again, with a red circle on the second page.
+                (data, type) = (UIGraphicsPDFRenderer(bounds: CGRect(x: 0, y: 0, width: 595, height: 842)).pdfData { context in
+                    for page in 1...2 {
+                        context.beginPage()
+                        ("mine.pdf, page \(page)" as NSString).draw(at: CGPoint(x: 60, y: 60), withAttributes: [.font: UIFont.systemFont(ofSize: 22)])
+                        if page == 2 { UIColor.red.setStroke(); UIBezierPath(ovalIn: CGRect(x: 50, y: 50, width: 90, height: 40)).stroke() }
+                    }
+                }, "application/pdf")
             } else if name.hasSuffix("pdf") { (data, type) = (Self.pdf(name, name == "hw5.pdf" ? 3 : name == "mine.pdf" ? 2 : 1), "application/pdf") } else if name.hasSuffix("ipynb") { data = Data((name == "odd.ipynb" ? "{\"a\": 1}" : Self.jupyter).utf8) } else if name.hasSuffix("png") {
                 (data, type) = (UIGraphicsImageRenderer(size: CGSize(width: 300, height: 200)).pngData { UIColor.orange.setFill(); $0.fill(CGRect(x: 0, y: 0, width: 300, height: 200)) }, "image/png")
             } else { (data, type) = (Data("zip".utf8), "application/zip") }
@@ -339,13 +362,39 @@ extension Try {
         let asked = moodle.kept.asked ?? [:]
         check(asked[36] == nil && asked[31] != nil && asked[38] != nil, "asked: \(asked.keys.sorted())")
         check(moodle.checked(moodle.homework(38)!) == nil && moodle.trouble == nil, "Moodle's no about one of them is taken for something")
+        // Only twelve are asked about at a time.
+        await moodle.look(now: true)
         Campus.broken = []
         say("FEEDBACK row \(moodle.row.map(\.name)), grades \(moodle.row.map { moodle.checked($0)?.grade ?? "-" }), trouble \(moodle.trouble ?? "none")")
-        check(Set(moodle.back.new.map(\.id)) == [31, 32, 33, 37] && moodle.row.last?.id == 34 && moodle.row.count == 5, "not the right ones in the row")
+        check(Set(moodle.back.new.map(\.id)) == [31, 32, 33, 37, 39, 40, 42, 43, 44, 45] && moodle.row.first?.id == 34 && moodle.row.count == 11, "not the right ones in the row")
         check(moodle.checked(moodle.homework(31)!)?.words == "Good work, but explain your steps more.\nQuestion 2: wrong case of the Master theorem,\nthere is no log factor here.\nQuestion 3: the base case is missing.", "the words are wrong: \(moodle.checked(moodle.homework(31)!)?.words ?? "none")")
         check(moodle.checked(moodle.homework(35)!) != nil, "the old one isn't known")
         await shot("the grades", AnyView(NavigationStack { FolderView(id: nil, path: .constant([])) }), CGSize(width: 840, height: 800), "en", false)
         await shot("the grades, in Hebrew and dark", AnyView(NavigationStack { FolderView(id: nil, path: .constant([])) }), CGSize(width: 840, height: 800), "he", true)
+        // Words in place of a grade, and copies with nothing in them.
+        for (whole, missed, fine) in [("לא הוגש", true, false), ("הוגש", false, true), ("Not submitted", true, false), ("Submitted", false, true), ("Passed", false, true), ("Not passed", false, false), ("נכשל", false, false), ("לא עבר", false, false), ("Не сдано", true, false), ("Зачёт", false, true), ("87 / 100", false, false), ("100 / 100", false, true), ("", false, false)] {
+            let short = Moodle.short(whole), one = Moodle.Checked(grade: short.grade, whole: whole, perfect: short.perfect, words: "", back: [], handed: [], when: .now, came: .now)
+            check(one.missed == missed && one.fine == fine, "“\(whole)” is \(one.missed ? "" : "not ")missed, \(one.fine ? "" : "not ")fine")
+        }
+        func card(_ id: Int, _ problem: String? = nil) -> AnyView {
+            AnyView(HomeworkCard(homework: moodle.homework(id)!, working: false, finding: false, problem: .constant(problem), look: {}, bring: {}).background(Color(.systemBackground)).frame(maxHeight: .infinity, alignment: .top))
+        }
+        for id in [34, 31, 39, 40, 42, 43, 44, 45] { await shot("window \(id)", card(id), CGSize(width: 300, height: 420), id == 39 ? "he" : "en", id == 40) }
+        for (id, clean) in [(39, true), (40, nil), (42, nil), (43, false), (45, false), (44, nil)] as [(Int, Bool?)] { check(moodle.checked(moodle.homework(id)!)?.clean == clean, "\(id) is taken for \(String(describing: moodle.checked(moodle.homework(id)!)?.clean))") }
+        check([39, 40, 42].allSatisfy { moodle.checked(moodle.homework($0)!)?.says == false } && [43, 44, 45].allSatisfy { moodle.checked(moodle.homework($0)!)?.says == true }, "something to see where nothing is, or the other way round")
+        do { try await moodle.inspect(moodle.homework(44)!); check(false, "no error for a copy that doesn't come") } catch { say("WINDOW error: \(error.localizedDescription)") }
+        check(moodle.checked(moodle.homework(42)!)?.back.isEmpty == true && moodle.checked(moodle.homework(45)!)?.back.map(\.name) == ["red.pdf"], "the wrong copies: \(moodle.checked(moodle.homework(42)!)?.back.map(\.name) ?? []), \(moodle.checked(moodle.homework(45)!)?.back.map(\.name) ?? [])")
+        // What an older app has kept is asked once more.
+        moodle.kept.checked?[42]?.back = [Moodle.File(name: "combined.pdf", link: Campus.root + "/webservice/pluginfile.php/1/combined.pdf")]
+        try? await moodle.inspect(moodle.homework(42)!)
+        check(moodle.checked(moodle.homework(42)!)?.says == false, "the old copy is still there")
+        // Still time: then it is something to do, whatever the word says.
+        let missing = moodle.checked(moodle.homework(40)!)
+        moodle.kept.checked?[34] = missing
+        check(moodle.open.map(\.id) == [34] && moodle.row.count == 11 && moodle.row.first?.id == 34, "with time left it isn't something to do")
+        moodle.kept.checked?[34] = nil
+        // A tap opens the window and brings nothing.
+        await tapped("Homework 5", cloud)
         // The AI finds a place for one, leaves out another, and changes the words of the third.
         stage.plain = """
         ```json
@@ -377,14 +426,50 @@ extension Try {
             let count = store.notebooks.count, once = try await moodle.review(moodle.homework(37)!, store), twice = try await moodle.review(moodle.homework(37)!, store)
             check(once != nil && once == twice && store.notebooks.count == count + 1, "opened twice, it is there \(store.notebooks.count - count) times")
         } catch { check(false, "it failed: \(error)") }
+        // A red circle without words: the copy itself is shown. What didn't come is an error, and not "no comments".
+        stage.plain = "{\"remarks\": []}"
+        do {
+            let circled = try await moodle.review(moodle.homework(43)!, store)
+            check(circled.flatMap { store[$0]?.pages.count } == 2 && circled.flatMap { store[$0]?.name } == "Homework 8 ✓", "the copy with the circle isn't shown")
+            check(moodle.kept.made[43] != nil && moodle.kept.made[43] != circled, "the user's own is gone")
+        } catch { check(false, "the circle: \(error)") }
+        do { _ = try await moodle.review(moodle.homework(44)!, store); check(false, "a lost copy is no error") } catch { check(moodle.checked(moodle.homework(44)!)?.laid == false, "it isn't asked again") }
         // Without an answer, everything is still there.
         stage.plain = "I can't do that."
-        let none = await Placing.find(moodle.checked(moodle.homework(31)!)!, in: store[book]!, moodle)
+        let none = (try? await Placing.find(moodle.checked(moodle.homework(31)!)!, in: store[book]!, moodle)) ?? []
         check(none.count == 1 && none[0].place == nil && none[0].words.contains("Question 3: the base case"), "without the AI something is lost")
         check(Campus.strangers.isEmpty, "the sign-in went to \(Campus.strangers)")
         moodle.signOut()
         check(moodle.row.isEmpty, "something is left after signing out")
         say("moodle feedback: \(wrong) things wrong")
+    }
+
+    private func tapped(_ name: String, _ cloud: Cloud) async {
+        let host = UIHostingController(rootView: AnyView(NavigationStack { FolderView(id: nil, path: .constant([])) }.environment(store).environment(cloud).environment(ICloud(store)).environment(Reading(store)).environment(Talk()).environment(Tabs())))
+        host.traitOverrides.horizontalSizeClass = .regular
+        addChild(host)
+        host.view.frame = CGRect(x: 0, y: 0, width: 840, height: 800)
+        view.addSubview(host.view)
+        host.didMove(toParent: self)
+        Voices.on()
+        await wait(1.5)
+        func look(_ thing: NSObject, _ deep: Int = 0) -> NSObject? {
+            if thing.isAccessibilityElement, thing.accessibilityLabel?.contains(name) == true { return thing }
+            guard deep < 60 else { return nil }
+            for one in (thing.accessibilityElements as? [NSObject] ?? []) + ((thing as? UIView)?.subviews ?? []) { if let found = look(one, deep + 1) { return found } }
+            return nil
+        }
+        let before = (store.notebooks.count, Campus.asked.count), button = look(host.view)
+        say("WINDOW tapped \(button?.accessibilityLabel ?? "nothing"): \(button?.accessibilityActivate() == true)")
+        await wait(1.2)
+        if let window = (presentedViewController ?? host.presentedViewController)?.view { shots.append(("the window itself", UIGraphicsImageRenderer(size: window.bounds.size).image { _ in window.drawHierarchy(in: window.bounds, afterScreenUpdates: false) })) }
+        check(presentedViewController != nil || host.presentedViewController != nil, "the window doesn't open")
+        check(before == (store.notebooks.count, Campus.asked.count), "something was brought by a tap alone")
+        presentedViewController?.dismiss(animated: false)
+        await wait(0.5)
+        host.willMove(toParent: nil)
+        host.view.removeFromSuperview()
+        host.removeFromParent()
     }
 
     /// "moodle slides": new slides appear by themselves, and nothing else does. Once opened they are a notebook and no longer new.
