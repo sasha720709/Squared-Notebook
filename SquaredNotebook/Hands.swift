@@ -362,7 +362,7 @@ extension Shelf {
     private func make(_ input: [String: Any]) -> String {
         // Claude also gets the lectures of the week ready from an iPhone. By hand nothing could be done with an empty one there.
         guard !Phone.here || tags.lasting else { return "Notebooks are only read on an iPhone. New ones are made on the iPad." }
-        let name = String(Self.words(input["name"]).prefix(80)), kind = input["kind"] as? String, id = Self.id(input) ?? UUID()
+        let name = String(Plain.words(Self.words(input["name"])).prefix(80)), kind = input["kind"] as? String, id = Self.id(input) ?? UUID()
         // It came a second time, because the answer got lost.
         guard store[id] == nil, !store.bin.contains(where: { $0.id == id }) else { return "“\(name)” was made already." }
         var made: [UUID] = []
@@ -443,7 +443,7 @@ extension Shelf {
         guard let drawing = desk?.drawing(sight.page) ?? (desk == nil ? Disk.queue.sync { Disk.drawing(book.id, sight.page) } : nil) else { return "This page isn't there any more." }
         var new: [Remark] = [], wrong = 0
         for one in (input["places"] as? [[String: Any]] ?? []).prefix(8) {
-            let edges = ["left", "top", "right", "bottom"].compactMap { (one[$0] as? NSNumber)?.doubleValue }, words = Self.words(one["words"])
+            let edges = ["left", "top", "right", "bottom"].compactMap { (one[$0] as? NSNumber)?.doubleValue }, words = Plain.words(Self.words(one["words"]))
             guard edges.count == 4, !words.isEmpty, let rough = sight.place(left: edges[0], top: edges[1], right: edges[2], bottom: edges[3]) else {
                 wrong += 1
                 continue
@@ -489,7 +489,7 @@ extension Shelf {
 
     private func save(_ typed: Typed, _ input: [String: Any], _ doing: @MainActor (String?) -> Void) async throws -> String {
         let tex = input["format"] as? String == "tex"
-        let set = try await file(typed, Self.bare(Self.words(input["name"])), tex, doing)
+        let set = try await file(typed, Self.bare(Plain.words(Self.words(input["name"]))), tex, doing)
         // Only now, so that no empty folder is left if it doesn't work.
         var made: [UUID] = []
         let folder = place(input, &made), document = try put(tex ? set.tex : set.pdf, free: folder, tex, typed, Self.id(input)), name = store.name(.document(document))
