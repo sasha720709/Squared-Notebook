@@ -232,7 +232,7 @@ final class Moodle {
         for one in site.identityproviders ?? [] where one.url.contains("/auth/saml2/") || one.url.contains("/auth/oauth2/") {
             all.append(Door(id: all.count, name: plain(one.name ?? ""), ways: [one.url]))
         }
-        if school.page == true, let first = all.first { return [first] }
+        if school.page == true, let first = all.first(where: { $0.ways?.first?.contains("/auth/saml2/") == true }) ?? all.first { return [first] }
         if site.showloginform != 0 { all.append(Door(id: all.count)) }
         return all
     }

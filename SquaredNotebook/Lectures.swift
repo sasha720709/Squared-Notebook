@@ -47,10 +47,13 @@ extension Moodle {
     /// What is in the courses of now that wasn't there the last time.
     func lookForLectures() async {
         var there: [Int: [(lecture: Lecture, changed: Date)]] = [:]
-        for course in current.prefix(15) {
+        // All at once: whoever pulled the page down waits for it, and so does the AI.
+        await withTaskGroup(of: (Int, [(lecture: Lecture, changed: Date)]?).self) { [root = school.root] group in
+            for course in current.prefix(15).map(\.id) {
+                group.addTask { @MainActor in (course, try? await self.ask("core_course_get_contents", [("courseid", String(course))]) { try Self.slides($0, course, root) }) }
+            }
             // One that doesn't answer is asked again the next time.
-            guard let all = try? await ask("core_course_get_contents", [("courseid", String(course.id))], { [root = school.root] in try Self.slides($0, course.id, root) }) else { continue }
-            there[course.id] = all
+            for await (course, all) in group { there[course] = all }
         }
         guard signed else { return }
         var new = kept.lectures ?? [], met = kept.met ?? [:]
