@@ -90,7 +90,7 @@ struct HomeworkList: View {
             Section {
                 Button("Hide", systemImage: "eye.slash") { withAnimation(.glide) { moodle.hide(homework) } }
             } header: {
-let course = moodle.course(homework.course)?.name ?? homework.name
+                let course = moodle.course(homework.course)?.name ?? homework.name
                 if let due = homework.due { Text(verbatim: course + "\n") + Text(due, format: .dateTime.weekday(.abbreviated).day().month(.abbreviated).hour().minute()) } else { Text(verbatim: course) }
             }
             if moodle.sorted { Button("Sort by deadline", systemImage: "calendar") { withAnimation(.glide) { moodle.sort() } } }
