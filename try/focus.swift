@@ -21,7 +21,7 @@ private enum Keys {
 
     /// The same by the system's own script, which the test Macs allow.
     static func script(_ code: Int) {
-        var pid = pid_t(), words: [UnsafeMutablePointer<CChar>?] = ["osascript", "-e", "tell application \"System Events\" to key code \(code)"].map { strdup($0) } + [nil]
+        var pid = pid_t(), words: [UnsafeMutablePointer<CChar>?] = (["osascript", "-e", "tell application \"System Events\" to key code \(code)"] as [String]).map { strdup($0) } + [nil]
         let went = posix_spawn(&pid, "/usr/bin/osascript", nil, nil, &words, environ)
         if went != 0 { say("   no script: \(went)") }
     }
