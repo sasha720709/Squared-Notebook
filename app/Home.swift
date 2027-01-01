@@ -100,7 +100,7 @@ final class Home {
         if !meant {
             // It is closed or opened again at once, with an animation of its own. Without one, SwiftUI would keep the old
             // animation, and everything would lie as far on the wrong side of its place.
-            glide = Animation(Return())
+            glide = Animation(Return(rein: rein))
             withAnimation(glide) { turn(rein.narrow) }
         }
         Task {
@@ -164,9 +164,14 @@ final class Rein: CustomAnimation, @unchecked Sendable {
         }
         let since = max(0, time - seen)
         if since > Self.rest { return nil }
-        let far = part - goal, way = goal + (far + (speed + Self.pace * far) * since) * exp(-Self.pace * since)
         // On the way back `Return` takes away what this one adds: together they go from the finger to where all began.
-        return value.scaled(by: goal == 1 ? way : way + Self.back(since))
+        return value.scaled(by: goal == 1 ? way(since) : way(since) + Self.back(since))
+    }
+
+    /// How much of the way is gone so long after the finger has left.
+    nonisolated func way(_ since: Double) -> Double {
+        let far = part - goal
+        return goal + (far + (speed + Self.pace * far) * since) * exp(-Self.pace * since)
     }
 
     /// When everything is where it belongs.
@@ -178,11 +183,23 @@ final class Rein: CustomAnimation, @unchecked Sendable {
     func hash(into hasher: inout Hasher) { hasher.combine(ObjectIdentifier(self)) }
 }
 
-/// Takes back what a finger has pulled and not meant. SwiftUI adds it to the animation that the finger led.
+/// Takes back what a finger has pulled and not meant. It takes over from the animation that the finger led, as that one knows
+/// how far everything has come. Where SwiftUI doesn't let it, both are added: then their clocks differ by a picture or two.
 struct Return: CustomAnimation {
+    let rein: Rein
     nonisolated func animate<V: VectorArithmetic>(value: V, time: TimeInterval, context: inout AnimationContext<V>) -> V? {
-        time > Rein.rest ? nil : value.scaled(by: Rein.back(time))
+        guard let (whole, start) = context.state[Pulled<V>.self] else { return time > Rein.rest ? nil : value.scaled(by: Rein.back(time)) }
+        return time - start > Rein.rest ? nil : whole.scaled(by: rein.way(max(0, time - start)))
     }
+
+    nonisolated func shouldMerge<V: VectorArithmetic>(previous: Animation, value: V, time: TimeInterval, context: inout AnimationContext<V>) -> Bool {
+        guard let led = previous.base as? Rein, led === rein else { return false }
+        context.state[Pulled<V>.self] = (value, time)
+        return true
+    }
+
+    /// The whole way that the finger had begun, and when it left.
+    private struct Pulled<V: VectorArithmetic>: AnimationStateKey { static var defaultValue: (V, TimeInterval)? { nil } }
 }
 
 /// Makes room for the menu.

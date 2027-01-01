@@ -11,5 +11,5 @@ const sum = (t) => { let h = 7; for (let i = 0; i < t.length; i++) h = (h * 31 +
 const from = Date.now();
 all.forEach((t, k) => { let r; faults = []; try { r = simpler(closed(bare(loose(tidy(clean(t)))))); } catch (e) { r = 'THROWS ' + e.message; } say(k + ' ' + r.length + ' ' + sum(r) + ' ' + faults.length + (r.startsWith('THROWS') ? ' ' + r : '')); });
 // An answer that comes in letter by letter.
-${JSON.stringify(require('./answers.js').all.map((x) => x[0]))}.forEach((t, k) => { let h = 7; for (let n = 1; n <= t.length; n++) h = (h * 31 + sum(upTo({ shown: n, text: t, waiting: true }))) | 0; say('answer ' + k + ' ' + h); });
+${JSON.stringify(require('./answers.js').all.map((x) => x[0]))}.forEach((t, k) => { let h = 7; for (let n = 1; n <= t.length; n++) h = (h * 31 + sum(upTo({ shown: n, text: t, waiting: true }))) | 0; say('answer ' + k + ' ' + h + ' ' + sum([...t.matchAll(WITHIN)].map((m) => m.join('|')).join('#'))); });
 say('TOOK ' + (Date.now() - from) + ' ms');`);

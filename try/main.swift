@@ -191,6 +191,7 @@ final class Try: UIViewController {
         Swallowed.listen()
         if CommandLine.arguments.contains("moodle") { return await moodle() }
         if CommandLine.arguments.contains("plain") { return plain() }
+        if CommandLine.arguments.contains("merge") { return await merge() }
         if CommandLine.arguments.contains("talk") { return await talking() }
         if CommandLine.arguments.contains("ring") { return await ring() }
         if CommandLine.arguments.contains("looks") { return await layouts() }

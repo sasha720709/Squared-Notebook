@@ -52,6 +52,21 @@ const all = [
   ['## **Title** here\n* first\n* second', 'Title here\nfirst\nsecond'],
   ['חשוב *מאוד* לבדוק: | כן |', 'חשוב מאוד לבדוק: | כן |'],
   ['The limit is $0$, not $1$. It costs $4.', 'The limit is ⟨0⟩, not ⟨1⟩. It costs $4.'],
+  // Stars that are only stars.
+  ['By (*), and contradicting (*), it holds.', 'By (*), and contradicting (*), it holds.'],
+  ['From (*) and (**) follows (**), not (***) or (***).', 'From (*) and (**) follows (**), not (***) or (***).'],
+  ['n**2 and m**2 are squares, 2**3 is 8, 2**n + 2**(n-1) too.', 'n**2 and m**2 are squares, 2**3 is 8, 2**n + 2**(n-1) too.'],
+  ['(n+1)**2 - x[i]**2 or 10**9 + 7', '(n+1)**2 - x[i]**2 or 10**9 + 7'],
+  ['**Use 2**3 here** and not 3**2.', 'Use 2**3 here and not 3**2.'],
+  ['The group $(G, *)$ and (G, *) or (H, *).', 'The group ⟨(G, *)⟩ and (G, *) or (H, *).'],
+  ['x^* and y^*, or x^*, y^* are best, C* and D*.', 'x^* and y^*, or x^*, y^* are best, C* and D*.'],
+  ['int *p, *q; f(*args), g(*args) and h(**a), k(**b) is **bold**.', 'int *p, *q; f(*args), g(*args) and h(**a), k(**b) is bold.', true],
+  ['2 ** 3 ** 4 and 2 * 3 * 4', '2 ** 3 ** 4 and 2 * 3 * 4'],
+  ['**(a)** first, **[1]** second, **,** third', '(a) first, [1] second, , third'],
+  ['Um**satz**steuer, **Step 3**: do it. **O(n)** is best.', 'Umsatzsteuer, Step 3: do it. O(n) is best.'],
+  ['ה**סימן** שגוי, וה*סימן* גם.', 'הסימן שגוי, והסימן גם.'],
+  ['**Use `a**b` and `*c`** or `x**y` and *`z*2`*.', 'Use a**b and *c or x**y and z*2.'],
+  ['f(x)*g(x)*(h) and (a)*b*(c)', 'f(x)*g(x)*(h) and (a)*b*(c)'],
 ];
 module.exports = { all };
 if (require.main === module) (async () => {

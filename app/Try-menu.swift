@@ -90,7 +90,7 @@ extension Try {
             }
             return
         }
-        // Pulls that aren't meant: everything has to be where it was, and never on the other side of it on the way back.
+        // Pulls that aren't meant: everything has to go back to where it was, and never further out than the finger has pulled it.
         if CommandLine.arguments.contains("short") {
             func places() -> [ObjectIdentifier: Double] {
                 let all = Behind.here("tile").filter { $0.window != nil } + Behind.here("menu itself")
@@ -101,36 +101,51 @@ extension Try {
                 Set((Behind.here("tile").filter { $0.window != nil && $0.convert($0.bounds, to: host.view).intersects(host.view.bounds) } + Behind.here("menu itself")).map { ObjectIdentifier($0) })
             }
             func seen() -> Int { Behind.here("tile").filter { $0.convert($0.bounds, to: host.view).intersects(host.view.bounds) }.count }
+            // Where everything is while it is closed, and while it is open. A file may go to another row, so each has a way of its own.
+            var ends: [[ObjectIdentifier: Double]] = []
+            for open in [false, true] {
+                if home.open != open { home.toggle(false) }
+                await wait(1.5)
+                ends.append(places())
+            }
             for opens in [true, false] {
                 if home.open == opens { home.toggle(false) }
-                await wait(1.2)
-                let before = places(), count = seen(), mine = near()
+                await wait(1.5)
+                let before = places(), count = seen(), mine = near(), other = ends[opens ? 1 : 0]
+                /// How much of its way each has gone that stood on the screen.
+                func shares() -> [Double] {
+                    places().compactMap { one, now in
+                        guard mine.contains(one), let from = before[one], let to = other[one], abs(to - from) > 60 else { return nil }
+                        return (now - from) / (to - from)
+                    }
+                }
                 shot(opens ? "closed, before" : "open, before")
-                for (name, by, long, times) in [("60 points", 60.0, 0.5, 1), ("90 points", 90.0, 0.8, 1), ("60 points, twice at once", 60.0, 0.4, 2), ("20 points", 20.0, 0.3, 1)] {
-                    let from = opens ? 200.0 : 620.0, to = opens ? from + by : from - by, toward = (opens == right) ? -1.0 : 1.0
-                    var wrongly = 0.0, farthest = 0.0, odd = ""
+                for (name, by, long, times) in [("60 points", 60.0, 0.4, 1), ("90 points", 90.0, 0.6, 1), ("60 points, twice at once", 60.0, 0.4, 2), ("30 points", 30.0, 0.2, 1)] {
+                    let from = opens ? 200.0 : 620.0, to = opens ? from + by : from - by
+                    var led = 0.0, most = 0.0, least = 0.0, apart = 0.0, left = 0.0, way: [String] = []
                     let meter = Meter()
                     meter.each = {
-                        for (one, now) in places() {
-                            guard let was = before[one], mine.contains(one) else { continue }
-                            if (now - was) * toward < min(wrongly, -3) { odd = "from \(Int(was)) to \(Int(now)), \(places().count) known, \(seen()) in sight" }
-                            wrongly = min(wrongly, (now - was) * toward)
-                            farthest = max(farthest, (now - was) * toward)
-                        }
+                        let all = shares(), high = all.max() ?? 0, low = all.min() ?? 0
+                        if let pull = home.pull { (led, left) = (max(led, pull / home.reach), 0) } else if led > 0, left == 0 { left = CACurrentMediaTime() }
+                        (most, least, apart) = (max(most, high), min(least, low), max(apart, high - low))
+                        if left > 0, way.count < 12 { way.append("\(Int((CACurrentMediaTime() - left) * 1000)): \(String(format: "%.2f", high))") }
                     }
                     meter.start()
                     for _ in 0..<times {
-                        await play([Glide(from: CGPoint(x: right ? size.width - from : from, y: 700), to: CGPoint(x: right ? size.width - to : to, y: 702), start: 0.02, long: long, lift: 0.3)])
+                        await play([Glide(from: CGPoint(x: right ? size.width - from : from, y: 700), to: CGPoint(x: right ? size.width - to : to, y: 702), start: 0.02, long: long, lift: 0.1)])
                         await wait(0.12)
                     }
                     shot("\(opens ? "in" : "out"), \(name), 0.1 s after")
                     await wait(1.2)
                     meter.stop()
                     let after = places(), off = after.compactMap { one, now in mine.contains(one) ? before[one].map { abs(now - $0) } : nil }.max() ?? -1
-                    say("SHORT \(opens ? "in" : "out"), \(name): pulled \(short(farthest)) points, \(short(-wrongly)) on the wrong side, \(short(off)) off at the end, \(seen()) of \(count) files in sight, \(after.count) of \(before.count) known\(odd.isEmpty ? "" : ", worst: " + odd)")
+                    say("SHORT \(opens ? "in" : "out"), \(name): the finger went \(String(format: "%.2f", led)) of the way, the files between \(String(format: "%.2f", least)) and \(String(format: "%.2f", most)), at most \(String(format: "%.2f", apart)) apart; \(short(off)) points off at the end, \(seen()) of \(count) in sight")
+                    say("    ms after it left, how far out: \(way.joined(separator: ", "))")
                     check(home.open != opens && home.pull == nil, "\(name): it counts as meant")
-                    check(farthest > by * 0.5, "\(name): nothing was pulled")
-                    check(-wrongly < 3 && off < 1 && seen() == count, "\(opens ? "in" : "out"), \(name): the files aren't where they were")
+                    check(led > 0, "\(name): it wasn't noticed")
+                    check(most < led + 0.03 && least > -0.02, "\(opens ? "in" : "out"), \(name): the files went further than the finger")
+                    check(apart < 0.03, "\(opens ? "in" : "out"), \(name): the files don't go together")
+                    check(off < 1 && seen() == count, "\(opens ? "in" : "out"), \(name): the files aren't where they were")
                     shot("\(opens ? "in" : "out"), \(name), at rest")
                 }
             }

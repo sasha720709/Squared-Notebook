@@ -23,6 +23,7 @@ const all = [
   ['a table of Markdown', 'See:\n\n| Input | $f(x)$ | 50% |\n|:------|:----:|---:|\n| a_1 | **yes** | 3 & 4 |\n| `b` |  | ✓ |\n\nEnd', /^See: \/ Input\t⟦f\(x\)⟧\t50% \/ a_1\tyes\t3 & 4 \/ b\t\t✓ \/ End$/, { td: 9 }],
   ['code of Markdown', 'Run `a_b{1} \\n $5` now:\n\n```python\ndef f(x):\n    return x**2 % 3  # 5% `q`\n```\n\nand ``quoted\'\' text', /^Run a_b\{1\} \\n \$5 now: \/ def f\(x\): \/ return x\*\*2 % 3 {2}# 5% `q` \/ and “quoted” text$/, { pre: 1, code: 1 }],
   ['powers', 'x**2 + y**2 = z**2 and \\texttt{2**3**4} and **bold**, **bold**.', /^x\*\*2 \+ y\*\*2 = z\*\*2 and 2\*\*3\*\*4 and bold, bold\.$/, { b: 2 }],
+  ['stars that are only stars', 'By (**) it is (**), not (*) or (*). ה**סימן** שגוי.', /^By \(\*\*\) it is \(\*\*\), not \(\*\) or \(\*\)\. הסימן שגוי\.$/, { b: 1 }],
   ['bold Hebrew and Russian', '**שאלה 1:** חשבו את $x$.\n\n**Вопрос 1.** Найдите', /^שאלה 1: חשבו את ⟦x⟧\. \/ Вопрос 1\. Найдите$/, { b: 2 }],
   ['a box', '\\fbox{\\begin{minipage}{0.9\\textwidth} First.\n\n\\begin{itemize}\\item a\\end{itemize}\\end{minipage}} After', /^First\. \/ •a \/ After$/, { '.box': 1, li: 1 }],
   ['a box with parbox', 'Before\n\n\\noindent\\fbox{%\n\\parbox{\\dimexpr\\linewidth-2\\fboxsep}{%\nInside \\textbf{it}.%\n}%\n}\n\nAfter', /^Before \/ Inside it\. \/ After$/, { '.box': 1 }],
