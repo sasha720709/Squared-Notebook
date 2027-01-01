@@ -57,7 +57,7 @@ enum Plain {
     private static func formula(_ tex: String, alone: Bool) -> String {
         guard tex.contains(where: { "\\^_{}&".contains($0) }) else { return tidy(tex) }
         var text = tex
-        if text.contains("\\begin") {
+        if text.contains("\\begin") || text.contains("\\end") {
             text = text.replacing(/\\begin\{[bBpvV]?matrix\}(.*?)\\end\{[bBpvV]?matrix\}/) { found -> String in
                 let rows = String(found.1).replacing(/\s*\\\\\s*/, with: "; ").replacing("&", with: " ").trimmingCharacters(in: .whitespaces)
                 return "(" + rows + ")"
