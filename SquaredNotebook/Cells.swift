@@ -45,29 +45,44 @@ extension Thing {
     init(_ table: Cells, at corner: CGPoint, wide: Double?, most: Double, letters: Double, color: String) {
         self.init(.box, from: corner, to: corner, color: color, bare: true)
         (self.table, self.letters, words) = (table, letters, table.words)
-        // How much each column would like to have, at least enough to write something in it by hand.
-        let wishes = (0..<table.columns).map { column in
-            max((0..<table.rows).map { ceil(cellText($0, column).size().width) }.max() ?? 0, letters * 2.4) + 2 * gap
-        }
-        let whole = wishes.reduce(0, +), room = min(max(wide ?? whole, letters * 2 * Double(table.columns)), most)
-        if whole <= room {
-            self.table?.widths = wishes.map { ($0 + (room - whole) / Double(wishes.count)) / room }
-        } else {
-            // Narrow columns keep what they need, and the wide ones share the rest.
-            var left = room, open = wishes.count, widths = wishes
-            for (index, wish) in wishes.enumerated().sorted(by: { $0.element < $1.element }) {
-                widths[index] = min(wish, left / Double(open))
-                left -= widths[index]
-                open -= 1
-            }
-            self.table?.widths = widths.map { $0 / room }
-        }
-        box.size = CGSize(width: room, height: 1)
+        box.size = CGSize(width: min(max(wide ?? wishes.reduce(0, +), letters * 2 * Double(table.columns)), most), height: 1)
+        share()
         arrange()
     }
 
     /// Between the words of a cell and its edge.
     private var gap: Double { letters * 0.4 }
+
+    /// How much each column would like to have, at least enough to write something in it by hand.
+    private var wishes: [Double] {
+        guard let table else { return [] }
+        return (0..<table.columns).map { column in max((0..<table.rows).map { ceil(cellText($0, column).size().width) }.max() ?? 0, letters * 2.4) + 2 * gap }
+    }
+
+    /// Each column gets as much of the width as its words need. If that is too much, narrow ones keep what they need, and
+    /// the wide ones share the rest.
+    private mutating func share() {
+        let wishes = wishes, whole = wishes.reduce(0, +), room = box.width
+        var widths = wishes.map { $0 + max(room - whole, 0) / Double(wishes.count) }
+        if whole > room {
+            var left = room, open = wishes.count
+            for (index, wish) in wishes.enumerated().sorted(by: { $0.element < $1.element }) {
+                widths[index] = min(wish, left / Double(open))
+                left -= widths[index]
+                open -= 1
+            }
+        }
+        table?.widths = widths.map { $0 / room }
+    }
+
+    /// The same table with other words in it.
+    func filled(_ cells: [[String]]) -> Thing {
+        var new = self
+        new.table?.cells = cells
+        new.share()
+        new.arrange()
+        return new
+    }
 
     private func cellText(_ row: Int, _ column: Int, _ dark: Bool = false) -> NSAttributedString {
         let style = NSMutableParagraphStyle(), words = table?.cells[row][column] ?? ""
@@ -83,7 +98,8 @@ extension Thing {
     mutating func arrange(_ only: Int? = nil) {
         guard var table else { return }
         table.turn()
-        let highs = (0..<table.rows).map { row -> Double in
+        let squared = table.heights.allSatisfy { abs(($0 * box.height).remainder(dividingBy: Self.paper)) < 0.01 }
+        var highs = (0..<table.rows).map { row -> Double in
             let now = max(table.heights[row] * box.height, letters * 2)
             if let only, only != row { return now }
             return (0..<table.columns).map { column in
@@ -91,15 +107,20 @@ extension Thing {
                 return ceil(cellText(row, column).boundingRect(with: CGSize(width: room, height: .greatestFiniteMagnitude), options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil).height) + 2 * gap
             }.reduce(now) { max($0, $1) }
         }
+        if squared { highs = highs.map(Self.whole) }
         box.size.height = highs.reduce(0, +)
         table.heights = highs.map { $0 / box.height }
         (self.table, words) = (table, table.words)
     }
 
-    /// Rows that are whole squares of the paper, so that one can go on writing in it by hand.
-    mutating func square(_ side: Double) {
+    /// How large the squares of the paper are.
+    private static let paper = 20.0
+    private static func whole(_ high: Double) -> Double { ((high - 0.5) / paper).rounded(.up) * paper }
+
+    /// Rows that are whole squares of the paper, so that one can go on writing in it by hand. They stay so from then on.
+    mutating func square() {
         guard var table else { return }
-        let highs = table.heights.map { (($0 * box.height - 0.5) / side).rounded(.up) * side }
+        let highs = table.heights.map { Self.whole($0 * box.height) }
         box.size.height = highs.reduce(0, +)
         table.heights = highs.map { $0 / box.height }
         self.table = table
