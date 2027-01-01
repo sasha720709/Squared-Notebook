@@ -29,7 +29,10 @@ final class Slides {
             let middle = CGPoint(x: x + (left + w / 2) * wide, y: y + (top + h / 2) * high)
             // What lies on its side is stretched the other way.
             if turn > 45, turn < 135 { (sw, sh) = (sh, sw) }
-            return CGRect(x: middle.x - w * sw / 2, y: middle.y - h * sh / 2, width: w * sw, height: h * sh)
+            let all = [middle.x - w * sw / 2, middle.y - h * sh / 2, w * sw, h * sh]
+            // Numbers without end, from a damaged file, are no place.
+            guard all.allSatisfy({ abs($0) < 1e9 }) else { return nil }
+            return CGRect(x: all[0], y: all[1], width: all[2], height: all[3])
         }
 
         static let page = Spot(x: 0, y: 0, wide: 1 / 12_700, high: 1 / 12_700)
@@ -266,19 +269,30 @@ final class Slides {
             let size = turned ? CGSize(width: area.height, height: area.width) : area.size
             area = CGRect(x: -size.width / 2, y: -size.height / 2, width: size.width, height: size.height)
         }
-        let wraps = string("wrap") != "none", columns = max(Int(number("numCol") ?? 1), 1), between = (number("spcCol") ?? 0) / 12_700
+        let wraps = string("wrap") != "none", columns = min(max(Int(number("numCol") ?? 1), 1), 16), between = (number("spcCol") ?? 0) / 12_700
         let width = columns > 1 ? max((area.width - between * Double(columns - 1)) / Double(columns), 10) : area.width
         let fit = abouts.lazy.compactMap { $0?.first(["normAutofit", "noAutofit", "spAutoFit"]) }.first
-        var scale = 1.0, cut = 0.0
-        if fit?.name == "normAutofit" { (scale, cut) = ((fit?.number("fontScale") ?? 100_000) / 100_000, min((fit?.number("lnSpcReduction") ?? 0) / 100_000, 0.4)) }
+        let shrinks = fit?.name == "normAutofit"
+        let scale = shrinks ? min(max((fit?.number("fontScale") ?? 100_000) / 100_000, 0.01), 1) : 1, cut = shrinks ? min((fit?.number("lnSpcReduction") ?? 0) / 100_000, 0.4) : 0
         var laid = words.lay(wraps ? width : nil, scale: scale, cut: cut)
         // With another font it may need a little more room than PowerPoint found.
-        if fit?.name == "normAutofit" {
-            let most = area.height * Double(columns) * (fit?.number("fontScale") == nil ? 1.02 : 1.25)
-            while laid.high > most, scale > 0.25 {
-                scale *= 0.98
-                cut = max(cut, min(cut + 0.02, 0.2))
-                laid = words.lay(wraps ? width : nil, scale: scale, cut: cut)
+        if shrinks {
+            let most = area.height * Double(columns) * (fit?.number("fontScale") == nil ? 1.02 : 1.25), last = scale > 0.25 ? Int((log(0.25 / scale) / log(0.98)).rounded(.up)) : 0
+            /// So many steps smaller, each of them by a fiftieth, down to a quarter.
+            func smaller(_ steps: Int) { laid = words.lay(wraps ? width : nil, scale: scale * pow(0.98, Double(steps)), cut: max(cut, min(cut + 0.02 * Double(steps), 0.2))) }
+            // In larger and larger steps, and from there back to the first one that fits: laying it out takes time.
+            if laid.high > most, last > 0 {
+                var large = 0, small = 1
+                smaller(small)
+                while laid.high > most, small < last {
+                    (large, small) = (small, min(small * 2, last))
+                    smaller(small)
+                }
+                while small - large > 1 {
+                    let middle = (large + small) / 2, before = laid
+                    smaller(middle)
+                    if laid.high > most { (large, laid) = (middle, before) } else { small = middle }
+                }
             }
         }
         var origin = area.origin
@@ -536,8 +550,13 @@ final class Slides {
         guard let tile = node["tile"] else { return put(place) }
         let step = CGSize(width: Double(image.width) * 0.75 * (tile.number("sx") ?? 100_000) / 100_000, height: Double(image.height) * 0.75 * (tile.number("sy") ?? 100_000) / 100_000)
         guard step.width > 1, step.height > 1, box.width / step.width * (box.height / step.height) < 3000 else { return put(box) }
-        for y in stride(from: box.minY + (tile.number("ty") ?? 0) / 12_700, to: box.maxY, by: step.height) {
-            for x in stride(from: box.minX + (tile.number("tx") ?? 0) / 12_700, to: box.maxX, by: step.width) { put(CGRect(x: x, y: y, width: step.width, height: step.height)) }
+        // They go on in every direction, so of the way to the first one only the rest counts.
+        func first(_ key: String, _ step: Double) -> Double {
+            let rest = ((tile.number(key) ?? 0) / 12_700).truncatingRemainder(dividingBy: step)
+            return rest > 0 ? rest - step : rest
+        }
+        for y in stride(from: box.minY + first("ty", step.height), to: box.maxY, by: step.height) {
+            for x in stride(from: box.minX + first("tx", step.width), to: box.maxX, by: step.width) { put(CGRect(x: x, y: y, width: step.width, height: step.height)) }
         }
     }
 
@@ -585,7 +604,7 @@ final class Slides {
         guard let bytes = context.data?.assumingMemoryBound(to: UInt8.self) else { return nil }
         let slope = contrast < 0 ? 1 + contrast : 1 / max(0.01, 1 - contrast)
         func table(_ from: Double, _ to: Double) -> [Double] {
-            (0...255).map { let v = min(1, max(0, (Double($0) / 255 - 0.5) * slope + 0.5 + bright)); return from + (to - from) * v }
+            (0...255).map { let v = min(1, max(0, (Double($0) / 255 - 0.5) * slope + 0.5 + bright)); return min(1, max(0, from + (to - from) * v)) }
         }
         let two = tones.count == 2, tables = two ? [table(tones[0].red, tones[1].red), table(tones[0].green, tones[1].green), table(tones[0].blue, tones[1].blue)] : [[Double]](repeating: table(0, 1), count: 3)
         for at in stride(from: 0, to: image.width * image.height * 4, by: 4) {
