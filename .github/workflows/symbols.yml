@@ -19,7 +19,7 @@ jobs:
           persist-credentials: false
       - run: |
           # The lines go to two Macs in turn. One line needs only one.
-          [ $(grep -c . what.txt) -ge ${{ matrix.line }} ] || exit 0
+          [ -n "$(awk 'NR % 2 == ${{ matrix.line }} % 2' what.txt | grep -vx skip)" ] || exit 0
           sdk=$(xcrun --sdk macosx --show-sdk-path) support=$sdk/System/iOSSupport
           mkdir -p Sheet.app/Contents/MacOS && cp sheet/Info.plist Sheet.app/Contents/
           sed -i '' 's/<integer>6<\/integer>//' Sheet.app/Contents/Info.plist
@@ -38,6 +38,8 @@ jobs:
           while read -r what; do
             # Keeps the places of the lines, so that each Mac gets what is meant for it.
             [ "$what" = skip ] && continue
+            # The page's text functions in WebKit's engine and in Chromium's.
+            [ "$what" = engines ] && { bash tools/page/engines.sh 2>&1 | sed 's/^/Z W /'; continue; }
             # What takes longer than this hangs: where is it?
             case "$what" in iphone*|saves*|shelf*|lever*|row*|hello*|arrange*|far*) most=100;; vault*) most=700;; visit*|haunt*) most=1000;; ring*) most=300;; *) most=420;; esac
             (sleep $most; pgrep -x Sheet > /dev/null && { sample Sheet 2 -file where.txt > /dev/null 2>&1; sed -n '/Call graph/,/Total number/p' where.txt | head -120 | cut -c1-230 | sed 's/^/Z S /'; pkill -x Sheet; }) & dog=$!

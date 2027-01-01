@@ -93,22 +93,27 @@ extension Try {
         // Pulls that aren't meant: everything has to be where it was, and never on the other side of it on the way back.
         if CommandLine.arguments.contains("short") {
             func places() -> [ObjectIdentifier: Double] {
-                let all = Behind.here("tile") + Behind.here("menu itself")
+                let all = Behind.here("tile").filter { $0.window != nil } + Behind.here("menu itself")
                 return Dictionary(all.map { (ObjectIdentifier($0), Double($0.convert($0.bounds, to: host.view).minX)) }) { $1 }
+            }
+            /// What stands on the screen now. What is made ready below it, or waits out of sight, comes and goes as it likes.
+            func near() -> Set<ObjectIdentifier> {
+                Set((Behind.here("tile").filter { $0.window != nil && $0.convert($0.bounds, to: host.view).intersects(host.view.bounds) } + Behind.here("menu itself")).map { ObjectIdentifier($0) })
             }
             func seen() -> Int { Behind.here("tile").filter { $0.convert($0.bounds, to: host.view).intersects(host.view.bounds) }.count }
             for opens in [true, false] {
                 if home.open == opens { home.toggle(false) }
                 await wait(1.2)
-                let before = places(), count = seen()
+                let before = places(), count = seen(), mine = near()
                 shot(opens ? "closed, before" : "open, before")
                 for (name, by, long, times) in [("60 points", 60.0, 0.5, 1), ("90 points", 90.0, 0.8, 1), ("60 points, twice at once", 60.0, 0.4, 2), ("20 points", 20.0, 0.3, 1)] {
                     let from = opens ? 200.0 : 620.0, to = opens ? from + by : from - by, toward = (opens == right) ? -1.0 : 1.0
-                    var wrongly = 0.0, farthest = 0.0
+                    var wrongly = 0.0, farthest = 0.0, odd = ""
                     let meter = Meter()
                     meter.each = {
                         for (one, now) in places() {
-                            guard let was = before[one] else { continue }
+                            guard let was = before[one], mine.contains(one) else { continue }
+                            if (now - was) * toward < min(wrongly, -3) { odd = "from \(Int(was)) to \(Int(now)), \(places().count) known, \(seen()) in sight" }
                             wrongly = min(wrongly, (now - was) * toward)
                             farthest = max(farthest, (now - was) * toward)
                         }
@@ -121,8 +126,8 @@ extension Try {
                     shot("\(opens ? "in" : "out"), \(name), 0.1 s after")
                     await wait(1.2)
                     meter.stop()
-                    let after = places(), off = after.compactMap { one, now in before[one].map { abs(now - $0) } }.max() ?? -1
-                    say("SHORT \(opens ? "in" : "out"), \(name): pulled \(short(farthest)) points, \(short(-wrongly)) on the wrong side, \(short(off)) off at the end, \(seen()) of \(count) files in sight, \(after.count) of \(before.count) known")
+                    let after = places(), off = after.compactMap { one, now in mine.contains(one) ? before[one].map { abs(now - $0) } : nil }.max() ?? -1
+                    say("SHORT \(opens ? "in" : "out"), \(name): pulled \(short(farthest)) points, \(short(-wrongly)) on the wrong side, \(short(off)) off at the end, \(seen()) of \(count) files in sight, \(after.count) of \(before.count) known\(odd.isEmpty ? "" : ", worst: " + odd)")
                     check(home.open != opens && home.pull == nil, "\(name): it counts as meant")
                     check(farthest > by * 0.5, "\(name): nothing was pulled")
                     check(-wrongly < 3 && off < 1 && seen() == count, "\(opens ? "in" : "out"), \(name): the files aren't where they were")
