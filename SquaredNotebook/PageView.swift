@@ -142,6 +142,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     /// The one that is being drawn, and the one whose words are being written.
     private let sketch = ThingView()
     private var writing: (thing: Thing, field: UITextView)?
+    /// Which cell, if it is a table.
+    private var cell = 0
     /// How much further the page can be moved up while words are typed near its end, which the keyboard would hide.
     private var lifts = 0.0
     private let holder = Holder()
@@ -367,8 +369,13 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         canvas.addGestureRecognizer(tap)
         holder.moved = { [weak self] in self?.move($0, $1) }
         holder.thrown = { [weak self] in self?.throwAway() }
-        holder.tapped = { [weak self] in
-            if let self, let thing = self.things.first(where: { $0.id == self.held }) { self.write(thing) }
+        holder.tapped = { [weak self] part in
+            guard let self, let thing = self.things.first(where: { $0.id == self.held }) else { return }
+            guard thing.table != nil else { return self.write(thing) }
+            // From one cell of a table to the next.
+            let cell = thing.cell(at: CGPoint(x: thing.box.minX + part.x * thing.box.width, y: thing.box.minY + part.y * thing.box.height))
+            if let field = self.writing?.field { field.resignFirstResponder() }
+            if let thing = self.things.first(where: { $0.id == self.held }) { self.write(thing, cell) }
         }
         addGestureRecognizer(UIHoverGestureRecognizer(target: self, action: #selector(hovered)))
         loop.crowded = { [weak self] in self?.strip?.pair == true }
@@ -1792,26 +1799,29 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     }
 
     /// Lets the words of a shape be written, right where they stand.
-    private func write(_ thing: Thing) {
+    private func write(_ thing: Thing, _ cell: Int = 0) {
         guard writing == nil, !thing.kind.thin else { return }
+        self.cell = cell
+        let table = thing.table
         let field = UITextView()
         field.backgroundColor = .clear
         field.textColor = thing.ink(dark)
         field.tintColor = Ink.mark(dark && thing.kind != .note)
-        field.textAlignment = thing.side
+        field.textAlignment = table.map { thing.cellSide($0.cells[cell / $0.columns][cell % $0.columns]) } ?? thing.side
         field.textContainerInset = .zero
         field.textContainer.lineFragmentPadding = 0
-        field.text = thing.words
+        field.text = table.map { $0.cells[cell / $0.columns][cell % $0.columns] } ?? thing.words
         field.delegate = self
         field.accessibilityIdentifier = "words"
         writing = (thing, field)
-        thingViews[thing.id]?.writes = true
+        if table != nil { thingViews[thing.id]?.open = cell } else { thingViews[thing.id]?.writes = true }
         // The keyboard takes the lower half of the screen: the words go above it.
-        let zoom = canvas.zoomScale, low = place(of: thing.box).maxY, room = head + (bounds.height - head) * 0.42
+        let part = table == nil ? thing.box : thing.cell(cell)
+        let zoom = canvas.zoomScale, low = place(of: part).maxY, room = head + (bounds.height - head) * 0.42
         if low > room {
             lifts = bounds.height - room
             settle()
-            canvas.contentOffset.y += min(low - room, max(0, thing.box.minY * zoom - canvas.contentOffset.y - head - 60))
+            canvas.contentOffset.y += min(low - room, max(0, part.minY * zoom - canvas.contentOffset.y - head - 60))
         }
         addSubview(field)
         layField()
@@ -1821,6 +1831,14 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     private func layField() {
         guard let (thing, field) = writing else { return }
         let zoom = canvas.zoomScale
+        if let table = thing.table {
+            let place = place(of: thing.cellRoom(cell)), side = thing.cellSide(field.text)
+            field.font = thing.cellFont(cell / table.columns, zoom)
+            if field.textAlignment != side { field.textAlignment = side }
+            field.frame = place
+            field.contentInset.top = max(0, (place.height - field.sizeThatFits(CGSize(width: place.width, height: .greatestFiniteMagnitude)).height) / 2)
+            return
+        }
         field.font = .systemFont(ofSize: thing.fitting * zoom, weight: thing.kind == .text ? .regular : .medium)
         var place = place(of: thing.room)
         // Words alone may still get longer. They stand where they will be afterwards.
@@ -1836,8 +1854,14 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     }
 
     func textViewDidChange(_ field: UITextView) {
-        writing?.thing.words = field.text
-        writing?.thing.grow()
+        if let table = writing?.thing.table {
+            writing?.thing.table?.cells[cell / table.columns][cell % table.columns] = field.text
+            writing?.thing.arrange()
+            if let thing = writing?.thing { thingViews[thing.id]?.show(thing, dark: dark) }
+        } else {
+            writing?.thing.words = field.text
+            writing?.thing.grow()
+        }
         if let thing = writing?.thing {
             let zoom = canvas.zoomScale
             holder.frame = CGRect(x: thing.box.minX * zoom, y: thing.box.minY * zoom, width: thing.box.width * zoom, height: thing.box.height * zoom)
@@ -1856,11 +1880,12 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             if rest != canvas.contentOffset { canvas.setContentOffset(rest, animated: true) }
         }
         thingViews[thing.id]?.writes = false
+        thingViews[thing.id]?.open = nil
         if thing.kind == .text, thing.words.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             if held == thing.id { letGo() }
             return set(things.filter { $0.id != thing.id })
         }
-        change(thing.id) { ($0.words, $0.box) = (thing.words, thing.box) }
+        change(thing.id) { ($0.words, $0.box, $0.table) = (thing.words, thing.box, thing.table) }
     }
 
     /// What can be done with the shape in the hand.
@@ -1876,6 +1901,10 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         let palette = UIMenu(options: [.displayInline, .displayAsPalette], children: colours)
         var rest: [UIMenuElement] = []
         if !thing.kind.thin { rest.append(UIAction(title: String(localized: "Write in it"), image: UIImage(systemName: "character.cursor.ibeam")) { [weak self] _ in if let self, let thing = self.things.first(where: { $0.id == id }) { self.write(thing) } }) }
+        if thing.table != nil {
+            rest.append(UIAction(title: String(localized: "Add a row"), image: UIImage(systemName: "rectangle.split.1x2")) { [weak self] _ in self?.change(id) { $0.addRow() } })
+            rest.append(UIAction(title: String(localized: "Add a column"), image: UIImage(systemName: "rectangle.split.2x1")) { [weak self] _ in self?.change(id) { $0.addColumn() } })
+        }
         rest.append(UIAction(title: String(localized: "Duplicate"), image: UIImage(systemName: "plus.square.on.square")) { [weak self] _ in self?.double(id) })
         rest.append(UIAction(title: String(localized: "To the back"), image: UIImage(systemName: "square.3.layers.3d.bottom.filled")) { [weak self] _ in
             guard let self, let thing = self.things.first(where: { $0.id == id }) else { return }
@@ -1956,7 +1985,10 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             if thing.kind == .text { thing.letters *= box.width / thing.box.width }
             let other = box.size != thing.box.size
             thing.box = box
-            if other { thing.widen() }
+            if other {
+                thing.widen()
+                thing.arrange()
+            }
             thingViews[thing.id]?.show(thing, dark: dark, lifted: raised.contains(thing.id))
             if last { change(thing.id) { $0 = thing } }
         }
@@ -1968,6 +2000,29 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         letGo()
         set(pictures.filter { $0.id != gone })
         set(things.filter { $0.id != gone })
+    }
+
+    // MARK: Changed by the AI
+
+    /// Waits until nobody writes. Not for ever.
+    func rests() async -> Bool {
+        for _ in 0..<300 {
+            if !busy { return true }
+            try? await Task.sleep(for: .seconds(0.02))
+            if Task.isCancelled { return false }
+        }
+        return !busy
+    }
+
+    /// Changes ink and things together, so that one undo takes both back.
+    func edit(_ work: (PKDrawing, [Thing]) -> (ink: PKDrawing?, things: [Thing]?)) {
+        bareAll()
+        let old = canvas.drawing, new = work(old, things)
+        guard new.ink != nil || new.things != nil else { return }
+        canvas.undo.beginUndoGrouping()
+        if let ink = new.ink { put(ink, over: old) }
+        if let things = new.things { set(things) }
+        canvas.undo.endUndoGrouping()
     }
 
     // MARK: Writing
