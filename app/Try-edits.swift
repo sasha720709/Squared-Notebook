@@ -191,6 +191,7 @@ extension Try {
         deed?.back?()
         await wait(0.8)
         check(store[book]!.things(page).isEmpty && Disk.queue.sync { Disk.drawing(book, page) }.strokes.count == ink.strokes.count, "Undo did nothing in the closed notebook")
+        // What was laid is never glued to what was there.
         say("edits: \(wrong) wrong")
     }
 }
