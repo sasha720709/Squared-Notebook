@@ -106,14 +106,18 @@ extension Moodle {
     }
 }
 
-/// The files of the newest slides and a small picture of each, so that they open at once. Only on a network that costs nothing.
+/// A small picture of the first slide of each, and the files of the newest, so that they open at once. Large ones come only
+/// on a network that costs nothing.
 @MainActor @Observable
 final class Larder {
     static let shared = Larder()
     private(set) var pictures: [String: UIImage] = [:]
     @ObservationIgnored private var busy = false
+    @ObservationIgnored private var again = false
+    /// What didn't come is tried again after a while, and what has no picture isn't brought once more.
+    @ObservationIgnored private var later: [String: Date] = [:]
     private static let folder = URL.cachesDirectory.appending(path: "Lectures")
-    private static let most = 4, size = 40_000_000
+    private static let most = 4, kept = 40_000_000, size = 150_000_000
 
     private func spot(_ file: Moodle.File) -> URL { Self.folder.appending(path: file.tag).appending(path: Moodle.safe(file.name)) }
     private func picture(_ file: Moodle.File) -> URL { Self.folder.appending(path: file.tag + ".png") }
@@ -134,35 +138,62 @@ final class Larder {
     }
 
     func bring(_ moodle: Moodle) async {
-        guard !busy else { return }
+        guard !busy else { return again = true }
         busy = true
         defer { busy = false }
+        repeat {
+            again = false
+            await bringAll(moodle)
+        } while again
+    }
+
+    private func bringAll(_ moodle: Moodle) async {
         let all = moodle.lectures, tags = Set(all.map(\.file.tag)), files = FileManager.default
         // What was opened or hidden isn't needed here any more.
         for old in (try? files.contentsOfDirectory(at: Self.folder, includingPropertiesForKeys: nil)) ?? [] where !tags.contains(old.deletingPathExtension().lastPathComponent) { try? files.removeItem(at: old) }
         pictures = pictures.filter { tags.contains($0.key) }
         await recall(all)
-        for one in all.prefix(Self.most) where pictures[one.file.tag] == nil && (one.file.size ?? 0) < Self.size {
-            guard moodle.signed, let came = try? await moodle.load(one.file, ahead: true) else { continue }
-            defer { try? files.removeItem(at: came.deletingLastPathComponent()) }
-            let goal = spot(one.file), shot = picture(one.file)
-            if !files.fileExists(atPath: goal.path) {
-                try? files.createDirectory(at: goal.deletingLastPathComponent(), withIntermediateDirectories: true)
-                try? files.copyItem(at: came, to: goal)
-            }
-            guard let pdf = try? await Papers.read(came).pdf else { continue }
-            let image = await Task.detached { () -> UIImage? in
-                guard let page = PDFDocument(data: pdf)?.page(at: 0) else { return nil }
-                let image = page.thumbnail(of: CGSize(width: 256, height: 256), for: .cropBox)
-                try? image.pngData()?.write(to: shot)
-                return image
-            }.value
-            if let image { pictures[one.file.tag] = image }
+        var wanted = all.enumerated().filter { _, one in pictures[one.file.tag] == nil && (one.file.size ?? 0) < Self.size && (later[one.file.tag] ?? .distantPast) < .now }.makeIterator()
+        // Three at a time, so that a large one doesn't hold up the others.
+        await withTaskGroup(of: Void.self) { group in
+            func next() { if let (place, one) = wanted.next() { group.addTask { await self.bring(one, moodle, keeps: place < Self.most) } } }
+            for _ in 0..<3 { next() }
+            while await group.next() != nil { next() }
         }
     }
 
+    private func bring(_ one: Moodle.Lecture, _ moodle: Moodle, keeps: Bool) async {
+        let tag = one.file.tag, files = FileManager.default
+        func wanted() -> Bool { moodle.signed && moodle.lectures.contains { $0.file.tag == tag } }
+        guard wanted() else { return }
+        guard let came = try? await moodle.load(one.file, ahead: true) else { return later[tag] = .now.addingTimeInterval(300) }
+        defer { try? files.removeItem(at: came.deletingLastPathComponent()) }
+        guard wanted() else { return }
+        let goal = spot(one.file), shot = picture(one.file)
+        try? files.createDirectory(at: Self.folder, withIntermediateDirectories: true)
+        if keeps, (try? came.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0 < Self.kept, !files.fileExists(atPath: goal.path) {
+            try? files.createDirectory(at: goal.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try? files.copyItem(at: came, to: goal)
+        }
+        guard let image = await Studio.make({ Self.first(came) }) else { return later[tag] = .distantFuture }
+        guard wanted() else { return }
+        try? image.pngData()?.write(to: shot)
+        pictures[tag] = image
+    }
+
+    /// Only the first slide is drawn, however many there are.
+    nonisolated private static func first(_ url: URL) -> UIImage? {
+        var paper: PDFDocument?
+        if Papers.slides(url) {
+            guard let data = try? Data(contentsOf: url, options: .mappedIfSafe) else { return nil }
+            paper = (try? Slides.pdf(data, most: 1)).flatMap { PDFDocument(data: $0) }
+        } else { paper = PDFDocument(url: url) }
+        guard let paper, !paper.isLocked || paper.unlock(withPassword: ""), let page = paper.page(at: 0) else { return nil }
+        return page.thumbnail(of: CGSize(width: 256, height: 256), for: .cropBox)
+    }
+
     func forget() {
-        pictures = [:]
+        (pictures, later) = ([:], [:])
         try? FileManager.default.removeItem(at: Self.folder)
     }
 }
@@ -193,7 +224,10 @@ struct LectureList: View {
                     ForEach(all ? new : Array(new.prefix(Self.few))) { row($0) }
                 }
             }
-            .task { await Larder.shared.recall(new) }
+            .task(id: new.map(\.file.tag)) {
+                // It goes on when a notebook is opened meanwhile.
+                Task { await Larder.shared.bring(moodle) }
+            }
             .alert("That didn't work", isPresented: Binding(get: { trouble != nil }, set: { if !$0 { trouble = nil } })) { Button("OK") {} } message: { Text(trouble ?? "") }
         }
     }
@@ -228,7 +262,14 @@ struct LectureList: View {
         let picture = Larder.shared.pictures[lecture.file.tag], shape = RoundedRectangle(cornerRadius: 6)
         return ZStack {
             if let picture { Image(uiImage: picture).resizable().scaledToFit() } else {
-                shape.fill(Color.card).frame(width: 64, height: 48).overlay { Image(systemName: "play.rectangle").font(.system(size: 19)).foregroundStyle(Color.sign.opacity(0.65)) }
+                // An empty slide, until the real one is here.
+                shape.fill(Color.card).frame(width: 64, height: 48).overlay {
+                    VStack(spacing: 5) {
+                        Capsule().frame(width: 34, height: 4)
+                        Capsule().frame(width: 22, height: 3)
+                    }
+                    .foregroundStyle(.primary.opacity(0.12))
+                }
             }
             if bringing == lecture.id { ProgressView().padding(6).background(Color.card, in: Circle()) }
         }
