@@ -37,6 +37,30 @@ extension Try {
         func kit(_ one: some View) -> UIViewController { UIHostingController(rootView: one.environment(store).environment(cloud).environment(icloud).environment(reading).environment(Talk())) }
         func every<T>(_ kind: T.Type, in one: UIView) -> [T] { ((one as? T).map { [$0] } ?? []) + one.subviews.flatMap { every(kind, in: $0) } }
         func stacks(_ one: UIViewController) -> [UINavigationController] { ((one as? UINavigationController).map { [$0] } ?? []) + one.children.flatMap(stacks) }
+        if words.contains("fields") {
+            // Every field that lies in a form takes the letters of a real keyboard.
+            let folder = store.addFolder("Algorithms", in: nil).id, book = store.add("Waves", in: folder).id
+            for (name, page) in [("the syllabus of a course", AnyView(CourseView(folder: folder))), ("typing it up", AnyView(CopyView(id: book))), ("the key", AnyView(NavigationStack { AISettings() }))] {
+                let host = kit(page)
+                window.rootViewController = host
+                window.makeKeyAndVisible()
+                await wait(1.5)
+                let fields: [UIView & UITextInput] = every(UITextField.self, in: host.view).filter { !$0.isHidden } + every(UITextView.self, in: host.view).filter { $0.isEditable }
+                check(!fields.isEmpty, name + ": no field")
+                for field in fields {
+                    let took = (field as UIView).becomeFirstResponder()
+                    await wait(0.3)
+                    for _ in 0..<3 { Keys.press(Keys.letter); await wait(0.12) }
+                    await wait(0.2)
+                    let text = (field as? UITextField)?.text ?? (field as? UITextView)?.text ?? ""
+                    check(took && text.contains("nnn"), "\(name): a field doesn't take letters: \(took) “\(text)”")
+                    say("\(name): \(type(of: field)) holds \(text.count) letters")
+                }
+            }
+            say("focus: \(wrong) things wrong")
+            window.rootViewController = self
+            return
+        }
         let home = words.contains("bare") ? kit(Bare()) : kit(LibraryView())
         window.rootViewController = home
         window.makeKeyAndVisible()
