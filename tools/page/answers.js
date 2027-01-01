@@ -69,6 +69,7 @@ const all = [
   ['f(x)*g(x)*(h) and (a)*b*(c)', 'f(x)*g(x)*(h) and (a)*b*(c)'],
   ['The matrix $\\begin{psmallmatrix}1&0\\\\0&1\\end{psmallmatrix}$ is small', 'The matrix ⟨\\left(\\begin{smallmatrix}1&0\\\\0&1\\end{smallmatrix}\\right)⟩ is small'],
   ['So $\\qty{9.81}{\\meter\\per\\second\\squared}$ and $\\mathbbm{1}_A$', 'So ⟨{9.81\\,\\mathrm{m\\,s^{-2}}}⟩ and ⟨\\mathbbm{1}_A⟩'],
+  ['Burn $\\ce{2H2 + O2 -> 2H2O}$', 'Burn ⟨{\\mathrm{2\\,H_{2} + O_{2}\\;\\xrightarrow{\\quad}\\;2\\,H_{2}O}}⟩'],
 ];
 module.exports = { all };
 if (require.main === module) (async () => {
@@ -87,7 +88,7 @@ if (require.main === module) (async () => {
         else if (!/[⟨]/.test(end.slice(s.length, s.length + 1)) ) { const plain = t.slice(0, n).replace(/\*\*|^- /gm, '').replace(/\s/g, '').length - s.replace(/[⟨⟩]/g, '').length; if (plain > late && !/\$|\\/.test(t.slice(Math.max(0, t.slice(0,n).lastIndexOf('$')), n).slice(1))) late = plain } }
       if (changed && !open) out.push('CHANGES ' + changed);
       // A table waits for its second line, and a formula for its end.
-      if (late > 12 && !/\|:?-|\\begin|\\qty/.test(t)) out.push('LATE by ' + late + ' letters: ' + t);
+      if (late > 12 && !/\|:?-|\\begin|\\qty|\\ce/.test(t)) out.push('LATE by ' + late + ' letters: ' + t);
     }
     // Code runs from left to right, also in the middle of a Hebrew line.
     const d = document.createElement('div'); d.style.width = '400px'; log.append(d); rich(d, 'הפלט הוא `[3. 5.]` וגם `f(x)` כאן');

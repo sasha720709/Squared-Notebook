@@ -83,6 +83,8 @@ const all = [
   ['algorithms with numbers', '\\begin{algorithm}[H]\\caption{Sort}\\label{s}\\begin{algorithmic}\\State go\\end{algorithmic}\\end{algorithm}\\begin{algorithm}\\caption{Algorithm 7: Find}\\begin{algorithmic}\\State go\\end{algorithmic}\\end{algorithm} By \\ref{s}', /^Algorithm 1: Sort \/ go \/ Algorithm 7: Find \/ go \/ By 1$/],
   ['a caption in code', '\\begin{lstlisting}\n\\caption{x} \\label{y}\n\\end{lstlisting}\n\\begin{figure}\\caption[short]{Long}\\end{figure}', /^\\caption\{x\} \\label\{y\} \/ Figure 1: Long$/],
   ['a formula with a sign for a number', '\\[x=1\\tag{$*$}\\label{s}\\] By \\eqref{s}.', /By \(⟦\*⟧\)\.$/],
+  ['chemistry', 'Burn \\ce{2H2 + O2 -> 2H2O}, then \\ce{SO4^2-} and $\\ce{Fe^{3+}}$ with \\ce{CuSO4 * 5H2O}.', /^Burn ⟦\\mathrm\{2\\,H_\{2\} \+ O_\{2\}\\;\\xrightarrow\{\\quad\}\\;2\\,H_\{2\}O\}⟧, then ⟦\\mathrm\{SO_\{4\}\^\{2-\}\}⟧ and ⟦\{\\mathrm\{Fe\^\{3\+\}\}\}⟧ with ⟦\\mathrm\{CuSO_\{4\}\\,\\cdot \\,5\\,H_\{2\}O\}⟧\.$/],
+  ['charges, states and isotopes', '\\ce{H2O(l) <=> H+(aq) + OH-(aq)} \\ce{^{14}_{6}C}', /H\^\{\+\}\\,\(aq\).*\{\}\^\{14\}_\{6\}C/],
 ];
 (async () => {
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 467, height: 788 }, deviceScaleFactor: 1 });
