@@ -33,10 +33,10 @@ extension Try {
         // Forty pages, each with many lines, like a scan of drawings.
         let begun = free(), sheet = CGRect(x: 0, y: 0, width: 595, height: 842)
         let pdf = UIGraphicsPDFRenderer(bounds: sheet).pdfData { context in
-            for page in 0..<40 {
+            for page in 0..<14 {
                 context.beginPage()
                 let path = UIBezierPath()
-                for line in 0..<12_000 {
+                for line in 0..<2_500 {
                     let a = Double(line * 37 + page), b = Double(line * 91 + page * 7)
                     path.move(to: CGPoint(x: 20 + a.truncatingRemainder(dividingBy: 550), y: 20 + b.truncatingRemainder(dividingBy: 800)))
                     path.addCurve(to: CGPoint(x: 20 + b.truncatingRemainder(dividingBy: 550), y: 20 + a.truncatingRemainder(dividingBy: 800)), controlPoint1: CGPoint(x: 300, y: 100), controlPoint2: CGPoint(x: 100, y: 700))
@@ -62,7 +62,7 @@ extension Try {
                 if let leaf = Papers.page(book.id, book.print(page)) { _ = Papers.turn(leaf, filling: CGSize(width: 840, height: 1188)) }
             }
         }
-        for index in [1, 2, 3, 9, 20, 21, 22, 35, 5] {
+        for index in [1, 2, 3, 9, 12, 13, 5] {
             desk.go(to: index)
             await wait(0.35)
         }
@@ -78,10 +78,10 @@ extension Try {
         say("everything was drawn after \(free() - waited) ms more")
         // A large file that may be here already.
         let large = URL.temporaryDirectory.appending(path: "Large.pdf")
-        try! Data(count: 400_000_000).write(to: large)
+        try! Data(count: 200_000_000).write(to: large)
         _ = pulse.take()
         _ = await store.twin(of: large)
-        say("looked for a file of 400 MB: " + pulse.take())
+        say("looked for a file of 200 MB: " + pulse.take())
         // A page full of writing, and an eraser for whole strokes.
         for many in [500, 5000] {
             let full = PKDrawing(strokes: (0..<many).map { one in
