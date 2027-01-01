@@ -283,16 +283,16 @@ final class Desk {
 
     /// A new page beside the open one, or at one of the ends.
     func addPage(_ spot: Spot) {
-        guard let book, !reading else { return }
+        guard let book, !reading, !book.pages.isEmpty else { return }
         Steps.log("new page")
-        let page = UUID(), index = switch spot {
+        let at = min(max(at, 0), book.pages.count - 1), page = UUID(), index = switch spot {
         case .before: at
         case .after: at + 1
         case .first: 0
         case .last: book.pages.count
         }
         // It has the shape of the one it comes after, or before, and the paper of the open one.
-        let near = book.pages[spot == .first ? 0 : min(spot == .last ? book.pages.count - 1 : at, book.pages.count - 1)], wide = book.size(near).width > book.size(near).height
+        let near = book.pages[spot == .first ? 0 : spot == .last ? book.pages.count - 1 : at], wide = book.size(near).width > book.size(near).height
         let sheet = sheet, tint = tint
         store?.update(book.id) {
             $0.pages.insert(page, at: index)
@@ -442,9 +442,7 @@ final class Desk {
     /// Copies the open page: for this app with all that is on it, for others as a PDF.
     func copyPage() {
         flush()
-        guard var book else { return }
-        let page = book.pages[at]
-        guard let data = try? PropertyListEncoder().encode(Copied(book, page)) else { return }
+        guard var book, let page = current, let data = try? PropertyListEncoder().encode(Copied(book, page)) else { return }
         book.pages = [page]
         UIPasteboard.general.setItems([[Copied.type: data, UTType.pdf.identifier: Export.pdf(book)]])
     }
@@ -545,7 +543,7 @@ final class Desk {
         guard let book, !reading, pages != book.pages, Set(pages) == Set(book.pages) else { return }
         Steps.log("pages in another order")
         flush()
-        at = pages.firstIndex(of: book.pages[at]) ?? 0
+        at = current.flatMap(pages.firstIndex) ?? 0
         strip.arrange(pages, at: at)
         store?.update(book.id) {
             $0.pages = pages
@@ -564,25 +562,12 @@ final class Desk {
         }
     }
 
-    /// Takes away pages that the AI has laid in. One that the user has written on stays.
-    func discard(_ pages: [UUID]) {
-        flush()
-        for page in pages {
-            guard let book, !reading, book.pages.count > 1, let index = book.pages.firstIndex(of: page), book.pictures(page).isEmpty, book.things(page).isEmpty,
-                  drawing(page)?.strokes.isEmpty == true else { continue }
-            removePage(index)
-        }
-    }
-
-    /// The open page, or another one. Then the open one stays open.
-    func removePage(_ other: Int? = nil) {
+    func removePage() {
         Steps.log("page deleted")
         flush()
-        guard let book, !reading else { return }
+        guard let book, !reading, book.pages.indices.contains(at) else { return }
         var pages = book.pages
-        let index = other ?? at, near = index == at
-        guard pages.indices.contains(index) else { return }
-        let gone = pages.remove(at: index), file = Disk.ink(book.id, gone)
+        let gone = pages.remove(at: at), file = Disk.ink(book.id, gone)
         versions[gone] = nil
         set(remarks.filter { $0.page != gone })
         if pages.isEmpty {
@@ -597,11 +582,8 @@ final class Desk {
             }
             strip.open(book.id, pages: pages, at: 0)
             turned(to: 0)
-        } else if near {
-            strip.remove(gone)
         } else {
-            at = index < at ? at - 1 : at
-            strip.arrange(pages, at: at)
+            strip.remove(gone)
         }
         count = pages.count
         store?.update(book.id) {

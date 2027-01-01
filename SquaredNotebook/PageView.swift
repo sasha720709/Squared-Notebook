@@ -1,3 +1,4 @@
+import os
 import PencilKit
 import UIKit
 import UIKit.UIGestureRecognizerSubclass
@@ -84,7 +85,15 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     let canvas = Canvas()
     private(set) var size = Paper.size
     /// The page of a PDF under the ink.
-    private(set) var printed: CGPDFPage?
+    private(set) var printed: Papers.Leaf?
+    /// Small pictures of printed pages are made one after the other, and only while their page is still here.
+    private static let printing = DispatchQueue(label: "printed pages", qos: .userInitiated)
+    private var early: OSAllocatedUnfairLock<Bool>?
+    /// It was put away, and another page will be shown here next.
+    func forgoPrint() {
+        early?.withLock { $0 = true }
+        early = nil
+    }
 
     /// Under the ink and over it. Both are as large as the page and are scaled as views,
     /// so they stay with the ink while a zoom springs back.
@@ -129,8 +138,6 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     /// The one that is being drawn, and the one whose words are being written.
     private let sketch = ThingView()
     private var writing: (thing: Thing, field: UITextView)?
-    /// Which cell, if it is a table.
-    private var cell = 0
     /// How much further the page can be moved up while words are typed near its end, which the keyboard would hide.
     private var lifts = 0.0
     private let holder = Holder()
@@ -249,6 +256,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     private struct Picked {
         var path: UIBezierPath
         var strokes: [Int]
+        /// Those that are still there.
+        func within(_ all: [PKStroke]) -> [Int] { strokes.filter(all.indices.contains) }
     }
 
     /// The circled strokes while they are carried.
@@ -276,6 +285,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     private var rubbing = CGPoint.zero
     private var cut = false
     private var left: [(stroke: PKStroke, box: CGRect)] = []
+    /// A page with thousands of strokes takes its time to show what is left. The finger doesn't wait for it.
+    private var thinning = 0.0, thins = false
     private var hadPicked = false
     /// Where the pen that is held on its circle came down: from there it carries what is inside.
     private var grip: CGPoint?
@@ -352,13 +363,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         canvas.addGestureRecognizer(tap)
         holder.moved = { [weak self] in self?.move($0, $1) }
         holder.thrown = { [weak self] in self?.throwAway() }
-        holder.tapped = { [weak self] part in
-            guard let self, let thing = self.things.first(where: { $0.id == self.held }) else { return }
-            guard thing.table != nil else { return self.write(thing) }
-            // From one cell of a table to the next.
-            let cell = thing.cell(at: CGPoint(x: thing.box.minX + part.x * thing.box.width, y: thing.box.minY + part.y * thing.box.height))
-            if let field = self.writing?.field { field.resignFirstResponder() }
-            if let thing = self.things.first(where: { $0.id == self.held }) { self.write(thing, cell) }
+        holder.tapped = { [weak self] in
+            if let self, let thing = self.things.first(where: { $0.id == self.held }) { self.write(thing) }
         }
         addGestureRecognizer(UIHoverGestureRecognizer(target: self, action: #selector(hovered)))
         loop.crowded = { [weak self] in self?.strip?.pair == true }
@@ -389,7 +395,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     override func point(inside point: CGPoint, with event: UIEvent?) -> Bool { super.point(inside: point, with: event) && strip?.owns(self, point) != false }
 
     /// Shows another page, below each other at a place of the long sheet.
-    func load(_ id: UUID, _ drawing: PKDrawing, _ print: Print?, _ printed: CGPDFPage?, _ size: CGSize, _ sheet: Sheet, _ tint: Tint, _ pictures: [Picture], _ things: [Thing], board: Bool, at place: (near: Double, offset: CGPoint)?, as left: StripView.Look? = nil) {
+    func load(_ id: UUID, _ drawing: PKDrawing, _ print: Print?, _ printed: Papers.Leaf?, _ size: CGSize, _ sheet: Sheet, _ tint: Tint, _ pictures: [Picture], _ things: [Thing], board: Bool, at place: (near: Double, offset: CGPoint)?, as left: StripView.Look? = nil) {
         letGo()
         (tone, lights, sunk, sinking) = (nil, false, true, false)
         tints += 1
@@ -419,10 +425,14 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         show(things)
         self.print.show(printed, size)
         under.frame = CGRect(origin: .zero, size: size)
+        forgoPrint()
         if let printed {
-            let size = size
-            DispatchQueue.global(qos: .userInitiated).async {
-                let image = Papers.image(printed, size)
+            let size = size, gone = OSAllocatedUnfairLock(initialState: false)
+            early = gone
+            Self.printing.async {
+                let wanted = { !gone.withLock { $0 } }
+                guard wanted() else { return }
+                let image = autoreleasepool { Papers.image(printed, size, wanted: wanted) }
                 DispatchQueue.main.async {
                     guard self.id == id, self.printed === printed else { return }
                     self.under.image = image
@@ -459,7 +469,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     /// Goes to a part of a whiteboard, so that all of it is seen if it isn't too large.
     private func look(at part: CGRect) {
         guard fitted != .zero else { return }
-        canvas.zoomScale = min(max(min(bounds.width / part.width, (bounds.height - head) / part.height), canvas.minimumZoomScale), 1.2)
+        canvas.zoomScale = min(max(min(bounds.width / max(part.width, 1), (bounds.height - head) / max(part.height, 1)), canvas.minimumZoomScale), 1.2)
         settle()
         let zoom = canvas.zoomScale
         canvas.contentOffset = within(CGPoint(x: part.midX * zoom - bounds.width / 2, y: part.midY * zoom - (bounds.height + head) / 2))
@@ -1108,7 +1118,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         }
         // Below each other, all of them are equally wide.
         fit = min(bounds.width, 1.5 * (down ? Paper.size.width : size.width)) / size.width
-        let whole = (bounds.height - head - 24) / size.height
+        // A window can be lower than that for a moment.
+        let whole = max((bounds.height - head - 24) / size.height, 0.05)
         canvas.minimumZoomScale = down ? fit * (strip?.least ?? 1) : whole < 0.85 * fit ? whole : fit
         canvas.maximumZoomScale = down ? fit * StripView.most : 6
     }
@@ -1777,29 +1788,26 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     }
 
     /// Lets the words of a shape be written, right where they stand.
-    private func write(_ thing: Thing, _ cell: Int = 0) {
+    private func write(_ thing: Thing) {
         guard writing == nil, !thing.kind.thin else { return }
-        self.cell = cell
-        let table = thing.table
         let field = UITextView()
         field.backgroundColor = .clear
         field.textColor = thing.ink(dark)
         field.tintColor = Ink.mark(dark && thing.kind != .note)
-        field.textAlignment = table.map { thing.cellSide($0.cells[cell / $0.columns][cell % $0.columns]) } ?? thing.side
+        field.textAlignment = thing.side
         field.textContainerInset = .zero
         field.textContainer.lineFragmentPadding = 0
-        field.text = table.map { $0.cells[cell / $0.columns][cell % $0.columns] } ?? thing.words
+        field.text = thing.words
         field.delegate = self
         field.accessibilityIdentifier = "words"
         writing = (thing, field)
-        if table != nil { thingViews[thing.id]?.open = cell } else { thingViews[thing.id]?.writes = true }
+        thingViews[thing.id]?.writes = true
         // The keyboard takes the lower half of the screen: the words go above it.
-        let part = table == nil ? thing.box : thing.cell(cell)
-        let zoom = canvas.zoomScale, low = place(of: part).maxY, room = head + (bounds.height - head) * 0.42
+        let zoom = canvas.zoomScale, low = place(of: thing.box).maxY, room = head + (bounds.height - head) * 0.42
         if low > room {
             lifts = bounds.height - room
             settle()
-            canvas.contentOffset.y += min(low - room, max(0, part.minY * zoom - canvas.contentOffset.y - head - 60))
+            canvas.contentOffset.y += min(low - room, max(0, thing.box.minY * zoom - canvas.contentOffset.y - head - 60))
         }
         addSubview(field)
         layField()
@@ -1809,14 +1817,6 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     private func layField() {
         guard let (thing, field) = writing else { return }
         let zoom = canvas.zoomScale
-        if let table = thing.table {
-            let place = place(of: thing.cellRoom(cell)), side = thing.cellSide(field.text)
-            field.font = thing.cellFont(cell / table.columns, zoom)
-            if field.textAlignment != side { field.textAlignment = side }
-            field.frame = place
-            field.contentInset.top = max(0, (place.height - field.sizeThatFits(CGSize(width: place.width, height: .greatestFiniteMagnitude)).height) / 2)
-            return
-        }
         field.font = .systemFont(ofSize: thing.fitting * zoom, weight: thing.kind == .text ? .regular : .medium)
         var place = place(of: thing.room)
         // Words alone may still get longer. They stand where they will be afterwards.
@@ -1832,14 +1832,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     }
 
     func textViewDidChange(_ field: UITextView) {
-        if let table = writing?.thing.table {
-            writing?.thing.table?.cells[cell / table.columns][cell % table.columns] = field.text
-            writing?.thing.arrange()
-            if let thing = writing?.thing { thingViews[thing.id]?.show(thing, dark: dark) }
-        } else {
-            writing?.thing.words = field.text
-            writing?.thing.grow()
-        }
+        writing?.thing.words = field.text
+        writing?.thing.grow()
         if let thing = writing?.thing {
             let zoom = canvas.zoomScale
             holder.frame = CGRect(x: thing.box.minX * zoom, y: thing.box.minY * zoom, width: thing.box.width * zoom, height: thing.box.height * zoom)
@@ -1858,12 +1852,11 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             if rest != canvas.contentOffset { canvas.setContentOffset(rest, animated: true) }
         }
         thingViews[thing.id]?.writes = false
-        thingViews[thing.id]?.open = nil
         if thing.kind == .text, thing.words.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             if held == thing.id { letGo() }
             return set(things.filter { $0.id != thing.id })
         }
-        change(thing.id) { ($0.words, $0.box, $0.table) = (thing.words, thing.box, thing.table) }
+        change(thing.id) { ($0.words, $0.box) = (thing.words, thing.box) }
     }
 
     /// What can be done with the shape in the hand.
@@ -1879,10 +1872,6 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         let palette = UIMenu(options: [.displayInline, .displayAsPalette], children: colours)
         var rest: [UIMenuElement] = []
         if !thing.kind.thin { rest.append(UIAction(title: String(localized: "Write in it"), image: UIImage(systemName: "character.cursor.ibeam")) { [weak self] _ in if let self, let thing = self.things.first(where: { $0.id == id }) { self.write(thing) } }) }
-        if thing.table != nil {
-            rest.append(UIAction(title: String(localized: "Add a row"), image: UIImage(systemName: "rectangle.split.1x2")) { [weak self] _ in self?.change(id) { $0.addRow() } })
-            rest.append(UIAction(title: String(localized: "Add a column"), image: UIImage(systemName: "rectangle.split.2x1")) { [weak self] _ in self?.change(id) { $0.addColumn() } })
-        }
         rest.append(UIAction(title: String(localized: "Duplicate"), image: UIImage(systemName: "plus.square.on.square")) { [weak self] _ in self?.double(id) })
         rest.append(UIAction(title: String(localized: "To the back"), image: UIImage(systemName: "square.3.layers.3d.bottom.filled")) { [weak self] _ in
             guard let self, let thing = self.things.first(where: { $0.id == id }) else { return }
@@ -1963,10 +1952,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             if thing.kind == .text { thing.letters *= box.width / thing.box.width }
             let other = box.size != thing.box.size
             thing.box = box
-            if other {
-                thing.widen()
-                thing.arrange()
-            }
+            if other { thing.widen() }
             thingViews[thing.id]?.show(thing, dark: dark, lifted: raised.contains(thing.id))
             if last { change(thing.id) { $0 = thing } }
         }
@@ -1978,29 +1964,6 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         letGo()
         set(pictures.filter { $0.id != gone })
         set(things.filter { $0.id != gone })
-    }
-
-    // MARK: Changed by the AI
-
-    /// Waits until nobody writes. Not for ever.
-    func rests() async -> Bool {
-        for _ in 0..<300 {
-            if !busy { return true }
-            try? await Task.sleep(for: .seconds(0.02))
-            if Task.isCancelled { return false }
-        }
-        return !busy
-    }
-
-    /// Changes ink and things together, so that one undo takes both back.
-    func edit(_ work: (PKDrawing, [Thing]) -> (ink: PKDrawing?, things: [Thing]?)) {
-        bareAll()
-        let old = canvas.drawing, new = work(old, things)
-        guard new.ink != nil || new.things != nil else { return }
-        canvas.undo.beginUndoGrouping()
-        if let ink = new.ink { put(ink, over: old) }
-        if let things = new.things { set(things) }
-        canvas.undo.endUndoGrouping()
     }
 
     // MARK: Writing
@@ -2126,7 +2089,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         default:
             strip?.hold(false, meant: !loop.parted)
             ring.path = nil
-            if let rubbed, cut { if loop.parted { set(rubbed) } else { put(canvas.drawing, over: rubbed) } }
+            if let rubbed, cut { if loop.parted { set(rubbed) } else { put(PKDrawing(strokes: left.map(\.stroke)), over: rubbed) } }
             (rubbed, cut, left) = (nil, false, [])
             return
         }
@@ -2150,7 +2113,23 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         }
         guard hit else { return }
         (cut, left) = (true, rest)
-        set(PKDrawing(strokes: rest.map(\.stroke)))
+        thin()
+    }
+
+    /// Shows what the eraser has left, as often as the page can keep up.
+    private func thin() {
+        let now = CACurrentMediaTime()
+        guard now >= thinning else {
+            guard !thins else { return }
+            thins = true
+            return DispatchQueue.main.asyncAfter(deadline: .now() + thinning - now) { [weak self] in
+                guard let self else { return }
+                self.thins = false
+                if self.rubbed != nil, self.cut { self.thin() }
+            }
+        }
+        set(PKDrawing(strokes: left.map(\.stroke)))
+        thinning = CACurrentMediaTime() + min((CACurrentMediaTime() - now) * 2, 0.3)
     }
 
     private func circle(_ at: CGPoint) {
@@ -2436,7 +2415,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             merge()
             bare()
             let before = canvas.drawing, all = before.strokes, taken = Set(picked.strokes)
-            let part = PKDrawing(strokes: picked.strokes.map { all[$0] })
+            let part = PKDrawing(strokes: picked.within(all).map { all[$0] })
+            guard !part.strokes.isEmpty else { return }
             let box = part.bounds.insetBy(dx: -4, dy: -4), zoom = canvas.zoomScale
             let sharp = min(zoom * traitCollection.displayScale, 4000 / max(box.width, box.height))
             let image = UIImageView(image: Export.ink(part, box, sharp, dark: dark))
@@ -2467,7 +2447,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         guard let lifted, let picked else { return }
         let move = CGAffineTransform(translationX: lifted.shift.x, y: lifted.shift.y)
         var strokes = lifted.before.strokes
-        for index in picked.strokes { strokes[index].transform = strokes[index].transform.concatenating(move) }
+        for index in picked.within(strokes) { strokes[index].transform = strokes[index].transform.concatenating(move) }
         self.lifted = nil
         put(PKDrawing(strokes: strokes), over: lifted.before)
         picked.path.apply(move)
@@ -2567,7 +2547,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
 
     private func ask() {
         guard let picked else { return }
-        let ink = picked.strokes.map { canvas.drawing.strokes[$0].renderBounds }.reduce(picked.path.bounds) { $0.union($1) }
+        let all = canvas.drawing.strokes, ink = picked.within(all).map { all[$0].renderBounds }.reduce(picked.path.bounds) { $0.union($1) }
         let part = ink.insetBy(dx: -14, dy: -14).intersection(CGRect(origin: .zero, size: size))
         if !part.isNull { strip?.desk?.ask(picked.path, around: part) }
     }
@@ -2584,7 +2564,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     private func copyPicked() {
         guard let picked else { return }
         let all = canvas.drawing.strokes
-        Desk.clip = picked.strokes.map { all[$0] }
+        Desk.clip = picked.within(all).map { all[$0] }
         // Other apps get it as a picture.
         let part = PKDrawing(strokes: Desk.clip)
         UIPasteboard.general.image = Export.ink(part, part.bounds.insetBy(dx: -8, dy: -8), 3)
@@ -2620,7 +2600,7 @@ private final class PrintView: UIView {
     override class var layerClass: AnyClass { Tiles.self }
     /// The tiles are drawn beside the main thread.
     private let lock = NSLock()
-    private var page: CGPDFPage?
+    private var page: Papers.Leaf?
     private var size = CGSize.zero
 
     init() {
@@ -2635,7 +2615,7 @@ private final class PrintView: UIView {
 
     required init?(coder: NSCoder) { fatalError("not from a storyboard") }
 
-    func show(_ page: CGPDFPage?, _ size: CGSize) {
+    func show(_ page: Papers.Leaf?, _ size: CGSize) {
         lock.withLock { (self.page, self.size) = (page, size) }
         frame = CGRect(origin: .zero, size: size)
         layer.contents = nil
@@ -2650,7 +2630,8 @@ private final class PrintView: UIView {
         guard let page else { return }
         context.setFillColor(gray: 1, alpha: 1)
         context.fill(context.boundingBoxOfClipPath)
-        Papers.draw(page, filling: size, in: context)
+        // Another page may be here by the time it is its turn.
+        Papers.draw(page, filling: size, in: context) { lock.withLock { self.page === page } }
     }
 }
 

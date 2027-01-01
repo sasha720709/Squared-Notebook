@@ -4,7 +4,7 @@ import UIKit
 /// Who wrote a comment and when. Its words are those of the note it belongs to: versions that don't know comments show
 /// a small note there, and keep it.
 struct Comment: Codable, Hashable {
-    enum Author: String { case me, teacher, ai }
+    enum Author: String { case me, teacher }
 
     /// As text, so that an author of a later version doesn't make the notebook unreadable.
     var by: String
@@ -15,11 +15,8 @@ struct Comment: Codable, Hashable {
     init(by: Author, date: Date = .now, whole: Bool = false) { (self.by, self.date, self.whole) = (by.rawValue, date, whole ? true : nil) }
 
     var teacher: Bool { by == Author.teacher.rawValue }
-    private var ai: Bool { by == Author.ai.rawValue }
-    var name: String { teacher ? String(localized: "Teacher") : ai ? String(localized: "AI") : String(localized: "You") }
-    var symbol: String { teacher ? "graduationcap" : ai ? "sparkle" : "text.alignleft" }
-    /// For an AI.
-    var writer: String { teacher ? "The teacher" : ai ? "You, the AI" : "The user" }
+    var name: String { teacher ? String(localized: "Teacher") : String(localized: "You") }
+    var symbol: String { teacher ? "graduationcap" : "text.alignleft" }
 
     /// "Today", or the date.
     var day: String {
@@ -92,7 +89,7 @@ extension Notebook {
         let all = things(page).compactMap { one -> String? in
             guard let comment = one.comment, !one.words.isEmpty else { return nil }
             let place = isBoard || comment.whole == true ? "" : ", \(Int(one.tip.x / size.width * 100)) % from the left and \(Int(one.tip.y / size.height * 100)) % from the top"
-            return "- \(comment.writer)\(place): \(one.words)"
+            return "- \(comment.teacher ? "The teacher" : "The user")\(place): \(one.words)"
         }
         return all.isEmpty ? "" : "Comments on this page, which its picture doesn't show:\n" + all.joined(separator: "\n")
     }

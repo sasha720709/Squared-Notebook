@@ -175,10 +175,6 @@ struct News: View {
             Change(sign: "text.bubble", title: "Comments", text: "Tap a place on the page and write. Add the button in Appearance, under “Arrange the buttons”."),
             Change(sign: "checkmark.seal", title: "Your teacher's feedback", text: "A homework that was checked comes back to the main page with its grade. Tap it, and what your teacher wrote stands in your notebook as comments."),
         ],
-        [
-            Change(sign: "square.and.pencil", title: "The AI works on your page", text: "Ask for a table, a text, a comment or a circle around something. Undo takes it back."),
-            Change(sign: "pencil.and.list.clipboard", title: "Worksheets to write on", text: "Ask for exercises, and they come as new pages."),
-        ],
     ]
 
     /// How many of the updates are known already.
