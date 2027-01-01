@@ -115,7 +115,8 @@ actor Qwen {
         }
     }
 
-    private func leave() {
+    /// Memory is short, and nobody asks anything.
+    func leave() {
         guard !busy else { return }
         model = nil
         Memory.clearCache()
