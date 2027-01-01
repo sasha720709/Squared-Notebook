@@ -190,6 +190,7 @@ final class Try: UIViewController {
         await wait(0.5)
         Swallowed.listen()
         if CommandLine.arguments.contains("moodle") { return await moodle() }
+        if CommandLine.arguments.contains("stress") { return await stress() }
         if CommandLine.arguments.contains("plain") { return plain() }
         if CommandLine.arguments.contains("merge") { return await merge() }
         if CommandLine.arguments.contains("talk") { return await talking() }
