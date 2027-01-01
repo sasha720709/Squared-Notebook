@@ -192,6 +192,7 @@ final class Try: UIViewController {
         if CommandLine.arguments.contains("moodle") { return await moodle() }
         if CommandLine.arguments.contains("stress") { return await stress() }
         if CommandLine.arguments.contains("edits") { return await edits() }
+        if CommandLine.arguments.contains("absurd") { return await absurd() }
         if CommandLine.arguments.contains("pauses") { return await pauses() }
         if CommandLine.arguments.contains("plain") { return plain() }
         if CommandLine.arguments.contains("merge") { return await merge() }
