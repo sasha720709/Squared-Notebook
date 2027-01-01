@@ -134,7 +134,7 @@ let faults=[],macros={},shades={},kinds={},run={},rows=1,ruled='',notes=[],frame
 const fault=t=>{if(faults.length<12&&!faults.includes(t))faults.push(t)},make=(tag,kind)=>{const e=document.createElement(tag);if(kind)e.className=kind;return e};
 /* Takes what follows a command: [ ] if it may, and { } or a single sign. */
 function taker(s,i){const skip=()=>{while(/\s/.test(s[i]||''))i++};return{get at(){return i},
-  may(){const was=i;skip();if(s[i]!=='['){i=was;return null}let d=0,j=i;for(;j<s.length;j++){if(s[j]==='\\'){j++;continue}if(s[j]==='{')d++;else if(s[j]==='}')d--;else if(s[j]===']'&&!d)break}const t=s.slice(i+1,j);i=j+1;return t},
+  may(){const was=i;skip();if(s[i]!=='['){i=was;return null}let d=0,j=i;for(;j<s.length;j++){if(s[j]==='\\'){j++;continue}if(s[j]==='{')d++;else if(s[j]==='}')d--;else if(s[j]===']'&&!d)break}const t=s.slice(i+1,j);if(j>=s.length||/\n[^\S\n]*\n/.test(t)){i=was;return null}i=j+1;return t},
   arg(){const was=i;skip();if(s[i]==='{'){const e=closing(s,i),t=s.slice(i+1,e);i=e+1;return t}const m=/^\\[a-zA-Z]+/.exec(s.slice(i));if(m){i+=m[0].length;return m[0]}i=was;return''}}}
 const BASE={black:'000000',white:'ffffff',red:'ff0000',green:'00a000',blue:'0000ff',cyan:'00aeef',magenta:'ec008c',yellow:'ffe600',gray:'808080',grey:'808080',lightgray:'bfbfbf',darkgray:'404040',orange:'ff8000',purple:'bf0040',violet:'800080',brown:'bf8040',pink:'ffbfbf',teal:'008080',olive:'808000',lime:'bfff00',navy:'000080',maroon:'800000'};
 /* A colour as xcolor writes it: red, gray!25, blue!40!white, or numbers of a model. */
@@ -160,13 +160,18 @@ const TURNS={bfseries:'font-weight:700',bf:'font-weight:700',itshape:'font-style
 const SIGNS={ldots:'…',dots:'…',textellipsis:'…',quad:'\u2003',qquad:'\u2003\u2003',hfill:'\u2003',enspace:'\u2002',thinspace:'\u2009',textbackslash:'\\',textasciitilde:'~',textasciicircum:'^',textendash:'–',textemdash:'—',textbullet:'•',textbar:'|',textless:'<',textgreater:'>',textdegree:'°',degree:'°',S:'§',P:'¶',copyright:'©',pounds:'£',euro:'€',texteuro:'€',LaTeX:'LaTeX',TeX:'TeX',ss:'ß',o:'ø',O:'Ø',ae:'æ',AE:'Æ',aa:'å',AA:'Å',l:'ł',L:'Ł',i:'ı',guillemotleft:'«',guillemotright:'»',textquotedblleft:'“',textquotedblright:'”',textrightarrow:'→',textleftarrow:'←',textregistered:'®',texttrademark:'™'},DINGS={51:'✓',52:'✓',55:'✗',56:'✗',72:'★',73:'☆',108:'●',109:'○',110:'■',111:'□',115:'▲',212:'➔',220:'➜',228:'➤'};
 const SILENT=/^(noindent|indent|centering|raggedright|raggedleft|arraybackslash|medskip|bigskip|smallskip|par|item|hline|normalsize|rmfamily|sffamily|sloppy|leavevmode|protect|relax|strut|null|break|linebreak|nolinebreak|pagebreak|nopagebreak|newpage|clearpage|cleardoublepage|vfill|vfil|maketitle|tableofcontents|frontmatter|mainmatter|appendix|selectlanguage|displaystyle|textstyle|limits|State|Statex|toprule|midrule|bottomrule|RTL|LTR|setRTL|setLTR|flushleft|flushright|allowdisplaybreaks|onehalfspacing|doublespacing|singlespacing|justifying|nobreak|unskip|ignorespaces|boldmath|unboldmath|qedhere|qed|phantomsection|today|columnbreak|FloatBarrier|footnotemark|normalcolor)$/;
 const LOST={label:1,ref:1,eqref:1,pageref:1,cite:1,index:1,vspace:1,phantom:1,hphantom:1,vphantom:1,includegraphics:1,pagestyle:1,thispagestyle:1,pagenumbering:1,setlength:2,addtolength:2,setcounter:2,addtocounter:2,stepcounter:1,usepackage:1,input:1,include:1,bibliographystyle:1,bibliography:1,fontsize:2,setstretch:1,linespread:1,selectfont:0,captionsetup:1,rowcolors:3,cline:1,cmidrule:1,hyphenation:1,markboth:2,markright:1,tikzset:1,usetikzlibrary:1,pgfplotsset:1,selectlanguage:1,color:1,needspace:1,enlargethispage:1};
+const SPACES=/^(?:itemsep|parskip|topsep|parsep|partopsep|leftmargin|labelsep|labelwidth|itemindent|listparindent|parindent|tabcolsep|baselineskip|lineskip|columnsep|fboxsep|fboxrule|arrayrulewidth|(?:above|below)displayskip)$/;
 const ACCENTS={"'":'\u0301','`':'\u0300','^':'\u0302','"':'\u0308','~':'\u0303','=':'\u0304','.':'\u0307',c:'\u0327',v:'\u030c',u:'\u0306',H:'\u030b',r:'\u030a'};
 /* What may stand behind a new line: a star, and how much is left free. */
 const SKIP=/^\*?(?:\s*\[\s*-?[\d.]*\s*(?:pt|bp|px|cm|mm|in|em|ex|pc|\\[a-z]+)\s*\])?/;
+/* Where the formula ends that begins at i. The words in it may have formulas of their own. */
+const ends=(s,i)=>{let d=0,first=s.length;for(let j=i+1;j<s.length;j++){const c=s[j];if(c==='\\')j++;else if(c==='{')d++;else if(c==='}')d--;else if(c==='$'){if(d<=0)return j;first=Math.min(first,j)}}return first};
 function words(host,s){
+  // Nobody writes that deep, and a page can't go down for ever.
+  if(inside>250){host.append(s.replace(/\\[a-zA-Z]+|[{}$\\]/g,''));return host}inside++;
   let buf='';const out=()=>{if(buf){host.append(buf.replace(/[^\S\u00a0\u2002\u2003\u2009]+/g,' '));buf=''}},put=e=>{out();host.append(e);return e};
   for(let i=0;i<s.length;){const c=s[i];
-    if(c==='$'){let j=i+1;while(j<s.length&&s[j]!=='$')j+=s[j]==='\\'?2:1;out();const f=formula(s.slice(i+1,j)),p=/^[.,;:!?)]+/.exec(s.slice(j+1));i=j+1;if(p){const w=make('span','nw');w.append(f,p[0]);host.append(w);i+=p[0].length}else host.append(f);continue}
+    if(c==='$'){const j=ends(s,i);out();const f=formula(s.slice(i+1,j)),p=/^[.,;:!?)]+/.exec(s.slice(j+1));i=j+1;if(p){const w=make('span','nw');w.append(f,p[0]);host.append(w);i+=p[0].length}else host.append(f);continue}
     if(c==='{'){const e=closing(s,i);out();words(host,s.slice(i+1,e));i=e+1;continue}
     if(c==='}'){i++;continue}
     if(c==='\\'){
@@ -175,11 +180,11 @@ function words(host,s){
       const accent=/^\\(?:(['`^"~=.])\s*|([cvuHr])(?=[\s{])\s*)(?:\{\\?([a-zA-Zı])\}|\\?([a-zA-Z]))/.exec(s.slice(i));if(accent){buf+=((accent[3]||accent[4])+ACCENTS[accent[1]||accent[2]]).normalize('NFC');i+=accent[0].length;continue}
       const m=/^\\([a-zA-Z]+)\*?/.exec(s.slice(i));if(!m){buf+=/[,;:! ]/.test(s[i+1])?' ':/[-\/@]/.test(s[i+1]||'')?'':s[i+1]||'';i+=2;continue}
       const n=m[1],t=taker(s,i+m[0].length);let at=t.at;while(/[ \n]/.test(s[at]||''))at++;
-      if(macros['\\'+n]!=null){let d=macros['\\'+n];const count=Math.max(0,...[...d.matchAll(/#(\d)/g)].map(x=>+x[1])),given=[];for(let k=0;k<count;k++)given.push(t.arg());d=d.replace(/#(\d)/g,(_,k)=>given[k-1]||'');i=t.at;if(depths++<40)words(put(make('span')),/[_^]/.test(d)&&!d.includes('$')?'$'+d+'$':d);depths--;continue}
+      if(macros['\\'+n]!=null){let d=macros['\\'+n];const count=Math.max(0,...[...d.matchAll(/#(\d)/g)].map(x=>+x[1])),given=[];for(let k=0;k<count;k++)given.push(t.arg());d=d.replace(/#(\d)/g,(_,k)=>given[k-1]||'');i=t.at;if(depths++<40&&spent++<4000)words(put(make('span')),/[_^]/.test(d)&&!d.includes('$')?'$'+d+'$':d);depths--;continue}
       if(n==='verb'||n==='lstinline'||n==='mintinline'){let j=i+m[0].length;if(s[j]==='['){j=s.indexOf(']',j)+1}if(n==='mintinline'&&s[j]==='{')j=s.indexOf('}',j)+1;const q=s[j]==='{'?'}':s[j],e=s[j]==='{'?closing(s,j):s.indexOf(q,j+1);put(make('code')).textContent=s.slice(j+1,e<0?s.length:e);i=(e<0?s.length:e)+1;continue}
       if(TAGS[n]&&s[at]==='{'){const g=n==='foreignlanguage'?t.arg():'';t.may();const e=put(make(TAGS[n]));if(/^(LR|RL|textenglish|texthebrew|textarabic|foreignlanguage)$/.test(n))e.dir=/^(RL|texthebrew|textarabic)$/.test(n)||/hebrew|arabic/.test(g)?'rtl':'ltr';words(e,t.arg());i=t.at;continue}
       if(TAGS[n]&&s[at]==='['){t.may();words(put(make(TAGS[n])),t.arg());i=t.at;continue}
-      if(TURNS[n]||n==='color'){const e=make('span');if(n==='color'){const model=t.may();e.style.color=colour(t.arg(),model)}else e.style.cssText=TURNS[n];put(e);words(e,s.slice(t.at).replace(/^\s+/,''));return host}
+      if(TURNS[n]||n==='color'){const e=make('span');if(n==='color'){const model=t.may();e.style.color=colour(t.arg(),model)}else e.style.cssText=TURNS[n];put(e);words(e,s.slice(t.at).replace(/^\s+/,''));inside--;return host}
       if(n==='textcolor'){const model=t.may(),e=put(make('span'));e.style.color=colour(t.arg(),model);words(e,t.arg());i=t.at;continue}
       if(/^(colorbox|fcolorbox|fbox|framebox|boxed|hl)$/.test(n)){const model=t.may();if(n==='framebox')t.may();const e=put(make('span','bx'));if(n==='fcolorbox')e.style.border='.6px solid '+colour(t.arg(),model);if(/color/.test(n))e.style.background=colour(t.arg(),model);else if(n==='hl')e.style.background='#fff3a0';else e.style.border='.6px solid';words(e,t.arg());i=t.at;continue}
       if(n==='parbox'||n==='makebox'){while(t.may()!=null);const e=put(make('span','pb')),w=n==='parbox'?long(t.arg()):'',x=t.arg();if(w&&!/%/.test(w))e.style.width=w;if(/\\begin\{/.test(x))setTex(e,x,kinds);else words(e,x);i=t.at;continue}
@@ -202,6 +207,8 @@ function words(host,s){
       if(SIGNS[n]!=null){buf+=SIGNS[n];i=t.at;if(/[ \n]/.test(s[i]||''))i++;continue}
       if(LOST[n]!=null){for(let q;(q=t.may())!=null;);for(let k=0;k<LOST[n];k++)t.arg();if(n==='includegraphics')fault('\\includegraphics: there are no picture files here. Draw it in an svg environment.');i=t.at;continue}
       if(SILENT.test(n)){i=t.at;if(/[ \n]/.test(s[i]||''))i++;continue}
+      if(/^(?:(?:re)?new(?:command|environment)|providecommand|def)$/.test(n)){i=groups(s,i);continue}
+      if(SPACES.test(n)){i=t.at+/^\s*=?\s*-?[\d.]*\s*(?:(?:pt|bp|px|cm|mm|in|em|ex|pc)(?![a-zA-Z])|\\[a-zA-Z]+)?(?:\s*(?:plus|minus)\s*[\d.]+\s*(?:pt|em|ex|mm|cm))*/.exec(s.slice(t.at))[0].length;continue}
       // A sign of mathematics that stands outside of a formula.
       let end=t.at;while(s[end]==='{')end=closing(s,end)+1;const all=s.slice(i,end);
       if(knows(all)){put(formula(all));i=end;continue}if(end>t.at&&knows('\\'+n)){put(formula('\\'+n));i=t.at;continue}
@@ -209,8 +216,9 @@ function words(host,s){
     if(c==='~'){buf+='\u00a0';i++;continue}
     if(s.startsWith('---',i)){buf+='—';i+=3;continue}if(s.startsWith('--',i)){buf+='–';i+=2;continue}if(s.startsWith('``',i)){buf+='“';i+=2;continue}if(s.startsWith("''",i)){buf+='”';i+=2;continue}
     buf+=c;i++}
-  out();return host}
-let depths=0;
+  out();inside--;return host}
+/* How deep the document's own commands are in each other, and how many there were: one may mean itself twice. And how deep the words are. */
+let depths=0,spent=0,inside=0;
 /* Splits at a sign, but not inside of braces, formulas or environments. */
 function parted(s,sign){const all=[];let from=0,d=0,env=0,dollar=false;for(let i=0;i<s.length;i++){
     if(!d&&!env&&!dollar&&s.startsWith(sign,i)){all.push(s.slice(from,i));i+=sign.length-1;from=i+1;if(sign==='\\\\'){const m=SKIP.exec(s.slice(from));if(m[0]){from+=m[0].length;i=from-1}}continue}
@@ -266,7 +274,7 @@ function drawing(source){const at=source.search(/<svg[\s>]/i);if(at<0)return nul
   let root=new DOMParser().parseFromString(s,'image/svg+xml').documentElement;if(root.nodeName!=='svg'||root.querySelector('parsererror'))root=new DOMParser().parseFromString(s,'text/html').querySelector('svg');if(!root)return null;
   const mine='d'+(++drawn)+'-',safe=(k,v)=>k==='id'?mine+v:v.replace(/url\(\s*['"]?#([^'")]+)['"]?\s*\)/g,(_,x)=>`url(#${mine+x})`);
   const copy=e=>{if(!SHAPES.has(e.localName))return null;const n=document.createElementNS('http://www.w3.org/2000/svg',e.localName);
-    for(const a of e.attributes){const k=a.name;if(/^on/i.test(k)||/^xmlns/.test(k)||k==='font-family'||k==='class')continue;if(/href$/i.test(k)){if(a.value[0]==='#')n.setAttribute('href','#'+mine+a.value.slice(1));continue}const v=safe(k,a.value);if(/url\((?!#)|javascript:|expression|@import/i.test(v))continue;if(k==='style')n.style.cssText=v.replace(/font-family:[^;]*;?/g,'').replace(/position:[^;]*;?/g,'');else n.setAttribute(k,v)}
+    for(const a of e.attributes){const k=a.name;if(/^on/i.test(k)||/^xmlns/.test(k)||k==='font-family'||k==='class')continue;if(/href$/i.test(k)){if(a.value[0]==='#')n.setAttribute('href','#'+mine+a.value.slice(1));continue}const v=safe(k,a.value);if(/url\((?!#)|javascript:|expression|@import/i.test(v))continue;if(k==='style')n.style.cssText=v.replace(/font-family:[^;]*;?/g,'').replace(/position:[^;]*;?/g,'');else try{n.setAttribute(k,v)}catch{}}
     for(const c of e.childNodes)if(c.nodeType===3)n.append(c.data);else if(c.nodeType===1){const x=copy(c);if(x)n.append(x)}return n};
   const svg=copy(root),size=k=>{const v=root.getAttribute(k)||'';return/%/.test(v)?0:parseFloat(v)||0};let box=(root.getAttribute('viewBox')||'').trim().split(/[\s,]+/).map(Number);if(box.length!==4||box.some(isNaN)||!box[2]||!box[3]){box=[0,0,size('width')||400,size('height')||200];svg.setAttribute('viewBox',box.join(' '))}
   const w=size('width')||(size('height')?size('height')*box[2]/box[3]:box[2]);svg.setAttribute('width',w);svg.setAttribute('height',w*box[3]/box[2]);return svg.childNodes.length?svg:null}
@@ -329,7 +337,7 @@ function setTex(host,src,names){
         let fm=opt&&/(?:^|,)\s*label\s*=\s*(\{(?:[^{}]|\{[^{}]*\})*\}|(?:[^,{}]|\{[^{}]*\})*)/.exec(opt)?.[1];if(fm&&fm[0]==='{'&&closing(fm,0)===fm.length-1)fm=fm.slice(1,-1);
         fm=fm||(sorted&&opt&&!opt.includes('=')&&/[1aAiI]/.test(opt)?opt.replace(/[1aAiI]/,c=>({1:'\\arabic*',a:'\\alph*',A:'\\Alph*',i:'\\roman*',I:'\\Roman*'})[c]):'')||(sorted?signs[deep[1]%4+1]||signs[0]||(l.dir==='rtl'&&deep[1]===1?HOME==='ar'?'(\\abjad*)':'(\\heb*)':MARKS[deep[1]%4]):'•–∗·'[deep[0]%4]);const count=E==='description'?0:1;
         let no=(+/(?:^|,)\s*start\s*=\s*(\d+)/.exec(opt||'')?.[1]||1)-1,d=0,cur=null,z=/\\(begin|end)\{[^}]*\}|\\item(?![a-zA-Z])/g,x,start=0;
-        const put=e=>{if(cur==null)return;const li=make('li'),k=make('span','mk');li.dir=l.dir;k.dir=l.dir;if(cur!==false){if(E==='description')k.classList.add('ds');words(k,cur)}else words(k,sorted?mark(fm,++no):fm);li.append(k);l.append(li);deep[+sorted]+=count;setTex(li,body.slice(start,e),names);deep[+sorted]-=count;const n=k.nextElementSibling;if(n?.tagName==='P'&&!n.matches('.row')){k.classList.add('in');n.dir=l.dir;n.prepend(k)}};
+        const put=e=>{if(cur==null){const lead=body.slice(0,e);if(lead.trim())setTex(host,lead,names);return}const li=make('li'),k=make('span','mk');li.dir=l.dir;k.dir=l.dir;if(cur!==false){if(E==='description')k.classList.add('ds');words(k,cur)}else words(k,sorted?mark(fm,++no):fm);li.append(k);l.append(li);deep[+sorted]+=count;setTex(li,body.slice(start,e),names);deep[+sorted]-=count;const n=k.nextElementSibling;if(n?.tagName==='P'&&!n.matches('.row')){k.classList.add('in');n.dir=l.dir;n.prepend(k)}};
         while(x=z.exec(body)){if(x[1])d+=x[1]==='begin'?1:-1;else if(!d){put(x.index);const t=taker(body,z.lastIndex);const own_=t.may();cur=own_??false;start=z.lastIndex=t.at}}put(body.length);host.append(l)}
       else if(names[E]&&E!=='algorithm'){const t=/^\s*\[([^\]]*)\]/.exec(body),o=make('div','thm'),b=make(E==='proof'?'i':'b');o.dir=own(body);names=letters(plain(body),/[a-zא-ת\u0620-\u06ffа-яё]/gi)>3?{...NAMES[langOf(plain(body),HOME)],...kinds}:names;words(b,E==='proof'?(t?t[1]:names[E])+'. ':names[E]+(t?' ('+t[1]+')':'')+'. ');o.append(b);setTex(o,t?body.slice(t[0].length):body,names);if(E==='proof'){const w=make('div','qed'+(/<\/p>$|<\/li><\/[ou]l>$/.test(o.innerHTML)&&!o.lastElementChild.querySelector?.('li:last-child > div:last-child')?'':' own'));w.textContent='□';o.append(w)}host.append(o)}
       else if(/^(lstlisting|verbatim|minted|Verbatim)$/.test(E)){const p=make('pre');p.textContent=body.replace(/^[^\S\n]*\[[^\]]*\]/,'').replace(E==='minted'?/^\s*\{\w*\}/:/^$/,'').replace(/^\s*?\n|\s+$/g,'');host.append(p)}
@@ -351,12 +359,17 @@ function setTex(host,src,names){
     else{const e=closing(src,a-1),h=make(/^\\title/.test(m[0])?'h2':/sub|para/.test(m[0])?'h4':'h3');h.dir=own(src.slice(a,e));if(/^\s*\\centering|\\center/.test(src.slice(a,e)))h.style.textAlign='center';words(h,src.slice(a,e));host.append(h);from=i=e+1}}
   paras(src.slice(i))}
 /* What stands before \begin{document}: only what is named there for later is kept. The rest speaks to a real LaTeX. */
-const before=p=>{p=p.replace(/(^|[^\\])%.*$/gm,'$1').replace(/\\makeatletter[\s\S]*?\\makeatother/g,'');let o='',m;
+const before=p=>{p=closed(bare(p)).replace(/\\makeatletter[\s\S]*?\\makeatother/g,'');let o='',m;
   const re=/\\(?:(?:new|renew|provide)command|DeclareRobustCommand|DeclareMathOperator|def|definecolor|colorlet|newtheorem|newtcolorbox|(?:new|renew)environment|newcolumntype|setlist|title|author|date|[lcr](?:head|foot)|fancy(?:head|foot|hf)|arrayrulecolor)\*?(?![a-zA-Z])/g;
-  while(m=re.exec(p)){let i=re.lastIndex,k;const name=/^\s*\\[a-zA-Z]+(?:\s*#\d)*/.exec(p.slice(i));if(name)i+=name[0].length;while(k=/^[^\S\n]*\n?[^\S\n]*(?=[\[{])/.exec(p.slice(i))){i+=k[0].length;if(p[i]==='{')i=closing(p,i)+1;else{const q=taker(p,i);q.may();i=q.at}}
+  while(m=re.exec(p)){let i=re.lastIndex,k;const name=/^\s*\\[a-zA-Z]+(?:\s*#\d)*/.exec(p.slice(i));if(name)i+=name[0].length;while(k=/^[^\S\n]*\n?[^\S\n]*(?=[\[{])/.exec(p.slice(i))){i+=k[0].length;if(p[i]==='{')i=closing(p,i)+1;else{const q=taker(p,i);if(q.may()==null)break;i=q.at}}
     o+=p.slice(m.index,i)+'\n';re.lastIndex=i}
   return o};
-const clean=t=>{t=t.trim().replace(/^```\w*\n?|\n?```$/g,'');const m=/\\begin\{document\}([\s\S]*?)(?:\\end\{document\}|$)/.exec(t);return(m&&!/\\begin\{(?:lstlisting|verbatim|Verbatim|minted)\}/.test(t.slice(0,m.index))?before(t.slice(0,m.index))+'\n\n'+m[1]:t).trim()};
+/* A drawing whose \begin or \end was forgotten. */
+const framed=t=>!/<svg[\s>]/i.test(t)?t:around(t.split(/(?=\\begin\{svg\})/).map(x=>{if(!x.startsWith('\\begin{svg}')||x.includes('\\end{svg}'))return x;const k=x.toLowerCase().lastIndexOf('</svg>')+6;return k>5?x.slice(0,k)+'\\end{svg}'+x.slice(k):x.replace(/\n\s*\n|$/,y=>'</svg>\\end{svg}'+y)}).join(''),x=>x.replace(/(?<![`{|])<svg[\s>](?:(?!<svg[\s>])[\s\S])*?<\/svg>(?!`)/gi,y=>`\n\\begin{svg}${y}\\end{svg}\n`));
+/* \begin{center or \end center}. */
+const ENVS='(?:document|center|itemize|enumerate|description|tabular|tabularx|longtable|array|aligned|align|gathered|gather|equation|multline|cases|[pbvBV]?matrix|lstlisting|verbatim|minted|svg|quote|minipage|table|figure|algorithmic|algorithm|theorem|lemma|definition|claim|proof|example|remark|exercise|solution|framed|tcolorbox)\\*?',
+  HALF=[new RegExp(`\\\\(begin|end)\\{(${ENVS})(?![\\w*}-])`,'g'),new RegExp(`(?<!\\{)\\\\(begin|end)(${ENVS})\\}`,'g')];
+const clean=t=>{t=framed(HALF.reduce((t,r)=>t.replace(r,'\\$1{$2}'),t.trim().replace(/^```\w*\n?|\n?```$/g,'')));const m=/\\begin\{document\}([\s\S]*?)(?:\\end\{document\}|$)/.exec(t);return(m&&!/\\begin\{(?:lstlisting|verbatim|Verbatim|minted)\}/.test(t.slice(0,m.index))?before(t.slice(0,m.index))+'\n\n'+m[1]:t).trim()};
 const RAW=/(\\begin\{(?:lstlisting|verbatim|Verbatim|minted|svg)\}[\s\S]*?\\end\{(?:lstlisting|verbatim|Verbatim|minted|svg)\})/,around=(t,f)=>t.split(RAW).map((x,i)=>i%2?x:f(x)).join('');
 /* A % begins a comment. But not in code or an address, not right after a number, and not where it would take the end of
    something along: there it was only forgotten to write \%. */
@@ -365,6 +378,71 @@ const bare=t=>around(t,x=>x.split('\n').map(l=>{let o='',d=0,dollar=false;for(le
     if(c==='{')d++;else if(c==='}')d--;else if(c==='$')dollar=!dollar;
     else if(c==='%'){const rest=l.slice(i+1).replace(/\\./g,'');let k=0,least=0;for(const y of rest){if(y==='{')k++;else if(y==='}')least=Math.min(least,--k)}if(!(d>0&&least<0||dollar&&rest.includes('$')||/\d/.test(l[i-1]||'')))return o.trim()?o:null;o+='\\%';continue}
     o+=c}return o}).filter(l=>l!==null).join('\n'));
+/* A $ that stands alone is money, or a formula that lost its other end. It must not turn the rest of the text inside out: words into formulas and formulas into words. */
+const SIGN='[-+=<>*/≤≥∈]|\\\\(?:leq?|geq?|neq?|in|notin|cdot|times|to|pm|mid|approx|equiv|sim|sub(?:set|seteq)|cup|cap|(?:left|right|Right)arrow|iff|implies)(?![a-zA-Z])',
+  AFTER=new RegExp(`^\\$(?:\\\\begin\\{([a-zA-Z]+\\*?)\\}[\\s\\S]*?\\\\end\\{\\1\\}|\\\\[a-zA-Z]+|\\\\[^a-zA-Z\\s]|\\{(?:[^{}$]|\\{(?:[^{}$]|\\{[^{}$]*\\})*\\})*\\}|[^\\s$\\\\{}\\u0400-\\u06ff]|[^\\S\\n](?=${SIGN})|(?<=${SIGN})[^\\S\\n])+`),
+  AHEAD=new RegExp(`(?:[^\\s$\\u0400-\\u06ff]|[^\\S\\n](?=${SIGN})|(?<=${SIGN})[^\\S\\n])+$`);
+/* No formula goes over these. */
+const TEXTS=/^(?:document|itemize|enumerate|description|center|flush(?:left|right)|tabular[x*]?|tabulary|longtable|table|figure|quote|quotation|minipage|multicols|abstract|algorithm|algorithmic|framed|mdframed|tcolorbox|theorem|lemma|definition|claim|proposition|corollary|proof|example|remark|exercise|solution|question|problem|answer)\*?$/;
+function dollars(t){
+  const re=/\\begin\{(lstlisting|verbatim|Verbatim|minted|svg|comment|(?:align|gather|equation|alignat|multline|flalign|eqnarray|displaymath|math)\*?)\}[\s\S]*?\\end\{\1\}|\\\[[\s\S]*?\\\]|\$\$[\s\S]*?\$\$|\\(?:verb\*?|lstinline(?:\[[^\]\n]*\])?)([^a-zA-Z\s{\[*]).*?\2|\\(begin|end)\{([^{}\n]*)\}|\\(?:url|path)\{[^{}]*\}|\\[a-zA-Z]+|\\[\s\S]|[&${}]|\n(?=[^\S\n]*\n)/g,edits=[];let block=[],round=[],deep=0,m;
+  const gap=i=>/\s/.test(t[i]||' '),count=(x,c)=>x.split(c).length,one=i=>{block.push(i);if(round.length&&deep<=round.at(-1)[1])round.pop();else round.push([i,deep])},done=()=>{const all=block,rest=[],wrong=[];block=[];round=[];
+    for(let k=0;k<all.length;k++){const i=all[k],j=all[k+1],x=t.slice(i+1,j??i+40);
+      if(/^\d[\d.,]*[kKMB]?(?![\w\\^_({=+*<>])/.test(x)&&(j==null||/\d/.test(t[j+1]||'')&&/^[\d.,kKMB]+\s*[-–—]\s*$/.test(x)||gap(j-1)&&!/[\\=+*<>^_{}|]/.test(x)&&/\p{L}/u.test(x)&&(/\d/.test(t[j+1]||'')||/\p{L}{3}/u.test(x))))edits.push([i,'\\']);
+      else{rest.push(i);if(j!=null){rest.push(j);k++}}}
+    if(rest.length%2===0)return;
+    const opens=i=>/[^\s.,;:!?)\]}]/.test(t[i+1]||' '),shuts=i=>!gap(i-1)&&!/[\p{L}\d]/u.test(t[i+1]||' ');
+    for(let k=0;k<rest.length;k++)if(opens(rest[k])&&rest[k+1]!=null&&shuts(rest[k+1]))k++;else wrong.push(rest[k]);
+    const i=wrong.length===1?wrong[0]:rest.at(-1),say=()=>fault('A $ is missing, or a dollar sign needs a \\ before it: '+t.slice(Math.max(0,i-30),i+40).replace(/\s+/g,' ').trim());let x;
+    if(opens(i)&&(x=AFTER.exec(t.slice(i,i+400)))){x=x[0].replace(/[\s.,;:!?]+$/,'');while(x.endsWith(')')&&count(x,'(')<count(x,')'))x=x.slice(0,-1);if(/^\$\d[\d.,]*[kKMB]?$/.test(x))return edits.push([i,'\\']);if(x.length>1){say();return edits.push([i+x.length,'$'])}}
+    else if(!gap(i-1)&&(x=AHEAD.exec(t.slice(Math.max(0,i-200),i)))){x=x[0].trimStart();while(count(x,'{')>count(x,'}'))x=x.slice(x.indexOf('{')+1);if(x){say();return edits.push([i-x.length,'$'])}}
+    say();edits.push([i,'\\'])};
+  while(m=re.exec(t)){const c=m[0],i=m.index;
+    const open=round.at(-1);
+    if(c==='{')deep++;else if(c==='}')deep--;else if(c==='$')one(i);
+    else if(c.startsWith('$$')&&open){one(i);one(i+1);re.lastIndex=i+2}
+    else if((c==='&'||c==='\\\\')&&open&&deep>open[1]);
+    else if(m[3]&&open&&(deep>open[1]||!TEXTS.test(m[4])||/^\$\s*$/.test(t.slice(open[0],i))))deep+=m[3]==='begin'?1:-1;
+    else if(m[1]||m[3]||c==='&'||c==='\n'||c==='\\\\'||/^(?:\$\$|\\\[|\\(?:item|(?:sub)*section|par)$)/.test(c))done()}
+  done();if(!edits.length)return t;
+  let o='',at=0;for(const[i,put]of edits.sort((a,b)=>a[0]-b[0])){o+=t.slice(at,i)+put;at=i}return o+t.slice(at)}
+/* What was opened and never closed would take along all that follows, often the whole document. So it ends with its formula, its cell, its line or its
+   paragraph, and is told. What closes nothing is left out. */
+const INMATHS=/(?:[_^]|\\(?:[dt]?frac|[dt]?binom|sqrt(?:\[[^\]]*\])?|math[a-z]+|boldsymbol|operatorname\*?|over(?:line|set)|under(?:line|set)|(?:wide)?(?:hat|tilde)|bar|vec|d?dot)(?:\{[^{}]*\})*)\s*$/,
+  INLINE=/\\(?:(?:sub)*section|chapter|part|(?:sub)?paragraph|title|author|date|caption|[lcr](?:head|foot)|(?:new|renew|provide)command|DeclareRobustCommand|DeclareMathOperator|def|definecolor|newtheorem|documentclass|usepackage|geometry|hypersetup|tcbuselibrary|(?:set|babel|new)[a-z]*font[a-z]*|pagestyle|[vh]space|label|begin(?=\{))\*?\s*(?:\\[a-zA-Z]+(?:#\d)*)?(?:\[[^\]\n]*\]|\{[^{}\n]*\})*\s*$/,
+  ROWS=/^(?:align|gather|equation|multline|alignat|flalign|eqnarray|array|tabu|longtable|aligned|gathered|split|cases|smallmatrix|[pbvBV]?matrix)/;
+function closed(t){t=dollars(t);
+  const re=/\\begin\{(lstlisting|verbatim|Verbatim|minted|svg|comment)\}[\s\S]*?\\end\{\1\}|\\(?:verb\*?|lstinline(?:\[[^\]\n]*\])?)([^a-zA-Z\s{\[*]).*?\2|\\(begin|end)\{([^{}\n]*)\}|\\[\s\S]|\$\$|[{}$]|\n(?=[^\S\n]*\n)/g,open=[],edits=[];let m;
+  const last=k=>open.findLastIndex(e=>e.k===k),next=(r,i,end)=>{r.lastIndex=i;const x=r.exec(t);return Math.min(end,x?x.index:t.length)};
+  // Where that ends at the latest what was opened as the kth.
+  const stop=(k,end)=>{const e=open[k],i=e.at,round=open.slice(0,k).findLast(x=>x.k!=='{');
+    if(/^(?:lstlisting|verbatim|Verbatim|minted)$/.test(e.env))return next(/\n(?=[^\S\n]*\\(?:begin|end|item|(?:sub)*section|text\w\w|noindent|newpage|vspace|[a-z]+skip)(?![a-zA-Z]))/g,i,end);
+    if(e.env)return next(ROWS.test(e.env)?/\n(?=[^\S\n]*\n)/g:/\n(?=[^\S\n]*\\(?:sub)*section\*?\{)/g,i,end);
+    if(e.k==='\\[')return next(/\n(?=[^\S\n]*(?:\n|\\\[|\\(?:sub)*section|\\begin\{(?!(?:aligned|gathered|split|cases|array|[a-zA-Z]*matrix)\})))/g,i,end);
+    const pillar=/\\begin\{(?:tabular[x*]?|tabulary|array|longtable|tabu)\}(?:\[[^\]\n]*\]|\{[^{}\n]*\})*$/.test(t.slice(Math.max(i-120,0),i))&&/^\{(?:[|lcrpmbXSLCRJY\d\s]|[@!><*]?\{[^{}]*\})+/.exec(t.slice(i,i+300));if(pillar)return Math.min(end,i+pillar[0].trimEnd().length);
+    if(round&&!round.env)return next(/(?<!\\)&|\\\\|\n(?=[^\S\n]*\n)/g,i,end);
+    if(INLINE.test(t.slice(Math.max(i-200,t.lastIndexOf('\n',i)+1),i))&&!/^\{[^\S\n]*\n/.test(t.slice(i,i+80)))return next(/\n/g,i,end);
+    return next(round&&ROWS.test(round.env)?/(?<!\\)&|\\\\|\n(?=[^\S\n]*(?:\n|\\(?:hline|end)))/g:/\n(?=[^\S\n]*(?:\n|\\(?:item|begin|end|(?:sub)*section|newpage)(?![a-zA-Z])))/g,i,end)};
+  // All from the jth on was never closed.
+  const shut=(j,end)=>{const ends=[],put=[];for(let k=j;k<open.length;k++){const e=open[k];if(e.k==='$'||e.k==='\\(')continue;
+      const say=e.env?`\\end{${e.env}}`:e.k==='{'?'}':'\\]';fault(`A ${say} is missing: ${t.slice(Math.max(0,e.at-24),e.at+44).replace(/\s+/g,' ').trim()}`);
+      while(ends.length&&ends.at(-1)<=e.at)ends.pop();ends.push(Math.min(stop(k,end),ends.at(-1)??end));put.unshift([ends.at(-1),say,0])}
+    edits.push(...put);open.length=j};
+  const dollar=i=>{const j=last('$');const lost=({at})=>INMATHS.test(t.slice(Math.max(0,at-60),at))||closing(t.slice(0,next(/\n[^\S\n]*\n/g,at,t.length)),at)>=next(/\n[^\S\n]*\n/g,at,t.length);while(j>=0&&open.at(-1).k==='{'&&lost(open.at(-1)))shut(open.length-1,i);
+    if(j>=0&&open.length===j+1)open.pop();else if(/^\$(?:\\[\s\S]|\n(?![^\S\n]*\n)|[^$\\\n])+\$/.test(t.slice(i,i+3000)))open.push({k:'$',at:i})};
+  while(m=re.exec(t)){const c=m[0],i=m.index,env=m[4];
+    if(m[3]==='begin')open.push({k:'E'+env,env,at:i});
+    else if(m[3]){let j=last('E'+env);if(j<0){j=last('E'+(env.endsWith('*')?env.slice(0,-1):env+'*'));if(j<0){if(last('{')<0){edits.push([i,'',c.length]);fault('This closes nothing: '+c)}}else edits.push([i,`\\end{${open[j].env}}`,c.length])}if(j>=0){shut(j+1,i);open.pop()}}
+    else if(c==='{'||c==='\\(')open.push({k:c,at:i});
+    else if(c==='}'){const j=last('{');if(j<0)edits.push([i,'',1]);else open.length=j}
+    else if(c==='$')dollar(i);
+    else if(c==='$$'){const j=last(c);if(open.at(-1)?.k==='$'){dollar(i);dollar(i+1)}else if(j>=0){shut(j+1,i);open.pop()}else{const e=t.indexOf(c,i+2),x=t.slice(i+2,e).trim();if(e>0&&!(/\n[^\S\n]*\n/.test(x)&&/\\(?:item|(?:sub)*section)(?![a-zA-Z])|(?<!\\)\$|\p{L}{3,} \p{L}{2,}/u.test(x.replace(/\\(?:text\w*|mbox)\{[^{}]*\}/g,''))))open.push({k:c,at:i});else{fault('A $$ is missing: '+t.slice(i,i+60).replace(/\s+/g,' '));edits.push([next(/\n(?=[^\S\n]*(?:\n|\\(?:item|begin|end|(?:sub)*section)(?![a-zA-Z])))/g,i+3,t.length),c,0])}}}
+    else if(c==='\\['){const j=last(c);if(j>=0)shut(j,i);open.push({k:c,at:i})}
+    else if(c==='\\]'||c==='\\)'){const j=last(c==='\\]'?'\\[':'\\(');if(j>=0){shut(j+1,i);open.pop()}else{fault('This closes nothing: '+c+' after '+t.slice(Math.max(0,i-40),i).replace(/\s+/g,' ').trim());edits.push([i,'',2])}}
+    else if(c==='\n'){const j=open.findIndex(e=>e.k==='$'||e.k==='\\(');if(j>=0)shut(j,next(/(?<!\\)\$|\\\)/g,(open.find((e,n)=>n>j&&e.k==='{')||open[j]).at+1,i))}}
+  shut(0,t.length);if(!edits.length)return t;
+  let o='',at=0;for(const[i,put,less]of edits.map((e,n)=>[...e,n]).sort((a,b)=>a[0]-b[0]||a[2]-b[2]||a[3]-b[3])){o+=t.slice(at,Math.max(at,i))+put;at=Math.max(at,i+less)}
+  return o+t.slice(at)}
 /* Who is used to Markdown writes it here too: headings, lists, tables, bold words and code become LaTeX. */
 const APART='\\$\\$[\\s\\S]*?\\$\\$|\\\\\\[[\\s\\S]*?\\\\\\]|\\\\\\([\\s\\S]*?\\\\\\)|\\$(?:\\\\[\\s\\S]|[^$\\\\])+\\$|\\\\(?:verb\\*?|lstinline)([^a-zA-Z\\s{\\[]).*?\\1|\\\\(?:url|path|href|texttt|(?:verb|lstinline|mintinline\\{\\w*\\}))\\{[^{}]*\\}|\\\\begin\\{((?:align|gather|equation|alignat|multline|flalign|eqnarray)\\*?)\\}[\\s\\S]*?\\\\end\\{\\2\\}';
 const safe=t=>t.replace(/[\\{}$%&#_^~]/g,c=>({'\\':'\\textbackslash{}','^':'\\textasciicircum{}','~':'\\textasciitilde{}'})[c]||'\\'+c);
@@ -404,7 +482,7 @@ const UP='⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼⁽⁾ⁿⁱ',DOWN='₀₁₂₃�
 /* What a plain LaTeX prints as it stands. Everything else needs fonts of its own. */
 const RAISED=new RegExp(`[${UP}]+|[${DOWN}]+`,'y'),FOREIGN=/[^\x00-\x7f\u00a0-\u017f\u2013\u2014\u2018-\u201e\u2020-\u2022\u2026\u2030\u2039\u203a\u20ac\u2122]/;
 /* What belongs to a command: its name, and all of its [ ] and { }. */
-const groups=(p,i)=>{let k;const name=/^\s*\\[a-zA-Z]+(?:\s*#\d)*/.exec(p.slice(i,i+80));if(name)i+=name[0].length;while(k=/^[^\S\n]*\n?[^\S\n]*(?=[\[{])/.exec(p.slice(i,i+80))){i+=k[0].length;if(p[i]==='{')i=closing(p,i)+1;else{const q=taker(p,i);q.may();i=q.at}}return i};
+const groups=(p,i)=>{let k;const name=/^\s*\\[a-zA-Z]+(?:\s*#\d)*/.exec(p.slice(i,i+80));if(name)i+=name[0].length;while(k=/^[^\S\n]*\n?[^\S\n]*(?=[\[{])/.exec(p.slice(i,i+80))){i+=k[0].length;if(p[i]==='{')i=closing(p,i)+1;else{const q=taker(p,i);if(q.may()==null)break;i=q.at}}return i};
 /* These have so many names, colours and lengths behind them before a text comes. */
 const NAMED={label:1,ref:1,eqref:1,pageref:1,cite:1,url:1,path:1,href:1,color:1,textcolor:1,colorbox:1,fcolorbox:2,cellcolor:1,rowcolor:1,columncolor:1,rowcolors:3,arrayrulecolor:1,definecolor:3,colorlet:2,vspace:1,hspace:1,setlength:2,addtolength:2,setcounter:2,addtocounter:2,rule:2,includegraphics:1,fontsize:2,ding:1,multirow:2,multicolumn:2,cline:1,cmidrule:1,pagestyle:1,thispagestyle:1,pagenumbering:1,foreignlanguage:1,setstretch:1,specialrule:3,Xhline:1,parbox:1,makebox:0,framebox:0,scalebox:1,resizebox:2,raisebox:1,rotatebox:1,captionof:1};
 const DEFINES=/\\(?:(?:new|renew|provide)command|DeclareRobustCommand|DeclareMathOperator|def|newtheorem|newtcolorbox|(?:new|renew)environment|newcolumntype|setlist)\*?(?![a-zA-Z])/y,GRID=/^(tabular\*?|tabularx|tabulary|array|longtable|tabu)$/;
@@ -487,13 +565,13 @@ const leftward=(t,back)=>{const wrap=x=>`\\begin{otherlanguage}{english}\n${x}\n
 /* the same document as one LaTeX file. A mistake in it never costs the document itself. */
 function texFile(title,lines,body){try{return latex(title,lines,body)}catch{return`\\documentclass[11pt,a4paper]{article}\n\\usepackage{amsmath,amssymb,amsthm}\n\\begin{document}\n${body}\n\\end{document}\n`}}
 function latex(title,lines,body){
-  let tex=printed(bare(loose(tidy(clean(body))))),l=langOf(plain(tex)),first='';
+  let tex=printed(closed(bare(loose(tidy(clean(body)))))),l=langOf(plain(tex)),first='';
   // What couldn't be set here is left out there too.
   for(const f of faults){const c=/^Unknown (?:command|in a formula): (\\[a-zA-Z]+)/.exec(f)?.[1],e=/^Unknown environment: ([a-zA-Z]+)/.exec(f)?.[1];if(c)first+=`\\providecommand{${c}}{}\n`;if(e)first+=`\\ifcsname ${e}\\endcsname\\else\\newenvironment{${e}}{}{}\\fi\n`}
   macros={};around(tex,setUp);
   const back=l==='he'?'hebrew':l==='ar'?'arabic':'';
   tex=strict(tex);if(back)tex=leftward(tex,back);tex=tex.replace(/\\DeclareMathOperator\*?\s*(?:\{\s*\\[a-zA-Z]+\s*\}|\\[a-zA-Z]+)\s*\{(?:[^{}]|\{[^{}]*\})*\}\n?/g,x=>{first+=x.trim()+'\n';return''});
-  const M=NAMES[l],name=title.trim(),front=name?'\\begin{titlepage}\n\\centering\n\\vspace*{\\stretch{1}}\n{\\Huge '+strict(name.replace(/(?<!\\)%/g,'\\%'))+'\\par}\n\\bigskip\n'+lines.split('\n').map(q=>q.trim()?strict(q.trim().replace(/(?<!\\)%/g,'\\%'))+'\\par':'\\bigskip').join('\n')+'\n\\vspace*{\\stretch{2}}\n\\end{titlepage}\n\n':'';
+  const M=NAMES[l],name=title.trim(),front=name?'\\begin{titlepage}\n\\centering\n\\vspace*{\\stretch{1}}\n{\\Huge '+strict(closed(name.replace(/(?<!\\)%/g,'\\%')))+'\\par}\n\\bigskip\n'+lines.split('\n').map(q=>q.trim()?strict(closed(q.trim().replace(/(?<!\\)%/g,'\\%')))+'\\par':'\\bigskip').join('\n')+'\n\\vspace*{\\stretch{2}}\n\\end{titlepage}\n\n':'';
   const whole=front+tex,heb=/[\u05d0-\u05ea]/.test(whole),arab=/[\u0620-\u06ff]/.test(whole),tongue={en:'english',de:'ngerman',fr:'french',es:'spanish',it:'italian',he:'hebrew',ar:'arabic',ru:'russian'}[l];
   // Letters from right to left need LuaLaTeX, other foreign ones a font that has them. For the rest every LaTeX will do.
   const how=heb||arab?'lualatex':l==='ru'||FOREIGN.test(whole)?'xelatex':'pdflatex',also=[...new Set([back?'english':'',heb?'hebrew':'',arab?'arabic':''])].filter(x=>x&&x!==tongue);
@@ -509,10 +587,13 @@ const SMALL=Object.entries({en:'the|and|of|is|that|for|with|are|this|be|which|ev
 const langOf=(t,home)=>{const n=r=>(t.match(r)||[]).length,h=n(/[א-ת]/g),a=n(/[\u0620-\u06ff]/g),c=n(/[а-яё]/gi),l=n(/[a-z]/gi);if(Math.max(h,a)>l*.5&&Math.max(h,a)>=c)return h>=a?'he':'ar';if(c>l)return'ru';
   const all=SMALL.map(([k,r])=>[n(r),k]).sort((x,y)=>y[0]-x[0]);return all[0][0]>Math.max(2,all[1][0])?all[0][1]:/^(de|fr|es|it)$/.test(home||'')?home:'en'};
 function paper(title,lines,body,high){
-  document.body.className='sheet';log.style.cssText='';log.replaceChildren();const o=document.createElement('div');log.append(o);
-  if(!body){o.className='paper front';const t=document.createElement('h1');t.dir='auto';words(t,title);o.append(t);
-    for(const l of lines.split('\n')){const p=document.createElement('p');p.dir='auto';if(l.trim())words(p,l.trim());else p.className='gap';o.append(p)}}
-  else{[faults,macros,shades,kinds,run,rows,ruled,notes,depths,signs,frames_,pillars,deep]=[[],{},{},{},{},1,'',[],0,{},{},{},[0,0]];const tex=around(simpler(bare(loose(tidy(clean(body))))),setUp),l=langOf(plain(tex)),names={...NAMES[l],...kinds};o.className='paper';o.lang=HOME=l;DOCDIR=/^(he|ar)$/.test(l)?'rtl':'ltr';o.dir=DOCDIR;setTex(o,tex,names);
+  inside=0;document.body.className='sheet';log.style.cssText='';log.replaceChildren();const o=document.createElement('div');log.append(o);
+  if(!body){o.className='paper front';const t=document.createElement('h1');t.dir='auto';words(t,closed(title));o.append(t);
+    for(const l of lines.split('\n')){const p=document.createElement('p');p.dir='auto';if(l.trim())words(p,closed(l.trim()));else p.className='gap';o.append(p)}}
+  else{[faults,macros,shades,kinds,run,rows,ruled,notes,depths,spent,signs,frames_,pillars,deep]=[[],{},{},{},{},1,'',[],0,0,{},{},{},[0,0]];const tex=around(simpler(closed(bare(loose(tidy(clean(body)))))),setUp),l=langOf(plain(tex)),names={...NAMES[l],...kinds};o.className='paper';o.lang=HOME=l;DOCDIR=/^(he|ar)$/.test(l)?'rtl':'ltr';o.dir=DOCDIR;
+    // Whatever may happen, the words are there.
+    try{setTex(o,tex,names)}catch(x){fault('It couldn’t be set from here on, only its words are there: '+String(x.message).slice(0,120));o.append(...tex.split(/\n\s*\n/).map(t=>{const p=make('p');p.dir=own(t);p.textContent=t.replace(/\\(?:begin|end)\{[^}]*\}|\\[a-zA-Z]+\*?|[{}$]/g,' ').trim();return p}))}
+    
     if(notes.length){const n=make('div','notes');for(let k=0;k<notes.length;k++){const p=make('p');p.dir=own(notes[k]);p.append(Object.assign(make('sup'),{textContent:k+1}),' ');words(p,notes[k]);n.append(p)}o.append(n)}}
   return laid(o,high,body)}
 /* On the way to paper there is the sheet, on it the part of the text that it shows, and above and below what stands on every page. */
