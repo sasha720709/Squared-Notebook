@@ -1,3 +1,1 @@
 flow
-menu 40 short beside
-menu 40 short beside right -AppleLanguages (he)
