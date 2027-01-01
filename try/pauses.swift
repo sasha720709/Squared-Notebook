@@ -17,12 +17,23 @@ extension Try {
         }
         /// A page with so many short lines on it, as of somebody who writes small.
         func full(_ many: Int, seed: Int) -> PKDrawing {
-            PKDrawing(strokes: (0..<many).map { one in
-                let x = 30 + Double(one % 60) * 13, y = 50 + Double(one / 60) * (1100 / Double(max(many / 60, 1))), color: UIColor = (one / 60) % 7 == seed % 7 ? .systemBlue : .black
-                return PKStroke(ink: PKInk(one % 200 == 0 ? .marker : .pen, color: color), path: PKStrokePath(controlPoints: (0..<16).map { step in
-                    PKStrokePoint(location: CGPoint(x: x + Double(step) * 0.7, y: y + sin(Double(step + one + seed)) * 4), timeOffset: Double(step) * 0.01, size: CGSize(width: 2, height: 2), opacity: 1, force: 1, azimuth: 0, altitude: 1)
-                }, creationDate: Date(timeIntervalSinceReferenceDate: 800_000_000 + Double(one) * 0.4)))
-            })
+            let step = 1100 / Double(max(many / 60, 1))
+            var strokes: [PKStroke] = []
+            for one in 0..<many {
+                let row = one / 60
+                strokes.append(line(30 + Double(one % 60) * 13, 50 + Double(row) * step, one, seed, row % 7 == seed % 7 ? .systemBlue : .black))
+            }
+            return PKDrawing(strokes: strokes)
+        }
+        func line(_ x: Double, _ y: Double, _ one: Int, _ seed: Int, _ color: UIColor) -> PKStroke {
+            var points: [PKStrokePoint] = []
+            for at in 0..<16 {
+                let across: Double = x + Double(at) * 0.7
+                let wave: Double = sin(Double(at + one + seed)) * 4
+                points.append(PKStrokePoint(location: CGPoint(x: across, y: y + wave), timeOffset: Double(at) * 0.01, size: CGSize(width: 2, height: 2), opacity: 1, force: 1, azimuth: 0, altitude: 1))
+            }
+            let when = Date(timeIntervalSinceReferenceDate: 800_000_000 + Double(one) * 0.4)
+            return PKStroke(ink: PKInk(one % 200 == 0 ? .marker : .pen, color: color), path: PKStrokePath(controlPoints: points, creationDate: when))
         }
         /// Where a point of the open page is in the window.
         func seen(_ at: CGPoint) -> CGPoint {
@@ -72,6 +83,7 @@ extension Try {
             await took("take everything into the lasso") { await go([CGPoint(x: 8, y: 20), CGPoint(x: 400, y: 400), CGPoint(x: 830, y: 760)], 0.5) }
             say("    \(strip.page?.picked?.strokes.count ?? 0) lines are in it")
             await took("carry it") { await go([CGPoint(x: 400, y: 400), CGPoint(x: 430, y: 440), CGPoint(x: 460, y: 420)], 0.5) }
+            await took("copy it") { strip.page?.copyPicked() }
             await took("let go of it") { strip.page?.deselect() }
             await took("undo that") { desk.undo() }
             desk.pick(.eraser)
@@ -92,6 +104,24 @@ extension Try {
             await took("the page as the AI sees it") { _ = await desk.picture().value }
             await took("close it") { desk.close() }
         }
+        // A whiteboard as large as a wall, with something in each of its corners.
+        say("— a wide whiteboard")
+        let wall = store.add("Wall", in: nil, board: true).id
+        var far: [PKStroke] = []
+        for one in 0..<900 { far.append(line(46_000 + Double(one % 30) * 270, 47_000 + Double(one / 30) * 200, one, 0, .black)) }
+        try! Disk.write(PKDrawing(strokes: far).dataRepresentation(), to: Disk.ink(wall, store[wall]!.pages[0]))
+        await took("open it", rest: 1.5) { open(wall) }
+        await took("see all of it") { desk.showAll() }
+        desk.pick(.lasso)
+        func inside(_ x: Double, _ y: Double) -> CGPoint { strip.page?.spot(from: strip, CGPoint(x: strip.bounds.width * x, y: strip.bounds.height * y)) ?? .zero }
+        await took("take everything into the lasso") { await go([inside(0.02, 0.1), inside(0.5, 0.5), inside(0.98, 0.98)], 0.5) }
+        say("    \(strip.page?.picked?.strokes.count ?? 0) lines are in it")
+        await took("carry it") { await go([inside(0.5, 0.5), inside(0.52, 0.52), inside(0.53, 0.5)], 0.4) }
+        await took("copy it", rest: 1.5) { strip.page?.copyPicked() }
+        say("    the copy is \(UIPasteboard.general.image.map { "\(Int($0.size.width * $0.scale)) x \(Int($0.size.height * $0.scale))" } ?? "nothing")")
+        await took("let go of it") { strip.page?.deselect() }
+        await took("share it as the AI sees it") { _ = await desk.picture().value }
+        await took("close it") { desk.close() }
         say("pauses: \(wrong) things wrong")
     }
 

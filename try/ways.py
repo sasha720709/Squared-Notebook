@@ -318,6 +318,9 @@ open(p,'w').write(s)
 if 'final class Leaf' in open('app/Papers.swift').read():
     for p,a,b in (('app/Try-moodle.swift','Papers.image(sheets!.page(at: page)!.pageRef!,','Papers.image(Papers.Leaf(sheets!.page(at: page)!.pageRef!),'),('app/Try-soaks.swift','Papers.image(page, CGSize','Papers.image(Papers.Leaf(page), CGSize')):
         s=open(p).read(); open(p,'w').write(s.replace(a,b))
+# What the menu of a selection does.
+p='app/PageView.swift'; s=open(p).read()
+if 'private func copyPicked()' in s: open(p,'w').write(s.replace('private func copyPicked()','func copyPicked()'))
 # A page that goes away beside the main thread may close the app.
 p='app/PageView.swift'; s=open(p).read(); a='deinit { early?.withLock { $0 = true } }'
 if a in s: assert s.count(a)==1; open(p,'w').write(s.replace(a,'deinit { early?.withLock { $0 = true }; if !Thread.isMainThread { wrong += 1; say("WRONG a page went away beside the main thread") } }'))

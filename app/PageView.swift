@@ -2663,7 +2663,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         Front.show(UIActivityViewController(activityItems: [desk.screenshot(part)], applicationActivities: nil)) { spot.intersection($0) }
     }
 
-    private func copyPicked() {
+    func copyPicked() {
         guard let picked else { return }
         let all = canvas.drawing.strokes
         Desk.clip = picked.within(all).map { all[$0] }

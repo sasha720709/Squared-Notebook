@@ -348,7 +348,7 @@ class Keeper {
             try bring(spot)
             return .waiting
         }
-        let data = try await read(spot.url), bytes = data.sum
+        let data = try await read(spot.url), bytes = try await Self.off { data.sum }
         if state.marks[key]?.bytes == bytes {
             state.marks[key]?.theirs = spot.date
             return .same
@@ -508,7 +508,10 @@ class Keeper {
         }
         var bare = Versions.bare(book)
         (bare.open, bare.seen, bare.writers) = (book.open, book.seen, versions.writers(of: book))
-        let data = try await Self.off { [bare] in try Export.pack(bare) }
+        let (data, bytes) = try await Self.off { [bare] in
+            let data = try Export.pack(bare)
+            return (data, data.sum)
+        }
         // While somebody moves to another place, both are on, and the other one may have put another version here meanwhile.
         // Then the ink in this would be of that one, and the rest not.
         func same() -> Bool { store[book.id]?.changed == book.changed || store.inUse.contains(book.id) }
@@ -520,7 +523,7 @@ class Keeper {
         try await write(data, key)
         saved[book.id] = .now
         if same() { versions.sign(book.id, bare.writers) }
-        agree(key, Mark(mine: print, bytes: data.sum, changed: book.changed))
+        agree(key, Mark(mine: print, bytes: bytes, changed: book.changed))
         keep()
         return false
     }
