@@ -130,14 +130,16 @@ struct TileShape {
         if let known = fits[key] { return known }
         // Measured at every size: small letters stand further apart.
         func long(_ text: String, _ size: Double) -> Double { Double((text as NSString).size(withAttributes: [.font: UIFont.systemFont(ofSize: size, weight: .semibold)]).width) }
+        // What is drawn can be a little longer than what was measured.
+        let room = wide - 3
         var size: Double?
-        if long(name, base) > wide {
+        if long(name, base) > room {
             // A line may also end after a hyphen.
             let words = name.replacingOccurrences(of: "-", with: "- ").split(whereSeparator: \.isWhitespace).map(String.init)
-            func whole(_ size: Double) -> Bool { words.allSatisfy { long($0, size) < wide - 0.5 } }
+            func whole(_ size: Double) -> Bool { words.allSatisfy { long($0, size) <= room } }
             if !whole(base) { size = stride(from: base - 0.5, through: base * 0.75, by: -0.5).first(where: whole) }
         }
-        let fit = (lines: long(name, size ?? base) > wide || name.contains("\n") ? 2 : 1, size: size)
+        let fit = (lines: long(name, size ?? base) > room || name.contains("\n") ? 2 : 1, size: size)
         if fits.count > 4000 { fits = [:] }
         fits[key] = fit
         return fit
