@@ -35,9 +35,9 @@ struct HomeworkList: View {
     var body: some View {
         let todo = moodle.row, news = moodle.back.new
         if moodle.signed, !todo.isEmpty || moodle.ended {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 14) {
                 HStack {
-                    Text("Homework").modifier(Heading()).foregroundStyle(.secondary).accessibilityAddTraits(.isHeader).modifier(Along())
+                    Text("Homework").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary).accessibilityAddTraits(.isHeader).modifier(Along())
                     Spacer()
                     if todo.count > Self.few {
                         // A new grade that isn't on the screen.
@@ -302,8 +302,8 @@ struct Leaves<Content: View>: View {
     @State private var measured = 0.0
 
     var body: some View {
-        let width = room.map { $0 - 52 } ?? measured, gap = 12.0, line = 12.0
-        let wide = min(224, max(60, width)), count = max(1, Int((width + gap + 0.5) / (wide + gap))), step = (width + gap) / Double(count)
+        let width = room.map { $0 - 52 } ?? measured, gap = 16.0, line = 18.0
+        let wide = min(236, max(60, width)), count = max(1, Int((width + gap + 0.5) / (wide + gap))), step = (width + gap) / Double(count)
         let glide = home?.glide ?? .glide
         ZStack(alignment: .topLeading) {
             if width > 0 {

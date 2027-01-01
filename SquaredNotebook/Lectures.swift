@@ -212,9 +212,9 @@ struct LectureList: View {
     var body: some View {
         let new = moodle.lectures
         if moodle.signed, !new.isEmpty {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 14) {
                 HStack {
-                    Text("New slides").modifier(Heading()).foregroundStyle(.secondary).accessibilityAddTraits(.isHeader).modifier(Along())
+                    Text("New slides").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary).accessibilityAddTraits(.isHeader).modifier(Along())
                     Spacer()
                     if new.count > Self.few {
                         Button(all ? "Show less" : "Show all") { withAnimation(.glide) { all.toggle() } }.font(.subheadline.weight(.medium)).foregroundStyle(Color.sign).buttonStyle(Springy())
