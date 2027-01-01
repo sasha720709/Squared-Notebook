@@ -22,6 +22,7 @@ struct TrashView: View {
                             .buttonStyle(.plain)
                     }
                 }
+                .environment(\.even, true)
                 .padding(24)
             }
             .overlay { if store.bin.isEmpty, store.thrownFiles.isEmpty { ContentUnavailableView("The trash is empty", systemImage: "trash") } }

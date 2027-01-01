@@ -9,3 +9,7 @@ SqSlideSans: Carlito, Copyright 2013 The Carlito Project Authors. It has the wid
 SqSlideBook: Caladea, Copyright 2012 The Caladea Project Authors. It has the widths of Cambria.
 Both are licensed under the SIL Open Font License, Version 1.1: https://openfontlicense.org
 Slides/outlines.xml, the formulas of PowerPoint's shapes, is from the standard ECMA-376, taken from Apache POI (Apache License 2.0).
+
+For the headers, cut down and with other line heights:
+SqHead, SqHeadHebrew, SqHeadArabic: Playpen Sans, Playpen Sans Hebrew and Playpen Sans Arabic, Copyright 2023 The Playpen Sans Project Authors (https://github.com/TypeTogether/Playpen-Sans)
+Licensed under the SIL Open Font License, Version 1.1: https://openfontlicense.org
