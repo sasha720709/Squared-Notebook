@@ -37,6 +37,7 @@ enum Slim {
             MainActor.assumeIsolated {
                 Papers.slim()
                 Covers.slim()
+                Picture.slim()
                 for desk in Desk.opened { desk.strip.slim() }
             }
             Task { await Qwen.shared.leave() }

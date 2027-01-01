@@ -420,7 +420,7 @@ final class ICloud {
             try FileManager.default.startDownloadingUbiquitousItem(at: spot.url)
             return .waiting
         }
-        let data = try await read(spot.url), bytes = data.sum
+        let data = try await read(spot.url), bytes = try await Self.off { data.sum }
         if state.marks[key]?.bytes == bytes {
             state.marks[key]?.theirs = spot.date
             return .same
@@ -601,12 +601,15 @@ final class ICloud {
         }
         var bare = Self.bare(book)
         (bare.open, bare.seen, bare.writers) = (book.open, book.seen, writers(of: book))
-        let data = try await Self.off { [bare] in try Export.pack(bare) }
+        let (data, bytes) = try await Self.off { [bare] in
+            let data = try Export.pack(bare)
+            return (data, data.sum)
+        }
         let key = "Notebooks/" + book.id.uuidString
         try await write(data, key)
         saved[book.id] = .now
         sign(key, bare.writers)
-        agree(key, Mark(mine: print, bytes: data.sum, changed: book.changed))
+        agree(key, Mark(mine: print, bytes: bytes, changed: book.changed))
         state.keep()
         return false
     }

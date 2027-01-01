@@ -326,6 +326,8 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
     }
 
     var page: PageView? { pages.indices.contains(at) ? views[pages[at]] : nil }
+    /// A page, if it is there just now.
+    func view(_ page: UUID) -> PageView? { views[page] }
     private var step: CGFloat { room.width + Self.gap }
 
     func open(_ book: UUID, pages: [UUID], at: Int) {

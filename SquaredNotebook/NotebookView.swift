@@ -627,7 +627,7 @@ private struct Adding: ViewModifier {
             .fileImporter(isPresented: $importing, allowedContentTypes: Papers.types) { picked in
                 Task { do { try await desk.addPages(picked.get()) } catch { desk.trouble = error.localizedDescription } }
             }
-            .overlay { if desk.preparing { Preparing() } }
+            .overlay { if let file = desk.preparing { Preparing(file: file) } }
             .fullScreenCover(isPresented: $shooting) { Camera { desk.insert($0) }.ignoresSafeArea() }
             .photosPicker(isPresented: $choosing, selection: $chosen, matching: .images)
             .onChange(of: chosen) {

@@ -90,7 +90,8 @@ struct Shelf {
 
     func look(_ tool: String, _ input: [String: Any]) async -> [[String: Any]] {
         func say(_ text: String) -> [[String: Any]] { [["type": "text", "text": text]] }
-        func number(_ key: String) -> Int? { (input[key] as? NSNumber)?.intValue }
+        // Nobody has a million pages, and with the largest number there is, one more would close the app.
+        func number(_ key: String) -> Int? { (input[key] as? NSNumber).map { max(-1_000_000, min($0.intValue, 1_000_000)) } }
         guard let thing = thing(input) else { return say("There is no item with this tag. Take one from the list.") }
         do {
             switch thing {
@@ -105,11 +106,17 @@ struct Shelf {
                 guard let pages = PDFDocument(data: pdf), pages.pageCount > 0 else { return say("It can't be opened.") }
                 if tool == "look" {
                     guard let page = number("page"), let one = pages.page(at: page - 1) else { return say("It has pages 1 to \(pages.pageCount).") }
-                    let box = one.bounds(for: .cropBox), scale = 1500 / max(box.width, box.height, 1)
-                    let picture = one.thumbnail(of: CGSize(width: box.width * scale, height: box.height * scale), for: .cropBox)
-                    return [AI.picture(Desk.render(picture.size) { _ in picture.draw(at: .zero) })]
+                    // All pages of a document may be asked for in one go, while somebody is writing.
+                    return [AI.picture(await Studio.ask {
+                        withExtendedLifetime(pages) {
+                            let box = one.bounds(for: .cropBox), scale = 1500 / max(box.width, box.height, 1)
+                            let picture = one.thumbnail(of: CGSize(width: box.width * scale, height: box.height * scale), for: .cropBox)
+                            return Desk.render(picture.size) { _ in picture.draw(at: .zero) }
+                        }
+                    })]
                 }
-                return say(gather(pages.pageCount, number("from"), number("to")) { pages.page(at: $0)?.string })
+                let from = number("from"), to = number("to")
+                return say(await Studio.ask { withExtendedLifetime(pages) { Self.gather(pages.pageCount, from, to) { pages.page(at: $0)?.string } } })
             }
         } catch { return say("It can't be opened: " + error.localizedDescription) }
     }
@@ -124,18 +131,21 @@ struct Shelf {
             }
         }
         let known = reading.texts[notebook.id] ?? [:]
-        return gather(notebook.pages.count, from, to) { index in
-            let page = notebook.pages[index]
-            if let text = known[page.uuidString]?.text, !text.isEmpty { return text }
-            return Papers.page(notebook.id, notebook.print(page)).flatMap { print in
-                let file = notebook.print(page).map { Papers.file(notebook.id, $0.file) }
-                return file.flatMap { PDFDocument(url: $0) }?.page(at: print.pageNumber - 1)?.string
+        return await Studio.ask {
+            var papers: [String: PDFDocument] = [:]
+            return Self.gather(notebook.pages.count, from, to) { index in
+                let page = notebook.pages[index]
+                if let text = known[page.uuidString]?.text, !text.isEmpty { return text }
+                guard let print = notebook.print(page) else { return nil }
+                if papers[print.file] == nil { papers[print.file] = PDFDocument(url: Papers.file(notebook.id, print.file)) }
+                return papers[print.file]?.page(at: print.page)?.string
             }
         }
     }
 
-    /// The pages asked for, as far as there is room.
-    private func gather(_ count: Int, _ from: Int?, _ to: Int?, _ text: (Int) -> String?) -> String {
+    /// The pages asked for, as far as there is room. Many pages take a moment, and somebody may be writing.
+    nonisolated private static func gather(_ count: Int, _ from: Int?, _ to: Int?, _ text: (Int) -> String?) -> String {
+        guard count > 0 else { return "It has no pages." }
         let first = min(max(from ?? 1, 1), count), last = min(max(to ?? count, first), count)
         var parts: [String] = [], room = 60_000
         for page in first...last {
