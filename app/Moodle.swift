@@ -121,7 +121,7 @@ final class Moodle {
     /// What is still to be done, the most urgent first, or as the user has put it. One without a deadline is there for three weeks.
     var open: [Homework] {
         let todo = kept.homework.filter { one in
-            guard !kept.done.contains(one.id), !kept.hidden.contains(one.id), kept.checked?[one.id] == nil else { return false }
+            guard !kept.done.contains(one.id), !kept.hidden.contains(one.id), kept.checked?[one.id] == nil || due(one) else { return false }
             return one.due.map { $0 > .now } ?? (one.changed > .now.addingTimeInterval(-21 * 86_400))
         }
         .sorted { ($0.due ?? .distantFuture, $0.id) < ($1.due ?? .distantFuture, $1.id) }
