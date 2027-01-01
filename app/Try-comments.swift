@@ -45,11 +45,11 @@ extension Try {
         func shot(_ name: String) {
             let format = UIGraphicsImageRendererFormat()
             format.scale = 2
-            shots.append((name, UIGraphicsImageRenderer(size: CGSize(width: view.bounds.width, height: min(view.bounds.height, 620)), format: format).image { _ in
+            shots.append((name, UIGraphicsImageRenderer(size: CGSize(width: view.bounds.width, height: min(view.bounds.height, pretty ? 760 : 620)), format: format).image { _ in
                 view.drawHierarchy(in: view.bounds, afterScreenUpdates: false)
                 // On a Mac the card is a window of its own: it is drawn below its sign here.
                 guard let part = card?.view, let under else { return }
-                let at = CGRect(x: under.minX - 24, y: under.maxY + 12, width: part.bounds.width, height: part.bounds.height), shape = UIBezierPath(roundedRect: at, cornerRadius: 24), context = UIGraphicsGetCurrentContext()!
+                let at = CGRect(x: min(under.minX - 24, view.bounds.width - part.bounds.width - 12), y: under.maxY + 12, width: part.bounds.width, height: part.bounds.height), shape = UIBezierPath(roundedRect: at, cornerRadius: 24), context = UIGraphicsGetCurrentContext()!
                 context.saveGState()
                 context.setShadow(offset: CGSize(width: 0, height: 6), blur: 24, color: UIColor.black.withAlphaComponent(0.25).cgColor)
                 UIColor.white.setFill()
