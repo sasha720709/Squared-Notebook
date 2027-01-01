@@ -7,7 +7,7 @@ body{margin:0;padding:14px 16px 20px;font:17px/1.45 -apple-system,system-ui;colo
 .q{width:fit-content;max-width:86%;box-sizing:border-box;margin:26px 0 14px auto;padding:9px 14px;border-radius:19px;background:#efeff1}.q:first-child{margin-top:0}.q:has(img){padding:9px}.q img+div{padding:0 5px 1px}
 .q img{display:block;max-width:100%;max-height:150px;border-radius:8px;background:#fff;margin:0 0 8px}.q img:last-child{margin-bottom:0}
 p{margin:0 0 .6em}ul,ol{margin:0 0 .6em;padding-inline-start:1.4em}li{margin:.2em 0}
-pre{overflow-x:auto;padding:10px;border-radius:10px;background:#f3f4f7;font:14px/1.4 ui-monospace,Menlo,monospace}code{font-family:ui-monospace,Menlo,monospace;font-size:.9em}
+pre{overflow-x:auto;direction:ltr;text-align:left;padding:10px;border-radius:10px;background:#f3f4f7;font:14px/1.4 ui-monospace,Menlo,monospace}code{font-family:ui-monospace,Menlo,monospace;font-size:.9em;direction:ltr;unicode-bidi:isolate}
 .katex{direction:ltr;unicode-bidi:isolate;font-size:1.08em}.katex-display{direction:ltr;overflow-x:auto;overflow-y:hidden;margin:.4em 0 .7em;padding:4px 0}
 .wide{overflow-x:auto;margin:.3em 0 .8em}.wide table{border-collapse:collapse}.wide td{padding:.35em .7em;border-block-end:1px solid #8b90a040;vertical-align:top;text-align:left}.wide tr:first-child td{font-weight:600}.wide tr:last-child td{border:0}.wide td:first-child{padding-left:0}.wide[dir=rtl] td{text-align:right}.wide[dir=rtl] td:first-child{padding:.35em 0 .35em .7em}
 .wait{color:#5c6474;animation:breathe 1.6s ease-in-out infinite}@keyframes breathe{50%{opacity:.45}}@keyframes come{from{opacity:.1}}.bad{color:#c42b30}
@@ -33,7 +33,11 @@ pre{overflow-x:auto;padding:10px;border-radius:10px;background:#f3f4f7;font:14px
 <script>
 const log=document.getElementById('log'),boxes={};
 const kept=new Map;
-function math(tex,big){const k=(big?'1':'0')+tex;let e=kept.get(k);if(!e){e=document.createElement('span');try{katex.render(tex.trim(),e,{displayMode:big,throwOnError:false,trust:false,strict:false})}catch{e.textContent=tex}if(kept.size>900)kept.clear();kept.set(k,e)}return e.cloneNode(true)}
+/* Small matrices with brackets around them, which KaTeX doesn't know. */
+const BRACED={p:['(',')'],b:['[',']'],B:['\\{','\\}'],v:['\\vert','\\vert'],V:['\\Vert','\\Vert']},smaller=t=>t.includes('smallmatrix')?t.replace(/\\(begin|end)\{([pbBvV])smallmatrix\*?\}(?:\[[lcr]\])?/g,(_,w,c)=>w==='begin'?`\\left${BRACED[c][0]}\\begin{smallmatrix}`:`\\end{smallmatrix}\\right${BRACED[c][1]}`):t;
+/* Written by many as if it were known everywhere. */
+const KNOWN={'\\textsc':'\\text{#1}','\\abs':'\\left\\lvert#1\\right\\rvert','\\norm':'\\left\\lVert#1\\right\\rVert','\\mathbbm':'\\mathbb{#1}','\\mathds':'\\mathbb{#1}'};
+function math(tex,big){const k=(big?'1':'0')+tex;let e=kept.get(k);if(!e){e=document.createElement('span');try{katex.render(smaller(tex.trim()),e,{displayMode:big,throwOnError:false,trust:false,strict:false,macros:{...KNOWN}})}catch{e.textContent=tex}if(kept.size>900)kept.clear();kept.set(k,e)}return e.cloneNode(true)}
 /* What follows a $ and isn't a formula but money: "5 and ", and then the next one comes. Of an open one nothing is known but what follows. */
 const money=(x,next)=>/^\d[\d.,]*[kKMB]?(?![\w\\^_({=+*<>])/.test(x)&&(next==null||/\d/.test(next)&&/^[\d.,kKMB]+\s*[-–—]\s*$/.test(x)||/\s$/.test(x)&&!/[\\=+*<>^_{}|]/.test(x)&&/\p{L}/u.test(x)&&(/[\p{L}\d\\]/u.test(next)||/\p{L}{3}/u.test(x)));
 /* Where stars make words bold or let them lean: between words. In n**2, (*), x^* and f(*args) they are only stars. */
