@@ -1834,7 +1834,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     func textViewDidChange(_ field: UITextView) {
         if let table = writing?.thing.table {
             writing?.thing.table?.cells[cell / table.columns][cell % table.columns] = field.text
-            writing?.thing.arrange()
+            writing?.thing.arrange(cell / table.columns)
             if let thing = writing?.thing { thingViews[thing.id]?.show(thing, dark: dark) }
         } else {
             writing?.thing.words = field.text
@@ -1880,7 +1880,14 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         var rest: [UIMenuElement] = []
         if !thing.kind.thin { rest.append(UIAction(title: String(localized: "Write in it"), image: UIImage(systemName: "character.cursor.ibeam")) { [weak self] _ in if let self, let thing = self.things.first(where: { $0.id == id }) { self.write(thing) } }) }
         if thing.table != nil {
-            rest.append(UIAction(title: String(localized: "Add a row"), image: UIImage(systemName: "rectangle.split.1x2")) { [weak self] _ in self?.change(id) { $0.addRow() } })
+            rest.append(UIAction(title: String(localized: "Add a row"), image: UIImage(systemName: "rectangle.split.1x2")) { [weak self] _ in
+                guard let self else { return }
+                // At the end of the page it goes up: nobody would see the new row.
+                change(id) { [size] in
+                    $0.addRow()
+                    $0.box.origin.y = max(min($0.box.minY, size.height - $0.box.height), 0)
+                }
+            })
             rest.append(UIAction(title: String(localized: "Add a column"), image: UIImage(systemName: "rectangle.split.2x1")) { [weak self] _ in self?.change(id) { $0.addColumn() } })
         }
         rest.append(UIAction(title: String(localized: "Duplicate"), image: UIImage(systemName: "plus.square.on.square")) { [weak self] _ in self?.double(id) })

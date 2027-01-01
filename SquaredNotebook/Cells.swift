@@ -11,10 +11,13 @@ struct Cells: Codable, Hashable {
     var widths: [Double]
     var heights: [Double]
 
+    /// Hebrew and Arabic have the first column on the right. The first letter in it decides, and then it stays so, also
+    /// while other words are typed.
+    private var mirrored: Bool?
+
     var columns: Int { widths.count }
     var rows: Int { heights.count }
-    /// Hebrew and Arabic have the first column on the right.
-    var right: Bool { cells.joined().joined(separator: " ").unicodeScalars.first(where: \.properties.isAlphabetic).map(Letters.backwards) == true }
+    var right: Bool { mirrored == true }
     var words: String { cells.map { $0.joined(separator: " | ") }.joined(separator: "\n") }
 
     /// Nothing if there is no cell. What is too much for a page is left out.
@@ -25,6 +28,14 @@ struct Cells: Codable, Hashable {
         self.head = head
         widths = Array(repeating: 1 / Double(wide), count: wide)
         heights = Array(repeating: 1 / Double(rows.count), count: rows.count)
+        turn()
+    }
+
+    mutating func turn() {
+        guard mirrored == nil else { return }
+        for words in cells.joined() {
+            if let letter = words.unicodeScalars.first(where: \.properties.isAlphabetic) { return mirrored = Letters.backwards(letter) }
+        }
     }
 }
 
@@ -68,13 +79,17 @@ extension Thing {
     func cellFont(_ row: Int, _ zoom: Double = 1) -> UIFont { .systemFont(ofSize: letters * zoom, weight: table?.head == true && row == 0 ? .semibold : .regular) }
 
     /// Each row gets as high as its words need, and never lower than it was.
-    mutating func arrange() {
+    /// - Parameter only: the one row whose words have changed, so that typing stays quick in a large table.
+    mutating func arrange(_ only: Int? = nil) {
         guard var table else { return }
-        let highs = (0..<table.rows).map { row in
-            (0..<table.columns).map { column in
+        table.turn()
+        let highs = (0..<table.rows).map { row -> Double in
+            let now = max(table.heights[row] * box.height, letters * 2)
+            if let only, only != row { return now }
+            return (0..<table.columns).map { column in
                 let room = max(table.widths[column] * box.width - 2 * gap, 1)
                 return ceil(cellText(row, column).boundingRect(with: CGSize(width: room, height: .greatestFiniteMagnitude), options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil).height) + 2 * gap
-            }.reduce(max(table.heights[row] * box.height, letters * 2)) { max($0, $1) }
+            }.reduce(now) { max($0, $1) }
         }
         box.size.height = highs.reduce(0, +)
         table.heights = highs.map { $0 / box.height }
