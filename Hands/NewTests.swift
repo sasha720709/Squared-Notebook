@@ -337,6 +337,29 @@ final class NewTests: HandsCase {
         here("the top edge")
     }
 
+    /// A page of the settings, and back before it has come in all the way. With a keyboard the iPad closed the app there.
+    func testBackAtOnce() {
+        begin("sk-ant-demo"); make("Notebook", "Two"); word(0.3, 0.3); home(); executionTimeAllowance = 1500; var closed: [String] = [], tries = 0
+        func alive(_ what: String) -> Bool { Thread.sleep(forTimeInterval: 0.3); if app.state == .runningForeground { return true }; closed.append(what); note("THE APP CLOSED: \(what), try \(tries)"); again(); return false }
+        for side in [UIDeviceOrientation.portrait, .landscapeLeft] {
+            XCUIDevice.shared.orientation = side; Thread.sleep(forTimeInterval: 1)
+            for round in 0..<3 {
+                settings(); let size = app.windows.firstMatch.frame.size
+                for name in ["Your AI", "Handwriting", "Your notebooks"] {
+                    let row = app.collectionViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch; guard row.waitForExistence(timeout: 3) else { note("no \(name)"); continue }
+                    let place = (Double(row.frame.midX / size.width), Double(row.frame.midY / size.height)); row.tap(); Thread.sleep(forTimeInterval: 1.2)
+                    let back = app.navigationBars.buttons.firstMatch; guard back.exists else { continue }; let way = (Double(back.frame.midX / size.width), Double(back.frame.midY / size.height)); if round == 0 { note("\(name): \(place), back \(way), “\(back.label)”") }
+                    at(way.0, way.1).tap(); Thread.sleep(forTimeInterval: 1); if !alive(name + ", slowly") { settings(); continue }
+                    for pause in [0.3, 0.45, 0.6, 0.8] { tries += 1; touch([[place, place], [way, way]], seconds: 0.05, late: pause); if !alive("\(name), back after \(pause) s") { settings(); continue }; Thread.sleep(forTimeInterval: 0.7); if !row.exists || !row.isHittable { at(way.0, way.1).tap(); Thread.sleep(forTimeInterval: 0.8); if !alive(name + ", once more") { settings() } } }
+                    // As the random tapping did it.
+                    tries += 1; at(place.0, place.1).tap(); at(way.0, way.1).tap(); if !alive(name + ", two taps") { settings(); continue }; Thread.sleep(forTimeInterval: 0.7); if !row.exists || !row.isHittable { at(way.0, way.1).tap(); Thread.sleep(forTimeInterval: 0.8) }
+                }
+                if round == 0 { shot("settings-\(side.rawValue)") }; again()
+            }
+        }
+        note("\(tries) times, closed \(closed.count) times"); XCTAssertEqual(closed, [], "the app closed"); XCUIDevice.shared.orientation = .portrait
+    }
+
     // MARK: On an iPhone
 
     func testPhoneNew() throws {
