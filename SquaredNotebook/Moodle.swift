@@ -513,14 +513,14 @@ final class Moodle {
         return text.replacing(/[ \t]+\n/, with: "\n").replacing(/\n{3,}/, with: "\n\n").trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    /// Brings a file to this device. `ahead`: nobody waits for it yet, so it costs nobody's mobile data.
+    /// Brings a file to this device. `ahead`: nobody waits for it yet, so only a small one may cost mobile data.
     func load(_ file: File, ahead: Bool = false) async throws -> URL {
         if let there = Larder.shared.copy(file) { return there }
         guard let token = Self.ticket.saved, var parts = URLComponents(string: file.link) else { throw Trouble(text: "Sign in to Moodle again in Settings.") }
         parts.queryItems = (parts.queryItems ?? []).filter { $0.name != "token" } + [URLQueryItem(name: "token", value: token)]
         guard let url = parts.url, Self.own(url, school.root) else { throw URLError(.badURL) }
         var wish = URLRequest(url: url)
-        (wish.allowsExpensiveNetworkAccess, wish.allowsConstrainedNetworkAccess) = (!ahead, !ahead)
+        (wish.allowsExpensiveNetworkAccess, wish.allowsConstrainedNetworkAccess) = (!ahead || file.size.map { $0 < 10_000_000 } ?? false, !ahead)
         let (came, reply) = try await URLSession.own.download(for: wish)
         defer { try? FileManager.default.removeItem(at: came) }
         // A no from Moodle is JSON, but so is a Jupyter notebook: only what it says tells them apart.
