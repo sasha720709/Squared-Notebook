@@ -1,4 +1,2 @@
-moodle glide
-skip
-menu 40 short beside right -AppleLanguages (he)
-skip
+focus 10
+focus 10 bare
