@@ -33,13 +33,13 @@ struct HomeworkList: View {
     }
 
     var body: some View {
-        let todo = moodle.row, news = moodle.back.new
-        if moodle.signed, !todo.isEmpty || moodle.ended {
+        let todo = moodle.row, older = moodle.older, news = moodle.back.new
+        if moodle.signed, !todo.isEmpty || !older.isEmpty || moodle.ended {
             VStack(alignment: .leading, spacing: 14) {
                 HStack {
                     Text("Homework").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary).accessibilityAddTraits(.isHeader).modifier(Along())
                     Spacer()
-                    if todo.count > Self.few {
+                    if todo.count > Self.few || !older.isEmpty {
                         // A new grade that isn't on the screen.
                         if !all, news.contains(where: { one in !todo.prefix(Self.few).contains { $0.id == one.id } }) { Circle().fill(Color.sign).frame(width: 7, height: 7).accessibilityLabel("New") }
                         Button(all ? "Show less" : "Show all") { withAnimation(.glide) { all.toggle() } }.font(.subheadline.weight(.medium)).foregroundStyle(Color.sign).buttonStyle(Springy())
@@ -53,7 +53,7 @@ struct HomeworkList: View {
                     .buttonStyle(Springy()).disabled(moodle.busy).modifier(Along()).modifier(WaysIn(choice: $choice))
                 }
                 Leaves(move: { one, place in withAnimation(.glide) { moodle.move(one, at: min(place, moodle.open.count - 1)) } }, still: { told = $0 }) {
-                    ForEach(all ? todo : Array(todo.prefix(Self.few))) { row($0) }
+                    ForEach(all ? todo + older : Array(todo.prefix(Self.few))) { row($0) }
                 }
             }
             .sheet(item: $pick) { one in
@@ -78,14 +78,13 @@ struct HomeworkList: View {
 
     /// Like a notebook that isn't there yet: a leaf of the calendar with the day it is due, and its name beside it.
     private func row(_ homework: Moodle.Homework) -> some View {
-        let checked = moodle.checked(homework)
-        return Button { if !Upward.busy { shown = homework.id } } label: {
+        Button { if !Upward.busy { shown = homework.id } } label: {
             HStack(spacing: 14) {
                 leaf(homework)
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 6) {
                         Fitting(names: Short.homework(homework.name), lines: true).font(.subheadline.weight(.semibold)).multilineTextAlignment(.leading)
-                        if checked.map({ !$0.opened }) ?? moodle.isNew(homework) { Circle().fill(Color.sign).frame(width: 7, height: 7).accessibilityLabel("New") }
+                        if moodle.isNew(homework) { Circle().fill(Color.sign).frame(width: 7, height: 7).accessibilityLabel("New") }
                     }
                     if let course = moodle.course(homework.course) {
                         Fitting(names: Short.course(course.name)).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true).layoutPriority(1)
