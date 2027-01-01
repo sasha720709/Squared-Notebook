@@ -128,7 +128,7 @@ struct TileShape {
         let long = lengths[key] ?? Double((name as NSString).size(withAttributes: [.font: UIFont.systemFont(ofSize: base.pointSize, weight: .semibold)]).width)
         if lengths.count > 4000 { lengths = [:] }
         lengths[key] = long
-        return long > wide - 2 || name.contains("\n") ? 2 : 1
+        return long > wide || name.contains("\n") ? 2 : 1
     }
     @MainActor private static var lengths: [String: Double] = [:]
 }
