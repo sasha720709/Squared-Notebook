@@ -71,7 +71,7 @@ final class Home {
     func isOpen(_ narrow: Bool) -> Bool { narrow ? over : open }
 
     func toggle(_ narrow: Bool) {
-        letGo()
+        release(false, speed: 0)
         glide = .glide
         withAnimation(glide) { turn(narrow) }
     }
@@ -83,7 +83,7 @@ final class Home {
 
     /// A finger begins to pull it.
     func grab(_ narrow: Bool) {
-        letGo()
+        release(false, speed: 0)
         let new = Rein(narrow)
         (rein, glide) = (new, Animation(new))
         withAnimation(glide) { turn(narrow) }
@@ -94,24 +94,20 @@ final class Home {
 
     /// The finger has left: all the way, as fast as it was, or back.
     func release(_ meant: Bool, speed: Double) {
-        guard let rein, !rein.free else { return }
-        rein.leave(for: meant ? 1 : 0, speed: speed / max(reach, 1))
-        if meant { self.rein = nil }
-        Task {
-            try? await Task.sleep(for: .seconds(meant ? 0.1 : 0.5))
-            // What moves from now on has nothing to do with this finger.
-            if meant { if self.rein == nil { glide = .glide } } else if self.rein === rein { letGo() }
-        }
-    }
-
-    /// One that was pulled and not meant is as it was before.
-    private func letGo() {
         guard let rein else { return }
         self.rein = nil
-        glide = .glide
-        var plain = Transaction()
-        plain.disablesAnimations = true
-        withTransaction(plain) { turn(rein.narrow) }
+        rein.leave(for: meant ? 1 : 0, speed: speed / max(reach, 1))
+        if !meant {
+            // It is closed or opened again at once, with an animation of its own. Without one, SwiftUI would keep the old
+            // animation, and everything would lie as far on the wrong side of its place.
+            glide = Animation(Return())
+            withAnimation(glide) { turn(rein.narrow) }
+        }
+        Task {
+            try? await Task.sleep(for: .seconds(0.1))
+            // What moves from now on has nothing to do with this finger.
+            if self.rein == nil { glide = .glide }
+        }
     }
 
     func say(_ text: LocalizedStringResource, undo: (() -> Void)? = nil) { say(plain: String(localized: text), undo: undo) }
@@ -159,7 +155,7 @@ final class Rein: CustomAnimation, @unchecked Sendable {
         (self.goal, self.speed, free) = (goal, goal > part ? min(max(speed, 0), way) : max(min(speed, 0), way), true)
     }
 
-    private static let pace = 17.0
+    static let pace = 17.0
 
     nonisolated func animate<V: VectorArithmetic>(value: V, time: TimeInterval, context: inout AnimationContext<V>) -> V? {
         guard free else {
@@ -167,14 +163,26 @@ final class Rein: CustomAnimation, @unchecked Sendable {
             return value.scaled(by: part)
         }
         let since = max(0, time - seen)
-        // At its goal it is over. One that goes back waits until everything is closed or opened again.
-        if goal == 1, since > 0.7 { return nil }
-        let far = part - goal
-        return value.scaled(by: goal + (far + (speed + Self.pace * far) * since) * exp(-Self.pace * since))
+        if since > Self.rest { return nil }
+        let far = part - goal, way = goal + (far + (speed + Self.pace * far) * since) * exp(-Self.pace * since)
+        // On the way back `Return` takes away what this one adds: together they go from the finger to where all began.
+        return value.scaled(by: goal == 1 ? way : way + Self.back(since))
     }
+
+    /// When everything is where it belongs.
+    static let rest = 0.7
+    /// How much of the way back has been gone.
+    static func back(_ time: Double) -> Double { 1 - (1 + pace * time) * exp(-pace * time) }
 
     static func == (one: Rein, other: Rein) -> Bool { one === other }
     func hash(into hasher: inout Hasher) { hasher.combine(ObjectIdentifier(self)) }
+}
+
+/// Takes back what a finger has pulled and not meant. SwiftUI adds it to the animation that the finger led.
+struct Return: CustomAnimation {
+    nonisolated func animate<V: VectorArithmetic>(value: V, time: TimeInterval, context: inout AnimationContext<V>) -> V? {
+        time > Rein.rest ? nil : value.scaled(by: Rein.back(time))
+    }
 }
 
 /// Makes room for the menu.

@@ -91,11 +91,12 @@ final class Voice {
     /// Stops listening and returns what was said. `terms` are words that are likely to come up.
     func finish(_ terms: [String]) async -> String? {
         guard state == .listening, let recording else { return nil }
-        let long = recording.end(), quiet = recording.quiet, early = self.early
+        let long = recording.end(), quiet = recording.quiet, early = self.early, mine = turn
         self.early = nil
         rest()
         state = .writing
-        defer { state = .off }
+        // Called off meanwhile, it may be listening again by now: then this one has nothing to say any more.
+        defer { if mine == turn { state = .off } }
         defer { early?.hearing.cancel() }
         let file = recording.url
         defer { try? FileManager.default.removeItem(at: file) }
@@ -109,7 +110,7 @@ final class Voice {
         var heard: [(language: String, text: String, sure: Double)] = []
         var failed: Failure?, late = 0
         for (language, locale) in Self.languages {
-            guard state == .writing else { return nil }
+            guard mine == turn else { return nil }
             do throws(Failure) {
                 var said: (String, Double)?
                 // It was listening all the while. If that went wrong, the recording is still there.
@@ -136,7 +137,7 @@ final class Voice {
                 if error == .off || late == 2 { break }
             }
         }
-        guard state == .writing else { return nil }
+        guard mine == turn else { return nil }
         guard !heard.isEmpty else {
             // After a moment in which nobody has said a word, there is nothing to complain about.
             if failed != nil || long >= Self.brief { trouble = failed?.said ?? String(localized: "I didn't catch that. Try again, or type it.") }
@@ -145,6 +146,7 @@ final class Voice {
         // The one that is surest, if nobody can choose.
         var said = heard.max { $0.sure < $1.sure }?.text ?? ""
         if heard.count > 1, let best = try? await Self.choose(heard.map { ($0.language, $0.text) }, terms) { said = best }
+        guard mine == turn else { return nil }
         guard !said.isEmpty else {
             trouble = String(localized: "I didn't catch that. Try again, or type it.")
             return nil
