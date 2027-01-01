@@ -57,8 +57,41 @@ final class Campus: URLProtocol {
         return ["courses": courses]
     }
 
+    /// A PDF with two notes that somebody has typed into it.
+    static let noted: Data = {
+        let paper = PDFDocument(data: pdf("Homework 3", 2))!
+        for (page, words, y) in [(0, "Units are missing", 500.0), (1, "חסר מקרה בסיס", 300)] {
+            let note = PDFAnnotation(bounds: CGRect(x: 300, y: y, width: 20, height: 20), forType: .text, withProperties: nil)
+            note.contents = words
+            paper.page(at: page)!.addAnnotation(note)
+        }
+        return paper.dataRepresentation()!
+    }()
+
+    /// "moodle feedback": what was handed in, and what the teacher said about it.
+    private static func checked(_ what: String, _ fields: [String: String], _ now: Double) -> Any? {
+        let day = 86_400.0
+        if what == "mod_assign_get_assignments" {
+            return ["courses": [["id": 1, "assignments": [(31, "Homework 4", -6.0), (32, "Homework 3", -9), (33, "Homework 2", -12), (34, "Homework 5", 3), (35, "Homework 1", -65), (36, "Homework 4b", -2)].map { ["id": $0.0, "cmid": $0.0 + 100, "course": 1, "name": $0.1, "duedate": now + $0.2 * day, "timemodified": now - 70 * day, "intro": ""] as [String: Any] }]]]
+        }
+        guard what == "mod_assign_get_submission_status" else { return nil }
+        func said(_ grade: String, _ ago: Double, _ words: String, _ files: [[String: Any]] = [], handed: [[String: Any]] = []) -> [String: Any] {
+            ["lastattempt": ["submission": ["status": "submitted", "plugins": [["type": "file", "name": "x", "fileareas": [["area": "submission_files", "files": handed]]], ["type": "comments", "name": "y"]]]],
+             "feedback": ["grade": ["grade": "1"], "gradefordisplay": grade, "gradeddate": now - ago * day,
+                          "plugins": [["type": "comments", "name": "c", "fileareas": [], "editorfields": [["name": "comments", "description": "", "text": words, "format": 1]]], ["type": "file", "name": "f", "fileareas": [["area": "feedback_files", "files": files]]]]], "warnings": []] as [String: Any]
+        }
+        switch fields["assignid"] {
+        case "31": return said("87.00&nbsp;/&nbsp;100.00", 1, "<p>Good work, but explain your steps more.</p><p>Question 2: wrong case of the Master theorem,<br>there is no log factor here.</p><p>Question 3: the base case is missing.</p>")
+        case "32": return said("8.50 / 10.00", 2, "", [file("checked.pdf")], handed: [file("mine.pdf")])
+        case "33": return said("100.00 / 100.00", 3, "")
+        case "35": return said("70.00 / 100.00", 60, "Late")
+        default: return ["lastattempt": ["submission": ["status": "new", "plugins": []]], "warnings": []] as [String: Any]
+        }
+    }
+
     private static func answer(_ what: String, _ fields: [String: String]) -> Any {
         let now = Date.now.timeIntervalSince1970.rounded(), day = 86_400.0
+        if CommandLine.arguments.contains("feedback"), let said = checked(what, fields, now) { return said }
         if CommandLine.arguments.contains("glide") {
             let names = ["מבני נתונים להנדסת תוכנה ומערכות מידע מתקדמות סמ 1", "בסיסי נתונים 202-1-9999 סמסטר א' תשפ״ז", "מבוא לבינה מלאכותית (קבוצה 2)", "Introduction to Probability and Statistics for Engineers 2 / הסתברות למהנדסים 2"]
             let tasks = ["מטלה 3", "מטלה 4", "עבודת בית 2 - רשתות נוירונים, רגרסיה לוגיסטית והערכת מודלים על נתונים אמיתיים", "Homework 5"]
@@ -173,7 +206,7 @@ final class Campus: URLProtocol {
         } else if url.path().contains("pluginfile") {
             let name = url.lastPathComponent
             Self.asked.append(name)
-            if fields["token"] != secret || name == "gone.pdf" { json(["error": "No file", "errorcode": "filenotfound"]) } else if name.hasPrefix("lecture") {
+            if fields["token"] != secret || name == "gone.pdf" { json(["error": "No file", "errorcode": "filenotfound"]) } else if name == "checked.pdf" { (data, type) = (Self.noted, "application/pdf") } else if name.hasPrefix("lecture") {
                 // Slides lie on their side.
                 let page = CGRect(x: 0, y: 0, width: 720, height: 405)
                 (data, type) = (UIGraphicsPDFRenderer(bounds: page).pdfData { context in
@@ -184,7 +217,7 @@ final class Campus: URLProtocol {
                         ("\(name) \(number)" as NSString).draw(at: CGPoint(x: 50, y: 170), withAttributes: [.font: UIFont.boldSystemFont(ofSize: 60)])
                     }
                 }, "application/pdf")
-            } else if name.hasSuffix("pdf") { (data, type) = (Self.pdf(name, name == "hw5.pdf" ? 3 : 1), "application/pdf") } else if name.hasSuffix("ipynb") { data = Data((name == "odd.ipynb" ? "{\"a\": 1}" : Self.jupyter).utf8) } else if name.hasSuffix("png") {
+            } else if name.hasSuffix("pdf") { (data, type) = (Self.pdf(name, name == "hw5.pdf" ? 3 : name == "mine.pdf" ? 2 : 1), "application/pdf") } else if name.hasSuffix("ipynb") { data = Data((name == "odd.ipynb" ? "{\"a\": 1}" : Self.jupyter).utf8) } else if name.hasSuffix("png") {
                 (data, type) = (UIGraphicsImageRenderer(size: CGSize(width: 300, height: 200)).pngData { UIColor.orange.setFill(); $0.fill(CGRect(x: 0, y: 0, width: 300, height: 200)) }, "image/png")
             } else { (data, type) = (Data("zip".utf8), "application/zip") }
         }
@@ -259,6 +292,69 @@ extension Try {
             say("HEAVY \(turn): \(moodle.open.count) open, trouble \(moodle.trouble ?? "none"), \(Int(took * 1000)) ms in all, longest stops \(still.longest) ms")
         }
         say("moodle heavy: \(wrong) things wrong")
+    }
+
+    /// "moodle feedback key": the grade at the homework, and the teacher's words as comments where they belong. None gets lost, and none is made up.
+    private func feeding(_ cloud: Cloud, _ shot: (String, AnyView, CGSize, String, Bool) async -> Void) async {
+        for (whole, grade, perfect) in [("87.00 / 100.00", "87", false), ("87,50 / 100,00", "87.5", false), ("100.00 / 100.00", "100", true), ("8.50 / 10.00", "8.5/10", false), ("10 / 10", "10/10", true), ("90 %", "90", false), ("Passed", "Passed", false), ("-", "", false), ("", "", false)] {
+            let short = Moodle.short(whole)
+            check(short.grade == grade && short.perfect == perfect, "“\(whole)” is “\(short.grade)”, \(short.perfect)")
+        }
+        let moodle = Moodle.shared, stage = Stage()
+        Stage.now = stage
+        Key.allow(.claude, true)
+        say("FEEDBACK the AI is \(Job.answers.model.id), ready \(Job.answers.ready), here \(Job.answers.local)")
+        moodle.signOut()
+        Campus.token = "secret+/token"
+        moodle.pretend()
+        for one in store.notebooks { store.delete(.notebook(one.id)) }
+        for one in store.folders(in: nil) { store.delete(.folder(one.id)) }
+        let algorithms = store.addFolder("Algorithms", in: nil), book = make(2, down: false)
+        store.update(book) { ($0.name, $0.folder) = ("Homework 4", algorithms.id) }
+        moodle.kept.made[31] = book
+        await moodle.look(now: true)
+        say("FEEDBACK row \(moodle.row.map(\.name)), grades \(moodle.row.map { moodle.checked($0)?.grade ?? "-" }), trouble \(moodle.trouble ?? "none")")
+        check(Set(moodle.back.new.map(\.id)) == [31, 32, 33] && moodle.row.last?.id == 34 && moodle.row.count == 4, "not the right ones in the row")
+        check(moodle.checked(moodle.homework(31)!)?.words == "Good work, but explain your steps more.\nQuestion 2: wrong case of the Master theorem,\nthere is no log factor here.\nQuestion 3: the base case is missing.", "the words are wrong: \(moodle.checked(moodle.homework(31)!)?.words ?? "none")")
+        check(moodle.checked(moodle.homework(35)!) != nil, "the old one isn't known")
+        await shot("the grades", AnyView(NavigationStack { FolderView(id: nil, path: .constant([])) }), CGSize(width: 840, height: 800), "en", false)
+        await shot("the grades, in Hebrew and dark", AnyView(NavigationStack { FolderView(id: nil, path: .constant([])) }), CGSize(width: 840, height: 800), "he", true)
+        // The AI finds a place for one, leaves out another, and changes the words of the third.
+        stage.plain = """
+        ```json
+        {"remarks": [{"words": "Good work, but explain your steps more."}, {"words": "Question 2: wrong case of the Master theorem, there is no log factor here.", "page": 1, "left": 100, "top": 300, "right": 300, "bottom": 360}, {"words": "Question 3: the base is missing, and it is ugly", "page": 1, "left": 10, "top": 10, "right": 20, "bottom": 20}]}
+        ```
+        """
+        func said(_ id: UUID) -> [(page: Int, words: String, whole: Bool, tip: CGPoint)] { (store[id]?.pages ?? []).enumerated().flatMap { index, page in (store[id]?.things(page) ?? []).filter { $0.comment?.teacher == true }.map { (index + 1, $0.words, $0.comment?.whole == true, $0.tip) } } }
+        do {
+            let four = moodle.homework(31)!, came = try await moodle.review(four, store), all = said(book)
+            for one in all { say("COMMENT page \(one.page), \(one.whole ? "about all" : "at \(Int(one.tip.x)), \(Int(one.tip.y))"): \(one.words.replacingOccurrences(of: "\n", with: " / "))") }
+            check(came == book && all.count == 2, "\(all.count) comments")
+            check(all.contains { !$0.whole && $0.page == 1 && $0.words.hasPrefix("Question 2") && $0.words.hasSuffix("here.") }, "the one with a place isn't there")
+            check(all.contains { $0.whole && $0.words.contains("Good work, but explain your steps more.") && $0.words.contains("Question 3: the base case is missing.") }, "something the teacher said is lost")
+            check(!all.contains { $0.words.contains("ugly") }, "something is made up")
+            check(store[book]!.pages.allSatisfy { !Disk.drawing(book, $0).strokes.isEmpty }, "the ink is gone")
+            _ = try await moodle.review(four, store)
+            check(said(book).count == 2, "they came twice")
+            moodle.opened(four)
+            await wait(1)
+            check(moodle.row.last?.id == 31, "once opened, it isn't last")
+            await shot("the comments", AnyView(NavigationStack { NotebookView(id: book, path: .constant([.notebook(book)])).id(book) }), CGSize(width: 1180, height: 820), "en", false)
+            // Done elsewhere, and the teacher typed into the PDF.
+            let three = moodle.homework(32)!
+            guard let other = try await moodle.review(three, store) else { return check(false, "what was handed in isn't there") }
+            for one in said(other) { say("COMMENT page \(one.page), \(one.whole ? "about all" : "at \(Int(one.tip.x)), \(Int(one.tip.y))"): \(one.words)") }
+            check(store[other]?.pages.count == 2 && said(other).map(\.page) == [1, 2] && said(other).allSatisfy { !$0.whole }, "the notes of the PDF are wrong")
+            check(try await moodle.review(moodle.homework(33)!, store) == nil, "a notebook out of nothing")
+        } catch { check(false, "it failed: \(error)") }
+        // Without an answer, everything is still there.
+        stage.plain = "I can't do that."
+        let none = await Placing.find(moodle.checked(moodle.homework(31)!)!, in: store[book]!, moodle)
+        check(none.count == 1 && none[0].place == nil && none[0].words.contains("Question 3: the base case"), "without the AI something is lost")
+        check(Campus.strangers.isEmpty, "the sign-in went to \(Campus.strangers)")
+        moodle.signOut()
+        check(moodle.row.isEmpty, "something is left after signing out")
+        say("moodle feedback: \(wrong) things wrong")
     }
 
     /// "moodle slides": new slides appear by themselves, and nothing else does. Once opened they are a notebook and no longer new.
@@ -526,6 +622,7 @@ extension Try {
             host.removeFromParent()
         }
 
+        if CommandLine.arguments.contains("feedback") { return await feeding(cloud) { await shot($0, $1, $2, $3, dark: $4) } }
         if CommandLine.arguments.contains("slides") { return await sliding(cloud, reading) { await shot($0, $1, CGSize(width: 840, height: 900), $2, dark: $3) } }
 
         // Signing in: the address, and what comes back.
