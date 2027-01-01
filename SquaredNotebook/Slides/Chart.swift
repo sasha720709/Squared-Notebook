@@ -53,7 +53,7 @@ struct Chart {
     private static func numbers(_ node: Node?) -> [Double?] {
         let all = points(node)
         var out = [Double?](repeating: nil, count: (all.map(\.0).max() ?? -1) + 1)
-        for (index, text) in all { out[index] = Double(text).flatMap { $0.isFinite ? $0 : nil } }
+        for (index, text) in all { out[index] = Double(text).flatMap { abs($0) < 1e200 ? $0 : nil } }
         return out
     }
 
@@ -130,7 +130,7 @@ struct Chart {
     }
 
     private func pie(_ slides: Slides, _ area: CGRect, _ letters: Double, _ hue: Hue) {
-        let context = slides.context, hole = plot?["doughnutChart"].map { ($0["holeSize"]?.number("val") ?? 50) / 100 } ?? 0
+        let context = slides.context, hole = plot?["doughnutChart"].map { min(max(($0["holeSize"]?.number("val") ?? 50) / 100, 0), 0.9) } ?? 0
         let middle = CGPoint(x: area.midX, y: area.midY), reach = min(area.width, area.height) / 2 * 0.94, rings = hole > 0 ? all : [all[0]]
         let start = ((plot?["pieChart"] ?? plot?["doughnutChart"])?["firstSliceAng"]?.number("val") ?? 0) * .pi / 180 - .pi / 2
         for (ring, one) in rings.enumerated() {
@@ -196,7 +196,7 @@ struct Chart {
             let near = close && least > 0 && (most - least) < most / 6
             low = node?["min"]?.number("val") ?? (near ? least - (most - least) / 2 : min(least, 0))
             high = node?["max"]?.number("val") ?? max(most, near ? most : 0)
-            if high <= low { high = low + 1 }
+            if high <= low { high = low + max(abs(low) / 10, 1) }
             let raw = (high - low) / 6, power = pow(10, floor(log10(raw))), part = raw / power
             step = axis?["majorUnit"]?.number("val") ?? (part <= 1 ? 1 : part <= 2 ? 2 : part <= 5 ? 5 : 10) * power
             if step <= 0 || (high - low) / step > 60 { step = (high - low) / 5 }
@@ -205,7 +205,10 @@ struct Chart {
         }
 
         func part(_ value: Double) -> Double { (value - low) / (high - low) }
-        var marks: [Double] { (0...Int(min((high - low) / step + 0.001, 80))).map { low + Double($0) * step } }
+        var marks: [Double] {
+            let count = (high - low) / step + 0.001
+            return (0...(count > 0 ? Int(min(count, 80)) : 0)).map { low + Double($0) * step }
+        }
     }
 
     private func graph(_ slides: Slides, _ full: CGRect, _ letters: Double, _ hue: Hue) {
