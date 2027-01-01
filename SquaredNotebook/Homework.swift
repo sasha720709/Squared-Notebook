@@ -1,5 +1,6 @@
 import AuthenticationServices
 import SwiftUI
+import UIKit.UIGestureRecognizerSubclass
 
 /// What is to be done for the university, on the main page. It is only there while there is something. A tap makes a
 /// notebook of it, or opens the one that it has become.
@@ -173,7 +174,7 @@ struct Leaves<Content: View>: View {
                             let place = CGSize(width: lead + Double(index % count) * step, height: Double(index / count) * (Self.high + line))
                             let id = ids[index], mine = held?.id == id, spot = mine ? held.map { CGSize(width: $0.from.width + $0.way.width, height: $0.from.height + $0.way.height) } ?? place : place
                             one.frame(width: wide, height: Self.high, alignment: .leading).geometryGroup()
-                                .gesture(Lift { state, way in
+                                .background { Lift { state, way in
                                     switch state {
                                     case .began:
                                         Upward.busy = true
@@ -199,7 +200,7 @@ struct Leaves<Content: View>: View {
                                         }
                                     default: break
                                     }
-                                })
+                                } }
                                 .scaleEffect(mine ? 1.07 : 1)
                                 .offset(spot).animation(mine ? nil : glide, value: place)
                                 .zIndex(top == id ? 1 : 0)
@@ -295,29 +296,95 @@ extension ContainerValues {
 
 /// A finger or the Pencil that rests on something for a moment takes it along. The system's own dragging would only
 /// show a picture of it, and leave the thing itself where it is.
-private struct Lift: UIGestureRecognizerRepresentable {
+private struct Lift: UIViewRepresentable {
     /// How far it is from where it was taken.
     let does: (UIGestureRecognizer.State, CGSize) -> Void
 
-    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
-        var from = CGPoint.zero
-        /// The button under it may hear the same finger, but nothing scrolls or swipes with it.
-        func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { !(other is UIPanGestureRecognizer) }
+    func makeUIView(context: Context) -> Spot { Spot() }
+    func updateUIView(_ spot: Spot, context: Context) { spot.does = does }
+    static func dismantleUIView(_ spot: Spot, coordinator: ()) { spot.hold.view?.removeGestureRecognizer(spot.hold) }
+
+    /// Where the thing is. The gesture itself is on the window, as with the round button: see `Fingertip`.
+    final class Spot: UIView {
+        let hold = Hold()
+        var does: ((UIGestureRecognizer.State, CGSize) -> Void)?
+
+        init() {
+            super.init(frame: .zero)
+            isUserInteractionEnabled = false
+            hold.spot = self
+            hold.addTarget(self, action: #selector(heard))
+        }
+        required init?(coder: NSCoder) { nil }
+
+        @objc private func heard() { does?(hold.state, hold.way) }
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            guard let window, hold.view !== window else { return }
+            window.addGestureRecognizer(hold)
+        }
+
+        /// Whether a finger there is on it, and not on something that lies over it.
+        func has(_ touch: UITouch) -> Bool {
+            guard window != nil, bounds.contains(touch.location(in: self)), let under = touch.view, isDescendant(of: under) else { return false }
+            // The header lies over what was scrolled up.
+            var view = superview
+            while let one = view, !(one is UIScrollView) { view = one.superview }
+            guard let list = view as? UIScrollView else { return true }
+            return touch.location(in: list).y - list.bounds.minY > list.adjustedContentInset.top
+        }
     }
 
-    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
+    /// One finger that stays where it came down, and from then on goes where it likes.
+    final class Hold: UIGestureRecognizer {
+        weak var spot: Spot?
+        private var touch: UITouch?, from = CGPoint.zero, wait: Task<Void, Never>?
+        private(set) var way = CGSize.zero
 
-    func makeUIGestureRecognizer(context: Context) -> UILongPressGestureRecognizer {
-        let press = UILongPressGestureRecognizer()
-        press.minimumPressDuration = 0.28
-        press.delegate = context.coordinator
-        return press
-    }
+        init() { super.init(target: nil, action: nil) }
 
-    func handleUIGestureRecognizerAction(_ press: UILongPressGestureRecognizer, context: Context) {
-        let now = press.location(in: nil)
-        if press.state == .began { context.coordinator.from = now }
-        does(press.state, CGSize(width: now.x - context.coordinator.from.x, height: now.y - context.coordinator.from.y))
+        private var taken: Bool { state == .began || state == .changed }
+        /// Before, it may turn out to be a swipe. Afterwards nothing takes the finger away, and nothing scrolls with it or is tapped.
+        override func canBePrevented(by other: UIGestureRecognizer) -> Bool { !taken && other is UIPanGestureRecognizer }
+        override func canPrevent(_ other: UIGestureRecognizer) -> Bool { true }
+
+        override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+            for new in touches {
+                guard touch == nil, state == .possible, let spot, spot.has(new) else {
+                    ignore(new, for: event)
+                    continue
+                }
+                (touch, from, way) = (new, new.location(in: nil), .zero)
+                wait = Task { [weak self] in
+                    try? await Task.sleep(for: .seconds(0.28))
+                    guard !Task.isCancelled, let self, self.touch != nil, state == .possible else { return }
+                    state = .began
+                }
+            }
+        }
+
+        override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
+            guard let touch, touches.contains(touch) else { return }
+            let now = touch.location(in: nil)
+            if taken {
+                way = CGSize(width: now.x - from.x, height: now.y - from.y)
+                state = .changed
+            } else if hypot(now.x - from.x, now.y - from.y) > 10 { state = .failed }
+        }
+
+        override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) { leave(touches, .ended) }
+        override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) { leave(touches, .cancelled) }
+        private func leave(_ touches: Set<UITouch>, _ how: UIGestureRecognizer.State) {
+            guard let touch, touches.contains(touch) else { return }
+            state = taken ? how : .failed
+        }
+
+        override func reset() {
+            super.reset()
+            wait?.cancel()
+            (touch, wait) = (nil, nil)
+        }
     }
 }
 
