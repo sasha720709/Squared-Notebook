@@ -43,7 +43,15 @@ const kept=new Map;
 function math(tex,big){const k=(big?'1':'0')+tex;let e=kept.get(k);if(!e){e=document.createElement('span');try{katex.render(tex.trim(),e,{displayMode:big,throwOnError:false,trust:false,strict:false})}catch{e.textContent=tex}if(kept.size>900)kept.clear();kept.set(k,e)}return e.cloneNode(true)}
 /* What follows a $ and isn't a formula but money: "5 and ", and then the next one comes. Of an open one nothing is known but what follows. */
 const money=(x,next)=>/^\d[\d.,]*[kKMB]?(?![\w\\^_({=+*<>])/.test(x)&&(next==null||/\d/.test(next)&&/^[\d.,kKMB]+\s*[-–—]\s*$/.test(x)||/\s$/.test(x)&&!/[\\=+*<>^_{}|]/.test(x)&&/\p{L}/u.test(x)&&(/[\p{L}\d\\]/u.test(next)||/\p{L}{3}/u.test(x)));
-function inline(el,t){const re=/\\\$|\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\$((?:\\[^\n]|[^$\\\n])+?)\$|\\\((.+?)\\\)|\*\*(.+?)\*\*(?!\*)|`([^`]+)`|(?<![\p{L}\d*])\*([^\s*](?:[^*\n]*[^\s*])?)\*(?![\p{L}\d*])/gu;let i=0,m;
+/* Where stars make words bold or let them lean: between words. In n**2, (*), x^* and f(*args) they are only stars. */
+const POW='(?:(?<=\\d)\\*\\*(?=[A-Za-z\\d(])|(?<=[)\\]])\\*\\*(?=\\d)|(?<=[A-Za-z_])\\*\\*(?=\\d))',
+  BOLD='(?!'+POW+')\\*\\*(?=\\*?[^\\s*)\\]}])',BOLDS='(?<=[^\\s(\\[{])(?!'+POW+')\\*\\*(?!\\*)',
+  FAT='(?:`[^`\\n]+`|`(?![^`\\n]*`)|[^*`\\n]|\\*(?!\\*)|\\*(?=\\*\\*(?!\\*))|'+POW+'|(?<=\\s)\\*\\*(?=\\s))',
+  THIN='(?:`[^`\\n]+`|`(?![^`\\n]*`)|[^*`\\n])',LEAN='(?<![\\w\\u00c0-\\u052f*)\\]\\\\^])\\*(?=[^\\s*)\\]}])',LEANS='(?<=[^\\s*(\\[{])\\*(?![\\w\\u00c0-\\u052f*])',
+  WITHIN=new RegExp(/\\\$|\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\$((?:\\[^\n]|[^$\\\n])+?)\$|\\\((.+?)\\\)|/.source+BOLD+'('+FAT+'+?)'+BOLDS+'|`([^`]+)`|'+LEAN+'('+THIN+'+?)'+LEANS,'gu'),
+  COMING=new RegExp(/```[\s\S]*?(?:```|$)|\$\$[\s\S]*?(?:\$\$|$)|\\\[[\s\S]*?(?:\\\]|$)|\\\$|\$(?:\\[^\n]|[^$\\\n])*(?:\$|$)|\\\([\s\S]*?(?:\\\)|$)|/.source+BOLD+FAT+'*?(?:'+BOLDS+'|$)|'+/`[^`\n]*(?:`|$)|\\begin\{([a-zA-Z]+\*?)\}[\s\S]*?(?:\\end\{\1\}|$)|/.source+LEAN+THIN+'*?(?:'+LEANS+'|$)','gu'),
+  LEFT=new RegExp(LEAN+'[^*]*$','u');
+function inline(el,t){const re=new RegExp(WITHIN);let i=0,m;
   while(m=re.exec(t)){el.append(t.slice(i,m.index));const big=m[1]??m[2],tex=m[3]??m[4];
     if(m[0]==='\\$'||m[3]!=null&&money(m[3],t[re.lastIndex]||'')){el.append('$');i=re.lastIndex=m.index+(m[0]==='\\$'?2:1);continue}
     if(big!=null)el.append(math(big,true));else if(tex!=null)el.append(math(tex,false));
@@ -103,7 +111,7 @@ const unmarked=s=>s.replace(/\\[a-zA-Z]*\{?[a-zA-Z*]*$|[\\$*`]+$/,'').replace(/(
 function lined(s){const m=/(?:^|\n)((?:[^\S\n]*\|[^\n]*(?:\n|$))+)$/.exec(s);if(!m)return s;const all=m[1].split('\n').slice(0,-1);return s.slice(0,s.length-m[1].length)+(all.length<2?'':all.join('\n')+'\n')}
 /* So much of the text, without half a formula at its end. */
 function upTo(f){let n=f.shown|0;const t=f.text;if(n>=t.length&&!f.waiting)return t;
-  const from=Math.max(t.lastIndexOf('\n\n',n-1),0),re=/```[\s\S]*?(?:```|$)|\$\$[\s\S]*?(?:\$\$|$)|\\\[[\s\S]*?(?:\\\]|$)|\\\$|\$(?:\\[^\n]|[^$\\\n])*(?:\$|$)|\\\([\s\S]*?(?:\\\)|$)|\*\*(?:[^*\n]|\*(?!\*)|\*(?=\*\*(?!\*)))*(?:\*\*(?!\*)|$)|`[^`\n]*(?:`|$)|\\begin\{([a-zA-Z]+\*?)\}[\s\S]*?(?:\\end\{\1\}|$)|(?<![\p{L}\d*])\*(?=[^\s*])[^*\n]*(?:\*|$)/gu;
+  const from=Math.max(t.lastIndexOf('\n\n',n-1),0),re=new RegExp(COMING);
   let start=from,m,whole=0;const open=pieces(t.slice(0,n)).pop();if(open!=null)start=Math.max(t.lastIndexOf(open.slice(0,40),n),0);re.lastIndex=start;
   while((m=re.exec(t))&&m.index<n){const e=m.index+m[0].length,x=m[0],before=lined(unmarked(t.slice(0,m.index)));
     if(x==='\\$')continue;
@@ -112,8 +120,9 @@ function upTo(f){let n=f.shown|0;const t=f.text;if(n>=t.length&&!f.waiting)retur
     if(x.startsWith('```'))return t.slice(0,n);
     if(x[0]==='*'){const sign=x.startsWith('**')?'**':'*',at=m.index+sign.length;let s=unhalved(t.slice(0,n).replace(/(?:\*|\\?\$|\\)$/,''),at);
       // A word that leans inside of bold ones, and isn't through yet.
-      if(sign==='**')s=s.slice(0,at)+s.slice(at).replace(/(?<![\p{L}\d*])\*(?=[^\s*])[^*]*$/u,'');
-      s=s.trimEnd();return s.length<=at?before:lined(s+sign)}
+      if(sign==='**')s=s.slice(0,at)+s.slice(at).replace(LEFT,'');
+      if(s.slice(at).split('`').length%2===0)s=s.endsWith('`')?s.slice(0,-1):s+'`';
+      s=s.replace(/[\s(\[{]+$/,'');return s.length<=at?before:lined(s+sign)}
     if(x[0]==='`')return n-m.index<2?before:lined(t.slice(0,n)+'`');
     return before}
   return lined(whole===n?t.slice(0,n):unmarked(t.slice(0,n)))}
@@ -474,7 +483,7 @@ function closed(t){t=dollars(t);
 const APART='\\$\\$[\\s\\S]*?\\$\\$|\\\\\\[[\\s\\S]*?\\\\\\]|\\\\\\([\\s\\S]*?\\\\\\)|\\$(?:\\\\[\\s\\S]|[^$\\\\])+\\$|\\\\(?:verb\\*?|lstinline)([^a-zA-Z\\s{\\[]).*?\\1|\\\\(?:url|path|href|texttt|(?:verb|lstinline|mintinline\\{\\w*\\}))\\{[^{}]*\\}|\\\\begin\\{((?:align|gather|equation|alignat|multline|flalign|eqnarray)\\*?)\\}[\\s\\S]*?\\\\end\\{\\2\\}';
 const safe=t=>t.replace(/[\\{}$%&#_^~]/g,c=>({'\\':'\\textbackslash{}','^':'\\textasciicircum{}','~':'\\textasciitilde{}'})[c]||'\\'+c);
 const loose=t=>around(t.replace(/^[ \t]*```[^\n`]*\n([\s\S]*?)\n[ \t]*```[ \t]*$/gm,(_,c)=>'\n\\begin{lstlisting}\n'+c+'\n\\end{lstlisting}\n'),x=>listed(x.split('\n')).join('\n')
-  .replace(new RegExp(APART+"|(?<![\\p{L}\\p{N})\\]*])\\*\\*(\\S(?:[^*\\n]*\\S)?)\\*\\*(?![\\p{L}\\p{N}(*])|`([^`'\\n]+)`|(^|[\\s(])`([^`'\\n]{1,80})'(?!')|<<([^<>\\n]*[а-яё][^<>\\n]*)>>",'gimu'),(all,_,__,bold,code,before,quoted,said)=>bold?`\\textbf{${bold}}`:code?`\\texttt{${safe(code)}}`:quoted?before+'‘'+quoted+'’':said?'«'+said+'»':all));
+  .replace(new RegExp(APART+"|(?<![\\w\\u00c0-\\u052f)\\]*])\\*\\*([^\\s)\\]}*](?:[^*\\n]*[^\\s*(\\[{])?)\\*\\*(?![\\w\\u00c0-\\u052f(*])|`([^`'\\n]+)`|(^|[\\s(])`([^`'\\n]{1,80})'(?!')|<<([^<>\\n]*[а-яё][^<>\\n]*)>>",'gimu'),(all,_,__,bold,code,before,quoted,said)=>bold?`\\textbf{${bold}}`:code?`\\texttt{${safe(code)}}`:quoted?before+'‘'+quoted+'’':said?'«'+said+'»':all));
 function listed(lines){const all=[],bullet=/^(\s*)[-*+•–]\s+(?=\S)/,number=/^(\s*)(\d{1,2})[.)]\s+(?=\S)/,cells=l=>l.trim().replace(/^\||\|$/g,'').split(/(?<!\\)\|/).map(c=>c.trim().split(/(\$[^$]*\$)/).map((x,i)=>i%2?x:x.replace(/(?<!\\)[&%#_]/g,'\\$&')).join(''));
   for(let i=0;i<lines.length;i++){const l=lines[i],h=/^ {0,3}(#{1,6})\s+(.*\S)\s*$/.exec(l);
     if(h){all.push('',`\\${h[1].length>1?'sub':''}section*{${h[2].replace(/\s#+$/,'').replace(/^\*\*(.*)\*\*$/,'$1')}}`,'');continue}
