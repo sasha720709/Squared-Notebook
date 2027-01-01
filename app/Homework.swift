@@ -399,7 +399,20 @@ struct Fitting: View {
 }
 
 /// Names from Moodle without what nobody needs to know which course it is, from the longest to the shortest.
-enum Short {
+@MainActor enum Short {
+    /// A list asks for all of its names whenever it is made anew, also when the menu begins to move.
+    private static var known: [String: [String]] = [:]
+
+    static func course(_ name: String) -> [String] { once("course " + name) { parted(name) } }
+    static func homework(_ name: String) -> [String] { once("homework " + name) { steps(tidy(name)) } }
+
+    private static func once(_ key: String, _ make: () -> [String]) -> [String] {
+        if let there = known[key] { return there }
+        let new = make()
+        known[key] = new
+        return new
+    }
+
     private static let noise = [
         #"[(\[][^)\]]*[)\]]"#,
         #"\b\d+(?:[.\-/]\d+)+\b|\b\d{3,}\b"#,
@@ -408,7 +421,7 @@ enum Short {
         #"(?i)\b(?:fall|spring|summer|winter)\b"#,
     ]
 
-    static func course(_ name: String) -> [String] {
+    private static func parted(_ name: String) -> [String] {
         // Numbers of the course, years, semesters and groups. A small number of its own belongs to the name: Calculus 2.
         let text = noise.reduce(name) { $0.replacingOccurrences(of: $1, with: " ", options: .regularExpression) }
         // The same in two languages: the one of the app, if it is there.
@@ -417,8 +430,6 @@ enum Short {
         guard let first = parts.first(where: { hebrew($0) == right }) ?? parts.first else { return [tidy(name)] }
         return steps(first)
     }
-
-    static func homework(_ name: String) -> [String] { steps(tidy(name)) }
 
     private static func hebrew(_ text: String) -> Bool { text.contains { ("א"..."ת").contains($0) } }
 

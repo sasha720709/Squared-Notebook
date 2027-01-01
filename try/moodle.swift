@@ -653,13 +653,15 @@ extension Try {
                 return (layer.presentation() ?? layer).convert((layer.presentation() ?? layer).bounds, to: top.presentation() ?? top)
             }
             func drawn(_ layer: CALayer) -> [CALayer] { [layer] + (layer.sublayers ?? []).flatMap(drawn) }
+            // The round button stays where it is, and a homework may lie under it.
+            let round = CGRect(x: right ? 0 : size.width - 100, y: size.height - 100, width: 100, height: 100)
             func rows() -> [(leaf: CALayer, words: [(CALayer, Double, Double)])] {
                 let all = drawn(host.view.layer).filter { !$0.isHidden }.map { ($0, place($0)) }
                 var leaves: [(CALayer, CGRect)] = []
                 for one in all where abs(one.1.width - 48) < 2 && abs(one.1.height - 62) < 2 && !leaves.contains(where: { abs($0.1.minX - one.1.minX) < 3 && abs($0.1.minY - one.1.minY) < 3 }) { leaves.append(one) }
                 return leaves.map { leaf in
                     let area = (right ? CGRect(x: leaf.1.maxX - 238, y: leaf.1.minY - 1, width: 240, height: 64) : CGRect(x: leaf.1.minX - 1, y: leaf.1.minY - 1, width: 240, height: 64))
-                    return (leaf.0, all.filter { $0.0 !== leaf.0 && area.contains($0.1) && $0.1.width > 3 && $0.1.width < 200 && ($0.0.sublayers ?? []).isEmpty }.map { ($0.0, $0.1.minX - leaf.1.minX, $0.1.minY - leaf.1.minY) })
+                    return (leaf.0, all.filter { $0.0 !== leaf.0 && area.contains($0.1) && $0.1.width > 3 && $0.1.width < 200 && ($0.0.sublayers ?? []).isEmpty && !round.contains(CGPoint(x: $0.1.midX, y: $0.1.midY)) }.map { ($0.0, $0.1.minX - leaf.1.minX, $0.1.minY - leaf.1.minY) })
                 }
             }
             // "moodle glide carry": a homework is held and carried over another. It is the homework itself that moves, under the
@@ -746,7 +748,7 @@ extension Try {
                     let opens = !home.open, now = rows(), meter = Meter()
                     let starts = now.map { place($0.leaf).minX }
                     let still = Still()
-                    check((many ? now.count > 8 : now.count == 4) && now.allSatisfy { $0.words.count >= 4 }, "found \(now.map(\.words.count))")
+                    check((many ? now.count > 8 : now.count == 4) && now.allSatisfy { $0.words.count >= (many ? 1 : 4) }, "found \(now.map(\.words.count))")
                     meter.each = {
                         pictures += 1
                         for (index, row) in now.enumerated() {
