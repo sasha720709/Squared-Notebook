@@ -85,6 +85,11 @@ const all = [
   ['a formula with a sign for a number', '\\[x=1\\tag{$*$}\\label{s}\\] By \\eqref{s}.', /By \(⟦\*⟧\)\.$/],
   ['chemistry', 'Burn \\ce{2H2 + O2 -> 2H2O}, then \\ce{SO4^2-} and $\\ce{Fe^{3+}}$ with \\ce{CuSO4 * 5H2O}.', /^Burn ⟦\\mathrm\{2\\,H_\{2\} \+ O_\{2\}\\;\\xrightarrow\{\\quad\}\\;2\\,H_\{2\}O\}⟧, then ⟦\\mathrm\{SO_\{4\}\^\{2-\}\}⟧ and ⟦\{\\mathrm\{Fe\^\{3\+\}\}\}⟧ with ⟦\\mathrm\{CuSO_\{4\}\\,\\cdot \\,5\\,H_\{2\}O\}⟧\.$/],
   ['charges, states and isotopes', '\\ce{H2O(l) <=> H+(aq) + OH-(aq)} \\ce{^{14}_{6}C}', /H\^\{\+\}\\,\(aq\).*\{\}\^\{14\}_\{6\}C/],
+  ['a table for several pages', '\\begin{longtable}{|c|c|}\\caption{Values}\\label{lt}\\\\ \\hline a & b\\\\ \\hline \\endfirsthead \\hline a & b\\\\ \\hline \\endhead \\multicolumn{2}{r}{goes on}\\\\ \\endfoot \\hline \\endlastfoot 1&2\\\\ 3&4\\\\ \\end{longtable} See \\ref{lt}.', /^Table 1: Values \/ a\tb \/ 1\t2 \/ 3\t4 \/ See 1\.$/, { tr: 3 }],
+  ['words between the lines of a formula', '\\begin{align*} a &= b \\\\ \\intertext{and therefore $x$} c &= d \\end{align*}', /^⟦[^⟧]*a &= b[^⟧]*⟧ \/ and therefore ⟦x⟧ \/ ⟦[^⟧]*c &= d[^⟧]*⟧$/],
+  ['derivatives', 'So $\\dv{f}{x}$ and $\\pdv{f}{x}$', /^So ⟦\\dv\{f\}\{x\}⟧ and ⟦\\pdv\{f\}\{x\}⟧$/],
+  ['the last line under a joined cell', '\\begin{tabular}{|c|c|}\\hline \\multirow{2}{*}{both} & one \\\\ \\cline{2-2} & two \\\\ \\hline\\end{tabular}', /^both\tone \/ two$/, { tr: 2, 'td _': 2 }],
+  ['its head on every page', '\\begin{longtable}{|c|}\\hline a\\\\ \\hline \\endhead 1\\\\ 2\\\\ \\hline \\end{longtable}', /^a \/ 1 \/ 2$/, { 'thead tr': 1, 'tbody tr': 2, 'thead td _': 1 }],
 ];
 (async () => {
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 467, height: 788 }, deviceScaleFactor: 1 });
@@ -96,7 +101,7 @@ const all = [
     count++;
     const { text, faults, found } = await p.evaluate(async ([tex, parts]) => {
       await paper('', '', tex, 788);
-      const out = outcome(), found = parts.map((x) => document.querySelectorAll('.paper ' + x).length);
+      const out = outcome(), found = parts.map((x) => x.endsWith(' _') ? [...document.querySelectorAll('.paper ' + x.slice(0, -2))].filter((e) => parseFloat(getComputedStyle(e).borderBottomWidth) > 0).length : document.querySelectorAll('.paper ' + x).length);
       for (const k of document.querySelectorAll('.paper .katex')) k.textContent = '⟦' + (k.querySelector('annotation')?.textContent ?? k.textContent).slice(0, 60) + '⟧';
       return { text: (document.querySelector('.paper').innerText + ([...document.querySelectorAll('.paper svg text')].map((t) => t.textContent).join(' '))).replace(/\u00a0/g, ' ').replace(/ *\n\s*/g, ' / ').trim(), faults: out.faults, found };
     }, [tex, Object.keys(parts)]).catch((e) => ({ text: 'FAILED ' + e.message.slice(0, 300), faults: [], found: [] }));

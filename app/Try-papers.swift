@@ -44,7 +44,10 @@ extension Try {
         say("ten pages: \(last.count - 1) pictures, \((last.first?["text"] as? String ?? "").replacingOccurrences(of: "\n", with: " / ")). The app stood still for \(still.longest) ms")
         check(last.count == 11, "the AI sees \(last.count - 1) of ten pages")
         if let deed = chat.deeds.last { chat.takeBack(deed) }
-        for (name, text) in [("much", Self.much), ("Hebrew", Self.hebrew), ("loose", Self.loose), ("whole", Self.whole)] {
+        // A table over several pages: every row whole, and its head again on each of them.
+        let terms = (1...45).map { "\($0) & \\textbf{Term \($0)} & An explanation of this word that is long enough to need a second line in its narrow column, number \($0)\\\\ \\hline" }.joined(separator: "\n")
+        let glossary = "\\section{Glossary}\nSome words before it.\n\n\\begin{longtable}{|c|l|p{6cm}|}\n\\hline \\rowcolor{gray!20} \\textbf{No.} & \\textbf{Word} & \\textbf{Meaning}\\\\ \\hline\n\\endhead\n\(terms)\n\\end{longtable}\nAfter it."
+        for (name, text) in [("much", Self.much), ("Hebrew", Self.hebrew), ("loose", Self.loose), ("whole", Self.whole), ("glossary", glossary)] {
             let begun = CACurrentMediaTime()
             guard let made = try? await Typeset.whole(name, front: name == "much", "A title", "Somebody\n2027", text, ink: nil) else { check(false, "\(name) wasn't made"); continue }
             say("\(name): \(made.document.pageCount) pages in \(String(format: "%.2f", CACurrentMediaTime() - begun)) s, busy \(made.busy), faults \(made.faults)")
@@ -56,6 +59,12 @@ extension Try {
                 for left in ["**", "##", "`", "|--", "\\", "- каждая", "> ", "(a)"] where said.contains(left) { check(false, "“\(left)” is left on the page") }
                 for there in ["50%", "5%", "n % 2 == 0", "is_even(7)", "[5 баллов]", "(2)", "Можно работать"] where !said.contains(there) { check(false, "“\(there)” isn't on the page") }
                 check(made.faults.isEmpty, "something couldn't be set: \(made.faults)")
+            }
+            if name == "glossary" {
+                let pages = (0..<made.document.pageCount).compactMap { made.document.page(at: $0)?.string }, all = pages.joined(separator: " ").replacingOccurrences(of: "\n", with: " ")
+                for (index, page) in pages.enumerated() where !page.contains("Meaning") { check(false, "page \(index + 1) of the long table has no head") }
+                for row in 1...45 where !all.contains("number \(row)") { check(false, "row \(row) of the long table is lost") }
+                check(all.contains("After it."), "nothing stands after the long table")
             }
             if name == "whole" {
                 // A whole LaTeX file: nothing of what it says to LaTeX is on the page, and its table begins at the right.
