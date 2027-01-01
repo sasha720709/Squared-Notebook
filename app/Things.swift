@@ -50,6 +50,8 @@ struct Thing: Codable, Identifiable, Hashable {
     var bare: Bool?
     /// It is only a small sign over the page, and opens when it is tapped: see Comment.swift.
     var comment: Comment?
+    /// It is a table, and no box: see Table.swift.
+    var table: Table?
 
     private static let edge = 14.0
     private static let wide = 3.0
@@ -125,8 +127,9 @@ struct Thing: Codable, Identifiable, Hashable {
     /// Without the tape, which lies over the ink: see `cover`. Comments are never on what leaves the app.
     static func draw(_ things: [Thing], in context: CGContext, dark: Bool = false) { for thing in things where thing.tape == nil && thing.comment == nil { thing.draw(in: context, dark: dark) } }
 
-    func draw(in context: CGContext, words: Bool = true, dark: Bool = false, lifted: Bool = false) {
+    func draw(in context: CGContext, words: Bool = true, dark: Bool = false, lifted: Bool = false, open: Int? = nil) {
         if tape != nil { return stick(in: context, lifted: lifted) }
+        if table != nil { return grid(in: context, dark: dark, open: open) }
         context.saveGState()
         defer { context.restoreGState() }
         let color = Ink.color(color, dark: dark && kind != .note)
@@ -199,6 +202,8 @@ final class ThingView: UIView {
     private var lifted = false
     /// While its words are being written, only the writing shows them.
     var writes = false { didSet { if writes != oldValue { setNeedsDisplay() } } }
+    /// The same for one cell of a table.
+    var open: Int? { didSet { if open != oldValue { setNeedsDisplay() } } }
 
     init() {
         super.init(frame: .zero)
@@ -222,7 +227,7 @@ final class ThingView: UIView {
     override func draw(_ rect: CGRect) {
         guard let thing, let context = UIGraphicsGetCurrentContext() else { return }
         context.translateBy(x: -thing.bounds.minX, y: -thing.bounds.minY)
-        thing.draw(in: context, words: !writes, dark: dark, lifted: lifted)
+        thing.draw(in: context, words: !writes, dark: dark, lifted: lifted, open: open)
     }
 }
 

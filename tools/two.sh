@@ -1,5 +1,5 @@
-# Waits for both Macs of the newest commit of /tmp/sym, and puts what they say into /tmp/ink_1.log and /tmp/ink_2.log. $1: seconds at most.
-R=repos/sasha720709/Squared-Notebook/actions; rm -f /tmp/ink_1.log /tmp/ink_2.log; H=${2:-$(git -C /tmp/sym rev-parse HEAD)}; END=$((SECONDS+${1:-200}))
+# Waits for both Macs of the newest commit of /tmp/symbols, and puts what they say into /tmp/ink_1.log and /tmp/ink_2.log. $1: seconds at most.
+R=repos/sasha720709/Squared-Notebook/actions; rm -f /tmp/ink_1.log /tmp/ink_2.log; H=${2:-$(git -C /tmp/symbols rev-parse HEAD)}; END=$((SECONDS+${1:-200}))
 while :; do
   I=$(gh api "$R/runs?head_sha=$H&per_page=1" --jq '.workflow_runs[0].id' 2>/dev/null)
   J=$(gh api "$R/runs/$I/jobs" --jq '.jobs[]|"\(.id) \(.name) \(.status) \(.conclusion) \(.started_at)"' 2>/dev/null)

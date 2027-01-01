@@ -308,3 +308,7 @@ open(p,'w').write(s.replace(a,a+'        way.protocolClasses = [Campus.self, Cab
 # Coming back from another app is played: the system's own notification upsets the system when it was never away.
 p='app/Hands.swift'; s=open(p).read(); a='forName: UIApplication.willEnterForegroundNotification'
 if a in s: assert s.count(a)==1; open(p,'w').write(s.replace(a,'forName: Notification.Name("came back")'))
+p='app/PageView.swift'; s=open(p).read()
+for a in ('private func write(_ thing: Thing, _ cell','private func hold(_ id: UUID)','private var writing: (thing'):
+    assert s.count(a)==1,a; s=s.replace(a,a.replace('private ',''))
+open(p,'w').write(s)

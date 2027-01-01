@@ -1,9 +1,9 @@
 # Puts the app's own code beside a small program that opens notebooks and moves their pages, on the branch "symbols".
 # R is the folder with the app's sources, C the folder of the cloud's code where that isn't the one beside them.
-R=${R:-/home/claude/squared-notebook/SquaredNotebook}; cd /tmp/sym && rm -rf app && mkdir app && cp $R/*.swift $R/Slides/*.swift app/ && rm -f app/Scanner.swift.bak
-[ -d "$R/../Handover" ] && cp "$R"/../Handover/*.swift /tmp/sym/app/
-[ -f "$R/../ShareMenu/ShareController.swift" ] && cp "$R/../ShareMenu/ShareController.swift" /tmp/sym/app/
-cp $R/Localizable.xcstrings $R/answers.html $R/Guide.json /tmp/sym/
+R=${R:-/home/claude/squared-notebook/SquaredNotebook}; cd /tmp/symbols && rm -rf app && mkdir app && cp $R/*.swift $R/Slides/*.swift app/ && rm -f app/Scanner.swift.bak
+[ -d "$R/../Handover" ] && cp "$R"/../Handover/*.swift /tmp/symbols/app/
+[ -f "$R/../ShareMenu/ShareController.swift" ] && cp "$R/../ShareMenu/ShareController.swift" /tmp/symbols/app/
+cp $R/Localizable.xcstrings $R/answers.html $R/Guide.json /tmp/symbols/
 rm -rf Assets.xcassets && cp -r $R/Assets.xcassets .
 rm -rf Stickers; [ -d $R/Stickers ] && cp -r $R/Stickers .
 rm -rf Fonts; [ -d $R/Fonts ] && cp -r $R/Fonts .
@@ -88,4 +88,4 @@ if [ -f app/Remote.swift ]; then cp more/claude.swift app/Try-claude.swift; rm -
 git add -A && git commit -qm "The pages of the app, moved by a small program
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
-Claude-Session: https://claude.ai/code/session_014eoQdE9nD4xBRUe3TVd8Kv"; git push -q origin HEAD:refs/heads/symbols 2>&1 | grep -v "remote\|negotiation\|acknowledg"
+Claude-Session: https://claude.ai/code/session_014eoQdEoRcXczghDcyXyxjV"; git push -q origin HEAD:refs/heads/edits-check 2>&1 | grep -v "remote\|negotiation\|acknowledg"

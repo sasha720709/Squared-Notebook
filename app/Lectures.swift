@@ -199,10 +199,8 @@ final class Larder {
 }
 
 /// On the main page, and only there while there is something new.
-struct LectureList: View, Equatable {
+struct LectureList: View {
     let open: (UUID) -> Void
-    /// As with the homework.
-    nonisolated static func == (one: LectureList, other: LectureList) -> Bool { true }
     @Environment(Store.self) private var store
     @State private var all = false
     @State private var bringing: Int?

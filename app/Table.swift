@@ -1,158 +1,165 @@
-import CoreGraphics
-import Foundation
+import UIKit
 
-/// A table: its rows grow with their text.
-struct Table {
-    private struct Cell {
-        let node: Node
-        let row: Int, column: Int, rows: Int, columns: Int
-        var looks: [Node] = []
-        var tint: Hue?, bold: Bool?
+/// A table on a page. For everything else it is an outlined box that also has all of its words as one text: versions
+/// that don't know tables show that, and keep it.
+struct Table: Codable, Hashable {
+    /// Row by row, all of them as long.
+    var cells: [[String]]
+    /// The first row says what is below it.
+    var head: Bool
+    /// How much of the box each column and each row takes.
+    var widths: [Double]
+    var heights: [Double]
+
+    var columns: Int { widths.count }
+    var rows: Int { heights.count }
+    /// Hebrew and Arabic have the first column on the right.
+    var right: Bool { cells.joined().joined(separator: " ").unicodeScalars.first(where: \.properties.isAlphabetic).map(Letters.backwards) == true }
+    var words: String { cells.map { $0.joined(separator: " | ") }.joined(separator: "\n") }
+
+    /// Nothing if there is no cell. What is too much for a page is left out.
+    init?(_ rows: [[String]], head: Bool) {
+        let rows = rows.prefix(60), wide = min(rows.map(\.count).max() ?? 0, 16)
+        guard wide > 0 else { return nil }
+        cells = rows.map { Array($0.prefix(wide)) + Array(repeating: "", count: max(wide - $0.count, 0)) }
+        self.head = head
+        widths = Array(repeating: 1 / Double(wide), count: wide)
+        heights = Array(repeating: 1 / Double(rows.count), count: rows.count)
     }
+}
 
-    private let scope: Scope, back: Bool
-    private var widths: [Double] = [], heights: [Double] = [], cells: [Cell] = []
-    private let ground: Node?
-
-    init(_ table: Node, wide: Double, scope: Scope, styles: Node?) {
-        self.scope = scope
-        let about = table["tblPr"], rows = table.all("tr")
-        back = about?.flag("rtl") ?? false
-        widths = (table["tblGrid"]?.all("gridCol") ?? []).map { max(($0.number("w") ?? 0) / 12_700, 1) }
-        heights = rows.map { max(($0.number("h") ?? 0) / 12_700, 1) }
-        let id = about?["tableStyleId"]?.text ?? "", style = styles?.all("tblStyle").first { $0.string("styleId") == id } ?? Self.usual[id]
-        ground = style?["tblBg"]
-        func on(_ key: String) -> Bool { about?.flag(key) ?? false }
-        for (row, node) in rows.enumerated() {
-            for (column, cell) in node.all("tc").enumerated() where column < widths.count {
-                if cell.flag("hMerge") == true || cell.flag("vMerge") == true { continue }
-                var new = Cell(node: cell, row: row, column: column, rows: min(max(cell.whole("rowSpan") ?? 1, 1), rows.count - row), columns: min(max(cell.whole("gridSpan") ?? 1, 1), widths.count - column))
-                // The closest first.
-                var names: [String] = []
-                if on("firstRow"), row == 0 { names.append("firstRow") }
-                if on("lastRow"), row == rows.count - 1 { names.append("lastRow") }
-                if on("firstCol"), column == 0 { names.append("firstCol") }
-                if on("lastCol"), column + new.columns == widths.count { names.append("lastCol") }
-                let plain = names.isEmpty || !names.contains { $0.hasSuffix("Row") }
-                if plain, on("bandRow") { names.append((row - (on("firstRow") ? 1 : 0)) % 2 == 0 ? "band1H" : "band2H") }
-                if plain, on("bandCol") { names.append((column - (on("firstCol") ? 1 : 0)) % 2 == 0 ? "band1V" : "band2V") }
-                new.looks = (names + ["wholeTbl"]).compactMap { style?[$0] }
-                let texts = new.looks.compactMap { $0["tcTxStyle"] }
-                new.tint = texts.lazy.compactMap { scope.hue($0) }.first
-                new.bold = texts.lazy.compactMap { $0.string("b") }.first.map { $0 == "on" || $0 == "1" }
-                cells.append(new)
+extension Thing {
+    /// - Parameter wide: how wide it should be. Without that, as its words need it.
+    /// - Parameter most: wider it must not get.
+    init(_ table: Table, at corner: CGPoint, wide: Double?, most: Double, letters: Double, color: String) {
+        self.init(.box, from: corner, to: corner, color: color, bare: true)
+        (self.table, self.letters, words) = (table, letters, table.words)
+        // How much each column would like to have, at least enough to write something in it by hand.
+        let wishes = (0..<table.columns).map { column in
+            max((0..<table.rows).map { ceil(cellText($0, column).size().width) }.max() ?? 0, letters * 2.4) + 2 * gap
+        }
+        let whole = wishes.reduce(0, +), room = min(max(wide ?? whole, letters * 2 * Double(table.columns)), most)
+        if whole <= room {
+            self.table?.widths = wishes.map { ($0 + (room - whole) / Double(wishes.count)) / room }
+        } else {
+            // Narrow columns keep what they need, and the wide ones share the rest.
+            var left = room, open = wishes.count, widths = wishes
+            for (index, wish) in wishes.enumerated().sorted(by: { $0.element < $1.element }) {
+                widths[index] = min(wish, left / Double(open))
+                left -= widths[index]
+                open -= 1
             }
+            self.table?.widths = widths.map { $0 / room }
         }
+        box.size = CGSize(width: room, height: 1)
+        arrange()
     }
 
-    private func words(_ cell: Cell, _ slides: Slides) -> Words? {
-        guard let body = cell.node["txBody"] else { return nil }
-        return Words(body, styles: [slides.usualText].compactMap { $0 }, own: body["lstStyle"], scope: scope, tint: cell.tint, bold: cell.bold)
+    /// Between the words of a cell and its edge.
+    private var gap: Double { letters * 0.4 }
+
+    private func cellText(_ row: Int, _ column: Int, _ dark: Bool = false) -> NSAttributedString {
+        let style = NSMutableParagraphStyle(), words = table?.cells[row][column] ?? ""
+        style.alignment = cellSide(words)
+        return NSAttributedString(string: words, attributes: [.font: cellFont(row), .foregroundColor: ink(dark), .paragraphStyle: style])
     }
 
-    private func margins(_ cell: Cell) -> (left: Double, right: Double, top: Double, low: Double) {
-        let about = cell.node["tcPr"]
-        return ((about?.number("marL") ?? 91_440) / 12_700, (about?.number("marR") ?? 91_440) / 12_700, (about?.number("marT") ?? 45_720) / 12_700, (about?.number("marB") ?? 45_720) / 12_700)
+    func cellSide(_ words: String) -> NSTextAlignment { (words.unicodeScalars.first(where: \.properties.isAlphabetic).map(Letters.backwards) ?? (table?.right == true)) ? .right : .left }
+    func cellFont(_ row: Int, _ zoom: Double = 1) -> UIFont { .systemFont(ofSize: letters * zoom, weight: table?.head == true && row == 0 ? .semibold : .regular) }
+
+    /// Each row gets as high as its words need, and never lower than it was.
+    mutating func arrange() {
+        guard var table else { return }
+        let highs = (0..<table.rows).map { row in
+            (0..<table.columns).map { column in
+                let room = max(table.widths[column] * box.width - 2 * gap, 1)
+                return ceil(cellText(row, column).boundingRect(with: CGSize(width: room, height: .greatestFiniteMagnitude), options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil).height) + 2 * gap
+            }.reduce(max(table.heights[row] * box.height, letters * 2)) { max($0, $1) }
+        }
+        box.size.height = highs.reduce(0, +)
+        table.heights = highs.map { $0 / box.height }
+        (self.table, words) = (table, table.words)
     }
 
-    func draw(_ slides: Slides) {
-        var heights = heights, laid: [(Words.Laid, Bool)?] = []
-        for cell in cells {
-            let wide = widths[cell.column..<(cell.column + cell.columns)].reduce(0, +), edge = margins(cell), way = cell.node["tcPr"]?.string("vert") ?? "horz"
-            guard let words = words(cell, slides) else {
-                laid.append(nil)
-                continue
-            }
-            let turned = way != "horz", tall = heights[cell.row..<(cell.row + cell.rows)].reduce(0, +)
-            let text = words.lay(max((turned ? tall - edge.top - edge.low : wide - edge.left - edge.right), 4))
-            laid.append((text, words.isEmpty))
-            let need = (turned ? text.wide : text.high) + edge.top + edge.low
-            // A cell over several rows makes the last of them higher.
-            if need > tall { heights[cell.row + cell.rows - 1] += need - tall }
-        }
-        let whole = widths.reduce(0, +)
-        func place(_ cell: Cell) -> CGRect {
-            let x = widths[..<cell.column].reduce(0, +), wide = widths[cell.column..<(cell.column + cell.columns)].reduce(0, +)
-            return CGRect(x: back ? whole - x - wide : x, y: heights[..<cell.row].reduce(0, +), width: wide, height: heights[cell.row..<(cell.row + cell.rows)].reduce(0, +))
-        }
-        if let paint = scope.paint(in: ground?["fill"]) ?? scope.paint(reference: ground?["fillRef"]) {
-            let all = CGRect(x: 0, y: 0, width: whole, height: heights.reduce(0, +))
-            slides.fill(CGPath(rect: all, transform: nil), paint, all)
-        }
-        for cell in cells {
-            let styles = cell.looks.compactMap { $0["tcStyle"] }
-            let paint = scope.paint(in: cell.node["tcPr"]) ?? styles.lazy.compactMap { scope.paint(in: $0["fill"]) ?? scope.paint(reference: $0["fillRef"]) }.first
-            let rect = place(cell)
-            if let paint { slides.fill(CGPath(rect: rect, transform: nil), paint, rect) }
-        }
-        for cell in cells {
-            let rect = place(cell), about = cell.node["tcPr"], borders = cell.looks.map { $0.at("tcStyle", "tcBdr") }
-            func side(_ own: String, _ outer: String, _ inner: String, _ edge: Bool, _ from: CGPoint, _ to: CGPoint) {
-                var line = about?[own].map { Border([$0], reference: nil, in: scope) }
-                if line == nil {
-                    for (look, border) in zip(cell.looks, borders) {
-                        // Inside a part of the table its inner lines count, at its edge the outer ones.
-                        let across = ["firstRow", "lastRow", "band1H", "band2H"].contains(look.name) && (own == "lnT" || own == "lnB"), along = ["firstCol", "lastCol", "band1V", "band2V"].contains(look.name) && (own == "lnL" || own == "lnR")
-                        guard let node = border?[edge || across || along ? outer : inner] else { continue }
-                        line = Border([node["ln"]], reference: node["lnRef"], in: scope)
-                        break
-                    }
-                }
-                guard let line = line ?? nil else { return }
-                let path = CGMutablePath()
-                path.move(to: from)
-                path.addLine(to: to)
-                slides.stroke(path, line, rect)
-            }
-            let a = CGPoint(x: rect.minX, y: rect.minY), b = CGPoint(x: rect.maxX, y: rect.minY), c = CGPoint(x: rect.minX, y: rect.maxY), d = CGPoint(x: rect.maxX, y: rect.maxY)
-            let first = cell.column == 0, last = cell.column + cell.columns == widths.count
-            side(back ? "lnR" : "lnL", "left", "insideV", first, back ? b : a, back ? d : c)
-            side(back ? "lnL" : "lnR", "right", "insideV", last, back ? a : b, back ? c : d)
-            side("lnT", "top", "insideH", cell.row == 0, a, b)
-            side("lnB", "bottom", "insideH", cell.row + cell.rows == heights.count, c, d)
-            if about?["lnTlToBr"] != nil { side("lnTlToBr", "tl2br", "tl2br", false, a, d) }
-            if about?["lnBlToTr"] != nil { side("lnBlToTr", "tr2bl", "tr2bl", false, c, b) }
-        }
-        for (cell, text) in zip(cells, laid) {
-            guard let (text, empty) = text, !empty else { continue }
-            let rect = place(cell), edge = margins(cell), about = cell.node["tcPr"], way = about?.string("vert") ?? "horz"
-            var area = CGRect(x: rect.minX + edge.left, y: rect.minY + edge.top, width: rect.width - edge.left - edge.right, height: rect.height - edge.top - edge.low)
-            slides.context.saveGState()
-            if way != "horz" {
-                slides.context.translateBy(x: area.midX, y: area.midY)
-                slides.context.rotate(by: way == "vert270" ? -.pi / 2 : .pi / 2)
-                area = CGRect(x: -area.height / 2, y: -area.width / 2, width: area.height, height: area.width)
-            }
-            let spare = area.height - text.high, down = about?.string("anchor") == "ctr" ? spare / 2 : about?.string("anchor") == "b" ? spare : 0
-            Words.draw(text, at: CGPoint(x: area.minX, y: area.minY + down), in: slides.context)
-            slides.context.restoreGState()
-        }
+    /// Rows that are whole squares of the paper, so that one can go on writing in it by hand.
+    mutating func square(_ side: Double) {
+        guard var table else { return }
+        let highs = table.heights.map { (($0 * box.height - 0.5) / side).rounded(.up) * side }
+        box.size.height = highs.reduce(0, +)
+        table.heights = highs.map { $0 / box.height }
+        self.table = table
     }
 
-    /// The styles that files name without bringing them along: the usual one, in the colours of
-    /// the theme, and the plain grid.
-    private static let usual: [String: Node] = {
-        func hue(_ name: String, _ tint: Int? = nil) -> Node { Node("solidFill", [:], [Node("schemeClr", ["val": name], tint.map { [Node("tint", ["val": String($0)])] } ?? [])]) }
-        func edge(_ side: String, _ width: Int, _ name: String) -> Node { Node(side, [:], [Node("ln", ["w": String(width)], [hue(name)])]) }
-        func look(_ name: String, fill: Node?, text: String, bold: Bool = false, _ edges: [Node]) -> Node {
-            Node(name, [:], [
-                Node("tcTxStyle", bold ? ["b": "on"] : [:], [Node("schemeClr", ["val": text])]),
-                Node("tcStyle", [:], [Node("tcBdr", [:], edges)] + (fill.map { [Node("fill", [:], [$0])] } ?? [])),
-            ])
+    /// Where a cell is. They are counted row by row.
+    func cell(_ index: Int) -> CGRect {
+        guard let table, table.columns > 0 else { return box }
+        let row = min(index / table.columns, table.rows - 1), column = index % table.columns
+        let before = table.widths.prefix(column).reduce(0, +) * box.width, wide = table.widths[column] * box.width
+        return CGRect(x: table.right ? box.maxX - before - wide : box.minX + before, y: box.minY + table.heights.prefix(row).reduce(0, +) * box.height, width: wide, height: table.heights[row] * box.height)
+    }
+
+    /// Where its words may stand.
+    func cellRoom(_ index: Int) -> CGRect { cell(index).insetBy(dx: gap, dy: gap) }
+
+    func cell(at point: CGPoint) -> Int {
+        guard let table else { return 0 }
+        return (0..<table.rows * table.columns).first { cell($0).contains(point) } ?? 0
+    }
+
+    /// Another row at its end.
+    mutating func addRow() {
+        guard var table else { return }
+        let last = (table.heights.last ?? 1) * box.height, highs = table.heights.map { $0 * box.height } + [last]
+        table.cells.append(Array(repeating: "", count: table.columns))
+        box.size.height += last
+        table.heights = highs.map { $0 / box.height }
+        self.table = table
+        arrange()
+    }
+
+    /// Another column at its end. The table stays as wide as it is.
+    mutating func addColumn() {
+        guard var table else { return }
+        let part = 1 / Double(table.columns + 1)
+        table.widths = table.widths.map { $0 * (1 - part) } + [part]
+        for row in table.cells.indices { table.cells[row].append("") }
+        self.table = table
+        arrange()
+    }
+
+    /// - Parameter open: the cell that is being written in, whose words the writing shows.
+    func grid(in context: CGContext, dark: Bool, open: Int?) {
+        guard let table else { return }
+        context.saveGState()
+        defer { context.restoreGState() }
+        let color = ink(dark), lines = CGMutablePath(), thin = max(letters / 18, 0.6)
+        if table.head {
+            context.setFillColor(color.withAlphaComponent(0.08).cgColor)
+            context.fill(CGRect(x: box.minX, y: box.minY, width: box.width, height: table.heights[0] * box.height))
         }
-        var all: [String: Node] = [:]
-        let sides = ["left", "right", "top", "bottom", "insideH", "insideV"]
-        for (id, name) in [("{5C22544A-7EE6-4342-B048-85BDC9FD1C3A}", "accent1"), ("{21E4AEA4-8DFA-4A89-87EB-49C32662AFE0}", "accent2"), ("{F5AB1C69-6EDB-4FF4-983F-18BD219EF322}", "accent3"),
-                           ("{00A15C55-8517-42AA-B614-E9B94910E393}", "accent4"), ("{7DF18680-E054-41AD-8BC1-D1AEF772440D}", "accent5"), ("{93296810-A885-4BE3-A3E7-6D5BEEA58F35}", "accent6"), ("{073A0DAA-6AF3-43AB-8588-CEC1D06C72B9}", "dk1")] {
-            all[id] = Node("tblStyle", [:], [
-                look("wholeTbl", fill: hue(name, 20_000), text: "dk1", sides.map { edge($0, 12_700, "lt1") }),
-                Node("band1H", [:], [Node("tcStyle", [:], [Node("fill", [:], [hue(name, 40_000)])])]),
-                look("firstRow", fill: hue(name), text: "lt1", bold: true, [edge("bottom", 38_100, "lt1")]),
-                look("lastRow", fill: hue(name), text: "lt1", bold: true, [edge("top", 38_100, "lt1")]),
-                look("firstCol", fill: hue(name), text: "lt1", bold: true, []), look("lastCol", fill: hue(name), text: "lt1", bold: true, []),
-            ])
+        lines.addRect(box)
+        var x = table.right ? box.maxX : box.minX, y = box.minY
+        for wide in table.widths.dropLast() {
+            x += (table.right ? -1 : 1) * wide * box.width
+            lines.move(to: CGPoint(x: x, y: box.minY))
+            lines.addLine(to: CGPoint(x: x, y: box.maxY))
         }
-        all["{5940675A-B579-460E-94D1-54222C63F5DA}"] = Node("tblStyle", [:], [look("wholeTbl", fill: nil, text: "tx1", sides.map { edge($0, 12_700, "tx1") })])
-        return all
-    }()
+        for high in table.heights.dropLast() {
+            y += high * box.height
+            lines.move(to: CGPoint(x: box.minX, y: y))
+            lines.addLine(to: CGPoint(x: box.maxX, y: y))
+        }
+        context.addPath(lines)
+        context.setStrokeColor(color.withAlphaComponent(0.55).cgColor)
+        context.setLineWidth(thin)
+        context.strokePath()
+        UIGraphicsPushContext(context)
+        for index in 0..<table.rows * table.columns where index != open {
+            let text = cellText(index / table.columns, index % table.columns, dark), room = cellRoom(index)
+            guard text.length > 0 else { continue }
+            let high = text.boundingRect(with: CGSize(width: room.width, height: .greatestFiniteMagnitude), options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil).height
+            text.draw(with: CGRect(x: room.minX, y: room.midY - high / 2, width: room.width, height: high + 1), options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil)
+        }
+        UIGraphicsPopContext()
+    }
 }

@@ -416,6 +416,9 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         views[page].map { $0.lay(things) } != nil
     }
 
+    /// A page, if it is there just now.
+    func view(_ page: UUID) -> PageView? { views[page] }
+
     /// The pages have another template.
     func layPaper() { for (id, view) in views { view.lay(desk?.sheet(id) ?? .squares, desk?.tint(id) ?? .blue) } }
 

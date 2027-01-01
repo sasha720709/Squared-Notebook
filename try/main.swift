@@ -196,6 +196,7 @@ final class Try: UIViewController {
         if CommandLine.arguments.contains("ring") { return await ring() }
         if CommandLine.arguments.contains("looks") { return await layouts() }
         if CommandLine.arguments.contains("comments") { return await comments() }
+        if CommandLine.arguments.contains("edits") { return await edits() }
         if CommandLine.arguments.contains("extras") { return await extras() }
         if CommandLine.arguments.contains("drawer") { return await drawer() }
         if CommandLine.arguments.contains("early") { return await early() }
