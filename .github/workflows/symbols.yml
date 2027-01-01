@@ -2,7 +2,7 @@ name: Symbols
 # Opens notebooks with the app's own code and moves their pages, without a simulator.
 on:
   push:
-    branches: [symbols, symbols-cloud]
+    branches: [next-check]
 permissions:
   contents: read
 jobs:

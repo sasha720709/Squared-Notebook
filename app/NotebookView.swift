@@ -507,7 +507,7 @@ struct NotebookView: View {
     /// Hands out a PDF of this page, or of all.
     private func share(_ all: Bool) {
         desk.flush()
-        guard var book = store[id] else { return }
+        guard var book = store[id], all || book.pages.indices.contains(desk.at) else { return }
         let name = all ? book.name : String(localized: "\(book.name), page \(desk.at + 1)")
         if !all { book.pages = [book.pages[desk.at]] }
         Task { [book] in
@@ -650,7 +650,7 @@ private struct Adding: ViewModifier {
             .fileImporter(isPresented: $importing, allowedContentTypes: Papers.types) { picked in
                 Task { do { try await desk.addPages(picked.get()) } catch { desk.trouble = error.localizedDescription } }
             }
-            .overlay { if desk.preparing { Preparing() } }
+            .overlay { if let file = desk.preparing { Preparing(file: file) } }
             .fullScreenCover(isPresented: $shooting) { Camera { desk.insert($0) }.ignoresSafeArea() }
             .photosPicker(isPresented: $choosing, selection: $chosen, matching: .images)
             .onChange(of: chosen) {

@@ -62,7 +62,7 @@ struct Shelf {
         let folder = id.flatMap { store[$0] }?.folder, books = store.recent.filter { $0.id != id }
         let near = books.filter { $0.folder == folder }, far = books.filter { $0.folder != folder }
         // The numbers go by when something was made, so they stay the same from question to question.
-        let number = Dictionary(uniqueKeysWithValues: store.notebooks.map(\.id).enumerated().map { ($1, $0 + 1) })
+        let number = Dictionary(store.notebooks.map(\.id).enumerated().map { ($1, $0 + 1) }) { one, _ in one }
         // Those of the same folder come first, then the last used.
         if let id { tags.all = [("this", .notebook(id), true)] }
         tags.all += store.foldersTopDown.enumerated().map { ("f\($0 + 1)", .folder($1.id), $1.id == folder) }

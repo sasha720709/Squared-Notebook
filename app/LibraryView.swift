@@ -100,16 +100,28 @@ struct LibraryView: View {
     }
 }
 
-/// Is there while slides become pages.
+/// Is there while a file becomes pages. Most are there at once, so it only comes when one takes longer.
 struct Preparing: View {
+    let file: URL
+    @State private var late = false
+
     var body: some View {
-        HStack(spacing: 11) {
-            ProgressView()
-            Text("Preparing the slides…").font(.subheadline.weight(.medium))
+        ZStack {
+            if late {
+                HStack(spacing: 11) {
+                    ProgressView()
+                    Text(Papers.slides(file) ? "Preparing the slides…" : "One moment…").font(.subheadline.weight(.medium))
+                }
+                .padding(.horizontal, 20).padding(.vertical, 14)
+                .modifier(Glass(shape: Capsule()))
+                .transition(.opacity)
+            }
         }
-        .padding(.horizontal, 20).padding(.vertical, 14)
-        .modifier(Glass(shape: Capsule()))
-        .transition(.opacity)
+        .allowsHitTesting(false)
+        .task {
+            try? await Task.sleep(for: .seconds(0.5))
+            if !Task.isCancelled { withAnimation { late = true } }
+        }
     }
 }
 
@@ -123,14 +135,14 @@ private struct Importing: ViewModifier {
     @Environment(Reading.self) private var reading
     @State private var twin: (file: URL, notebook: Notebook)?
     @State private var trouble: String?
-    @State private var preparing = false
+    @State private var preparing: URL?
     /// Whether one that was imported opens by itself.
     @AppStorage("import.opens") private var opening = true
 
     func body(content: Content) -> some View {
         content
             .onChange(of: files) { if !files.isEmpty { take() } }
-            .overlay { if preparing { Preparing() } }
+            .overlay { if let preparing { Preparing(file: preparing) } }
             .alert("“\(twin?.notebook.name ?? "")” is already here", isPresented: Binding(get: { twin != nil }, set: { if !$0 { twin = nil } }), presenting: twin) { twin in
                 Button("Open it") {
                     done(twin.file)
@@ -155,6 +167,9 @@ private struct Importing: ViewModifier {
             // Several files for one notebook come one behind the other.
             var last: [UUID: UUID] = [:]
             for file in all {
+                // Looking whether it is here already can take a while too, if it is large or still in iCloud.
+                preparing = file
+                defer { preparing = nil }
                 if await Mover.fits(file) {
                     zips.append(file)
                 } else if case .book(let id)? = Asking.wish(file)?.goal, store[id] != nil {
@@ -174,9 +189,9 @@ private struct Importing: ViewModifier {
     }
 
     private func add(_ file: URL, opens: Bool = true) async {
-        preparing = Papers.slides(file)
+        preparing = file
         defer {
-            preparing = false
+            preparing = nil
             done(file)
         }
         do {
@@ -200,9 +215,9 @@ private struct Importing: ViewModifier {
 
     /// The pages go into a notebook that is there. Returns the last of them.
     private func lay(_ file: URL, into id: UUID, behind last: UUID?, opens: Bool) async -> UUID? {
-        preparing = Papers.slides(file)
+        preparing = file
         defer {
-            preparing = false
+            preparing = nil
             done(file)
         }
         do {
@@ -681,7 +696,7 @@ struct FolderView: View {
     }
 
     /// Everything that lies in this place, side by side: folders, notebooks and other files.
-    private func storage(_ id: UUID?, _ most: Int = .max) -> some View {
+    private func storage(_ id: UUID?, _ most: Int) -> some View {
         // Over a notebook, more than can be seen comes once the finger has left.
         let most = drawer?.whole == false ? 12 : most, folders = store.folders(in: id).prefix(most)
         let notebooks = store.notebooks(in: id).prefix(most - folders.count), documents = store.documents(in: id).prefix(most - folders.count - notebooks.count)
@@ -1040,8 +1055,9 @@ struct FolderView: View {
                 .scrollClipDisabled()
             }
         }
-        storage(id)
-        if store.folders(in: id).isEmpty, store.notebooks(in: id).isEmpty, store.documents(in: id).isEmpty, id != nil || store.notebooks.isEmpty { empty }
+        let count = store.folders(in: id).count + store.notebooks(in: id).count + store.documents(in: id).count
+        Gradually(ascent: ascent, here: true, count: count) { storage(id, $0) }
+        if count == 0, id != nil || store.notebooks.isEmpty { empty }
     }
 
     /// On an iPhone, where everything comes from the iPad: why there is nothing.
