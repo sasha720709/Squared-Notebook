@@ -204,7 +204,10 @@ extension Try {
                     finger.be(.stationary, when: steady ? born + now : nil)
                 }
             }
+            let often = now < 0.16 && CommandLine.arguments.contains("often")
+            if often, changed { for finger in fingers.compactMap({ $0 }) { told("finger at \(Int(finger.at.x)) \(Int(finger.at.y)), \(finger.touch.phase.rawValue), before: " + (finger.touch.gestureRecognizers ?? []).map { "\(type(of: $0)) \($0.state.rawValue)" }.joined(separator: ", ")) } }
             if changed { Finger.send(fingers.compactMap { $0 }) }
+            if often, changed { for finger in fingers.compactMap({ $0 }) { told("after: " + (finger.touch.gestureRecognizers ?? []).map { "\(type(of: $0)) \($0.state.rawValue)" }.joined(separator: ", ")) } }
             if changed, let ear, ear.close {
                 for finger in fingers.compactMap({ $0 }) {
                     for case let pan as UIPanGestureRecognizer in finger.touch.gestureRecognizers ?? [] where !(pan.view is UIScrollView) {

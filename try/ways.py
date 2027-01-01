@@ -42,6 +42,16 @@ if 'var calm' in s: open(p,'w').write(s.replace('@Environment(\\.accessibilityRe
 # "often": what the app knows of a swipe when it has to decide.
 s=open(p).read() if os.path.exists(p) else ''
 for a,b in (('            let speed = pan.velocity(in: nil)\n','            let speed = pan.velocity(in: nil)\n            if CommandLine.arguments.contains("often") { say("    begin? after \\(time), speed \\(speed), way \\(pan.translation(in: nil)), on \\(on)") }\n'),
+            ('        /// The scrolling waits until it is clear','''        func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
+            if CommandLine.arguments.contains("often") { told("together with \\(type(of: other)) on \\(other.view.map { "\\(type(of: $0))" } ?? "no view"), \\(other.state.rawValue)?") }
+            return CommandLine.arguments.contains("both")
+        }
+        func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldRequireFailureOf other: UIGestureRecognizer) -> Bool {
+            if CommandLine.arguments.contains("often") { told("only after \\(type(of: other)) on \\(other.view.map { "\\(type(of: $0))" } ?? "no view"), \\(other.state.rawValue)?") }
+            return false
+        }
+
+        /// The scrolling waits until it is clear'''),
             ('        let pan = UIPanGestureRecognizer()\n','        let pan = CommandLine.arguments.contains("often") ? ToldPan() : UIPanGestureRecognizer()\n        if CommandLine.arguments.contains("often") { told("made, towards \\(sign), on \\(on)") }\n'),
             ('        (context.coordinator.sign, context.coordinator.on, context.coordinator.lands) = (sign, on, lands)\n','        if CommandLine.arguments.contains("often") { told("brought up to date, towards \\(sign), on \\(on), state \\(pan.state.rawValue), touches \\(pan.numberOfTouches)") }\n        (context.coordinator.sign, context.coordinator.on, context.coordinator.lands) = (sign, on, lands)\n'),
             ('            leaves(pan.state == .ended','            if CommandLine.arguments.contains("often") { say("    left: state \\(pan.state.rawValue), way \\(way), whole \\(whole), speed \\(speed), after \\(judge.time)") }\n            leaves(pan.state == .ended')):

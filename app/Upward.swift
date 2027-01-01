@@ -293,6 +293,15 @@ private struct Swipe: UIGestureRecognizerRepresentable {
             return speed.x * sign > 1.4 * abs(speed.y) && (time < 0.35 || abs(pan.translation(in: nil).x) > 60)
         }
 
+        func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
+            if CommandLine.arguments.contains("often") { told("together with \(type(of: other)) on \(other.view.map { "\(type(of: $0))" } ?? "no view"), \(other.state.rawValue)?") }
+            return CommandLine.arguments.contains("both")
+        }
+        func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldRequireFailureOf other: UIGestureRecognizer) -> Bool {
+            if CommandLine.arguments.contains("often") { told("only after \(type(of: other)) on \(other.view.map { "\(type(of: $0))" } ?? "no view"), \(other.state.rawValue)?") }
+            return false
+        }
+
         /// The scrolling waits until it is clear that this is no swipe, which it is as soon as the finger moves.
         func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldBeRequiredToFailBy other: UIGestureRecognizer) -> Bool {
             other is UIPanGestureRecognizer && other.view is UIScrollView

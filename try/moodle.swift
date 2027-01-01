@@ -136,7 +136,7 @@ final class Campus: URLProtocol {
 @MainActor var lately: [String] = []
 @MainActor func told(_ text: String) {
     lately.append(String(format: "%.0f ", CACurrentMediaTime() * 1000) + text)
-    if lately.count > 60 { lately.removeFirst() }
+    if lately.count > 200 { lately.removeFirst() }
 }
 
 /// A pan that tells what becomes of it, and who did that.
@@ -214,7 +214,7 @@ extension Try {
         await moodle.look(now: true)
         check(moodle.open.count == 4, "\(moodle.open.count) homeworks")
         home.open = true
-        for size in [CGSize(width: 820, height: 1000), CGSize(width: 1180, height: 820)] {
+        for size in [CGSize(width: 820, height: 1000), CGSize(width: 1180, height: 820)] where size.width > 1000 || !CommandLine.arguments.contains("often") {
             let host = UIHostingController(rootView: AnyView(LibraryView().environment(store).environment(cloud).environment(icloud).environment(reading).environment(\.layoutDirection, right ? .rightToLeft : .leftToRight)))
             host.traitOverrides.activeAppearance = .active
             host.traitOverrides.horizontalSizeClass = .regular
@@ -249,23 +249,22 @@ extension Try {
             // "moodle glide often": only slow pulls, many of them. Whether each is understood, and what the app knew of it.
             if CommandLine.arguments.contains("often") {
                 var missed = 0
-                for round in 0..<36 {
-                    let opens = !home.open, ear = Ear(), still = Still(), long = [0.45, 0.3, 0.8][round / 2 % 3]
+                for round in 0..<60 {
+                    let opens = !home.open, ear = Ear(), still = Still(), long = [0.45, 0.8, 0.8][round / 2 % 3]
                     ear.close = true
                     still.start()
                     let from = opens ? 330.0 : 700, to = opens ? 570.0 : 460, y = size.height - 90
                     await play([Glide(from: CGPoint(x: right ? size.width - from : from, y: y), to: CGPoint(x: right ? size.width - to : to, y: y + 3), start: 0.02, long: long, lift: 0)], ear)
                     await wait(0.7)
                     still.stop()
-                    if home.open != opens {
-                        missed += 1
-                        if missed < 4 { for line in lately { say("      " + line) } }
-                    }
+                    if home.open != opens { missed += 1 }
+                    // What is told of a good one too, to compare.
+                    if home.open != opens ? missed < 4 : round == 5 || round == 9 { for line in lately.prefix(40) { say("      " + line) } }
                     lately = []
                     say("    \(home.open == opens ? "understood" : "MISSED") \(opens ? "in" : "out") \(long), stood still \(still.longest): " + ear.told.filter { home.open != opens || $0.contains(" after ") }.joined(separator: "; "))
                     await wait(CommandLine.arguments.contains("rest") ? 2.5 : 0.5)
                 }
-                say("often \(Int(size.width)): \(missed) of 36 missed")
+                say("often \(Int(size.width)): \(missed) of 60 missed")
                 host.willMove(toParent: nil)
                 host.view.removeFromSuperview()
                 host.removeFromParent()
