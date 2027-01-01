@@ -43,10 +43,20 @@ extension Moodle {
 
     func checked(_ homework: Homework) -> Checked? { kept.checked?[homework.id] }
 
+    /// Everything that was checked in the courses of now, the newest first.
+    private var results: [(Homework, Checked)] {
+        guard let all = kept.checked, !all.isEmpty else { return [] }
+        let courses = Set(current.map(\.id))
+        return kept.homework.compactMap { one in all[one.id].map { (one, $0) } }.filter { courses.contains($0.0.course) && !kept.hidden.contains($0.0.id) && !due($0.0) }.sorted { $0.1.when > $1.1.when }
+    }
+    private static var lately: Date { .now.addingTimeInterval(-10 * 86_400) }
+
+    /// What was checked before that. It is only there when everything is shown.
+    var older: [Homework] { results.filter { $0.1.came <= Self.lately }.map(\.0) }
+
     /// Those that were checked lately: not opened yet, and opened already. They stay for ten days.
     var back: (new: [Homework], old: [Homework]) {
-        guard let all = kept.checked, !all.isEmpty else { return ([], []) }
-        let there = kept.homework.compactMap { one in all[one.id].map { (one, $0) } }.filter { !kept.hidden.contains($0.0.id) && !due($0.0) && $0.1.came > .now.addingTimeInterval(-10 * 86_400) }.sorted { $0.1.when > $1.1.when }
+        let there = results.filter { $0.1.came > Self.lately }
         return (there.filter { !$0.1.opened }.map(\.0), there.filter(\.1.opened).map(\.0))
     }
 
@@ -81,7 +91,7 @@ extension Moodle {
         let courses = Set(current.map(\.id)), known = kept.checked ?? [:], asked = kept.asked ?? [:], pause = now ? 600.0 : 6 * 3600
         let some = kept.homework.filter { one in
             guard courses.contains(one.course), known[one.id].map({ $0.grade.isEmpty || $0.word }) ?? true, kept.done.contains(one.id) || (one.due ?? .distantFuture) < .now else { return false }
-            return (one.due ?? one.changed) > .now.addingTimeInterval(-100 * 86_400) && (asked[one.id] ?? .distantPast) < .now.addingTimeInterval(-pause)
+            return (one.due ?? one.changed) > .now.addingTimeInterval(-180 * 86_400) && (asked[one.id] ?? .distantPast) < .now.addingTimeInterval(-pause)
         }.sorted { (asked[$0.id] ?? .distantPast, $1.due ?? .distantPast) < (asked[$1.id] ?? .distantPast, $0.due ?? .distantPast) }.prefix(12)
         guard !some.isEmpty else { return }
         var new: [Int: Checked] = [:], heard: [Int] = []

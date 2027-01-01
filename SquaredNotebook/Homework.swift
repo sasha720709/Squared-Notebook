@@ -33,13 +33,13 @@ struct HomeworkList: View {
     }
 
     var body: some View {
-        let todo = moodle.row, news = moodle.back.new
-        if moodle.signed, !todo.isEmpty || moodle.ended {
+        let todo = moodle.row, older = moodle.older, news = moodle.back.new
+        if moodle.signed, !todo.isEmpty || !older.isEmpty || moodle.ended {
             VStack(alignment: .leading, spacing: 14) {
                 HStack {
                     Text("Homework").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary).accessibilityAddTraits(.isHeader).modifier(Along())
                     Spacer()
-                    if todo.count > Self.few {
+                    if todo.count > Self.few || !older.isEmpty {
                         // A new grade that isn't on the screen.
                         if !all, news.contains(where: { one in !todo.prefix(Self.few).contains { $0.id == one.id } }) { Circle().fill(Color.sign).frame(width: 7, height: 7).accessibilityLabel("New") }
                         Button(all ? "Show less" : "Show all") { withAnimation(.glide) { all.toggle() } }.font(.subheadline.weight(.medium)).foregroundStyle(Color.sign).buttonStyle(Springy())
@@ -53,7 +53,7 @@ struct HomeworkList: View {
                     .buttonStyle(Springy()).disabled(moodle.busy).modifier(Along()).modifier(WaysIn(choice: $choice))
                 }
                 Leaves(move: { one, place in withAnimation(.glide) { moodle.move(one, at: min(place, moodle.open.count - 1)) } }, still: { told = $0 }) {
-                    ForEach(all ? todo : Array(todo.prefix(Self.few))) { row($0) }
+                    ForEach(all ? todo + older : Array(todo.prefix(Self.few))) { row($0) }
                 }
             }
             .sheet(item: $pick) { one in
