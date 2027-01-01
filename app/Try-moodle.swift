@@ -599,6 +599,9 @@ extension Try {
             say("SHORT \(name) = \(all)")
             check(all.count >= long && !all.contains(""), "\(name) isn't shortened")
         }
+        // All names of a long list, as often as it is made anew.
+        let names = (0..<44).map { "עבודת בית \($0) - רשתות נוירונים, רגרסיה לוגיסטית והערכת מודלים" }, courses = (0..<44).map { _ in "מבני נתונים להנדסת תוכנה ומערכות מידע מתקדמות סמ 1" }
+        for turn in 1...3 { say("SHORT \(turn): 44 names take \(ContinuousClock().measure { for (one, other) in zip(names, courses) { _ = (Short.homework(one), Short.course(other)) } })") }
         say("SHORT homework = \(Short.homework("עבודת בית 2 - רשתות נוירונים, רגרסיה לוגיסטית והערכת מודלים")), \(Short.homework("Homework assignment number 5"))")
         UserDefaults.standard.set(true, forKey: "welcomed")
         UserDefaults.standard.set(News.updates.count, forKey: "news")
@@ -738,7 +741,7 @@ extension Try {
                 continue
             }
             for (name, long) in [("quick", 0.1), ("slow", 0.45), ("button", 0)] {
-                var most = 0.0, pictures = 0, moved = 0.0, lost = 0, gaps: [Double] = []
+                var most = 0.0, pictures = 0, moved = 0.0, lost = 0, gaps: [Double] = [], worst = ""
                 for _ in 0..<4 {
                     let opens = !home.open, now = rows(), meter = Meter()
                     let starts = now.map { place($0.leaf).minX }
@@ -751,8 +754,10 @@ extension Try {
                             moved = max(moved, abs(leaf.minX - starts[index]))
                             for word in row.words {
                                 if word.0.superlayer == nil { lost += 1; continue }
-                                let there = place(word.0)
-                                most = max(most, abs(there.minX - leaf.minX - word.1), abs(there.minY - leaf.minY - word.2))
+                                let there = place(word.0), apart = max(abs(there.minX - leaf.minX - word.1), abs(there.minY - leaf.minY - word.2))
+                                // What can't be seen may be anywhere.
+                                guard !many || host.view.bounds.intersects(leaf) || host.view.bounds.intersects(there) else { continue }
+                                if apart > most { (most, worst) = (apart, "row \(index) of \(now.count), leaf \(leaf.integral), word \(there.integral), it was \(Int(word.1)), \(Int(word.2)) from it") }
                             }
                         }
                     }
@@ -769,7 +774,7 @@ extension Try {
                     check(home.open == opens, "\(name): the menu didn't \(opens ? "open" : "close"), and the Mac stood still for \(still.longest) ms")
                     await wait(0.5)
                 }
-                say("GLIDE \(Int(size.width)) \(name): at most \(String(format: "%.2f", most)) points apart in \(pictures) pictures, moved by \(Int(moved)), lost \(lost), longest stops \(gaps.sorted(by: >).prefix(8).map { String(format: "%.0f", $0) }.joined(separator: ", ")) ms, \(gaps.filter { $0 > 25 }.count) of \(gaps.count) over 25")
+                say("GLIDE \(Int(size.width)) \(name): at most \(String(format: "%.2f", most)) points apart in \(pictures) pictures, moved by \(Int(moved)), lost \(lost), longest stops \(gaps.sorted(by: >).prefix(8).map { String(format: "%.0f", $0) }.joined(separator: ", ")) ms, \(gaps.filter { $0 > 25 }.count) of \(gaps.count) over 25\(most < 0.51 ? "" : ", worst: " + worst)")
                 check(moved > 100 && most < 0.51, "\(name): the parts of a homework are \(most) points apart")
             }
             home.toggle(false)

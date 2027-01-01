@@ -1,6 +1,5 @@
-moodle glide
-moodle feedback key
 moodle glide many
-moodle
-moodle glide carry
-shelf
+skip
+moodle glide
+skip
+moodle glide many
