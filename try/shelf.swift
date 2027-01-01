@@ -41,7 +41,7 @@ extension Try {
         // "compact": how close everything stands, with more in it and names of every length.
         if CommandLine.arguments.contains("compact") {
             for name in ["Physics", "Mathematics", "Economics"] { _ = store.addFolder(name, in: nil) }
-            for (name, wide) in [("Lecture 4", true), ("Introduction to quantum mechanics", false), ("Notes for the exam in linear algebra with answers", true), ("Weekend", false)] {
+            for (name, wide) in [("Lecture 4", true), ("Introduction to quantum mechanics", false), ("Notes for the exam in linear algebra with answers", true), ("Weekend", false), ("Дифференциальные уравнения", false), ("Электродинамика", false), ("Wahrscheinlichkeitsrechnung", false)] {
                 let book = make(2, down: false)
                 store.update(book) { ($0.name, $0.folder, $0.wides) = (name, nil, wide ? Set($0.pages.map(\.uuidString)) : nil) }
                 store.touch(book)
