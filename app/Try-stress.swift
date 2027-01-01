@@ -35,14 +35,14 @@ extension Try {
         let pdf = UIGraphicsPDFRenderer(bounds: sheet).pdfData { context in
             for page in 0..<14 {
                 context.beginPage()
-                let path = UIBezierPath()
-                for line in 0..<2_500 {
+                for line in 0..<6_000 {
+                    let path = UIBezierPath()
+                    path.lineWidth = 0.2
                     let a = Double(line * 37 + page), b = Double(line * 91 + page * 7)
                     path.move(to: CGPoint(x: 20 + a.truncatingRemainder(dividingBy: 550), y: 20 + b.truncatingRemainder(dividingBy: 800)))
                     path.addCurve(to: CGPoint(x: 20 + b.truncatingRemainder(dividingBy: 550), y: 20 + a.truncatingRemainder(dividingBy: 800)), controlPoint1: CGPoint(x: 300, y: 100), controlPoint2: CGPoint(x: 100, y: 700))
+                    path.stroke()
                 }
-                path.lineWidth = 0.2
-                path.stroke()
             }
         }
         say("made \(pdf.count / 1000) KB in \(free() - begun) ms")

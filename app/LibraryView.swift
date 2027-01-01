@@ -159,7 +159,7 @@ private struct Importing: ViewModifier {
                     zips.append(file)
                 } else if case .book(let id)? = Asking.wish(file)?.goal, store[id] != nil {
                     last[id] = await lay(file, into: id, behind: last[id], opens: all.count == 1)
-                } else if let old = await store.twin(of: file) {
+                } else if let old = store.twin(of: file) {
                     if all.count == 1 { twin = (file, old) } else {
                         twins += 1
                         done(file)
@@ -187,7 +187,7 @@ private struct Importing: ViewModifier {
             case .folder(let id): store.folder(id)?.id
             case .ai, .book: nil
             }
-            guard Papers.fits(file) else { return try await store.fetch(file, into: folder) }
+            guard Papers.fits(file) else { return try store.take([file], into: folder) }
             let new = try await store.importPages(file, in: folder, named: wish?.name)
             if wish?.goal == .ai { Organizer.house(new.id, naming: wish?.name == nil, store) }
             // A scan has no name of its own yet.
@@ -1250,7 +1250,7 @@ struct FolderView: View {
                 if document.type == "application/pdf" {
                     path.append(.notebook(try await store.write(on: document, at: file).id))
                 } else if Papers.slides(file) {
-                    if let old = await store.twin(of: file) {
+                    if let old = store.twin(of: file) {
                         open(old.id)
                     } else {
                         // The slides stay as they are, and the notebook lies beside them.

@@ -31,7 +31,7 @@ final class Wording {
         guard let document = PDFDocument(url: file) else { return nil }
         if document.isLocked { document.unlock(withPassword: "") }
         guard let page = document.page(at: index), let paper = page.pageRef, let text = page.string, page.numberOfCharacters > 0 else { return nil }
-        (self.document, self.page, self.text, turn) = (document, page, text as NSString, Papers.turn(Papers.Leaf(paper), filling: size))
+        (self.document, self.page, self.text, turn) = (document, page, text as NSString, Papers.turn(paper, filling: size))
         let all = NSRange(location: 0, length: min(page.numberOfCharacters, self.text.length))
         rows = (page.selection(for: all)?.selectionsByLine() ?? []).compactMap { line in
             guard line.numberOfTextRanges(on: page) > 0 else { return nil }
