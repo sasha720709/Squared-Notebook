@@ -361,15 +361,19 @@ final class NewTests: HandsCase {
         XCTAssertEqual(all, 0, sums.joined(separator: "; "))
     }
     /// Only for the branch night-probe: ways around that fault, one after the other.
-    func testProbeBack() {
+    func testProbeBack() { probe([0, 1, 2, 3, 4], 4) }
+    func testProbeBackTwo() { probe([2], 14) }
+    func testProbeBackThree() { probe([3, 0], 14) }
+    private func probe(_ ways: [Int], _ starts: Int) {
         executionTimeAllowance = 2400
         func alive() -> Bool { Thread.sleep(forTimeInterval: 1.5); return (try? app.snapshot()) != nil }
-        for way in [0, 1, 2, 3, 4] {
+        for way in ways {
             begin("sk-ant-demo", ["-around", "\(way)"]); var closed = 0, tries = 0
-            for _ in 0..<4 {
+            for n in 0..<(way == 0 ? 4 : starts) {
+                let name = ["Your AI", "Handwriting", "Your notebooks"][n % 3]
                 again(["-around", "\(way)"]); make("Notebook", "N"); home(); settings(); guard let size = (try? app.snapshot())?.frame.size else { continue }
                 for _ in 0..<3 {
-                    let row = app.collectionViews.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Your AI'")).firstMatch; guard row.waitForExistence(timeout: 3) else { note("way \(way): no row"); break }
+                    let row = app.collectionViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch; guard row.waitForExistence(timeout: 3) else { note("way \(way): no row"); break }
                     row.tap(); Thread.sleep(forTimeInterval: 1.2); let back = app.navigationBars.buttons.firstMatch; guard back.exists else { continue }; let to = (Double(back.frame.midX / size.width), Double(back.frame.midY / size.height))
                     tries += 1; at(to.0, to.1).tap(); if !alive() { closed += 1; break }
                 }
