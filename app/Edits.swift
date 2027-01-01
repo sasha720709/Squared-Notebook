@@ -48,7 +48,7 @@ enum Editor {
         guard let now = store[book], now.pages.contains(page) else { return false }
         let new = work(Disk.queue.sync { Disk.drawing(book, page) }, now.things(page))
         if let ink = new.ink {
-            guard (try? Disk.queue.sync({ try Disk.write(Ink.fit(ink, dark: false).dataRepresentation(), to: Disk.ink(book, page)) })) != nil else { return false }
+            guard (try? Disk.queue.sync(execute: { try Disk.write(Ink.fit(ink, dark: false).dataRepresentation(), to: Disk.ink(book, page)) })) != nil else { return false }
         }
         if let things = new.things {
             if let desk { desk.setThings(things, on: page) } else {
@@ -259,7 +259,7 @@ extension Shelf {
                 if let letters = letters(one) { new.letters = letters }
                 if new.table != nil {
                     let cells = rows(one) ?? new.table?.cells ?? [], head = one["head"] as? Bool ?? new.table?.head ?? true
-                    if let table = Table(cells, head: head) {
+                    if let table = Cells(cells, head: head) {
                         let other = Thing(table, at: to?.origin ?? new.box.origin, wide: to?.width ?? new.box.width, most: size.width - 24, letters: new.letters, color: new.color)
                         (new.table, new.words, new.box) = (other.table, other.words, other.box)
                         square(&new)
@@ -301,7 +301,7 @@ extension Shelf {
                     if new.side == .right { new.box.origin.x = box.maxX - new.box.width }
                     settles = true
                 case .table:
-                    guard let table = rows(one).flatMap({ Table($0, head: one["head"] as? Bool ?? true) }) else { said.append("A table without rows wasn't added."); continue }
+                    guard let table = rows(one).flatMap({ Cells($0, head: one["head"] as? Bool ?? true) }) else { said.append("A table without rows wasn't added."); continue }
                     new = Thing(table, at: box.origin, wide: box.width > 60 * part ? box.width : nil, most: size.width - 24, letters: letters(one) ?? Size.normal.letters * part, color: hex ?? shade)
                     square(&new)
                     (settles, printed) = (true, true)
@@ -361,7 +361,7 @@ extension Shelf {
                 Desk.opened.last { $0.notebook == book }?.discard(pages)
             }
         }
-        (proofs?.edits, proofs?.fresh, proofs?.edited) = (edits, pages, deed.id)
+        if let proofs { (proofs.edits, proofs.fresh, proofs.edited) = (edits, pages, deed.id) }
         did(deed)
     }
 

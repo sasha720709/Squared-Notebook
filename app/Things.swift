@@ -51,7 +51,7 @@ struct Thing: Codable, Identifiable, Hashable {
     /// It is only a small sign over the page, and opens when it is tapped: see Comment.swift.
     var comment: Comment?
     /// It is a table, and no box: see Table.swift.
-    var table: Table?
+    var table: Cells?
 
     private static let edge = 14.0
     private static let wide = 3.0
