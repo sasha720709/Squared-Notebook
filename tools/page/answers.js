@@ -35,6 +35,22 @@ const all = [
   ['## Prices\n1. Tea, $5\n2. **Cake**, \\$7\n\nIn 2020\n- a\n- b', 'Prices\nTea, $5\nCake, $7\nIn 2020\na\nb'],
   ['**It costs \\$5 and $x$.**', 'It costs $5 and ⟨x⟩.'],
   ['**It costs $5 and a cake $7, so $x = 12$.**', 'It costs $5 and a cake $7, so ⟨x = 12⟩.'],
+  ['Compare:\n\n| x | $x^2$ |\n|---|---|\n| 1 | 1 |\n| **2** | 4 |\n\nDone.', 'Compare:\nx | ⟨x^2⟩\n1 | 1\n2 | 4\nDone.'],
+  ['| a | $|x|$ |\n|:-:|--|\n| `a|b` | 3 |\n| | $5 |', 'a | ⟨|x|⟩\na|b | 3\n | $5'],
+  ['a | b is no table\n\nand x | y neither', 'a | b is no table\nand x | y neither'],
+  ['Here *only* the sign is *not right*, but 2*3*4 = 24 and a * b.', 'Here only the sign is not right, but 2*3*4 = 24 and a * b.'],
+  ['He says *look at $x$ now* and **bold *it* more**.', 'He says look at ⟨x⟩ now and bold it more.'],
+  ['This is ***both***, and **this *too***. A 5* hotel.', 'This is both, and this too. A 5* hotel.'],
+  // What is never closed leans until the line is over. Nobody can know before.
+  ['Use **kwargs and *args.', 'Use **kwargs and *args.', true],
+  ['$a*b*c$ and *d*', '⟨a*b*c⟩ and d'],
+  ['So\n\\begin{align*}\na &= b \\\\\n&= c\n\\end{align*}\nfine', 'So\n⟨\\begin{align*} a &= b \\\\ &= c \\end{align*}⟩\nfine'],
+  ['$$\\begin{align} a &= b \\end{align}$$', '⟨\\begin{align} a &= b \\end{align}⟩'],
+  ['With \\begin{pmatrix} 1 & 2 \\\\ 3 & 4 \\end{pmatrix} it works.', 'With ⟨\\begin{pmatrix} 1 & 2 \\\\ 3 & 4 \\end{pmatrix}⟩ it works.'],
+  ['One\n\n---\n\nTwo\n***\nThree', 'One\nTwo\nThree'],
+  ['> **Note:** read\n> this first\n\nthen', 'Note: read\nthis first\nthen'],
+  ['## **Title** here\n* first\n* second', 'Title here\nfirst\nsecond'],
+  ['חשוב *מאוד* לבדוק: | כן |', 'חשוב מאוד לבדוק: | כן |'],
   ['The limit is $0$, not $1$. It costs $4.', 'The limit is ⟨0⟩, not ⟨1⟩. It costs $4.'],
 ];
 module.exports = { all };
@@ -44,15 +60,17 @@ if (require.main === module) (async () => {
   await p.goto('file://' + page);
   const wrong = await p.evaluate((all) => {
     const read = (e) => { const c = e.cloneNode(true); for (const k of c.querySelectorAll('.katex-display, .katex')) { if (!k.isConnected && !c.contains(k)) continue; const a = k.querySelector('annotation'); if (!c.contains(k)) continue; k.replaceWith('⟨' + (a ? a.textContent : '?' + k.textContent) + '⟩') }
-      for (const x of c.querySelectorAll('li,p,pre')) x.append('\n'); return c.textContent.trim().replace(/\n+/g, '\n') };
+      for (const x of c.querySelectorAll('td:not(:last-child)')) x.append(' | ');
+      for (const x of c.querySelectorAll('li,p,pre,tr')) x.append('\n'); return c.textContent.trim().replace(/\n+/g, '\n') };
     const show = (t) => { const d = document.createElement('div'); rich(d, t); return read(d) }, out = [];
-    for (const [t, want] of all) {
+    for (const [t, want, open] of all) {
       const now = show(t); if (now !== want) out.push('WRONG ' + t + '\n   is   ' + now + '\n   want ' + want);
       let late = 0, changed = null; const end = now.replace(/\s/g, '');
       for (let n = 1; n <= t.length; n++) { const s = show(pieces(upTo({ shown: n, text: t, waiting: true })).join('\n\n')).replace(/\s/g, ''); if (!end.startsWith(s)) changed ??= t.slice(0, n) + '  shows  ' + s;
         else if (!/[⟨]/.test(end.slice(s.length, s.length + 1)) ) { const plain = t.slice(0, n).replace(/\*\*|^- /gm, '').replace(/\s/g, '').length - s.replace(/[⟨⟩]/g, '').length; if (plain > late && !/\$|\\/.test(t.slice(Math.max(0, t.slice(0,n).lastIndexOf('$')), n).slice(1))) late = plain } }
-      if (changed) out.push('CHANGES ' + changed);
-      if (late > 12) out.push('LATE by ' + late + ' letters: ' + t);
+      if (changed && !open) out.push('CHANGES ' + changed);
+      // A table waits for its second line, and a formula for its end.
+      if (late > 12 && !/\|:?-|\\begin/.test(t)) out.push('LATE by ' + late + ' letters: ' + t);
     }
     return out;
   }, all);
