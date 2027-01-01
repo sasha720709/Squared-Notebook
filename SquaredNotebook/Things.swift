@@ -69,7 +69,7 @@ struct Thing: Codable, Identifiable, Hashable {
         guard kind.thin else { return box.insetBy(dx: -4, dy: -4).contains(point) }
         let a = place(from), b = place(to), way = CGPoint(x: b.x - a.x, y: b.y - a.y), long = max(way.x * way.x + way.y * way.y, 1)
         let part = min(max(((point.x - a.x) * way.x + (point.y - a.y) * way.y) / long, 0), 1)
-        return hypot(point.x - a.x - part * way.x, point.y - a.y - part * way.y) < (tape.map { max($0 / 2, 12) } ?? 18)
+        return hypot(point.x - a.x - part * way.x, point.y - a.y - part * way.y) < 18
     }
 
     // MARK: Words
@@ -120,11 +120,9 @@ struct Thing: Codable, Identifiable, Hashable {
 
     // MARK: Drawing
 
-    /// Without the tape, which lies over the ink: see `cover`.
-    static func draw(_ things: [Thing], in context: CGContext, dark: Bool = false) { for thing in things where thing.tape == nil { thing.draw(in: context, dark: dark) } }
+    static func draw(_ things: [Thing], in context: CGContext, dark: Bool = false) { for thing in things { thing.draw(in: context, dark: dark) } }
 
-    func draw(in context: CGContext, words: Bool = true, dark: Bool = false, lifted: Bool = false) {
-        if tape != nil { return stick(in: context, lifted: lifted) }
+    func draw(in context: CGContext, words: Bool = true, dark: Bool = false) {
         context.saveGState()
         defer { context.restoreGState() }
         let color = Ink.color(color, dark: dark && kind != .note)
@@ -194,7 +192,6 @@ struct Thing: Codable, Identifiable, Hashable {
 final class ThingView: UIView {
     private var thing: Thing?
     private var dark = false
-    private var lifted = false
     /// While its words are being written, only the writing shows them.
     var writes = false { didSet { if writes != oldValue { setNeedsDisplay() } } }
 
@@ -207,10 +204,9 @@ final class ThingView: UIView {
 
     required init?(coder: NSCoder) { fatalError("not from a storyboard") }
 
-    /// - Parameter lifted: for tape that shows what is under it.
-    func show(_ new: Thing, dark: Bool, lifted: Bool = false) {
-        guard new != thing || dark != self.dark || lifted != self.lifted else { return }
-        (thing, self.dark, self.lifted) = (new, dark, lifted)
+    func show(_ new: Thing, dark: Bool) {
+        guard new != thing || dark != self.dark else { return }
+        (thing, self.dark) = (new, dark)
         frame = new.bounds
         // Sharp enough to be looked at from close by.
         contentScaleFactor = min(6, 3600 / max(frame.width, frame.height))
@@ -220,7 +216,7 @@ final class ThingView: UIView {
     override func draw(_ rect: CGRect) {
         guard let thing, let context = UIGraphicsGetCurrentContext() else { return }
         context.translateBy(x: -thing.bounds.minX, y: -thing.bounds.minY)
-        thing.draw(in: context, words: !writes, dark: dark, lifted: lifted)
+        thing.draw(in: context, words: !writes, dark: dark)
     }
 }
 

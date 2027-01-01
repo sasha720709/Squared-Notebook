@@ -25,7 +25,7 @@ final class Cloud {
 
     /// The file of a document on this device.
     func file(_ document: Document) throws -> URL {
-        guard document.waiting else { throw Trouble(text: "“\(document.name)” is still on Google Drive. Choose Google Drive in Settings to bring it here.") }
+        guard document.waiting else { throw Trouble(text: "“\(document.name)” is still on Google Drive. Bring it here in Settings.") }
         guard let file = try FileManager.default.contentsOfDirectory(at: Disk.outbox.appending(path: document.id), includingPropertiesForKeys: nil).first else { throw CocoaError(.fileNoSuchFile) }
         return file
     }

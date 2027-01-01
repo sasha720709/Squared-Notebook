@@ -21,7 +21,7 @@ enum Ink {
     static func key(_ tool: Tool) -> String { Kit.key(tool == .pen ? "color" : tool == .marker ? "light" : tool.rawValue + ".color") }
     /// What it wrote in last. In the beginning a fountain pen has blue ink.
     static func last(_ tool: Tool) -> String {
-        UserDefaults.standard.string(forKey: key(tool)) ?? (tool == .marker ? lights[0] : tool == .laser ? Laser.colors[0] : tool == .tape ? Tape.colours[1] : tool == .fountain ? all[1] : all[0])
+        UserDefaults.standard.string(forKey: key(tool)) ?? (tool == .marker ? lights[0] : tool == .laser ? Laser.colors[0] : tool == .fountain ? all[1] : all[0])
     }
 
     static func color(_ hex: String) -> UIColor {
@@ -45,14 +45,8 @@ enum Pen {
         case .marker: 6...40
         case .brush: 2...(Kit.canvas ? 48 : 28)
         case .pencil: 1.5...16
-        case .tape: 14...100
         default: 1...12
         }
-    }
-
-    /// Thin, usual and thick, to choose with one tap.
-    static func steps(_ tool: Tool) -> [Double] {
-        [0.6, 1, 1.8].map { (min(max(usual(tool) * $0, widths(tool).lowerBound), widths(tool).upperBound) * 10).rounded() / 10 }
     }
 
     static func usual(_ tool: Tool) -> Double {
@@ -62,7 +56,6 @@ enum Pen {
         case .liner: 1.6
         case .brush: Kit.canvas ? 14 : 8
         case .pencil: 3
-        case .tape: 36
         default: 2.4
         }
     }
@@ -193,7 +186,7 @@ struct ToolSign: View {
 
     var body: some View {
         if let sketch = Sketch.all[symbol] {
-            Drawn(sketch: sketch, ink: color.map { Color(Ink.color($0, dark: dusk && !["laser", "highlighter", "tape"].contains(symbol))) } ?? .primary, size: size)
+            Drawn(sketch: sketch, ink: color.map { Color(Ink.color($0, dark: dusk && symbol != "laser" && symbol != "highlighter")) } ?? .primary, size: size)
         } else {
             Image(systemName: symbol).foregroundStyle(Color.sign.opacity(0.85)).font(.system(size: size, weight: .medium))
         }
@@ -243,7 +236,7 @@ private struct Sketch {
     /// Lines that have the colour of the ink themselves.
     var tip = Path()
 
-    static let all = ["pencil.tip": pen, "highlighter": marker, "fountain": fountain, "liner": liner, "brush": brush, "pencil": pencil, "laser": laser, "tape": tape]
+    static let all = ["pencil.tip": pen, "highlighter": marker, "fountain": fountain, "liner": liner, "brush": brush, "pencil": pencil, "laser": laser]
 
     /// Along the tool from its tip, and across it.
     private static func at(_ along: Double, _ across: Double) -> CGPoint {
@@ -315,12 +308,6 @@ private struct Sketch {
     private static let pencil = Sketch(lines: line(at(22, -10.3), at(47, -22), at(47, 22), at(22, 10.3)) + body(from: 47, half: 22) + line(at(112, -22), at(112, 22)),
                                        tip: line(at(22, -10.3), at(0, 0), at(22, 10.3), closed: true))
 
-    /// A strip, torn off at both ends.
-    private static let tape: Sketch = {
-        let strip = line(at(12, -25), at(136, -25), at(128, -12.5), at(136, 0), at(128, 12.5), at(136, 25), at(12, 25), at(20, 12.5), at(12, 0), at(20, -12.5), closed: true)
-        return Sketch(ink: strip, lines: strip)
-    }()
-
     /// The light is not at the pointer, but where it points.
     private static let laser: Sketch = {
         let dot = at(9, 0)
@@ -344,7 +331,7 @@ struct ToolButton: View {
             // It opens from there, and doesn't come flying from another side.
             if desk.hangs != dock { desk.hangs = dock }
             withAnimation(.snappy(duration: 0.25)) { if on { desk.hanging.toggle() } else { desk.pick(tool) } }
-        } label: { ToolSign(symbol: symbol, color: tool.coloured ? desk.ink(of: tool) : nil, size: 17 * size) }
+        } label: { ToolSign(symbol: symbol, color: tool.writes || tool == .laser ? desk.ink(of: tool) : nil, size: 17 * size) }
             .buttonStyle(Tap(on: on, size: size, upright: dock.upright))
             .accessibilityLabel(tool.item.name)
             .accessibilityAddTraits(on ? .isSelected : [])
@@ -486,7 +473,6 @@ private struct Choices: View {
                 ForEach(Thing.Kind.shapes) { shape in kind(shape.symbol, shape.name, on: desk.shape == shape) { close { desk.draw(shape) } } }
             }
             .padding(6)
-        case .tape: TapeChoices(desk: desk)
         // Their colour is in their own menu.
         case .note, .text: EmptyView()
         }
@@ -560,36 +546,6 @@ private struct InkChoices: View {
         }
         .padding(12)
         .modifier(Rested(desk: desk, values: [width]))
-    }
-}
-
-/// The tape: its colours, with one of the user's own, and how wide it is.
-private struct TapeChoices: View {
-    let desk: Desk
-    @AppStorage(Pen.key(.tape)) private var width = Pen.usual(.tape)
-    @State private var plus = CGRect.zero
-
-    var body: some View {
-        let now = desk.ink(of: .tape), all = Tape.colours + (Tape.colours.contains(now) ? [] : [now])
-        VStack(spacing: 6) {
-            Rows(across: 6, step: 42) {
-                ForEach(all, id: \.self) { hex in
-                    Button { withAnimation(.snappy(duration: 0.25)) { desk.paint(hex, .tape) } } label: {
-                        Dot(color: Color(Ink.color(hex)), on: hex == now).frame(width: 42, height: 42).contentShape(Rectangle())
-                    }
-                    .accessibilityLabel("Colour \((all.firstIndex(of: hex) ?? 0) + 1)")
-                }
-                Button { Colours.ask(from: Ink.color(now), at: plus) { new in withAnimation(.snappy(duration: 0.25)) { desk.paint(Ink.hex(new), .tape) } } } label: {
-                    Image(systemName: "plus").font(.system(size: 12, weight: .bold)).foregroundStyle(.secondary)
-                        .frame(width: 26, height: 26).background(.primary.opacity(0.09), in: Circle())
-                        .frame(width: 42, height: 42).contentShape(Rectangle())
-                }
-                .accessibilityLabel("Add a colour")
-                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { plus = $0 }
-            }
-            Dial(name: String(localized: "Width"), value: thick($width, Pen.widths(.tape))) { Rectangle().fill(Color(Ink.color(now))).frame(width: 24, height: width / 3.2) }
-        }
-        .padding(12)
     }
 }
 

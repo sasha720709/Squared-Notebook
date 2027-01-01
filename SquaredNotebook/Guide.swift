@@ -12,6 +12,7 @@ enum Guide {
     /// Since when it is waited for.
     private static let key = "guide"
     private static var store: Store?
+    private static var icloud: ICloud?
     private static var work: Task<Void, Never>?
 
     /// The app made it here, and nobody has written in it: nothing gets lost with it. One that was taken out of the bin
@@ -19,8 +20,8 @@ enum Guide {
     nonisolated static func fresh(_ book: Notebook) -> Bool { book.id == id && book.changed == born && book.saved != nil }
 
     /// When the app opens. It may have been closed before the notebook came.
-    static func begin(_ store: Store) {
-        self.store = store
+    static func begin(_ store: Store, _ icloud: ICloud) {
+        (self.store, self.icloud) = (store, icloud)
         if UserDefaults.standard.object(forKey: key) != nil { come() }
     }
 
@@ -34,15 +35,15 @@ enum Guide {
     private static func come() {
         work?.cancel()
         work = Task {
-            guard let store, let since = UserDefaults.standard.object(forKey: key) as? Date else { return }
-            // Whether this is really someone new, the clouds know, if they can be reached. If it only says so later, the
+            guard let store, let icloud, let since = UserDefaults.standard.object(forKey: key) as? Date else { return }
+            // Whether this is really someone new, iCloud knows, if it can be reached. If it only says so later, the
             // notebook goes again.
-            for _ in 0..<40 where Keeping.shared.looks {
+            for _ in 0..<40 where icloud.on && icloud.reachable != false && !icloud.compared {
                 try? await Task.sleep(for: .seconds(0.5))
                 guard !Task.isCancelled else { return }
             }
             UserDefaults.standard.removeObject(forKey: key)
-            guard !Versions.shared.buried(id), Keeping.shared.coming == 0, store.notebooks.allSatisfy({ $0.changed > since }), !store.bin.contains(where: { $0.id == id }) else { return }
+            guard !icloud.buried(id), icloud.coming == 0, store.notebooks.allSatisfy({ $0.changed > since }), !store.bin.contains(where: { $0.id == id }) else { return }
             make(in: store)
         }
     }
@@ -119,7 +120,7 @@ enum Guide {
 
     private static func thing(_ one: Page.Words) -> Thing {
         // Without a private AI for this iPad there is only one way.
-        let alone = "For that I need an AI: your own key from an AI company. You set it up once, under “Your AI”."
+        let alone = "For that I need an AI: your own key from an AI company. You set it up once, in Settings, under AI."
         let key = one.words.hasPrefix("For that I need an AI") && !LocalAI.fits ? alone : one.words
         let left = across(one.box[0], one.way), right = across(one.box[0] + one.box[2], one.way)
         var new = Thing(one.kind, from: CGPoint(x: left, y: one.box[1]), to: CGPoint(x: right, y: one.box[1] + one.box[3]), color: one.color)
