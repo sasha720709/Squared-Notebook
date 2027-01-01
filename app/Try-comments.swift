@@ -17,7 +17,8 @@ extension Try {
         let book = make(2, down: true)
         store.update(book) { $0.name = "Algorithms" }
         let page = store[book]!.pages[0], second = store[book]!.pages[1]
-        try! Disk.write(PKDrawing(strokes: Array(grid.strokes.prefix(21))).dataRepresentation(), to: Disk.ink(book, page))
+        let pretty = CommandLine.arguments.contains("picture")
+        try! Disk.write((pretty ? Eigen.drawing : PKDrawing(strokes: Array(grid.strokes.prefix(21)))).dataRepresentation(), to: Disk.ink(book, page))
         var one = Shelf(store: store, cloud: cloud, reading: reading, id: book)
         one.did = { _ in }
         say(await one.act("customize", ["buttons": [["button": "comment", "do": "put"]]]) { _ in }.replacingOccurrences(of: "\n", with: " / "))
@@ -40,12 +41,24 @@ extension Try {
             while let next = top?.presentedViewController { top = next }
             return top as? CommentWindow
         }
+        var under: CGRect?
         func shot(_ name: String) {
             let format = UIGraphicsImageRendererFormat()
             format.scale = 2
             shots.append((name, UIGraphicsImageRenderer(size: CGSize(width: view.bounds.width, height: min(view.bounds.height, 620)), format: format).image { _ in
                 view.drawHierarchy(in: view.bounds, afterScreenUpdates: false)
-                if let part = card?.view { part.drawHierarchy(in: part.convert(part.bounds, to: view), afterScreenUpdates: false) }
+                // On a Mac the card is a window of its own: it is drawn below its sign here.
+                guard let part = card?.view, let under else { return }
+                let at = CGRect(x: under.minX - 24, y: under.maxY + 12, width: part.bounds.width, height: part.bounds.height), shape = UIBezierPath(roundedRect: at, cornerRadius: 24), context = UIGraphicsGetCurrentContext()!
+                context.saveGState()
+                context.setShadow(offset: CGSize(width: 0, height: 6), blur: 24, color: UIColor.black.withAlphaComponent(0.25).cgColor)
+                UIColor.white.setFill()
+                shape.fill()
+                context.restoreGState()
+                context.saveGState()
+                shape.addClip()
+                part.drawHierarchy(in: at, afterScreenUpdates: false)
+                context.restoreGState()
             }))
         }
         func place(_ at: CGPoint) -> CGPoint {
@@ -67,6 +80,23 @@ extension Try {
         func middle(_ one: Thing) -> CGPoint { CGPoint(x: one.tip.x + 15, y: one.tip.y - 15) }
         var all: [Thing] { sheet.things.filter { $0.comment != nil } }
 
+        if pretty {
+            open.pick(.comment)
+            await wait(0.4)
+            await tap(CGPoint(x: 352, y: 502))
+            await close("Why minus 1? Ask in class.")
+            Comment.add([Comment.New(words: "Show how you get this determinant.", date: .now - 2 * 86400, place: (page, CGPoint(x: 596, y: 402)))], by: .teacher, to: book, in: store)
+            await wait(1)
+            shot("closed")
+            for (name, one) in zip(["mine", "teacher"], all) {
+                under = sheet.pinViews[one.id].map { $0.convert($0.bounds, to: view) }
+                await wait(0.5)
+                await tap(middle(one), .direct)
+                shot(name)
+                await close(nil)
+            }
+            return say("comments picture: done")
+        }
         for pencil in [true, false] {
             kept.set(pencil, forKey: "pencil")
             let kind = pencil ? UITouch.TouchType.pencil : .direct, name = pencil ? "Pencil" : "finger"
