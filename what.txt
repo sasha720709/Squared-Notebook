@@ -1,5 +1,2 @@
-merge
-skip
-menu 40 short beside
-skip
 plain
+skip

@@ -62,5 +62,26 @@ extension Try {
         let begun = CACurrentMediaTime()
         for (from, _) in all { _ = Plain.words(from) }
         say("plain: \(wrong) things wrong in \(all.count), \(String(format: "%.1f", (CACurrentMediaTime() - begun) * 1000)) ms for all")
+        against(all.map(\.0))
+    }
+
+    /// The version before is in plain-before.swift: put together at random, both have to say the same.
+    private func against(_ texts: [String]) {
+        var seed: UInt64 = 7
+        func next(_ n: Int) -> Int { seed = seed &* 6364136223846793005 &+ 1442695040888963407; return Int(seed >> 33) % n }
+        let bits = texts.flatMap { text -> [String] in
+            let signs = Array(text); guard signs.count > 6 else { return [text] }
+            return [text, String(signs[..<(signs.count / 2)]), String(signs[(signs.count / 2)...]), String(signs[(signs.count / 3)..<(2 * signs.count / 3)])]
+        } + ["$", "\\", "{", "}", "_", "^", "&", "*", "**", "`", " ", "  ", "\\begin{pmatrix}", "\\end{pmatrix}", "\\\\", "\\_", "\\{", "\\}", "\\,", "\n", "ab_cd", "x_1", "\\alpha"]
+        var apart = 0, before = 0.0, now = 0.0
+        for _ in 0..<1500 {
+            let text = (0...next(4)).map { _ in bits[next(bits.count)] }.joined()
+            let one = CACurrentMediaTime(), old = PlainBefore.words(text), two = CACurrentMediaTime(), new = Plain.words(text)
+            before += two - one; now += CACurrentMediaTime() - two
+            guard old != new else { continue }
+            apart += 1
+            if apart < 8 { say("NOT THE SAME “\(text)”: before “\(old)”, now “\(new)”") }
+        }
+        say("plain: \(apart) of 1500 not as before, \(String(format: "%.0f", before * 1000)) ms before, \(String(format: "%.0f", now * 1000)) ms now")
     }
 }

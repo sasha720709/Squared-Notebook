@@ -27,6 +27,7 @@ enum Plain {
 
     /// Without the stars that make words bold or let them lean. A power and a (*) keep theirs.
     private static func unmarked(_ text: String) -> String {
+        guard text.contains("*") else { return text }
         var text = text.replacing(/(\d)\*\*(?=[A-Za-z\d(])|([)\]])\*\*(?=\d)|([A-Za-z_])\*\*(?=\d)/) { found -> String in
             String(found.1 ?? found.2 ?? found.3 ?? "") + "\u{E003}"
         }
@@ -47,39 +48,30 @@ enum Plain {
         text.matches(of: /\\([a-zA-Z]{2,})/).contains { signs[String($0.1)] != nil || others.contains(String($0.1)) }
     }
 
-    private static func tidy(_ text: String) -> String { text.replacing(/[^\S\n]{2,}/, with: " ").trimmingCharacters(in: .whitespacesAndNewlines) }
+    private static func tidy(_ text: String) -> String {
+        (text.contains("  ") ? text.replacing(/[^\S\n]{2,}/, with: " ") : text).trimmingCharacters(in: .whitespacesAndNewlines)
+    }
 
     /// `alone` is what stood between dollar signs. Otherwise it is a whole sentence with a formula somewhere in it.
+    /// Looking for a pattern takes long, so it is only done where its first sign is there at all.
     private static func formula(_ tex: String, alone: Bool) -> String {
-        var text = tex.replacing(/\\begin\{[bBpvV]?matrix\}(.*?)\\end\{[bBpvV]?matrix\}/) { found -> String in
-            let rows = String(found.1).replacing(/\s*\\\\\s*/, with: "; ").replacing("&", with: " ").trimmingCharacters(in: .whitespaces)
-            return "(" + rows + ")"
+        guard tex.contains(where: { "\\^_{}&".contains($0) }) else { return tidy(tex) }
+        var text = tex
+        if text.contains("\\begin") {
+            text = text.replacing(/\\begin\{[bBpvV]?matrix\}(.*?)\\end\{[bBpvV]?matrix\}/) { found -> String in
+                let rows = String(found.1).replacing(/\s*\\\\\s*/, with: "; ").replacing("&", with: " ").trimmingCharacters(in: .whitespaces)
+                return "(" + rows + ")"
+            }
+            text = text.replacing(/\\(?:begin|end)\{[a-zA-Z]+\*?\}/, with: " ")
         }
-        text = text.replacing(/\\(?:begin|end)\{[a-zA-Z]+\*?\}/, with: " ")
-        if alone { text = text.replacing(/(^|[^\\])&/) { found -> String in String(found.1) + " " } }
-        // What is meant as it stands there is put aside, so that nothing below takes it for a sign of LaTeX.
-        text = text.replacing("\\\\", with: " ").replacing("\\{", with: "\u{E000}").replacing("\\}", with: "\u{E001}").replacing("\\_", with: "\u{E002}")
+        if alone, text.contains("&") { text = text.replacing(/(^|[^\\])&/) { found -> String in String(found.1) + " " } }
         // Words with a line between them are a name.
-        text = text.replacing(/([A-Za-z]{2,})_(?=[A-Za-z]{2,})/) { String($0.1) + "\u{E002}" }
-        text = text.replacing(/\\([%&#$])/) { String($0.1) }.replacing(/\\[,;: ]|\\q?quad(?![a-zA-Z])/, with: " ").replacing("\\!", with: "").replacing("\\|", with: "‖")
-        text = text.replacing(/\\(?:left|right|[bB]igg?[lr]?|displaystyle|limits|nolimits)(?![a-zA-Z])\s*/, with: "")
-        text = text.replacing(/\\([a-zA-Z]+)/) { signs[String($0.1)] ?? String($0.0) }
-        text = text.replacing(/\\(hat|widehat|bar|overline|vec|tilde|widetilde|dot)\s*(?:\{(\p{L})\}|(\p{L})(?!\p{L}))/) { found -> String in
-            String(found.2 ?? found.3 ?? "") + (above[String(found.1)] ?? "")
-        }
+        if text.contains("_") { text = text.replacing(/([A-Za-z]{2,})_(?=[A-Za-z]{2,})/) { String($0.1) + "\u{E002}" } }
+        if text.contains("\\") { text = signed(text) }
         for _ in 0..<8 {
+            guard text.contains("{") || text.contains("\\") else { break }
             let before = text
-            text = text.replacing(/\\mathbb\s*(?:\{([A-Z])\}|([A-Z]))/) { found -> String in
-                let letter = String(found.1 ?? found.2 ?? "")
-                return double[letter] ?? letter
-            }
-            text = text.replacing(/\\[dtc]?frac\s*(?:\{([^{}]*)\}|(\w))\s*(?:\{([^{}]*)\}|(\w))/) { found -> String in
-                let below = bound(found.3 ?? found.4 ?? "")
-                return bound(found.1 ?? found.2 ?? "") + "/" + (below.contains(/^\d+\p{L}/) ? "(" + below + ")" : below)
-            }
-            text = text.replacing(/\\[dt]?binom\s*\{([^{}]*)\}\s*\{([^{}]*)\}/) { found -> String in "C(" + String(found.1) + ", " + String(found.2) + ")" }
-            text = text.replacing(/\\sqrt\s*(?:\{([^{}]*)\}|(\w))/) { found -> String in "√" + bound(found.1 ?? found.2 ?? "") }
-            text = text.replacing(/\\(?:text[a-z]*|math[a-z]+|emph|operatorname\*?|boldsymbol|overline|underline|wide[a-z]+|hat|bar|vec|tilde|dot|mbox|boxed)\s*\{([^{}]*)\}/) { String($0.1) }
+            if text.contains("\\") { text = built(text) }
             text = text.replacing(/([\^_])\s*\{([^{}]*)\}/) { small($0.1 == "^", $0.2) }
             if text == before { break }
         }
@@ -90,16 +82,47 @@ enum Plain {
             // Only with one letter before it and one behind it: my_list is no formula.
             text = text.replacing(/((?:^|[^A-Za-z0-9_])\p{L}|[)\]|])([\^_])([\p{L}\d+\-*∞])(?![\p{L}\d_])/) { found -> String in String(found.1) + small(found.2 == "^", found.3) }
         }
-        text = text.replacing(/\\((?:arc)?(?:sin|cos|tan|cot)h?|log|ln|lg|exp|max|min|sup|inf|lim|det|dim|ker|deg|gcd)\s*\{([^{}]*)\}/) { found -> String in String(found.1) + " " + String(found.2) }
+        if text.contains("\\") { text = bare(text, alone) }
+        text = text.filter { $0 != "{" && $0 != "}" }
+        return tidy(text.replacing("\u{E000}", with: "{").replacing("\u{E001}", with: "}").replacing("\u{E002}", with: "_"))
+    }
+
+    /// The signs that have a letter of their own. What is meant as it stands there is put aside, so that nothing takes it for LaTeX.
+    private static func signed(_ tex: String) -> String {
+        var text = tex.replacing("\\\\", with: " ").replacing("\\{", with: "\u{E000}").replacing("\\}", with: "\u{E001}").replacing("\\_", with: "\u{E002}")
+        text = text.replacing(/\\([%&#$])/) { String($0.1) }.replacing(/\\[,;: ]|\\q?quad(?![a-zA-Z])/, with: " ").replacing("\\!", with: "").replacing("\\|", with: "‖")
+        text = text.replacing(/\\(?:left|right|[bB]igg?[lr]?|displaystyle|limits|nolimits)(?![a-zA-Z])\s*/, with: "")
+        text = text.replacing(/\\([a-zA-Z]+)/) { signs[String($0.1)] ?? String($0.0) }
+        return text.replacing(/\\(hat|widehat|bar|overline|vec|tilde|widetilde|dot)\s*(?:\{(\p{L})\}|(\p{L})(?!\p{L}))/) { found -> String in
+            String(found.2 ?? found.3 ?? "") + (above[String(found.1)] ?? "")
+        }
+    }
+
+    /// What is made of parts, from the inside out.
+    private static func built(_ tex: String) -> String {
+        var text = tex.replacing(/\\mathbb\s*(?:\{([A-Z])\}|([A-Z]))/) { found -> String in
+            let letter = String(found.1 ?? found.2 ?? "")
+            return double[letter] ?? letter
+        }
+        text = text.replacing(/\\[dtc]?frac\s*(?:\{([^{}]*)\}|(\w))\s*(?:\{([^{}]*)\}|(\w))/) { found -> String in
+            let below = bound(found.3 ?? found.4 ?? "")
+            return bound(found.1 ?? found.2 ?? "") + "/" + (below.contains(/^\d+\p{L}/) ? "(" + below + ")" : below)
+        }
+        text = text.replacing(/\\[dt]?binom\s*\{([^{}]*)\}\s*\{([^{}]*)\}/) { found -> String in "C(" + String(found.1) + ", " + String(found.2) + ")" }
+        text = text.replacing(/\\sqrt\s*(?:\{([^{}]*)\}|(\w))/) { found -> String in "√" + bound(found.1 ?? found.2 ?? "") }
+        return text.replacing(/\\(?:text[a-z]*|math[a-z]+|emph|operatorname\*?|boldsymbol|overline|underline|wide[a-z]+|hat|bar|vec|tilde|dot|mbox|boxed)\s*\{([^{}]*)\}/) { String($0.1) }
+    }
+
+    /// The rest without its backslash.
+    private static func bare(_ tex: String, _ alone: Bool) -> String {
+        var text = tex.replacing(/\\((?:arc)?(?:sin|cos|tan|cot)h?|log|ln|lg|exp|max|min|sup|inf|lim|det|dim|ker|deg|gcd)\s*\{([^{}]*)\}/) { found -> String in String(found.1) + " " + String(found.2) }
         text = text.replacing(/\\pmod\s*\{([^{}]*)\}/) { found -> String in "(mod " + String(found.1) + ")" }
         text = text.replacing(/\\[a-zA-Z]{2,}\s*\{([^{}]*)\}/) { String($0.1) }
-        text = text.replacing(/\\([a-zA-Z]+)/) { found -> String in
+        return text.replacing(/\\([a-zA-Z]+)/) { found -> String in
             let name = String(found.1)
             if name.count > 1 { return name }
             return alone ? double[name] ?? name : String(found.0)
         }
-        text = text.replacing(/[{}]/, with: "")
-        return tidy(text.replacing("\u{E000}", with: "{").replacing("\u{E001}", with: "}").replacing("\u{E002}", with: "_"))
     }
 
     /// As one thing, where a bar or a root held it together.
