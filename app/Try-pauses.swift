@@ -1,0 +1,154 @@
+import PencilKit
+import SwiftUI
+import UIKit
+
+extension Try {
+    /// What somebody does in a notebook whose pages are full, one thing after another: how long does the app stand still for each?
+    func pauses() async {
+        if CommandLine.arguments.contains("library") { return await pausesAtHome() }
+        let pulse = Pulse()
+        defer { pulse.stop() }
+        func took(_ name: String, rest: Double = 0.7, _ work: () async -> Void) async {
+            await wait(0.4)
+            _ = pulse.take()
+            await work()
+            await wait(rest)
+            say("\(name): " + pulse.take())
+        }
+        /// A page with so many short lines on it, as of somebody who writes small.
+        func full(_ many: Int, seed: Int) -> PKDrawing {
+            PKDrawing(strokes: (0..<many).map { one in
+                let x = 30 + Double(one % 60) * 13, y = 50 + Double(one / 60) * (1100 / Double(max(many / 60, 1))), color: UIColor = (one / 60) % 7 == seed % 7 ? .systemBlue : .black
+                return PKStroke(ink: PKInk(one % 200 == 0 ? .marker : .pen, color: color), path: PKStrokePath(controlPoints: (0..<16).map { step in
+                    PKStrokePoint(location: CGPoint(x: x + Double(step) * 0.7, y: y + sin(Double(step + one + seed)) * 4), timeOffset: Double(step) * 0.01, size: CGSize(width: 2, height: 2), opacity: 1, force: 1, azimuth: 0, altitude: 1)
+                }, creationDate: Date(timeIntervalSinceReferenceDate: 800_000_000 + Double(one) * 0.4)))
+            })
+        }
+        /// Where a point of the open page is in the window.
+        func seen(_ at: CGPoint) -> CGPoint {
+            guard let page = strip.page else { return .zero }
+            let all = page.whole(in: strip), near = all.width / page.size.width
+            return strip.convert(CGPoint(x: all.minX + at.x * near, y: all.minY + at.y * near), to: nil)
+        }
+        /// A finger or a Pencil along these points of the page.
+        func go(_ points: [CGPoint], _ long: Double) async {
+            guard let window = view.window else { return }
+            let places = points.map(seen), finger = Finger(places[0], window, 0), begun = CACurrentMediaTime()
+            Finger.send([finger])
+            while true {
+                try? await Task.sleep(for: .milliseconds(8))
+                let now = CACurrentMediaTime() - begun
+                if now > long { break }
+                let at = now / long * Double(places.count - 1), index = min(Int(at), places.count - 2), a = places[index], b = places[index + 1]
+                finger.be(.moved, CGPoint(x: a.x + (b.x - a.x) * (at - Double(index)), y: a.y + (b.y - a.y) * (at - Double(index))))
+                Finger.send([finger])
+            }
+            finger.be(.ended)
+            Finger.send([finger])
+        }
+        for (many, down) in [(800, false), (4000, false), (4000, true)] {
+            say("— \(many) lines on every page, \(down ? "below each other" : "side by side")")
+            let book = make(12, down: down)
+            for (index, page) in store[book]!.pages.enumerated() { try! Disk.write(full(many, seed: index).dataRepresentation(), to: Disk.ink(book, page)) }
+            await took("open the notebook", rest: 1.2) { open(book) }
+            for (name, index) in [("the next page", 1), ("one more", 2), ("back", 1), ("far away", 8), ("and back to the first", 0)] {
+                await took("to \(name)") { desk.go(to: index) }
+            }
+            Finger.kind = .pencil
+            desk.pick(.pen)
+            await took("write a line and turn the page at once") {
+                await go([CGPoint(x: 100, y: 300), CGPoint(x: 300, y: 320), CGPoint(x: 420, y: 300)], 0.3)
+                desk.go(to: 1)
+            }
+            await took("and back") { desk.go(to: 0) }
+            await took("write three lines") {
+                for line in 0..<3 {
+                    await go([CGPoint(x: 100, y: 400 + line * 20), CGPoint(x: 300, y: 420 + line * 20), CGPoint(x: 420, y: 400 + line * 20)], 0.3)
+                    await wait(0.1)
+                }
+            }
+            await took("what was written dries and is saved", rest: 2.5) {}
+            desk.pick(.lasso)
+            await took("take everything into the lasso") { await go([CGPoint(x: 8, y: 20), CGPoint(x: 400, y: 400), CGPoint(x: 830, y: 760)], 0.5) }
+            say("    \(strip.page?.picked?.strokes.count ?? 0) lines are in it")
+            await took("carry it") { await go([CGPoint(x: 400, y: 400), CGPoint(x: 430, y: 440), CGPoint(x: 460, y: 420)], 0.5) }
+            await took("let go of it") { strip.page?.deselect() }
+            await took("undo that") { desk.undo() }
+            desk.pick(.eraser)
+            await took("rub across the page") { await go([CGPoint(x: 60, y: 500), CGPoint(x: 700, y: 520), CGPoint(x: 100, y: 560)], 1) }
+            await took("undo that too") { desk.undo() }
+            desk.pick(.pen)
+            await took("nearer") { strip.page?.magnify(around: CGPoint(x: 300, y: 300)) }
+            await took("as wide as the window again") { desk.fitWidth() }
+            await took("copy the page") { desk.copyPage() }
+            await took("a new page after it") { desk.addPage(.after) }
+            await took("paste into it") { desk.paste() }
+            await took("remove it again") { desk.removePage() }
+            await took("other paper, on this page") { desk.lay(.lines, desk.tint(store[book]!.pages[desk.at])) }
+            await took("dark paper, on all pages", rest: 1.2) { desk.lay(.lines, .dark, everywhere: true) }
+            await took("and white again", rest: 1.2) { desk.lay(.squares, .blue, everywhere: true) }
+            await took("on its long side") { desk.turn(wide: true) }
+            await took("and back on its short one") { desk.turn(wide: false) }
+            await took("the page as the AI sees it") { _ = await desk.picture().value }
+            await took("close it") { desk.close() }
+        }
+        say("pauses: \(wrong) things wrong")
+    }
+
+    /// The same on the home screen, with more in it than most people ever have.
+    private func pausesAtHome() async {
+        let pulse = Pulse()
+        defer { pulse.stop() }
+        func took(_ name: String, rest: Double = 1, _ work: () async -> Void) async {
+            await wait(0.5)
+            _ = pulse.take()
+            await work()
+            await wait(rest)
+            say("\(name): " + pulse.take())
+        }
+        UserDefaults.standard.set(true, forKey: "welcomed")
+        UserDefaults.standard.set(News.updates.count, forKey: "news")
+        let cloud = Cloud(store), icloud = ICloud(store), reading = Reading(store)
+        var books: [UUID] = []
+        for term in 0..<12 {
+            let folder = store.addFolder("Semester \(term)", in: nil).id
+            for course in 0..<4 {
+                let inner = store.addFolder("Course \(term).\(course)", in: folder).id
+                for book in 0..<6 {
+                    let id = store.add("Notebook \(term).\(course).\(book)", in: inner).id
+                    store.update(id) { $0.pages = (0..<30).map { _ in UUID() } }
+                    books.append(id)
+                }
+            }
+        }
+        for book in 0..<60 { books.append(store.add("Loose \(book)", in: nil).id) }
+        for id in books.suffix(30) { store.touch(id) }
+        say("\(store.notebooks.count) notebooks, \(store.folders.count) folders")
+        var host: UIViewController?
+        await took("the home screen comes", rest: 2) {
+            let one = UIHostingController(rootView: AnyView(LibraryView().environment(store).environment(cloud).environment(icloud).environment(reading)))
+            one.traitOverrides.horizontalSizeClass = .regular
+            addChild(one)
+            one.view.frame = CGRect(x: 0, y: 0, width: 1180, height: 820)
+            view.addSubview(one.view)
+            one.didMove(toParent: self)
+            host = one
+        }
+        for turn in 0..<2 {
+            await took("the menu goes \(turn == 0 ? "" : "again")") { Home.shared.toggle(false) }
+            await took("and comes \(turn == 0 ? "" : "again")") { Home.shared.toggle(false) }
+        }
+        await took("one notebook gets another name") { store.update(books[3]) { $0.name = "Another name" } }
+        await took("something was written in one") { store.touch(books[200]) }
+        await took("forty go into the bin") { for id in books[100..<140] { store.delete(.notebook(id)) } }
+        await took("and come back") { for id in books[100..<140] { store.putBack(id) } }
+        await took("a folder with everything in it goes into the bin") { if let one = store.folders.first(where: { $0.name == "Semester 5" }) { store.delete(.folder(one.id)) } }
+        for word in ["notebook", "course 3", "semester", "loose 41"] {
+            await took("look for “\(word)”", rest: 0.2) { _ = store.notebooks.filter { $0.name.localizedCaseInsensitiveContains(word) } }
+        }
+        host?.willMove(toParent: nil)
+        host?.view.removeFromSuperview()
+        host?.removeFromParent()
+        say("pauses library: \(wrong) things wrong")
+    }
+}
