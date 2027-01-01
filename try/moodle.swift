@@ -90,17 +90,17 @@ final class Campus: URLProtocol {
         case "31": return said("87.00&nbsp;/&nbsp;100.00", 1, "<p>Good work, but explain your steps more.</p><p>Question 2: wrong case of the Master theorem,<br>there is no log factor here.</p><p>Question 3: the base case is missing.</p>")
         case "32": return said("8.50 / 10.00", 2, "", [file("checked.pdf")], handed: [file("mine.pdf")])
         case "33": return said("100.00 / 100.00", 3, "")
-        case "35": return said("70.00 / 100.00", 60, "Late")
         case "37": return said("95.00 / 100.00", 4, "", handed: [file("mine.pdf")])
         // At Ben-Gurion, a teacher may give a word. And Moodle makes a copy by itself, also when nothing was written into it.
         case "39": return said(regraded["39"] ?? "הוגש", regraded["39"] == nil ? 5 : 0, "", [file("same.pdf")], handed: [file("mine.pdf")])
         case "40": return said("לא הוגש", 5, "", [file("same.pdf")])
-        case "42", "45":
+        case "35", "42", "45":
             // The teacher drew on it in Moodle: then there are also copies that Moodle only works with. Nothing was drawn on 42,
             // and with 45 the drawings are on what was handed in the time before.
             func drawn(_ files: [[String: Any]]) -> [String: Any] { ["type": "editpdf", "name": "Annotate PDF", "fileareas": [["area": "download", "files": files], ["area": "combined", "files": [file("combined.pdf")]], ["area": "partial", "files": []], ["area": "stamps", "files": [file("smile.png")]]]] }
-            var all = said(fields["assignid"] == "42" ? "100.00 / 100.00" : "95.00 / 100.00", 5, "", handed: [file("mine.pdf")]), answer = all["feedback"] as! [String: Any]
-            answer["plugins"] = [drawn([])]
+            var all = said(fields["assignid"] == "42" ? "100.00 / 100.00" : fields["assignid"] == "35" ? "95.50 / 100.00" : "95.00 / 100.00", fields["assignid"] == "35" ? 60 : 5, "", handed: [file("mine.pdf")]), answer = all["feedback"] as! [String: Any]
+            // 35 was handed in once, long ago.
+            answer["plugins"] = [drawn(fields["assignid"] == "35" ? [file("red.pdf")] : [])]
             all["feedback"] = answer
             if fields["assignid"] == "45" { all["previousattempts"] = [["attemptnumber": 0, "submission": ["plugins": [["type": "file", "name": "x", "fileareas": [["area": "submission_files", "files": [file("mine.pdf")]]]]]], "grade": ["grade": "50"], "feedbackplugins": [drawn([file("red.pdf")])]]] }
             return all
@@ -370,7 +370,7 @@ extension Try {
         say("FEEDBACK row \(moodle.row.map(\.name)), grades \(moodle.row.map { moodle.checked($0)?.grade ?? "-" }), trouble \(moodle.trouble ?? "none")")
         check(Set(moodle.back.new.map(\.id)) == [31, 32, 33, 37, 39, 40, 42, 43, 44, 45] && moodle.row.first?.id == 34 && moodle.row.count == 11, "not the right ones in the row")
         check(moodle.checked(moodle.homework(31)!)?.words == "Good work, but explain your steps more.\nQuestion 2: wrong case of the Master theorem,\nthere is no log factor here.\nQuestion 3: the base case is missing.", "the words are wrong: \(moodle.checked(moodle.homework(31)!)?.words ?? "none")")
-        check(moodle.checked(moodle.homework(35)!) != nil, "the old one isn't known")
+        check(moodle.older.map(\.id) == [35] && moodle.checked(moodle.homework(35)!)?.grade == "95.5" && moodle.checked(moodle.homework(35)!)?.back.map(\.name) == ["red.pdf"], "the old one isn't known, or not its marked copy: \(moodle.older.map(\.name)), \(String(describing: moodle.checked(moodle.homework(35)!)))")
         await shot("the grades", AnyView(NavigationStack { FolderView(id: nil, path: .constant([])) }), CGSize(width: 840, height: 800), "en", false)
         await shot("the grades, in Hebrew and dark", AnyView(NavigationStack { FolderView(id: nil, path: .constant([])) }), CGSize(width: 840, height: 800), "he", true)
         // Words in place of a grade, and copies with nothing in them.
@@ -381,9 +381,9 @@ extension Try {
         func card(_ id: Int, _ problem: String? = nil) -> AnyView {
             AnyView(HomeworkCard(homework: moodle.homework(id)!, working: false, finding: false, problem: .constant(problem), look: {}, bring: {}).background(Color(.systemBackground)).frame(maxHeight: .infinity, alignment: .top))
         }
-        for id in [34, 31, 39, 40, 42, 43, 44, 45] { await shot("window \(id)", card(id), CGSize(width: 300, height: 420), id == 39 ? "he" : "en", id == 40) }
-        for (id, clean) in [(39, true), (40, nil), (42, nil), (43, false), (45, false), (44, nil)] as [(Int, Bool?)] { check(moodle.checked(moodle.homework(id)!)?.clean == clean, "\(id) is taken for \(String(describing: moodle.checked(moodle.homework(id)!)?.clean))") }
-        check([39, 40, 42].allSatisfy { moodle.checked(moodle.homework($0)!)?.says == false } && [43, 44, 45].allSatisfy { moodle.checked(moodle.homework($0)!)?.says == true }, "something to see where nothing is, or the other way round")
+        for id in [34, 31, 35, 39, 40, 42, 43, 44, 45] { await shot("window \(id)", card(id), CGSize(width: 300, height: 420), id == 39 ? "he" : "en", id == 40) }
+        for (id, clean) in [(39, true), (40, nil), (42, nil), (43, false), (35, false), (45, false), (44, nil)] as [(Int, Bool?)] { check(moodle.checked(moodle.homework(id)!)?.clean == clean, "\(id) is taken for \(String(describing: moodle.checked(moodle.homework(id)!)?.clean))") }
+        check([39, 40, 42].allSatisfy { moodle.checked(moodle.homework($0)!)?.says == false } && [35, 43, 44, 45].allSatisfy { moodle.checked(moodle.homework($0)!)?.says == true }, "something to see where nothing is, or the other way round")
         do { try await moodle.inspect(moodle.homework(44)!); check(false, "no error for a copy that doesn't come") } catch { say("WINDOW error: \(error.localizedDescription)") }
         check(moodle.checked(moodle.homework(42)!)?.back.isEmpty == true && moodle.checked(moodle.homework(45)!)?.back.map(\.name) == ["red.pdf"], "the wrong copies: \(moodle.checked(moodle.homework(42)!)?.back.map(\.name) ?? []), \(moodle.checked(moodle.homework(45)!)?.back.map(\.name) ?? [])")
         // What an older app has kept is asked once more.
@@ -433,6 +433,8 @@ extension Try {
         do {
             let circled = try await moodle.review(moodle.homework(43)!, store)
             check(circled.flatMap { store[$0]?.pages.count } == 2 && circled.flatMap { store[$0]?.name } == "Homework 8 ✓", "the copy with the circle isn't shown")
+            let single = try await moodle.review(moodle.homework(35)!, store)
+            check(single.flatMap { store[$0]?.name } == "Homework 1 ✓" && single.flatMap { store[$0]?.pages.count } == 2, "the marked copy of a homework that was handed in once isn't shown")
             check(moodle.kept.made[43] != nil && moodle.kept.made[43] != circled, "the user's own is gone")
         } catch { check(false, "the circle: \(error)") }
         do { _ = try await moodle.review(moodle.homework(44)!, store); check(false, "a lost copy is no error") } catch { check(moodle.checked(moodle.homework(44)!)?.laid == false, "it isn't asked again") }
