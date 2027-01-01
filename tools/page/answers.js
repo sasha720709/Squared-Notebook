@@ -70,6 +70,14 @@ const all = [
   ['The matrix $\\begin{psmallmatrix}1&0\\\\0&1\\end{psmallmatrix}$ is small', 'The matrix ⟨\\left(\\begin{smallmatrix}1&0\\\\0&1\\end{smallmatrix}\\right)⟩ is small'],
   ['So $\\qty{9.81}{\\meter\\per\\second\\squared}$ and $\\mathbbm{1}_A$', 'So ⟨{9.81\\,\\mathrm{m\\,s^{-2}}}⟩ and ⟨\\mathbbm{1}_A⟩'],
   ['Burn $\\ce{2H2 + O2 -> 2H2O}$', 'Burn ⟨{\\mathrm{2\\,H_{2} + O_{2}\\;\\xrightarrow{\\quad}\\;2\\,H_{2}O}}⟩'],
+  ['See [the book](https://a.org/b_(c)) and [1, 2], f[3](x), [ok].', 'See the book and [1, 2], f[3](x), [ok].'],
+  ['It is ~~not~~ true, about ~5 and a~b, ~~~ or ~~ there.', 'It is not true, about ~5 and a~b, ~~~ or ~~ there.'],
+  ['H<sub>2</sub>O, x<sup>2</sup>, a<b and b>c, <i>wet</i> &amp; cold<br>next, a & b &c.', 'H2O, x2, a<b and b>c, wet & coldnext, a & b &c.'],
+  ['1. First\n   - inside **bold**\n   - more\n     words of it\n2. Second\n10. Ten', 'First\ninside bold\nmore\nwords of it\nSecond\nTen'],
+  ['- [x] done\n- [ ] not yet\n- [1] is a source', 'done\nnot yet\n[1] is a source'],
+  ['1. So\n   $$x=1$$\n   and on.\n2. Then', 'So\n⟨x=1⟩\nand on.\nThen'],
+  ['- a\n    - b\n        - c\n- d\n\n    - e after a gap', 'a\nb\nc\nd\ne after a gap'],
+  ['| a | b |\n|---|---|\n| x<br>y | [z](https://a.b) |', 'a | b\nxy | z'],
 ];
 module.exports = { all };
 if (require.main === module) (async () => {
@@ -79,16 +87,17 @@ if (require.main === module) (async () => {
   const wrong = await p.evaluate((all) => {
     const read = (e) => { const c = e.cloneNode(true); for (const k of c.querySelectorAll('.katex-display, .katex')) { if (!k.isConnected && !c.contains(k)) continue; const a = k.querySelector('annotation'); if (!c.contains(k)) continue; k.replaceWith('⟨' + (a ? a.textContent : '?' + k.textContent) + '⟩') }
       for (const x of c.querySelectorAll('td:not(:last-child)')) x.append(' | ');
+      for (const x of c.querySelectorAll('li > ul, li > ol, li > div')) x.prepend('\n');
       for (const x of c.querySelectorAll('li,p,pre,tr')) x.append('\n'); return c.textContent.trim().replace(/\n+/g, '\n') };
     const show = (t) => { const d = document.createElement('div'); rich(d, t); return read(d) }, out = [];
     for (const [t, want, open] of all) {
       const now = show(t); if (now !== want) out.push('WRONG ' + t + '\n   is   ' + now + '\n   want ' + want);
       let late = 0, changed = null; const end = now.replace(/\s/g, '');
       for (let n = 1; n <= t.length; n++) { const s = show(pieces(upTo({ shown: n, text: t, waiting: true })).join('\n\n')).replace(/\s/g, ''); if (!end.startsWith(s)) changed ??= t.slice(0, n) + '  shows  ' + s;
-        else if (!/[⟨]/.test(end.slice(s.length, s.length + 1)) ) { const plain = t.slice(0, n).replace(/\*\*|^- /gm, '').replace(/\s/g, '').length - s.replace(/[⟨⟩]/g, '').length; if (plain > late && !/\$|\\/.test(t.slice(Math.max(0, t.slice(0,n).lastIndexOf('$')), n).slice(1))) late = plain } }
+        else if (!/[⟨]/.test(end.slice(s.length, s.length + 1)) ) { const plain = t.slice(0, n).replace(/\[[^\]]*\]?\(?(?:https?:[^\s]*)?$|\]\(https?:[^\s]*|<\/?[a-z]*>?|&[a-z]*;?|\*\*|^- /gm, '').replace(/\s/g, '').length - s.replace(/[⟨⟩]/g, '').length; if (plain > late && !/\$|\\/.test(t.slice(Math.max(0, t.slice(0,n).lastIndexOf('$')), n).slice(1))) late = plain } }
       if (changed && !open) out.push('CHANGES ' + changed);
       // A table waits for its second line, and a formula for its end.
-      if (late > 12 && !/\|:?-|\\begin|\\qty|\\ce/.test(t)) out.push('LATE by ' + late + ' letters: ' + t);
+      if (late > 12 && !/\|:?-|\]\(https|\\begin|\\qty|\\ce/.test(t)) out.push('LATE by ' + late + ' letters: ' + t);
     }
     // Code runs from left to right, also in the middle of a Hebrew line.
     const d = document.createElement('div'); d.style.width = '400px'; log.append(d); rich(d, 'הפלט הוא `[3. 5.]` וגם `f(x)` כאן');

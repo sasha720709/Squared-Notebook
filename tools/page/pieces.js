@@ -93,6 +93,14 @@ const all = [
   ['a list of sources', 'As in \\cite{a}, \\citep[p.~3]{b} and \\cite{a,b}. \\begin{thebibliography}{9} \\bibitem{a} A. Author, \\emph{Title}. \\bibitem{b} B. Writer. \\end{thebibliography}', /^As in \[1\], \[2, p\. 3\] and \[1, 2\]\. \/ References \/ \[1\]A\. Author, Title\. \/ \[2\]B\. Writer\.$/],
   ['a source that is nowhere', 'As in \\cite{zzz} here', /^As in ?\s*here$/, {}, /no source of this name/],
   ['theorems with numbers of their own', '\\newtheorem{satz}{Satz}[section]\\newtheorem{hilf}[satz]{Hilfssatz} \\begin{satz}[Name] A. \\end{satz} \\begin{hilf} B. \\end{hilf}', /^Satz \(Name\)\. \/ A\. \/ Hilfssatz\. \/ B\.$/],
+  ['a link and a picture of the web', 'See [the paper](https://a.org/x_(1)) and ![a graph](graph.png).', /^See the paper and a graph\.$/, {}, /picture can’t be loaded/],
+  ['words that lean in Markdown', 'This is *very* and ***most*** and ~~not~~ so, but a*b*c, 5 * 3 * 2 and (*) stay (*).', /^This is very and most and not so, but a\*b\*c, 5 \* 3 \* 2 and \(\*\) stay \(\*\)\.$/],
+  ['a note of Markdown', 'A word [^1] and [^x].\n\n[^1]: What it *means*.', /^A word1 and \[\^x\]\. \/ 1 What it means\.$/],
+  ['boxes to tick', '- [x] done\n- [ ] not yet', /^⟦\\boxtimes⟧done \/ ⟦\\square⟧not yet$/],
+  ['marks of the web', 'H<sub>2</sub>O is <b>wet</b>&nbsp;&amp; cold<br>here, if a<b and c>d.\n<br>\n\n<div align="center">\nMiddle\n</div>', /^H2O is wet & cold \/ here, if a<b and c>d\. \/ Middle$/],
+  ['two lines in a cell', '| a | b |\n|---|---|\n| x<br>y | 1 &lt; 2 |', /^a\tb \/ x \/ y\t1 < 2$/, { tr: 2 }],
+  ['a line across in Markdown', 'One\n\n---\n\nTwo\n\n***\n\nThree', /^One \/ Two \/ Three$/],
+  ['a percent sign with a space before it', 'It grew by 95 % and then 5~% more.\n\n\\begin{tabular}{cc} 5 % & 7 % \\\\ 1 & 2 \\end{tabular}\n\nText % a remark\nmore.', /^It grew by 95 % and then 5 % more\. \/ 5 %\t7 % \/ 1\t2 \/ Text more\.$/, { tr: 2 }],
 ];
 (async () => {
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 467, height: 788 }, deviceScaleFactor: 1 });

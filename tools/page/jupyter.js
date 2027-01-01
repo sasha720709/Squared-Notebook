@@ -53,7 +53,7 @@ const cases=[
  ['pipe in text','a || b is or\nnext','p:a || b is or next'],
  ['comment','a <!-- b --> c','p:a  c'],
  ['struck','a ~~b~~ c by \\@me \\\\ and 1\\. x, \\alpha','p:a b c by @me \\ and 1. x, \\alpha'],
- ['task','- [ ] do\n- [x] done','ul:[ ] do/[x] done'],
+ ['task','- [ ] do\n- [x] done','ul:do/done'],
 ];
 (async()=>{
   const b=await chromium.launch(),p=await b.newPage({viewport:{width:467,height:788}});
