@@ -42,7 +42,7 @@ const log=document.getElementById('log'),boxes={};
 const kept=new Map;
 /* Small matrices with brackets around them, which KaTeX doesn't know. */
 const BRACED={p:['(',')'],b:['[',']'],B:['\\{','\\}'],v:['\\vert','\\vert'],V:['\\Vert','\\Vert']},smaller=t=>t.includes('smallmatrix')?t.replace(/\\(begin|end)\{([pbBvV])smallmatrix\*?\}(?:\[[lcr]\])?/g,(_,w,c)=>w==='begin'?`\\left${BRACED[c][0]}\\begin{smallmatrix}`:`\\end{smallmatrix}\\right${BRACED[c][1]}`):t;
-function math(tex,big){const k=(big?'1':'0')+tex;let e=kept.get(k);if(!e){e=document.createElement('span');try{katex.render(measured(smaller(tex.trim())),e,{displayMode:big,throwOnError:false,trust:false,strict:false,macros:{...KNOWN}})}catch{e.textContent=tex}if(kept.size>900)kept.clear();kept.set(k,e)}return e.cloneNode(true)}
+function math(tex,big){const k=(big?'1':'0')+tex;let e=kept.get(k);if(!e){e=document.createElement('span');try{katex.render(measured(smaller(tex.trim())).replace(/\\label\{[^{}]*\}/g,'').replace(/\{multline(\*?)\}/g,'{gather$1}'),e,{displayMode:big,throwOnError:false,trust:false,strict:false,macros:{...KNOWN,...SAID}})}catch{e.textContent=tex}if(kept.size>900)kept.clear();kept.set(k,e)}return e.cloneNode(true)}
 /* What follows a $ and isn't a formula but money: "5 and ", and then the next one comes. Of an open one nothing is known but what follows. */
 const money=(x,next)=>/^\d[\d.,]*[kKMB]?(?![\w\\^_({=+*<>])/.test(x)&&(next==null||/\d/.test(next)&&/^[\d.,kKMB]+\s*[-–—]\s*$/.test(x)||/\s$/.test(x)&&!/[\\=+*<>^_{}|]/.test(x)&&/\p{L}/u.test(x)&&(/[\p{L}\d\\]/u.test(next)||/\p{L}{3}/u.test(x)));
 /* Where stars make words bold or let them lean: between words. In n**2, (*), x^* and f(*args) they are only stars. */
@@ -185,7 +185,7 @@ function colour(t,model){t=(t||'').trim();const hex=h=>[0,2,4].map(k=>parseInt(h
 function long(t){const m=/^\s*(-?[\d.]*)\s*(pt|bp|px|cm|mm|in|em|ex|\\(?:text|line|column|paper)width|\\baselineskip|\\textheight)/.exec(t||'');if(!m)return'';const n=m[1]===''?1:m[1]==='-'?-1:+m[1];
   return/width/.test(m[2])?n*100+'%':m[2]==='\\baselineskip'?n*1.42+'em':m[2]==='\\textheight'?n*700+'px':/e[mx]/.test(m[2])?n*(m[2]==='ex'?.45:1)+'em':n*({cm:28.35,mm:2.835,in:72}[m[2]]||1)+'px'}
 /* Written by many as if it were known everywhere. */
-const KNOWN={'\\textsc':'\\text{#1}','\\abs':'\\left\\lvert#1\\right\\rvert','\\norm':'\\left\\lVert#1\\right\\rVert','\\ceil':'\\left\\lceil#1\\right\\rceil','\\floor':'\\left\\lfloor#1\\right\\rfloor','\\mathbbm':'\\mathbb{#1}'};
+const KNOWN={'\\textsc':'\\text{#1}','\\abs':'\\left\\lvert#1\\right\\rvert','\\norm':'\\left\\lVert#1\\right\\rVert','\\ceil':'\\left\\lceil#1\\right\\rceil','\\floor':'\\left\\lfloor#1\\right\\rfloor','\\mathbbm':'\\mathbb{#1}','\\mathds':'\\mathbb{#1}'},SAID={'\\E':'\\mathbb{E}','\\Var':'\\operatorname{Var}','\\Cov':'\\operatorname{Cov}','\\euro':'\\text{€}','\\celsius':'{}^{\\circ}\\mathrm{C}'};
 /* Numbers and units as siunitx writes them: \qty{9.81}{\meter\per\second\squared}. */
 const PREFIX={yocto:'y',zepto:'z',atto:'a',femto:'f',pico:'p',nano:'n',micro:'\\text{µ}',milli:'m',centi:'c',deci:'d',deca:'da',hecto:'h',kilo:'k',mega:'M',giga:'G',tera:'T',peta:'P',exa:'E'},
   UNIT={meter:'m',metre:'m',second:'s',gram:'g',kilogram:'kg',ampere:'A',kelvin:'K',mole:'mol',candela:'cd',hertz:'Hz',newton:'N',pascal:'Pa',joule:'J',watt:'W',coulomb:'C',volt:'V',farad:'F',ohm:'\\Omega',siemens:'S',weber:'Wb',tesla:'T',henry:'H',lumen:'lm',lux:'lx',becquerel:'Bq',gray:'Gy',sievert:'Sv',liter:'L',litre:'L',minute:'min',hour:'h',day:'d',degree:'^{\\circ}',percent:'\\%',celsius:'{}^{\\circ}C',degreeCelsius:'{}^{\\circ}C',electronvolt:'eV',angstrom:'\\text{Å}',bit:'bit',byte:'B',radian:'rad',steradian:'sr',tonne:'t',hectare:'ha',decibel:'dB',dalton:'Da',um:'\\text{µ}m',us:'\\text{µ}s',ug:'\\text{µ}g',uL:'\\text{µ}L',uA:'\\text{µ}A',uF:'\\text{µ}F',uV:'\\text{µ}V',uW:'\\text{µ}W'};
@@ -198,8 +198,30 @@ function unit(u){if(!/\\[a-zA-Z]/.test(u))return`\\mathrm{${u.trim().replace(/[�
     else{all.push([pre+(UNIT[n]||n),next?(sign<0?'-'+next:next):sign]);pre='';sign=1;next=0}}
   return`\\mathrm{${all.map(([t,p])=>p===1?t:`${t}^{${p}}`).join('\\,')}}`}
 const number=x=>x.trim().replace(/\s*(?:\+\s*-|\+\/-|\\pm(?![a-zA-Z])|±)\s*/g,' \\pm ').replace(/(\d)\s*[x×]\s*(?=\d)/g,'$1\\times ').replace(/(^|[\d.,)])\s*[eE]\s*([-+]?\d+)/g,(_,a,p)=>(a?a+'\\times ':'')+`10^{${p.replace('+','')}}`).replace(/(\d),(?=\d)/g,'$1{,}');
-const MEASURES=/\\(SI|qty|num|si|unit|ang|SIrange|qtyrange|numrange)(?![a-zA-Z])/;
-function measure(n,q){while(q.may()!=null);if(n==='num')return number(q.arg());if(n==='ang'){const[d,m,s]=q.arg().split(';');return`${number(d)}^{\\circ}`+(m?number(m)+"'":'')+(s?number(s)+"''":'')}if(n==='si'||n==='unit')return unit(q.arg());
+/* Chemistry as mhchem writes it: \ce{2H2 + O2 -> 2H2O}, \ce{SO4^2-}. */
+const ARROWS={'->':'\\xrightarrow','<-':'\\xleftarrow','<->':'\\xleftrightarrow','<=>':'\\xrightleftharpoons','<=>>':'\\xrightleftharpoons','<<=>':'\\xrightleftharpoons','=>':'\\xRightarrow','-->':'\\xrightarrow'};
+function chemical(x){let o='',i=0,m,last=' ';const at=r=>{r.lastIndex=i;m=r.exec(x);if(m)i+=m[0].length;return m},add=(t,c)=>{o+=t;last=c};
+  while(i<x.length){
+    if(at(/\s*(<?<=>>?|<->|-?->|<-|=>)\s*(?:\[([^\]]*)\])?\s*(?:\[([^\]]*)\])?\s*/y)){const on=t=>/[\\$]/.test(t)?t.replace(/\$/g,''):/[A-Z]/.test(t)&&!/°/.test(t)?chemical(t):`\\text{${t}}`;add('\\;'+ARROWS[m[1]]+(m[3]?`[${on(m[3])}]`:'')+`{${m[2]?on(m[2]):'\\quad'}}\\;`,' ')}
+    else if(at(/\s+([+-])\s+/y))add(` ${m[1]} `,' ');
+    else if(at(/\s+(v|\^)(?=\s|$)/y))add(m[1]==='v'?'\\downarrow ':'\\uparrow ',' ');
+    else if(at(/\s+/y))add('\\,',' ');
+    else if(at(/\$([^$]*)\$/y))add(`{\\mathnormal{${m[1]}}}`,'a');
+    else if(at(/([_^])\{((?:[^{}]|\{[^{}]*\})*)\}/y))add((last===' '?'{}':'')+m[1]+`{${m[2].replace(/\$/g,'')}}`,/[ ~]/.test(last)?'~':'^');
+    else if(at(/\^(\d*[+\-.]+|\d+|[a-zA-Z]+[+-]?)/y))add((last===' '?'{}':'')+`^{${m[1].replace(/\./g,'\\bullet ')}}`,/[ ~]/.test(last)?'~':'^');
+    else if(at(/_(\d+|[a-zA-Z]+)/y))add((last===' '?'{}':'')+`_{${m[1]}}`,/[ ~]/.test(last)?'~':'^');
+    else if(/[a-zA-Z)\]^]/.test(last)&&at(/\d+/y))add(`_{${m[0]}}`,'^');
+    else if(at(/\d+(?:[.,/]\d+)*/y))add(m[0].replace(/^(\d+)\/(\d+)$/,'\\tfrac{$1}{$2}')+(/[A-Z(\[]/.test(x[i]||'')?'\\,':''),' ');
+    else if(at(/\((?:aq|s|l|g|cr|am)\)/y))add('\\,'+m[0],')');
+    else if(/[a-zA-Z)\]^]/.test(last)&&at(/[+-](?=\s|$|[,;)\]]|\((?:aq|s|l|g)\))|\+(?=\()/y))add(`^{${m[0]}}`,'^');
+    else if(at(/[*·]|\.(?=\s*\d*[A-Z])/y))add('\\cdot ',' ');
+    else if(at(/#/y))add('{\\equiv}',' ');else if(at(/[-=]/y))add(`{${m[0]}}`,' ');
+    else if(at(/\\[a-zA-Z]+\s*/y))add(m[0],' ');
+    else{const c=x[i++];add(c,c)}}
+  return o}
+const MEASURES=/\\(SI|qty|num|si|unit|ang|SIrange|qtyrange|numrange|ce|pu)(?![a-zA-Z])/;
+function measure(n,q){if(n==='ce')return`\\mathrm{${chemical(q.arg())}}`;if(n==='pu'){const x=/^\s*([-+\d.,eE]*)\s*([\s\S]*)$/.exec(q.arg());return number(x[1])+(x[1]&&x[2]?'\\,':'')+(x[2]?unit(x[2]):'')}
+  while(q.may()!=null);if(n==='num')return number(q.arg());if(n==='ang'){const[d,m,s]=q.arg().split(';');return`${number(d)}^{\\circ}`+(m?number(m)+"'":'')+(s?number(s)+"''":'')}if(n==='si'||n==='unit')return unit(q.arg());
   const range=/range/.test(n),a=number(q.arg()),b=range?number(q.arg()):'';if(n==='numrange')return a+'\\text{–}'+b;while(q.may()!=null);const u=unit(q.arg()),close=/^\\mathrm\{(?:\{\})?\^\{\\circ\}\}$/.test(u);
   return(/\\pm/.test(a)?`(${a})`:a)+(range?'\\text{–}'+b:'')+(close?'':'\\,')+u}
 function measured(t){let o='',m;while(m=MEASURES.exec(t)){const q=taker(t,m.index+m[0].length),x=measure(m[1],q);o+=t.slice(0,m.index)+'{'+x+'}';t=t.slice(q.at)}return o+t}
@@ -600,11 +622,11 @@ function packages(tex,back){const has=r=>r.test(tex),all=[],load=(r,...p)=>{if(h
   load(/\\(?:cellcolor|rowcolors?|columncolor|arrayrulecolor)/,'[table]{xcolor}');if(!all.length)load(/\\(?:text|page)?color(?![a-zA-Z])|\\f?colorbox|\\definecolor|\\colorlet|tikzpicture|\{(?:shaded|snugshade)\}/,'{xcolor}');
   load(/\\newcolumntype|\\arraybackslash|\\begin\{(?:tabular|longtable|array)[^\n]*[>@!<mbLCR]\{/,'{array}');load(/\\multirow/,'{multirow}');load(/\\(?:top|mid|bottom|cmid|special)rule|\\addlinespace/,'{booktabs}');load(/\{tabularx\}/,'{tabularx}');load(/\{tabulary\}/,'{tabulary}');load(/\{longtable\}/,'{longtable}');load(/\\hhline/,'{hhline}');
   load(/\\begin\{(?:itemize|enumerate|description)\}\s*\[|\\setlist/,'[shortlabels]{enumitem}');load(/\{(?:framed|shaded|snugshade|leftbar)\}/,'{framed}');load(/\{mdframed\}/,'{mdframed}');load(/\{multicols\*?\}/,'{multicol}');load(/\{(?:spacing|onehalfspace|doublespace)\}|\\(?:onehalfspacing|doublespacing|setstretch)/,'{setspace}');load(/\\begin\{(?:figure|table)\}\s*\[H\]/,'{float}');load(/\{(?:wrapfigure|wraptable)\}/,'{wrapfig}');load(/\{(?:subfigure|subtable)\}/,'{subcaption}');load(/\{adjustbox\}/,'{adjustbox}');load(/\\captionof/,'{caption}');load(/\{landscape\}/,'{pdflscape}');
-  load(/\\ding\b/,'{pifont}');load(/\\(?:SI|qty|num|si|unit|ang|SIrange|qtyrange|numrange)\s*[[{]/,'{siunitx}');load(/\{[pbBvV](?:smallmatrix\*?|matrix\*)\}/,'{mathtools}');load(/\{(?:tcolorbox)\}|\\newtcolorbox/,'[most]{tcolorbox}');load(/\\(?:makecell|thead|Xhline)\b/,'{makecell}');load(/\\(?:uline|sout)\b/,'[normalem]{ulem}');load(/\\(?:hl|st)\{/,'{soul}');load(/\\enquote/,'{csquotes}');load(/\\mathbbm\b/,'{bbm}');load(/\\(?:resizebox|scalebox|rotatebox|includegraphics)/,'{graphicx}');load(/\{Verbatim\}/,'{fvextra}');
+  load(/\\ding\b/,'{pifont}');load(/\\(?:ce|pu)\s*\{/,'[version=4]{mhchem}');load(/\\(?:SI|qty|num|si|unit|ang|SIrange|qtyrange|numrange)\s*[[{]/,'{siunitx}');load(/\{[pbBvV](?:smallmatrix\*?|matrix\*)\}/,'{mathtools}');load(/\{(?:tcolorbox)\}|\\newtcolorbox/,'[most]{tcolorbox}');load(/\\(?:makecell|thead|Xhline)\b/,'{makecell}');load(/\\(?:uline|sout)\b/,'[normalem]{ulem}');load(/\\(?:hl|st)\{/,'{soul}');load(/\\enquote/,'{csquotes}');load(/\\mathbbm\b/,'{bbm}');load(/\\(?:resizebox|scalebox|rotatebox|includegraphics)/,'{graphicx}');load(/\{Verbatim\}/,'{fvextra}');
   load(/\{algorithm\}/,'{algorithm}');load(/\{algorithmic\}|\{algpseudocode\}/,'{algpseudocode}');load(/tikzpicture/,'{tikz}');
   if(has(/\\(?:[lcr](?:head|foot)|fancy(?:head|foot|hf)|(?:head|foot)rule(?:width)?)(?![a-zA-Z])/))all.push('\\usepackage{fancyhdr}','\\setlength{\\headheight}{30pt}','\\pagestyle{fancy}','\\fancyhf{}');load(/\\(?:href|url)\b/,'[hidelinks]{hyperref}');load(/LastPage/,'{lastpage}');
   if(has(/\{(?:shaded|snugshade)\}/))all.push('\\definecolor{shadecolor}{gray}{0.93}');
-  for(const[k,v]of Object.entries(KNOWN))if(k!=='\\mathbbm'&&used(k.slice(1))&&!own(k.slice(1)))all.push(`\\providecommand{${k}}[1]{${v}}`);
+  for(const[k,v]of Object.entries(KNOWN))if(k!=='\\mathbbm'&&k!=='\\textsc'&&used(k.slice(1))&&!own(k.slice(1)))all.push(`\\providecommand{${k}}[1]{${v}}`);
   for(const k of'RNZQC')if(used(k)&&!own(k))all.push(`\\providecommand{\\${k}}{\\mathbb{${k}}}`);
   for(const k of['argmin','argmax'])if(used(k)&&!own(k))all.push(`\\providecommand{\\${k}}{\\operatorname*{arg\\,${k.slice(3)}}}`);
   for(const[k,v]of Object.entries({bra:'\\langle#1\\rvert',ket:'\\lvert#1\\rangle',braket:'\\langle#1\\rangle',set:'\\{#1\\}'}))if(used(k)&&!own(k))all.push(`\\providecommand{\\${k}}[1]{${v}}`);
@@ -642,7 +664,8 @@ function latex(title,lines,body){
   for(const f of faults){const c=/^Unknown (?:command|in a formula): (\\[a-zA-Z]+)/.exec(f)?.[1],e=/^Unknown environment: ([a-zA-Z]+)/.exec(f)?.[1];if(c)first+=`\\providecommand{${c}}{}\n`;if(e)first+=`\\ifcsname ${e}\\endcsname\\else\\newenvironment{${e}}{}{}\\fi\n`}
   macros={};around(tex,setUp);
   const back=l==='he'?'hebrew':l==='ar'?'arabic':'';
-  tex=strict(tex);if(back)tex=leftward(tex,back);tex=tex.replace(/\\DeclareMathOperator\*?\s*(?:\{\s*\\[a-zA-Z]+\s*\}|\\[a-zA-Z]+)\s*\{(?:[^{}]|\{[^{}]*\})*\}\n?/g,x=>{first+=x.trim()+'\n';return''});
+  // A 1 with two strokes is in no usual font, and a degree no sign of chemistry.
+  tex=strict(tex).replace(/\\math(?:bb|ds)\s*(?:\{\s*([01])\s*\}|([01]))/g,(_,a,b)=>`\\mathbbm{${a??b}}`).replace(/\\(?:ce|pu)\{(?:[^{}]|\{[^{}]*\})*\}/g,x=>x.replace(/°/g,'$^\\circ$'));if(back)tex=leftward(tex,back);tex=tex.replace(/\\DeclareMathOperator\*?\s*(?:\{\s*\\[a-zA-Z]+\s*\}|\\[a-zA-Z]+)\s*\{(?:[^{}]|\{[^{}]*\})*\}\n?/g,x=>{first+=x.trim()+'\n';return''});
   const M=NAMES[l],name=title.trim(),front=name?'\\begin{titlepage}\n\\centering\n\\vspace*{\\stretch{1}}\n{\\Huge '+strict(closed(name.replace(/(?<!\\)%/g,'\\%')))+'\\par}\n\\bigskip\n'+lines.split('\n').map(q=>q.trim()?strict(closed(q.trim().replace(/(?<!\\)%/g,'\\%')))+'\\par':'\\bigskip').join('\n')+'\n\\vspace*{\\stretch{2}}\n\\end{titlepage}\n\n':'';
   const whole=front+tex,heb=/[\u05d0-\u05ea]/.test(whole),arab=/[\u0620-\u06ff]/.test(whole),tongue={en:'english',de:'ngerman',fr:'french',es:'spanish',it:'italian',he:'hebrew',ar:'arabic',ru:'russian'}[l];
   // Letters from right to left need LuaLaTeX, other foreign ones a font that has them. For the rest every LaTeX will do.
