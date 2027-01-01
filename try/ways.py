@@ -308,3 +308,8 @@ open(p,'w').write(s.replace(a,a+'        way.protocolClasses = [Campus.self, Cab
 # Coming back from another app is played: the system's own notification upsets the system when it was never away.
 p='app/Hands.swift'; s=open(p).read(); a='forName: UIApplication.willEnterForegroundNotification'
 if a in s: assert s.count(a)==1; open(p,'w').write(s.replace(a,'forName: Notification.Name("came back")'))
+
+# Since the pages of a PDF are "leaves" that any thread may draw, the checks that draw a page of their own wrap it.
+if 'final class Leaf' in open('app/Papers.swift').read():
+    for p,a,b in (('app/Try-moodle.swift','Papers.image(sheets!.page(at: page)!.pageRef!,','Papers.image(Papers.Leaf(sheets!.page(at: page)!.pageRef!),'),('app/Try-soaks.swift','Papers.image(page, CGSize','Papers.image(Papers.Leaf(page), CGSize')):
+        s=open(p).read(); open(p,'w').write(s.replace(a,b))

@@ -68,3 +68,5 @@ branch as a worktree at `/tmp/sym` and the branch `compiles` as one at `/tmp/chk
 ## The whole round
 
 `cp tools/whole.txt what.txt`, then `strip.sh`: 42 checks through the whole app, for iPad and iPhone, in 25 minutes on two Macs. In the night of 2027-01-01 it had two false alarms: `float` ("87 instead of 86"), and once in `moodle glide` a made-up pull that came while the Mac was busy. With the lines of the left menu and the library (`menu 40 beside`, `menu 40 stops`, `menu 40 short beside`, `drawer`, `back 12`, also with `right -AppleLanguages (he)`) the program is compiled with `-O`, so give them a run of their own.
+- `stress` (20 seconds, `try/stress.swift`): heavy things, and the longest time that the main thread didn't answer: turning pages in a heavy PDF while the overview draws, a picture laid in meanwhile, looking for a large file, an eraser on 500 and 5000 strokes, windows lower than their bars, a notebook that came without pages. Before the branch `no-freezes` turning pages stood still for 1.6 to 9 seconds; afterwards for about 10 ms.
+- `all 0` and `mixed 14` say "the open page is out of sight" a few times, also with build 237.
