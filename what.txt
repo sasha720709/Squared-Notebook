@@ -1,2 +1,2 @@
-focus 10
-focus 10 bare
+focus 10 asked
+focus 10 asked bare

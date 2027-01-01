@@ -43,7 +43,12 @@ extension Try {
             home.present(sheet, animated: true)
             await wait(1)
             guard let stack = stacks(sheet).first, let list = every(UICollectionView.self, in: sheet.view).first else { say("no list in the settings"); break }
-            if words.contains("asked") { system?.requestFocusUpdate(to: list); system?.updateFocusIfNeeded() }
+            func ask(_ one: UICollectionView) {
+                guard words.contains("asked") else { return }
+                let cell = one.indexPathsForVisibleItems.sorted().dropFirst(1).first.flatMap { one.cellForItem(at: $0) }
+                for to in [one, cell].compactMap({ $0 as UIFocusEnvironment? }) { system?.requestFocusUpdate(to: to); system?.updateFocusIfNeeded() }
+            }
+            ask(list)
             if n < 3 { now("settings, \(list.numberOfSections) sections, may have the focus \(list.allowsFocus)") }
             for _ in 0..<2 {
                 let row = rows[n % rows.count]
@@ -53,7 +58,7 @@ extension Try {
                 await wait(0.9)
                 let deep = stack.viewControllers.count
                 if n < 3 { now("in the page “\(stack.topViewController?.navigationItem.title ?? stack.topViewController?.title ?? "?")”, \(deep) deep") }
-                if deep > 1 { went += 1 }
+                if deep > 1 { went += 1; if let inner = every(UICollectionView.self, in: stack.topViewController!.view).first { ask(inner); await wait(0.1); if n < 3 { now("asked in it") } } }
                 stack.popViewController(animated: true)
                 await wait(1.1)
                 if n < 3 { now("back") }
