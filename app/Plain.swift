@@ -38,6 +38,8 @@ enum Plain {
         }
         text = text.replacing("^∘", with: "°").replacing("^′", with: "′")
         text = text.replacing(/([\^_])\s*([\p{L}\d+\-*∞])/) { small($0.1 == "^", $0.2) }
+        text = text.replacing(/\\((?:arc)?(?:sin|cos|tan|cot)h?|log|ln|lg|exp|max|min|sup|inf|lim|det|dim|ker|deg|gcd)\s*\{([^{}]*)\}/) { String($0.1) + " " + String($0.2) }
+        text = text.replacing(/\\pmod\s*\{([^{}]*)\}/) { "(mod " + String($0.1) + ")" }.replacing(/\\[a-zA-Z]+\s*\{([^{}]*)\}/) { String($0.1) }
         text = text.replacing(/\\([a-zA-Z]+)/) { String($0.1) }.replacing(/[{}]/, with: "")
         return tidy(text.replacing("\u{E000}", with: "{").replacing("\u{E001}", with: "}").replacing("\u{E002}", with: "_"))
     }

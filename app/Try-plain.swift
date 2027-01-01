@@ -29,6 +29,9 @@ extension Try {
             (#"Не $\ge$, а $\le$"#, "Не ≥, а ≤"),
             ("A lone $ and a lone \\ stay", "A lone $ and a lone \\ stay"),
             (#"$\left(\frac{a}{b}\right)^n$"#, "(a/b)ⁿ"),
+            (#"$a \equiv b \pmod{n}$"#, "a ≡ b (mod n)"),
+            (#"$\overrightarrow{AB}$ and $\cos^2\theta$"#, "AB and cos²θ"),
+            (#"$\log{n}$ and $\sin{2x}$"#, "log n and sin 2x"),
             ("Greedy algorithms", "Greedy algorithms"),
         ]
         var wrong = 0
