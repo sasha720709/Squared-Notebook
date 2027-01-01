@@ -399,7 +399,7 @@ struct HeaderBar<Field: View, More: View>: View {
             }
             HStack(spacing: 12) {
                 Image(systemName: symbol).font(.system(size: 24, weight: .medium)).foregroundStyle(Color.sign)
-                Text(title).modifier(Heading(large: true)).lineLimit(1).minimumScaleFactor(phone ? 0.5 : 1)
+                Text(title).font(.largeTitle.bold()).lineLimit(1).minimumScaleFactor(phone ? 0.5 : 1)
                 Spacer(minLength: 0)
             }
             .frame(height: 44)
