@@ -29,3 +29,17 @@ enum Studio {
         await withCheckedContinuation { next in large.async { next.resume(returning: autoreleasepool(invoking: work)) } }
     }
 }
+
+/// The system closes an app that takes too much memory, without a word. Before that it says that memory is short.
+enum Slim {
+    @MainActor static func listen() {
+        NotificationCenter.default.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated {
+                Papers.slim()
+                Covers.slim()
+                for desk in Desk.opened { desk.strip.slim() }
+            }
+            Task { await Qwen.shared.leave() }
+        }
+    }
+}
