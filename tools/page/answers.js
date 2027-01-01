@@ -67,6 +67,8 @@ const all = [
   ['ה**סימן** שגוי, וה*סימן* גם.', 'הסימן שגוי, והסימן גם.'],
   ['**Use `a**b` and `*c`** or `x**y` and *`z*2`*.', 'Use a**b and *c or x**y and z*2.'],
   ['f(x)*g(x)*(h) and (a)*b*(c)', 'f(x)*g(x)*(h) and (a)*b*(c)'],
+  ['The matrix $\\begin{psmallmatrix}1&0\\\\0&1\\end{psmallmatrix}$ is small', 'The matrix ⟨\\left(\\begin{smallmatrix}1&0\\\\0&1\\end{smallmatrix}\\right)⟩ is small'],
+  ['So $\\qty{9.81}{\\meter\\per\\second\\squared}$ and $\\mathbbm{1}_A$', 'So ⟨{9.81\\,\\mathrm{m\\,s^{-2}}}⟩ and ⟨\\mathbbm{1}_A⟩'],
 ];
 module.exports = { all };
 if (require.main === module) (async () => {
@@ -85,8 +87,12 @@ if (require.main === module) (async () => {
         else if (!/[⟨]/.test(end.slice(s.length, s.length + 1)) ) { const plain = t.slice(0, n).replace(/\*\*|^- /gm, '').replace(/\s/g, '').length - s.replace(/[⟨⟩]/g, '').length; if (plain > late && !/\$|\\/.test(t.slice(Math.max(0, t.slice(0,n).lastIndexOf('$')), n).slice(1))) late = plain } }
       if (changed && !open) out.push('CHANGES ' + changed);
       // A table waits for its second line, and a formula for its end.
-      if (late > 12 && !/\|:?-|\\begin/.test(t)) out.push('LATE by ' + late + ' letters: ' + t);
+      if (late > 12 && !/\|:?-|\\begin|\\qty/.test(t)) out.push('LATE by ' + late + ' letters: ' + t);
     }
+    // Code runs from left to right, also in the middle of a Hebrew line.
+    const d = document.createElement('div'); d.style.width = '400px'; log.append(d); rich(d, 'הפלט הוא `[3. 5.]` וגם `f(x)` כאן');
+    for (const c of d.querySelectorAll('code')) { const at = (n) => { const r = document.createRange(); r.setStart(c.firstChild, n); r.setEnd(c.firstChild, n + 1); return r.getBoundingClientRect().left }, all = [...c.textContent].map((_, n) => at(n)); if (all.some((x, n) => n && x < all[n - 1])) out.push('CODE runs the wrong way: ' + c.textContent) }
+    d.remove();
     return out;
   }, all);
   console.log(wrong.join('\n')); console.log(`answers: ${wrong.length} things wrong in ${all.length} texts`);
