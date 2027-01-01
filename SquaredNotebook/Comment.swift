@@ -96,8 +96,7 @@ final class PinView: UIView {
         back.lineWidth = 1.3
         (back.shadowColor, back.shadowOpacity, back.shadowRadius, back.shadowOffset) = (UIColor.black.cgColor, 0.16, 3, CGSize(width: 0, height: 1.5))
         layer.addSublayer(back)
-        sign.contentMode = .center
-        sign.frame = bounds
+        sign.contentMode = .scaleAspectFit
         addSubview(sign)
         isAccessibilityElement = true
         accessibilityTraits = .button
@@ -118,8 +117,9 @@ final class PinView: UIView {
         let path = UIBezierPath(roundedRect: round, byRoundingCorners: corners, cornerRadii: CGSize(width: half, height: half)).cgPath
         (back.path, back.shadowPath) = (path, path)
         (back.fillColor, back.strokeColor) = (UIColor(white: dark ? 0.23 : 1, alpha: 1).cgColor, ink.cgColor)
-        sign.image = UIImage(systemName: comment.symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: 12, weight: .semibold))
+        sign.image = UIImage(systemName: comment.symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: 24, weight: .semibold))
         sign.tintColor = ink
+        sign.frame = bounds.insetBy(dx: comment.teacher ? 6 : 9, dy: comment.teacher ? 6 : 9)
         accessibilityLabel = "\(comment.name): \(thing.words)"
         tip = thing.tip
     }
@@ -132,7 +132,6 @@ final class PinView: UIView {
         let part = Self.part(zoom)
         center = CGPoint(x: tip.x + shift.x, y: tip.y + shift.y)
         transform = CGAffineTransform(scaleX: part, y: part)
-        sign.contentScaleFactor = max(traitCollection.displayScale, 1) * 1.3
     }
 }
 
