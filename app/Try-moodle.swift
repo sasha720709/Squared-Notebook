@@ -226,6 +226,7 @@ extension Try {
                 for _ in 0..<4 {
                     let opens = !home.open, now = rows(), meter = Meter()
                     let starts = now.map { place($0.leaf).minX }
+                    let still = Still()
                     check(now.count == 4 && now.allSatisfy { $0.words.count >= 4 }, "found \(now.map(\.words.count))")
                     meter.each = {
                         pictures += 1
@@ -240,13 +241,15 @@ extension Try {
                         }
                     }
                     meter.start()
+                    still.start()
                     if long > 0 {
                         let from = opens ? 330.0 : 700, to = opens ? 570.0 : 460, y = size.height - 90
                         await play([Glide(from: CGPoint(x: right ? size.width - from : from, y: y), to: CGPoint(x: right ? size.width - to : to, y: y + 3), start: 0.02, long: long, lift: 0)])
                     } else { home.toggle(false) }
                     await wait(0.7)
                     meter.stop()
-                    check(home.open == opens, "\(name): the menu didn't move")
+                    still.stop()
+                    check(home.open == opens, "\(name): the menu didn't \(opens ? "open" : "close"), and the Mac stood still for \(still.longest) ms")
                     await wait(0.5)
                 }
                 say("GLIDE \(Int(size.width)) \(name): at most \(String(format: "%.2f", most)) points apart in \(pictures) pictures, moved by \(Int(moved)), lost \(lost)")

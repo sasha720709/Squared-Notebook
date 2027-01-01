@@ -1,6 +1,14 @@
 engines
-skip
+menu 40 beside
 papers key
-skip
+menu 40 stops
 deeds key
+menu 40 short beside right -AppleLanguages (he)
+moodle glide
+drawer
+moodle glide right -AppleLanguages (he)
+drawer right -AppleLanguages (he)
+upward held
+back 12
+upward held quick
 skip

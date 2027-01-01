@@ -90,6 +90,9 @@ const all = [
   ['derivatives', 'So $\\dv{f}{x}$ and $\\pdv{f}{x}$', /^So ⟦\\dv\{f\}\{x\}⟧ and ⟦\\pdv\{f\}\{x\}⟧$/],
   ['the last line under a joined cell', '\\begin{tabular}{|c|c|}\\hline \\multirow{2}{*}{both} & one \\\\ \\cline{2-2} & two \\\\ \\hline\\end{tabular}', /^both\tone \/ two$/, { tr: 2, 'td _': 2 }],
   ['its head on every page', '\\begin{longtable}{|c|}\\hline a\\\\ \\hline \\endhead 1\\\\ 2\\\\ \\hline \\end{longtable}', /^a \/ 1 \/ 2$/, { 'thead tr': 1, 'tbody tr': 2, 'thead td _': 1 }],
+  ['a list of sources', 'As in \\cite{a}, \\citep[p.~3]{b} and \\cite{a,b}. \\begin{thebibliography}{9} \\bibitem{a} A. Author, \\emph{Title}. \\bibitem{b} B. Writer. \\end{thebibliography}', /^As in \[1\], \[2, p\. 3\] and \[1, 2\]\. \/ References \/ \[1\]A\. Author, Title\. \/ \[2\]B\. Writer\.$/],
+  ['a source that is nowhere', 'As in \\cite{zzz} here', /^As in ?\s*here$/, {}, /no source of this name/],
+  ['theorems with numbers of their own', '\\newtheorem{satz}{Satz}[section]\\newtheorem{hilf}[satz]{Hilfssatz} \\begin{satz}[Name] A. \\end{satz} \\begin{hilf} B. \\end{hilf}', /^Satz \(Name\)\. \/ A\. \/ Hilfssatz\. \/ B\.$/],
 ];
 (async () => {
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 467, height: 788 }, deviceScaleFactor: 1 });

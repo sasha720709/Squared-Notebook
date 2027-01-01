@@ -284,8 +284,9 @@ private struct Swipe: UIGestureRecognizerRepresentable {
         func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
             guard on, let pan = gesture as? UIPanGestureRecognizer else { return false }
             let speed = pan.velocity(in: nil)
-            // One that has rested for a while holds a tile, for its menu or to drag it.
-            return speed.x * sign > 1.4 * abs(speed.y) && time < 0.35
+            // One that has rested for a while holds a tile, for its menu or to drag it. But if it is far from there when
+            // the app hears of it, then the app was busy, and the finger never rested.
+            return speed.x * sign > 1.4 * abs(speed.y) && (time < 0.35 || abs(pan.translation(in: nil).x) > 60)
         }
 
         /// The scrolling waits until it is clear that this is no swipe, which it is as soon as the finger moves.
