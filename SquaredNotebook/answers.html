@@ -9,7 +9,7 @@ body{margin:0;padding:14px 16px 20px;font:17px/1.45 -apple-system,system-ui;colo
 p{margin:0 0 .6em}ul,ol{margin:0 0 .6em;padding-inline-start:1.4em}li{margin:.2em 0}
 pre{overflow-x:auto;padding:10px;border-radius:10px;background:#f3f4f7;font:14px/1.4 ui-monospace,Menlo,monospace}code{font-family:ui-monospace,Menlo,monospace;font-size:.9em}
 .katex{direction:ltr;unicode-bidi:isolate;font-size:1.08em}.katex-display{direction:ltr;overflow-x:auto;overflow-y:hidden;margin:.4em 0 .7em;padding:4px 0}
-.wide{overflow-x:auto;margin:.3em 0 .8em}.wide table{border-collapse:collapse}.wide td{padding:.35em .7em;border-block-end:1px solid #8b90a040;vertical-align:top;text-align:start}.wide tr:first-child td{font-weight:600}.wide td:first-child{padding-inline-start:0}.wide tr:last-child td{border:0}
+.wide{overflow-x:auto;margin:.3em 0 .8em}.wide table{border-collapse:collapse}.wide td{padding:.35em .7em;border-block-end:1px solid #8b90a040;vertical-align:top;text-align:left}.wide tr:first-child td{font-weight:600}.wide tr:last-child td{border:0}.wide td:first-child{padding-left:0}.wide[dir=rtl] td{text-align:right}.wide[dir=rtl] td:first-child{padding:.35em 0 .35em .7em}
 .wait{color:#5c6474;animation:breathe 1.6s ease-in-out infinite}@keyframes breathe{50%{opacity:.45}}@keyframes come{from{opacity:.1}}.bad{color:#c42b30}
 @media (prefers-color-scheme:dark){body{color:#ececf0}.q{background:#3a3a3d}pre{background:#ffffff14}.wait{color:#a2a8b4}.bad{color:#ff6b6b}}
 </style>
@@ -54,7 +54,10 @@ function rich(el,t){el.replaceChildren();
         const r=table.insertRow();for(const c of cells(line)){const d=r.insertCell();d.dir='auto';inline(d,c)}continue}
       table=null;const m=/^\s*(?:([-*•])|(\d+)[.)])\s+(.*)/.exec(line);
       if(m){const T=m[1]?'UL':'OL';if(!list||list.tagName!==T){list=document.createElement(T);if(m[2])list.start=+m[2];list.dir='auto';el.append(list)}list.append(inline(document.createElement('li'),m[3]))}
-      else{list=null;const p=document.createElement('p');p.dir='auto';inline(p,line.replace(/^#+\s*(.*)/,(_,x)=>`**${x.replace(/\*\*/g,'').trim()}**`));el.append(p)}}})}
+      else{list=null;const p=document.createElement('p');p.dir='auto';inline(p,line.replace(/^#+\s*(.*)/,(_,x)=>`**${x.replace(/\*\*/g,'').trim()}**`));el.append(p)}}});
+  for(const w of el.querySelectorAll('.wide'))w.dir=mostly(w)}
+/* Which way a table runs: what most of its words say, and not the first one. */
+function mostly(e){const c=e.cloneNode(true);c.querySelectorAll('code,.katex').forEach(x=>x.remove());const n=r=>(c.textContent.match(r)||[]).length;return n(/[\u0590-\u08ff]/g)*2>n(/[a-z\u00c0-\u04ff]/gi)?'rtl':'ltr'}
 /* The line below the names of a table, and what stands in one of its lines. */
 const RULE=/^\s*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?\s*$/,cells=l=>(l.trim().replace(/^\|/,'').replace(/(^|[^\\])\|$/,'$1').match(/(?:\$(?:\\.|[^$\\])+\$|`[^`]*`|\\.|[^|\\]|\\$)+|(?<=\|)(?=\||$)|^(?=\|)/g)||[]).map(c=>c.replace(/\\\|/g,'|').trim());
 let whole='The whole page';function speak(words){whole=words}
