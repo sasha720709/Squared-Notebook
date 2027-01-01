@@ -185,7 +185,7 @@ function colour(t,model){t=(t||'').trim();const hex=h=>[0,2,4].map(k=>parseInt(h
 function long(t){const m=/^\s*(-?[\d.]*)\s*(pt|bp|px|cm|mm|in|em|ex|\\(?:text|line|column|paper)width|\\baselineskip|\\textheight)/.exec(t||'');if(!m)return'';const n=m[1]===''?1:m[1]==='-'?-1:+m[1];
   return/width/.test(m[2])?n*100+'%':m[2]==='\\baselineskip'?n*1.42+'em':m[2]==='\\textheight'?n*700+'px':/e[mx]/.test(m[2])?n*(m[2]==='ex'?.45:1)+'em':n*({cm:28.35,mm:2.835,in:72}[m[2]]||1)+'px'}
 /* Written by many as if it were known everywhere. */
-const KNOWN={'\\textsc':'\\text{#1}','\\abs':'\\left\\lvert#1\\right\\rvert','\\norm':'\\left\\lVert#1\\right\\rVert','\\ceil':'\\left\\lceil#1\\right\\rceil','\\floor':'\\left\\lfloor#1\\right\\rfloor','\\mathbbm':'\\mathbb{#1}','\\mathds':'\\mathbb{#1}'},SAID={'\\E':'\\mathbb{E}','\\Var':'\\operatorname{Var}','\\Cov':'\\operatorname{Cov}','\\euro':'\\text{€}','\\celsius':'{}^{\\circ}\\mathrm{C}'};
+const KNOWN={'\\textsc':'\\text{#1}','\\abs':'\\left\\lvert#1\\right\\rvert','\\norm':'\\left\\lVert#1\\right\\rVert','\\ceil':'\\left\\lceil#1\\right\\rceil','\\floor':'\\left\\lfloor#1\\right\\rfloor','\\mathbbm':'\\mathbb{#1}','\\mathds':'\\mathbb{#1}','\\dv':'\\frac{\\mathrm{d}#1}{\\mathrm{d}#2}','\\pdv':'\\frac{\\partial #1}{\\partial #2}','\\dd':'\\mathrm{d}#1'},SAID={'\\E':'\\mathbb{E}','\\Var':'\\operatorname{Var}','\\Cov':'\\operatorname{Cov}','\\euro':'\\text{€}','\\celsius':'{}^{\\circ}\\mathrm{C}'};
 /* Numbers and units as siunitx writes them: \qty{9.81}{\meter\per\second\squared}. */
 const PREFIX={yocto:'y',zepto:'z',atto:'a',femto:'f',pico:'p',nano:'n',micro:'\\text{µ}',milli:'m',centi:'c',deci:'d',deca:'da',hecto:'h',kilo:'k',mega:'M',giga:'G',tera:'T',peta:'P',exa:'E'},
   UNIT={meter:'m',metre:'m',second:'s',gram:'g',kilogram:'kg',ampere:'A',kelvin:'K',mole:'mol',candela:'cd',hertz:'Hz',newton:'N',pascal:'Pa',joule:'J',watt:'W',coulomb:'C',volt:'V',farad:'F',ohm:'\\Omega',siemens:'S',weber:'Wb',tesla:'T',henry:'H',lumen:'lm',lux:'lx',becquerel:'Bq',gray:'Gy',sievert:'Sv',liter:'L',litre:'L',minute:'min',hour:'h',day:'d',degree:'^{\\circ}',percent:'\\%',celsius:'{}^{\\circ}C',degreeCelsius:'{}^{\\circ}C',electronvolt:'eV',angstrom:'\\text{Å}',bit:'bit',byte:'B',radian:'rad',steradian:'sr',tonne:'t',hectare:'ha',decibel:'dB',dalton:'Da',um:'\\text{µ}m',us:'\\text{µ}s',ug:'\\text{µ}g',uL:'\\text{µ}L',uA:'\\text{µ}A',uF:'\\text{µ}F',uV:'\\text{µ}V',uW:'\\text{µ}W'};
@@ -314,17 +314,17 @@ function table(host,env,body){
       if(/[lcrXLCRJpmbSY]/.test(c)){const q=taker(spec,i+1),w=/[pmb]/.test(c)||/[LCRXY]/.test(c)&&spec[i+1]==='{'?long(q.arg()):'';if(c==='S')q.may();const k=/columncolor(?:\[(\w+)\])?\{([^}]*)\}/.exec(before);
         all.push({align:/centering/.test(before)||/[cCSY]/.test(c)?'center':/raggedleft/.test(before)||/[rR]/.test(c)?'right':'start',width:w,left:line,bold:/bfseries/.test(before),back:k?colour(k[2],k[1]):'',top:c==='p',wide:!/[lcr]/.test(c)});line=false;before='';i=q.at;continue}
       i++}return all};
-  const cols=columns(t.arg()),e=make('table'),lines=parted(body.slice(t.at),'\\\\'),busy=[],said=plain(body.slice(t.at)),right=letters(said,RIGHT),back_=right>0&&(DOCDIR==='rtl'||right>3*letters(said,/[a-zа-яё]/gi));e.dir=back_?'rtl':'ltr';if(wide)e.style.width=wide;let tint=ruled,last=null,striped=null,count=0;
+  const cols=columns(t.arg()),e=make('table'),lines=parted(body.slice(t.at),'\\\\'),busy=[],said=plain(body.slice(t.at)),right=letters(said,RIGHT),back_=right>0&&(DOCDIR==='rtl'||right>3*letters(said,/[a-zа-яё]/gi));e.dir=back_?'rtl':'ltr';if(wide)e.style.width=wide;let tint=ruled,last=null,striped=null,count=0,to=e;
   const edge=(td,side,w)=>td.style['border'+side]=(w||.6)+'px solid '+(tint||'#000');
   const stripe=/\\rowcolors\*?(?:\[[^\]]*\])?\{(\d+)\}\{([^}]*)\}\{([^}]*)\}/.exec(body);if(stripe)striped=[+stripe[1],colour(stripe[2]),colour(stripe[3])];
   lines.forEach((line,no)=>{let top=0,parts=[],back='';line=line.trim();
     for(;;){const m=/^\\(hline|toprule|midrule|bottomrule|cline|cmidrule|rowcolor|arrayrulecolor|addlinespace|endhead|endfirsthead|endfoot|endlastfoot|noalign|rowcolors|specialrule|Xhline|hhline|thickhline)\*?(?:\([a-z]*\))?/.exec(line);if(!m)break;const q=taker(line,m[0].length),n=m[1];
       if(n==='hline'||n==='midrule')top=Math.max(top,.6);else if(n==='toprule'||n==='bottomrule'||n==='thickhline')top=1.1;else if(n==='Xhline'||n==='hhline'){q.arg();top=n==='Xhline'?1.1:.6}
       else if(n==='cline'||n==='cmidrule'){q.may();const k=/\((?:\w*)\)/.exec(line.slice(q.at,q.at+6)),w=(k?taker(line,q.at+k[0].length):q),r=w.arg().split('-').map(Number);parts.push(r);line=line.slice(w.at).trim();continue}
-      else if(n==='rowcolor'){const model=q.may();back=colour(q.arg(),model)}else if(n==='arrayrulecolor'){const model=q.may();tint=colour(q.arg(),model)}else if(n==='rowcolors'){q.arg();q.arg();q.arg()}else if(n==='addlinespace')q.may();else if(n==='noalign')q.arg();else if(n==='specialrule'){q.arg();q.arg();q.arg();top=.6}
+      else if(n==='rowcolor'){const model=q.may();back=colour(q.arg(),model)}else if(n==='arrayrulecolor'){const model=q.may();tint=colour(q.arg(),model)}else if(n==='rowcolors'){q.arg();q.arg();q.arg()}else if(n==='addlinespace')q.may();else if(n==='noalign')q.arg();else if(n==='specialrule'){q.arg();q.arg();q.arg();top=.6}else if(n==='endhead'&&to===e&&last){if(top)for(const td of last.cells)edge(td,'Bottom',top);const head=[...e.rows];e.createTHead().append(...head);to=e.createTBody()}
       line=line.slice(q.at).trim()}
-    if(!line&&no===lines.length-1){if(last)for(const td of last.cells){if(top)edge(td,'Bottom',top);for(const r of parts)if(td.col+1>=r[0]&&td.col+1<=r[1])edge(td,'Bottom')}return}
-    const r=e.insertRow();last=r;count++;if(!back&&striped&&count>=striped[0])back=striped[count%2?1:2];let col=0;
+    if(!line&&no===lines.length-1){if(last)for(const td of[...e.rows].flatMap(r=>[...r.cells]).filter(td=>td.parentNode.rowIndex+td.rowSpan>last.rowIndex)){if(top)edge(td,'Bottom',top);for(const r of parts)if(td.col+1>=r[0]&&td.col+1<=r[1])edge(td,'Bottom')}return}
+    const r=to.insertRow();last=r;count++;if(!back&&striped&&count>=striped[0])back=striped[count%2?1:2];let col=0;
     for(let text of parted(line,'&')){text=text.trim();let span=1,own_=cols[col],down=1,tone=back||own_?.back||'';
       if(busy[col]>0){busy[col]--;const k=/\\cellcolor/.test(text);if(!k&&!text){col++;continue}col++;continue}
       for(;;){const m=/^\\(multicolumn|multirow|cellcolor|columncolor)\*?/.exec(text);if(!m)break;const q=taker(text,m[0].length);
@@ -547,10 +547,20 @@ function simpler(t){let o='',i=0,m;const re=/\\(fbox|framebox|fcolorbox|colorbox
     if(!p){o+=t.slice(i,m.index+m[0].length);i=m.index+m[0].length;continue}
     const w=taker(inside,p[0].length);while(w.may()!=null);w.arg();const text=/parbox$/.test(p[0])?w.arg():inside.slice(w.at).replace(/\\end\{minipage\}[\s\S]*$/,'');
     o+=t.slice(i,m.index)+`\n\n\\begin{framed}[${line?'linecolor={'+line+'},':''}${back?'backgroundcolor={'+back+'}':''}]\n${text}\n\\end{framed}\n\n`;i=q.at}
-  const no={},kind={};t=counted((o+t.slice(i)).replace(/\\(?:sub)?paragraph\*?\s*\{/g,'\n\n\\textbf{'),no,kind);if(!/\\(?:eq|auto|[cC])?ref\*?\{/.test(t))return t;
+  const no={},kind={};t=counted(longer(between(o+t.slice(i))).replace(/\\(?:sub)?paragraph\*?\s*\{/g,'\n\n\\textbf{'),no,kind);if(!/\\(?:eq|auto|[cC])?ref\*?\{/.test(t))return t;
   for(const m of t.matchAll(/\\tag\*?\{((?:[^{}]|\{[^{}]*\})*)\}\s*\\label\{([^}]*)\}|\\label\{([^}]*)\}\s*\\tag\*?\{((?:[^{}]|\{[^{}]*\})*)\}/g))no[m[2]??m[3]]=m[1]??m[4];
   let count=0;t=t.replace(/\\begin\{(equation|align|gather|alignat|multline|eqnarray)\}([\s\S]*?)\\end\{\1\}/g,(_,env,body)=>`\\begin{${env}*}`+(/^(equation|multline)$/.test(env)?[body]:parted(body,'\\\\')).map(r=>{if(!r.trim()||/\\(?:nonumber|notag|tag)(?![a-zA-Z])/.test(r))return r;const l=/\\label\{([^}]*)\}/.exec(r);count++;if(l)no[l[1]]=count;return r+`\\tag{${count}}`}).join('\\\\')+`\\end{${env}*}`);
   return t.replace(/\\(eq|auto|[cC])?ref\*?\{([^}]*)\}/g,(all,e,l)=>!no[l]?all:!e?no[l]:kind[l]?kind[l]+'~'+no[l]:`(${no[l]})`)}
+/* Words between the lines of a formula end it, and it goes on after them. */
+const between=t=>!/intertext/.test(t)?t:t.replace(/\\begin\{((?:align|gather|flalign|multline|eqnarray)\*?)\}([\s\S]*?)\\end\{\1\}/g,(all,env,body)=>{let o='',m;
+  while(m=/(?:\\\\)?\s*\\(?:short)?intertext(?![a-zA-Z])/.exec(body)){const q=taker(body,m.index+m[0].length),x=q.arg(),lead=body.slice(0,m.index);o+=(lead.trim()?`\\begin{${env}}${lead}\\end{${env}}`:'')+`\n\n${x}\n\n`;body=body.slice(q.at)}
+  return o?o+(body.trim()?`\\begin{${env}}${body}\\end{${env}}`:''):all});
+/* A table for several pages says its head twice, for the first page and for the others. Here it is there once. */
+const longer=t=>t.replace(/\\begin\{longtable\}(?:\s*\[[^\]]*\])?\s*(\{(?:[^{}]|\{[^{}]*\})*\})([\s\S]*?)\\end\{longtable\}/g,(_,cols,b)=>{let cap='',low='',c;const part={};
+  for(const[,k]of[...b.matchAll(/\\(endfirsthead|endhead|endfoot|endlastfoot)(?![a-zA-Z])/g)]){const i=b.indexOf('\\'+k);part[k]??=b.slice(0,i);b=b.slice(i+k.length+1)}
+  const take=x=>{while(c=/\\caption(?:\*|(?![a-zA-Z]))/.exec(x||'')){const q=taker(x,c.index+c[0].length);q.may();q.arg();const end=/^\s*(?:\\label\{[^}]*\}\s*)?(?:\\\\\*?(?:\[[^\]]*\])?)?/.exec(x.slice(q.at))[0];const say=x.slice(c.index,q.at)+end.replace(/\\\\.*$/s,'');if(/&/.test(x.slice(0,c.index)))low||=say;else cap||=say;x=x.slice(0,c.index)+x.slice(q.at+end.length)}return x||''};
+  const head=take(part.endfirsthead??part.endhead),body=take(b),foot=part.endlastfoot??part.endfoot??'';
+  return`\\begin{table}${cap}\\begin{tabular}${cols}${head}${head.trim()?'\\endhead ':''}${body}${foot}\\end{tabular}${cap?'':low}\\end{table}`});
 /* Figures, tables and algorithms are counted as LaTeX does it, unless somebody has written the number there by hand. */
 const FLOATS={en:['Figure','Table'],he:['איור','טבלה'],ru:['Рис.','Таблица'],de:['Abbildung','Tabelle'],fr:['Figure','Table'],es:['Figura','Tabla'],it:['Figura','Tabella'],ar:['شكل','جدول']},
   BYHAND=/^[\s{]*(?:\\(?:text(?:bf|it)|emph|small|footnotesize|bfseries|itshape)(?![a-zA-Z])[\s{]*)*(?:fig|tab|cuadro|abb|рис|таб|איור|תרשים|ציור|טבלה|(?:ال)?(?:شكل|جدول))[\p{L}.]*[\s~№#]*(\d+(?:\.\d+)*)/iu;
@@ -567,7 +577,7 @@ function counted(t,no,kind){if(!/\\caption/.test(t))return t;const names=FLOATS[
     for(const l of[...waits,...[...text.matchAll(/\\label\{([^}]*)\}/g)].map(x=>x[1])])say(l,now,k);waits=[]}
   return o+t.slice(i)}
 
-const tidy=t=>t.replace(/\\text(?:it|bf|tt)\{\s*\[(?:\?|[^\]\\$]{0,24}(?:drawing|graph|sketch|diagram|figure|doodle|scribble|illegible|unclear|unreadable|рисунок|схема|неразборчиво|ציור|שרטוט|איור|לא קריא)[^\]]*)\]\s*\}/gi,'').replace(/\[(?:\?+|illegible|unclear|unreadable|неразборчиво|לא קריא|drawing[^\]]*)\]/gi,'').replace(/\n{3,}/g,'\n\n').trim();
+const tidy=t=>t.replace(/\\detokenize\s*\{([^{}]*)\}/g,(_,x)=>x.replace(/(?<!\\)[_#&%$]/g,'\\$&')).replace(/\\text(?:it|bf|tt)\{\s*\[(?:\?|[^\]\\$]{0,24}(?:drawing|graph|sketch|diagram|figure|doodle|scribble|illegible|unclear|unreadable|рисунок|схема|неразборчиво|ציור|שרטוט|איור|לא קריא)[^\]]*)\]\s*\}/gi,'').replace(/\[(?:\?+|illegible|unclear|unreadable|неразборчиво|לא קריא|drawing[^\]]*)\]/gi,'').replace(/\n{3,}/g,'\n\n').trim();
 
 /* For a real LaTeX, which is stricter than what is set here. The signs it doesn't have as letters: */
 const SIGNED=Object.fromEntries('≤leq ≥geq ≠neq ≈approx ≡equiv ≅cong ∼sim ≃simeq ∝propto ≪ll ≫gg →rightarrow ←leftarrow ↔leftrightarrow ⇒Rightarrow ⇐Leftarrow ⇔Leftrightarrow ⟹Longrightarrow ⟸Longleftarrow ⟺Longleftrightarrow ⟶longrightarrow ⟵longleftarrow ↦mapsto ↑uparrow ↓downarrow ↪hookrightarrow ∈in ∉notin ∋ni ⊂subset ⊆subseteq ⊊subsetneq ⊃supset ⊇supseteq ∪cup ∩cap ∖setminus ∅emptyset ∀forall ∃exists ∄nexists ∧wedge ∨vee ⊕oplus ⊗otimes ⊥perp ⊤top ⊢vdash ⊨models ∞infty ∑sum ∏prod ∫int √surd ∂partial ∇nabla ∙cdot ⋅cdot ∘circ ◦circ ○circ ●bullet ★bigstar ☆star ✓checkmark ✔checkmark ✅checkmark ☑checkmark ✗times ✘times ❌times □square ☐square ■blacksquare ▪blacksquare ▲blacktriangle △triangle ▶blacktriangleright ►blacktriangleright ◆blacklozenge ◇lozenge ∎blacksquare ⌊lfloor ⌋rfloor ⌈lceil ⌉rceil ⟨langle ⟩rangle ∥parallel ‖parallel ∣mid ∤nmid ∠angle ∴therefore ∵because ℓell ℵaleph ℏhbar αalpha βbeta γgamma δdelta εvarepsilon ϵepsilon ζzeta ηeta θtheta ϑvartheta ιiota κkappa λlambda νnu ξxi πpi ρrho σsigma ςvarsigma τtau υupsilon φvarphi ϕphi χchi ψpsi ωomega ΓGamma ΔDelta ΘTheta ΛLambda ΞXi ΠPi ΣSigma ΦPhi ΨPsi ΩOmega μmu ×times ÷div ±pm ∓mp ·cdot ¬neg'.split(' ').map(x=>[x[0],'\\'+x.slice(1)])
@@ -622,11 +632,11 @@ function packages(tex,back){const has=r=>r.test(tex),all=[],load=(r,...p)=>{if(h
   load(/\\(?:cellcolor|rowcolors?|columncolor|arrayrulecolor)/,'[table]{xcolor}');if(!all.length)load(/\\(?:text|page)?color(?![a-zA-Z])|\\f?colorbox|\\definecolor|\\colorlet|tikzpicture|\{(?:shaded|snugshade)\}/,'{xcolor}');
   load(/\\newcolumntype|\\arraybackslash|\\begin\{(?:tabular|longtable|array)[^\n]*[>@!<mbLCR]\{/,'{array}');load(/\\multirow/,'{multirow}');load(/\\(?:top|mid|bottom|cmid|special)rule|\\addlinespace/,'{booktabs}');load(/\{tabularx\}/,'{tabularx}');load(/\{tabulary\}/,'{tabulary}');load(/\{longtable\}/,'{longtable}');load(/\\hhline/,'{hhline}');
   load(/\\begin\{(?:itemize|enumerate|description)\}\s*\[|\\setlist/,'[shortlabels]{enumitem}');load(/\{(?:framed|shaded|snugshade|leftbar)\}/,'{framed}');load(/\{mdframed\}/,'{mdframed}');load(/\{multicols\*?\}/,'{multicol}');load(/\{(?:spacing|onehalfspace|doublespace)\}|\\(?:onehalfspacing|doublespacing|setstretch)/,'{setspace}');load(/\\begin\{(?:figure|table)\}\s*\[H\]/,'{float}');load(/\{(?:wrapfigure|wraptable)\}/,'{wrapfig}');load(/\{(?:subfigure|subtable)\}/,'{subcaption}');load(/\{adjustbox\}/,'{adjustbox}');load(/\\captionof/,'{caption}');load(/\{landscape\}/,'{pdflscape}');
-  load(/\\ding\b/,'{pifont}');load(/\\(?:ce|pu)\s*\{/,'[version=4]{mhchem}');load(/\\(?:SI|qty|num|si|unit|ang|SIrange|qtyrange|numrange)\s*[[{]/,'{siunitx}');load(/\{[pbBvV](?:smallmatrix\*?|matrix\*)\}/,'{mathtools}');load(/\{(?:tcolorbox)\}|\\newtcolorbox/,'[most]{tcolorbox}');load(/\\(?:makecell|thead|Xhline)\b/,'{makecell}');load(/\\(?:uline|sout)\b/,'[normalem]{ulem}');load(/\\(?:hl|st)\{/,'{soul}');load(/\\enquote/,'{csquotes}');load(/\\mathbbm\b/,'{bbm}');load(/\\(?:resizebox|scalebox|rotatebox|includegraphics)/,'{graphicx}');load(/\{Verbatim\}/,'{fvextra}');
+  load(/\\ding\b/,'{pifont}');load(/\\(?:ce|pu)\s*\{/,'[version=4]{mhchem}');load(/\\(?:SI|qty|num|si|unit|ang|SIrange|qtyrange|numrange)\s*[[{]/,'{siunitx}');load(/\{[pbBvV](?:smallmatrix\*?|matrix\*)\}|\\shortintertext/,'{mathtools}');load(/\{(?:tcolorbox)\}|\\newtcolorbox/,'[most]{tcolorbox}');load(/\\(?:makecell|thead|Xhline)\b/,'{makecell}');load(/\\(?:uline|sout)\b/,'[normalem]{ulem}');load(/\\(?:hl|st)\{/,'{soul}');load(/\\enquote/,'{csquotes}');load(/\\mathbbm\b/,'{bbm}');load(/\\(?:resizebox|scalebox|rotatebox|includegraphics)/,'{graphicx}');load(/\{Verbatim\}/,'{fvextra}');
   load(/\{algorithm\}/,'{algorithm}');load(/\{algorithmic\}|\{algpseudocode\}/,'{algpseudocode}');load(/tikzpicture/,'{tikz}');
-  if(has(/\\(?:[lcr](?:head|foot)|fancy(?:head|foot|hf)|(?:head|foot)rule(?:width)?)(?![a-zA-Z])/))all.push('\\usepackage{fancyhdr}','\\setlength{\\headheight}{30pt}','\\pagestyle{fancy}','\\fancyhf{}');load(/\\(?:href|url|autoref)\b/,'[hidelinks]{hyperref}');load(/\\[cC]ref\b/,'{cleveref}');load(/LastPage/,'{lastpage}');
+  if(has(/\\(?:[lcr](?:head|foot)|fancy(?:head|foot|hf)|(?:head|foot)rule(?:width)?)(?![a-zA-Z])/))all.push('\\usepackage{fancyhdr}','\\setlength{\\headheight}{30pt}','\\pagestyle{fancy}','\\fancyhf{}');load(/\\(?:href|url|path|autoref)\b/,'[hidelinks]{hyperref}');load(/\\[cC]ref\b/,'{cleveref}');load(/LastPage/,'{lastpage}');
   if(has(/\{(?:shaded|snugshade)\}/))all.push('\\definecolor{shadecolor}{gray}{0.93}');
-  for(const[k,v]of Object.entries(KNOWN))if(k!=='\\mathbbm'&&k!=='\\textsc'&&used(k.slice(1))&&!own(k.slice(1)))all.push(`\\providecommand{${k}}[1]{${v}}`);
+  for(const[k,v]of Object.entries(KNOWN))if(k!=='\\mathbbm'&&k!=='\\textsc'&&used(k.slice(1))&&!own(k.slice(1)))all.push(`\\providecommand{${k}}[${v.includes('#2')?2:1}]{${v}}`);
   for(const k of'RNZQC')if(used(k)&&!own(k))all.push(`\\providecommand{\\${k}}{\\mathbb{${k}}}`);
   for(const k of['argmin','argmax'])if(used(k)&&!own(k))all.push(`\\providecommand{\\${k}}{\\operatorname*{arg\\,${k.slice(3)}}}`);
   for(const[k,v]of Object.entries({bra:'\\langle#1\\rvert',ket:'\\lvert#1\\rangle',braket:'\\langle#1\\rangle',set:'\\{#1\\}'}))if(used(k)&&!own(k))all.push(`\\providecommand{\\${k}}[1]{${v}}`);
@@ -771,7 +781,9 @@ async function book(source,high){
   if(!o.childNodes.length)return[];
   await Promise.all([...o.querySelectorAll('img')].map(i=>i.decode().catch(()=>i.remove())));
   return laid(o,high,true)}
-/* Where each page begins and ends: between two lines, never inside a formula, after a heading, or with one line of a paragraph alone. */
+/* The head of a table that goes on over the page's edge, if `row` is where the page begins. */
+const again=row=>row?.tagName==='TR'&&row.parentNode.tagName==='TBODY'&&row.closest('table').tHead||null;
+/* Where each page begins and ends: between two lines, never inside a formula or a table's row, after a heading, or with one line of a paragraph alone. */
 function cuts(o,high){
   const zero=o.getBoundingClientRect().top,rows=[],add=(r,p,head)=>{if(r.height>.5&&r.width>.5)rows.push({a:r.top-zero,b:r.bottom-zero,p,head})};
   (function walk(e,p,head){for(const n of e.childNodes){
@@ -780,17 +792,21 @@ function cuts(o,high){
     else if(n.className==='brk')rows.push({a:n.getBoundingClientRect().top-zero,force:true});
     else if(n.matches('.katex-display,pre,table,img,.fig,.box,.side,.algo')&&n.offsetHeight<high)add(n.getBoundingClientRect(),n,head);
     else if(n.matches('.katex'))for(const b of n.querySelectorAll('.base'))add(b.getBoundingClientRect(),p,head);
+    else if(n.tagName==='TR'&&n.offsetHeight<high){add(n.getBoundingClientRect(),n,head||n.parentNode.tagName==='THEAD');for(const c of n.cells)if(c.rowSpan>1&&c.offsetHeight<high)add(c.getBoundingClientRect(),n,head)}
     else walk(n,/^(P|LI|H[34])$/.test(n.tagName)?n:p,head||/^H[34]$/.test(n.tagName))}})(o,o,false);
   rows.sort((x,y)=>x.a-y.a);const s=[];
   for(const r of rows){const l=s[s.length-1];if(l&&!l.force&&!r.force&&r.a<l.b-1.5){l.b=Math.max(l.b,r.b);l.head=l.head||r.head}else s.push(r)}
   const same=(i,j)=>s[i]&&s[j]&&s[i].p===s[j].p,tied=i=>s[i].head||same(i,i+1)&&(!same(i-1,i)||!same(i+1,i+2)),out=[];
   for(let i=0;i<s.length;){if(s[i].force){i++;continue}
-    const from=s[i].a;let j=i,best=-1;while(j<s.length&&!s[j].force&&s[j].b-from<=high){if(!tied(j))best=j;j++}
-    if(j===i){out.push([from,from+high]);if(s[i].b-from-high>1)s[i].a=from+high;else i++;continue}
+    const from=s[i].a,room=high-(again(s[i].p)?.offsetHeight||0);let j=i,best=-1;while(j<s.length&&!s[j].force&&s[j].b-from<=room){if(!tied(j))best=j;j++}
+    if(j===i){out.push([from,from+room]);if(s[i].b-from-room>1)s[i].a=from+room;else i++;continue}
     const last=j===s.length||s[j].force||best<i?j-1:best;out.push([from,s[last].b]);i=last+1}
   return out}
-/* Shows one page alone, with what stands on every sheet. A little more than its lines, for what sticks out of them. */
-function part(from,to,n,all){view.style.top=over+'px';view.style.height=to-from+4+'px';view.firstChild.style.marginTop=`${2-from}px`;
+/* Shows one page alone, with what stands on every sheet. A little more than its lines, for what sticks out of them, but less where a table goes on. */
+function part(from,to,n,all){for(const r of log.querySelectorAll('.again'))r.remove();
+  const zero=log.querySelector('.paper').getBoundingClientRect().top,rows=[...log.querySelectorAll('.paper tr')],at=side=>rows.find(r=>Math.abs(r.getBoundingClientRect()[side]-zero-(side==='top'?from:to))<1),row=at('top'),head=again(row),up=row?.8:2,down=at('bottom')?.8:2;
+  if(head)for(const r of head.rows){const c=r.cloneNode(true);c.className='again';row.before(c)}
+  view.style.top=over+2-up+'px';view.style.height=to-from+up+down+(head?.offsetHeight||0)+'px';view.firstChild.style.marginTop=`${up-from}px`;
   let foot=log.querySelector('.run:last-child');for(const e of log.querySelectorAll('.run .no'))e.textContent=n||'';for(const e of log.querySelectorAll('.run .all'))e.textContent=all||'';
   log.querySelector('.plain-no')?.remove();if(n&&all>1&&!['l','c','r'].some(x=>run[x+'foot']?.trim())&&!log.querySelector('.run .no')){const e=make('div','run plain-no');e.style.cssText='bottom:0;text-align:center';e.textContent=n;log.firstChild.append(e)}
   return log.offsetHeight}
