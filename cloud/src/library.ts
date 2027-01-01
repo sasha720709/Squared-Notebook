@@ -4,11 +4,11 @@ import { createHash } from 'node:crypto';
 // same with the same rules (Hands.swift, Organizer.swift) once it is opened.
 
 export type Folder = { id: string; name: string; parent?: string | null; pinned?: boolean };
-export type Book = { id: string; name: string; folder?: string | null; pages: number; kind?: 'whiteboard' | 'canvas'; pinned?: boolean; used?: number; about?: string; cover?: string; stamp: string };
+export type Book = { id: string; name: string; folder?: string | null; pages: number; kind?: 'whiteboard' | 'canvas'; pinned?: boolean; used?: number; about?: string; stamp: string };
 export type File = { id: string; name: string; folder?: string | null; stamp: string };
 export type Whole = { folders: Folder[]; books: Book[]; files: File[]; open?: { book: string; page: number } };
 
-/** Made or changed by Claude, and not in the app yet. `text` is what a file will say. */
+/** Made or changed by Claude, and not on the iPad yet. `text` is what a file will say. */
 type Waiting = { waits?: boolean; text?: string };
 export type Item = { kind: 'folder'; it: Folder & Waiting } | { kind: 'notebook'; it: Book & Waiting } | { kind: 'document'; it: File & Waiting };
 /** The ids of folders that a change makes, so that the app gives them the same. */
@@ -22,13 +22,6 @@ const same = (one: string, other: string) => one.toLocaleLowerCase() === other.t
 const clean = (way: unknown) => Array.isArray(way) ? way.map(words).filter(Boolean) : undefined;
 const list = (value: unknown): Record<string, any>[] => Array.isArray(value) ? value.filter((one) => one && typeof one === 'object') : [];
 const newId = () => crypto.randomUUID().toUpperCase();
-/** What is asked for, as the app keeps it: “waves.navy”. What isn't said stays as it is now. Empty: none. */
-const covered = (input: Record<string, any>, now = '') => {
-  if (input.cover === 'none') return '';
-  const [pattern, tone] = now.split('.');
-  return input.cover || input.colour ? `${input.cover ?? (pattern || 'plain')}.${input.colour ?? tone ?? 'navy'}` : now;
-};
-const worn = (cover?: string) => cover ? `the cover ${cover.replace('.', ' ')}` : 'no cover';
 const ending = (name: string) => name.match(/\.[^.\s]{1,8}$/)?.[0] ?? '';
 
 /** It comes from the thing itself, as in the app (`Shelf.Tags.own`), so a tag from days ago still means the same thing. */
@@ -64,12 +57,11 @@ export class Library {
   private parent(item: Item) { return this.folder(item.kind === 'folder' ? item.it.parent : item.it.folder)?.id ?? null; }
 
   /** From the top down to the folder itself. */
-  private way(id: string | null | undefined) {
-    const way: Folder[] = [];
-    for (let next = this.folder(id); next && !way.includes(next); next = this.folder(next.parent)) way.unshift(next);
+  path(id: string | null | undefined): string[] {
+    const way: string[] = [], seen = new Set<string>();
+    for (let next = this.folder(id); next && !seen.has(next.id); next = this.folder(next.parent)) { seen.add(next.id); way.unshift(next.name); }
     return way;
   }
-  path(id: string | null | undefined): string[] { return this.way(id).map((one) => one.name); }
   place(item: Item) { return this.path(this.parent(item)); }
 
   private inside(place: string | null) { return this.folders.filter((one) => (this.folder(one.parent)?.id ?? null) === place); }
@@ -109,12 +101,9 @@ export class Library {
     input.folder = clean(input.folder) ?? [];
     const kind = ['whiteboard', 'canvas'].includes(input.kind) ? input.kind : undefined;
     const it: Book & Waiting = { id: input.id, name: words(input.name).slice(0, 80) || 'Notebook', folder: this.go(input.folder, input), pages: 1, kind, used: Date.now(), stamp: '', waits: true };
-    // Without a word about it, it gets the one the user has most. The app takes the same, and knows it even if the list doesn't say it.
-    const own = input.cover || input.colour, cover = kind ? '' : covered(input, this.usual);
-    if (cover) [it.cover, input.cover, input.colour] = [cover, ...cover.split('.')];
     this.books.unshift(it);
     this.name({ kind: 'notebook', it });
-    return { said: `“${it.name}” is made, in ${this.where(it.folder)}. Its tag is ${tag('notebook', it.id)}.${it.cover ? ` It has ${worn(it.cover)}${own ? '' : ', the one the user has most'}.` : ''}` };
+    return { said: `“${it.name}” is made, in ${this.where(it.folder)}. Its tag is ${tag('notebook', it.id)}.` };
   }
 
   private write(input: Input): Done {
@@ -134,7 +123,7 @@ export class Library {
   }
 
   private arrange(input: Input): Done {
-    const said: string[] = [], changes: { item: Item; old: string; name?: string; way?: string[]; pin?: boolean; cover?: string }[] = [], before = this.folders.length;
+    const said: string[] = [], changes: { item: Item; old: string; name?: string; way?: string[]; pin?: boolean }[] = [], before = this.folders.length;
     for (const one of list(input.changes)) {
       const title = words(one.title), item = this.item(one.item);
       // Tag and name have to belong together, or something else would be moved.
@@ -148,23 +137,21 @@ export class Library {
         item, old: item.it.name, name: name && name !== item.it.name ? name : undefined,
         way: way && way.join('\n') !== now.join('\n') && !this.within(item, way) ? way : undefined,
         pin: item.kind !== 'document' && typeof one.pin === 'boolean' && one.pin !== (item.it.pinned ?? false) ? one.pin : undefined,
-        cover: item.kind === 'notebook' && !item.it.kind && covered(one, item.it.cover) !== (item.it.cover ?? '') ? covered(one, item.it.cover) : undefined,
       };
-      if (change.name === undefined && change.way === undefined && change.pin === undefined && change.cover === undefined) said.push(`“${title}”: it is so already, or can't be done with this.`);
+      if (change.name === undefined && change.way === undefined && change.pin === undefined) said.push(`“${title}”: it is so already, or can't be done with this.`);
       else changes.push(change);
     }
     // New names of folders come first. The way to a folder may be told with its old name or its new one.
     const was = new Map<string, string>();
     for (const { item, old, name } of changes) if (item.kind === 'folder' && name) { was.set(item.it.id, old); item.it.name = name; }
-    for (const { item, name, way, pin, cover } of changes) {
+    for (const { item, name, way, pin } of changes) {
       if (way) { const to = this.go(way, input, was); if (item.kind === 'folder') item.it.parent = to; else item.it.folder = to; }
       if (name && item.kind !== 'folder') item.it.name = item.kind === 'document' && !name.toLowerCase().endsWith(ending(item.it.name).toLowerCase()) ? name + ending(item.it.name) : name;
       if (pin !== undefined && item.kind !== 'document') item.it.pinned = pin;
-      if (cover !== undefined && item.kind === 'notebook') item.it.cover = cover || undefined;
       item.it.waits = true;
     }
     for (const way of Array.isArray(input.folders) ? input.folders : []) this.go(clean(way) ?? [], input);
-    for (const { item, old, cover } of changes) said.push(`“${old}”: now “${item.it.name}” in ${this.where(this.parent(item))}${item.kind !== 'document' && item.it.pinned ? ', pinned' : ''}${cover === undefined ? '' : `, with ${worn(cover)}`}`);
+    for (const { item, old } of changes) said.push(`“${old}”: now “${item.it.name}” in ${this.where(this.parent(item))}${item.kind !== 'document' && item.it.pinned ? ', pinned' : ''}`);
     const made = this.folders.slice(before);
     for (const folder of made) said.push(`New folder: ${this.where(folder.id)}, with the tag ${tag('folder', folder.id)}`);
     return { said: said.join('\n') || 'Nothing was asked for.', nothing: !changes.length && !made.length };
@@ -182,22 +169,13 @@ export class Library {
     const said = list(input.items).map((one) => {
       const title = words(one.title), item = this.item(one.item);
       if (!item || plain(item.it.name) !== plain(title)) return `“${title}”: not done, there is nothing with this tag and this name.`;
-      if (item.kind === 'folder') {
-        const all = this.folders.filter((one) => this.way(one.id).some((above) => above.id === item.it.id)).map((one) => one.id), inside = (one: Book | File) => all.includes(one.folder ?? '');
-        for (const it of this.books.filter(inside)) this.drop({ kind: 'notebook', it });
-        for (const it of this.files.filter(inside)) this.drop({ kind: 'document', it });
-        for (const it of this.folders.filter((one) => all.includes(one.id))) this.drop({ kind: 'folder', it });
-      } else this.drop(item);
+      if (item.kind !== 'notebook') return `“${title}”: not done. Only notebooks can be deleted from here; the user can delete it by holding it on the home screen.`;
+      this.books.splice(this.books.indexOf(item.it), 1);
+      this.tags.delete(tag('notebook', item.it.id));
       gone++;
-      return `“${title}”: goes to the trash${item.kind === 'folder' ? ', with everything in it' : ''}. ${item.kind === 'folder' ? 'Its notebooks and documents' : 'It'} can be put back for 30 days, in Settings under Trash.`;
+      return `“${title}”: goes to the trash. It can be put back for 30 days, in Settings under Trash.`;
     });
     return { said: said.join('\n') || 'Say what to delete.', nothing: !gone };
-  }
-
-  private drop(item: Item) {
-    const all: { id: string }[] = item.kind === 'folder' ? this.folders : item.kind === 'notebook' ? this.books : this.files;
-    all.splice(all.indexOf(item.it), 1);
-    this.tags.delete(tag(item.kind, item.it.id));
   }
 
   // For Claude
@@ -209,10 +187,10 @@ export class Library {
     const lines: string[] = [];
     const say = (item: Item, what: string, more = '') => {
       const way = this.place(item).join(' › ');
-      lines.push(`[${tag(item.kind, item.it.id)}] ${what} “${item.it.name}”` + (item.kind === 'notebook' ? `, ${item.it.pages} pages` : '') + (way ? ` in “${way}”` : '') + (item.kind !== 'document' && item.it.pinned ? ', pinned' : '') + (item.it.waits ? ', not in the app yet' : '') + more);
+      lines.push(`[${tag(item.kind, item.it.id)}] ${what} “${item.it.name}”` + (item.kind === 'notebook' ? `, ${item.it.pages} pages` : '') + (way ? ` in “${way}”` : '') + (item.kind !== 'document' && item.it.pinned ? ', pinned' : '') + (item.it.waits ? ', not on the iPad yet' : '') + more);
     };
     for (const it of [...this.folders].sort((a, b) => this.path(a.id).length - this.path(b.id).length)) say({ kind: 'folder', it }, 'folder');
-    for (const it of this.recent) say({ kind: 'notebook', it }, it.kind ?? 'notebook', (it.cover ? `, ${worn(it.cover).slice(4)}` : '') + (it.about ? ': ' + it.about : ''));
+    for (const it of this.recent) say({ kind: 'notebook', it }, it.kind ?? 'notebook', it.about ? ': ' + it.about : '');
     for (const it of this.files) say({ kind: 'document', it }, 'document');
     let room = 24_000;
     const shown = lines.filter((line) => (room -= line.length + 1) > 0);
@@ -220,10 +198,5 @@ export class Library {
     return shown.join('\n') || 'There is nothing in the app yet.';
   }
 
-  private get usual() {
-    const count = new Map<string, number>();
-    for (const { cover } of this.recent) if (cover) count.set(cover, (count.get(cover) ?? 0) + 1);
-    return [...count].reduce((most, one) => one[1] > most[1] ? one : most, ['', 0])[0];
-  }
   get recent() { return [...this.books].sort((a, b) => (b.used ?? 0) - (a.used ?? 0)); }
 }

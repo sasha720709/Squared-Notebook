@@ -4,7 +4,7 @@ import SwiftUI
 enum BarItem: String, Codable, CaseIterable, Identifiable {
     case home, pages, read, pen, marker, eraser, lasso, page, share, ai, undo, redo, photo, paste, template, bookmark, shape, note, text, all
     case fountain, liner, brush, pencil, laser, number, zoom, closer, away, ruler, colours, widths
-    case sticker, tape, timer, speech
+    case sticker, tape, timer, speech, comment
     var id: String { rawValue }
 
     var name: String { String(localized: label) }
@@ -46,6 +46,7 @@ enum BarItem: String, Codable, CaseIterable, Identifiable {
         case .tape: "Tape"
         case .timer: "Timer"
         case .speech: "Speech"
+        case .comment: "Comment"
         }
     }
 
@@ -83,6 +84,7 @@ enum BarItem: String, Codable, CaseIterable, Identifiable {
         case .sticker: "face.smiling"
         case .timer: "timer"
         case .speech: "mic"
+        case .comment: "text.bubble"
         }
     }
 

@@ -286,6 +286,12 @@ if os.path.exists('app/Countdown.swift'):
     open(p,'w').write(s)
 else: open('app/Try-extras.swift','w').write('extension Try { func extras() async {} }\n')
 
+# "comments": its signs and the words in its card.
+if os.path.exists('app/Comment.swift'):
+    for p,a in (('app/PageView.swift','private var pinViews:'),('app/Comment.swift','private var words: String\n    private let save')):
+        s=open(p).read(); assert s.count(a)==1, a; open(p,'w').write(s.replace(a,a[8:]))
+else: open('app/Try-comments.swift','w').write('extension Try { func comments() async {} }\n')
+
 # "menu beside": behind every tile and behind the left menu is a view that knows where it is.
 for p,a,n in (('app/Tiles.swift','                            tile\n','tile'),('app/Home.swift','                side\n                    .frame(width: wide)\n','menu itself')):
     s=open(p).read(); assert s.count(a)==1, a; open(p,'w').write(s.replace(a,a+'.background { if CommandLine.arguments.contains("beside") { Behind(name: "'+n+'") } }\n'))

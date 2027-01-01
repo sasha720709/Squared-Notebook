@@ -488,7 +488,7 @@ private struct Choices: View {
             .padding(6)
         case .tape: TapeChoices(desk: desk)
         // Their colour is in their own menu.
-        case .note, .text: EmptyView()
+        case .note, .text, .comment: EmptyView()
         }
     }
 

@@ -483,6 +483,8 @@ struct MoodlePage: View {
                 Spacer()
                 if moodle.asking?.id == school.id { ProgressView() } else { Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary) }
             }
+            // Otherwise the arrow would be a pale blue in Classic.
+            .foregroundStyle(Color.primary)
         }
         .disabled(moodle.busy)
     }
