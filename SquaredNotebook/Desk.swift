@@ -264,15 +264,15 @@ final class Desk {
 
     /// A new page beside the open one, or at the end.
     func addPage(_ spot: Spot) {
-        guard let book, !reading else { return }
+        guard let book, !reading, !book.pages.isEmpty else { return }
         Steps.log("new page")
-        let page = UUID(), sheet = sheet, tint = tint, index = switch spot {
+        let at = min(max(at, 0), book.pages.count - 1), page = UUID(), sheet = sheet, tint = tint, index = switch spot {
         case .before: at
         case .after: at + 1
         case .last: book.pages.count
         }
         // It has the shape of the one it comes after, or before.
-        let near = book.pages[min(spot == .last ? book.pages.count - 1 : at, book.pages.count - 1)], wide = book.size(near).width > book.size(near).height
+        let near = book.pages[spot == .last ? book.pages.count - 1 : at], wide = book.size(near).width > book.size(near).height
         store?.update(book.id) {
             $0.pages.insert(page, at: index)
             if wide { $0.wides = ($0.wides ?? []).union([page.uuidString]) }
@@ -413,9 +413,7 @@ final class Desk {
     /// Copies the open page: for this app with all that is on it, for others as a PDF.
     func copyPage() {
         flush()
-        guard var book else { return }
-        let page = book.pages[at]
-        guard let data = try? PropertyListEncoder().encode(Copied(book, page)) else { return }
+        guard var book, let page = current, let data = try? PropertyListEncoder().encode(Copied(book, page)) else { return }
         book.pages = [page]
         UIPasteboard.general.setItems([[Copied.type: data, UTType.pdf.identifier: Export.pdf(book)]])
     }
@@ -515,7 +513,7 @@ final class Desk {
         guard let book, !reading, pages != book.pages, Set(pages) == Set(book.pages) else { return }
         Steps.log("pages in another order")
         flush()
-        at = pages.firstIndex(of: book.pages[at]) ?? 0
+        at = current.flatMap(pages.firstIndex) ?? 0
         strip.arrange(pages, at: at)
         store?.update(book.id) {
             $0.pages = pages
@@ -537,7 +535,7 @@ final class Desk {
     func removePage() {
         Steps.log("page deleted")
         flush()
-        guard let book, !reading else { return }
+        guard let book, !reading, book.pages.indices.contains(at) else { return }
         var pages = book.pages
         let gone = pages.remove(at: at), file = Disk.ink(book.id, gone)
         versions[gone] = nil

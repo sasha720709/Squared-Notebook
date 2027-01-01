@@ -193,7 +193,8 @@ private struct Thumb: View {
     @State private var picture: UIImage?
 
     var body: some View {
-        let size = notebook.area(page).size
+        // How much of a whiteboard is used is known only once its ink was read, and that isn't done here.
+        let size = notebook.isBoard ? picture?.size ?? CGSize(width: 900, height: 640) : notebook.area(page).size
         Color((notebook.dark(page) ? Tint.dark : .blue).ground)
             .aspectRatio(size.width / size.height, contentMode: .fit)
             .overlay { if let picture { Image(uiImage: picture).resizable() } }

@@ -92,6 +92,17 @@ struct Notebook: Codable, Identifiable, Hashable {
     func sheet(_ page: UUID) -> Sheet { isCanvas ? .blank : sheets?[page.uuidString] ?? .squares }
     func wide(_ page: UUID) -> Bool { wides?.contains(page.uuidString) == true && print(page) == nil }
     func pictures(_ page: UUID) -> [Picture] { pictures?[page.uuidString] ?? [] }
+
+    /// One that came damaged has a page all the same, the same one on every device.
+    var whole: Notebook {
+        guard pages.isEmpty || open < 0 else { return self }
+        var new = self
+        if pages.isEmpty { new.pages = [id] }
+        new.open = max(open, 0)
+        return new
+    }
+    /// The page that was open last.
+    var front: UUID { pages.isEmpty ? id : pages[min(max(open, 0), pages.count - 1)] }
 }
 
 /// Any other file: a PDF, a picture, a Google Doc.
@@ -208,7 +219,7 @@ final class Store {
         let found = (try? FileManager.default.contentsOfDirectory(at: Disk.root, includingPropertiesForKeys: nil)) ?? []
         notebooks = found.compactMap { folder in
             guard let data = try? Data(contentsOf: folder.appending(path: "notebook.json")) else { return nil }
-            return try? JSONDecoder().decode(Notebook.self, from: data)
+            return (try? JSONDecoder().decode(Notebook.self, from: data))?.whole
         }
         sort()
         sortBoards()
@@ -354,15 +365,21 @@ final class Store {
     }
 
     /// A notebook that was made out of the very same file.
-    func twin(of url: URL) -> Notebook? {
-        guard Papers.fits(url), let (data, name) = try? Papers.look(url) else { return nil }
-        return notebooks.first { book in
-            book.papers.contains { paper in
-                if paper == name { return true }
-                let file = Papers.file(book.id, paper)
-                return (try? file.resourceValues(forKeys: [.fileSizeKey]))?.fileSize == data.count && (try? Data(contentsOf: file, options: .mappedIfSafe)) == data
-            }
-        }
+    func twin(of url: URL) async -> Notebook? {
+        guard Papers.fits(url) else { return nil }
+        let all = notebooks.map { ($0.id, $0.papers) }
+        // A large file takes a while to read, and one in iCloud has to come first.
+        let found = await Task.detached(priority: .userInitiated) { () -> UUID? in
+            guard let (data, name) = try? Papers.look(url) else { return nil }
+            return all.first { id, papers in
+                papers.contains { paper in
+                    if paper == name { return true }
+                    let file = Papers.file(id, paper)
+                    return (try? file.resourceValues(forKeys: [.fileSizeKey]))?.fileSize == data.count && (try? Data(contentsOf: file, options: .mappedIfSafe)) == data
+                }
+            }?.0
+        }.value
+        return found.flatMap { self[$0] }
     }
 
     /// Makes a notebook out of a PDF that lies on Drive. What is written goes into that same file.
@@ -379,6 +396,7 @@ final class Store {
 
     /// Takes in a notebook whose files are already in place, or replaces it.
     func adopt(_ notebook: Notebook) {
+        let notebook = notebook.whole
         notebooks.removeAll { $0.id == notebook.id }
         notebooks.append(notebook)
         sort()
@@ -460,15 +478,31 @@ final class Store {
     /// Copies files in.
     func take(_ urls: [URL], into folder: UUID?) throws {
         for url in urls {
-            let open = url.startAccessingSecurityScopedResource()
-            defer { if open { url.stopAccessingSecurityScopedResource() } }
-            let id = "new-" + UUID().uuidString, spot = Disk.outbox.appending(path: id)
-            try FileManager.default.createDirectory(at: spot, withIntermediateDirectories: true)
-            try FileManager.default.copyItem(at: url, to: spot.appending(path: url.lastPathComponent))
-            let type = UTType(filenameExtension: url.pathExtension)?.preferredMIMEType ?? "application/octet-stream"
-            documents.append(Document(id: id, name: url.lastPathComponent, type: type, folder: folder))
+            let id = "new-" + UUID().uuidString
+            try Self.copy(url, to: id)
+            enter(url, id, folder)
         }
         keep()
+    }
+
+    /// The same for one that may be large, or still has to come from iCloud: nothing waits for it.
+    func fetch(_ url: URL, into folder: UUID?) async throws {
+        let id = "new-" + UUID().uuidString
+        try await Task.detached(priority: .userInitiated) { try Self.copy(url, to: id) }.value
+        enter(url, id, folder)
+        keep()
+    }
+
+    nonisolated private static func copy(_ url: URL, to id: String) throws {
+        let open = url.startAccessingSecurityScopedResource(), spot = Disk.outbox.appending(path: id)
+        defer { if open { url.stopAccessingSecurityScopedResource() } }
+        try FileManager.default.createDirectory(at: spot, withIntermediateDirectories: true)
+        try FileManager.default.copyItem(at: url, to: spot.appending(path: url.lastPathComponent))
+    }
+
+    private func enter(_ url: URL, _ id: String, _ folder: UUID?) {
+        let type = UTType(filenameExtension: url.pathExtension)?.preferredMIMEType ?? "application/octet-stream"
+        documents.append(Document(id: id, name: url.lastPathComponent, type: type, folder: folder))
     }
 
     func update(document id: String, _ change: (inout Document) -> Void) {

@@ -130,7 +130,7 @@ private struct Importing: ViewModifier {
             for file in all {
                 if await Mover.fits(file) {
                     zips.append(file)
-                } else if let old = store.twin(of: file) {
+                } else if let old = await store.twin(of: file) {
                     if all.count == 1 { twin = (file, old) } else {
                         twins += 1
                         done(file)
@@ -151,7 +151,7 @@ private struct Importing: ViewModifier {
             done(file)
         }
         do {
-            guard Papers.fits(file) else { return try store.take([file], into: folder) }
+            guard Papers.fits(file) else { return try await store.fetch(file, into: folder) }
             let new = try await store.importPages(file, in: folder)
             // A scan has no name of its own yet.
             if file.lastPathComponent.hasPrefix(Scanner.name) { store.update(new.id, quietly: true) { $0.quick = true } }
@@ -964,7 +964,7 @@ struct FolderView: View {
                 if document.type == "application/pdf" {
                     path.append(.notebook(try await store.write(on: document, at: file).id))
                 } else if Papers.slides(file) {
-                    if let old = store.twin(of: file) {
+                    if let old = await store.twin(of: file) {
                         open(old.id)
                     } else {
                         // The slides stay as they are, and the notebook lies beside them.
