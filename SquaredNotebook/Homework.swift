@@ -1,6 +1,6 @@
 import AuthenticationServices
 import SwiftUI
-import UniformTypeIdentifiers
+import UIKit.UIGestureRecognizerSubclass
 
 /// What is to be done for the university, on the main page. It is only there while there is something. A tap makes a
 /// notebook of it, or opens the one that it has become.
@@ -15,8 +15,8 @@ struct HomeworkList: View {
     @State private var asking: Int?
     /// What opens after the words about what is missing.
     @State private var next: UUID?
-    /// The one that is being dragged.
-    @State private var held: Int?
+    /// The one that was held and not moved: what it is as a whole, and what can be done with it.
+    @State private var told: Int?
     private var moodle: Moodle { .shared }
 
     private static let few = 4
@@ -46,7 +46,7 @@ struct HomeworkList: View {
                     }
                     .buttonStyle(Springy()).disabled(moodle.busy).modifier(Along())
                 }
-                Leaves {
+                Leaves(move: { one, other in withAnimation(.glide) { moodle.move(one, to: other) } }, still: { told = $0 }) {
                     ForEach(all ? todo : Array(todo.prefix(Self.few))) { row($0) }
                 }
             }
@@ -85,27 +85,18 @@ struct HomeworkList: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(Springy()).disabled(moodle.bringing != nil || asking != nil)
-        .contextMenu {
-            // The whole of what is shown shortly.
-            Section {
-                Button("Hide", systemImage: "eye.slash") { withAnimation(.glide) { moodle.hide(homework) } }
-            } header: {
-                let course = moodle.course(homework.course)?.name ?? homework.name
-                if let due = homework.due { Text(verbatim: course + "\n") + Text(due, format: .dateTime.weekday(.abbreviated).day().month(.abbreviated).hour().minute()) } else { Text(verbatim: course) }
-            }
-            if moodle.sorted { Button("Sort by deadline", systemImage: "calendar") { withAnimation(.glide) { moodle.sort() } } }
+        .confirmationDialog(Text(verbatim: moodle.course(homework.course)?.name ?? homework.name), isPresented: Binding(get: { told == homework.id }, set: { if !$0, told == homework.id { told = nil } }), titleVisibility: .visible) {
+            choices(homework)
+        } message: {
+            if let due = homework.due { Text(due, format: .dateTime.weekday(.abbreviated).day().month(.abbreviated).hour().minute()) }
         }
-        .onDrag {
-            held = homework.id
-            // A kind of its own: neither does a folder take it, nor does a notebook move the homework.
-            let thing = NSItemProvider()
-            thing.registerDataRepresentation(forTypeIdentifier: UTType.calendarEvent.identifier, visibility: .ownProcess) { done in
-                done(Data(), nil)
-                return nil
-            }
-            return thing
-        }
-        .onDrop(of: [.calendarEvent], delegate: Placing(id: homework.id, held: $held))
+        .accessibilityActions { choices(homework) }
+        .containerValue(\.homework, homework.id)
+    }
+
+    @ViewBuilder private func choices(_ homework: Moodle.Homework) -> some View {
+        Button("Hide") { withAnimation(.glide) { moodle.hide(homework) } }
+        if moodle.sorted { Button("Sort by deadline") { withAnimation(.glide) { moodle.sort() } } }
     }
 
     private func leaf(_ homework: Moodle.Homework) -> some View {
@@ -125,6 +116,8 @@ struct HomeworkList: View {
     }
 
     private func tap(_ homework: Moodle.Homework) {
+        // The finger that carried it has just let go.
+        guard !Upward.busy else { return }
         if let there = moodle.notebook(homework, store) { return open(there) }
         guard homework.files.isEmpty else { return bring(homework, homework.files) }
         asking = homework.id
@@ -153,7 +146,16 @@ struct HomeworkList: View {
 /// or narrower while the menu moves. If it were laid out beside the menu, every word in it would be put on a pixel by itself.
 struct Leaves<Content: View>: View {
     static var high: Double { 62 }
+    /// One is carried over the place of another.
+    let move: (Int, Int) -> Void
+    /// One was held, and let go where it was.
+    let still: (Int) -> Void
     @ViewBuilder let content: Content
+    /// The one under the finger: where it was when that took it, and how far it has come since.
+    @State private var held: (id: Int, from: CGSize, way: CGSize)?
+    /// It lies over the others until it is in its place.
+    @State private var top: Int?
+    @Environment(\.layoutDirection) private var reads
     @Environment(\.room) private var room
     @Environment(\.lead) private var lead
     @Environment(\.home) private var home
@@ -166,11 +168,43 @@ struct Leaves<Content: View>: View {
         ZStack(alignment: .topLeading) {
             if width > 0 {
                 Group(subviews: content) { all in
-                    let rows = (all.count + count - 1) / count
+                    let rows = (all.count + count - 1) / count, ids = all.map(\.containerValues.homework)
                     ZStack(alignment: .topLeading) {
                         ForEach(Array(all.enumerated()), id: \.element.id) { index, one in
                             let place = CGSize(width: lead + Double(index % count) * step, height: Double(index / count) * (Self.high + line))
-                            one.frame(width: wide, height: Self.high, alignment: .leading).geometryGroup().offset(place).animation(glide, value: place)
+                            let id = ids[index], mine = held?.id == id, spot = mine ? held.map { CGSize(width: $0.from.width + $0.way.width, height: $0.from.height + $0.way.height) } ?? place : place
+                            one.frame(width: wide, height: Self.high, alignment: .leading).geometryGroup()
+                                .background { Lift { state, way in
+                                    switch state {
+                                    case .began:
+                                        Upward.busy = true
+                                        top = id
+                                        withAnimation(.spring(duration: 0.25)) { held = (id, place, .zero) }
+                                    case .changed:
+                                        guard let from = held?.from, held?.id == id else { return }
+                                        let way = CGSize(width: reads == .rightToLeft ? -way.width : way.width, height: way.height)
+                                        held?.way = way
+                                        // The place that it is nearest to.
+                                        let column = min(max(Int(((from.width + way.width - lead) / step).rounded()), 0), count - 1), row = min(max(Int(((from.height + way.height) / (Self.high + line)).rounded()), 0), rows - 1)
+                                        let goal = min(row * count + column, ids.count - 1)
+                                        if goal != index { move(id, ids[goal]) }
+                                    case .ended, .cancelled, .failed:
+                                        guard held?.id == id else { return }
+                                        let far = hypot(held?.way.width ?? 0, held?.way.height ?? 0)
+                                        withAnimation(.spring(duration: 0.35, bounce: 0.2)) { held = nil }
+                                        if state == .ended, far < 8 { still(id) }
+                                        Task {
+                                            // Its button hears of the same finger.
+                                            try? await Task.sleep(for: .seconds(0.1))
+                                            Upward.busy = false
+                                        }
+                                    default: break
+                                    }
+                                } }
+                                .scaleEffect(mine ? 1.07 : 1)
+                                .offset(spot).animation(mine ? nil : glide, value: place)
+                                .zIndex(top == id ? 1 : 0)
+                                .onDisappear { if held?.id == id { (held, Upward.busy) = (nil, false) } }
                         }
                     }
                     .fixedSize()
@@ -256,19 +290,101 @@ enum Short {
     }
 }
 
-/// While one is dragged over the others, they make room.
-private struct Placing: DropDelegate {
-    let id: Int
-    @Binding var held: Int?
+extension ContainerValues {
+    @Entry var homework = 0
+}
 
-    func dropEntered(info: DropInfo) {
-        guard let held, held != id else { return }
-        withAnimation(.glide) { Moodle.shared.move(held, to: id) }
+/// A finger or the Pencil that rests on something for a moment takes it along. The system's own dragging would only
+/// show a picture of it, and leave the thing itself where it is.
+private struct Lift: UIViewRepresentable {
+    /// How far it is from where it was taken.
+    let does: (UIGestureRecognizer.State, CGSize) -> Void
+
+    func makeUIView(context: Context) -> Spot { Spot() }
+    func updateUIView(_ spot: Spot, context: Context) { spot.does = does }
+    static func dismantleUIView(_ spot: Spot, coordinator: ()) { spot.hold.view?.removeGestureRecognizer(spot.hold) }
+
+    /// Where the thing is. The gesture itself is on the window, as with the round button: see `Fingertip`.
+    final class Spot: UIView {
+        let hold = Hold()
+        var does: ((UIGestureRecognizer.State, CGSize) -> Void)?
+
+        init() {
+            super.init(frame: .zero)
+            isUserInteractionEnabled = false
+            hold.spot = self
+            hold.addTarget(self, action: #selector(heard))
+        }
+        required init?(coder: NSCoder) { nil }
+
+        @objc private func heard() { does?(hold.state, hold.way) }
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            guard let window, hold.view !== window else { return }
+            window.addGestureRecognizer(hold)
+        }
+
+        /// Whether a finger there is on it, and not on something that lies over it.
+        func has(_ touch: UITouch) -> Bool {
+            guard window != nil, bounds.contains(touch.location(in: self)), let under = touch.view, isDescendant(of: under) else { return false }
+            // The header lies over what was scrolled up.
+            var view = superview
+            while let one = view, !(one is UIScrollView) { view = one.superview }
+            guard let list = view as? UIScrollView else { return true }
+            return touch.location(in: list).y - list.bounds.minY > list.adjustedContentInset.top
+        }
     }
-    func dropUpdated(info: DropInfo) -> DropProposal? { DropProposal(operation: .move) }
-    func performDrop(info: DropInfo) -> Bool {
-        held = nil
-        return true
+
+    /// One finger that stays where it came down, and from then on goes where it likes.
+    final class Hold: UIGestureRecognizer {
+        weak var spot: Spot?
+        private var touch: UITouch?, from = CGPoint.zero, wait: Task<Void, Never>?
+        private(set) var way = CGSize.zero
+
+        init() { super.init(target: nil, action: nil) }
+
+        private var taken: Bool { state == .began || state == .changed }
+        /// Before, it may turn out to be a swipe. Afterwards nothing takes the finger away, and nothing scrolls with it or is tapped.
+        override func canBePrevented(by other: UIGestureRecognizer) -> Bool { !taken && other is UIPanGestureRecognizer }
+        override func canPrevent(_ other: UIGestureRecognizer) -> Bool { true }
+
+        override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+            for new in touches {
+                guard touch == nil, state == .possible, let spot, spot.has(new) else {
+                    ignore(new, for: event)
+                    continue
+                }
+                (touch, from, way) = (new, new.location(in: nil), .zero)
+                wait = Task { [weak self] in
+                    try? await Task.sleep(for: .seconds(0.28))
+                    guard !Task.isCancelled, let self, self.touch != nil, state == .possible else { return }
+                    state = .began
+                }
+            }
+        }
+
+        override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
+            guard let touch, touches.contains(touch) else { return }
+            let now = touch.location(in: nil)
+            if taken {
+                way = CGSize(width: now.x - from.x, height: now.y - from.y)
+                state = .changed
+            } else if hypot(now.x - from.x, now.y - from.y) > 10 { state = .failed }
+        }
+
+        override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) { leave(touches, .ended) }
+        override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) { leave(touches, .cancelled) }
+        private func leave(_ touches: Set<UITouch>, _ how: UIGestureRecognizer.State) {
+            guard let touch, touches.contains(touch) else { return }
+            state = taken ? how : .failed
+        }
+
+        override func reset() {
+            super.reset()
+            wait?.cancel()
+            (touch, wait) = (nil, nil)
+        }
     }
 }
 
