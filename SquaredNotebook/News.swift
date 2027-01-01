@@ -167,6 +167,9 @@ struct News: View {
             Change(sign: "doc.richtext", title: "Better typed documents", text: "Drawings, coloured tables, and translations that look like the original."),
             Change(sign: "arrow.left.arrow.right", title: "Homework in your order", text: "Drag one to another place."),
         ],
+        [
+            Change(sign: "play.rectangle", title: "Slides come by themselves", text: "New lecture slides from Moodle wait on the main page. Tap them to write on them, and they move to the folder of their course."),
+        ],
     ]
 
     /// How many of the updates are known already.

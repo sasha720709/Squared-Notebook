@@ -223,7 +223,7 @@ struct Leaves<Content: View>: View {
 }
 
 /// The longest of several names that fits as a whole.
-private struct Fitting: View {
+struct Fitting: View {
     let names: [String]
     /// It may take as many lines as there is height for.
     var lines = false

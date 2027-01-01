@@ -59,7 +59,7 @@ final class Moodle {
     }
 
     /// What is kept beside the notebooks, on this device.
-    private struct Kept: Codable {
+    struct Kept: Codable {
         var person: String?
         var user: Int?
         var courses: [Course] = []
@@ -74,6 +74,9 @@ final class Moodle {
         var last: [Int: UUID] = [:]
         /// How the user has put the homework. Nil, also in what was kept before this was possible: by deadline.
         var order: [Int]?
+        /// New slides that weren't opened yet, and what was in each course when the app last looked. See Lectures.swift.
+        var lectures: [Lecture]?
+        var met: [Int: Set<String>]?
     }
 
     private(set) var signed: Bool
@@ -83,7 +86,7 @@ final class Moodle {
     private(set) var trouble: String?
     /// The homework that is being brought.
     private(set) var bringing: Int?
-    private var kept: Kept {
+    var kept: Kept {
         didSet {
             let now = kept, file = Self.file
             Disk.queue.async { if let data = try? JSONEncoder().encode(now) { try? Disk.write(data, to: file) } }
@@ -219,7 +222,7 @@ final class Moodle {
             (signed, ended, busy) = (true, false, false)
             await look(now: true)
             if let before, let new = kept.user, before != new {
-                (kept.done, kept.seen, kept.hidden, kept.made, kept.last) = ([], [], [], [:], [:])
+                (kept.done, kept.seen, kept.hidden, kept.made, kept.last, kept.lectures, kept.met) = ([], [], [], [:], [:], nil, nil)
                 await look(now: true)
             }
         } catch let error as ASWebAuthenticationSessionError where error.code == .canceledLogin {} catch { trouble = error.localizedDescription }
@@ -230,6 +233,7 @@ final class Moodle {
         Self.ticket.save(nil)
         (signed, ended, trouble, known) = (false, false, nil, [:])
         kept = Kept()
+        Ahead.shared.forget()
     }
 
     // MARK: Asking Moodle
@@ -245,7 +249,7 @@ final class Moodle {
     }
 
     /// Of all courses together it can be a megabyte. It is read beside the main thread, where somebody may be writing.
-    private func ask<Answer: Sendable>(_ what: String, _ fields: [(String, String)], _ read: @escaping @Sendable (Data) throws -> Answer) async throws -> Answer {
+    func ask<Answer: Sendable>(_ what: String, _ fields: [(String, String)], _ read: @escaping @Sendable (Data) throws -> Answer) async throws -> Answer {
         guard let token = Self.ticket.saved else { throw Trouble(text: "Sign in to Moodle again in Settings.") }
         var ask = URLRequest(url: URL(string: School.root + "/webservice/rest/server.php")!, timeoutInterval: 40)
         ask.httpMethod = "POST"
@@ -271,7 +275,7 @@ final class Moodle {
 
     private struct Person: Decodable { let userid: Int; let fullname: String? }
     private struct Class: Decodable { let id: Int; let fullname: String; let displayname: String?; let startdate: Double?; let enddate: Double? }
-    private struct Attached: Decodable { let filename: String?; let fileurl: String?; let filesize: Int?; let type: String? }
+    struct Attached: Decodable { let filename: String?; let fileurl: String?; let filesize: Int?; let type: String?; let timemodified: Double? }
     private struct Tasks: Decodable {
         struct Course: Decodable { let assignments: [Task] }
         struct Task: Decodable {
@@ -287,7 +291,7 @@ final class Moodle {
         struct One: Decodable { let status: String? }
         let lastattempt: Attempt?
     }
-    private struct Section: Decodable {
+    struct Section: Decodable {
         struct Module: Decodable { let id: Int; let name: String; let modname: String; let contents: [Attached]? }
         let name: String
         let modules: [Module]
@@ -311,7 +315,7 @@ final class Moodle {
             // Signed out in the meantime.
             guard signed else { return }
             // What was tapped, hidden or made while Moodle was answering stays so.
-            (new.done, new.seen, new.hidden, new.made, new.last) = (kept.done, kept.seen, kept.hidden, kept.made, kept.last)
+            (new.done, new.seen, new.hidden, new.made, new.last, new.lectures, new.met) = (kept.done, kept.seen, kept.hidden, kept.made, kept.last, kept.lectures, kept.met)
             kept = new
             var done: Set<Int> = []
             for one in open.prefix(30) {
@@ -321,10 +325,11 @@ final class Moodle {
             guard signed else { return }
             kept.done.formUnion(done)
             (looked, trouble) = (.now, nil)
+            await lookForLectures()
         } catch is CancellationError {} catch { trouble = error.localizedDescription }
     }
 
-    nonisolated private static func date(_ seconds: Double?) -> Date? { seconds.flatMap { $0 > 0 ? Date(timeIntervalSince1970: $0) : nil } }
+    nonisolated static func date(_ seconds: Double?) -> Date? { seconds.flatMap { $0 > 0 ? Date(timeIntervalSince1970: $0) : nil } }
 
     @Sendable nonisolated private static func homework(_ data: Data) throws -> [Homework] {
         try JSONDecoder().decode(Tasks.self, from: data).courses.flatMap(\.assignments).filter { (date($0.allowsubmissionsfromdate) ?? .distantPast) < .now || $0.introattachments?.isEmpty == false }.map { one in
@@ -343,7 +348,7 @@ final class Moodle {
         }
     }
 
-    nonisolated private static func files(_ all: [Attached], _ title: String?) -> [File] {
+    nonisolated static func files(_ all: [Attached], _ title: String?) -> [File] {
         all.compactMap { one in
             guard let name = one.filename, let link = one.fileurl, let url = URL(string: link), own(url) else { return nil }
             return File(name: name, link: link, size: one.filesize, title: title)
@@ -367,12 +372,15 @@ final class Moodle {
         return text.replacing(/[ \t]+\n/, with: "\n").replacing(/\n{3,}/, with: "\n\n").trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    /// Brings a file to this device.
-    private func load(_ file: File) async throws -> URL {
+    /// Brings a file to this device. `ahead`: nobody waits for it yet, so it costs nobody's mobile data.
+    func load(_ file: File, ahead: Bool = false) async throws -> URL {
+        if let there = Ahead.shared.copy(file) { return there }
         guard let token = Self.ticket.saved, var parts = URLComponents(string: file.link) else { throw Trouble(text: "Sign in to Moodle again in Settings.") }
         parts.queryItems = (parts.queryItems ?? []).filter { $0.name != "token" } + [URLQueryItem(name: "token", value: token)]
         guard let url = parts.url, Self.own(url) else { throw URLError(.badURL) }
-        let (came, reply) = try await URLSession.own.download(from: url)
+        var wish = URLRequest(url: url)
+        (wish.allowsExpensiveNetworkAccess, wish.allowsConstrainedNetworkAccess) = (!ahead, !ahead)
+        let (came, reply) = try await URLSession.own.download(for: wish)
         defer { try? FileManager.default.removeItem(at: came) }
         // A no from Moodle is JSON, but so is a Jupyter notebook: only what it says tells them apart.
         if let size = try? came.resourceValues(forKeys: [.fileSizeKey]).fileSize, size < 20_000, let data = try? Data(contentsOf: came), (try? refuse(data)) == nil {
@@ -382,10 +390,14 @@ final class Moodle {
         guard (reply as? HTTPURLResponse)?.statusCode == 200 else { throw Trouble(text: "“\(file.name)” couldn't be brought from Moodle. Try again.") }
         let folder = URL.temporaryDirectory.appending(path: "Moodle").appending(path: UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let bare = file.name.replacing(/[\/:\\]/, with: "-").drop { $0 == "." }
-        let spot = folder.appending(path: bare.isEmpty ? "file" : String(bare.suffix(120)))
+        let spot = folder.appending(path: Self.safe(file.name))
         try FileManager.default.moveItem(at: came, to: spot)
         return spot
+    }
+
+    static func safe(_ name: String) -> String {
+        let bare = name.replacing(/[\/:\\]/, with: "-").drop { $0 == "." }
+        return bare.isEmpty ? "file" : String(bare.suffix(120))
     }
 
     // MARK: Into the notebooks
@@ -461,6 +473,7 @@ final class Moodle {
         }
         for one in others { made.documents.append(try store.put(one, into: made.folder)) }
         if let book = made.notebook { kept.last[course] = book }
+        opened(files)
         return made
     }
 
@@ -583,15 +596,20 @@ extension Moodle {
         }.joined(separator: "\n")
     }
 
+    /// The courses of this semester.
+    var current: [Course] {
+        let todo = open, since = Date.now.addingTimeInterval(-240 * 86_400)
+        return kept.courses.filter { one in todo.contains { $0.course == one.id } || (one.end ?? .distantFuture) > .now && (one.start ?? .now) > since }
+    }
+
     /// The courses of now, and what is to be done.
     fileprivate func told() -> String {
-        let todo = open, since = Date.now.addingTimeInterval(-240 * 86_400)
-        let now = kept.courses.filter { one in todo.contains { $0.course == one.id } || (one.end ?? .distantFuture) > .now && (one.start ?? .now) > since }
+        let todo = open, now = current
         let clock = DateFormatter()
         (clock.locale, clock.dateFormat) = (Locale(identifier: "en_US_POSIX"), "EEEE yyyy-MM-dd HH:mm")
         return "# Courses\n" + now.map { "\($0.id): \($0.name)" }.joined(separator: "\n") + "\n# Open homework\n" + (todo.isEmpty ? "None." : todo.map { one in
             "\(one.id): “\(one.name)”, course \(one.course)" + (one.due.map { ", due \(clock.string(from: $0))" } ?? "") + (one.words.isEmpty ? "" : "\n  " + one.words.prefix(400).replacingOccurrences(of: "\n", with: " ")) + (one.files.isEmpty ? "" : "\n" + told(one.files, one.course))
-        }.joined(separator: "\n"))
+        }.joined(separator: "\n")) + (lectures.isEmpty ? "" : "\n# New slides, not opened yet\n" + lectures.map { "“\($0.name)”, course \($0.course)\n" + told([$0.file], $0.course) }.joined(separator: "\n"))
     }
 
     fileprivate func told(_ course: Int) async throws -> String {
