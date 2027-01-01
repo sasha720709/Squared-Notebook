@@ -12,6 +12,8 @@ final class Campus: URLProtocol {
     nonisolated(unsafe) static var week = 1
     nonisolated(unsafe) static var asked: [String] = []
     nonisolated(unsafe) static var strangers: [String] = []
+    /// "moodle feedback": the homework at which the network is gone.
+    nonisolated(unsafe) static var broken: Set<String> = []
     static let jupyter = #####"""
 {"nbformat": 4, "nbformat_minor": 5, "metadata": {}, "cells": [{"cell_type": "markdown", "metadata": {}, "source": ["# Assignment 4: Graphs\n", "\n", "**Due** in a week. See [the rules](https://example.org/rules).\n", "\n", "- Work in *pairs*\n", "- Use `numpy`\n", "\n", "1. First\n", "2. Second"]}, {"cell_type": "markdown", "metadata": {}, "source": ["## שאלה 1\n", "\n", "כתבו פונקציה שמחשבת את $\\sum_{i=1}^n i^2$ עבור `n` נתון.\n", "\n", "$$\\sum_{i=1}^{n} i^2=\\frac{n(n+1)(2n+1)}{6}$$\n", "\n", "| n | sum |\n", "|---|---|\n", "| 1 | 1 |\n", "| 2 | 5 |\n", "\n", "<div dir='rtl'>טקסט ב־div</div>"]}, {"cell_type": "code", "metadata": {}, "execution_count": 1, "source": ["import numpy as np\n", "# not a heading\n", "def squares(n):\n", "    \"\"\"<b>Return</b> the sum.\"\"\"\n", "    return sum(i ** 2 for i in range(n + 1))\n", "\n", "squares(4)"], "outputs": [{"output_type": "execute_result", "data": {"text/plain": ["30"]}, "metadata": {}, "execution_count": 1}]}, {"cell_type": "code", "metadata": {}, "execution_count": 1, "source": ["plot()"], "outputs": [{"output_type": "display_data", "data": {"image/png": "iVBORw0KGgoAAAANSUhEUgAAASwAAACgCAIAAAA5GsY1AAACIklEQVR4nO3OQQ0AIAADMfwHzyDjHmtSAT3vHiDUD2BcP4Bx/QDG9QMY1w9gXD+Acf0AxvUDGNcPYFw/gHH9AMb1AxjXD2BcP4Bx/QDG9QMY1w9gXD+Acf0AxvUDGNcPYFw/gHH9AMb1AxjXD2BcP4Bx/QDG9QMY1w9gXD+Acf0AxvUDGNcPYFw/gHH9AMb1AxjXD2BcP4Bx/QDG9QMY1w9gXD+Acf0AxvUDGNcPYFw/gHH9AMb1AxjXD2BcP4Bx/QDG9QMY1w9gXD+Acf0AxvUDGNcPYFw/gHH9AMb1AxjXD2BcP4Bx/QDG9QMY1w9gXD+Acf0AxvUDGNcPYFw/gHH9AMb1AxjXD2BcP4Bx/QDG9QMY1w9gXD+Acf0AxvUDGNcPYFw/gHH9AMb1AxjXD2BcP4Bx/QDG9QMY1w9gXD+Acf0AxvUDGNcPYFw/gHH9AMb1AxjXD2BcP4Bx/QDG9QMY1w9gXD+Acf0AxvUDGNcPYFw/gHH9AMb1AxjXD2BcP4Bx/QDG9QMY1w9gXD+Acf0AxvUDGNcPYFw/gHH9AMb1AxjXD2BcP4Bx/QDG9QMY1w9gXD+Acf0AxvUDGNcPYFw/gHH9AMb1AxjXD2BcP4Bx/QDG9QMY1w9gXD+Acf0AxvUDGNcPYFw/gHH9AMb1AxjXD2BcP4Bx/QDG9QMY1w9gXD+Acf0AxvUDGNcPYFw/gHH9AMb1AxjXD2BcP4Bx/QDGfa7nX3AKAROPAAAAAElFTkSuQmCC", "text/plain": ["<Figure>"]}, "metadata": {}}, {"output_type": "stream", "name": "stdout", "text": ["\u001b[31mred\u001b[0m\n", "done\n"]}]}, {"cell_type": "markdown", "metadata": {}, "source": ["### Picture\n", "![x](attachment:a.png)\n", "after it\n", "\n", "\\begin{align}a&=b\\\\c&=d\\end{align}"], "attachments": {"a.png": {"image/png": "iVBORw0KGgoAAAANSUhEUgAAAGQAAAA8CAIAAAAfXYiZAAAAsklEQVR4nO3OwQkAIAwAse6PO9sV/B0BIQNk7pnvUT+A9ANIP4D0A0g/gPQDSD+A9ANIP4D0A0g/gPQDSD+A9ANIP4D0A0g/gPQDSD+A9ANIP4D0A0g/gPQDSD+A9ANIP4D0A0g/gPQDSD+A9ANIP4D0A0g/gPQDSD+A9ANIP4D0A0g/gPQDSD+A9ANIP4D0A0g/gPQDSD+A9ANIP4D0A0g/gPQDSD+A9ANIP4D0A0g/gCxBzyvtNPSlogAAAABJRU5ErkJggg=="}}}, {"cell_type": "code", "metadata": {}, "execution_count": 1, "source": [], "outputs": []}, {"cell_type": "code", "metadata": {}, "execution_count": 1, "source": ["x0 = 0  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x1 = 1  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x2 = 2  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x3 = 3  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x4 = 4  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x5 = 5  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x6 = 6  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x7 = 7  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x8 = 8  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x9 = 9  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x10 = 10  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x11 = 11  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x12 = 12  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x13 = 13  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x14 = 14  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x15 = 15  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x16 = 16  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x17 = 17  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x18 = 18  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x19 = 19  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x20 = 20  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x21 = 21  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x22 = 22  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x23 = 23  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x24 = 24  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x25 = 25  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x26 = 26  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x27 = 27  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x28 = 28  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x29 = 29  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x30 = 30  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x31 = 31  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x32 = 32  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x33 = 33  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x34 = 34  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x35 = 35  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x36 = 36  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x37 = 37  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x38 = 38  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x39 = 39  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x40 = 40  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x41 = 41  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x42 = 42  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x43 = 43  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x44 = 44  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x45 = 45  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x46 = 46  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x47 = 47  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x48 = 48  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x49 = 49  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x50 = 50  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x51 = 51  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x52 = 52  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x53 = 53  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x54 = 54  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x55 = 55  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x56 = 56  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x57 = 57  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x58 = 58  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x59 = 59  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x60 = 60  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x61 = 61  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x62 = 62  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x63 = 63  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x64 = 64  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x65 = 65  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x66 = 66  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x67 = 67  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x68 = 68  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x69 = 69  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x70 = 70  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x71 = 71  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x72 = 72  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x73 = 73  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x74 = 74  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x75 = 75  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x76 = 76  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x77 = 77  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x78 = 78  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x79 = 79  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x80 = 80  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x81 = 81  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x82 = 82  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x83 = 83  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x84 = 84  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x85 = 85  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x86 = 86  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x87 = 87  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x88 = 88  # a long line of the code that goes on and on and on until it is really far too long for one line\n", "x89 = 89  # a long line of the code that goes on and on and on until it is really far too long for one line"], "outputs": []}, {"cell_type": "markdown", "metadata": {}, "source": ["Last words."]}]}
 """#####
@@ -57,8 +59,43 @@ final class Campus: URLProtocol {
         return ["courses": courses]
     }
 
+    /// A PDF with two notes that somebody has typed into it.
+    static let noted: Data = {
+        let paper = PDFDocument(data: pdf("Homework 3", 2))!
+        for (page, words, y) in [(0, "Units are missing", 500.0), (1, "חסר מקרה בסיס", 300)] {
+            let note = PDFAnnotation(bounds: CGRect(x: 300, y: y, width: 20, height: 20), forType: .text, withProperties: nil)
+            note.contents = words
+            paper.page(at: page)!.addAnnotation(note)
+        }
+        return paper.dataRepresentation()!
+    }()
+
+    /// "moodle feedback": what was handed in, and what the teacher said about it.
+    private static func checked(_ what: String, _ fields: [String: String], _ now: Double) -> Any? {
+        let day = 86_400.0
+        if what == "mod_assign_get_assignments" {
+            return ["courses": [["id": 1, "assignments": [(31, "Homework 4", -6.0), (32, "Homework 3", -9), (33, "Homework 2", -12), (34, "Homework 5", 3), (35, "Homework 1", -65), (36, "Homework 4b", -2), (37, "Homework 2b", -13), (38, "Homework 1b", -14)].map { ["id": $0.0, "cmid": $0.0 + 100, "course": 1, "name": $0.1, "duedate": now + $0.2 * day, "timemodified": now - 70 * day, "intro": ""] as [String: Any] }]]]
+        }
+        guard what == "mod_assign_get_submission_status" else { return nil }
+        func said(_ grade: String, _ ago: Double, _ words: String, _ files: [[String: Any]] = [], handed: [[String: Any]] = []) -> [String: Any] {
+            ["lastattempt": ["submission": ["status": "submitted", "plugins": [["type": "file", "name": "x", "fileareas": [["area": "submission_files", "files": handed]]], ["type": "comments", "name": "y"]]]],
+             "feedback": ["grade": ["grade": "1"], "gradefordisplay": grade, "gradeddate": now - ago * day,
+                          "plugins": [["type": "comments", "name": "c", "fileareas": [], "editorfields": [["name": "comments", "description": "", "text": words, "format": 1]]], ["type": "file", "name": "f", "fileareas": [["area": "feedback_files", "files": files]]]]], "warnings": []] as [String: Any]
+        }
+        switch fields["assignid"] {
+        case "31": return said("87.00&nbsp;/&nbsp;100.00", 1, "<p>Good work, but explain your steps more.</p><p>Question 2: wrong case of the Master theorem,<br>there is no log factor here.</p><p>Question 3: the base case is missing.</p>")
+        case "32": return said("8.50 / 10.00", 2, "", [file("checked.pdf")], handed: [file("mine.pdf")])
+        case "33": return said("100.00 / 100.00", 3, "")
+        case "35": return said("70.00 / 100.00", 60, "Late")
+        case "37": return said("95.00 / 100.00", 4, "", handed: [file("mine.pdf")])
+        case "38": return ["exception": "x", "errorcode": "nopermissions", "message": "No grades here"]
+        default: return ["lastattempt": ["submission": ["status": "new", "plugins": []]], "warnings": []] as [String: Any]
+        }
+    }
+
     private static func answer(_ what: String, _ fields: [String: String]) -> Any {
         let now = Date.now.timeIntervalSince1970.rounded(), day = 86_400.0
+        if CommandLine.arguments.contains("feedback"), let said = checked(what, fields, now) { return said }
         if CommandLine.arguments.contains("glide") {
             let names = ["מבני נתונים להנדסת תוכנה ומערכות מידע מתקדמות סמ 1", "בסיסי נתונים 202-1-9999 סמסטר א' תשפ״ז", "מבוא לבינה מלאכותית (קבוצה 2)", "Introduction to Probability and Statistics for Engineers 2 / הסתברות למהנדסים 2"]
             let tasks = ["מטלה 3", "מטלה 4", "עבודת בית 2 - רשתות נוירונים, רגרסיה לוגיסטית והערכת מודלים על נתונים אמיתיים", "Homework 5"]
@@ -142,6 +179,10 @@ final class Campus: URLProtocol {
             while case let count = stream.read(&some, maxLength: 4096), count > 0 { body.append(contentsOf: some.prefix(count)) }
         }
         let text = String(decoding: body, as: UTF8.self), secret = "secret+/token"
+        if text.contains("submission_status"), Self.broken.contains(where: { text.contains("assignid=\($0)&") || text.hasSuffix("assignid=\($0)") }) {
+            client?.urlProtocol(self, didFailWithError: URLError(.networkConnectionLost))
+            return
+        }
         if host != "moodle.bgu.ac.il", url.absoluteString.contains("secret") || text.contains("secret") { Self.strangers.append(host) }
         var parts = URLComponents()
         parts.percentEncodedQuery = text.isEmpty || text.hasPrefix("[") ? url.query(percentEncoded: true) : text
@@ -173,7 +214,7 @@ final class Campus: URLProtocol {
         } else if url.path().contains("pluginfile") {
             let name = url.lastPathComponent
             Self.asked.append(name)
-            if fields["token"] != secret || name == "gone.pdf" { json(["error": "No file", "errorcode": "filenotfound"]) } else if name.hasPrefix("lecture") {
+            if fields["token"] != secret || name == "gone.pdf" { json(["error": "No file", "errorcode": "filenotfound"]) } else if name == "checked.pdf" { (data, type) = (Self.noted, "application/pdf") } else if name.hasPrefix("lecture") {
                 // Slides lie on their side.
                 let page = CGRect(x: 0, y: 0, width: 720, height: 405)
                 (data, type) = (UIGraphicsPDFRenderer(bounds: page).pdfData { context in
@@ -184,7 +225,7 @@ final class Campus: URLProtocol {
                         ("\(name) \(number)" as NSString).draw(at: CGPoint(x: 50, y: 170), withAttributes: [.font: UIFont.boldSystemFont(ofSize: 60)])
                     }
                 }, "application/pdf")
-            } else if name.hasSuffix("pdf") { (data, type) = (Self.pdf(name, name == "hw5.pdf" ? 3 : 1), "application/pdf") } else if name.hasSuffix("ipynb") { data = Data((name == "odd.ipynb" ? "{\"a\": 1}" : Self.jupyter).utf8) } else if name.hasSuffix("png") {
+            } else if name.hasSuffix("pdf") { (data, type) = (Self.pdf(name, name == "hw5.pdf" ? 3 : name == "mine.pdf" ? 2 : 1), "application/pdf") } else if name.hasSuffix("ipynb") { data = Data((name == "odd.ipynb" ? "{\"a\": 1}" : Self.jupyter).utf8) } else if name.hasSuffix("png") {
                 (data, type) = (UIGraphicsImageRenderer(size: CGSize(width: 300, height: 200)).pngData { UIColor.orange.setFill(); $0.fill(CGRect(x: 0, y: 0, width: 300, height: 200)) }, "image/png")
             } else { (data, type) = (Data("zip".utf8), "application/zip") }
         }
@@ -259,6 +300,77 @@ extension Try {
             say("HEAVY \(turn): \(moodle.open.count) open, trouble \(moodle.trouble ?? "none"), \(Int(took * 1000)) ms in all, longest stops \(still.longest) ms")
         }
         say("moodle heavy: \(wrong) things wrong")
+    }
+
+    /// "moodle feedback key": the grade at the homework, and the teacher's words as comments where they belong. None gets lost, and none is made up.
+    private func feeding(_ cloud: Cloud, _ shot: (String, AnyView, CGSize, String, Bool) async -> Void) async {
+        for (whole, grade, perfect) in [("87.00 / 100.00", "87", false), ("87,50 / 100,00", "87.5", false), ("100.00 / 100.00", "100", true), ("8.50 / 10.00", "8.5/10", false), ("10 / 10", "10/10", true), ("90 %", "90", false), ("Passed", "Passed", false), ("-", "", false), ("", "", false)] {
+            let short = Moodle.short(whole)
+            check(short.grade == grade && short.perfect == perfect, "“\(whole)” is “\(short.grade)”, \(short.perfect)")
+        }
+        let moodle = Moodle.shared, stage = Stage()
+        Stage.now = stage
+        Key.allow(.claude, true)
+        say("FEEDBACK the AI is \(Job.answers.model.id), ready \(Job.answers.ready), here \(Job.answers.local)")
+        moodle.signOut()
+        Campus.token = "secret+/token"
+        moodle.pretend()
+        for one in store.notebooks { store.delete(.notebook(one.id)) }
+        for one in store.folders(in: nil) { store.delete(.folder(one.id)) }
+        let algorithms = store.addFolder("Algorithms", in: nil), book = make(2, down: false)
+        store.update(book) { ($0.name, $0.folder) = ("Homework 4", algorithms.id) }
+        moodle.kept.made[31] = book
+        Campus.broken = ["36"]
+        await moodle.look(now: true)
+        let asked = moodle.kept.asked ?? [:]
+        check(asked[36] == nil && asked[31] != nil && asked[38] != nil, "asked: \(asked.keys.sorted())")
+        check(moodle.checked(moodle.homework(38)!) == nil && moodle.trouble == nil, "Moodle's no about one of them is taken for something")
+        Campus.broken = []
+        say("FEEDBACK row \(moodle.row.map(\.name)), grades \(moodle.row.map { moodle.checked($0)?.grade ?? "-" }), trouble \(moodle.trouble ?? "none")")
+        check(Set(moodle.back.new.map(\.id)) == [31, 32, 33, 37] && moodle.row.last?.id == 34 && moodle.row.count == 5, "not the right ones in the row")
+        check(moodle.checked(moodle.homework(31)!)?.words == "Good work, but explain your steps more.\nQuestion 2: wrong case of the Master theorem,\nthere is no log factor here.\nQuestion 3: the base case is missing.", "the words are wrong: \(moodle.checked(moodle.homework(31)!)?.words ?? "none")")
+        check(moodle.checked(moodle.homework(35)!) != nil, "the old one isn't known")
+        await shot("the grades", AnyView(NavigationStack { FolderView(id: nil, path: .constant([])) }), CGSize(width: 840, height: 800), "en", false)
+        await shot("the grades, in Hebrew and dark", AnyView(NavigationStack { FolderView(id: nil, path: .constant([])) }), CGSize(width: 840, height: 800), "he", true)
+        // The AI finds a place for one, leaves out another, and changes the words of the third.
+        stage.plain = """
+        ```json
+        {"remarks": [{"words": "Good work, but explain your steps more."}, {"words": "Question 2: wrong case of the Master theorem, there is no log factor here.", "page": 1, "left": 100, "top": 300, "right": 300, "bottom": 360}, {"words": "Question 3: the base is missing, and it is ugly", "page": 1, "left": 10, "top": 10, "right": 20, "bottom": 20}]}
+        ```
+        """
+        func said(_ id: UUID) -> [(page: Int, words: String, whole: Bool, tip: CGPoint)] { (store[id]?.pages ?? []).enumerated().flatMap { index, page in (store[id]?.things(page) ?? []).filter { $0.comment?.teacher == true }.map { (index + 1, $0.words, $0.comment?.whole == true, $0.tip) } } }
+        do {
+            let four = moodle.homework(31)!, came = try await moodle.review(four, store), all = said(book)
+            for one in all { say("COMMENT page \(one.page), \(one.whole ? "about all" : "at \(Int(one.tip.x)), \(Int(one.tip.y))"): \(one.words.replacingOccurrences(of: "\n", with: " / "))") }
+            check(came == book && all.count == 2, "\(all.count) comments")
+            check(all.contains { !$0.whole && $0.page == 1 && $0.words.hasPrefix("Question 2") && $0.words.hasSuffix("here.") }, "the one with a place isn't there")
+            check(all.contains { $0.whole && $0.words.contains("Good work, but explain your steps more.") && $0.words.contains("Question 3: the base case is missing.") }, "something the teacher said is lost")
+            check(!all.contains { $0.words.contains("ugly") }, "something is made up")
+            check(store[book]!.pages.allSatisfy { !Disk.drawing(book, $0).strokes.isEmpty }, "the ink is gone")
+            _ = try await moodle.review(four, store)
+            check(said(book).count == 2, "they came twice")
+            moodle.opened(four)
+            await wait(1)
+            check(moodle.row.last?.id == 31, "once opened, it isn't last")
+            await shot("the comments", AnyView(NavigationStack { NotebookView(id: book, path: .constant([.notebook(book)])).id(book) }), CGSize(width: 1180, height: 820), "en", false)
+            // Done elsewhere, and the teacher typed into the PDF.
+            let three = moodle.homework(32)!
+            guard let other = try await moodle.review(three, store) else { return check(false, "what was handed in isn't there") }
+            for one in said(other) { say("COMMENT page \(one.page), \(one.whole ? "about all" : "at \(Int(one.tip.x)), \(Int(one.tip.y))"): \(one.words)") }
+            check(store[other]?.pages.count == 2 && said(other).map(\.page) == [1, 2] && said(other).allSatisfy { !$0.whole }, "the notes of the PDF are wrong")
+            check(try await moodle.review(moodle.homework(33)!, store) == nil, "a notebook out of nothing")
+            // Nothing was said about it, so nothing is laid into it. Opened again, it is the same.
+            let count = store.notebooks.count, once = try await moodle.review(moodle.homework(37)!, store), twice = try await moodle.review(moodle.homework(37)!, store)
+            check(once != nil && once == twice && store.notebooks.count == count + 1, "opened twice, it is there \(store.notebooks.count - count) times")
+        } catch { check(false, "it failed: \(error)") }
+        // Without an answer, everything is still there.
+        stage.plain = "I can't do that."
+        let none = await Placing.find(moodle.checked(moodle.homework(31)!)!, in: store[book]!, moodle)
+        check(none.count == 1 && none[0].place == nil && none[0].words.contains("Question 3: the base case"), "without the AI something is lost")
+        check(Campus.strangers.isEmpty, "the sign-in went to \(Campus.strangers)")
+        moodle.signOut()
+        check(moodle.row.isEmpty, "something is left after signing out")
+        say("moodle feedback: \(wrong) things wrong")
     }
 
     /// "moodle slides": new slides appear by themselves, and nothing else does. Once opened they are a notebook and no longer new.
@@ -526,6 +638,7 @@ extension Try {
             host.removeFromParent()
         }
 
+        if CommandLine.arguments.contains("feedback") { return await feeding(cloud) { await shot($0, $1, $2, $3, dark: $4) } }
         if CommandLine.arguments.contains("slides") { return await sliding(cloud, reading) { await shot($0, $1, CGSize(width: 840, height: 900), $2, dark: $3) } }
 
         // Signing in: the address, and what comes back.

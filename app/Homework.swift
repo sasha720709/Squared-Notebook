@@ -19,6 +19,8 @@ struct HomeworkList: View {
     @State private var told: Int?
     private var moodle: Moodle { .shared }
     @State private var choice: Moodle.Choice?
+    /// What the teacher said about a homework that has no notebook.
+    @State private var said: Moodle.Homework?
 
     private static let few = 4
 
@@ -30,7 +32,7 @@ struct HomeworkList: View {
     }
 
     var body: some View {
-        let todo = moodle.open
+        let todo = moodle.row, new = moodle.back.new.count
         if moodle.signed, !todo.isEmpty || moodle.ended {
             VStack(alignment: .leading, spacing: 14) {
                 HStack {
@@ -47,7 +49,7 @@ struct HomeworkList: View {
                     }
                     .buttonStyle(Springy()).disabled(moodle.busy).modifier(Along()).modifier(WaysIn(choice: $choice))
                 }
-                Leaves(move: { one, place in withAnimation(.glide) { moodle.move(one, at: place) } }, still: { told = $0 }) {
+                Leaves(move: { one, place in withAnimation(.glide) { moodle.move(one, at: min(max(place - new, 0), moodle.open.count - 1)) } }, still: { told = $0 }) {
                     ForEach(all ? todo : Array(todo.prefix(Self.few))) { row($0) }
                 }
             }
@@ -63,20 +65,26 @@ struct HomeworkList: View {
                     next = nil
                 }
             } message: { Text(trouble ?? "") }
+            .alert(Text(verbatim: said?.name ?? ""), isPresented: Binding(get: { said != nil }, set: { if !$0 { said = nil } }), presenting: said) { _ in Button("OK") {} } message: { one in
+                Text(verbatim: [moodle.checked(one)?.whole, moodle.checked(one)?.words].compactMap { $0?.isEmpty == false ? $0 : nil }.joined(separator: "\n\n"))
+            }
         }
     }
 
     /// Like a notebook that isn't there yet: a leaf of the calendar with the day it is due, and its name beside it.
     private func row(_ homework: Moodle.Homework) -> some View {
-        Button { tap(homework) } label: {
+        let checked = moodle.checked(homework)
+        return Button { tap(homework) } label: {
             HStack(spacing: 14) {
                 leaf(homework)
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 6) {
                         Fitting(names: Short.homework(homework.name), lines: true).font(.subheadline.weight(.semibold)).multilineTextAlignment(.leading)
-                        if moodle.isNew(homework) { Circle().fill(Color.sign).frame(width: 7, height: 7).accessibilityLabel("New") }
+                        if checked.map({ !$0.opened }) ?? moodle.isNew(homework) { Circle().fill(Color.sign).frame(width: 7, height: 7).accessibilityLabel("New") }
                     }
-                    if let course = moodle.course(homework.course) {
+                    if let checked, checked.says, !checked.opened {
+                        Text(asking == homework.id ? "Finding it on your pages…" : checked.perfect ? "See the comments" : "See what went wrong").font(.caption).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.6)
+                    } else if let course = moodle.course(homework.course) {
                         Fitting(names: Short.course(course.name)).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true).layoutPriority(1)
                     }
                 }
@@ -102,7 +110,10 @@ struct HomeworkList: View {
 
     private func leaf(_ homework: Moodle.Homework) -> some View {
         VStack(spacing: 0) {
-            if [moodle.bringing, asking].contains(homework.id) { ProgressView() } else if let due = homework.due {
+            if [moodle.bringing, asking].contains(homework.id) { ProgressView() } else if let checked = moodle.checked(homework) {
+                Image(systemName: "checkmark").font(.system(size: checked.grade.isEmpty ? 22 : 11, weight: .bold)).foregroundStyle(checked.grade.isEmpty ? Color.sign : .secondary)
+                if !checked.grade.isEmpty { Text(verbatim: checked.grade).font(.system(size: 23, weight: .semibold)).monospacedDigit().foregroundStyle(Color.sign).minimumScaleFactor(0.4).padding(.horizontal, 3) }
+            } else if let due = homework.due {
                 Text(due, format: .dateTime.weekday(.abbreviated)).font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
                 Text(due, format: .dateTime.day()).font(.system(size: 23, weight: .semibold)).monospacedDigit().foregroundStyle(Color.sign)
             } else { Image(systemName: "pencil.line").font(.system(size: 20)).foregroundStyle(Color.sign.opacity(0.65)) }
@@ -113,12 +124,13 @@ struct HomeworkList: View {
         .background { RoundedRectangle(cornerRadius: 8).fill(Color.card.shadow(.drop(color: .black.opacity(0.16), radius: 5, y: 2))) }
         .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(.primary.opacity(0.08), lineWidth: 0.5) }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(homework.due.map { Text($0, format: .dateTime.weekday(.wide).day().month(.wide)) } ?? Text(verbatim: ""))
+        .accessibilityLabel(moodle.checked(homework).map { Text(verbatim: $0.whole) } ?? homework.due.map { Text($0, format: .dateTime.weekday(.wide).day().month(.wide)) } ?? Text(verbatim: ""))
     }
 
     private func tap(_ homework: Moodle.Homework) {
         // The finger that carried it has just let go.
         guard !Upward.busy else { return }
+        if moodle.checked(homework) != nil { return look(homework) }
         if let there = moodle.notebook(homework, store) { return open(there) }
         guard homework.files.isEmpty else { return bring(homework, homework.files) }
         asking = homework.id
@@ -127,6 +139,19 @@ struct HomeworkList: View {
             do {
                 let near = try await moodle.beside(homework)
                 if near.all.isEmpty { bring(homework, []) } else { pick = Pick(homework: homework, files: near.all, chosen: near.likely) }
+            } catch { trouble = error.localizedDescription }
+        }
+    }
+
+    /// What the teacher said about it, where it belongs.
+    private func look(_ homework: Moodle.Homework) {
+        guard asking == nil else { return }
+        asking = homework.id
+        Task {
+            defer { asking = nil }
+            do {
+                if let book = try await moodle.review(homework, store) { open(book) } else { said = homework }
+                moodle.opened(homework)
             } catch { trouble = error.localizedDescription }
         }
     }

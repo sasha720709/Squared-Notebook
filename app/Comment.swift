@@ -82,6 +82,19 @@ extension Thing {
     }
 }
 
+extension Notebook {
+    /// What the comments on a page say, for an AI: no picture shows them. Empty if there are none.
+    func comments(_ page: UUID) -> String {
+        let size = size(page)
+        let all = things(page).compactMap { one -> String? in
+            guard let comment = one.comment, !one.words.isEmpty else { return nil }
+            let place = isBoard || comment.whole == true ? "" : ", \(Int(one.tip.x / size.width * 100)) % from the left and \(Int(one.tip.y / size.height * 100)) % from the top"
+            return "- \(comment.teacher ? "The teacher" : "The user")\(place): \(one.words)"
+        }
+        return all.isEmpty ? "" : "Comments on this page, which its picture doesn't show:\n" + all.joined(separator: "\n")
+    }
+}
+
 /// The sign of a comment: a small round one, whose corner points at the place. It is as large at every zoom, or nearly.
 final class PinView: UIView {
     private let back = CAShapeLayer(), sign = UIImageView()

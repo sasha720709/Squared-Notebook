@@ -186,6 +186,38 @@ extension Try {
         check(again == all, "they come back changed")
         check(past?.count == all.count && past?.allSatisfy { $0.kind == .note } == true, "an older version can't read them")
         if let past { let back = try! JSONDecoder().decode([Thing].self, from: JSONEncoder().encode(past)); check(back.map(\.words) == all.map(\.words), "the words are lost in an older version") }
+        // An AI and the search know what they say, though no picture shows them.
+        let along = one.along(at: 0).texts, look = await one.look("look", ["item": "this", "page": 1]), read = (await one.look("read", ["item": "this"]).first?["text"] as? String) ?? ""
+        say("COMMENTS for the AI: " + store[book]!.comments(page).replacingOccurrences(of: "\n", with: " / "))
+        say("COMMENTS read: " + read.replacingOccurrences(of: "\n", with: " / "))
+        check(along.count < 4 && along.last?.contains("Wrong case of the Master theorem") == true && along.last?.contains("הוכחה חסרה") == true && along.last?.contains("# Page 2 of this notebook") == true, "what goes along doesn't say them: \(along.last ?? "nothing")")
+        check(along.last?.contains("- The teacher, 43 % from the left") == true && along.last?.contains("- The user, ") == true && along.last?.contains("- The teacher: Good work, but explain your steps more.") == true, "who said it, or where, is wrong")
+        check(look.map { $0["type"] as? String } == ["text", "image"] && (look.first?["text"] as? String)?.contains("Master theorem") == true, "a look at the page doesn't tell them")
+        check(read.contains("Wrong case of the Master theorem") && read.contains("הוכחה חסרה"), "reading the notebook leaves them out")
+        check(store[book]!.comments(UUID()).isEmpty, "a page without any has some")
+        let hits = await Finder(store: store, reading: reading).named("Master theorem")
+        check(hits.contains { $0.kind == .page(book, 0) }, "the search doesn't find one: \(hits.map(\.title))")
+        // A page isn't read again because of one, but it is because of a note.
+        let stage = Stage()
+        Stage.now = stage
+        stage.plain = "Sorting | merge sort\nSome words"
+        await reading.read(book)
+        let first = stage.plains
+        Comment.add([Comment.New(words: "One more", place: (page, CGPoint(x: 200, y: 700)))], by: .me, to: book, in: store)
+        open.flush()
+        await wait(0.6)
+        await reading.read(book)
+        check(first > 0 && stage.plains == first, "an AI reads the page again because of a comment: \(first), then \(stage.plains)")
+        check(reading.texts[book]?[second.uuidString] == nil, "a page with nothing but a comment was read")
+        var note = Thing(.note, from: CGPoint(x: 100, y: 700), to: CGPoint(x: 260, y: 800), color: Ink.lights[0])
+        note.words = "A note"
+        open.lay(sheet.things + [note], on: page)
+        open.flush()
+        await wait(0.6)
+        await reading.read(book)
+        check(stage.plains > first, "a note isn't read")
+        say("COMMENTS the page was read \(first) times at first, \(stage.plains) in all")
+        Stage.now = nil
         open.lay(.squares, .dark)
         await wait(0.8)
         shot("dark paper")

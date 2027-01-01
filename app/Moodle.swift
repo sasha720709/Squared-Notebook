@@ -74,6 +74,9 @@ final class Moodle {
         /// New slides that weren't opened yet, and what was in each course when the app last looked. See Lectures.swift.
         var lectures: [Lecture]?
         var met: [Int: Set<String>]?
+        /// What the teacher said, and when each homework was last asked about. See Feedback.swift.
+        var checked: [Int: Checked]?
+        var asked: [Int: Date]?
     }
 
     private(set) var signed: Bool
@@ -118,7 +121,7 @@ final class Moodle {
     /// What is still to be done, the most urgent first, or as the user has put it. One without a deadline is there for three weeks.
     var open: [Homework] {
         let todo = kept.homework.filter { one in
-            guard !kept.done.contains(one.id), !kept.hidden.contains(one.id) else { return false }
+            guard !kept.done.contains(one.id), !kept.hidden.contains(one.id), kept.checked?[one.id] == nil else { return false }
             return one.due.map { $0 > .now } ?? (one.changed > .now.addingTimeInterval(-21 * 86_400))
         }
         .sorted { ($0.due ?? .distantFuture, $0.id) < ($1.due ?? .distantFuture, $1.id) }
@@ -361,7 +364,7 @@ final class Moodle {
         (signed, ended, busy) = (true, false, false)
         await look(now: true)
         if let before, let new = kept.user, before != new {
-            (kept.done, kept.seen, kept.hidden, kept.made, kept.last, kept.lectures, kept.met) = ([], [], [], [:], [:], nil, nil)
+            (kept.done, kept.seen, kept.hidden, kept.made, kept.last, kept.lectures, kept.met, kept.checked, kept.asked) = ([], [], [], [:], [:], nil, nil, nil, nil)
             Larder.shared.forget()
             await look(now: true)
         }
@@ -455,7 +458,7 @@ final class Moodle {
             // Signed out in the meantime.
             guard signed else { return }
             // What was tapped, hidden or made while Moodle was answering stays so.
-            (new.done, new.seen, new.hidden, new.made, new.last, new.lectures, new.met) = (kept.done, kept.seen, kept.hidden, kept.made, kept.last, kept.lectures, kept.met)
+            (new.done, new.seen, new.hidden, new.made, new.last, new.lectures, new.met, new.checked, new.asked) = (kept.done, kept.seen, kept.hidden, kept.made, kept.last, kept.lectures, kept.met, kept.checked, kept.asked)
             kept = new
             var done: Set<Int> = []
             for one in open.prefix(30) {
@@ -466,6 +469,7 @@ final class Moodle {
             kept.done.formUnion(done)
             (looked, trouble) = (.now, nil)
             await lookForLectures()
+            await lookForFeedback(now: now)
         } catch is CancellationError {} catch { trouble = error.localizedDescription }
     }
 
@@ -782,7 +786,7 @@ extension Moodle {
             "## \(part.name)\n" + part.things.map { one in
                 let own = kept.homework.first { $0.module == one.module }
                 let files = own?.files ?? one.files
-                return "- \(one.name) (\(one.kind)\(own.map { ", homework \($0.id)" } ?? ""))" + (files.isEmpty ? "" : "\n" + told(files, course))
+                return "- \(one.name) (\(one.kind)\(own.map { ", homework \($0.id)" } ?? "")\(own.flatMap(checked).map { ", checked" + ($0.whole.isEmpty ? "" : ": " + $0.whole) } ?? ""))" + (own.flatMap(checked).map { $0.words.isEmpty ? "" : "\n  The teacher said: " + $0.words.prefix(1500).replacingOccurrences(of: "\n", with: " ") } ?? "") + (files.isEmpty ? "" : "\n" + told(files, course))
             }.joined(separator: "\n")
         }.joined(separator: "\n")
     }

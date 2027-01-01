@@ -18,6 +18,7 @@ import UIKit
     /// What it answers where it has no tools.
     var plain = "-"
     var typings = 0
+    var plains = 0
     var sheets = 0
     private var count = 0
 
@@ -35,6 +36,7 @@ import UIKit
             return AI.Reply(parts: [["type": "text", "text": said]])
         }
         guard !tools.isEmpty else {
+            plains += 1
             await piece(plain)
             return AI.Reply(parts: [["type": "text", "text": plain]])
         }
