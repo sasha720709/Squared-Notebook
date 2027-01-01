@@ -132,12 +132,12 @@ final class Campus: URLProtocol {
     }
 }
 
+enum Lifts { static let here = CommandLine.arguments.contains("lifted") || !["glide", "menu", "back", "upward"].contains(where: CommandLine.arguments.contains) }
+
 extension View {
     /// Can be dragged, but not where swipes are tried: see try/ways.py.
-    @ViewBuilder func lifted(_ id: @autoclosure @escaping () -> String) -> some View {
-        let all = CommandLine.arguments
-        if !all.contains("lifted"), ["glide", "menu", "back", "upward"].contains(where: all.contains) { self } else { draggable(id()) }
-    }
+    @ViewBuilder func lifted(_ id: @autoclosure @escaping () -> String) -> some View { if Lifts.here { draggable(id()) } else { self } }
+    @ViewBuilder func lifted(_ thing: @escaping () -> NSItemProvider) -> some View { if Lifts.here { onDrag(thing) } else { self } }
 }
 
 /// "often": what happened lately around the swipes, with the time. Only the newest are kept.

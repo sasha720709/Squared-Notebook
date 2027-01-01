@@ -45,6 +45,8 @@ l='app/LibraryView.swift'; t=open(l).read()
 for a in ('        .draggable(on == true ? selected.map','                    .draggable(Item.folder(id).id)'):
     if t.count(a)==1: t=t.replace(a,a.replace('.draggable(','.lifted('))
 open(l,'w').write(t)
+l='app/Homework.swift'; t=open(l).read() if os.path.exists(l) else ''
+if t.count('        .onDrag {\n')==1: open(l,'w').write(t.replace('        .onDrag {\n','        .lifted {\n'))
 # "often": what the app knows of a swipe when it has to decide.
 s=open(p).read() if os.path.exists(p) else ''
 for a,b in (('            let speed = pan.velocity(in: nil)\n','            let speed = pan.velocity(in: nil)\n            if CommandLine.arguments.contains("often") { say("    begin? after \\(time), speed \\(speed), way \\(pan.translation(in: nil)), on \\(on)") }\n'),

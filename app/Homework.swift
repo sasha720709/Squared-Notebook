@@ -95,7 +95,7 @@ struct HomeworkList: View {
             }
             if moodle.sorted { Button("Sort by deadline", systemImage: "calendar") { withAnimation(.glide) { moodle.sort() } } }
         }
-        .onDrag {
+        .lifted {
             held = homework.id
             // A kind of its own: neither does a folder take it, nor does a notebook move the homework.
             let thing = NSItemProvider()

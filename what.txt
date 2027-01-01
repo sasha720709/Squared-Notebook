@@ -1,4 +1,4 @@
-moodle glide often
-moodle glide often right -AppleLanguages (he)
 moodle glide
-moodle glide right -AppleLanguages (he)
+skip
+menu 40 short beside right -AppleLanguages (he)
+skip
