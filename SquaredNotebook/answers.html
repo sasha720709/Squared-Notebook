@@ -53,6 +53,8 @@ const POW='(?:(?<=\\d)\\*\\*(?=[A-Za-z\\d(])|(?<=[)\\]])\\*\\*(?=\\d)|(?<=[A-Za-
   WITHIN=new RegExp(/\\\$|\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\$((?:\\[^\n]|[^$\\\n])+?)\$|\\\((.+?)\\\)|/.source+BOLD+'('+FAT+'+?)'+BOLDS+'|`([^`]+)`|'+LEAN+'('+THIN+'+?)'+LEANS+/|(?<![\w~])~~([^\s~](?:[^~\n]*[^\s~])?)~~(?![\w~])|\[([^\[\]\n]+)\]\(https?:(?:[^()\s]|\([^()\s]*\))*\)|<(sub|sup|b|strong|i|em|u|s|del)>([^<>\n]+)<\/\10>|[ \t]*<(br)\s*\/?>[ \t]*|&(nbsp|lt|gt|amp|quot|#39);/.source,'gu'),
   COMING=new RegExp(/```[\s\S]*?(?:```|$)|\$\$[\s\S]*?(?:\$\$|$)|\\\[[\s\S]*?(?:\\\]|$)|\\\$|\$(?:\\[^\n]|[^$\\\n])*(?:\$|$)|\\\([\s\S]*?(?:\\\)|$)|/.source+BOLD+FAT+'*?(?:'+BOLDS+'|$)|'+/`[^`\n]*(?:`|$)|\\begin\{([a-zA-Z]+\*?)\}[\s\S]*?(?:\\end\{\1\}|$)|/.source+LEAN+THIN+'*?(?:'+LEANS+'|$)'+/|(?<![\w~])~~(?=[^\s~]|$)[^~\n]*(?:~~|$)|\[[^\[\]\n]{0,60}(?:\](?:\((?:[^()\s]|\([^()\s]*\))*(?:\)|$)|$)|$)|<(sub|sup|b|strong|i|em|u|s|del)>[^<>\n]*(?:<(?:\/(?:\2(?:>|$)|[a-z]*$)|$)|$)/.source,'gu'),
   LEFT=new RegExp(LEAN+'[^*]*$','u');
+/* Code without what is empty before every line of it. */
+const outdent=t=>{const n=Math.min(...t.split('\n').filter(l=>l.trim()).map(l=>l.search(/\S/)));return n>0&&n<1/0?t.replace(new RegExp(`^[^\\S\\n]{${n}}`,'gm'),''):t};
 function inline(el,t){const re=new RegExp(WITHIN);let i=0,m;
   while(m=re.exec(t)){el.append(t.slice(i,m.index));const big=m[1]??m[2],tex=m[3]??m[4];
     if(m[0]==='\\$'||m[3]!=null&&money(m[3],t[re.lastIndex]||'')){el.append('$');i=re.lastIndex=m.index+(m[0]==='\\$'?2:1);continue}
@@ -65,7 +67,7 @@ function inline(el,t){const re=new RegExp(WITHIN);let i=0,m;
     const end=tex!=null&&/^[.,;:!?)]+/.exec(t.slice(i));if(end){const n=document.createElement('span');n.style.whiteSpace='nowrap';el.lastChild.replaceWith(n);n.append(math(tex,false),end[0]);re.lastIndex=i+=end[0].length}}
   el.append(t.slice(i));return el}
 function rich(el,t){el.replaceChildren();
-  t.split(/```\w*\n?([\s\S]*?)(?:```|$)/).forEach((s,n)=>{if(n%2){const p=document.createElement('pre');p.textContent=s.trimEnd();el.append(p);return}
+  t.split(/```(?:[^\n`]*(?:\n|$))?([\s\S]*?)(?:```|$)/).forEach((s,n)=>{if(n%2){const p=document.createElement('pre');p.textContent=outdent(s).trimEnd();el.append(p);return}
     s=s.replace(/\$\$([\s\S]+?)\$\$/g,(_,x)=>'$$'+x.replace(/\n+/g,' ')+'$$').replace(/\\\[([\s\S]+?)\\\]/g,(_,x)=>'$$'+x.replace(/\n+/g,' ')+'$$')
       .replace(/\$\$[\s\S]+?\$\$|\\begin\{(align|alignat|gather|equation|eqnarray|multline)\*?\}([\s\S]*?)\\end\{\1\*?\}|\\begin\{(aligned|gathered|split|cases|array|[bBpvV]?matrix)\}[\s\S]*?\\end\{\3\}/g,(x,name,all)=>{if(!name&&x[0]==='$')return x;const n=({eqnarray:'align',multline:'gather'})[name]||name;return'$$'+(name?`\\begin{${n}*}${all}\\end{${n}*}`:x).replace(/\n+/g,' ')+'$$'});
     let lists=[],table=null;const lines=s.split('\n').map(l=>l.replace(/^\s*(?:>\s?)+/,''));for(const[k,line]of lines.entries()){if(!line.trim()||/^\s*([-*_])(?:\s*\1){2,}\s*$/.test(line)){lists=[];table=null;continue}
@@ -128,7 +130,7 @@ function upTo(f){let n=f.shown|0;const t=f.text;if(n>=t.length&&!f.waiting)retur
     if(x==='\\$')continue;
     if(coin(x,t[e])){re.lastIndex=m.index+1;continue}
     if(e<n||e===n&&/(?:\$|\\\]|\\\)|\*|`|\\end\{[a-zA-Z*]+\})$/.test(x)&&x.length>2){whole=e;continue}
-    if(x.startsWith('```'))return t.slice(0,n);
+    if(x.startsWith('```')){const c=t.slice(m.index,n);return c.includes('\n')?t.slice(0,n).replace(/\n[^\S\n]*`{1,2}$/,''):before}
     if(x[0]==='*'){const sign=x.startsWith('**')?'**':'*',at=m.index+sign.length;let s=unhalved(t.slice(0,n).replace(/(?:\*|\\?\$|\\)$/,''),at);
       // A word that leans inside of bold ones, and isn't through yet.
       if(sign==='**')s=s.slice(0,at)+s.slice(at).replace(LEFT,'');
@@ -541,7 +543,7 @@ function webbed(t){const notes={};
   if(/<[a-z!\/]/i.test(t))t=t.replace(/<!--[\s\S]*?-->/g,'').replace(/^[ \t]*<\/?(?:div|center|p|span|details|summary|section|article|font)\b[^<>\n]*>[ \t]*$/gim,'').replace(/^[ \t]*(?:<br\s*\/?>[ \t]*)+$/gim,'').replace(/[ \t]*(?:<br\s*\/?>[ \t]*)+(?=\n[ \t]*(?:\n|\\(?:item|begin|end)\b)|$)/gi,'').replace(/[ \t]*(?:<br\s*\/?>[ \t]*)+/gi,' \\\\ ');
   return t.replace(WEBBED,(all,...a)=>{const g=a.at(-1);if(g.url!=null){if(all[0]!=='!')return`\\href{${g.url}}{${g.name}}`;fault('A picture can’t be loaded here: '+g.url.slice(0,60)+'. Draw it as an <svg> in an svg environment.');return g.name}
     return g.both?`\\textbf{\\textit{${g.both}}}`:g.gone?`\\sout{${g.gone}}`:g.tag?`\\${TAGGED[g.tag.toLowerCase()]}{${g.inside}}`:g.sign?ENTITIES[g.sign.toLowerCase()]:g.lean?`\\textit{${g.lean}}`:all})}
-const loose=t=>around(t.replace(/^[ \t]*```[^\n`]*\n([\s\S]*?)\n[ \t]*```[ \t]*$/gm,(_,c)=>'\n\\begin{lstlisting}\n'+c+'\n\\end{lstlisting}\n'),x=>webbed(listed(x.split('\n')).join('\n')
+const loose=t=>around(t.replace(/^[ \t]*```[^\n`]*\n([\s\S]*?)\n[ \t]*```[ \t]*$/gm,(_,c)=>'\n\\begin{lstlisting}\n'+outdent(c)+'\n\\end{lstlisting}\n'),x=>webbed(listed(x.split('\n')).join('\n')
   .replace(new RegExp(APART+"|(?<![\\w\\u00c0-\\u052f)\\]*])\\*\\*([^\\s)\\]}*](?:[^*\\n]*[^\\s*(\\[{])?)\\*\\*(?![\\w\\u00c0-\\u052f(*])|`([^`'\\n]+)`|(^|[\\s(])`([^`'\\n]{1,80})'(?!')|<<([^<>\\n]*[а-яё][^<>\\n]*)>>",'gimu'),(all,_,__,bold,code,before,quoted,said)=>bold?`\\textbf{${bold}}`:code?`\\texttt{${safe(code)}}`:quoted?before+'‘'+quoted+'’':said?'«'+said+'»':all)));
 function listed(lines){const all=[],bullet=/^(\s*)[-*+•–]\s+(?=\S)/,number=/^(\s*)(\d{1,2})[.)]\s+(?=\S)/,cells=l=>l.trim().replace(/^\||\|$/g,'').split(/(?<!\\)\|/).map(c=>c.trim().split(/(\$[^$]*\$)/).map((x,i)=>i%2?x:x.replace(/&nbsp;/g,'~').replace(/&(?:lt|gt|amp);/g,e=>({'&lt;':'<','&gt;':'>'})[e]||'&').replace(/(?<!\\)[&%#_]/g,'\\$&')).join('')).map(c=>/<br\s*\/?>/i.test(c)?`\\makecell{${c.split(/\s*<br\s*\/?>\s*/i).filter(Boolean).join(' \\\\ ')}}`:c);
   for(let i=0;i<lines.length;i++){const l=lines[i],h=/^ {0,3}(#{1,6})\s+(.*\S)\s*$/.exec(l);
