@@ -360,6 +360,23 @@ final class NewTests: HandsCase {
         }
         XCTAssertEqual(all, 0, sums.joined(separator: "; "))
     }
+    /// Only for the branch night-probe: ways around that fault, one after the other.
+    func testProbeBack() {
+        executionTimeAllowance = 2400
+        func alive() -> Bool { Thread.sleep(forTimeInterval: 1.5); return (try? app.snapshot()) != nil }
+        for way in [0, 1, 2, 3, 4] {
+            begin("sk-ant-demo", ["-around", "\(way)"]); var closed = 0, tries = 0
+            for _ in 0..<4 {
+                again(["-around", "\(way)"]); make("Notebook", "N"); home(); settings(); guard let size = (try? app.snapshot())?.frame.size else { continue }
+                for _ in 0..<3 {
+                    let row = app.collectionViews.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Your AI'")).firstMatch; guard row.waitForExistence(timeout: 3) else { note("way \(way): no row"); break }
+                    row.tap(); Thread.sleep(forTimeInterval: 1.2); let back = app.navigationBars.buttons.firstMatch; guard back.exists else { continue }; let to = (Double(back.frame.midX / size.width), Double(back.frame.midY / size.height))
+                    tries += 1; at(to.0, to.1).tap(); if !alive() { closed += 1; break }
+                }
+            }
+            note("way \(way): closed \(closed) of \(tries)")
+        }
+    }
     /// The left menu by a slow finger that comes down on a notebook or a folder: the iPad could lift it for dragging instead.
     func testSlowPulls() {
         begin(); make("Folder", "Physics"); if any("home").exists { home() }; for n in 1...4 { make("Notebook", "Book \(n)"); home() }; again(); let size = app.windows.firstMatch.frame.size
