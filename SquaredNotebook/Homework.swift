@@ -99,6 +99,8 @@ struct HomeworkList: View {
         .buttonStyle(Springy())
         .popover(isPresented: Binding(get: { shown == homework.id }, set: { if !$0, shown == homework.id { shown = nil } })) {
             HomeworkCard(homework: homework, working: moodle.bringing != nil || asking != nil, finding: asking == homework.id && moodle.checked(homework) != nil, problem: $problem) { look(homework) } bring: { take(homework) }
+                // A window from in here doesn't get it by itself, and the app would close.
+                .environment(store)
                 .presentationCompactAdaptation(.popover)
         }
         .confirmationDialog(Text(verbatim: moodle.course(homework.course)?.name ?? homework.name), isPresented: Binding(get: { told == homework.id }, set: { if !$0, told == homework.id { told = nil } }), titleVisibility: .visible) {
@@ -203,6 +205,9 @@ struct HomeworkCard: View {
     let bring: () -> Void
     @Environment(Store.self) private var store
     @State private var inspecting = false
+    /// Moodle couldn't be asked.
+    @State private var unsure = false
+    @Environment(\.openURL) private var visit
     private var moodle: Moodle { .shared }
 
     var body: some View {
@@ -217,29 +222,41 @@ struct HomeworkCard: View {
             if let problem { Text(verbatim: problem).font(.subheadline).foregroundStyle(.red) }
             VStack(spacing: 10) {
                 if sees, let said {
-                    Button(action: look) { label(Text(finding ? "Finding it on your pages…" : said.fine ? "See the comments" : "See what went wrong")).modifier(OnAccent()) }.buttonStyle(.borderedProminent)
-                    Button(action: bring) { label(Text(here ? "Open notebook" : "Open as notebook")) }.buttonStyle(.bordered)
-                } else {
-                    Button(action: bring) { label(Text(here ? "Open notebook" : "Open as notebook")).modifier(OnAccent()) }.buttonStyle(.borderedProminent)
+                    button(Text(finding ? "Finding it on your pages…" : said.fine ? "See the comments" : "See what went wrong"), look)
+                    button(Text(here ? "Open notebook" : "Open as notebook"), first: false, bring)
+                } else { button(Text(here ? "Open notebook" : "Open as notebook"), bring) }
+                if said != nil, let page = moodle.page(homework) {
+                    Button { visit(page) } label: { Text("Open in Moodle").font(.subheadline.weight(.medium)).foregroundStyle(.secondary).frame(maxWidth: .infinity, minHeight: 32).contentShape(Rectangle()) }.buttonStyle(Springy())
                 }
             }
-            .controlSize(.large).disabled(working)
-            .overlay { if working { ProgressView().padding(8).background(.regularMaterial, in: Circle()) } }
+            .disabled(working).opacity(working && !finding ? 0.4 : 1)
+            .overlay { if working, !finding { ProgressView() } }
         }
         .fixedSize(horizontal: false, vertical: true)
         .padding(20)
         .frame(width: 300, alignment: .leading)
         .asRead()
         .task {
-            guard let said, said.says, said.words.isEmpty, said.clean == nil, !said.laid else { return }
-            inspecting = true
+            guard let said else { return }
+            // What is there already needn't wait.
+            inspecting = said.words.isEmpty && !said.laid && said.clean != true
             // What can't be found out now is asked again with the button.
-            do { try await moodle.inspect(homework) } catch is CancellationError {} catch { problem = error.localizedDescription }
+            do { try await moodle.inspect(homework) } catch is CancellationError {} catch {
+                if inspecting { problem = error.localizedDescription }
+                unsure = true
+            }
             inspecting = false
         }
     }
 
-    private func label(_ text: Text) -> some View { text.lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity) }
+    private func button(_ text: Text, first: Bool = true, _ does: @escaping () -> Void) -> some View {
+        Button(action: does) {
+            text.font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7).foregroundStyle(first ? Color.card : .primary)
+                .padding(.horizontal, 16).frame(maxWidth: .infinity, minHeight: 44)
+                .background(first ? Color.sign : Color.primary.opacity(0.07), in: Capsule()).contentShape(Capsule())
+        }
+        .buttonStyle(Springy())
+    }
 
     @ViewBuilder private var todo: some View {
         if let due = homework.due {
@@ -269,7 +286,7 @@ struct HomeworkCard: View {
                 long(said.words)
             }
             .font(.subheadline)
-        } else if inspecting { Text("Looking for comments…").font(.subheadline).foregroundStyle(.secondary) } else if !said.says, !said.missed { Text("No comments").font(.subheadline).foregroundStyle(.secondary) }
+        } else if inspecting { Text("Looking for comments…").font(.subheadline).foregroundStyle(.secondary) } else if !said.says, !said.missed, !unsure { Text(said.fine ? "No comments" : "No comments came from Moodle").font(.subheadline).foregroundStyle(.secondary) }
     }
 
     /// A lot of text can be scrolled.

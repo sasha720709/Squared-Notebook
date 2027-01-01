@@ -69,8 +69,11 @@ extension Moodle {
             let editorfields: [Field]?
         }
         struct Answer: Decodable { let gradefordisplay: String?; let gradeddate: Double?; let plugins: [Plugin]? }
+        /// What was handed in and checked before that, where a homework may be done again.
+        struct Before: Decodable { let attemptnumber: Int?; let submission: One?; let feedbackplugins: [Plugin]? }
         let lastattempt: Attempt?
         let feedback: Answer?
+        let previousattempts: [Before]?
     }
 
     /// Asks about what was handed in, a few at a time, and each at most every few hours: nobody is checked twice a day.
@@ -101,31 +104,48 @@ extension Moodle {
         var all = kept
         all.asked = (all.asked ?? [:]).merging(heard.map { ($0, Date.now) }) { $1 }
         // Where there was no grade yet, one may have come.
-        all.checked = (all.checked ?? [:]).merging(new) { old, new in
-            guard old.whole != new.whole || old.words != new.words || old.back != new.back else { return old }
-            var new = new
-            new.own = old.own
-            return new
-        }
+        all.checked = (all.checked ?? [:]).merging(new, uniquingKeysWith: Self.newer)
         kept = all
+    }
+
+    /// Whatever the app knows about the old one stays, unless the teacher has changed something.
+    private static func newer(_ old: Checked, _ new: Checked) -> Checked {
+        guard old.whole != new.whole || old.words != new.words || old.back.map(\.link) != new.back.map(\.link) else { return old }
+        var new = new
+        (new.own, new.came, new.opened) = (old.own, old.came, old.opened)
+        return new
     }
 
     /// Nothing if it isn't checked yet.
     @Sendable nonisolated static func feedback(_ data: Data, _ root: String) throws -> Checked? {
         let state = try JSONDecoder().decode(State.self, from: data)
-        guard let said = state.feedback else { return nil }
-        let whole = plain(said.gradefordisplay ?? "").replacing(/\s+/, with: " "), short = short(whole), plugins = said.plugins ?? []
-        let words = plugins.filter { $0.type == "comments" }.flatMap { $0.editorfields ?? [] }.map { plain($0.text ?? "") }.filter { !$0.isEmpty }.joined(separator: "\n")
-        func papers(_ all: [State.Plugin], _ types: Set<String>) -> [File] {
+        guard let answer = state.feedback else { return nil }
+        let whole = plain(answer.gradefordisplay ?? "").replacing(/\s+/, with: " "), short = short(whole)
+        func words(_ all: [State.Plugin]) -> String { all.filter { $0.type == "comments" }.flatMap { $0.editorfields ?? [] }.map { plain($0.text ?? "") }.filter { !$0.isEmpty }.joined(separator: "\n") }
+        func papers(_ all: [State.Plugin], back: Bool) -> [File] {
             var found: [File] = []
-            for one in all where types.contains(one.type) { for area in one.fileareas ?? [] { for file in files(area.files ?? [], nil, root) where !found.contains(where: { $0.name == file.name }) { found.append(file) } } }
-            return found
+            for one in all where back || one.type == "file" {
+                // Where teachers draw on the PDF in Moodle itself, only this is what they made of it. The rest are copies to work with.
+                for area in one.fileareas ?? [] where one.type != "editpdf" || area.area == "download" {
+                    for file in files(area.files ?? [], nil, root) where !found.contains(where: { $0.link == file.link }) { found.append(file) }
+                }
+            }
+            return found.filter { back ? $0.name.lowercased().hasSuffix(".pdf") : Papers.fits(URL(filePath: "/" + $0.name)) }
         }
-        let back = papers(plugins, ["file", "editpdf"]).filter { $0.name.lowercased().hasSuffix(".pdf") }
-        guard !short.grade.isEmpty || !words.isEmpty || !back.isEmpty else { return nil }
-        let one = [state.lastattempt?.submission, state.lastattempt?.teamsubmission].compactMap { $0?.plugins }.flatMap { $0 }, when = date(said.gradeddate) ?? .now
+        var said = (words: words(answer.plugins ?? []), back: papers(answer.plugins ?? [], back: true), handed: papers([state.lastattempt?.submission, state.lastattempt?.teamsubmission].compactMap { $0?.plugins }.flatMap { $0 }, back: false))
+        let when = date(answer.gradeddate) ?? .now
+        if said.words.isEmpty, said.back.isEmpty {
+            // The comments may belong to what was handed in before.
+            for one in (state.previousattempts ?? []).sorted(by: { ($0.attemptnumber ?? 0) > ($1.attemptnumber ?? 0) }) {
+                let all = one.feedbackplugins ?? [], before = (words: words(all), back: papers(all, back: true), handed: papers(one.submission?.plugins ?? [], back: false))
+                guard !before.words.isEmpty || !before.back.isEmpty else { continue }
+                said = before
+                break
+            }
+        }
+        guard !short.grade.isEmpty || !said.words.isEmpty || !said.back.isEmpty else { return nil }
         // What was checked long ago is no news when the app hears of it for the first time.
-        return Checked(grade: short.grade, whole: whole, perfect: short.perfect, words: words, back: back, handed: papers(one, ["file"]).filter { Papers.fits(URL(filePath: "/" + $0.name)) }, when: when, came: when < .now.addingTimeInterval(-14 * 86_400) ? when : .now)
+        return Checked(grade: short.grade, whole: whole, perfect: short.perfect, words: said.words, back: said.back, handed: said.handed, when: when, came: when < .now.addingTimeInterval(-14 * 86_400) ? when : .now)
     }
 
     /// "87.00 / 100.00" is 87. Out of something else than 100, that belongs to it: 8.5/10.
@@ -144,13 +164,23 @@ extension Moodle {
 
     // MARK: Into the notebook
 
-    /// Whether the teacher wrote anything into the copy that came back. Only what is the same as before is surely empty.
+    /// Asks once more what the teacher said, and whether anything was written into the copy that came back. Only what is the
+    /// same as before is surely empty.
     func inspect(_ homework: Homework) async throws {
+        guard checked(homework) != nil else { return }
+        let root = school.root
+        if let new = try await ask("mod_assign_get_submission_status", [("assignid", String(homework.id))], { try Self.feedback($0, root) }), let old = checked(homework) {
+            let now = Self.newer(old, new)
+            if now != old { kept.checked?[homework.id] = now }
+        }
         guard let said = checked(homework), said.says, said.words.isEmpty, said.clean == nil, !said.laid else { return }
         let marked = try await Placing.marked(said, self)
         guard let now = checked(homework), now.back == said.back else { return }
         if let marked { kept.checked?[homework.id]?.clean = !marked }
     }
+
+    /// Its own page in Moodle.
+    func page(_ homework: Homework) -> URL? { URL(string: school.root + "/mod/assign/view.php?id=\(homework.module)") }
 
     /// The notebook, with the teacher's comments in it if they are wanted. Nothing if there is no notebook it could be about.
     func review(_ homework: Homework, _ store: Store, comments: Bool = true) async throws -> UUID? {
