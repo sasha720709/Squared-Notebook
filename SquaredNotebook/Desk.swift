@@ -1073,13 +1073,6 @@ final class Desk {
             }
         }
     }
-            if let page, let print = page.printed { Papers.draw(print, filling: page.size, in: context.cgContext) } else if !board { sheet.draw(page?.size ?? Paper.size, in: context.cgContext, tint) }
-            if let id { Picture.draw(page?.pictures ?? [], id, in: context.cgContext) }
-            Thing.draw(page?.things ?? [], in: context.cgContext, dark: dark)
-            Export.lay(page?.drawing ?? PKDrawing(), part, format.scale, on: page?.tone, dark: dark)
-            Thing.cover(page?.things ?? [], in: context.cgContext)
-        }
-    }
 
     /// A JPEG on white paper.
     nonisolated static func render(_ size: CGSize, _ draw: (CGContext) -> Void) -> Data {
