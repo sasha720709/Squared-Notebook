@@ -1,6 +1,6 @@
-shelf compact
-shelf compact right -AppleLanguages (he)
-moodle
-shelf compact -AppleLanguages (ru)
-iphone home
-shelf compact right -AppleLanguages (ar)
+menu 40 beside
+back 12
+moodle glide
+drawer
+moodle glide right -AppleLanguages (he)
+upward held
