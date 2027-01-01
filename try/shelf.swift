@@ -54,7 +54,7 @@ extension Try {
                 away(host)
             }
             for name in ["Дифференциальные уравнения", "Электродинамика", "Thermodynamics", "Wahrscheinlichkeitsrechnung", "Weekend", "Introduction to quantum mechanics", "מבוא לאלגוריתמים"] {
-                say("\(name): " + [118.0, 126, 131, 156].map { "\(Int($0)) wide \(TileShape.fit(name, $0))" }.joined(separator: ", "))
+                say("\(name): " + [118.0, 126, 129, 156].map { "\(Int($0)) wide \(TileShape.fit(name, $0))" }.joined(separator: ", "))
             }
             // Drawn and measured: how much longer a word is than it was thought to be.
             for word in ["Дифференциальные", "Электродинамика", "Thermodynamics", "לאלגוריתמים"] {
