@@ -6,6 +6,7 @@ branch as a worktree at `/tmp/sym` and the branch `compiles` as one at `/tmp/chk
   pushes. At the moment one Mac runs all lines of `what.txt` one after another, so that the big test keeps its Macs. To give each line a Mac of its own, the matrix in the workflow needs as many numbers as there are lines, and the loop at the end reads `sed -n '${{ matrix.line }}p' what.txt` instead of the whole file.
 - `two.sh 200`: waits for it, and puts what the Macs say into `/tmp/ink_1.log`, `/tmp/ink_2.log` and so on.
 - `try.sh <folder>` and `c.sh 1`: compile a working copy on `compiles`, and what came of it. `WORDS 0` has to be there.
+- `syn.py <folder> <commit that compiles>`: before that, within seconds and without a Mac: where the syntax of the changed Swift files is broken (a bracket, lines left over from before). It knows nothing of types. How to set it up stands at its top. Places with a variable called `some` or `any` are false alarms.
 - `wait.sh 14`: the TestFlight build of `origin/main`. `any.sh 50 <run> <run>`: waits until one of the runs is done.
 - `more/fingers.swift`: real touches with one, two and three fingers. Copy it to `try/` to use it. It needs
   `StripView.zooms`, which only the branch `own-fingers` has.
