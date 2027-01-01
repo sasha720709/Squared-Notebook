@@ -112,7 +112,7 @@ final class Campus: URLProtocol {
         let text = String(decoding: body, as: UTF8.self), secret = "secret+/token"
         if host != "moodle.bgu.ac.il", url.absoluteString.contains("secret") || text.contains("secret") { Self.strangers.append(host) }
         var parts = URLComponents()
-        parts.percentEncodedQuery = text.isEmpty ? url.query(percentEncoded: true) : text
+        parts.percentEncodedQuery = text.isEmpty || text.hasPrefix("[") ? url.query(percentEncoded: true) : text
         let fields = Dictionary((parts.queryItems ?? []).map { ($0.name, $0.value ?? "") }) { $1 }
         var data = Data(), type = "application/json"
         func json(_ value: Any) { data = try! JSONSerialization.data(withJSONObject: value) }
