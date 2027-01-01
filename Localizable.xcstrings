@@ -7,52 +7,6 @@
     "%@" : {
       "shouldTranslate" : false
     },
-    "%@. The report never says what you wrote." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@. В отчёте нет того, что вы писали."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@. בדיווח אין שום דבר ממה שכתבתם."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@. لا يذكر التقرير أبدًا ما كتبته."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@. Im Bericht steht nie, was du geschrieben hast."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@. Le rapport ne dit jamais ce que vous avez écrit."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@. El informe nunca dice lo que escribiste."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@. Il resoconto non dice mai cosa hai scritto."
-          }
-        }
-      }
-    },
     "%@ (other version)" : {
       "localizations" : {
         "ru" : {
@@ -39557,6 +39511,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La tua vecchia scrittura resta, ma non si può cancellare né spostare. Le registrazioni restano in Notability."
+          }
+        }
+      }
+    },
+    "Open Write closed by itself (%@). The report never says what you wrote." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Write закрылось само (%@). В отчёте нет того, что вы писали."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏Open Write נסגרה מעצמה (%@). בדיווח אין שום דבר ממה שכתבתם."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أُغلق Open Write من تلقاء نفسه (%@). لا يذكر التقرير أبدًا ما كتبته."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Write hat sich von selbst beendet (%@). Im Bericht steht nie, was du geschrieben hast."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Write s’est fermée toute seule (%@). Le rapport ne dit jamais ce que vous avez écrit."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Write se cerró sola (%@). El informe nunca dice lo que escribiste."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Write si è chiusa da sola (%@). Il resoconto non dice mai cosa hai scritto."
           }
         }
       }

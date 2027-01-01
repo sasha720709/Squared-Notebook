@@ -515,12 +515,11 @@ enum Covers {
 
     private static func key(_ notebook: Notebook) -> NSString { "\(notebook.id) \(notebook.open) \(notebook.changed.timeIntervalSince1970)" as NSString }
 
-    static func slim() { kept.removeAllObjects() }
     static func ready(_ notebook: Notebook) -> UIImage? { kept.object(forKey: key(notebook)) }
 
     static func draw(_ notebook: Notebook) async -> UIImage? {
         if let ready = ready(notebook) { return ready }
-        let page = notebook.front
+        let page = notebook.pages[min(notebook.open, notebook.pages.count - 1)]
         // Three dots for a point are enough for the size of a cover.
         guard let new = await Studio.picture(notebook, page, scale: 0.42) else { return nil }
         let shown = await new.byPreparingForDisplay() ?? new
