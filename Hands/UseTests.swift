@@ -748,7 +748,7 @@ final class UseTests: HandsCase {
     }
     func testWithoutABar() {
         begin(); appearance(); let bar = app.switches["bar"].firstMatch
-        if !bar.waitForExistence(timeout: 2) { let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Arrange the buttons'")).firstMatch; if row.exists { row.tap(); Thread.sleep(forTimeInterval: 1) }; }; if bar.waitForExistence(timeout: 4) { bar.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap() } else { XCTFail("no switch for the bar") }
+        if !bar.waitForExistence(timeout: 2) { let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Arrange the buttons'")).firstMatch; if row.exists { row.tap(); Thread.sleep(forTimeInterval: 1) }; }; if bar.waitForExistence(timeout: 4) { for _ in 0..<5 where !bar.isHittable { app.swipeUp(velocity: .slow) }; bar.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap() } else { XCTFail("no switch for the bar") }
         shot("switched", wait: 1); tap("Done"); make("Notebook", "Free"); word(0.3, 0.4); shot("free", wait: 1); any("tool-marker").tap(); line((0.2, 0.5), (0.7, 0.5)); shot("marked", wait: 1); home()
     }
     /// Only for the branch night-probe: how a finger on the bar is seen, with several ways of listening to it.

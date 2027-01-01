@@ -158,7 +158,7 @@ final class NewTests: HandsCase {
             func there() -> Bool { let folder = button(from: "Physics"); return folder.exists && folder.isHittable }
             for (n, speed) in [XCUIGestureVelocity.slow, .default, .fast].enumerated() {
                 line((edge, 0.5), (far, 0.5), speed); shot("\(name)-pulled-\(n)", wait: 1); let came = there(); note("\(name), pull \(n): the files are \(came ? "there" : "not there")"); XCTAssertTrue(came, "\(name): pull \(n) from the edge doesn't bring the files")
-                if came { if n == 0 { line((edge == 0.004 ? 0.05 : 0.95, 0.6), (far, 0.6), .default); shot(name + "-folders", wait: 1) }; for _ in 0..<2 where there() { at(edge == 0.004 ? 0.95 : 0.05, 0.6).tap(); Thread.sleep(forTimeInterval: 1) }; XCTAssertFalse(there(), "\(name): a tap beside doesn't close them") }
+                if came { if n == 0 { line((edge == 0.004 ? 0.05 : 0.95, 0.6), (far, 0.6), .default); shot(name + "-folders", wait: 1); line((edge == 0.004 ? 0.3 : 0.7, 0.6), (edge == 0.004 ? 0.03 : 0.97, 0.6), .default); shot(name + "-folders-away", wait: 1) }; for _ in 0..<2 where there() { at(edge == 0.004 ? 0.95 : 0.05, 0.6).tap(); Thread.sleep(forTimeInterval: 1) }; XCTAssertFalse(there(), "\(name): a tap beside doesn't close them") }
             }
             // Only a little, and back.
             line((edge, 0.5), (edge == 0.004 ? 0.1 : 0.9, 0.5), .slow); shot(name + "-a-little", wait: 1); XCTAssertFalse(there(), "\(name): a small pull opens the files"); XCTAssertEqual(book("Book 2")?.pages.count, pages, "\(name): a pull from the edge makes a page"); XCTAssertEqual(book("Book 2")?.bytes, bytes, "\(name): a pull from the edge writes")
