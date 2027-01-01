@@ -24,7 +24,7 @@ extension Moodle {
         /// The notebook made from what was handed in.
         var own: UUID?
 
-        /// The teacher sent a copy back, but wrote nothing into it. Moodle makes such a copy by itself.
+        /// The teacher sent a copy back, but wrote nothing into it. Moodle makes such a copy by itself. Nil if nobody has looked.
         var clean: Bool?
 
         /// Whether there is something to see, or may be.
@@ -37,7 +37,7 @@ extension Moodle {
 
         private static let no = #"לא\s+(הוגש|הגיש|נמסר)|not\s+(submitted|handed)|no\s+submission|missing|не\s*(сдан|отправлен|представлен)|(لم|عدم).*(سل|قد)ي?م|nicht\s+(abgegeben|eingereicht)|non\s+(rendu|remis|consegnat)|no\s+(entregad|presentad|enviad)"#
         private static let not = #"(?<!\p{L})(לא|not?|не|لم|nicht|non)(?!\p{L})|incomplete|незач"#
-        private static let yes = #"הוגש|עבר|submitted|handed in|pass|complete|сдан|отправлен|зач[её]т|تم|ناجح|abgegeben|eingereicht|bestanden|rendu|remis|validé|entregad|aprobad|consegnat|superat"#
+        private static let yes = #"הוגש|עבר|submitted|handed in|pass|complete|сдан|отправлен|зач[её]?т|تم|ناجح|abgegeben|eingereicht|bestanden|rendu|remis|validé|entregad|aprobad|consegnat|superat"#
         private static func has(_ what: String, _ text: String) -> Bool { text.range(of: what, options: [.regularExpression, .caseInsensitive]) != nil }
     }
 
@@ -104,15 +104,19 @@ extension Moodle {
         var all = kept
         all.asked = (all.asked ?? [:]).merging(heard.map { ($0, Date.now) }) { $1 }
         // Where there was no grade yet, one may have come.
-        all.checked = (all.checked ?? [:]).merging(new, uniquingKeysWith: Self.newer)
+        all.checked = (all.checked ?? [:]).merging(new) { Self.newer($0, $1) }
         kept = all
     }
 
-    /// Whatever the app knows about the old one stays, unless the teacher has changed something.
-    private static func newer(_ old: Checked, _ new: Checked) -> Checked {
-        guard old.whole != new.whole || old.words != new.words || old.back.map(\.link) != new.back.map(\.link) else { return old }
+    /// Whatever the app knows about the old one stays, unless the teacher has changed something. Another grade or more
+    /// words are news once again, but not while the user is looking at it.
+    private static func newer(_ old: Checked, _ new: Checked, seen: Bool = false) -> Checked {
+        let links = (old: old.back.map(\.link), new: new.back.map(\.link)), more = old.whole != new.whole || old.words != new.words || !Set(links.new).isSubset(of: links.old)
+        guard more || links.old != links.new else { return old }
         var new = new
-        (new.own, new.came, new.opened) = (old.own, old.came, old.opened)
+        new.own = old.own
+        if !more { new.laid = old.laid }
+        if !more || seen { (new.came, new.opened) = (old.came, old.opened) }
         return new
     }
 
@@ -170,13 +174,14 @@ extension Moodle {
         guard checked(homework) != nil else { return }
         let root = school.root
         if let new = try await ask("mod_assign_get_submission_status", [("assignid", String(homework.id))], { try Self.feedback($0, root) }), let old = checked(homework) {
-            let now = Self.newer(old, new)
+            let now = Self.newer(old, new, seen: true)
             if now != old { kept.checked?[homework.id] = now }
         }
         guard let said = checked(homework), said.says, said.words.isEmpty, said.clean == nil, !said.laid else { return }
         let marked = try await Placing.marked(said, self)
         guard let now = checked(homework), now.back == said.back else { return }
-        if let marked { kept.checked?[homework.id]?.clean = !marked }
+        // If that can't be said, there may be something. It isn't brought again just for that.
+        kept.checked?[homework.id]?.clean = marked == false
     }
 
     /// Its own page in Moodle.
@@ -262,7 +267,8 @@ enum Placing {
             return noted + plain
         }
         guard !text.isEmpty || !sheets.isEmpty else { return noted }
-        guard Job.answers.ready, !Job.answers.local else { return try rest() }
+        // Without an AI nobody reads what was drawn. It can still be seen on the copy.
+        guard Job.answers.ready, !Job.answers.local else { return noted + plain }
         let pages = await shown(notebook), model = Job.answers.model
         guard !pages.isEmpty else { return try rest() }
         let thousand = [.gemini, .chatgpt].contains(Job.answers.helper)

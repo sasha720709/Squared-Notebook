@@ -187,6 +187,8 @@ struct HomeworkList: View {
                 let (book, made) = try await moodle.bring(homework, files, store)
                 guard !made.lost.isEmpty else { return go(book) }
                 shown = nil
+                // The window has to be gone before the next one comes.
+                try await Task.sleep(for: .seconds(0.4))
                 next = book
                 trouble = String(localized: "“\(made.lost.joined(separator: ", "))” couldn't be brought from Moodle. The rest is here.")
             } catch { tell(error, homework) }
@@ -239,9 +241,11 @@ struct HomeworkCard: View {
         .task {
             guard let said else { return }
             // What is there already needn't wait.
-            inspecting = said.words.isEmpty && !said.laid && said.clean != true
+            inspecting = said.words.isEmpty && !said.laid && said.clean == nil
             // What can't be found out now is asked again with the button.
-            do { try await moodle.inspect(homework) } catch is CancellationError {} catch {
+            do { try await moodle.inspect(homework) } catch {
+                // The window was closed.
+                guard !Task.isCancelled else { return }
                 if inspecting { problem = error.localizedDescription }
                 unsure = true
             }
