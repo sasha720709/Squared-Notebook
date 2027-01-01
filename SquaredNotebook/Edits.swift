@@ -207,9 +207,10 @@ extension Shelf {
             }
 
             /// Whether nothing is written or lies there. A large line, such as a frame around it all, doesn't count inside.
-            func free(_ box: CGRect, but own: UUID? = nil, printed: Bool) -> Bool {
-                let box = box.insetBy(dx: 3, dy: 3)
-                if things.contains(where: { $0.id != own && $0.comment == nil && !($0.bare == true && $0.table == nil && $0.box.contains(box)) && $0.box.intersects(box) }) { return false }
+            /// - Parameter air: how far from handwriting it stays.
+            func free(_ box: CGRect, but own: UUID? = nil, air: Double, printed: Bool) -> Bool {
+                let round = box.insetBy(dx: -8 * part, dy: -8 * part), box = box.insetBy(dx: -air, dy: -air)
+                if things.contains(where: { $0.id != own && $0.comment == nil && !($0.bare == true && $0.table == nil && $0.box.contains(box)) && $0.box.intersects(round) }) { return false }
                 if book.pictures(page).contains(where: { $0.box.intersects(box) }) && fresh == nil { return false }
                 if printed, let tone, !tone.empty(box) { return false }
                 return !strokes.contains { stroke in
@@ -227,7 +228,7 @@ extension Shelf {
                 ways.sort { hypot($0.x * 1.5, $0.y) < hypot($1.x * 1.5, $1.y) }
                 for way in ways {
                     let at = within(CGPoint(x: start.x + way.x, y: start.y + way.y))
-                    if free(CGRect(origin: at, size: box.size), but: thing.id, printed: printed) {
+                    if free(CGRect(origin: at, size: box.size), but: thing.id, air: thing.kind == .text ? -3 : 10 * part, printed: printed) {
                         thing.box.origin = at
                         return true
                     }
