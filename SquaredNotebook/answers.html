@@ -9,6 +9,7 @@ body{margin:0;padding:14px 16px 20px;font:17px/1.45 -apple-system,system-ui;colo
 p{margin:0 0 .6em}ul,ol{margin:0 0 .6em;padding-inline-start:1.4em}li{margin:.2em 0}
 pre{overflow-x:auto;padding:10px;border-radius:10px;background:#f3f4f7;font:14px/1.4 ui-monospace,Menlo,monospace}code{font-family:ui-monospace,Menlo,monospace;font-size:.9em}
 .katex{direction:ltr;unicode-bidi:isolate;font-size:1.08em}.katex-display{direction:ltr;overflow-x:auto;overflow-y:hidden;margin:.4em 0 .7em;padding:4px 0}
+.wide{overflow-x:auto;margin:.3em 0 .8em}.wide table{border-collapse:collapse}.wide td{padding:.35em .7em;border-block-end:1px solid #8b90a040;vertical-align:top;text-align:start}.wide tr:first-child td{font-weight:600}.wide td:first-child{padding-inline-start:0}.wide tr:last-child td{border:0}
 .wait{color:#5c6474;animation:breathe 1.6s ease-in-out infinite}@keyframes breathe{50%{opacity:.45}}@keyframes come{from{opacity:.1}}.bad{color:#c42b30}
 @media (prefers-color-scheme:dark){body{color:#ececf0}.q{background:#3a3a3d}pre{background:#ffffff14}.wait{color:#a2a8b4}.bad{color:#ff6b6b}}
 </style>
@@ -42,21 +43,27 @@ const kept=new Map;
 function math(tex,big){const k=(big?'1':'0')+tex;let e=kept.get(k);if(!e){e=document.createElement('span');try{katex.render(tex.trim(),e,{displayMode:big,throwOnError:false,trust:false,strict:false})}catch{e.textContent=tex}if(kept.size>900)kept.clear();kept.set(k,e)}return e.cloneNode(true)}
 /* What follows a $ and isn't a formula but money: "5 and ", and then the next one comes. Of an open one nothing is known but what follows. */
 const money=(x,next)=>/^\d[\d.,]*[kKMB]?(?![\w\\^_({=+*<>])/.test(x)&&(next==null||/\d/.test(next)&&/^[\d.,kKMB]+\s*[-–—]\s*$/.test(x)||/\s$/.test(x)&&!/[\\=+*<>^_{}|]/.test(x)&&/\p{L}/u.test(x)&&(/[\p{L}\d\\]/u.test(next)||/\p{L}{3}/u.test(x)));
-function inline(el,t){const re=/\\\$|\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\$((?:\\[^\n]|[^$\\\n])+?)\$|\\\((.+?)\\\)|\*\*(.+?)\*\*|`([^`]+)`/g;let i=0,m;
+function inline(el,t){const re=/\\\$|\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\$((?:\\[^\n]|[^$\\\n])+?)\$|\\\((.+?)\\\)|\*\*(.+?)\*\*(?!\*)|`([^`]+)`|(?<![\p{L}\d*])\*([^\s*](?:[^*\n]*[^\s*])?)\*(?![\p{L}\d*])/gu;let i=0,m;
   while(m=re.exec(t)){el.append(t.slice(i,m.index));const big=m[1]??m[2],tex=m[3]??m[4];
     if(m[0]==='\\$'||m[3]!=null&&money(m[3],t[re.lastIndex]||'')){el.append('$');i=re.lastIndex=m.index+(m[0]==='\\$'?2:1);continue}
     if(big!=null)el.append(math(big,true));else if(tex!=null)el.append(math(tex,false));
-    else if(m[5]!=null){const b=document.createElement('b');inline(b,m[5]);el.append(b)}
+    else if(m[5]??m[7]){const b=document.createElement(m[5]?'b':'em');inline(b,m[5]??m[7]);el.append(b)}
     else{const c=document.createElement('code');c.textContent=m[6];el.append(c)}i=re.lastIndex;
     const end=tex!=null&&/^[.,;:!?)]+/.exec(t.slice(i));if(end){const n=document.createElement('span');n.style.whiteSpace='nowrap';el.lastChild.replaceWith(n);n.append(math(tex,false),end[0]);re.lastIndex=i+=end[0].length}}
   el.append(t.slice(i));return el}
 function rich(el,t){el.replaceChildren();
   t.split(/```\w*\n?([\s\S]*?)(?:```|$)/).forEach((s,n)=>{if(n%2){const p=document.createElement('pre');p.textContent=s.trimEnd();el.append(p);return}
-    s=s.replace(/\$\$([\s\S]+?)\$\$/g,(_,x)=>'$$'+x.replace(/\n+/g,' ')+'$$').replace(/\\\[([\s\S]+?)\\\]/g,(_,x)=>'$$'+x.replace(/\n+/g,' ')+'$$');
-    let list=null;for(const line of s.split('\n')){if(!line.trim()){list=null;continue}
-      const m=/^\s*(?:([-*•])|(\d+)[.)])\s+(.*)/.exec(line);
+    s=s.replace(/\$\$([\s\S]+?)\$\$/g,(_,x)=>'$$'+x.replace(/\n+/g,' ')+'$$').replace(/\\\[([\s\S]+?)\\\]/g,(_,x)=>'$$'+x.replace(/\n+/g,' ')+'$$')
+      .replace(/\$\$[\s\S]+?\$\$|\\begin\{(align|alignat|gather|equation|eqnarray|multline)\*?\}([\s\S]*?)\\end\{\1\*?\}|\\begin\{(aligned|gathered|split|cases|array|[bBpvV]?matrix)\}[\s\S]*?\\end\{\3\}/g,(x,name,all)=>{if(!name&&x[0]==='$')return x;const n=({eqnarray:'align',multline:'gather'})[name]||name;return'$$'+(name?`\\begin{${n}*}${all}\\end{${n}*}`:x).replace(/\n+/g,' ')+'$$'});
+    let list=null,table=null;const lines=s.split('\n').map(l=>l.replace(/^\s*(?:>\s?)+/,''));for(const[k,line]of lines.entries()){if(!line.trim()||/^\s*([-*_])(?:\s*\1){2,}\s*$/.test(line)){list=table=null;continue}
+      if(line.includes('|')&&(table||RULE.test(lines[k+1]||'')&&lines[k+1].includes('|'))){list=null;if(table&&RULE.test(line))continue;
+        if(!table){const w=document.createElement('div');w.className='wide';table=document.createElement('table');w.append(table);el.append(w)}
+        const r=table.insertRow();for(const c of cells(line)){const d=r.insertCell();d.dir='auto';inline(d,c)}continue}
+      table=null;const m=/^\s*(?:([-*•])|(\d+)[.)])\s+(.*)/.exec(line);
       if(m){const T=m[1]?'UL':'OL';if(!list||list.tagName!==T){list=document.createElement(T);if(m[2])list.start=+m[2];list.dir='auto';el.append(list)}list.append(inline(document.createElement('li'),m[3]))}
-      else{list=null;const p=document.createElement('p');p.dir='auto';inline(p,line.replace(/^#+\s*(.*)/,'**$1**'));el.append(p)}}})}
+      else{list=null;const p=document.createElement('p');p.dir='auto';inline(p,line.replace(/^#+\s*(.*)/,(_,x)=>`**${x.replace(/\*\*/g,'').trim()}**`));el.append(p)}}})}
+/* The line below the names of a table, and what stands in one of its lines. */
+const RULE=/^\s*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?\s*$/,cells=l=>(l.trim().replace(/^\|/,'').replace(/(^|[^\\])\|$/,'$1').match(/(?:\$(?:\\.|[^$\\])+\$|`[^`]*`|\\.|[^|\\]|\\$)+|(?<=\|)(?=\||$)|^(?=\|)/g)||[]).map(c=>c.replace(/\\\|/g,'|').trim());
 let whole='The whole page';function speak(words){whole=words}
 function question(id,text,part,hand){const q=document.createElement('div');q.className='q';
   for(const x of [part,hand])if(x){const i=new Image();i.src='data:image/jpeg;base64,'+x;i.onload=()=>end();q.append(i)}
@@ -87,19 +94,26 @@ function pieces(t){const out=[];let now=[],code=false,big=false;
 const coin=(x,next)=>/^\$\d/.test(x)&&(x.length>1&&x.endsWith('$')?money(x.slice(1,-1),next||''):/^\$[\d.,]+[kKMB]?\s+\p{L}{2}/u.test(x)&&money(x.slice(1),null));
 /* Without the half of a formula that bold words end with. */
 function unhalved(s,from){const re=/\\\$|\$(?:\\[^\n]|[^$\\\n])*(\$|$)/g;let m;re.lastIndex=from;while(m=re.exec(s)){if(m[0]==='\\$')continue;if(coin(m[0],s[re.lastIndex]))re.lastIndex=m.index+1;else if(!m[1])return s.slice(0,m.index)}return s}
+/* Without what may still become something else: half a command, and a mark of which the words haven't come yet. */
+const unmarked=s=>s.replace(/\\[a-zA-Z]*\{?[a-zA-Z*]*$|[\\$*`]+$/,'').replace(/(^|\n)[^\S\n]*(?:[-*•_]{1,2}|\d{1,2}[.)]?|#+[^\S\n]*|>)$/,'$1');
+/* A table begins with two lines: before, nobody knows that it is one. And only whole lines of it. */
+function lined(s){const m=/(?:^|\n)((?:[^\S\n]*\|[^\n]*(?:\n|$))+)$/.exec(s);if(!m)return s;const all=m[1].split('\n').slice(0,-1);return s.slice(0,s.length-m[1].length)+(all.length<2?'':all.join('\n')+'\n')}
 /* So much of the text, without half a formula at its end. */
 function upTo(f){let n=f.shown|0;const t=f.text;if(n>=t.length&&!f.waiting)return t;
-  const from=Math.max(t.lastIndexOf('\n\n',n-1),0),re=/```[\s\S]*?(?:```|$)|\$\$[\s\S]*?(?:\$\$|$)|\\\[[\s\S]*?(?:\\\]|$)|\\\$|\$(?:\\[^\n]|[^$\\\n])*(?:\$|$)|\\\([\s\S]*?(?:\\\)|$)|\*\*[^*\n]*(?:\*\*|$)|`[^`\n]*(?:`|$)/g;
+  const from=Math.max(t.lastIndexOf('\n\n',n-1),0),re=/```[\s\S]*?(?:```|$)|\$\$[\s\S]*?(?:\$\$|$)|\\\[[\s\S]*?(?:\\\]|$)|\\\$|\$(?:\\[^\n]|[^$\\\n])*(?:\$|$)|\\\([\s\S]*?(?:\\\)|$)|\*\*(?:[^*\n]|\*(?!\*)|\*(?=\*\*(?!\*)))*(?:\*\*(?!\*)|$)|`[^`\n]*(?:`|$)|\\begin\{([a-zA-Z]+\*?)\}[\s\S]*?(?:\\end\{\1\}|$)|(?<![\p{L}\d*])\*(?=[^\s*])[^*\n]*(?:\*|$)/gu;
   let start=from,m,whole=0;const open=pieces(t.slice(0,n)).pop();if(open!=null)start=Math.max(t.lastIndexOf(open.slice(0,40),n),0);re.lastIndex=start;
-  while((m=re.exec(t))&&m.index<n){const e=m.index+m[0].length,x=m[0];
+  while((m=re.exec(t))&&m.index<n){const e=m.index+m[0].length,x=m[0],before=lined(unmarked(t.slice(0,m.index)));
     if(x==='\\$')continue;
     if(coin(x,t[e])){re.lastIndex=m.index+1;continue}
-    if(e<n||e===n&&/(?:\$|\\\]|\\\)|\*\*|`)$/.test(m[0])&&m[0].length>2){whole=e;continue}
-    if(m[0].startsWith('```'))return t.slice(0,n);
-    if(x.startsWith('**')){const s=unhalved(t.slice(0,n).replace(/(?:\*|\\?\$|\\)$/,''),m.index+2);return s.length-m.index<4?t.slice(0,m.index):s+'**'}
-    if(m[0][0]==='`')return n-m.index<2?t.slice(0,m.index):t.slice(0,n)+'`';
-    return t.slice(0,m.index)}
-  return whole===n?t.slice(0,n):t.slice(0,n).replace(/[\\$*`]+$/,'').replace(/(^|\n)[^\S\n]*(?:[-*•]|\d{1,2}[.)]?|#+[^\S\n]*)$/,'$1')}
+    if(e<n||e===n&&/(?:\$|\\\]|\\\)|\*|`|\\end\{[a-zA-Z*]+\})$/.test(x)&&x.length>2){whole=e;continue}
+    if(x.startsWith('```'))return t.slice(0,n);
+    if(x[0]==='*'){const sign=x.startsWith('**')?'**':'*',at=m.index+sign.length;let s=unhalved(t.slice(0,n).replace(/(?:\*|\\?\$|\\)$/,''),at);
+      // A word that leans inside of bold ones, and isn't through yet.
+      if(sign==='**')s=s.slice(0,at)+s.slice(at).replace(/(?<![\p{L}\d*])\*(?=[^\s*])[^*]*$/u,'');
+      s=s.trimEnd();return s.length<=at?before:lined(s+sign)}
+    if(x[0]==='`')return n-m.index<2?before:lined(t.slice(0,n)+'`');
+    return before}
+  return lined(whole===n?t.slice(0,n):unmarked(t.slice(0,n)))}
 function paint(id,f){const a=boxes[id];if(!a)return;const now=performance.now(),parts=pieces(f.live?upTo(f):f.text);
   if(f.note){f.note.remove();f.note=null}
   parts.forEach((t,i)=>{let b=f.blocks[i];if(!b){b=f.blocks[i]={e:document.createElement('div'),seen:[]};a.append(b.e)}
