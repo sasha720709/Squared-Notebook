@@ -221,6 +221,27 @@ extension Try {
                     return (leaf.0, all.filter { $0.0 !== leaf.0 && area.contains($0.1) && $0.1.width > 3 && $0.1.width < 200 && ($0.0.sublayers ?? []).isEmpty }.map { ($0.0, $0.1.minX - leaf.1.minX, $0.1.minY - leaf.1.minY) })
                 }
             }
+            // "moodle glide often": only slow pulls, many of them. Whether each is understood, and what the app knew of it.
+            if CommandLine.arguments.contains("often") {
+                var missed = 0
+                for round in 0..<36 {
+                    let opens = !home.open, ear = Ear(), still = Still(), long = [0.45, 0.3, 0.8][round / 2 % 3]
+                    ear.close = true
+                    still.start()
+                    let from = opens ? 330.0 : 700, to = opens ? 570.0 : 460, y = size.height - 90
+                    await play([Glide(from: CGPoint(x: right ? size.width - from : from, y: y), to: CGPoint(x: right ? size.width - to : to, y: y + 3), start: 0.02, long: long, lift: 0)], ear)
+                    await wait(0.7)
+                    still.stop()
+                    if home.open != opens { missed += 1 }
+                    say("    \(home.open == opens ? "understood" : "MISSED") \(opens ? "in" : "out") \(long), stood still \(still.longest): " + ear.told.filter { home.open != opens || $0.contains(" after ") }.joined(separator: "; "))
+                    await wait(0.5)
+                }
+                say("often \(Int(size.width)): \(missed) of 36 missed")
+                host.willMove(toParent: nil)
+                host.view.removeFromSuperview()
+                host.removeFromParent()
+                continue
+            }
             for (name, long) in [("quick", 0.1), ("slow", 0.45), ("button", 0)] {
                 var most = 0.0, pictures = 0, moved = 0.0, lost = 0
                 for _ in 0..<4 {

@@ -246,6 +246,7 @@ private struct Swipe: UIGestureRecognizerRepresentable {
             // While the app is busy, a quick one may be nearly over before it is known to be one: its first points count,
             // and its speed, taken from few places, comes out too low.
             let whole = sign * (pan.location(in: nil).x - judge.place), quick = speed > 300 || judge.time < 0.2 && whole > 300 * judge.time
+            if CommandLine.arguments.contains("often") { say("    left: state \(pan.state.rawValue), way \(way), whole \(whole), speed \(speed), after \(judge.time)") }
             leaves(pan.state == .ended && speed > -200 && (max(way, whole - 20) > Upward.far || whole > 20 && quick), speed)
             Task {
                 try? await Task.sleep(for: .seconds(0.1))
@@ -284,6 +285,7 @@ private struct Swipe: UIGestureRecognizerRepresentable {
         func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
             guard on, let pan = gesture as? UIPanGestureRecognizer else { return false }
             let speed = pan.velocity(in: nil)
+            if CommandLine.arguments.contains("often") { say("    begin? after \(time), speed \(speed), way \(pan.translation(in: nil)), on \(on)") }
             // One that has rested for a while holds a tile, for its menu or to drag it. But if it is far from there when
             // the app hears of it, then the app was busy, and the finger never rested.
             return speed.x * sign > 1.4 * abs(speed.y) && (time < 0.35 || abs(pan.translation(in: nil).x) > 60)

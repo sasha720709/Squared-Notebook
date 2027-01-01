@@ -39,6 +39,12 @@ if os.path.exists(p):
 
 p='app/Upward.swift'; s=open(p).read() if os.path.exists(p) else ''
 if 'var calm' in s: open(p,'w').write(s.replace('@Environment(\\.accessibilityReduceMotion) private var calm','private var calm: Bool { false }'))
+# "often": what the app knows of a swipe when it has to decide.
+s=open(p).read() if os.path.exists(p) else ''
+for a,b in (('            let speed = pan.velocity(in: nil)\n','            let speed = pan.velocity(in: nil)\n            if CommandLine.arguments.contains("often") { say("    begin? after \\(time), speed \\(speed), way \\(pan.translation(in: nil)), on \\(on)") }\n'),
+            ('            leaves(pan.state == .ended','            if CommandLine.arguments.contains("often") { say("    left: state \\(pan.state.rawValue), way \\(way), whole \\(whole), speed \\(speed), after \\(judge.time)") }\n            leaves(pan.state == .ended')):
+    if s.count(a)==1: s=s.replace(a,b)
+if s: open(p,'w').write(s)
 
 # With "iphone" at the start, the app thinks that it is on one.
 for p,a,b in (('app/Kit.swift','static let here = UIDevice.current.userInterfaceIdiom == .phone','nonisolated(unsafe) static var here = CommandLine.arguments.contains("iphone")'),
