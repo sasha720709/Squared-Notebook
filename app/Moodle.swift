@@ -115,7 +115,6 @@ final class Moodle {
     var person: String? { kept.person }
     var hides: Bool { !kept.hidden.isEmpty }
     func course(_ id: Int) -> Course? { kept.courses.first { $0.id == id } }
-    func isNew(_ homework: Homework) -> Bool { !kept.seen.contains(homework.id) }
     func notebook(_ homework: Homework, _ store: Store) -> UUID? { kept.made[homework.id].flatMap { store[$0]?.id } }
 
     /// What is still to be done, the most urgent first, or as the user has put it. One without a deadline is there for three weeks.

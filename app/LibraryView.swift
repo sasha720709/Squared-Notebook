@@ -657,11 +657,15 @@ struct FolderView: View {
             }
             homework
             label("Folders and notebooks").padding(.bottom, -12).modifier(Along())
-        } else if Moodle.shared.signed, !Moodle.shared.row.isEmpty || !Moodle.shared.lectures.isEmpty || Moodle.shared.ended { homework } else if store.folders.isEmpty, store.documents.isEmpty {
-            if let coming = keeper?.coming, coming > 0 {
-                ContentUnavailableView("Your notebooks are coming back", systemImage: "icloud.and.arrow.down", description: keeper is Vault ? Text("\(coming) on the way from the Open Write cloud.") : keeper is OnDrive ? Text("\(coming) on the way from your Google Drive.") : Text("\(coming) on the way from your iCloud.")).padding(.top, 60).modifier(Beside())
-            } else {
-                ContentUnavailableView("Nothing here yet", systemImage: "book.closed", description: Text("The plus makes your first notebook.")).padding(.top, 60).modifier(Beside())
+        } else {
+            let moodle = Moodle.shared
+            homework
+            if store.folders.isEmpty, store.documents.isEmpty {
+                if let coming = keeper?.coming, coming > 0 {
+                    ContentUnavailableView("Your notebooks are coming back", systemImage: "icloud.and.arrow.down", description: keeper is Vault ? Text("\(coming) on the way from the Open Write cloud.") : keeper is OnDrive ? Text("\(coming) on the way from your Google Drive.") : Text("\(coming) on the way from your iCloud.")).padding(.top, 60).modifier(Beside())
+                } else if moodle.row.isEmpty, moodle.lectures.isEmpty, !moodle.ended {
+                    ContentUnavailableView("Nothing here yet", systemImage: "book.closed", description: Text("The plus makes your first notebook.")).padding(.top, 60).modifier(Beside())
+                }
             }
         }
     }
@@ -669,8 +673,10 @@ struct FolderView: View {
     /// What is to be done for the university. Not over an open notebook.
     @ViewBuilder private var homework: some View {
         if drawer == nil {
-            HomeworkList(open: open)
-            LectureList(open: open)
+            // It can take a while. Whoever writes somewhere else by then isn't taken away from there.
+            let late: (UUID) -> Void = { if path.isEmpty { open($0) } }
+            HomeworkList(open: late)
+            LectureList(open: late)
         }
     }
 

@@ -47,6 +47,9 @@ for a in ('        .draggable(on == true ? selected.map','                    .d
 open(l,'w').write(t)
 l='app/Homework.swift'; t=open(l).read() if os.path.exists(l) else ''
 if t.count('        .onDrag {\n')==1: open(l,'w').write(t.replace('        .onDrag {\n','        .lifted {\n'))
+# All homework is shown from the beginning, as if "Show all" had been tapped (Campus.whole, try/moodle.swift).
+t=open(l).read() if os.path.exists(l) else ''; a='    @State private var all = false\n    @State private var pick: Pick?\n'
+if t.count(a)==1: open(l,'w').write(t.replace(a,a.replace('= false','= Campus.whole')))
 # "often": what the app knows of a swipe when it has to decide.
 s=open(p).read() if os.path.exists(p) else ''
 for a,b in (('            let speed = pan.velocity(in: nil)\n','            let speed = pan.velocity(in: nil)\n            if CommandLine.arguments.contains("often") { say("    begin? after \\(time), speed \\(speed), way \\(pan.translation(in: nil)), on \\(on)") }\n'),

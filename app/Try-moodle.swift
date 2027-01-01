@@ -24,6 +24,8 @@ final class Campus: URLProtocol {
     static let root = "https://moodle.bgu.ac.il/moodle"
     /// Somebody in the third year: many courses, and what lecturers write comes with all of its formatting.
     static let heavy = CommandLine.arguments.contains("heavy")
+    /// The homework is shown as after "Show all". try/ways.py puts this into the app's code.
+    nonisolated(unsafe) static var whole = false
     static let words = String(repeating: "<p dir=\"rtl\" style=\"text-align: right;\"><span style=\"font-size: 0.9375rem;\">יש להגיש את העבודה בזוגות עד יום חמישי &nbsp;(<strong>לא יתקבלו הגשות באיחור</strong>). See the <a href=\"https://moodle.bgu.ac.il/moodle/mod/page/view.php?id=1\">rules</a>.</span></p>\r\n", count: 10)
 
     override class func canInit(with request: URLRequest) -> Bool { CommandLine.arguments.contains("moodle") }
@@ -90,17 +92,17 @@ final class Campus: URLProtocol {
         case "31": return said("87.00&nbsp;/&nbsp;100.00", 1, "<p>Good work, but explain your steps more.</p><p>Question 2: wrong case of the Master theorem,<br>there is no log factor here.</p><p>Question 3: the base case is missing.</p>")
         case "32": return said("8.50 / 10.00", 2, "", [file("checked.pdf")], handed: [file("mine.pdf")])
         case "33": return said("100.00 / 100.00", 3, "")
-        case "35": return said("70.00 / 100.00", 60, "Late")
         case "37": return said("95.00 / 100.00", 4, "", handed: [file("mine.pdf")])
         // At Ben-Gurion, a teacher may give a word. And Moodle makes a copy by itself, also when nothing was written into it.
         case "39": return said(regraded["39"] ?? "הוגש", regraded["39"] == nil ? 5 : 0, "", [file("same.pdf")], handed: [file("mine.pdf")])
         case "40": return said("לא הוגש", 5, "", [file("same.pdf")])
-        case "42", "45":
+        case "35", "42", "45":
             // The teacher drew on it in Moodle: then there are also copies that Moodle only works with. Nothing was drawn on 42,
             // and with 45 the drawings are on what was handed in the time before.
             func drawn(_ files: [[String: Any]]) -> [String: Any] { ["type": "editpdf", "name": "Annotate PDF", "fileareas": [["area": "download", "files": files], ["area": "combined", "files": [file("combined.pdf")]], ["area": "partial", "files": []], ["area": "stamps", "files": [file("smile.png")]]]] }
-            var all = said(fields["assignid"] == "42" ? "100.00 / 100.00" : "95.00 / 100.00", 5, "", handed: [file("mine.pdf")]), answer = all["feedback"] as! [String: Any]
-            answer["plugins"] = [drawn([])]
+            var all = said(fields["assignid"] == "42" ? "100.00 / 100.00" : fields["assignid"] == "35" ? "95.50 / 100.00" : "95.00 / 100.00", fields["assignid"] == "35" ? 60 : 5, "", handed: [file("mine.pdf")]), answer = all["feedback"] as! [String: Any]
+            // 35 was handed in once, long ago.
+            answer["plugins"] = [drawn(fields["assignid"] == "35" ? [file("red.pdf")] : [])]
             all["feedback"] = answer
             if fields["assignid"] == "45" { all["previousattempts"] = [["attemptnumber": 0, "submission": ["plugins": [["type": "file", "name": "x", "fileareas": [["area": "submission_files", "files": [file("mine.pdf")]]]]]], "grade": ["grade": "50"], "feedbackplugins": [drawn([file("red.pdf")])]]] }
             return all
@@ -370,9 +372,21 @@ extension Try {
         say("FEEDBACK row \(moodle.row.map(\.name)), grades \(moodle.row.map { moodle.checked($0)?.grade ?? "-" }), trouble \(moodle.trouble ?? "none")")
         check(Set(moodle.back.new.map(\.id)) == [31, 32, 33, 37, 39, 40, 42, 43, 44, 45] && moodle.row.first?.id == 34 && moodle.row.count == 11, "not the right ones in the row")
         check(moodle.checked(moodle.homework(31)!)?.words == "Good work, but explain your steps more.\nQuestion 2: wrong case of the Master theorem,\nthere is no log factor here.\nQuestion 3: the base case is missing.", "the words are wrong: \(moodle.checked(moodle.homework(31)!)?.words ?? "none")")
-        check(moodle.checked(moodle.homework(35)!) != nil, "the old one isn't known")
+        check(moodle.older.map(\.id) == [35] && moodle.checked(moodle.homework(35)!)?.grade == "95.5" && moodle.checked(moodle.homework(35)!)?.back.map(\.name) == ["red.pdf"], "the old one isn't known, or not its marked copy: \(moodle.older.map(\.name)), \(String(describing: moodle.checked(moodle.homework(35)!)))")
         await shot("the grades", AnyView(NavigationStack { FolderView(id: nil, path: .constant([])) }), CGSize(width: 840, height: 800), "en", false)
         await shot("the grades, in Hebrew and dark", AnyView(NavigationStack { FolderView(id: nil, path: .constant([])) }), CGSize(width: 840, height: 800), "he", true)
+        // What was checked long ago is there when everything is shown, and it is no news. It stays when there is nothing to do.
+        check(moodle.isNew(moodle.homework(31)!) && !moodle.isNew(moodle.homework(35)!), "the old one is news, or the new one isn't")
+        let before = moodle.kept
+        Campus.whole = true
+        await shot("all of them, and one of long ago", AnyView(NavigationStack { FolderView(id: nil, path: .constant([])) }), CGSize(width: 840, height: 900), "en", false)
+        moodle.kept.hidden.formUnion(moodle.row.map(\.id))
+        moodle.kept.lectures = []
+        check(moodle.row.isEmpty && moodle.older.map(\.id) == [35], "left are \(moodle.row.map(\.id)) and \(moodle.older.map(\.id))")
+        await shot("only that of long ago", AnyView(NavigationStack { FolderView(id: nil, path: .constant([])) }), CGSize(width: 840, height: 600), "en", false)
+        Campus.whole = false
+        await shot("only that of long ago, not everything shown", AnyView(NavigationStack { FolderView(id: nil, path: .constant([])) }), CGSize(width: 840, height: 600), "en", false)
+        moodle.kept = before
         // Words in place of a grade, and copies with nothing in them.
         for (whole, missed, fine) in [("לא הוגש", true, false), ("הוגש", false, true), ("Not submitted", true, false), ("Submitted", false, true), ("Passed", false, true), ("Not passed", false, false), ("נכשל", false, false), ("לא עבר", false, false), ("Не сдано", true, false), ("Зачёт", false, true), ("Зачтено", false, true), ("Не зачтено", false, false), ("Незачтено", false, false), ("87 / 100", false, false), ("100 / 100", false, true), ("", false, false)] {
             let short = Moodle.short(whole), one = Moodle.Checked(grade: short.grade, whole: whole, perfect: short.perfect, words: "", back: [], handed: [], when: .now, came: .now)
@@ -381,9 +395,9 @@ extension Try {
         func card(_ id: Int, _ problem: String? = nil) -> AnyView {
             AnyView(HomeworkCard(homework: moodle.homework(id)!, working: false, finding: false, problem: .constant(problem), look: {}, bring: {}).background(Color(.systemBackground)).frame(maxHeight: .infinity, alignment: .top))
         }
-        for id in [34, 31, 39, 40, 42, 43, 44, 45] { await shot("window \(id)", card(id), CGSize(width: 300, height: 420), id == 39 ? "he" : "en", id == 40) }
-        for (id, clean) in [(39, true), (40, nil), (42, nil), (43, false), (45, false), (44, nil)] as [(Int, Bool?)] { check(moodle.checked(moodle.homework(id)!)?.clean == clean, "\(id) is taken for \(String(describing: moodle.checked(moodle.homework(id)!)?.clean))") }
-        check([39, 40, 42].allSatisfy { moodle.checked(moodle.homework($0)!)?.says == false } && [43, 44, 45].allSatisfy { moodle.checked(moodle.homework($0)!)?.says == true }, "something to see where nothing is, or the other way round")
+        for id in [34, 31, 35, 39, 40, 42, 43, 44, 45] { await shot("window \(id)", card(id), CGSize(width: 300, height: 420), id == 39 ? "he" : "en", id == 40) }
+        for (id, clean) in [(39, true), (40, nil), (42, nil), (43, false), (35, false), (45, false), (44, nil)] as [(Int, Bool?)] { check(moodle.checked(moodle.homework(id)!)?.clean == clean, "\(id) is taken for \(String(describing: moodle.checked(moodle.homework(id)!)?.clean))") }
+        check([39, 40, 42].allSatisfy { moodle.checked(moodle.homework($0)!)?.says == false } && [35, 43, 44, 45].allSatisfy { moodle.checked(moodle.homework($0)!)?.says == true }, "something to see where nothing is, or the other way round")
         do { try await moodle.inspect(moodle.homework(44)!); check(false, "no error for a copy that doesn't come") } catch { say("WINDOW error: \(error.localizedDescription)") }
         check(moodle.checked(moodle.homework(42)!)?.back.isEmpty == true && moodle.checked(moodle.homework(45)!)?.back.map(\.name) == ["red.pdf"], "the wrong copies: \(moodle.checked(moodle.homework(42)!)?.back.map(\.name) ?? []), \(moodle.checked(moodle.homework(45)!)?.back.map(\.name) ?? [])")
         // What an older app has kept is asked once more.
@@ -433,6 +447,8 @@ extension Try {
         do {
             let circled = try await moodle.review(moodle.homework(43)!, store)
             check(circled.flatMap { store[$0]?.pages.count } == 2 && circled.flatMap { store[$0]?.name } == "Homework 8 ✓", "the copy with the circle isn't shown")
+            let single = try await moodle.review(moodle.homework(35)!, store)
+            check(single.flatMap { store[$0]?.name } == "Homework 1 ✓" && single.flatMap { store[$0]?.pages.count } == 2, "the marked copy of a homework that was handed in once isn't shown")
             check(moodle.kept.made[43] != nil && moodle.kept.made[43] != circled, "the user's own is gone")
         } catch { check(false, "the circle: \(error)") }
         do { _ = try await moodle.review(moodle.homework(44)!, store); check(false, "a lost copy is no error") } catch { check(moodle.checked(moodle.homework(44)!)?.laid == false, "it isn't asked again") }
@@ -463,6 +479,12 @@ extension Try {
         stage.plain = "I can't do that."
         let none = (try? await Placing.find(moodle.checked(moodle.homework(31)!)!, in: store[book]!, moodle)) ?? []
         check(none.count == 1 && none[0].place == nil && none[0].words.contains("Question 3: the base case"), "without the AI something is lost")
+        // An empty library says how to begin, also when something was checked long ago.
+        for one in store.notebooks { store.delete(.notebook(one.id)) }
+        for one in store.folders(in: nil) { store.delete(.folder(one.id)) }
+        moodle.kept.hidden.formUnion(moodle.row.map(\.id))
+        moodle.kept.lectures = []
+        await shot("an empty library, and one of long ago", AnyView(NavigationStack { FolderView(id: nil, path: .constant([])) }), CGSize(width: 840, height: 600), "en", false)
         check(Campus.strangers.isEmpty, "the sign-in went to \(Campus.strangers)")
         moodle.signOut()
         check(moodle.row.isEmpty, "something is left after signing out")
@@ -591,6 +613,19 @@ extension Try {
         moodle.pretend()
         await moodle.look(now: true)
         check(moodle.open.count == 4, "\(moodle.open.count) homeworks")
+        // "moodle glide many": everything is shown, also 40 that were checked long ago. Does the menu stay as smooth with them?
+        let many = CommandLine.arguments.contains("many")
+        if many, let one = moodle.open.first {
+            var kept = moodle.kept
+            for index in 0..<40 {
+                let old = Date.now.addingTimeInterval(-Double(20 + index) * 86_400)
+                kept.homework.append(Moodle.Homework(id: 9000 + index, module: 9000 + index, course: kept.homework[index % kept.homework.count].course, name: "\(one.name) \(index)", due: old, changed: old, words: "", files: []))
+                kept.checked = (kept.checked ?? [:]).merging([9000 + index: Moodle.Checked(grade: "\(60 + index)", whole: "\(60 + index) / 100", words: "", back: [], handed: [], when: old, came: old)]) { $1 }
+            }
+            moodle.kept = kept
+            check(moodle.older.count == 40, "\(moodle.older.count) old ones")
+            Campus.whole = true
+        }
         home.open = true
         for size in [CGSize(width: 820, height: 1000), CGSize(width: 1180, height: 820)] where size.width > 1000 || !CommandLine.arguments.contains("often") {
             let host = UIHostingController(rootView: AnyView(LibraryView().environment(store).environment(cloud).environment(icloud).environment(reading).environment(\.layoutDirection, right ? .rightToLeft : .leftToRight)))
@@ -703,12 +738,12 @@ extension Try {
                 continue
             }
             for (name, long) in [("quick", 0.1), ("slow", 0.45), ("button", 0)] {
-                var most = 0.0, pictures = 0, moved = 0.0, lost = 0
+                var most = 0.0, pictures = 0, moved = 0.0, lost = 0, gaps: [Double] = []
                 for _ in 0..<4 {
                     let opens = !home.open, now = rows(), meter = Meter()
                     let starts = now.map { place($0.leaf).minX }
                     let still = Still()
-                    check(now.count == 4 && now.allSatisfy { $0.words.count >= 4 }, "found \(now.map(\.words.count))")
+                    check((many ? now.count > 8 : now.count == 4) && now.allSatisfy { $0.words.count >= 4 }, "found \(now.map(\.words.count))")
                     meter.each = {
                         pictures += 1
                         for (index, row) in now.enumerated() {
@@ -730,10 +765,11 @@ extension Try {
                     await wait(0.7)
                     meter.stop()
                     still.stop()
+                    gaps += still.gaps
                     check(home.open == opens, "\(name): the menu didn't \(opens ? "open" : "close"), and the Mac stood still for \(still.longest) ms")
                     await wait(0.5)
                 }
-                say("GLIDE \(Int(size.width)) \(name): at most \(String(format: "%.2f", most)) points apart in \(pictures) pictures, moved by \(Int(moved)), lost \(lost)")
+                say("GLIDE \(Int(size.width)) \(name): at most \(String(format: "%.2f", most)) points apart in \(pictures) pictures, moved by \(Int(moved)), lost \(lost), longest stops \(gaps.sorted(by: >).prefix(8).map { String(format: "%.0f", $0) }.joined(separator: ", ")) ms, \(gaps.filter { $0 > 25 }.count) of \(gaps.count) over 25")
                 check(moved > 100 && most < 0.51, "\(name): the parts of a homework are \(most) points apart")
             }
             home.toggle(false)
