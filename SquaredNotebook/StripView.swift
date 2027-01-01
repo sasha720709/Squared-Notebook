@@ -733,7 +733,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
 
     func glide(to index: Int) {
         guard down else { return scroll.setContentOffset(CGPoint(x: step * CGFloat(index), y: 0), animated: true) }
-        guard places.indices.contains(index), let page else { return }
+        guard places.indices.contains(index), places.indices.contains(at), pages.indices.contains(index), let page else { return }
         halt()
         let end = within(CGPoint(x: top.x, y: places[index].minY * near + lap)).y, here = at
         if views[pages[index]] != nil { choose(index) }
@@ -1013,7 +1013,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         if let view = views.values.first(where: { $0.grips($0.convert(point, from: self)) }) { return view }
         let y = (top.y - head + point.y) / near
         let index = places.lastIndex { $0.minY - Self.slit / 2 <= y } ?? 0
-        return views[pages[index]]
+        return pages.indices.contains(index) ? views[pages[index]] : page
     }
 
     /// A page lies over the whole window, but takes only the touches that are its own.

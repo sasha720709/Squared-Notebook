@@ -146,6 +146,10 @@ final class Desk {
     @ObservationIgnored static var clip: [PKStroke] = []
     /// The state of the pasteboard then: if it has moved on, something else was copied since.
     @ObservationIgnored static var clipped = -1
+    /// The copied page is still becoming a PDF.
+    @ObservationIgnored private static var packing: Task<Void, Never>?
+    /// Whether something could be pasted when it was last asked.
+    @ObservationIgnored private static var full = false
 
     @ObservationIgnored lazy var strip: StripView = {
         let strip = StripView()
@@ -461,38 +465,70 @@ final class Desk {
         book.pages = [page]
         let board = UIPasteboard.general, alone = book
         board.setItems([[Copied.type: data]])
-        // A full page takes a moment to become a PDF.
-        Task {
-            let count = board.changeCount, pdf = await Studio.ask { Export.pdf(alone) }
-            if board.changeCount == count { board.setItems([[Copied.type: data, UTType.pdf.identifier: pdf]]) }
+        let count = board.changeCount
+        // A full page takes a moment to become a PDF. Something else may be copied meanwhile.
+        Self.packing = Task {
+            let pdf = await Studio.ask { Export.pdf(alone) }
+            if board.changeCount == count, Self.clipped != count { board.setItems([[Copied.type: data, UTType.pdf.identifier: pdf]]) }
         }
     }
 
-    /// Something that can be pasted is there. Asking this shows no question of the system.
-    static var canPaste: Bool {
-        let board = UIPasteboard.general
-        return !clip.isEmpty || board.hasImages || board.contains(pasteboardTypes: [Copied.type, UTType.pdf.identifier, UTType.fileURL.identifier])
+    /// Something that can be pasted is there. Asking this shows no question of the system, but it can take a while.
+    static func canPaste() async -> Bool {
+        if clip.isEmpty { full = await Studio.system { Found.there } } else { full = true }
+        return full
+    }
+
+    /// What lies in the clipboard. It may be that of an iPhone or a Mac nearby, and then a photo takes seconds to come.
+    /// The system may also ask the user first. So nothing of this is done on the main thread.
+    private enum Found {
+        case strokes, page(Copied), pdf(Data), images([UIImage]), files([NSItemProvider]), nothing
+
+        static var there: Bool {
+            let board = UIPasteboard.general
+            return board.hasImages || board.contains(pasteboardTypes: [Copied.type, UTType.pdf.identifier, UTType.fileURL.identifier])
+        }
+
+        /// - Parameters:
+        ///   - clipped: the state of the clipboard when strokes were copied. Nil if there are none.
+        ///   - flat: a page has to lie on a whiteboard as a picture.
+        init(clipped: Int?, flat: Bool, in notebook: UUID?) {
+            let board = UIPasteboard.general, pdf = UTType.pdf.identifier
+            if let clipped, clipped == board.changeCount { self = .strokes }
+            else if flat, let data = board.data(forPasteboardType: pdf) { self = .pdf(data) }
+            else if !flat, let data = board.data(forPasteboardType: Copied.type), let copied = try? PropertyListDecoder().decode(Copied.self, from: data), copied.whole(for: notebook) { self = .page(copied) }
+            else if let data = board.data(forPasteboardType: pdf) { self = .pdf(data) }
+            else if let images = board.images, !images.isEmpty { self = .images(images) }
+            // A photo that is still in its file, or one that iPadOS doesn't hand over.
+            else if board.hasImages || board.contains(pasteboardTypes: [UTType.fileURL.identifier]) { self = .files(board.itemProviders) }
+            else { self = clipped == nil ? .nothing : .strokes }
+        }
     }
 
     /// Pastes what was copied last: strokes or a picture on this page, a page or a PDF behind it.
     func paste(at spot: CGPoint? = nil) {
         Steps.log("paste")
-        let board = UIPasteboard.general
-        if !Self.clip.isEmpty, Self.clipped == board.changeCount { strip.page?.paste(at: spot) }
-        else if self.board, let data = board.data(forPasteboardType: UTType.pdf.identifier) {
-            Task { if let image = await Studio.ask({ Self.first(data) }) { insert(image, at: spot) } else { trouble = String(localized: "There is nothing to paste.") } }
+        let clipped = Self.clip.isEmpty ? nil : Self.clipped, flat = board, packing = Self.packing, id = id
+        Task {
+            if flat { await packing?.value }
+            let found = await Studio.system { Found(clipped: clipped, flat: flat, in: id) }
+            guard !gone else { return }
+            switch found {
+            case .strokes: strip.page?.paste(at: spot)
+            case .page(let copied): pastePage(copied)
+            case .pdf(let data) where flat:
+                if let image = await Studio.ask({ Self.first(data) }) { insert(image, at: spot) } else { trouble = String(localized: "There is nothing to paste.") }
+            case .pdf(let data):
+                let file = URL.temporaryDirectory.appending(path: "Pasted.pdf")
+                do {
+                    try await Studio.ask { Result { try data.write(to: file) } }.get()
+                    try await addPages(file)
+                } catch { trouble = error.localizedDescription }
+            case .images(let images): for image in images { insert(image, at: spot) }
+            case .files(let files): take(files, at: spot, else: String(localized: "Allow pasting in the Settings app: Apps, Open Write, Paste from Other Apps."))
+            case .nothing: trouble = String(localized: "There is nothing to paste.")
+            }
         }
-        else if let data = board.data(forPasteboardType: Copied.type), let copied = try? PropertyListDecoder().decode(Copied.self, from: data), copied.whole(for: id) { pastePage(copied) }
-        else if let data = board.data(forPasteboardType: UTType.pdf.identifier) {
-            let file = URL.temporaryDirectory.appending(path: "Pasted.pdf")
-            Task { do { try data.write(to: file); try await addPages(file) } catch { trouble = error.localizedDescription } }
-        } else if let images = board.images, !images.isEmpty { for image in images { insert(image, at: spot) } }
-        else if board.hasImages || board.contains(pasteboardTypes: [UTType.fileURL.identifier]) {
-            // A photo that is still in its file, or one that iPadOS doesn't hand over.
-            take(board.itemProviders, at: spot, else: String(localized: "Allow pasting in the Settings app: Apps, Open Write, Paste from Other Apps."))
-        }
-        else if !Self.clip.isEmpty { strip.page?.paste(at: spot) }
-        else { trouble = String(localized: "There is nothing to paste.") }
     }
 
     /// Lays down the pictures that were dropped or copied somewhere else.
@@ -797,8 +833,13 @@ final class Desk {
     func holdDown(at point: CGPoint, on page: CGPoint) {
         guard !still, !reading, !writing else { return }
         Steps.log("finger held")
-        pasting = Self.canPaste ? page : nil
+        // As it was the last time, until the system has answered.
+        pasting = Self.full ? page : nil
         withAnimation(.spring(duration: 0.28, bounce: 0.25)) { squeezed = point }
+        Task {
+            let some = await Self.canPaste()
+            if squeezed == point, some != (pasting != nil) { withAnimation(.spring(duration: 0.28, bounce: 0.25)) { pasting = some ? page : nil } }
+        }
     }
 
     func closeMenu() {

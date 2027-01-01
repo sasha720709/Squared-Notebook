@@ -1480,6 +1480,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             view.removeFromSuperview()
             shown[id] = nil
         }
+        let part = Picture.part(new)
         for picture in new {
             let view = shown[picture.id] ?? {
                 let view = UIImageView()
@@ -1489,17 +1490,17 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             }()
             view.frame = picture.box
             // Drawn anew when it has grown.
-            if view.image.map({ picture.box.width > $0.size.width * 1.5 }) ?? true { draw(picture, on: view, book) }
+            if view.image.map({ picture.box.width > $0.size.width * 1.5 }) ?? true { draw(picture, part, on: view, book) }
         }
         pictures = new
         tint()
     }
 
-    private func draw(_ picture: Picture, on view: UIImageView, _ book: UUID) {
-        if let ready = picture.ready { return view.image = ready }
+    private func draw(_ picture: Picture, _ part: Double, on view: UIImageView, _ book: UUID) {
+        if let ready = picture.ready(part) { return view.image = ready }
         coming.insert(picture.id)
         Self.photos.async { [weak self, weak view] in
-            let image = autoreleasepool { picture.image(book) }
+            let image = autoreleasepool { picture.image(book, part) }
             DispatchQueue.main.async {
                 guard let self else { return }
                 self.coming.remove(picture.id)
@@ -2322,10 +2323,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             } else if still {
                 line.path = nil
                 if !hadPicked, tool == .lasso, take(at: end) {
-                } else if !hadPicked, Desk.canPaste {
-                    pastePoint = end
-                    present("paste", at: end)
-                }
+                } else if !hadPicked { offerPaste(at: end) }
             } else {
                 let path = trace()
                 path.close()
@@ -2597,6 +2595,15 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     }
 
     // MARK: The menu
+
+    /// The system may need a moment to say whether there is anything. Something else may have begun by then.
+    private func offerPaste(at point: CGPoint) {
+        Task { [weak self] in
+            guard await Desk.canPaste(), let self, self.window != nil, self.picked == nil, self.loop.state != .began, self.loop.state != .changed else { return }
+            self.pastePoint = point
+            self.present("paste", at: point)
+        }
+    }
 
     private func present(_ name: String, at point: CGPoint) {
         menu.presentEditMenu(with: UIEditMenuConfiguration(identifier: name as NSString, sourcePoint: place(of: CGRect(origin: point, size: .zero)).origin))

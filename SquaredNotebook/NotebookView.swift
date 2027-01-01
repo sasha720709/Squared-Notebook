@@ -507,7 +507,7 @@ struct NotebookView: View {
     /// Hands out a PDF of this page, or of all.
     private func share(_ all: Bool) {
         desk.flush()
-        guard var book = store[id] else { return }
+        guard var book = store[id], all || book.pages.indices.contains(desk.at) else { return }
         let name = all ? book.name : String(localized: "\(book.name), page \(desk.at + 1)")
         if !all { book.pages = [book.pages[desk.at]] }
         Task { [book] in

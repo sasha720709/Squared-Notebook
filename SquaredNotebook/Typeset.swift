@@ -58,22 +58,28 @@ final class Typeset: NSObject, WKNavigationDelegate {
     /// The finished PDF: a title page if there is to be one, the body, and the pages as they were written by hand.
     /// Beside it lies the same as a LaTeX file.
     static func whole(_ name: String, front: Bool, _ title: String, _ lines: String, _ body: String, ink: Notebook?) async throws -> Made {
-        let setter = Typeset(), whole = PDFDocument()
+        let setter = Typeset()
         defer { setter.close() }
-        func add(_ part: PDFDocument?) { for page in 0..<(part?.pageCount ?? 0) { if let page = part?.page(at: page) { whole.insert(page, at: whole.pageCount) } } }
-        if front { add(try await setter.title(title, lines)) }
-        let first = whole.pageCount
-        add(try await setter.body(body))
+        var parts: [PDFDocument] = []
+        if front, let page = try await setter.title(title, lines) { parts.append(page) }
+        let first = parts.first?.pageCount ?? 0
+        if let pages = try await setter.body(body) { parts.append(pages) }
         let outcome = try? await setter.web.callAsyncJavaScript("return outcome()", contentWorld: .page) as? [String: Any]
-        if let ink { add(PDFDocument(data: await Studio.make { Export.pdf(ink) })) }
+        if let ink, let pages = await Studio.make({ PDFDocument(data: Export.pdf(ink)) }) { parts.append(pages) }
         try Task.checkCancellation()
-        whole.documentAttributes = [PDFDocumentAttribute.titleAttribute: name]
         let pdf = URL.temporaryDirectory.appending(path: UUID().uuidString).appending(path: name + ".pdf")
-        guard let data = whole.dataRepresentation() else { throw Trouble(text: "It couldn't be put together. Try again.") }
-        try Disk.write(data, to: pdf)
+        // Beside the main thread: with many pages, or photos on them, the app would stand still.
+        let document = try await Studio.ask { [parts] in Result { () throws -> PDFDocument in
+            let whole = PDFDocument()
+            for part in parts { for page in 0..<part.pageCount { if let page = part.page(at: page) { whole.insert(page, at: whole.pageCount) } } }
+            whole.documentAttributes = [PDFDocumentAttribute.titleAttribute: name]
+            guard let data = whole.dataRepresentation() else { throw Trouble(text: "It couldn't be put together. Try again.") }
+            try Disk.write(data, to: pdf)
+            return PDFDocument(url: pdf) ?? whole
+        } }.get()
         let tex = pdf.deletingPathExtension().appendingPathExtension("tex")
         try Disk.write(Data(await setter.file(front ? title : "", lines, body).utf8), to: tex)
-        return Made(pdf: pdf, tex: tex, document: PDFDocument(url: pdf) ?? whole, faults: outcome?["faults"] as? [String] ?? [], busy: (outcome?["busy"] as? [NSNumber] ?? []).map { first + $0.intValue })
+        return Made(pdf: pdf, tex: tex, document: document, faults: outcome?["faults"] as? [String] ?? [], busy: (outcome?["busy"] as? [NSNumber] ?? []).map { first + $0.intValue })
     }
 
     /// The whole as one LaTeX file.
@@ -118,25 +124,28 @@ final class Typeset: NSObject, WKNavigationDelegate {
         // The page itself says where its sheets begin and end. Each is taken alone: printing the
         // whole at once gave the right number of sheets, but empty ones.
         let cuts = try await ask(script, what.merging(["high": web.bounds.height]) { $1 }) as? [[Double]] ?? []
-        var parts: [PDFPage] = []
+        var sheets: [Data] = []
         for (index, cut) in cuts.enumerated() where cut.count == 2 {
             try Task.checkCancellation()
             _ = try await web.callAsyncJavaScript("return part(from, to, number, all)", arguments: ["from": cut[0], "to": cut[1], "number": numbers ? index + 1 : 0, "all": cuts.count], contentWorld: .page)
-            if let page = PDFDocument(data: try await web.pdf())?.page(at: 0) { parts.append(page) }
+            sheets.append(try await web.pdf())
         }
-        guard !parts.isEmpty else { return nil }
-        let data = UIGraphicsPDFRenderer(bounds: Export.sheet).pdfData { sheet in
-            for part in parts {
-                sheet.beginPage()
-                let context = sheet.cgContext, box = part.bounds(for: .mediaBox)
-                context.saveGState()
-                context.translateBy(x: Self.edge - box.minX, y: Self.top + box.maxY)
-                context.scaleBy(x: 1, y: -1)
-                if let page = part.pageRef { context.drawPDFPage(page) }
-                context.restoreGState()
+        return await Studio.ask { [sheets, edge = Self.edge, top = Self.top] () -> PDFDocument? in
+            let parts = sheets.compactMap { PDFDocument(data: $0) }.filter { $0.pageCount > 0 }
+            guard !parts.isEmpty else { return nil }
+            let data = UIGraphicsPDFRenderer(bounds: Export.sheet).pdfData { sheet in
+                for case let part? in parts.map({ $0.page(at: 0) }) {
+                    sheet.beginPage()
+                    let context = sheet.cgContext, box = part.bounds(for: .mediaBox)
+                    context.saveGState()
+                    context.translateBy(x: edge - box.minX, y: top + box.maxY)
+                    context.scaleBy(x: 1, y: -1)
+                    if let page = part.pageRef { context.drawPDFPage(page) }
+                    context.restoreGState()
+                }
             }
+            return PDFDocument(data: data)
         }
-        return PDFDocument(data: data)
     }
 
     func webView(_ web: WKWebView, didFinish navigation: WKNavigation!) { finish(nil) }
