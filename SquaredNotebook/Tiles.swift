@@ -3,6 +3,7 @@ import SwiftUI
 /// As many beside each other as there is room for. Each has a place that is worked out from the room alone, and
 /// an animation of its own that takes it there: when there is room for fewer in a row, they move down one by one.
 /// While they move, nothing is laid out: they lie over the whole width, and the menu is only a part of their place.
+/// A row is only as high as what is in it, and what comes after the folders begins a row of its own.
 struct Tiles<Content: View>: View {
     @ViewBuilder let content: Content
     @Environment(\.room) private var room
@@ -12,11 +13,11 @@ struct Tiles<Content: View>: View {
     @State private var sight = Sight()
     /// Where nobody says how much room there is.
     @State private var measured = 0.0
-    /// The name in two lines, and what is below it.
-    @ScaledMetric(relativeTo: .subheadline) private var words = 62.0
-    private static var size: Double { 156 }
-    private static var gap: Double { 16 }
-    private static var line: Double { 18 }
+    /// A line of a name, and the word below it.
+    @ScaledMetric(relativeTo: .subheadline) private var name = 18.0
+    @ScaledMetric(relativeTo: .caption) private var word = 16.0
+    private static var gap: Double { 12 }
+    private static var line: Double { 15 }
 
     /// What can be seen of them, and how they stood before. Nothing is made anew when this changes.
     private final class Sight {
@@ -34,30 +35,31 @@ struct Tiles<Content: View>: View {
         let glide: Animation? = unseen ? nil : home?.glide ?? .glide
         // Without the margins of the page.
         let width = room.map { $0 - 52 } ?? measured
-        // Two beside each other also on a small screen.
-        let wide = min(Self.size, max(60, (width - Self.gap) / 2)), count = max(1, Int((width + Self.gap + 0.5) / (wide + Self.gap)))
-        let high = wide / 0.88 + 12 + words, step = (width + Self.gap) / Double(count)
+        // Two beside each other also on a small screen. The menu changes nothing about the size.
+        let wide = min(Shape.wide(room.map { $0 + lead } ?? 0), max(60, (width - Self.gap) / 2)), count = max(1, Int((width + Self.gap + 0.5) / (wide + Self.gap)))
+        let step = (width + Self.gap) / Double(count)
         ZStack(alignment: .topLeading) {
             // Before the room is known there are no tiles: they would fly in from a wrong place.
             if width > 0 {
                 Group(subviews: content) { all in
-                    let rows = (all.count + count - 1) / count, tall = max(0, Double(rows) * (high + Self.line) - Self.line), before = sight.count > 0 ? sight.count : count
+                    let shapes = all.map(\.containerValues.shape), now = stand(shapes, wide, count), before = sight.count > 0 && sight.count != count ? stand(shapes, wide, sight.count) : now
                     ZStack(alignment: .topLeading) {
                         ForEach(Array(all.enumerated()), id: \.element.id) { index, tile in
-                            let place = CGSize(width: lead + Double(index % count) * step + (step - Self.gap - wide) / 2, height: Double(index / count) * (high + Self.line))
+                            let one = now.places[index], place = CGSize(width: lead + Double(one.column) * step + (step - Self.gap - wide) / 2, height: one.top)
                             tile
-                                .frame(width: wide, height: high, alignment: .top)
+                                // As high as it likes: should a name need more than was thought, it isn't cut.
+                                .frame(width: wide).fixedSize(horizontal: false, vertical: true)
                                 .offset(place)
                                 // One that can't be seen, neither before nor after, is there at once: every one that
                                 // moves costs time in every picture.
-                                .animation(sight.meets(Double(index / before) * (high + Self.line), place.height, 2 * high) ? glide : nil, value: place)
+                                .animation(sight.meets(before.places[index].top, place.height, 2 * (wide / Shape.slim + 60)) ? glide : nil, value: place)
                         }
                     }
                     // Whatever the height does, they aren't measured again.
                     .fixedSize()
-                    .animation(sight.meets(sight.tall, tall, high) ? glide : nil) { $0.frame(height: tall, alignment: .topLeading) }
+                    .animation(sight.meets(sight.tall, now.tall, wide / Shape.slim + 60) ? glide : nil) { $0.frame(height: now.tall, alignment: .topLeading) }
                     .onChange(of: count, initial: true) { sight.count = count }
-                    .onChange(of: tall, initial: true) { sight.tall = tall }
+                    .onChange(of: now.tall, initial: true) { sight.tall = now.tall }
                 }
             }
         }
@@ -65,6 +67,79 @@ struct Tiles<Content: View>: View {
         .onGeometryChange(for: Double.self) { $0.size.width } action: { if room == nil { measured = $0 } }
         .onGeometryChange(for: CGRect?.self) { $0.bounds(of: .scrollView) } action: { seen in sight.span = seen.map { Double($0.minY)...Double(max($0.minY, $0.maxY)) } }
     }
+
+    /// Where each of them is with so many in a row, and how high all of it is. Their pictures end on one line.
+    private func stand(_ shapes: [Shape], _ wide: Double, _ count: Int) -> (places: [(column: Int, top: Double)], tall: Double) {
+        var places: [(column: Int, top: Double)] = [], top = 0.0, first = 0
+        places.reserveCapacity(shapes.count)
+        while first < shapes.count {
+            var end = first + 1
+            while end < shapes.count, end - first < count, shapes[end].folder == shapes[first].folder { end += 1 }
+            let row = shapes[first..<end], high = row.map { wide / $0.box }.max() ?? 0
+            for (column, shape) in row.enumerated() { places.append((column, top + high - wide / shape.box)) }
+            top += high + (row.map { Shape.space + Double(Shape.lines($0.name, wide)) * name + ($0.detail ? word : 0) }.max() ?? 0) + Self.line
+            first = end
+        }
+        return (places, max(0, top - Self.line))
+    }
+
+    /// What has to be known of a tile before it is laid out.
+    typealias Shape = TileShape
+}
+
+struct TileShape {
+    var name = ""
+    /// Something is written below the name.
+    var detail = true
+    /// Width through height of the picture.
+    var ratio = 0.707
+    var folder = false
+
+    /// An upright page fills nearly the whole width of its tile.
+    static let slim = 0.73
+    /// Between the picture and the name.
+    static let space = 5.0
+    /// Width through height of the place for the picture.
+    var box: Double { max(Self.slim, ratio) }
+
+    /// How wide tiles are in a window: about 130, so that little is left over between them with the menu and without
+    /// it. An iPhone and the library over a page have larger ones, two in a row.
+    @MainActor static func wide(_ window: Double) -> Double {
+        guard window > 500 else { return 156 }
+        if let known = widths[window] { return known }
+        let gap = 12.0, rooms = [window - 52, window - 332].filter { $0 > 250 }
+        var best = 130.0, least = Double.infinity
+        for wide in stride(from: 118.0, through: 136, by: 1) {
+            var lost = 0.35 * abs(wide - 130)
+            for room in rooms {
+                let count = ((room + gap + 0.5) / (wide + gap)).rounded(.down)
+                lost += (room + gap) / count - wide - gap
+            }
+            if lost < least { (best, least) = (wide, lost) }
+        }
+        widths[window] = best
+        return best
+    }
+    @MainActor private static var widths: [Double: Double] = [:]
+
+    /// Whether a name needs a second line.
+    @MainActor static func lines(_ name: String, _ wide: Double) -> Int {
+        let base = UIFont.preferredFont(forTextStyle: .subheadline), key = "\(base.pointSize) \(name)"
+        let long = lengths[key] ?? Double((name as NSString).size(withAttributes: [.font: UIFont.systemFont(ofSize: base.pointSize, weight: .semibold)]).width)
+        if lengths.count > 4000 { lengths = [:] }
+        lengths[key] = long
+        return long > wide || name.contains("\n") ? 2 : 1
+    }
+    @MainActor private static var lengths: [String: Double] = [:]
+}
+
+extension ContainerValues {
+    @Entry var shape = TileShape()
+}
+
+extension EnvironmentValues {
+    /// Every picture has the same place, however flat it is: in a row that scrolls sideways.
+    @Entry var even = false
 }
 
 /// What a tap on a tile does: on the picture it opens, on the name it lets that be written anew.
@@ -87,11 +162,13 @@ struct Stand<Content: View>: View {
     var pinned = false
     @ViewBuilder let picture: Content
     @Environment(\.touch) private var touch
+    @Environment(\.even) private var even
     @State private var renaming = false
 
     var body: some View {
-        VStack(spacing: 5) {
+        VStack(spacing: 0) {
             if let touch { Button(action: touch.open) { stood }.buttonStyle(Springy()).accessibilityLabel(name) } else { stood }
+            Color.clear.frame(height: TileShape.space)
             if let rename = touch?.rename {
                 if renaming {
                     NameField(name: name) { new in
@@ -102,7 +179,7 @@ struct Stand<Content: View>: View {
                     title.contentShape(Rectangle()).onTapGesture { renaming = true }.accessibilityAddTraits(.isButton).accessibilityHint("Changes the name")
                 }
             } else { title.modifier(Opens(touch: touch)) }
-            if !detail.isEmpty { Text(detail).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.head).modifier(Opens(touch: touch)) }
+            if !detail.isEmpty { Text(detail).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.head).padding(.top, 1).modifier(Opens(touch: touch)) }
         }
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity, alignment: .top)
@@ -113,7 +190,7 @@ struct Stand<Content: View>: View {
 
     private var stood: some View {
         Color.clear
-            .aspectRatio(0.88, contentMode: .fit)
+            .aspectRatio(even ? 0.88 : max(TileShape.slim, ratio), contentMode: .fit)
             .overlay(alignment: .bottom) {
                 picture
                     .aspectRatio(ratio, contentMode: .fit)
@@ -121,7 +198,6 @@ struct Stand<Content: View>: View {
                         if pinned { Image(systemName: "pin.fill").font(.system(size: 13)).foregroundStyle(.gray).padding(9).accessibilityLabel("Pinned") }
                     }
             }
-            .padding(.bottom, 7)
             .contentShape(Rectangle())
     }
 }
@@ -242,6 +318,9 @@ struct DocumentTile: View {
     let busy: Bool
     var path: String?
 
+    /// What becomes a notebook when it is opened is called like one.
+    static func name(_ document: Document) -> String { document.type == "application/pdf" ? (document.name as NSString).deletingPathExtension : document.name }
+
     private var symbol: String {
         switch document.type {
         case "application/pdf": "doc.richtext"
@@ -253,8 +332,7 @@ struct DocumentTile: View {
     }
 
     var body: some View {
-        // What becomes a notebook when it is opened is called like one.
-        Stand(name: document.type == "application/pdf" ? (document.name as NSString).deletingPathExtension : document.name, detail: path ?? (document.waiting ? "" : String(localized: "On Google Drive"))) {
+        Stand(name: Self.name(document), detail: path ?? (document.waiting ? "" : String(localized: "On Google Drive"))) {
             RoundedRectangle(cornerRadius: 8).fill(Color.card)
                 .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(.primary.opacity(0.1)) }
                 .overlay { if busy { ProgressView() } else { Image(systemName: symbol).font(.system(size: 34, weight: .light)).foregroundStyle(Color.sign.opacity(0.65)) } }
@@ -268,11 +346,15 @@ struct Cover: View {
     var path: String?
     @State private var picture: UIImage?
 
+    /// Width through height. A book with a cover has the shape of its first page.
+    static func ratio(_ notebook: Notebook) -> Double {
+        let size = notebook.isBoard ? CGSize(width: 5, height: 4) : CoverArt(notebook.cover) != nil ? (notebook.wide(notebook.pages[0]) ? Paper.wide : Paper.size) : notebook.area(notebook.pages[min(notebook.open, notebook.pages.count - 1)]).size
+        return min(max(size.width / max(size.height, 1), 0.6), 1.9)
+    }
+
     var body: some View {
         let page = notebook.pages[min(notebook.open, notebook.pages.count - 1)], drawn = picture ?? Covers.ready(notebook), art = notebook.isBoard ? nil : CoverArt(notebook.cover)
-        // A book with a cover has the shape of its first page.
-        let size = notebook.isBoard ? CGSize(width: 5, height: 4) : art != nil ? (notebook.wide(notebook.pages[0]) ? Paper.wide : Paper.size) : notebook.area(page).size
-        Stand(name: notebook.name, detail: path ?? notebook.changed.formatted(.dateTime.day().month().hour().minute()), ratio: min(max(size.width / max(size.height, 1), 0.6), 1.9), pinned: notebook.pinned == true) {
+        Stand(name: notebook.name, detail: path ?? notebook.changed.formatted(.dateTime.day().month().hour().minute()), ratio: Self.ratio(notebook), pinned: notebook.pinned == true) {
             Color((art == nil && notebook.dark(page) ? Tint.dark : .blue).ground)
                 .overlay { if let art { CoverFace(art: art) } else if let drawn { Image(uiImage: drawn).resizable().aspectRatio(contentMode: notebook.isBoard ? .fit : .fill) } }
                 .overlay(alignment: .bottomTrailing) {
