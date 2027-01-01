@@ -293,7 +293,7 @@ for p,a,n in (('app/Tiles.swift','                            tile\n','tile'),('
 # "moodle": a pretend university answers (try/moodle.swift). The Keychain isn't open to this program.
 p='app/Moodle.swift'; s=open(p).read(); s=s.replace('Self.ticket.saved','Campus.token').replace('Self.ticket.save(nil)','Campus.token = nil')
 a='    func signOut() {'; assert s.count(a)==1
-open(p,'w').write(s.replace(a,'    func pretend() { signed = true }\n\n'+a))
+open(p,'w').write(s.replace(a,'    func pretend() { signed = true }\n    static func trial(_ place: School) async throws -> (School, Site, [Door]) { let site = try await site(place); return (place, site, doors(site, place)) }\n\n'+a))
 p='app/SquaredApp.swift'; s=open(p).read(); a='        way.urlCache = nil\n'; assert s.count(a)==1
 open(p,'w').write(s.replace(a,a+'        way.protocolClasses = [Campus.self, Cable.self] + (way.protocolClasses ?? [])\n'))
 # Coming back from another app is played: the system's own notification upsets the system when it was never away.

@@ -18,6 +18,7 @@ struct HomeworkList: View {
     /// The one that was held and not moved: what it is as a whole, and what can be done with it.
     @State private var told: Int?
     private var moodle: Moodle { .shared }
+    @State private var choice: Moodle.Choice?
 
     private static let few = 4
 
@@ -40,11 +41,11 @@ struct HomeworkList: View {
                     }
                 }
                 if moodle.ended {
-                    Button { Task { await moodle.signIn(web) } } label: {
+                    Button { Task { choice = await moodle.signIn(web) } } label: {
                         Text("Sign in to Moodle again").font(.subheadline.weight(.semibold)).foregroundStyle(Color.sign)
                             .padding(.horizontal, 20).frame(minHeight: 44).background(Color.card, in: Capsule()).contentShape(Capsule())
                     }
-                    .buttonStyle(Springy()).disabled(moodle.busy).modifier(Along())
+                    .buttonStyle(Springy()).disabled(moodle.busy).modifier(Along()).modifier(Doors(choice: $choice))
                 }
                 Leaves(move: { one, place in withAnimation(.glide) { moodle.move(one, at: place) } }, still: { told = $0 }) {
                     ForEach(all ? todo : Array(todo.prefix(Self.few))) { row($0) }
@@ -436,29 +437,95 @@ struct MoodleRow: View {
 
 struct MoodlePage: View {
     @Environment(\.webAuthenticationSession) private var web
+    @State private var choice: Moodle.Choice?
+    @State private var words = ""
     private var moodle: Moodle { .shared }
 
     var body: some View {
         Sheeted {
-            Section {
-                if moodle.signed, !moodle.ended {
-                    LabeledContent("Account") { Text(verbatim: moodle.person ?? "") }
-                    if moodle.hides { Button("Show hidden homework") { moodle.showAll() }.foregroundStyle(Color.sign) }
-                } else {
-                    Button { Task { await moodle.signIn(web) } } label: {
-                        HStack {
-                            Text("Sign in to \(Moodle.School.name)")
-                            Spacer()
-                            if moodle.busy { ProgressView() } else { Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary) }
-                        }
-                        .foregroundStyle(Color.sign)
+            if moodle.signed {
+                Section {
+                    LabeledContent("University") { Text(verbatim: moodle.school.name) }
+                    if moodle.ended { row(moodle.school, Text("Sign in to Moodle again").foregroundStyle(Color.sign)) } else {
+                        LabeledContent("Account") { Text(verbatim: moodle.person ?? "") }
+                        if moodle.hides { Button("Show hidden homework") { moodle.showAll() }.foregroundStyle(Color.sign) }
                     }
-                    .disabled(moodle.busy)
+                    trouble
+                } footer: { about }
+                Section { Button("Sign out", role: .destructive) { moodle.signOut() } }
+            } else {
+                Section {
+                    TextField("University or Moodle address", text: $words)
+                        .autocorrectionDisabled().textInputAutocapitalization(.never).submitLabel(.go)
+                        .onSubmit { if found.count == 1, let one = found.first { enter(one) } }
+                    trouble
+                } footer: { about }
+                Section {
+                    ForEach(found) { one in row(one, Text(verbatim: one.name.isEmpty ? one.host : one.name).foregroundStyle(Color.primary)) }
+                    if found.isEmpty { Text("Not here? Type the address of its Moodle.").foregroundStyle(.secondary) }
                 }
-                if let trouble = moodle.trouble { Text(verbatim: trouble).foregroundStyle(.red) }
-            } footer: { Text("New homework appears on the main page. The app only reads, and your sign-in stays on this iPad.") }
-            if moodle.signed { Section { Button("Sign out", role: .destructive) { moodle.signOut() } } }
+            }
         }
+        .modifier(Doors(choice: $choice))
         .navigationTitle(Text(verbatim: "Moodle")).navigationBarTitleDisplayMode(.inline)
+    }
+
+    private var found: [School] { School.found(words) }
+    private var about: some View { Text("New homework appears on the main page. The app only reads, and your sign-in stays on this iPad.") }
+    @ViewBuilder private var trouble: some View { if let trouble = moodle.trouble { Text(verbatim: trouble).foregroundStyle(.red) } }
+
+    private func enter(_ school: School) { Task { choice = await moodle.signIn(web, school) } }
+
+    private func row(_ school: School, _ name: some View) -> some View {
+        Button { enter(school) } label: {
+            HStack {
+                name
+                Spacer()
+                if moodle.asking?.id == school.id { ProgressView() } else { Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary) }
+            }
+        }
+        .disabled(moodle.busy)
+    }
+}
+
+/// Where a university has several ways in: which one, and the name and password where Moodle has no page for them.
+private struct Doors: ViewModifier {
+    @Binding var choice: Moodle.Choice?
+    @Environment(\.webAuthenticationSession) private var web
+    @State private var typing: Moodle.Choice?
+    @State private var name = ""
+    @State private var password = ""
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: choice?.school.id) {
+                // Nothing to choose from.
+                if let only = choice, only.doors.count == 1 { (choice, typing) = (nil, only) }
+            }
+            .alert(Text(verbatim: choice?.school.name ?? ""), isPresented: Binding(get: { (choice?.doors.count ?? 0) > 1 }, set: { if !$0 { choice = nil } }), presenting: choice) { one in
+                ForEach(one.doors) { door in
+                    Button { take(one, door) } label: { if let name = door.name, !name.isEmpty { Text(verbatim: name) } else if door.ways == nil { Text("Username and password") } else { Text("Sign in") } }
+                }
+                Button("Cancel", role: .cancel) {}
+            }
+            .alert(Text(verbatim: typing?.school.name ?? ""), isPresented: Binding(get: { typing != nil }, set: { if !$0 { typing = nil } }), presenting: typing) { one in
+                TextField("Username", text: $name).textContentType(.username).autocorrectionDisabled().textInputAutocapitalization(.never)
+                SecureField("Password", text: $password).textContentType(.password)
+                Button("Sign in") {
+                    let word = password
+                    password = ""
+                    Task { await Moodle.shared.enter(one, name, word) }
+                }
+                Button("Cancel", role: .cancel) { password = "" }
+            }
+    }
+
+    private func take(_ one: Moodle.Choice, _ door: Moodle.Door) {
+        Task {
+            if door.ways != nil { return await Moodle.shared.enter(one, door, web) }
+            // The first question has to be gone before the next can come.
+            try? await Task.sleep(for: .seconds(0.6))
+            typing = one
+        }
     }
 }

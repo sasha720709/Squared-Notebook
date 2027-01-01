@@ -116,7 +116,26 @@ final class Campus: URLProtocol {
         let fields = Dictionary((parts.queryItems ?? []).map { ($0.name, $0.value ?? "") }) { $1 }
         var data = Data(), type = "application/json"
         func json(_ value: Any) { data = try! JSONSerialization.data(withJSONObject: value) }
-        if url.path().hasSuffix("server.php") {
+        var code = 200
+        if url.path().hasSuffix("service-nologin.php") {
+            // Other universities: each signs in another way.
+            Self.asked.append(url.absoluteString)
+            let root = url.absoluteString.components(separatedBy: "/lib/ajax/")[0]
+            func site(_ kind: Int, _ ways: [String], form: Int = 1, lets: Int = 1, root: String = root) { json([["error": false, "data": ["wwwroot": root, "sitename": "The Moodle &amp; Co", "enablemobilewebservice": lets, "typeoflogin": kind, "launchurl": root + "/admin/tool/mobile/launch.php", "showloginform": form, "identityproviders": ways.map { ["name": "Way", "url": $0, "iconurl": ""] }]]]) }
+            switch root {
+            case "https://page.example": site(2, [])
+            case "https://under.example/moodle": site(3, [])
+            case "https://word.example": site(1, [])
+            case "https://both.example": site(1, [root + "/auth/oauth2/login.php?id=4&wantsurl=%2F&sesskey=x", root + "/login/index.php?authCAS=CAS"])
+            case "https://moved.example": site(2, [], root: "https://www.moved.example")
+            case "https://closed.example": site(2, [], lets: 0)
+            case "https://plain.example": site(2, [], root: "http://plain.example")
+            default: (data, code, type) = (Data("<html>404</html>".utf8), 404, "text/html")
+            }
+        } else if url.path().hasSuffix("/login/token.php") {
+            Self.asked.append(url.absoluteString)
+            json(fields["username"] == "dana+1" && fields["password"] == "p&w=1 +ü" && fields["service"] == "moodle_mobile_app" ? ["token": "abc"] : ["error": "Invalid login", "errorcode": "invalidlogin"])
+        } else if url.path().hasSuffix("server.php") {
             Self.asked.append(fields["wsfunction"] ?? "?")
             json(Self.valid && fields["wstoken"] == secret ? Self.answer(fields["wsfunction"] ?? "", fields) : ["exception": "x", "errorcode": "invalidtoken", "message": "Invalid token"])
         } else if url.path().contains("pluginfile") {
@@ -126,7 +145,7 @@ final class Campus: URLProtocol {
                 (data, type) = (UIGraphicsImageRenderer(size: CGSize(width: 300, height: 200)).pngData { UIColor.orange.setFill(); $0.fill(CGRect(x: 0, y: 0, width: 300, height: 200)) }, "image/png")
             } else { (data, type) = (Data("zip".utf8), "application/zip") }
         }
-        client?.urlProtocol(self, didReceive: HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: ["Content-Type": type])!, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didReceive: HTTPURLResponse(url: url, statusCode: code, httpVersion: nil, headerFields: ["Content-Type": type])!, cacheStoragePolicy: .notAllowed)
         client?.urlProtocol(self, didLoad: data)
         client?.urlProtocolDidFinishLoading(self)
     }
@@ -425,7 +444,31 @@ extension Try {
             check((try? Moodle.start(Campus.root, "https://elsewhere.example/launch.php", 2, [])) == nil, "it goes to another place")
             check((try? Moodle.start(Campus.root, nil, 1, [])) == nil, "it goes on without a way")
         } catch { check(false, "no start: \(error)") }
-        await shot("settings, not signed in", NavigationStack { MoodlePage() }, CGSize(width: 600, height: 400))
+        // Any university: where its Moodle may be, and the ways in.
+        check(Moodle.roots("page.example") == ["https://page.example", "https://page.example/moodle"], "roots \(Moodle.roots("page.example"))")
+        check(Moodle.roots(" http://a.example/x/login/index.php?a=b#c ") == ["https://a.example/x", "https://a.example", "https://a.example/moodle"], "roots \(Moodle.roots("http://a.example/x/login/index.php?a=b#c"))")
+        check(["", "Harvard", "a b.example", "ftp://a.example", "me@a.example", "end.", ".com"].allSatisfy { Moodle.roots($0).isEmpty }, "nonsense is taken for an address")
+        check(School.found("").count > 30 && School.found("tum").map(\.host) == ["www.moodle.tum.de"] && School.found("בן גוריון").first == .first && School.found("zurich eth").count == 1 && School.found("Nowhere").isEmpty, "the list doesn't find: \(School.found("tum").map(\.name))")
+        func typed(_ text: String) -> School { School.found(text).first ?? .first }
+        for (text, root, doors, more) in [("page.example", "https://page.example", 1, ""), ("under.example", "https://under.example/moodle", 1, ""), ("both.example", "https://both.example", 2, "oauthsso=4"), ("moved.example/my/", "https://www.moved.example", 1, "")] {
+            do {
+                let (place, site, ways) = try await Moodle.trial(typed(text))
+                let start = try Moodle.start(site.wwwroot, site.launchurl, site.typeoflogin, ways[0].ways ?? [])
+                say("WAY \(text): \(place.name), \(ways.count) ways, \(start.url.absoluteString)")
+                check(site.wwwroot == root && ways.count == doors && start.url.absoluteString.hasPrefix(root + "/admin/tool/mobile/launch.php?service=moodle_mobile_app") && start.url.absoluteString.contains(more), "the way in is wrong: \(text)")
+            } catch { check(false, "\(text): \(error.localizedDescription)") }
+        }
+        do {
+            let (_, site, ways) = try await Moodle.trial(typed("word.example"))
+            check(ways.count == 1 && ways[0].ways == nil, "a password isn't asked for")
+            check(try await Moodle.token(site.wwwroot, " dana+1 ", "p&w=1 +ü") == "abc", "the password doesn't arrive")
+            do { _ = try await Moodle.token(site.wwwroot, "dana", "no"); check(false, "a wrong password is taken") } catch { check(error.localizedDescription == "Wrong username or password.", "wrong password: \(error.localizedDescription)") }
+        } catch { check(false, "word.example: \(error.localizedDescription)") }
+        for text in ["nothing.example", "plain.example"] { check((try? await Moodle.trial(typed(text))) == nil, "\(text) is taken") }
+        let bgu = Moodle.doors(.init(wwwroot: Campus.root, sitename: nil, enablemobilewebservice: 1, typeoflogin: 1, launchurl: nil, showloginform: 1, identityproviders: [.init(name: "BGU 365 SSO", url: way)]), .first)
+        check(bgu.count == 1 && bgu[0].ways == [way], "Ben-Gurion is asked which way")
+        await shot("settings, not signed in", NavigationStack { MoodlePage() }, CGSize(width: 600, height: 700))
+        await shot("settings, not signed in, in Hebrew", NavigationStack { MoodlePage() }, CGSize(width: 600, height: 700), "he")
 
         // What there is to do.
         Campus.token = "secret+/token"

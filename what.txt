@@ -1,4 +1,1 @@
-moodle glide carry
-moodle glide
-skip
-moodle glide carry right -AppleLanguages (he)
+moodle
