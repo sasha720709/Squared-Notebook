@@ -128,7 +128,7 @@ extension Try {
         if let source = CGDataProvider(data: whole as CFData), let document = CGPDFDocument(source) {
             for index in 1...document.numberOfPages {
                 guard let page = document.page(at: index) else { continue }
-                let image = Papers.image(page, CGSize(width: 840, height: 1188)), near = 840.0 / 595
+                let image = Papers.image(Papers.Leaf(page), CGSize(width: 840, height: 1188)), near = 840.0 / 595
                 say("PDF, page \(index - 1): " + places.sorted { $0.key < $1.key }.map { "\($0.key) \(color(image, CGPoint(x: $0.value.x * near, y: $0.value.y * near)))" }.joined(separator: ", "))
             }
         }
