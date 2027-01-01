@@ -79,7 +79,7 @@ struct Tiles<Content: View>: View {
             while end < shapes.count, end - first < count, shapes[end].folder == shapes[first].folder { end += 1 }
             let row = shapes[first..<end], high = row.map { wide / $0.box }.max() ?? 0
             for (column, shape) in row.enumerated() { places.append((column, top + high - wide / shape.box)) }
-            top += high + (row.map { Shape.space + Double(Shape.lines($0.name, wide)) * name + ($0.detail ? word : 0) }.max() ?? 0) + Self.line
+            top += high + (row.map { Shape.space + Double(Shape.fit($0.name, wide).lines) * name + ($0.detail ? word : 0) }.max() ?? 0) + Self.line
             first = end
         }
         return (places, max(0, top - Self.line))
@@ -124,26 +124,26 @@ struct TileShape {
     }
     @MainActor private static var widths: [Double: Double] = [:]
 
-    /// Whether a name needs a second line.
-    @MainActor static func lines(_ name: String, _ wide: Double) -> Int { length(name) * scale(name, wide) > wide || name.contains("\n") ? 2 : 1 }
-
-    /// A word that is a little too long for the tile makes the name smaller, so that it isn't torn in two.
-    @MainActor static func scale(_ name: String, _ wide: Double) -> Double {
-        guard length(name) > wide else { return 1 }
-        let word = name.replacingOccurrences(of: "-", with: "- ").split(whereSeparator: \.isWhitespace).map { length(String($0)) }.max() ?? 0
-        return word > wide && word * 0.8 < wide ? (wide - 1) / word : 1
+    /// How many lines a name needs. A word that is a little too long for the tile makes it smaller, so that it
+    /// isn't torn in two.
+    @MainActor static func fit(_ name: String, _ wide: Double) -> (lines: Int, size: Double?) {
+        let base = Double(UIFont.preferredFont(forTextStyle: .subheadline).pointSize), key = "\(base) \(wide) \(name)"
+        if let known = fits[key] { return known }
+        // Measured at every size: small letters stand further apart.
+        func long(_ text: String, _ size: Double) -> Double { Double((text as NSString).size(withAttributes: [.font: UIFont.systemFont(ofSize: size, weight: .semibold)]).width) }
+        var size: Double?
+        if long(name, base) > wide {
+            // A line may also end after a hyphen.
+            let words = name.replacingOccurrences(of: "-", with: "- ").split(whereSeparator: \.isWhitespace).map(String.init)
+            func whole(_ size: Double) -> Bool { words.allSatisfy { long($0, size) < wide - 0.5 } }
+            if !whole(base) { size = stride(from: base - 0.5, through: base * 0.75, by: -0.5).first(where: whole) }
+        }
+        let fit = (lines: long(name, size ?? base) > wide || name.contains("\n") ? 2 : 1, size: size)
+        if fits.count > 4000 { fits = [:] }
+        fits[key] = fit
+        return fit
     }
-
-    /// How long a name is, or a word of it.
-    @MainActor private static func length(_ text: String) -> Double {
-        let base = UIFont.preferredFont(forTextStyle: .subheadline), key = "\(base.pointSize) \(text)"
-        if let known = lengths[key] { return known }
-        let long = Double((text as NSString).size(withAttributes: [.font: UIFont.systemFont(ofSize: base.pointSize, weight: .semibold)]).width)
-        if lengths.count > 4000 { lengths = [:] }
-        lengths[key] = long
-        return long
-    }
-    @MainActor private static var lengths: [String: Double] = [:]
+    @MainActor private static var fits: [String: (lines: Int, size: Double?)] = [:]
 }
 
 extension ContainerValues {
@@ -207,8 +207,8 @@ struct Stand<Content: View>: View {
     private var title: some View {
         // Read here so that it is made anew when the letters of the whole iPad change their size.
         _ = type
-        let scale = tile.map { TileShape.scale(name, $0) } ?? 1
-        return Text(name).font(scale < 1 ? .system(size: UIFont.preferredFont(forTextStyle: .subheadline).pointSize * scale, weight: .semibold) : .subheadline.weight(.semibold)).lineLimit(2).minimumScaleFactor(0.8)
+        let size = tile.flatMap { TileShape.fit(name, $0).size }
+        return Text(name).font(size.map { Font.system(size: $0, weight: .semibold) } ?? .subheadline.weight(.semibold)).lineLimit(2).minimumScaleFactor(size == nil ? 0.8 : 1)
     }
 
     private var stood: some View {

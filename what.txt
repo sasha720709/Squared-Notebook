@@ -1,3 +1,2 @@
 shelf compact
-menu 40 beside
 iphone home

@@ -53,6 +53,9 @@ extension Try {
                 shots.append((name, shot(host)))
                 away(host)
             }
+            for name in ["Дифференциальные уравнения", "Электродинамика", "Thermodynamics", "Wahrscheinlichkeitsrechnung", "Weekend", "Introduction to quantum mechanics", "מבוא לאלגוריתמים"] {
+                say("\(name): " + [118.0, 126, 131, 156].map { "\(Int($0)) wide \(TileShape.fit(name, $0))" }.joined(separator: ", "))
+            }
             // In the bin they still stand on one line.
             for one in store.notebooks where ["Lecture 4", "Statistics", "Weekend", "Thermodynamics"].contains(one.name) { store.delete(.notebook(one.id)) }
             let bin = put(AnyView(TrashView()), CGSize(width: 820, height: 420))
