@@ -437,7 +437,8 @@ final class Remote {
         }
         var shot: [String: Any] = ["name": Self.name, "picture": picture.base64EncodedString()]
         if let data = try? JSONEncoder().encode(sight) { shot["sight"] = try? JSONSerialization.jsonObject(with: data) }
-        return ["said": said + "\nThe picture is \(sight.words) pixels large.", "shots": [shot]]
+        let more = book.comments(page)
+        return ["said": said + (more.isEmpty ? "" : "\n" + more) + "\nThe picture is \(sight.words) pixels large.", "shots": [shot]]
     }
 
     private static var name: String { "p" + UUID().uuidString.prefix(6).lowercased() }

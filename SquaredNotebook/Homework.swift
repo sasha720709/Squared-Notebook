@@ -83,7 +83,7 @@ struct HomeworkList: View {
                         if checked.map({ !$0.opened }) ?? moodle.isNew(homework) { Circle().fill(Color.sign).frame(width: 7, height: 7).accessibilityLabel("New") }
                     }
                     if let checked, checked.says, !checked.opened {
-                        Text(checked.perfect ? "See the comments" : "See what went wrong").font(.caption).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.6)
+                        Text(asking == homework.id ? "Finding it on your pages…" : checked.perfect ? "See the comments" : "See what went wrong").font(.caption).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.6)
                     } else if let course = moodle.course(homework.course) {
                         Fitting(names: Short.course(course.name)).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true).layoutPriority(1)
                     }

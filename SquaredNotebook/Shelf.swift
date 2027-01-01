@@ -105,6 +105,14 @@ struct Shelf {
             names.append(String(localized: "the rest of this notebook"))
             texts.append(rest)
         }
+        if let book = store[id] {
+            let said = book.pages.indices.compactMap { at -> String? in
+                let said = book.comments(book.pages[at])
+                return said.isEmpty ? nil : "# Page \(at + 1) of this notebook\n" + said
+            }.joined(separator: "\n\n").prefix(Job.answers.local ? 2000 : 8000)
+            // With the last text: of these, only four may be kept ready.
+            if !said.isEmpty { texts.append((texts.popLast().map { $0 + "\n\n" } ?? "") + said) }
+        }
         return (names, texts)
     }
 
@@ -194,7 +202,8 @@ struct Shelf {
             case .notebook(let notebook):
                 if tool == "look" {
                     guard let page = number("page"), notebook.pages.indices.contains(page - 1) else { return say("It has pages 1 to \(notebook.pages.count).") }
-                    return [AI.picture(await Studio.make { Self.picture(notebook, notebook.pages[page - 1]) })]
+                    let said = notebook.comments(notebook.pages[page - 1])
+                    return (said.isEmpty ? [] : say(said)) + [AI.picture(await Studio.make { Self.picture(notebook, notebook.pages[page - 1]) })]
                 }
                 return say(await text(notebook, number("from"), number("to")))
             case .document(let document):
@@ -234,7 +243,7 @@ struct Shelf {
         let known = reading.texts[notebook.id] ?? [:]
         return await Studio.ask {
             var papers: [String: PDFDocument] = [:]
-            return Self.gather(notebook.pages.count, from, to) { index in
+            return Self.gather(notebook.pages.count, from, to, more: { notebook.comments(notebook.pages[$0]) }) { index in
                 let page = notebook.pages[index]
                 if let text = known[page.uuidString]?.text, !text.isEmpty { return text }
                 guard let print = notebook.print(page) else { return nil }
@@ -245,18 +254,18 @@ struct Shelf {
     }
 
     /// The pages asked for, as far as there is room. Many pages take a moment, and somebody may be writing.
-    nonisolated static func gather(_ count: Int, _ from: Int?, _ to: Int?, _ text: (Int) -> String?) -> String {
+    nonisolated static func gather(_ count: Int, _ from: Int?, _ to: Int?, more: (Int) -> String = { _ in "" }, _ text: (Int) -> String?) -> String {
         guard count > 0 else { return "It has no pages." }
         let first = min(max(from ?? 1, 1), count), last = min(max(to ?? count, first), count)
         var parts: [String] = [], room = 60_000
         for page in first...last {
-            let text = (text(page - 1) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-            guard text.count < room else {
+            let text = (text(page - 1) ?? "").trimmingCharacters(in: .whitespacesAndNewlines), more = more(page - 1)
+            guard text.count + more.count < room else {
                 parts.append("There was no room for pages \(page) to \(last). Read them separately if you need them.")
                 break
             }
-            room -= text.count
-            parts.append("## Page \(page) of \(count)\n" + (text.isEmpty ? "(No text. Look at the picture if it may matter.)" : text))
+            room -= text.count + more.count
+            parts.append("## Page \(page) of \(count)\n" + (text.isEmpty ? "(No text. Look at the picture if it may matter.)" : text) + (more.isEmpty ? "" : "\n\n" + more))
         }
         return parts.joined(separator: "\n\n")
     }

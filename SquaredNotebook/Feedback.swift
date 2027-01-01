@@ -21,6 +21,8 @@ extension Moodle {
         var opened = false
         /// The comments are in the notebook.
         var laid = false
+        /// The notebook made from what was handed in.
+        var own: UUID?
 
         var says: Bool { !words.isEmpty || !back.isEmpty }
     }
@@ -65,7 +67,12 @@ extension Moodle {
         var new: [Int: Checked] = [:], heard: [Int] = []
         await withTaskGroup(of: (Int, Checked??).self) { [root = school.root] group in
             for one in some.map(\.id) {
-                group.addTask { @MainActor in (one, try? await self.ask("mod_assign_get_submission_status", [("assignid", String(one))]) { try Self.feedback($0, root) }) }
+                group.addTask { @MainActor in
+                    do { return (one, .some(try await self.ask("mod_assign_get_submission_status", [("assignid", String(one))]) { try Self.feedback($0, root) })) } catch {
+                        // Without a network it wasn't asked. A no from Moodle is an answer.
+                        return (one, error is URLError || error is CancellationError ? nil : .some(nil))
+                    }
+                }
             }
             for await (id, said) in group {
                 guard let said else { continue }
@@ -120,12 +127,15 @@ extension Moodle {
         var book = notebook(homework, store)
         if let there = book {
             for desk in Desk.opened where desk.notebook == there { desk.flush() }
-            if !said.handed.isEmpty, let one = store[there], await !Self.written(one) { book = nil }
+            if !said.handed.isEmpty, said.own != there, let one = store[there], await !Self.written(one) { book = nil }
         }
         if book == nil, !said.handed.isEmpty {
             // It was done somewhere else: what was handed in is what the teacher talks about.
             book = try await make(homework.name, said.handed, course: homework.course, store).notebook
-            if let book { kept.made[homework.id] = book }
+            if let book {
+                kept.made[homework.id] = book
+                kept.checked?[homework.id]?.own = book
+            }
         }
         kept.seen.insert(homework.id)
         guard let id = book ?? notebook(homework, store), let one = store[id] else { return nil }
