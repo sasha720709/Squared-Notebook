@@ -49,7 +49,7 @@ extension Moodle {
         var there: [Int: [(lecture: Lecture, changed: Date)]] = [:]
         for course in current.prefix(15) {
             // One that doesn't answer is asked again the next time.
-            guard let all = try? await ask("core_course_get_contents", [("courseid", String(course.id))], { try Self.slides($0, course.id) }) else { continue }
+            guard let all = try? await ask("core_course_get_contents", [("courseid", String(course.id))], { [root = school.root] in try Self.slides($0, course.id, root) }) else { continue }
             there[course.id] = all
         }
         guard signed else { return }
@@ -76,12 +76,12 @@ extension Moodle {
         Task { await Larder.shared.bring(self) }
     }
 
-    @Sendable nonisolated private static func slides(_ data: Data, _ course: Int) throws -> [(lecture: Lecture, changed: Date)] {
+    @Sendable nonisolated private static func slides(_ data: Data, _ course: Int, _ root: String) throws -> [(lecture: Lecture, changed: Date)] {
         try JSONDecoder().decode([Section].self, from: data).flatMap { part in
             part.modules.filter { ["resource", "folder"].contains($0.modname) }.flatMap { one in
                 let title = plain(one.name), part = plain(part.name)
                 return (one.contents ?? []).filter { $0.type == "file" }.compactMap { thing -> (Lecture, Date)? in
-                    guard let file = files([thing], title).first, taught(title, file.name, part) else { return nil }
+                    guard let file = files([thing], title, root).first, taught(title, file.name, part) else { return nil }
                     // The name of a folder says nothing about what is in it.
                     let name = one.modname == "folder" ? (file.name as NSString).deletingPathExtension.replacingOccurrences(of: "_", with: " ") : title
                     return (Lecture(module: one.id, course: course, name: name, file: file, came: .now), date(thing.timemodified) ?? .distantPast)

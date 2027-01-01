@@ -169,6 +169,7 @@ struct News: View {
         ],
         [
             Change(sign: "play.rectangle", title: "Slides come by themselves", text: "New lecture slides from Moodle wait on the main page. Tap them to write on them, and they move to the folder of their course."),
+            Change(sign: "graduationcap", title: "Moodle at your university", text: "In Settings, under Moodle: choose your university, or type the address of its Moodle."),
         ],
     ]
 
