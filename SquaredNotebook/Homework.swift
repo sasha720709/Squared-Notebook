@@ -46,7 +46,7 @@ struct HomeworkList: View {
                     }
                     .buttonStyle(Springy()).disabled(moodle.busy).modifier(Along())
                 }
-                Leaves(move: { one, other in withAnimation(.glide) { moodle.move(one, to: other) } }, still: { told = $0 }) {
+                Leaves(move: { one, place in withAnimation(.glide) { moodle.move(one, at: place) } }, still: { told = $0 }) {
                     ForEach(all ? todo : Array(todo.prefix(Self.few))) { row($0) }
                 }
             }
@@ -146,13 +146,13 @@ struct HomeworkList: View {
 /// or narrower while the menu moves. If it were laid out beside the menu, every word in it would be put on a pixel by itself.
 struct Leaves<Content: View>: View {
     static var high: Double { 62 }
-    /// One is carried over the place of another.
+    /// One is carried to another place, counted from 0.
     let move: (Int, Int) -> Void
     /// One was held, and let go where it was.
     let still: (Int) -> Void
     @ViewBuilder let content: Content
-    /// The one under the finger: where it was when that took it, and how far it has come since.
-    @State private var held: (id: Int, from: CGSize, way: CGSize)?
+    /// The one under the finger: where it was when that took it, how far it has come since, and the place it has now.
+    @State private var held: (id: Int, from: CGSize, way: CGSize, goal: Int)?
     /// It lies over the others until it is in its place.
     @State private var top: Int?
     @Environment(\.layoutDirection) private var reads
@@ -179,7 +179,7 @@ struct Leaves<Content: View>: View {
                                     case .began:
                                         Upward.busy = true
                                         top = id
-                                        withAnimation(.spring(duration: 0.25)) { held = (id, place, .zero) }
+                                        withAnimation(.spring(duration: 0.25)) { held = (id, place, .zero, index) }
                                     case .changed:
                                         guard let from = held?.from, held?.id == id else { return }
                                         let way = CGSize(width: reads == .rightToLeft ? -way.width : way.width, height: way.height)
@@ -187,7 +187,10 @@ struct Leaves<Content: View>: View {
                                         // The place that it is nearest to.
                                         let column = min(max(Int(((from.width + way.width - lead) / step).rounded()), 0), count - 1), row = min(max(Int(((from.height + way.height) / (Self.high + line)).rounded()), 0), rows - 1)
                                         let goal = min(row * count + column, ids.count - 1)
-                                        if goal != index { move(id, ids[goal]) }
+                                        // The finger may be faster than what is drawn: only a new place counts, and only once.
+                                        guard held?.goal != goal else { return }
+                                        held?.goal = goal
+                                        move(id, goal)
                                     case .ended, .cancelled, .failed:
                                         guard held?.id == id else { return }
                                         let far = hypot(held?.way.width ?? 0, held?.way.height ?? 0)
