@@ -1,2 +1,2 @@
-focus 10 keys
-focus 10 keys scripted
+skip
+skip
