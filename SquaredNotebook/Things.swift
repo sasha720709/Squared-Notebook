@@ -304,6 +304,6 @@ extension Notebook {
     /// What of a page is shown outside the app and in small: all of it, or the used part of a whiteboard.
     func area(_ page: UUID) -> CGRect {
         guard isBoard else { return CGRect(origin: .zero, size: size(page)) }
-        return Board.area(Disk.queue.sync { Disk.drawing(id, page) }.bounds, pictures(page), things(page))
+        return Board.area(Disk.queue.sync { Disk.drawing(id, page) }.bounds, pictures(page), things(page).filter { $0.comment == nil })
     }
 }
