@@ -254,14 +254,68 @@ extension Try {
                     return (leaf.0, all.filter { $0.0 !== leaf.0 && area.contains($0.1) && $0.1.width > 3 && $0.1.width < 200 && ($0.0.sublayers ?? []).isEmpty }.map { ($0.0, $0.1.minX - leaf.1.minX, $0.1.minY - leaf.1.minY) })
                 }
             }
-            // "moodle glide often": only slow pulls, many of them. Whether each is understood, and what the app knew of it.
+            // "moodle glide carry": a homework is held and carried over another. It is the homework itself that moves, under the
+            // finger, and there is never a second one. The others make room before it is let go.
+            if CommandLine.arguments.contains("carry") {
+                func leaves() -> [(layer: CALayer, box: CGRect)] {
+                    var all: [(CALayer, CGRect)] = []
+                    for one in drawn(host.view.layer) where !one.isHidden {
+                        let box = place(one)
+                        if abs(box.width - 50) < 4, abs(box.height - 64) < 5, !all.contains(where: { abs($0.1.midX - box.midX) < 3 && abs($0.1.midY - box.midY) < 3 }) { all.append((one, box)) }
+                    }
+                    return all.sorted { ($0.1.midY / 40).rounded() != ($1.1.midY / 40).rounded() ? $0.1.midY < $1.1.midY : right ? $0.1.midX > $1.1.midX : $0.1.midX < $1.1.midX }
+                }
+                func presented() -> UIViewController? { var top: UIViewController? = view.window?.rootViewController; while let next = top?.presentedViewController { top = next }; return top === view.window?.rootViewController ? nil : top }
+                moodle.sort()
+                await wait(0.6)
+                for (one, other, hold, done) in [(0, 1, 0.5, true), (1, 0, 0.5, true), (0, 3, 0.5, true), (3, 1, 0.5, true), (2, 0, 0.0, false)] {
+                    let before = moodle.open.map(\.id), all = leaves()
+                    guard all.count == 4 else { check(false, "\(all.count) leaves"); break }
+                    let from = CGPoint(x: all[one].box.midX + (right ? -60 : 60), y: all[one].box.midY), to = CGPoint(x: from.x + all[other].box.midX - all[one].box.midX, y: from.y + all[other].box.midY - all[one].box.midY + 6)
+                    var wanted = before
+                    wanted.insert(wanted.remove(at: one), at: other)
+                    var most = 0, far = 0.0, early: [Int] = [], taken = false
+                    await play([Glide(from: from, to: to, start: 0.06 + hold, long: 0.7, lift: 0.5)]) { now in
+                        let part = min(max((now - 0.06 - hold) / 0.7, 0), 1)
+                        most = max(most, leaves().count)
+                        if part > 0.2 {
+                            let box = place(all[one].layer)
+                            far = max(far, hypot(box.midX - all[one].box.midX - (to.x - from.x) * part, box.midY - all[one].box.midY - (to.y - from.y) * part))
+                        }
+                        if part > 0.45, !taken, hold > 0 { taken = true; shot("\(Int(size.width)), \(one + 1) on its way to \(other + 1)") }
+                        if now > 1.15 + hold { early = moodle.open.map(\.id) }
+                    }
+                    let asked = presented() != nil
+                    await wait(0.8)
+                    say("CARRY \(Int(size.width)) \(one + 1) to \(other + 1), held \(hold): \(before) is \(moodle.open.map(\.id)), before it was let go \(early), at most \(most) leaves, \(Int(far)) points from the finger")
+                    if done { check(moodle.open.map(\.id) == wanted && early == wanted && most <= 4 && far < 40, "it isn't carried well") } else { check(moodle.open.map(\.id) == before, "a swipe carries it") }
+                    check(!asked && !Upward.busy, "something is left: asked \(asked), busy \(Upward.busy)")
+                }
+                // Held, and let go where it is: what can be done with it.
+                let order = moodle.open.map(\.id)
+                if let box = leaves().first?.box {
+                    let spot = CGPoint(x: box.midX + (right ? -60 : 60), y: box.midY)
+                    await play([Glide(from: spot, to: spot, start: 0.06, long: 0.5, lift: 0.1)])
+                    await wait(1)
+                    check(presented() != nil && moodle.open.map(\.id) == order, "nothing is asked")
+                    shot("\(Int(size.width)), held and let go")
+                    if let top = presented() { shots.append(("what is asked", UIGraphicsImageRenderer(size: top.view.window?.bounds.size ?? size).image { _ in top.view.window?.drawHierarchy(in: top.view.window?.bounds ?? .zero, afterScreenUpdates: false) })) }
+                    presented()?.dismiss(animated: false)
+                    await wait(0.5)
+                }
+                host.willMove(toParent: nil)
+                host.view.removeFromSuperview()
+                host.removeFromParent()
+                continue
+            }
+            // "moodle glide often": only slow pulls, many of them. With "homework" they begin on one of those. Whether each is understood, and what the app knew of it.
             if CommandLine.arguments.contains("often") {
                 var missed = 0
                 for round in 0..<60 {
                     let opens = !home.open, ear = Ear(), still = Still(), long = [0.45, 0.8, 0.8][round / 2 % 3]
                     ear.close = true
                     still.start()
-                    let from = opens ? 330.0 : 700, to = opens ? 570.0 : 460, y = size.height - 90
+                    let from = opens ? 330.0 : 700, to = opens ? 570.0 : 460, y = CommandLine.arguments.contains("homework") ? rows().map { place($0.leaf).midY }.min() ?? 0 : size.height - 90
                     await play([Glide(from: CGPoint(x: right ? size.width - from : from, y: y), to: CGPoint(x: right ? size.width - to : to, y: y + 3), start: 0.02, long: long, lift: 0)], ear)
                     await wait(0.7)
                     still.stop()
@@ -272,7 +326,7 @@ extension Try {
                     say("    \(home.open == opens ? "understood" : "MISSED") \(opens ? "in" : "out") \(long), stood still \(still.longest): " + ear.told.filter { home.open != opens || $0.contains(" after ") }.joined(separator: "; "))
                     await wait(CommandLine.arguments.contains("rest") ? 2.5 : 0.5)
                 }
-                say("often \(Int(size.width)): \(missed) of 60 missed")
+                say("often \(Int(size.width)): \(missed) of 60 missed, homework at \(rows().map { Int(place($0.leaf).midY) }), in the order \(moodle.open.map(\.id))")
                 host.willMove(toParent: nil)
                 host.view.removeFromSuperview()
                 host.removeFromParent()
@@ -395,7 +449,7 @@ extension Try {
         let usual = moodle.open.map(\.id)
         moodle.move(22, to: 11)
         check(moodle.open.map(\.id) == [22] + usual.dropLast() && moodle.sorted, "not moved to the front: \(moodle.open.map(\.id))")
-        moodle.move(22, to: 13)
+        for _ in 1...2 { moodle.move(22, at: 3) }
         check(moodle.open.map(\.id).prefix(4) == [11, 21, 13, 22], "not moved back: \(moodle.open.map(\.id))")
         await moodle.look(now: true)
         check(moodle.open.map(\.id).prefix(4) == [11, 21, 13, 22], "the order doesn't last: \(moodle.open.map(\.id))")

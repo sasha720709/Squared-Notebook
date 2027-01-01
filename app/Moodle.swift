@@ -128,9 +128,12 @@ final class Moodle {
     func sort() { kept.order = nil }
 
     /// Takes one to the place of another.
-    func move(_ id: Int, to other: Int) {
+    func move(_ id: Int, to other: Int) { if let place = open.firstIndex(where: { $0.id == other }) { move(id, at: place) } }
+
+    /// Takes one to a place, counted from 0. Asked twice, it is there all the same.
+    func move(_ id: Int, at to: Int) {
         var now = open.map(\.id)
-        guard id != other, let from = now.firstIndex(of: id), let to = now.firstIndex(of: other) else { return }
+        guard let from = now.firstIndex(of: id), now.indices.contains(to), from != to else { return }
         now.insert(now.remove(at: from), at: to)
         kept.order = now
     }
