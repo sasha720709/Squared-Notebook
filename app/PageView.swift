@@ -1618,7 +1618,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         let page = id, reads = strip?.desk?.reading != false
         let way: CommentCard.Way = begun?.id == one.id ? .new : reads ? .read : comment.teacher ? .teacher : .mine
         let card = CommentWindow(one, comment, way) { [weak self] words in
-            if way == .new || way == .mine { self?.say(words, in: one, on: page) }
+            if way == .new || way == .mine { self?.jot(words, in: one, on: page) }
         } remove: { [weak self] in
             guard let self, self.id == page else { return }
             self.set(self.things.filter { $0.id != one.id })
@@ -1628,7 +1628,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     }
 
     /// What was written in a comment. One without words goes away.
-    private func say(_ said: String, in one: Thing, on page: UUID) {
+    private func jot(_ said: String, in one: Thing, on page: UUID) {
         let words = said.trimmingCharacters(in: .whitespacesAndNewlines)
         var new = one
         new.words = words
