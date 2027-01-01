@@ -110,6 +110,7 @@ class HandsCase: XCTestCase {
     func home() {
         Thread.sleep(forTimeInterval: 0.8)
         let way = any("home")
+        if UIDevice.current.userInterfaceIdiom == .phone, !way.exists { let back = app.buttons["Back"].firstMatch; if back.waitForExistence(timeout: 4) { back.tap() }; Thread.sleep(forTimeInterval: 1); return }
         if way.waitForExistence(timeout: 8) { way.tap() } else { shot("no-way-home"); XCTFail("no way home") }
         Thread.sleep(forTimeInterval: 0.8)
         let menu = app.buttons.matching(NSPredicate(format: "label == 'Home' AND identifier != 'home'")).firstMatch

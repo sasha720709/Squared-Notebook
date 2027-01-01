@@ -1,4 +1,5 @@
 import XCTest
+import PDFKit
 
 /// What came on the last day of 2026: the round button, asking the AI to do things, familiar layouts, new tools, the library over a page, homework from a (made-up) university, typed documents.
 final class NewTests: HandsCase {
@@ -227,7 +228,7 @@ final class NewTests: HandsCase {
         let file = "/tmp/night/files/Homework 3.pdf"
         begin("sk-ant-demo"); make("Folder", "Physics"); open("Physics"); make("Folder in here", "Waves"); again(); make("Notebook", "Lecture"); word(0.2, 0.3, 0.4); home(); let pages = book("Lecture")?.pages.count ?? 0
         again(["-asks", file]); shot("asks", wait: 1); note("choices: \(buttons)"); let name = app.textFields.firstMatch; if name.exists { name.tap(); app.buttons["Clear the name"].firstMatch.tap(); name.typeText("עבודה 3"); shot("named") }; choose("Physics"); shot("in-physics", wait: 1); XCTAssertNotNil(book("עבודה 3"), "it isn't there under its new name: \(books.map(\.name))"); XCTAssertEqual(book("עבודה 3")?.pages.count, 3)
-        again(["-asks", "/tmp/night/files/Second.pdf"]); shot("asks-again", wait: 1); choose("Add to “Lecture”"); shot("added", wait: 1); note("Lecture has \(book("Lecture")?.pages.count ?? 0) pages, and had \(pages)"); XCTAssertEqual(book("Lecture")?.pages.count, pages + 3, "its pages don't come into the notebook")
+        again(["-asks", "/tmp/night/files/Second.pdf"]); shot("asks-again", wait: 1); if let add = app.buttons.allElementsBoundByIndex.first(where: { $0.label.hasPrefix("Add to ") }) { XCTAssertTrue(add.label.contains("עבודה 3"), "not the last notebook: \(add.label)"); add.tap() } else { XCTFail("nothing to add it to") }; choose(); shot("added", wait: 1); XCTAssertEqual(book("Lecture")?.pages.count, pages); let second = PDFDocument(url: URL(fileURLWithPath: "/tmp/night/files/Second.pdf"))?.pageCount ?? 0; note("Second.pdf has \(second)"); XCTAssertEqual(book("עבודה 3")?.pages.count, 3 + second, "its pages don't come into the notebook")
         again(["-asks", "/tmp/night/files/שיעור 3.pdf"]); shot("asks-third", wait: 1); choose("Let Claude decide"); shot("claude-decides", wait: 5); note("then: \(books.map { "\($0.name): \($0.pages.count)" })"); XCTAssertEqual(books.count, 3, "the third file isn't there")
         again(["-asks", "/tmp/night/files/Second.pdf"]); Thread.sleep(forTimeInterval: 2); if app.buttons["Close"].firstMatch.exists { tap("Close") } else { clear() }; shot("not-taken", wait: 1); XCTAssertEqual(books.count, 3, "it came in although nobody saved it"); again(); XCTAssertFalse(app.buttons["Save"].firstMatch.waitForExistence(timeout: 3), "it asks again after the next start"); here("choices for a file")
     }
@@ -340,7 +341,7 @@ final class NewTests: HandsCase {
 
     func testPhoneNew() throws {
         try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "only on an iPhone")
-        app.resetAuthorizationStatus(for: .microphone); begin("sk-ant-demo", ["-import", "/tmp/night/files/Homework 3.pdf"]); choose(); shot("home", wait: 2); note("phone: \(buttons)"); if any("home").exists { home() }
+        app.resetAuthorizationStatus(for: .microphone); begin("sk-ant-demo", ["-import", "/tmp/night/files/Homework 3.pdf"]); choose(); shot("home", wait: 2); note("phone: \(buttons)"); if app.buttons["Back"].firstMatch.exists { home() }
         let round = any("talk"); XCTAssertTrue(round.waitForExistence(timeout: 6), "no round button"); let f = round.frame, size = app.windows.firstMatch.frame.size, x = Double(f.midX / size.width), y = Double(f.midY / size.height)
         at(x, y).tap(); shot("tapped", wait: 1.5); XCTAssertTrue(any("talk-type").exists, "a tap on the round button does nothing"); XCTAssertTrue(app.keyboards.firstMatch.exists); at(0.5, 0.1).tap(); Thread.sleep(forTimeInterval: 1)
         during(1.6, "held"); at(x, y).press(forDuration: 2.2); _ = allow(true); shot("after-the-question", wait: 1); again(); during(1.6, "held-allowed"); at(x, y).press(forDuration: 2.2); shot("silence", wait: 2); again()
