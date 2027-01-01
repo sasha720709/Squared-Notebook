@@ -309,7 +309,15 @@ open(p,'w').write(s.replace(a,a+'        way.protocolClasses = [Campus.self, Cab
 p='app/Hands.swift'; s=open(p).read(); a='forName: UIApplication.willEnterForegroundNotification'
 if a in s: assert s.count(a)==1; open(p,'w').write(s.replace(a,'forName: Notification.Name("came back")'))
 
+p='app/PageView.swift'; s=open(p).read()
+for a in ('private func write(_ thing: Thing, _ cell','private func hold(_ id: UUID)','private var writing: (thing'):
+    assert s.count(a)==1,a; s=s.replace(a,a.replace('private ',''))
+open(p,'w').write(s)
+
 # Since the pages of a PDF are "leaves" that any thread may draw, the checks that draw a page of their own wrap it.
 if 'final class Leaf' in open('app/Papers.swift').read():
     for p,a,b in (('app/Try-moodle.swift','Papers.image(sheets!.page(at: page)!.pageRef!,','Papers.image(Papers.Leaf(sheets!.page(at: page)!.pageRef!),'),('app/Try-soaks.swift','Papers.image(page, CGSize','Papers.image(Papers.Leaf(page), CGSize')):
         s=open(p).read(); open(p,'w').write(s.replace(a,b))
+# A page that goes away beside the main thread may close the app.
+p='app/PageView.swift'; s=open(p).read(); a='deinit { early?.withLock { $0 = true } }'
+if a in s: assert s.count(a)==1; open(p,'w').write(s.replace(a,'deinit { early?.withLock { $0 = true }; if !Thread.isMainThread { wrong += 1; say("WRONG a page went away beside the main thread") } }'))

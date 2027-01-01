@@ -294,7 +294,7 @@ final class Chat {
             do {
                 let page = await page?.value
                 try Task.checkCancellation()
-                try await AI.answer(before + [["role": "user", "content": Self.content(turn, page: page, sight)]], along: along, shelf: shelf, doing: { self.doing = $0 }) { self.take($0, for: id) }
+                try await AI.answer(before + [["role": "user", "content": Self.content(turn, page: page, sight, shelf?.onPage ?? "")]], along: along, shelf: shelf, doing: { self.doing = $0 }) { self.take($0, for: id) }
             } catch {
                 if !Task.isCancelled { change(id) { $0.trouble = error.localizedDescription } }
             }
@@ -366,7 +366,7 @@ final class Chat {
         }
     }
 
-    private static func content(_ turn: Turn, page: Data?, _ sight: Sight? = nil) -> [[String: Any]] {
+    private static func content(_ turn: Turn, page: Data?, _ sight: Sight? = nil, _ laid: String = "") -> [[String: Any]] {
         var parts: [[String: Any]] = []
         // To point at a place it has to know how large the picture is.
         let size = sight.map { " (\($0.words) pixels)" } ?? ""
@@ -376,6 +376,7 @@ final class Chat {
             parts.append(AI.picture(picture))
         }
         add(turn.part == nil ? "The page I'm on\(size):" : "The page I'm on, with what I circled in red\(size):", page)
+        if !laid.isEmpty { parts.append(["type": "text", "text": laid]) }
         add("What I circled, from close by:", turn.part)
         add("My question, handwritten:", turn.hand)
         if !turn.text.isEmpty {

@@ -76,6 +76,18 @@ extension Try {
         await all.value
         for one in others { while !one.isFinished { await wait(0.05) } }
         say("everything was drawn after \(free() - waited) ms more")
+        // Opened and closed again at once, while its first pictures are still being drawn. "WRONG" comes from the page itself.
+        let light = make(2, down: false)
+        for turn in 0..<10 {
+            open(book.id)
+            await wait(0.02 + Double(turn % 5) * 0.05)
+            desk.go(to: turn + 1)
+            await wait(0.03)
+            open(light)
+            await wait(0.03)
+        }
+        await wait(2)
+        say("opened a heavy PDF and closed it at once: " + pulse.take())
         // A large file that may be here already.
         let large = URL.temporaryDirectory.appending(path: "Large.pdf")
         try! Data(count: 200_000_000).write(to: large)
