@@ -221,7 +221,8 @@ private struct Swipe: UIGestureRecognizerRepresentable {
     func makeCoordinator(converter: CoordinateSpaceConverter) -> Judge { Judge() }
 
     func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
-        let pan = UIPanGestureRecognizer()
+        let pan = CommandLine.arguments.contains("often") ? ToldPan() : UIPanGestureRecognizer()
+        if CommandLine.arguments.contains("often") { told("made, towards \(sign), on \(on)") }
         pan.maximumNumberOfTouches = 1
         // Not a pointer: that drags a tile at once, without holding it first.
         pan.allowedTouchTypes = [UITouch.TouchType.direct, .pencil].map { NSNumber(value: $0.rawValue) }
@@ -230,6 +231,7 @@ private struct Swipe: UIGestureRecognizerRepresentable {
     }
 
     func updateUIGestureRecognizer(_ pan: UIPanGestureRecognizer, context: Context) {
+        if CommandLine.arguments.contains("often") { told("brought up to date, towards \(sign), on \(on), state \(pan.state.rawValue), touches \(pan.numberOfTouches)") }
         (context.coordinator.sign, context.coordinator.on, context.coordinator.lands) = (sign, on, lands)
     }
 

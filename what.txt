@@ -1,4 +1,2 @@
 moodle glide often
-engines
-skip
-moodle glide often right -AppleLanguages (he)
+moodle glide often rest

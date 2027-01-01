@@ -2,6 +2,7 @@ import CryptoKit
 import PDFKit
 import SwiftUI
 import UIKit
+import UIKit.UIGestureRecognizerSubclass
 
 /// A pretend Moodle: answers what the app asks, and notes who was asked with the sign-in.
 final class Campus: URLProtocol {
@@ -131,6 +132,30 @@ final class Campus: URLProtocol {
     }
 }
 
+/// "often": what happened lately around the swipes, with the time. Only the newest are kept.
+@MainActor var lately: [String] = []
+@MainActor func told(_ text: String) {
+    lately.append(String(format: "%.0f ", CACurrentMediaTime() * 1000) + text)
+    if lately.count > 60 { lately.removeFirst() }
+}
+
+/// A pan that tells what becomes of it, and who did that.
+final class ToldPan: UIPanGestureRecognizer {
+    private var number: String { "pan \(ObjectIdentifier(self).hashValue % 1000)" }
+    private func who() -> String { Thread.callStackSymbols.dropFirst(2).prefix(14).map { $0.split(separator: " ").dropFirst(3).prefix(1).joined() }.joined(separator: " < ") }
+    override var state: UIGestureRecognizer.State { didSet { if state != oldValue { told("\(number) state \(oldValue.rawValue) to \(state.rawValue)" + (state == .failed || state == .cancelled ? " by " + who() : "")) } } }
+    override var isEnabled: Bool { didSet { told("\(number) enabled \(isEnabled) by " + who()) } }
+    override func reset() {
+        super.reset()
+        told("\(number) reset, on \(view.map { "\(type(of: $0))" } ?? "no view") by " + who())
+    }
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) { told("\(number) finger down"); super.touchesBegan(touches, with: event) }
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) { if state == .possible { told("\(number) finger moved to \(Int(touches.first?.location(in: nil).x ?? 0))") }; super.touchesMoved(touches, with: event) }
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) { told("\(number) finger cancelled by " + who()); super.touchesCancelled(touches, with: event) }
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) { told("\(number) finger up"); super.touchesEnded(touches, with: event) }
+    deinit { MainActor.assumeIsolated { told("a pan is gone") } }
+}
+
 /// How long nothing else could happen, such as a line of the pen.
 @MainActor final class Still: NSObject {
     private(set) var gaps: [Double] = []
@@ -232,9 +257,13 @@ extension Try {
                     await play([Glide(from: CGPoint(x: right ? size.width - from : from, y: y), to: CGPoint(x: right ? size.width - to : to, y: y + 3), start: 0.02, long: long, lift: 0)], ear)
                     await wait(0.7)
                     still.stop()
-                    if home.open != opens { missed += 1 }
+                    if home.open != opens {
+                        missed += 1
+                        if missed < 4 { for line in lately { say("      " + line) } }
+                    }
+                    lately = []
                     say("    \(home.open == opens ? "understood" : "MISSED") \(opens ? "in" : "out") \(long), stood still \(still.longest): " + ear.told.filter { home.open != opens || $0.contains(" after ") }.joined(separator: "; "))
-                    await wait(0.5)
+                    await wait(CommandLine.arguments.contains("rest") ? 2.5 : 0.5)
                 }
                 say("often \(Int(size.width)): \(missed) of 36 missed")
                 host.willMove(toParent: nil)
