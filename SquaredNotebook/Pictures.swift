@@ -25,14 +25,28 @@ struct Picture: Codable, Identifiable, Hashable {
     var print: Print { Print(file: file, page: 0, tall: 1) }
     func page(_ notebook: UUID) -> Papers.Leaf? { Papers.page(notebook, print) }
 
-    /// The picture alone, sharp enough to be looked at from close by.
+    /// The picture alone, sharp enough to be looked at from close by. That takes a moment, so it is done beside the main thread.
     func image(_ notebook: UUID) -> UIImage? {
+        if let ready { return ready }
         guard let page = page(notebook) else { return nil }
         let format = UIGraphicsImageRendererFormat()
         format.scale = min(4, 2400 / max(box.width, box.height, 1))
         format.opaque = false
-        return UIGraphicsImageRenderer(size: box.size, format: format).image { Papers.draw(page, filling: box.size, in: $0.cgContext) }
+        let image = UIGraphicsImageRenderer(size: box.size, format: format).image { Papers.draw(page, filling: box.size, in: $0.cgContext) }
+        Self.kept.setObject(image, forKey: key, cost: Int(box.width * box.height * format.scale * format.scale) * 4)
+        return image
     }
+
+    /// It was drawn a while ago, as large as it is now.
+    var ready: UIImage? { Self.kept.object(forKey: key) }
+    private var key: NSString { "\(file) \(Int(box.width)) \(Int(box.height))" as NSString }
+    private static let kept: NSCache<NSString, UIImage> = {
+        let cache = NSCache<NSString, UIImage>()
+        cache.totalCostLimit = 100_000_000
+        return cache
+    }()
+
+    static func slim() { kept.removeAllObjects() }
 
     /// Puts a photo beside the notebook, not larger than it can be seen, and lays it around a point.
     static func keep(_ image: UIImage, in notebook: UUID, at middle: CGPoint, on page: CGSize) throws -> Picture {
@@ -71,8 +85,11 @@ struct Copied: Codable {
     var pictures: [Picture]?
     var things: [Thing]?
     var papers: [String: Data] = [:]
+    /// Where it was copied. A large PDF stays there, or all of it would go through the memory for a single page.
+    var from: UUID?
 
     init(_ notebook: Notebook, _ page: UUID) {
+        from = notebook.id
         ink = Disk.queue.sync { try? Data(contentsOf: Disk.ink(notebook.id, page)) }
         print = notebook.print(page)
         sheet = notebook.sheets?[page.uuidString]
@@ -80,14 +97,34 @@ struct Copied: Codable {
         wide = notebook.wide(page)
         pictures = notebook.pictures?[page.uuidString]
         things = notebook.things?[page.uuidString]
-        for file in Set((pictures ?? []).map(\.file) + [print?.file].compactMap { $0 }) { papers[file] = try? Data(contentsOf: Papers.file(notebook.id, file)) }
+        var room = 8_000_000
+        for file in files {
+            let place = Papers.file(notebook.id, file), size = (try? place.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? .max
+            guard size <= room else { continue }
+            papers[file] = try? Data(contentsOf: place)
+            room -= size
+        }
     }
 
-    /// Puts its files beside a notebook, as a new page that still has to be put into it.
+    private var files: Set<String> { Set((pictures ?? []).map(\.file) + [print?.file].compactMap { $0 }) }
+
+    private func there(_ file: String, _ notebook: UUID?) -> Bool { notebook.map { FileManager.default.fileExists(atPath: Papers.file($0, file).path) } ?? false }
+
+    /// Whether all of it can still be had.
+    func whole(for notebook: UUID?) -> Bool { files.allSatisfy { papers[$0] != nil || there($0, notebook) || there($0, from) } }
+
+    /// Puts its files beside a notebook, as a new page that still has to be put into it. Files with the same name are the same.
     func place(in notebook: UUID) throws -> UUID {
         let page = UUID()
         try Disk.queue.sync {
-            for (file, data) in papers { try Disk.write(data, to: Papers.file(notebook, file)) }
+            for file in files where !there(file, notebook) {
+                let place = Papers.file(notebook, file)
+                if let data = papers[file] { try Disk.write(data, to: place) } else if let from {
+                    try FileManager.default.createDirectory(at: place.deletingLastPathComponent(), withIntermediateDirectories: true)
+                    // On the same disk this takes no time, and no room either.
+                    try FileManager.default.copyItem(at: Papers.file(from, file), to: place)
+                }
+            }
             if let ink { try Disk.write(ink, to: Disk.ink(notebook, page)) }
         }
         return page

@@ -138,7 +138,7 @@ final class Desk {
     var circled: Circled? { didSet { if circled == nil { strip.page?.deselect() } } }
     var trouble: String?
     /// Slides are being turned into pages.
-    private(set) var preparing = false
+    private(set) var preparing: URL?
     /// The places the AI points at, on all pages.
     private(set) var remarks: [Remark] = []
 
@@ -309,8 +309,8 @@ final class Desk {
     func addPages(_ url: URL) async throws {
         guard let id, !reading else { return }
         Steps.log("file added")
-        preparing = Papers.slides(url)
-        defer { preparing = false }
+        preparing = url
+        defer { preparing = nil }
         add(try await Papers.take(url, into: id))
     }
 
@@ -432,11 +432,26 @@ final class Desk {
     /// What lies on a page now, from somewhere else. Undo knows of it if the page is there.
     func lay(_ things: [Thing], on page: UUID) { if !strip.lay(things, on: page) { setThings(things, on: page) } }
 
-    /// Lays a photo on the open page, where one is looking, and leaves it in the hand.
+    /// Lays a photo on the open page, where one is looking, and leaves it in the hand. A large one takes a moment.
     func insert(_ image: UIImage, at spot: CGPoint? = nil) {
         guard let id, let page = strip.page else { return }
         Steps.log("picture")
-        do { page.add(try Picture.keep(image, in: id, at: spot ?? page.middle, on: page.size)) } catch { trouble = error.localizedDescription }
+        let goal = page.id, spot = spot ?? page.middle, size = page.size
+        Task {
+            do {
+                let new = try await Studio.ask { Result {
+                    let new = try Picture.keep(image, in: id, at: spot, on: size)
+                    // Drawn already, so that it is there together with its frame.
+                    _ = new.image(id)
+                    return new
+                } }.get()
+                // The pages may have been turned meanwhile.
+                if let page = strip.view(goal) {
+                    page.add(new)
+                    if page !== strip.page { page.letGo() }
+                } else if holds(goal) { setPictures(pictures(goal) + [new], on: goal) }
+            } catch { trouble = error.localizedDescription }
+        }
     }
 
     /// Copies the open page: for this app with all that is on it, for others as a PDF.
@@ -444,7 +459,13 @@ final class Desk {
         flush()
         guard var book, let page = current, let data = try? PropertyListEncoder().encode(Copied(book, page)) else { return }
         book.pages = [page]
-        UIPasteboard.general.setItems([[Copied.type: data, UTType.pdf.identifier: Export.pdf(book)]])
+        let board = UIPasteboard.general, alone = book
+        board.setItems([[Copied.type: data]])
+        // A full page takes a moment to become a PDF.
+        Task {
+            let count = board.changeCount, pdf = await Studio.ask { Export.pdf(alone) }
+            if board.changeCount == count { board.setItems([[Copied.type: data, UTType.pdf.identifier: pdf]]) }
+        }
     }
 
     /// Something that can be pasted is there. Asking this shows no question of the system.
@@ -458,8 +479,10 @@ final class Desk {
         Steps.log("paste")
         let board = UIPasteboard.general
         if !Self.clip.isEmpty, Self.clipped == board.changeCount { strip.page?.paste(at: spot) }
-        else if self.board, let data = board.data(forPasteboardType: UTType.pdf.identifier), let image = Self.first(data) { insert(image, at: spot) }
-        else if let data = board.data(forPasteboardType: Copied.type), let copied = try? PropertyListDecoder().decode(Copied.self, from: data) { pastePage(copied) }
+        else if self.board, let data = board.data(forPasteboardType: UTType.pdf.identifier) {
+            Task { if let image = await Studio.ask({ Self.first(data) }) { insert(image, at: spot) } else { trouble = String(localized: "There is nothing to paste.") } }
+        }
+        else if let data = board.data(forPasteboardType: Copied.type), let copied = try? PropertyListDecoder().decode(Copied.self, from: data), copied.whole(for: id) { pastePage(copied) }
         else if let data = board.data(forPasteboardType: UTType.pdf.identifier) {
             let file = URL.temporaryDirectory.appending(path: "Pasted.pdf")
             Task { do { try data.write(to: file); try await addPages(file) } catch { trouble = error.localizedDescription } }
@@ -503,7 +526,7 @@ final class Desk {
     }
 
     /// A whiteboard has one page only: a copied one lies on it as a picture.
-    private static func first(_ pdf: Data) -> UIImage? {
+    nonisolated private static func first(_ pdf: Data) -> UIImage? {
         guard let page = PDFDocument(data: pdf)?.page(at: 0) else { return nil }
         let size = page.bounds(for: .cropBox).size, scale = 2000 / max(size.width, size.height, 1)
         return page.thumbnail(of: CGSize(width: size.width * scale, height: size.height * scale), for: .cropBox)
@@ -1031,19 +1054,23 @@ final class Desk {
     }
 
     /// A part of the page the way it looks, with its squares.
-    func screenshot(_ part: CGRect) -> UIImage {
-        let page = strip.page, format = UIGraphicsImageRendererFormat(), dark = dark
-        format.scale = min(4, 3000 / max(part.width, part.height))
-        format.opaque = true
-        return UIGraphicsImageRenderer(size: part.size, format: format).image { context in
-            (dark ? Tint.dark : .blue).ground.setFill()
-            context.fill(CGRect(origin: .zero, size: part.size))
-            context.cgContext.translateBy(x: -part.minX, y: -part.minY)
-            if let page, let print = page.printed { Papers.draw(print, filling: page.size, in: context.cgContext) } else if !board { sheet.draw(page?.size ?? Paper.size, in: context.cgContext, tint) }
-            if let id { Picture.draw(page?.pictures ?? [], id, in: context.cgContext) }
-            Thing.draw(page?.things ?? [], in: context.cgContext, dark: dark)
-            Export.lay(page?.drawing ?? PKDrawing(), part, format.scale, on: page?.tone, dark: dark)
-            Thing.cover(page?.things ?? [], in: context.cgContext)
+    func screenshot(_ part: CGRect) async -> UIImage {
+        let page = strip.page, drawing = page?.drawing ?? PKDrawing(), print = page?.printed, size = page?.size ?? Paper.size
+        let pictures = page?.pictures ?? [], things = page?.things ?? [], id = id, tone = page?.tone, dark = dark, board = board, sheet = sheet, tint = tint
+        return await Studio.ask {
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = min(4, 3000 / max(part.width, part.height))
+            format.opaque = true
+            return UIGraphicsImageRenderer(size: part.size, format: format).image { context in
+                (dark ? Tint.dark : .blue).ground.setFill()
+                context.fill(CGRect(origin: .zero, size: part.size))
+                context.cgContext.translateBy(x: -part.minX, y: -part.minY)
+                if let print { Papers.draw(print, filling: size, in: context.cgContext) } else if !board { sheet.draw(size, in: context.cgContext, tint) }
+                if let id { Picture.draw(pictures, id, in: context.cgContext) }
+                Thing.draw(things, in: context.cgContext, dark: dark)
+                Export.lay(drawing, part, format.scale, on: tone, dark: dark)
+                Thing.cover(things, in: context.cgContext)
+            }
         }
     }
 
