@@ -35093,6 +35093,52 @@
           }
         }
       }
+    },
+    "%@. The report never says what you wrote." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@. В отчёте нет того, что вы писали."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@. בדיווח אין שום דבר ממה שכתבתם."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@. لا يذكر التقرير أبدًا ما كتبته."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@. Im Bericht steht nie, was du geschrieben hast."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@. Le rapport ne dit jamais ce que vous avez écrit."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@. El informe nunca dice lo que escribiste."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@. Il resoconto non dice mai cosa hai scritto."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
