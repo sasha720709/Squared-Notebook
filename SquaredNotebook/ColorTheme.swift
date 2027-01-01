@@ -133,6 +133,7 @@ struct Sheeted<Content: View>: View {
         Form { Group { content }.listRowBackground(plain ? nil : Color.card) }
             .scrollContentBackground(plain ? .automatic : .hidden)
             .background { if !plain { Color.desk.ignoresSafeArea() } }
+            .modifier(AroundIt())
     }
 }
 

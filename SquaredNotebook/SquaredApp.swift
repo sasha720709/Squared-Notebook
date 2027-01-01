@@ -10,6 +10,7 @@ struct SquaredApp: App {
 
     init() {
         Steps.start()
+        Around.begin()
         Handed.listen()
         URLSession.tidy()
         AppSign.follow()
