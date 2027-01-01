@@ -1,4 +1,1 @@
-edits key
-deeds key
-extras
-comments
+comments key
