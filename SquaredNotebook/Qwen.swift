@@ -440,7 +440,7 @@ final class LocalAI {
         trouble = nil
         coming = one
         state = .coming(0)
-        UIApplication.shared.isIdleTimerDisabled = true
+        Awake.begin()
         work = Task {
             do {
                 try await fetch(one)
@@ -451,7 +451,7 @@ final class LocalAI {
             }
             coming = nil
             settle()
-            UIApplication.shared.isIdleTimerDisabled = false
+            Awake.end()
             work = nil
         }
     }

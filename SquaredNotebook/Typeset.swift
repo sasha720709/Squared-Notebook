@@ -5,9 +5,33 @@ import WebKit
 /// one that shows the answers: it has the formulas and the fonts inside.
 @MainActor
 final class Typeset: NSObject, WKNavigationDelegate {
-    private static let edge = 64.0
-    private let web = WKWebView(frame: CGRect(x: 0, y: 0, width: Export.sheet.width - 2 * edge, height: Export.sheet.height - 2 * edge))
+    /// The page behind it sees to the rest of the margin itself: a line for every sheet can stand in it.
+    private static let edge = 64.0, top = 30.0, bottom = 24.0
+    private let web = WKWebView(frame: CGRect(x: 0, y: 0, width: Export.sheet.width - 2 * edge, height: Export.sheet.height - top - bottom))
     private var waiting: CheckedContinuation<Void, Error>?
+
+    /// A finished file.
+    struct Made {
+        let pdf: URL
+        let tex: URL
+        let document: PDFDocument
+        /// What couldn't be set. It is left out of the pages, and told to the AI that wrote it.
+        var faults: [String] = []
+        /// The pages with drawings, tables and the like, where something can go wrong.
+        var busy: [Int] = []
+    }
+
+    /// What an AI has to know before it writes a document. What isn't in here, `answers.html` doesn't know.
+    nonisolated static let skills = #"""
+    The text is a LaTeX body, without a preamble and \begin{document}. The app sets it on A4 itself. It knows this and no other packages:
+    - \section*, \subsection*, \textbf, \textit, \underline, \texttt, \textcolor, \colorbox, \definecolor{name}{HTML}{...}, sizes such as \large, \newpage, \vspace, \footnote, $...$, \[...\], align*, \newcommand.
+    - itemize and enumerate, also inside each other. The marks come from the option, never typed by hand: \begin{enumerate}[label=\alph*.], [label=(\arabic*)], \begin{itemize}[label=$\checkmark$].
+    - tabular with |, \hline, booktabs, p{3cm}, >{\centering\arraybackslash}m{2.5cm} for wide centred cells, \multicolumn, \multirow, \cellcolor{gray!30}, \rowcolor, and before it \renewcommand{\arraystretch}{1.5} for higher rows. In Hebrew or Arabic text the first column stands at the right by itself, so write the columns in the order in which they are read.
+    - center, quote, framed, minipage for things side by side, lstlisting for code, algorithm with \caption and algorithmic with \State, \If, \For, \While, \Return for pseudocode, and theorem, lemma, definition, claim, example, remark, exercise, solution and proof.
+    - figure and table with \caption, whose numbers come by themselves, \label and \ref, and \qty{9.81}{m/s^2} or \num{1.2e5} for measured values.
+    - What stands on every page: \lhead{}, \chead{}, \rhead{}, \lfoot{}, \cfoot{}, \rfoot{} at the beginning, with \\ for a second line and \thepage. Its line: \renewcommand{\headrule}{\color[HTML]{7A1F2B}\hrule height 1.5pt}, and the same with \footrule. Without a foot the pages are numbered by themselves.
+    - Drawings: every tree, graph, automaton, diagram, plot or sketch is an SVG that you draw: \begin{svg}<svg viewBox="0 0 460 120" width="460">...</svg>\end{svg}. At most 460 wide, words 11 to 13 high, plain shapes, lines and text with their colours as attributes, no CSS classes. $x_v$ in a text element is set as a formula. Work out the coordinates so that lines end at the edge of a node, words sit in its middle and nothing overlaps. Never build a drawing out of numbers and arrows in an array or a table, and never leave one out or describe it in words. No TikZ, no \includegraphics.
+    """#
 
     private func open() async throws {
         guard web.url == nil, let page = Bundle.main.url(forResource: "answers", withExtension: "html") else { return }
@@ -33,12 +57,14 @@ final class Typeset: NSObject, WKNavigationDelegate {
 
     /// The finished PDF: a title page if there is to be one, the body, and the pages as they were written by hand.
     /// Beside it lies the same as a LaTeX file.
-    static func whole(_ name: String, front: Bool, _ title: String, _ lines: String, _ body: String, ink: Notebook?) async throws -> (pdf: URL, tex: URL, document: PDFDocument) {
+    static func whole(_ name: String, front: Bool, _ title: String, _ lines: String, _ body: String, ink: Notebook?) async throws -> Made {
         let setter = Typeset(), whole = PDFDocument()
         defer { setter.close() }
         func add(_ part: PDFDocument?) { for page in 0..<(part?.pageCount ?? 0) { if let page = part?.page(at: page) { whole.insert(page, at: whole.pageCount) } } }
         if front { add(try await setter.title(title, lines)) }
+        let first = whole.pageCount
         add(try await setter.body(body))
+        let outcome = try? await setter.web.callAsyncJavaScript("return outcome()", contentWorld: .page) as? [String: Any]
         if let ink { add(PDFDocument(data: await Studio.make { Export.pdf(ink) })) }
         try Task.checkCancellation()
         whole.documentAttributes = [PDFDocumentAttribute.titleAttribute: name]
@@ -47,13 +73,32 @@ final class Typeset: NSObject, WKNavigationDelegate {
         try Disk.write(data, to: pdf)
         let tex = pdf.deletingPathExtension().appendingPathExtension("tex")
         try Disk.write(Data(await setter.file(front ? title : "", lines, body).utf8), to: tex)
-        return (pdf, tex, PDFDocument(url: pdf) ?? whole)
+        return Made(pdf: pdf, tex: tex, document: PDFDocument(url: pdf) ?? whole, faults: outcome?["faults"] as? [String] ?? [], busy: (outcome?["busy"] as? [NSNumber] ?? []).map { first + $0.intValue })
     }
 
     /// The whole as one LaTeX file.
     func file(_ title: String, _ lines: String, _ body: String) async throws -> String {
         try await open()
-        return try await web.callAsyncJavaScript("return texFile(title, lines, body)", arguments: ["title": title, "lines": lines, "body": body], contentWorld: .page) as? String ?? body
+        return try await ask("return texFile(title, lines, body)", ["title": title, "lines": lines, "body": body]) as? String ?? body
+    }
+
+    /// A script that never ends must not keep the app waiting. The seconds in which the app is away don't count.
+    private func ask(_ script: String, _ what: [String: Any]) async throws -> Any? {
+        var late: Task<Void, Never>?
+        defer { late?.cancel() }
+        return try await withCheckedThrowingContinuation { (answer: CheckedContinuation<Any?, Error>) in
+            var open = true
+            func end(_ result: Result<Any?, Error>) {
+                guard open else { return }
+                open = false
+                answer.resume(with: result)
+            }
+            web.callAsyncJavaScript(script, arguments: what, in: nil, in: .page) { end($0.map { $0 }) }
+            late = Task {
+                for _ in 0..<60 { do { try await Task.sleep(for: .seconds(1)) } catch { return } }
+                end(.failure(Trouble(text: "The typed copy couldn't be laid out. Try again.")))
+            }
+        }
     }
 
     /// The pages of a Jupyter notebook. Nil if it isn't one, or is empty.
@@ -72,26 +117,23 @@ final class Typeset: NSObject, WKNavigationDelegate {
         try await open()
         // The page itself says where its sheets begin and end. Each is taken alone: printing the
         // whole at once gave the right number of sheets, but empty ones.
-        let cuts = try await web.callAsyncJavaScript(script, arguments: what.merging(["high": web.bounds.height]) { $1 }, contentWorld: .page) as? [[Double]] ?? []
+        let cuts = try await ask(script, what.merging(["high": web.bounds.height]) { $1 }) as? [[Double]] ?? []
         var parts: [PDFPage] = []
-        for cut in cuts where cut.count == 2 {
+        for (index, cut) in cuts.enumerated() where cut.count == 2 {
             try Task.checkCancellation()
-            _ = try await web.callAsyncJavaScript("return part(from, to)", arguments: ["from": cut[0], "to": cut[1]], contentWorld: .page)
+            _ = try await web.callAsyncJavaScript("return part(from, to, number, all)", arguments: ["from": cut[0], "to": cut[1], "number": numbers ? index + 1 : 0, "all": cuts.count], contentWorld: .page)
             if let page = PDFDocument(data: try await web.pdf())?.page(at: 0) { parts.append(page) }
         }
         guard !parts.isEmpty else { return nil }
         let data = UIGraphicsPDFRenderer(bounds: Export.sheet).pdfData { sheet in
-            for (index, part) in parts.enumerated() {
+            for part in parts {
                 sheet.beginPage()
                 let context = sheet.cgContext, box = part.bounds(for: .mediaBox)
                 context.saveGState()
-                context.translateBy(x: Self.edge - box.minX, y: Self.edge + box.maxY)
+                context.translateBy(x: Self.edge - box.minX, y: Self.top + box.maxY)
                 context.scaleBy(x: 1, y: -1)
                 if let page = part.pageRef { context.drawPDFPage(page) }
                 context.restoreGState()
-                guard numbers, parts.count > 1 else { continue }
-                let number = NSAttributedString(string: "\(index + 1)", attributes: [.font: UIFont(name: "TimesNewRomanPSMT", size: 10.5) ?? .systemFont(ofSize: 10.5)])
-                number.draw(at: CGPoint(x: Export.sheet.midX - number.size().width / 2, y: Export.sheet.height - 40))
             }
         }
         return PDFDocument(data: data)

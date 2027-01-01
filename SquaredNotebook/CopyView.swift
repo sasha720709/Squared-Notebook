@@ -201,6 +201,8 @@ struct CopyView: View {
 
     private func run(_ doing: @escaping @MainActor () async throws -> Void) {
         work = Task {
+            Awake.begin()
+            defer { Awake.end() }
             do { try await doing() } catch { if !Task.isCancelled { trouble = error.localizedDescription } }
             if !Task.isCancelled { work = nil }
         }

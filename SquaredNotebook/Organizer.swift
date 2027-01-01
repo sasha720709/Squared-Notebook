@@ -100,7 +100,7 @@ enum Organizer {
     /// What would be different. Nothing if all of it is so already.
     static func change(_ item: Item, name: String?, folder: [String]?, pin: Bool?, cover: String? = nil, why: String = "", _ store: Store) -> Change? {
         var change = Change(item: item, old: store.name(item), cover: cover, why: why)
-        if let name = name?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty, name != change.old { change.name = String(name.prefix(80)) }
+        if let name = name.map(Plain.words)?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty, name != change.old { change.name = String(name.prefix(80)) }
         if let folder = folder.map(way), folder != store.path(store.parent(item)).map(\.name), !within(item, folder, store) { change.folder = folder }
         if let pin, pin != store.pinned(item) { change.pin = pin }
         if case .document = item { change.pin = nil }
@@ -119,6 +119,8 @@ enum Organizer {
     /// What the AI changes. Nothing is changed yet.
     static func changes(_ wish: String, _ store: Store, _ reading: Reading) async throws -> [Change] {
         let (list, items) = list(store, reading)
+        Awake.begin()
+        defer { Awake.end() }
         let answer = try await AI.say(Job.organizing.model, """
         You keep the user's notebooks in order. Below is everything there is: folders, notebooks with what their pages are about, and documents.
         Your changes are made at once, without the user looking through them first. So change only what clearly helps, and leave alone what you are not sure of. Notebooks about one subject belong in one folder. Give a new name only to what has none that says anything, such as “Notebook”, “notebb” or a file name full of numbers. Pin only the few things that matter most right now, if any. Keep to the folders and the names the user has chosen, and never invent a deep tree. If all is well, change nothing.
@@ -313,7 +315,7 @@ enum Organizer {
            let whole = try? JSONDecoder().decode(Reply.self, from: Data(answer[start...end].utf8)) { reply = whole }
         // A small model doesn't always keep to the form. The name alone is enough.
         if reply.name == nil { reply.name = answer.firstMatch(of: /"name"\s*:\s*"([^"\n]+)"/).map { String($0.1) } }
-        guard let name = reply.name.map({ String(plain($0).prefix(80)) }), !name.isEmpty else {
+        guard let name = reply.name.map({ String(plain(Plain.words($0)).prefix(80)) }), !name.isEmpty else {
             tried.insert(id)
             if heard { home.say("A quick note wasn't named. \(String(localized: "That didn't work. Try again."))") }
             return
@@ -410,7 +412,7 @@ enum Organizer {
         // A small model doesn't always keep to the form.
         let name = answer.firstMatch(of: /"name"\s*:\s*"((?:[^"\\\n]|\\.)+)"/).flatMap { try? JSONDecoder().decode(String.self, from: Data("\"\($0.1)\"".utf8)) }
         let tag = answer.firstMatch(of: /"folder"\s*:\s*"?\[?f(\d+)/).flatMap { Int($0.1) }
-        return (name.map { String(plain($0).prefix(80)) }.flatMap { $0.isEmpty ? nil : $0 }, tag.flatMap { folders.indices.contains($0 - 1) ? folders[$0 - 1].id : nil })
+        return (name.map { String(plain(Plain.words($0)).prefix(80)) }.flatMap { $0.isEmpty ? nil : $0 }, tag.flatMap { folders.indices.contains($0 - 1) ? folders[$0 - 1].id : nil })
     }
 
     /// What is printed on its first pages.
