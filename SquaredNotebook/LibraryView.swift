@@ -666,8 +666,10 @@ struct FolderView: View {
     /// What is to be done for the university. Not over an open notebook.
     @ViewBuilder private var homework: some View {
         if drawer == nil {
-            HomeworkList(open: open)
-            LectureList(open: open)
+            // It can take a while. Whoever writes somewhere else by then isn't taken away from there.
+            let late: (UUID) -> Void = { if path.isEmpty { open($0) } }
+            HomeworkList(open: late)
+            LectureList(open: late)
         }
     }
 
