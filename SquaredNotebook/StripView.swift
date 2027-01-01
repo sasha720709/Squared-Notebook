@@ -589,7 +589,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         if view === written { written = nil }
         view.finish()
         desk?.save()
-        view.forgoPrint()
+        view.putAway()
         view.removeFromSuperview()
         if down { ready[view.id] = view.canvas.drawing }
         if spare.filter({ $0.inked == view.inked }).count < (down ? 4 : 2) { spare.append(view) }
