@@ -65,7 +65,8 @@ final class MonkeyTests: HandsCase {
         for one in books where one.pages.isEmpty { XCTFail("“\(one.name)” has no pages any more") }
         again(); shot("end", wait: 2); here("the end")
 
-        func add(_ what: String) { steps.append(what) }
+        /// Written at once: when the app closes, the test may not get any further.
+        func add(_ what: String) { steps.append(what); try? steps.suffix(40).joined(separator: "\n").write(toFile: "/tmp/night/out/last-steps-\(number).txt", atomically: true, encoding: .utf8) }
         func short(_ x: Double, _ y: Double) -> String { String(format: "%.2f,%.2f", x, y) }
     }
 
