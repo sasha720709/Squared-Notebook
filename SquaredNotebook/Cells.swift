@@ -2,7 +2,7 @@ import UIKit
 
 /// A table on a page. For everything else it is an outlined box that also has all of its words as one text: versions
 /// that don't know tables show that, and keep it.
-struct Table: Codable, Hashable {
+struct Cells: Codable, Hashable {
     /// Row by row, all of them as long.
     var cells: [[String]]
     /// The first row says what is below it.
@@ -31,7 +31,7 @@ struct Table: Codable, Hashable {
 extension Thing {
     /// - Parameter wide: how wide it should be. Without that, as its words need it.
     /// - Parameter most: wider it must not get.
-    init(_ table: Table, at corner: CGPoint, wide: Double?, most: Double, letters: Double, color: String) {
+    init(_ table: Cells, at corner: CGPoint, wide: Double?, most: Double, letters: Double, color: String) {
         self.init(.box, from: corner, to: corner, color: color, bare: true)
         (self.table, self.letters, words) = (table, letters, table.words)
         // How much each column would like to have, at least enough to write something in it by hand.

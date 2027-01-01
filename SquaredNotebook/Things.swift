@@ -50,8 +50,8 @@ struct Thing: Codable, Identifiable, Hashable {
     var bare: Bool?
     /// It is only a small sign over the page, and opens when it is tapped: see Comment.swift.
     var comment: Comment?
-    /// It is a table, and no box: see Table.swift.
-    var table: Table?
+    /// It is a table, and no box: see Cells.swift.
+    var table: Cells?
 
     private static let edge = 14.0
     private static let wide = 3.0
