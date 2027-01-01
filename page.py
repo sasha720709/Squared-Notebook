@@ -251,6 +251,11 @@ def whole():
         print("state:", v["attributes"].get("versionString"), v["attributes"].get("appStoreState"), v["attributes"].get("appVersionState"), "build", build and build["attributes"]["version"])
     for r in (get(f'/v1/reviewSubmissions?filter[app]={app["id"]}&limit=5') or {"data": []})["data"]:
         print("submission:", r["attributes"].get("state"), r["attributes"].get("submittedDate"))
+    for b in get(f'/v1/builds?filter[app]={app["id"]}&sort=-uploadedDate&limit=8&include=betaAppReviewSubmission,buildBetaDetail,preReleaseVersion')["data"]:
+        outside = get(f'/v1/builds/{b["id"]}/buildBetaDetail')["data"]["attributes"].get("externalBuildState")
+        if outside in ("READY_FOR_BETA_SUBMISSION", "PROCESSING"): continue
+        beta = ((get(f'/v1/builds/{b["id"]}/betaAppReviewSubmission') or {}).get("data") or {}).get("attributes", {})
+        print("testflight outside:", b["attributes"]["version"], outside, beta.get("betaReviewState"), beta.get("submittedDate"))
     if not any(v["attributes"].get("appStoreState") == "PREPARE_FOR_SUBMISSION" for v in versions): return print("nothing here can be changed right now")
     build = (get(f"/v1/appStoreVersions/{draft()}/build") or {}).get("data")
     print("\nbuild on the page:", build and build["attributes"]["version"])
