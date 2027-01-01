@@ -191,7 +191,7 @@ extension Try {
         say("COMMENTS for the AI: " + store[book]!.comments(page).replacingOccurrences(of: "\n", with: " / "))
         say("COMMENTS read: " + read.replacingOccurrences(of: "\n", with: " / "))
         check(along.count < 4 && along.last?.contains("Wrong case of the Master theorem") == true && along.last?.contains("הוכחה חסרה") == true && along.last?.contains("# Page 2 of this notebook") == true, "what goes along doesn't say them: \(along.last ?? "nothing")")
-        check(along.last?.contains("- The teacher, 43 % from the left") == true && along.last?.contains("- The user, ") == true && along.last?.contains("- The teacher: Good work, but explain your steps more.") == true, "who said it, or where, is wrong")
+        check(along.last?.contains("- The teacher, \(Int(430 / store[book]!.size(page).width * 100)) % from the left") == true && along.last?.contains("- The user, ") == true && along.last?.contains("- The teacher: Good work, but explain your steps more.") == true, "who said it, or where, is wrong")
         check(look.map { $0["type"] as? String } == ["text", "image"] && (look.first?["text"] as? String)?.contains("Master theorem") == true, "a look at the page doesn't tell them")
         check(read.contains("Wrong case of the Master theorem") && read.contains("הוכחה חסרה"), "reading the notebook leaves them out")
         check(store[book]!.comments(UUID()).isEmpty, "a page without any has some")
@@ -208,7 +208,11 @@ extension Try {
         await wait(0.6)
         await reading.read(book)
         check(first > 0 && stage.plains == first, "an AI reads the page again because of a comment: \(first), then \(stage.plains)")
-        check(reading.texts[book]?[second.uuidString] == nil, "a page with nothing but a comment was read")
+        let empty = store.add("Empty", in: nil).id
+        Comment.add([Comment.New(words: "Nothing was handed in")], by: .teacher, to: empty, in: store)
+        await reading.read(empty)
+        check(stage.plains == first && reading.texts[empty]?.isEmpty != false, "a page with nothing but a comment was read")
+        check(await Finder(store: store, reading: reading).named("handed in").contains { $0.kind == .page(empty, 0) }, "the search doesn't find a comment on a page that was never read")
         var note = Thing(.note, from: CGPoint(x: 100, y: 700), to: CGPoint(x: 260, y: 800), color: Ink.lights[0])
         note.words = "A note"
         open.lay(sheet.things + [note], on: page)
