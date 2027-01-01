@@ -89,10 +89,14 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     /// Small pictures of printed pages are made one after the other, and only while their page is still here.
     private static let printing = DispatchQueue(label: "printed pages", qos: .userInitiated)
     private var early: OSAllocatedUnfairLock<Bool>?
-    /// It was put away, and another page will be shown here next.
-    func forgoPrint() {
+    private func forgoPrint() {
         early?.withLock { $0 = true }
         early = nil
+    }
+    /// It was put away. The next page that is shown here brings its own print.
+    func putAway() {
+        forgoPrint()
+        print.show(nil, size)
     }
 
     /// Under the ink and over it. Both are as large as the page and are scaled as views,
@@ -2593,45 +2597,99 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
 
 /// A page of a PDF, drawn in tiles, so that it stays sharp however near it is.
 private final class PrintView: UIView {
-    private final class Tiles: CATiledLayer {
-        override class func fadeDuration() -> CFTimeInterval { 0.1 }
-    }
-
-    override class var layerClass: AnyClass { Tiles.self }
-    /// The tiles are drawn beside the main thread.
-    private let lock = NSLock()
-    private var page: Papers.Leaf?
-    private var size = CGSize.zero
+    private var tiles: Tiled?
 
     init() {
         super.init(frame: .zero)
         backgroundColor = .clear
         isOpaque = false
-        guard let tiles = layer as? CATiledLayer else { return }
-        tiles.tileSize = CGSize(width: 1024, height: 1024)
-        tiles.levelsOfDetail = 5
-        tiles.levelsOfDetailBias = 4
     }
 
     required init?(coder: NSCoder) { fatalError("not from a storyboard") }
 
+    /// Every page gets tiles of its own. Told to show something else, they would hold up the whole app until the tile that
+    /// is being drawn is done, and on a heavy page that takes seconds.
     func show(_ page: Papers.Leaf?, _ size: CGSize) {
-        lock.withLock { (self.page, self.size) = (page, size) }
+        tiles?.removeFromSuperview()
+        if let tiles { Tiled.leave(tiles) }
+        tiles = nil
         frame = CGRect(origin: .zero, size: size)
-        layer.contents = nil
-        layer.setNeedsDisplay()
+        guard let page else { return }
+        let new = Tiled(page, size)
+        addSubview(new)
+        tiles = new
     }
 
-    /// With this, UIKit asks for the tiles.
-    override func draw(_ rect: CGRect) {}
+    deinit { if let tiles { Tiled.leave(tiles) } }
 
-    override func draw(_ layer: CALayer, in context: CGContext) {
-        let (page, size) = lock.withLock { (self.page, self.size) }
-        guard let page else { return }
-        context.setFillColor(gray: 1, alpha: 1)
-        context.fill(context.boundingBoxOfClipPath)
-        // Another page may be here by the time it is its turn.
-        Papers.draw(page, filling: size, in: context) { lock.withLock { self.page === page } }
+    private final class Tiled: UIView {
+        private final class Tiles: CATiledLayer {
+            override class func fadeDuration() -> CFTimeInterval { 0.1 }
+        }
+
+        private struct State {
+            var page: Papers.Leaf?
+            /// How many tiles are being drawn.
+            var busy = 0
+        }
+
+        override class var layerClass: AnyClass { Tiles.self }
+        /// The tiles are drawn beside the main thread.
+        private let state: OSAllocatedUnfairLock<State>
+        private let size: CGSize
+        /// Those that nobody sees any more, but that are still being drawn.
+        private static let leaving = OSAllocatedUnfairLock<[ObjectIdentifier: Tiled]>(uncheckedState: [:])
+
+        init(_ page: Papers.Leaf, _ size: CGSize) {
+            (state, self.size) = (OSAllocatedUnfairLock(uncheckedState: State(page: page)), size)
+            super.init(frame: CGRect(origin: .zero, size: size))
+            backgroundColor = .clear
+            isOpaque = false
+            isUserInteractionEnabled = false
+            guard let tiles = layer as? CATiledLayer else { return }
+            tiles.tileSize = CGSize(width: 1024, height: 1024)
+            tiles.levelsOfDetail = 5
+            tiles.levelsOfDetailBias = 4
+        }
+
+        required init?(coder: NSCoder) { fatalError("not from a storyboard") }
+
+        /// It goes as soon as nothing of it is being drawn.
+        nonisolated static func leave(_ one: Tiled) {
+            let busy = one.state.withLockUnchecked { state in
+                state.page = nil
+                return state.busy > 0
+            }
+            guard busy else { return }
+            leaving.withLockUnchecked { $0[ObjectIdentifier(one)] = one }
+            // The last tile may have been done just before.
+            one.done(0)
+        }
+
+        private nonisolated func done(_ tiles: Int) {
+            let over = state.withLockUnchecked { state in
+                state.busy -= tiles
+                return state.page == nil && state.busy == 0
+            }
+            guard over, let one = Self.leaving.withLockUnchecked({ $0.removeValue(forKey: ObjectIdentifier(self)) }) else { return }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { withExtendedLifetime(one) {} }
+        }
+
+        /// With this, UIKit asks for the tiles.
+        override func draw(_ rect: CGRect) {}
+
+        override func draw(_ layer: CALayer, in context: CGContext) {
+            let page = state.withLockUnchecked { state in
+                if state.page != nil { state.busy += 1 }
+                return state.page
+            }
+            guard let page else { return }
+            context.setFillColor(gray: 1, alpha: 1)
+            context.fill(context.boundingBoxOfClipPath)
+            // Another page may be here by the time it is its turn.
+            Papers.draw(page, filling: size, in: context) { state.withLockUnchecked { $0.page != nil } }
+            done(1)
+        }
     }
 }
 
