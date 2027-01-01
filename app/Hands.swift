@@ -507,7 +507,7 @@ extension Shelf {
     /// What the AI hears about the finished pages, and which of them it gets to see: after `transcribe` only those where
     /// something can go wrong, and after `mend` only those that have become different.
     private func shown(_ set: Typeset.Made, _ document: String, all: Bool) async -> String {
-        var said = set.faults.isEmpty ? "" : "\nSomething couldn't be set and is missing on the pages:\n" + set.faults.map { "- " + $0 }.joined(separator: "\n")
+        var said = set.faults.isEmpty ? "" : "\nThis isn't right in the text, or couldn't be set:\n" + set.faults.map { "- " + $0 }.joined(separator: "\n")
         guard let proofs, !Job.answers.model.here else { return said }
         var pages = Array(set.busy.prefix(10))
         if all { pages += (0..<set.document.pageCount).filter { !pages.contains($0) }.prefix(10 - pages.count) }
@@ -600,7 +600,7 @@ extension Shelf {
             store.delete(.document(new))
             store.rename(.document(back), to: now.name)
         })
-        return "It is changed, under the same name. Its tag is now \(tags.tag(.document(new)))." + (set.faults.isEmpty ? "" : "\nSomething couldn't be set and is missing: " + set.faults.joined(separator: "; "))
+        return "It is changed, under the same name. Its tag is now \(tags.tag(.document(new)))." + (set.faults.isEmpty ? "" : "\nThis isn't right in the text, or couldn't be set: " + set.faults.joined(separator: "; "))
     }
 
     /// Makes the file, outside of the library.
