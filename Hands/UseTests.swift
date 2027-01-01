@@ -1082,7 +1082,7 @@ final class UseTests: HandsCase {
             hold(title); tap("Delete"); Thread.sleep(forTimeInterval: 1); shot("deleted"); for _ in 0..<2 { again(); Thread.sleep(forTimeInterval: 25) }
             shot("still-deleted"); XCTAssertFalse(button(from: title).exists, "it comes back after it was deleted")
             settings(); for _ in 0..<5 where !app.buttons["Show the welcome again"].firstMatch.exists { app.swipeUp() }
-            tap("Show the welcome again"); XCTAssertTrue(start.waitForExistence(timeout: 6)); Thread.sleep(forTimeInterval: 2); start.tap(); Thread.sleep(forTimeInterval: 2); XCTAssertFalse(start.exists, "Start doesn't close the welcome")
+            tap("Show the welcome again"); XCTAssertTrue(start.waitForExistence(timeout: 6)); Thread.sleep(forTimeInterval: 5); start.tap(); Thread.sleep(forTimeInterval: 2); XCTAssertFalse(start.exists, "Start doesn't close the welcome")
             XCTAssertTrue(button(from: title).waitForExistence(timeout: 40), "asking for the welcome doesn't bring it back"); shot("back", wait: 1)
         }
     }
