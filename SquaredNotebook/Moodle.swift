@@ -233,7 +233,7 @@ final class Moodle {
         Self.ticket.save(nil)
         (signed, ended, trouble, known) = (false, false, nil, [:])
         kept = Kept()
-        Ahead.shared.forget()
+        Larder.shared.forget()
     }
 
     // MARK: Asking Moodle
@@ -374,7 +374,7 @@ final class Moodle {
 
     /// Brings a file to this device. `ahead`: nobody waits for it yet, so it costs nobody's mobile data.
     func load(_ file: File, ahead: Bool = false) async throws -> URL {
-        if let there = Ahead.shared.copy(file) { return there }
+        if let there = Larder.shared.copy(file) { return there }
         guard let token = Self.ticket.saved, var parts = URLComponents(string: file.link) else { throw Trouble(text: "Sign in to Moodle again in Settings.") }
         parts.queryItems = (parts.queryItems ?? []).filter { $0.name != "token" } + [URLQueryItem(name: "token", value: token)]
         guard let url = parts.url, Self.own(url) else { throw URLError(.badURL) }

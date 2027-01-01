@@ -73,7 +73,7 @@ extension Moodle {
         new.removeAll { $0.came < .now.addingTimeInterval(-14 * 86_400) }
         if new != kept.lectures ?? [] || met != kept.met { (kept.lectures, kept.met) = (new, met) }
         // That may take a while, and nothing has to wait for it.
-        Task { await Ahead.shared.bring(self) }
+        Task { await Larder.shared.bring(self) }
     }
 
     @Sendable nonisolated private static func slides(_ data: Data, _ course: Int) throws -> [(lecture: Lecture, changed: Date)] {
@@ -105,8 +105,8 @@ extension Moodle {
 
 /// The files of the newest slides and a small picture of each, so that they open at once. Only on a network that costs nothing.
 @MainActor @Observable
-final class Ahead {
-    static let shared = Ahead()
+final class Larder {
+    static let shared = Larder()
     private(set) var pictures: [String: UIImage] = [:]
     @ObservationIgnored private var busy = false
     private static let folder = URL.cachesDirectory.appending(path: "Lectures")
@@ -190,7 +190,7 @@ struct LectureList: View {
                     ForEach(all ? new : Array(new.prefix(Self.few))) { row($0) }
                 }
             }
-            .task { await Ahead.shared.recall(new) }
+            .task { await Larder.shared.recall(new) }
             .alert("That didn't work", isPresented: Binding(get: { trouble != nil }, set: { if !$0 { trouble = nil } })) { Button("OK") {} } message: { Text(trouble ?? "") }
         }
     }
@@ -222,7 +222,7 @@ struct LectureList: View {
 
     /// Its first slide.
     private func sheet(_ lecture: Moodle.Lecture) -> some View {
-        let picture = Ahead.shared.pictures[lecture.file.tag], shape = RoundedRectangle(cornerRadius: 6)
+        let picture = Larder.shared.pictures[lecture.file.tag], shape = RoundedRectangle(cornerRadius: 6)
         return ZStack {
             if let picture { Image(uiImage: picture).resizable().scaledToFit() } else {
                 shape.fill(Color.card).frame(width: 64, height: 48).overlay { Image(systemName: "play.rectangle").font(.system(size: 19)).foregroundStyle(Color.sign.opacity(0.65)) }
