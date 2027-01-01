@@ -121,6 +121,9 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     /// The pictures under the ink, and the one in the hand.
     private(set) var pictures: [Picture] = []
     private var shown: [UUID: UIImageView] = [:]
+    /// Those that are still being drawn, beside the main thread: turning to a page with photos would stand still.
+    private var coming: Set<UUID> = []
+    private static let photos = DispatchQueue(label: "photos on pages", qos: .userInitiated)
     /// A page much larger than the screen. Shapes, notes and words can lie on any page.
     private var board = false
     private let dots = Dots()
@@ -651,8 +654,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             tone = nil
             return soak()
         }
-        // The print takes a moment.
-        guard source == nil || under.image != nil else { return }
+        // The print takes a moment, and so do photos.
+        guard source == nil || under.image != nil, !pictures.contains(where: { coming.contains($0.id) }) else { return }
         let mine = tints, size = size
         let all = (source == nil ? [] : [(under.image, CGRect(origin: .zero, size: size))]) + pictures.map { (shown[$0.id]?.image, $0.box) }
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
@@ -1479,17 +1482,32 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         }
         for picture in new {
             let view = shown[picture.id] ?? {
-                let view = UIImageView(image: picture.image(book))
+                let view = UIImageView()
                 paper.addSubview(view)
                 shown[picture.id] = view
                 return view
             }()
-            // Drawn anew when it has grown.
-            if let image = view.image, picture.box.width > image.size.width * 1.5 { view.image = picture.image(book) }
             view.frame = picture.box
+            // Drawn anew when it has grown.
+            if view.image.map({ picture.box.width > $0.size.width * 1.5 }) ?? true { draw(picture, on: view, book) }
         }
         pictures = new
         tint()
+    }
+
+    private func draw(_ picture: Picture, on view: UIImageView, _ book: UUID) {
+        if let ready = picture.ready { return view.image = ready }
+        coming.insert(picture.id)
+        Self.photos.async { [weak self, weak view] in
+            let image = autoreleasepool { picture.image(book) }
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.coming.remove(picture.id)
+                guard let view, self.shown[picture.id] === view else { return }
+                view.image = image
+                self.tint()
+            }
+        }
     }
 
     /// Changes the pictures so that undo brings the old ones back.
@@ -2631,17 +2649,26 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         let part = picked.path.bounds.intersection(CGRect(origin: .zero, size: size))
         guard !part.isNull, part.width > 2, part.height > 2 else { return }
         let spot = convert(place(of: part), to: nil)
-        Front.show(UIActivityViewController(activityItems: [desk.screenshot(part)], applicationActivities: nil)) { spot.intersection($0) }
+        // A heavy page takes a moment.
+        Task {
+            let picture = await desk.screenshot(part)
+            Front.show(UIActivityViewController(activityItems: [picture], applicationActivities: nil)) { spot.intersection($0) }
+        }
     }
 
     private func copyPicked() {
         guard let picked else { return }
-        let all = canvas.drawing.strokes
-        Desk.clip = picked.within(all).map { all[$0] }
-        // Other apps get it as a picture.
-        let part = PKDrawing(strokes: Desk.clip)
-        UIPasteboard.general.image = Export.ink(part, part.bounds.insetBy(dx: -8, dy: -8), 3)
-        Desk.clipped = UIPasteboard.general.changeCount
+        let all = canvas.drawing.strokes, some = picked.within(all).map { all[$0] }
+        guard !some.isEmpty else { return }
+        (Desk.clip, Desk.clipped) = (some, UIPasteboard.general.changeCount)
+        // Other apps get it as a picture. That takes a moment, and of a whole whiteboard it would be too large to hold.
+        let part = PKDrawing(strokes: some), box = part.bounds.insetBy(dx: -8, dy: -8)
+        Task {
+            let data = await Studio.ask { Export.ink(part, box, min(3, 4000 / max(box.width, box.height))).pngData() }
+            guard let data, Desk.clipped == UIPasteboard.general.changeCount else { return }
+            UIPasteboard.general.setData(data, forPasteboardType: "public.png")
+            Desk.clipped = UIPasteboard.general.changeCount
+        }
     }
 
     private func erasePicked() {
