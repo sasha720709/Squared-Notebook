@@ -1,2 +1,2 @@
-focus 10 asked
-focus 10 asked bare
+focus 10 keys
+focus 10 keys scripted
