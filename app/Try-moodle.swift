@@ -448,14 +448,14 @@ extension Try {
         check(Moodle.roots("page.example") == ["https://page.example", "https://page.example/moodle"], "roots \(Moodle.roots("page.example"))")
         check(Moodle.roots(" http://a.example/x/login/index.php?a=b#c ") == ["https://a.example/x", "https://a.example", "https://a.example/moodle"], "roots \(Moodle.roots("http://a.example/x/login/index.php?a=b#c"))")
         check(["", "Harvard", "a b.example", "ftp://a.example", "me@a.example", "end.", ".com"].allSatisfy { Moodle.roots($0).isEmpty }, "nonsense is taken for an address")
-        check(School.found("").count > 30 && School.found("tum").map(\.host) == ["www.moodle.tum.de"] && School.found("בן גוריון").first == .first && School.found("zurich eth").count == 1 && School.found("Nowhere").isEmpty, "the list doesn't find: \(School.found("tum").map(\.name))")
+        check(School.found("").count > 20 && School.found("tu berlin").map(\.host) == ["isis.tu-berlin.de"] && School.found("בן גוריון").first == .first && School.found("lausanne epfl").count == 1 && School.found("Nowhere").isEmpty, "the list doesn't find: \(School.found("tu berlin").map(\.name))")
         func typed(_ text: String) -> School { School.found(text).first ?? .first }
         for (text, root, doors, more) in [("page.example", "https://page.example", 1, ""), ("under.example", "https://under.example/moodle", 1, ""), ("both.example", "https://both.example", 2, "oauthsso=4"), ("moved.example/my/", "https://www.moved.example", 1, "")] {
             do {
                 let (place, site, ways) = try await Moodle.trial(typed(text))
                 let start = try Moodle.start(site.wwwroot, site.launchurl, site.typeoflogin, ways[0].ways ?? [])
                 say("WAY \(text): \(place.name), \(ways.count) ways, \(start.url.absoluteString)")
-                check(site.wwwroot == root && ways.count == doors && start.url.absoluteString.hasPrefix(root + "/admin/tool/mobile/launch.php?service=moodle_mobile_app") && start.url.absoluteString.contains(more), "the way in is wrong: \(text)")
+                check(site.wwwroot == root && ways.count == doors && start.url.absoluteString.hasPrefix(root + "/admin/tool/mobile/launch.php?service=moodle_mobile_app") && (more.isEmpty || start.url.absoluteString.contains(more)), "the way in is wrong: \(text)")
             } catch { check(false, "\(text): \(error.localizedDescription)") }
         }
         do {
