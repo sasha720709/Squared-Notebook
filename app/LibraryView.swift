@@ -423,6 +423,18 @@ struct FolderView: View {
     init(id: UUID?, path: Binding<[Route]>, drawer: Drawer? = nil) { (self.id, _path, self.drawer) = (id, path, drawer) }
 
     var body: some View {
+        switch Traced.way {
+        case 1: AnyView(page)
+        case 2: AnyView(looks)
+        case 3: AnyView(shelves)
+        case 4: AnyView(level(nil))
+        case 5: AnyView(VStack { first })
+        case 6: AnyView(VStack { homework })
+        default: AnyView(everything)
+        }
+    }
+
+    private var everything: some View {
         page
             .overlay(alignment: .bottom) { if chosen != nil { selection } else if !talk.open { taken } }
             .sheet(isPresented: $settings) { SettingsView().environment(store).environment(cloud).environment(reading) }

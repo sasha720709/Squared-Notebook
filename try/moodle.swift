@@ -410,7 +410,8 @@ extension Try {
         check(moodle.open.map(\.id) == [34] && moodle.row.count == 11 && moodle.row.first?.id == 34, "with time left it isn't something to do")
         moodle.kept.checked?[34] = nil
         // A tap opens the window and brings nothing.
-        for (what, by, home) in [("home, opened and closed by itself", false, true), ("home, pressed, closed by itself", true, true), ("only the list, closed by itself", false, false)] {
+        for (what, by, home, way) in [("all", false, true, 0), ("all, closed directly", false, true, 10), ("without the sheets", false, true, 1), ("without the alerts", false, true, 2), ("only what is beside the menu", false, true, 3), ("only the scrolling", false, true, 4), ("only the top of the page", false, true, 5), ("only the homework", false, true, 6)] {
+            Traced.way = way
             let inside = home ? AnyView(NavigationStack { FolderView(id: nil, path: .constant([])) }) : AnyView(HomeworkList(open: { _ in }).padding())
             let host = UIHostingController(rootView: AnyView(inside.environment(store).environment(cloud).environment(ICloud(store)).environment(Reading(store)).environment(Talk()).environment(Tabs())))
             host.traitOverrides.horizontalSizeClass = .regular
@@ -426,6 +427,7 @@ extension Try {
             await wait(1.5)
             say("WINDOW test \(what): open \(host.presentedViewController != nil)")
             NotificationCenter.default.post(name: Notification.Name("HW"), object: nil)
+            if way == 10 { host.presentedViewController?.presentingViewController?.dismiss(animated: true) }
             for turn in 1...4 { await wait(0.5); say("WINDOW test \(turn): \(host.presentedViewController.map { "\(type(of: $0)) by \($0.presentingViewController.map { String(describing: type(of: $0)) } ?? "-")" } ?? "closed")") }
             host.presentedViewController?.dismiss(animated: false)
             await wait(0.5)
