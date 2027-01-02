@@ -618,6 +618,7 @@ final class Answers: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
             self?.touched = []
             guard let desk, desk.traces(touch, through: true) else { return false }
             desk.strip.hold(true)
+            desk.strip.traced = true
             return true
         }
         follower.goes = { [weak self, weak desk] touches in
@@ -626,6 +627,7 @@ final class Answers: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
         }
         follower.ends = { [weak self, weak desk] whole in
             desk?.trace.end()
+            desk?.strip.traced = false
             desk?.strip.hold(false)
             guard let self, whole, let first = self.touched.first else { return }
             // A dot belongs to what was written just before it. Alone it is only a tap.

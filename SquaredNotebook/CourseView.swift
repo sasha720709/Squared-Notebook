@@ -62,7 +62,9 @@ struct CourseView: View {
                         copied = true
                     }
                     Button("Open Claude", systemImage: "arrow.up.forward") { Self.openClaude() }
-                    Button("Paste the answer", systemImage: "clipboard") { if let new = UIPasteboard.general.string { text = Self.clean(new) } }
+                    Button("Paste the answer", systemImage: "clipboard") {
+                        Task { if let new = await Studio.system({ UIPasteboard.general.string }) { text = Self.clean(new) } }
+                    }
                 } header: { Text("Or let your Claude project write it") } footer: {
                     Text("Your project for the course knows most of this already. Send it the request in a new chat, copy its answer and paste it here.")
                 }
