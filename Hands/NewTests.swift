@@ -743,18 +743,21 @@ final class NewTests: HandsCase {
 
     /// The app stands still while a notebook slides in. Afterwards one tap has to lead out of it.
     private func heldUp(_ rounds: Int) {
-        executionTimeAllowance = 2400; begin("sk-ant-demo"); let phone = UIDevice.current.userInterfaceIdiom == .phone
+        executionTimeAllowance = 2400; begin("sk-ant-demo"); let phone = UIDevice.current.userInterfaceIdiom == .phone, file = ["-import", "/tmp/night/files/Homework 3.pdf"]
+        again(file); choose(); Thread.sleep(forTimeInterval: 2); again()
         func way() -> XCUIElement { phone && !any("home").exists ? app.buttons["Back"].firstMatch : any("home") }
         func inside() -> Bool { app.buttons["Pages"].firstMatch.exists }
         var second: [String] = [], never: [String] = [], first = 0
         for round in 0..<rounds {
-            let after = [0.3, 0.7, 1.0, 1.3, 1.7][round % 5], long = [3.0, 6.0][round / 5 % 2], what = "\(["made", "opened", "opened and left at once", "imported"][round % 4]), still for \(long) s after \(after) s"
-            switch round % 4 {
-            case 0: tap("Add"); tap("Notebook"); let field = app.textFields["new-name"].firstMatch; if field.waitForExistence(timeout: 6) { field.tap(); field.typeText("Held \(round)") }; let go = app.buttons["Create"].firstMatch; _ = go.waitForExistence(timeout: 4); drive("stop=\(long)&after=\(after)"); go.tap()
-            case 3: app.terminate(); drive("stop=\(long)&after=\(after + 1.5)"); again(["-import", "/tmp/night/files/Homework 3.pdf"])
-            default: let one = button(from: "Held 0"); guard one.waitForExistence(timeout: 8) else { shot("no-notebook-\(round)"); again(); continue }; drive("stop=\(long)&after=\(after)"); one.tap()
+            let kind = round % 4 == 0 && phone ? 1 : round % 4, after = [0.3, 0.7, 1.0, 1.3, 1.7][round % 5], long = [3.0, 6.0][round / 5 % 2], busy = round / 4 % 2 == 1
+            let what = "\(["made", "opened", "opened and left at once", "opened from the question"][kind]), \(busy ? "the Mac busy" : "still") for \(long) s after \(after) s"
+            func hold() { if busy { drive("load=60&long=\(long + after)") } else { drive("stop=\(long)&after=\(after)") } }
+            switch kind {
+            case 0: tap("Add"); tap("Notebook"); let field = app.textFields["new-name"].firstMatch; if field.waitForExistence(timeout: 6) { field.tap(); field.typeText("Held \(round)") }; let go = app.buttons["Create"].firstMatch; _ = go.waitForExistence(timeout: 4); hold(); go.tap()
+            case 3: again(file); let it = app.buttons["Open it"].firstMatch; guard it.waitForExistence(timeout: 10) else { shot("no-question-\(round)"); again(); continue }; hold(); it.tap()
+            default: let one = button(from: "Homework 3"); guard one.waitForExistence(timeout: 8) else { shot("no-notebook-\(round)"); again(); continue }; hold(); one.tap()
             }
-            Thread.sleep(forTimeInterval: after + long + (round % 4 == 2 ? 0.2 : 2.5)); if round % 4 == 3 { choose(); Thread.sleep(forTimeInterval: 2) }
+            Thread.sleep(forTimeInterval: after + long + (kind == 2 ? 0.2 : 2.5))
             guard app.buttons["Pages"].firstMatch.waitForExistence(timeout: 15) else { note("round \(round), \(what): no notebook came"); shot("none-\(round)"); again(); continue }
             if round < 4 { shot("in-\(round)", wait: 0) }; way().tap(); Thread.sleep(forTimeInterval: 3.5); if !inside() { first += 1; continue }
             shot("still-here-\(round)"); way().tap(); Thread.sleep(forTimeInterval: 3.5); if !inside() { second.append("\(round): \(what)"); continue }
@@ -765,13 +768,28 @@ final class NewTests: HandsCase {
     func testNewHeldUp() { heldUp(24) }
     func testPhoneHeldUp() throws { try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "only on an iPhone"); heldUp(24) }
 
+    /// The name of the notebook stands right beside the arrow back. Its menu is opened and closed again, and the notebook stays.
+    func testPhoneName() throws {
+        try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "only on an iPhone")
+        begin(); again(["-import", "/tmp/night/files/Homework 3.pdf"]); choose(); let pages = app.buttons["Pages"].firstMatch; XCTAssertTrue(pages.waitForExistence(timeout: 8), "the notebook didn't open")
+        for lying in [false, true] {
+            XCUIDevice.shared.orientation = lying ? .landscapeLeft : .portrait; Thread.sleep(forTimeInterval: 1.5)
+            for place in [0.5, 0.08, 0.3] {
+                let name = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Homework 3'")).firstMatch; guard name.exists else { shot("no-name"); XCTFail("no name in the bar: \(buttons)"); break }
+                note("\(lying ? "lying" : "upright"): the name is at \(name.frame)"); name.coordinate(withNormalizedOffset: CGVector(dx: place, dy: 0.5)).tap(); Thread.sleep(forTimeInterval: 3); shot("menu-\(lying ? "lying" : "upright")-\(place)")
+                at(0.5, 0.9).tap(); Thread.sleep(forTimeInterval: 3); XCTAssertTrue(pages.exists, "the notebook was left by itself")
+            }
+        }
+        XCUIDevice.shared.orientation = .portrait; Thread.sleep(forTimeInterval: 1); home(); XCTAssertFalse(pages.exists, "the arrow doesn't lead out"); here("the name of a notebook")
+    }
+
     /// A window is thrown down, and while it still closes a finger swipes back from the edge. After that the app has to hear fingers as before.
     func testPhoneSwipesBack() throws {
         try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "only on an iPhone")
-        begin(); make("Notebook", "Back"); let pages = app.buttons["Pages"].firstMatch; guard pages.waitForExistence(timeout: 6) else { return XCTFail("no overview on an iPhone: \(buttons)") }
+        begin(); again(["-import", "/tmp/night/files/Homework 3.pdf"]); choose(); let pages = app.buttons["Pages"].firstMatch; guard pages.waitForExistence(timeout: 6) else { return XCTFail("no overview on an iPhone: \(buttons)") }
         var left = 0, stayed = 0, shut = 0
         for round in 0..<40 {
-            if !pages.exists { let one = button(from: "Back"); guard one.waitForExistence(timeout: 6) else { shot("lost-\(round)"); return XCTFail("round \(round): neither in the notebook nor at home") }; one.tap(); guard pages.waitForExistence(timeout: 6) else { shot("deaf-\(round)"); return XCTFail("round \(round): a tap on the notebook does nothing any more") }; Thread.sleep(forTimeInterval: 0.8) }
+            if !pages.exists { let one = button(from: "Homework 3"); guard one.waitForExistence(timeout: 6) else { shot("lost-\(round)"); return XCTFail("round \(round): neither in the notebook nor at home") }; one.tap(); guard pages.waitForExistence(timeout: 6) else { shot("deaf-\(round)"); return XCTFail("round \(round): a tap on the notebook does nothing any more") }; Thread.sleep(forTimeInterval: 0.8) }
             pages.tap(); Thread.sleep(forTimeInterval: 1.2); if pages.isHittable { shot("deaf-\(round)"); return XCTFail("round \(round): a tap on “Pages” does nothing any more") }; if round == 0 { shot("window") }
             let top = app.sheets.firstMatch.exists ? Double(app.sheets.firstMatch.frame.minY / app.windows.firstMatch.frame.height) + 0.015 : 0.53
             touch([[(0.5, top), (0.5, min(top + 0.7, 0.97))], [(0.004, 0.3), (0.85, 0.3)]], seconds: 0.18, late: 0.18 + [0.03, 0.08, 0.13, 0.2, 0.3][round % 5]); Thread.sleep(forTimeInterval: 1.3); if round < 5 { shot("after-\(round)") }

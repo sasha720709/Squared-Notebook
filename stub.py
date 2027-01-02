@@ -1,5 +1,5 @@
 """Stands in for Claude, for Google's sign-in and for Google Drive while the app is looked at."""
-import json,time,base64,hashlib,threading,re,os,sys,uuid
+import json,subprocess,time,base64,hashlib,threading,re,os,sys,uuid
 from http.server import *
 from urllib.parse import *
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));import campus,deeds
@@ -142,6 +142,11 @@ class H(BaseHTTPRequestHandler):
     def word(s,d):
         d=json.dumps(d).encode();s.wfile.write(bytes([129])+(bytes([len(d)]) if len(d)<126 else bytes([126])+len(d).to_bytes(2,'big'))+d);s.wfile.flush()
     def control(s,q):
+        if 'load' in q:
+            # The whole Mac is busy: so many programs that only count, for so many seconds.
+            n,long=int(q['load']),float(q['long'])
+            for _ in range(n):subprocess.Popen([sys.executable,'-c',f'import time;e=time.time()+{long}\nwhile time.time()<e:pass'])
+            return s.send(200,{'load':n})
         if 'stop' in q:
             # The app stands still, as on an iPad that is busy: after so many seconds, for so many seconds.
             def still():
