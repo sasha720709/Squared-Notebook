@@ -99,7 +99,8 @@ private struct Shelves: UIViewRepresentable {
             new.appendSections([0])
             new.appendItems(pages)
             source.apply(new, animatingDifferences: !first) { [view] in
-                if let end, !first { view.scrollToItem(at: IndexPath(item: end, section: 0), at: end == 0 ? .top : .bottom, animated: true) }
+                // By now there may be fewer again, and a place behind the last one would close the app.
+                if let end, !first, end < view.numberOfItems(inSection: 0) { view.scrollToItem(at: IndexPath(item: end, section: 0), at: end == 0 ? .top : .bottom, animated: true) }
             }
             guard first else { return }
             DispatchQueue.main.async { [view, desk] in
@@ -194,7 +195,8 @@ private struct Thumb: View {
     @State private var picture: UIImage?
 
     var body: some View {
-        let size = notebook.area(page).size
+        // How much of a whiteboard is used is known only once its ink was read, and that isn't done here.
+        let size = notebook.isBoard ? picture?.size ?? CGSize(width: 900, height: 640) : notebook.area(page).size
         Color((notebook.dark(page) ? Tint.dark : .blue).ground)
             .aspectRatio(size.width / size.height, contentMode: .fit)
             .overlay { if let picture { Image(uiImage: picture).resizable() } }

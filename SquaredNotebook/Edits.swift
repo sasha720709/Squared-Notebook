@@ -13,11 +13,21 @@ struct Edit {
 
     var empty: Bool { added.isEmpty && old.isEmpty && gone.isEmpty && new.isEmpty }
 
-    /// The same line, also after it was saved and read again.
-    private static func same(_ one: PKStroke, _ other: PKStroke) -> Bool {
-        guard abs(one.path.creationDate.timeIntervalSince(other.path.creationDate)) < 0.01, one.path.count == other.path.count else { return false }
-        let a = one.renderBounds, b = other.renderBounds
-        return abs(a.minX - b.minX) < 1.5 && abs(a.minY - b.minY) < 1.5 && abs(a.maxX - b.maxX) < 1.5
+    /// Lines that are found again by when they were drawn, also after they were saved and read again. Comparing each with
+    /// each would take seconds on a full page.
+    private struct Known {
+        private var all: [Int: [(count: Int, box: CGRect)]] = [:]
+
+        init(_ strokes: [PKStroke]) { for one in strokes { all[Self.date(one), default: []].append((one.path.count, one.renderBounds)) } }
+
+        private static func date(_ one: PKStroke) -> Int { Int((one.path.creationDate.timeIntervalSinceReferenceDate * 100).rounded()) }
+
+        func holds(_ one: PKStroke) -> Bool {
+            let date = Self.date(one), near = (-1...1).flatMap { all[date + $0] ?? [] }
+            guard !near.isEmpty else { return false }
+            let count = one.path.count, box = one.renderBounds
+            return near.contains { $0.count == count && abs($0.box.minX - box.minX) < 1.5 && abs($0.box.minY - box.minY) < 1.5 && abs($0.box.maxX - box.maxX) < 1.5 }
+        }
     }
 
     func back(_ drawing: PKDrawing, _ things: [Thing]) -> (ink: PKDrawing?, things: [Thing]?) {
@@ -26,8 +36,8 @@ struct Edit {
             if let here = all.firstIndex(where: { $0.id == thing.id }) { all[here] = thing } else { all.insert(thing, at: min(at, all.count)) }
         }
         guard !gone.isEmpty || !new.isEmpty else { return (nil, all == things ? nil : all) }
-        let strokes = drawing.strokes.filter { one in !new.contains { Self.same($0, one) } }
-        return (PKDrawing(strokes: strokes + gone.filter { one in !strokes.contains { Self.same($0, one) } }), all == things ? nil : all)
+        let moved = Known(new), strokes = drawing.strokes.filter { !moved.holds($0) }, there = Known(strokes)
+        return (PKDrawing(strokes: strokes + gone.filter { !there.holds($0) }), all == things ? nil : all)
     }
 }
 
@@ -84,7 +94,7 @@ extension Shelf {
         ]
         return ["name": "edit", "description": "Changes the open page itself: adds texts, tables, comments, notes and shapes, changes or removes what lies there, and erases or moves handwriting. Everything for one wish in one call. Afterwards you see the page as it has become.", "input_schema": ["type": "object", "properties": [
             "add": list("New things. The app moves texts, tables and notes a little if something is written there already. Shapes, arrows and comments go exactly where you say.", [
-                "kind": ["type": "string", "enum": Laid.allCases.map(\.rawValue), "description": "text is words on the page; comment a small sign that opens when it is tapped; note a coloured sheet; circle, box and diamond are outlines, around something or with words in them"] as [String: Any],
+                "kind": ["type": "string", "enum": Laid.allCases.filter { $0 != .handwriting || !Edition.store }.map(\.rawValue), "description": "text is words on the page;\(Edition.store ? "" : " handwriting is the same in the user's own hand, as ink, only where they ask for their handwriting;") comment a small sign that opens when it is tapped; note a coloured sheet; circle, box and diamond are outlines, around something or with words in them"] as [String: Any],
             ].merging(place) { $1 }.merging(looks) { $1 }.merging(["left": number("The left edge, in pixels of the newest picture of the page. An arrow or a line begins at left and top, and ends at right and bottom")]) { $1 }, ["kind", "left", "top", "right", "bottom"]),
             "change": list("Things that are there already, by their tag. Say only what becomes different.", ["item": text("Its tag, such as t3f2a")].merging(place) { $1 }.merging(looks) { $1 }, ["item"]),
             "remove": ["type": "array", "items": ["type": "string"], "description": "The tags of things to take away"] as [String: Any],
@@ -94,7 +104,7 @@ extension Shelf {
         ] as [String: Any]] as [String: Any]]
     }()
 
-    enum Laid: String, CaseIterable { case text, table, comment, note, circle, box, diamond, arrow, line }
+    enum Laid: String, CaseIterable { case text, handwriting, table, comment, note, circle, box, diamond, arrow, line }
     enum Size: String, CaseIterable {
         case small, normal, large
         var letters: Double { switch self { case .small: 15; case .normal: 20; case .large: 30 } }
@@ -157,10 +167,13 @@ extension Shelf {
             // It may be tried only once: what was said before doesn't count.
             (edit, said) = (Edit(page: page), [])
             var strokes = drawing.strokes, things = before
+            // How far each line reaches, and where a long one runs: asked for a thousand places, and looked up only once.
+            var bounds = strokes.map(\.renderBounds), trails: [Int: [CGPoint]] = [:]
+            let pictures = fresh == nil ? book.pictures(page).map(\.box) : []
 
             func inside(_ box: CGRect) -> [Int] {
                 let wide = box.insetBy(dx: -4, dy: -4)
-                return strokes.indices.filter { wide.contains(strokes[$0].renderBounds.middle) && strokes[$0].renderBounds.width < box.width * 1.5 + 14 && strokes[$0].renderBounds.height < box.height * 1.5 + 14 }
+                return bounds.indices.filter { wide.contains(bounds[$0].middle) && bounds[$0].width < box.width * 1.5 + 14 && bounds[$0].height < box.height * 1.5 + 14 }
             }
             func keep(_ at: Int) {
                 let thing = things[at]
@@ -174,29 +187,34 @@ extension Shelf {
 
             for one in all("erase") {
                 guard let box = spot(one) else { said.append("Not erased: the place is outside of the picture."); continue }
-                let here = Set(inside(box))
+                let here = Set(inside(box)), rest = strokes.indices.filter { !here.contains($0) }
                 edit.gone += here.sorted().map { strokes[$0] }
-                strokes = strokes.indices.filter { !here.contains($0) }.map { strokes[$0] }
+                (strokes, bounds) = (rest.map { strokes[$0] }, rest.map { bounds[$0] })
                 said.append(here.isEmpty ? "Nothing is written by hand where you wanted to erase." : "Erased: \(here.count) strokes.")
             }
+            /// What was moved, as it was before. It may be moved more than once.
+            var still: [Int: PKStroke] = [:]
             for one in all("move") {
                 guard let box = spot(one), let across = (one["across"] as? NSNumber)?.doubleValue, let down = (one["down"] as? NSNumber)?.doubleValue else { said.append("Not moved: a place inside the picture, across and down are needed."); continue }
                 let here = inside(box), on = things.indices.filter { things[$0].tape == nil && box.contains(things[$0].box.middle) }
-                let whole = (here.map { strokes[$0].renderBounds } + on.map { things[$0].box }).reduce(CGRect.null) { $0.union($1) }
+                let whole = (here.map { bounds[$0] } + on.map { things[$0].box }).reduce(CGRect.null) { $0.union($1) }
                 guard !whole.isNull else { said.append("Nothing is there to be moved."); continue }
                 // All of it stays on the page.
                 let by = sight.step(across, down), x = min(max(by.x, -whole.minX), max(size.width - whole.maxX, 0)), y = min(max(by.y, -whole.minY), max(size.height - whole.maxY, 0))
                 for at in here {
-                    // Ink that was moved already in this step was never on the page like that.
-                    if let last = edit.new.firstIndex(where: { $0.path.creationDate == strokes[at].path.creationDate && $0.renderBounds == strokes[at].renderBounds }) { edit.new.remove(at: last) } else { edit.gone.append(strokes[at]) }
+                    if still[at] == nil { still[at] = strokes[at] }
                     strokes[at].transform = strokes[at].transform.concatenating(CGAffineTransform(translationX: x, y: y))
-                    edit.new.append(strokes[at])
+                    bounds[at] = bounds[at].offsetBy(dx: x, dy: y)
                 }
                 for at in on {
                     keep(at)
                     things[at].box = things[at].box.offsetBy(dx: x, dy: y)
                 }
                 said.append("Moved: \(here.count) strokes and \(on.count) things." + (abs(x - by.x) + abs(y - by.y) > 2 ? " Not as far as you said: the page ends there." : ""))
+            }
+            for (at, was) in still.sorted(by: { $0.key < $1.key }) {
+                edit.gone.append(was)
+                edit.new.append(strokes[at])
             }
             for tag in input["remove"] as? [Any] ?? [] {
                 guard let at = find(tag) else { said.append("\(Self.words(tag)): not removed, nothing has this tag."); continue }
@@ -211,11 +229,14 @@ extension Shelf {
             func free(_ box: CGRect, but own: UUID? = nil, air: Double, printed: Bool) -> Bool {
                 let round = box.insetBy(dx: -8 * part, dy: -8 * part), box = box.insetBy(dx: -air, dy: -air)
                 if things.contains(where: { $0.id != own && $0.comment == nil && !($0.bare == true && $0.table == nil && $0.box.contains(box)) && $0.box.intersects(round) }) { return false }
-                if book.pictures(page).contains(where: { $0.box.intersects(box) }) && fresh == nil { return false }
+                if pictures.contains(where: { $0.intersects(box) }) { return false }
                 if printed, let tone, !tone.empty(box) { return false }
-                return !strokes.contains { stroke in
-                    guard stroke.renderBounds.intersects(box) else { return false }
-                    return stroke.renderBounds.width < 30 && stroke.renderBounds.height < 30 || stroke.path.interpolatedPoints(by: .distance(6)).contains { box.contains($0.location.applying(stroke.transform)) }
+                return !bounds.indices.contains { at in
+                    guard bounds[at].intersects(box) else { return false }
+                    if bounds[at].width < 30, bounds[at].height < 30 { return true }
+                    let trail = trails[at] ?? strokes[at].path.interpolatedPoints(by: .distance(6)).map { $0.location.applying(strokes[at].transform) }
+                    trails[at] = trail
+                    return trail.contains { box.contains($0) }
                 }
             }
             /// The nearest place where it hides nothing.
@@ -246,7 +267,7 @@ extension Shelf {
             }
             func square(_ thing: inout Thing) {
                 guard squared else { return }
-                thing.square(20)
+                thing.square()
                 thing.box.origin = CGPoint(x: (thing.box.minX / 20).rounded() * 20, y: (thing.box.minY / 20).rounded() * 20)
             }
 
@@ -292,6 +313,35 @@ extension Shelf {
                 guard let box = spot(one) ?? (kind == .line || kind == .arrow ? CGRect.zero : nil) else { said.append("A \(kind.rawValue) wasn't added: its place is outside of the picture of \(sight.words) pixels."); continue }
                 var new: Thing, settles = false, printed = false
                 switch kind {
+                case .handwriting:
+                    guard !words.isEmpty else { said.append("Handwriting without words wasn't added."); continue }
+                    guard OwnHand.offered, let hand = OwnHand.shared.hand(for: words) else { said.append("Not written: the app doesn't know the user's handwriting yet. They write a sample in Settings, under “\(String(localized: "Handwriting"))”, “\(String(localized: "Write like me"))”. Tell them."); continue }
+                    let missing = hand.missing(words)
+                    guard missing.isEmpty else { said.append("Not written: the user's sample has no \(missing.joined(separator: " ")). Say it in other words, or tell them to write a sample in that language too."); continue }
+                    let tall = hand.usual * part * ((one["size"] as? String) == "small" ? 0.8 : (one["size"] as? String) == "large" ? 1.5 : 1), gap = Hand.gap(tall / part) * part
+                    let ink = hand.ink(words, within: min(max(box.width, 120 * part), size.width - 24), tall: tall, gap: gap, pen: Pen.width(.pen) * part, color: Ink.color(hex ?? shade))
+                    guard ink.lines > 0 else { continue }
+                    // Its place is looked for as that of a text.
+                    var thing = Thing(.text, from: box.origin, to: CGPoint(x: box.minX + ink.width, y: box.minY + Double(ink.lines) * gap + tall), color: shade)
+                    thing.box = CGRect(x: box.minX, y: box.minY, width: ink.width, height: Double(ink.lines) * gap + tall)
+                    if Hand.isRight(words) { thing.box.origin.x = box.maxX - ink.width }
+                    if squared { thing.box.origin.y = (thing.box.minY / 20).rounded() * 20 }
+                    let wanted = thing.box.origin
+                    guard settle(&thing, printed: true) else {
+                        let need = sight.pixels(thing.box)
+                        said.append("Not written: there is no free place of \(Int(need.width)) × \(Int(need.height)) pixels on this page. Use new_page, or make it smaller.")
+                        continue
+                    }
+                    let new = ink.strokes.map { stroke in
+                        var stroke = stroke
+                        stroke.transform = CGAffineTransform(translationX: thing.box.minX, y: thing.box.minY + gap)
+                        return stroke
+                    }
+                    edit.new += new
+                    strokes += new
+                    bounds += new.map(\.renderBounds)
+                    said.append("Written by hand, \(place(thing))." + (hypot(thing.box.minX - wanted.x, thing.box.minY - wanted.y) > 24 * part ? " It was moved to where nothing is written." : ""))
+                    continue
                 case .text:
                     guard !words.isEmpty else { said.append("A text without words wasn't added."); continue }
                     new = Thing(.text, from: box.origin, to: CGPoint(x: box.maxX, y: box.maxY), color: hex ?? shade)
@@ -321,7 +371,7 @@ extension Shelf {
                     var box = box
                     if words.isEmpty {
                         // Around what is written there, and not through it.
-                        let here = inside(box).map { strokes[$0].renderBounds }.reduce(CGRect.null) { $0.union($1) }
+                        let here = inside(box).map { bounds[$0] }.reduce(CGRect.null) { $0.union($1) }
                         if !here.isNull { box = kind == .box ? here.insetBy(dx: -8, dy: -8) : here.insetBy(dx: -here.width * 0.16 - 10, dy: -here.height * 0.16 - 8) }
                     }
                     new = Thing(kind == .circle ? .oval : kind == .box ? .box : .diamond, from: box.origin, to: CGPoint(x: box.maxX, y: box.maxY), color: hex ?? (words.isEmpty ? Dye.red.hex : shade), bare: true)

@@ -48,6 +48,7 @@ final class Voice {
             trouble = String(localized: "Allow speech recognition for Open Write in the Settings app, under Apps.")
             return
         }
+        _ = await Studio.system { Self.known.count }
         guard mine == turn else { return }
         let first = Self.languages.first, live = first.flatMap { Self.live($0.1, Self.useful(terms)) }
         do {
@@ -159,7 +160,7 @@ final class Voice {
     private func rest() {
         meter?.cancel()
         recording = nil
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        Recording.rest()
     }
 
     nonisolated private static func allowed() async -> Bool {
@@ -171,11 +172,13 @@ final class Voice {
     /// A name that is empty or a whole sentence is no help, and may be refused.
     private static func useful(_ terms: [String]) -> [String] { terms.filter { !$0.isEmpty && $0.count <= 40 } }
 
+    /// What Apple can write down. The system is asked once, as it takes a moment.
+    nonisolated private static let known = SFSpeechRecognizer.supportedLocales()
+
     /// The languages of this device and its keyboards, and the three of its owner.
     private static var languages: [(String, Locale)] {
         let last = UserDefaults.standard.string(forKey: "voice").map { [$0] } ?? []
         let wanted = last + Locale.preferredLanguages + UITextInputMode.activeInputModes.compactMap(\.primaryLanguage) + ["en", "ru", "he"]
-        let known = SFSpeechRecognizer.supportedLocales()
         let usual = ["en": "en-US", "ru": "ru-RU", "he": "he-IL"]
         var all: [(String, Locale)] = []
         for name in wanted {
@@ -308,26 +311,33 @@ final class Voice {
     /// The microphone: into a file, and to the one who writes it down meanwhile.
     nonisolated private final class Recording: @unchecked Sendable {
         let url = URL.temporaryDirectory.appending(path: "question-\(UUID().uuidString).caf")
-        private let engine = AVAudioEngine(), lock = NSLock()
-        private var file: AVAudioFile?, live: SFSpeechAudioBufferRecognitionRequest?, long = 0.0, power = -160.0, most = -160.0
+        private let lock = NSLock()
+        private var engine: AVAudioEngine?, file: AVAudioFile?, live: SFSpeechAudioBufferRecognitionRequest?, long = 0.0, power = -160.0, most = -160.0
         /// How loud it is now, in decibels.
         var loud: Double { lock.withLock { power } }
         /// Nothing in it was as loud as somebody who speaks to the device.
         var quiet: Bool { lock.withLock { most < -45 } }
 
-        /// Not on the main thread: waking the microphone takes a moment, and the button would stand still.
+        /// The microphone is woken and let go here, one after the other. Not on the main thread: both take a moment, with
+        /// headphones more than that, and everything would stand still.
+        private static let line = DispatchQueue(label: "microphone", qos: .userInitiated)
+
         static func begin(_ live: SFSpeechAudioBufferRecognitionRequest?, longest: Double) async throws -> Recording {
+            try await withCheckedThrowingContinuation { done in line.async { done.resume(with: Result { try Self.begun(live, longest) }) } }
+        }
+
+        private static func begun(_ live: SFSpeechAudioBufferRecognitionRequest?, _ longest: Double) throws -> Recording {
             let session = AVAudioSession.sharedInstance()
             try session.setCategory(.record, mode: .default)
             // Or nobody would feel that it listens now.
             try? session.setAllowHapticsAndSystemSoundsDuringRecording(true)
             try session.setActive(true)
-            let one = Recording(), input = one.engine.inputNode, format = input.outputFormat(forBus: 0)
+            let one = Recording(), engine = AVAudioEngine(), input = engine.inputNode, format = input.outputFormat(forBus: 0)
             guard format.sampleRate > 0, format.channelCount > 0 else { throw Trouble(said: "") }
-            (one.file, one.live) = (try AVAudioFile(forWriting: one.url, settings: format.settings), live)
+            (one.engine, one.file, one.live) = (engine, try AVAudioFile(forWriting: one.url, settings: format.settings), live)
             input.installTap(onBus: 0, bufferSize: 2048, format: format) { [weak one] buffer, _ in one?.take(buffer, longest) }
-            one.engine.prepare()
-            do { try one.engine.start() } catch {
+            engine.prepare()
+            do { try engine.start() } catch {
                 input.removeTap(onBus: 0)
                 throw error
             }
@@ -350,22 +360,27 @@ final class Voice {
 
         /// How many seconds were said.
         @discardableResult func end() -> Double {
-            engine.inputNode.removeTap(onBus: 0)
-            engine.stop()
-            return lock.withLock {
+            let (long, engine) = lock.withLock {
                 live?.endAudio()
-                (file, live) = (nil, nil)
-                return long
+                defer { (self.engine, file, live) = (nil, nil, nil) }
+                return (self.long, self.engine)
             }
+            Self.line.async {
+                engine?.inputNode.removeTap(onBus: 0)
+                engine?.stop()
+            }
+            return long
         }
+
+        static func rest() { line.async { try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation) } }
     }
 
     private static func choose(_ heard: [(language: String, text: String)], _ terms: [String]) async throws -> String {
         let names = Locale(identifier: "en")
         let list = heard.map { "\(names.localizedString(forLanguageCode: $0.language) ?? $0.language): \($0.text)" }.joined(separator: "\n")
         let answer = try await AI.say(Job.finding.model, """
-        A student spoke a question about his handwritten notes. Speech recognisers for different languages each wrote down what they heard. He spoke one of these languages, perhaps with words of another mixed in, often English terms such as BFS. So one line is mostly right, and the others are nonsense that only sounds alike.
-        Write down what he said, in the language he spoke, with the terms spelled properly. Use the other lines only where the right one has garbled a word of another language. Add nothing, answer nothing and explain nothing: reply with his words alone. If no line makes sense, reply with an empty pair of brackets: [].
+        A student said something while working on his handwritten notes: a question about them, or words that are to be written there. Speech recognisers for different languages each wrote down what they heard. He spoke one of these languages, perhaps with words of another mixed in, often English terms such as BFS. So one line is mostly right, and the others are nonsense that only sounds alike.
+        Write down what he said, in the language he spoke, with the terms spelled properly. Use the other lines only where the right one has garbled a word of another language. Add nothing, answer nothing, explain nothing, and make no question of what is none: reply with his words alone. If no line makes sense, reply with an empty pair of brackets: [].
         """ + (terms.isEmpty ? "" : "\nWords from his notes: " + terms.prefix(60).joined(separator: ", ")), [["type": "text", "text": list]], effort: "low", room: 2000)
         let said = answer.trimmingCharacters(in: .whitespacesAndNewlines)
         return said == "[]" ? "" : said

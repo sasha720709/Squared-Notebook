@@ -9,8 +9,24 @@ struct News: View {
         var id: String { title.key }
     }
 
-    /// One list for every build with something that people would not find by themselves. New ones go to the end.
-    static let updates: [[Change]] = [
+    /// In the App Store there is one short list for every version, not one for each build that testers had.
+    static let updates: [[Change]] = Edition.store ? versions : builds
+
+    /// The lists of the App Store. Version 1.0 counted 22. New ones go to the end.
+    private static let versions: [[Change]] = Array(repeating: [], count: 22) + [
+        [
+            Change(sign: "square.and.pencil", title: "The AI works on your page", text: "Ask for a table, a text, a comment or a circle around something. Undo takes it back."),
+            Change(sign: "rectangle.on.rectangle", title: "Tabs", text: "Open notebooks stand in a row at the top, as soon as there is more than one."),
+            Change(sign: "sidebar.left", title: "Your files over the page", text: "Swipe in from the left edge of the screen, and your files slide over the notebook."),
+            Change(sign: "face.smiling", title: "New tools for your bar", text: "Stickers, a timer, speech to text, colours, widths, and tape that hides an answer until you tap it. Add them in Appearance, under “Arrange the buttons”."),
+            Change(sign: "text.bubble", title: "Comments", text: "Tap a place on the page and write. Add the button in Appearance, under “Arrange the buttons”."),
+            Change(sign: "lasso", title: "Circle it, tap it, move it", text: "Draw a circle around something with the pen, then tap the circle."),
+            Change(sign: "chart.bar", title: "What is used is counted", text: Tally.words),
+        ],
+    ]
+
+    /// One list for every build with something that testers would not find by themselves. New ones go to the end.
+    private static let builds: [[Change]] = [
         [
             Change(sign: "hand.tap", title: "Undo with two fingers", text: "Tap the page with two fingers to undo, and with three to redo."),
             Change(sign: "hand.point.up.left", title: "Tools under your finger", text: "If you write with a Pencil, hold one finger on the page. Colours, the eraser and Paste open right there."),
@@ -179,6 +195,14 @@ struct News: View {
             Change(sign: "square.and.pencil", title: "The AI works on your page", text: "Ask for a table, a text, a comment or a circle around something. Undo takes it back."),
             Change(sign: "pencil.and.list.clipboard", title: "Worksheets to write on", text: "Ask for exercises, and they come as new pages."),
         ],
+        [
+            Change(sign: "creditcard", title: "Try the subscription", text: "The last row in Settings. It costs no real money."),
+            Change(sign: "chart.bar", title: "What is used is counted", text: Tally.words),
+        ],
+        [
+            Change(sign: "signature", title: "Write like me", text: "In Settings, under Handwriting, write a few lines. Then the AI can write in your own hand when you ask."),
+            Change(sign: "text.append", title: "Finish my lines", text: "Turn it on there, pause while you write, and the rest appears faintly. Tap it to keep it."),
+        ],
     ]
 
     /// How many of the updates are known already.
@@ -228,7 +252,7 @@ struct Announcing: ViewModifier {
                 Button(one.yes) { answer(one, true) }
                 Button("Not now", role: .cancel) { answer(one, false) }
             } message: { one in Text(one.terms) }
-            .sheet(isPresented: $open, onDismiss: { known = News.updates.count }) {
+            .sheet(isPresented: $open, onDismiss: { known = News.updates.count; Tally.tell() }) {
                 NavigationStack {
                     News(known: max(known, 0)).toolbar { Button("Done") { open = false } }
                 }

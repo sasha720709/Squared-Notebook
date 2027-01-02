@@ -8,6 +8,7 @@ enum Studio {
     private static let small = DispatchQueue(label: "small pictures", qos: .userInitiated)
     private static let large = DispatchQueue(label: "whole pages", qos: .utility)
     private static let asked = DispatchQueue(label: "what is asked about", qos: .userInitiated)
+    private static let outside = DispatchQueue(label: "what the system is asked", qos: .userInitiated, attributes: .concurrent)
 
     /// A small picture that is on the screen. Nil if it isn't needed any more when its turn comes.
     static func picture(_ notebook: Notebook, _ page: UUID, scale: CGFloat) async -> UIImage? {
@@ -27,5 +28,26 @@ enum Studio {
     /// Anything that takes longer.
     static func make<Result>(_ work: @escaping () -> Result) async -> Result {
         await withCheckedContinuation { next in large.async { next.resume(returning: autoreleasepool(invoking: work)) } }
+    }
+
+    /// What the system is asked, if the answer can take seconds: the clipboard may be that of an iPhone nearby.
+    static func system<Result>(_ work: @escaping () -> Result) async -> Result {
+        await withCheckedContinuation { next in outside.async { next.resume(returning: autoreleasepool(invoking: work)) } }
+    }
+}
+
+/// The system closes an app that takes too much memory, without a word. Before that it says that memory is short.
+enum Slim {
+    @MainActor static func listen() {
+        NotificationCenter.default.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated {
+                Papers.slim()
+                Covers.slim()
+                Picture.slim()
+                PrintView.slim()
+                for desk in Desk.opened { desk.strip.slim() }
+            }
+            Task { await Qwen.shared.leave() }
+        }
     }
 }

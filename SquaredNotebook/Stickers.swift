@@ -43,7 +43,7 @@ enum Sticker: String, CaseIterable, Identifiable {
     /// As it is seen where one is chosen.
     @MainActor var image: UIImage? {
         if let known = Self.small[self] { return known }
-        guard let pdf, let source = CGDataProvider(data: pdf as CFData), let page = CGPDFDocument(source)?.page(at: 1) else { return nil }
+        guard let pdf, let source = CGDataProvider(data: pdf as CFData), let page = CGPDFDocument(source)?.page(at: 1).map(Papers.Leaf.init) else { return nil }
         let size = CGSize(width: 56, height: 56), format = UIGraphicsImageRendererFormat()
         (format.scale, format.opaque) = (3, false)
         let image = UIGraphicsImageRenderer(size: size, format: format).image { Papers.draw(page, filling: size, in: $0.cgContext) }
@@ -68,7 +68,7 @@ struct StickerButton: View {
     var body: some View {
         Button { open = true } label: { BarSign(item: .sticker, size: size, lit: open) }
             .buttonStyle(Springy(depth: 0.82, lift: 1)).accessibilityLabel(BarItem.sticker.name)
-            .popover(isPresented: $open) {
+            .bubble($open) {
                 StickerChoices { one in
                     open = false
                     desk.stick(one)

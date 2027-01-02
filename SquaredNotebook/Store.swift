@@ -93,6 +93,18 @@ struct Notebook: Codable, Identifiable, Hashable {
     func wide(_ page: UUID) -> Bool { wides?.contains(page.uuidString) == true && print(page) == nil }
     func pictures(_ page: UUID) -> [Picture] { pictures?[page.uuidString] ?? [] }
 
+    /// One that came damaged has a page all the same, the same one on every device, and no page twice.
+    var whole: Notebook {
+        let once = pages.once
+        guard pages.isEmpty || open < 0 || once.count < pages.count else { return self }
+        var new = self
+        new.pages = pages.isEmpty ? [id] : once
+        new.open = pages.isEmpty ? max(open, 0) : once.firstIndex(of: front) ?? 0
+        return new
+    }
+    /// The page that was open last.
+    var front: UUID { pages.isEmpty ? id : pages[min(max(open, 0), pages.count - 1)] }
+
     /// Pages of a file that lies beside it already.
     mutating func lay(_ new: [(page: UUID, print: Print)], at spot: Int) {
         pages.insert(contentsOf: new.map(\.page), at: spot)
@@ -176,12 +188,33 @@ enum Disk {
         try data.write(to: url, options: .atomic)
     }
 
+    /// What was deleted goes into the bin. The same one from an earlier time makes room there: otherwise it would stay where it is,
+    /// and be back at the next start.
+    static func throwAway(_ place: URL, _ name: String) {
+        guard FileManager.default.fileExists(atPath: place.path) else { return }
+        try? FileManager.default.createDirectory(at: bin, withIntermediateDirectories: true)
+        try? FileManager.default.removeItem(at: bin.appending(path: name))
+        try? FileManager.default.moveItem(at: place, to: bin.appending(path: name))
+    }
+
     static func save(_ notebook: Notebook) {
         queue.async {
             guard let data = try? JSONEncoder().encode(notebook) else { return }
             try? write(data, to: folder(notebook.id).appending(path: "notebook.json"))
         }
     }
+}
+
+extension Array {
+    /// Everything only once. Lists with something in them twice close the app.
+    func once<ID: Hashable>(by id: (Element) -> ID) -> [Element] {
+        var seen: Set<ID> = []
+        return filter { seen.insert(id($0)).inserted }
+    }
+}
+
+extension Array where Element: Hashable {
+    var once: [Element] { once(by: \.self) }
 }
 
 /// The folders, notebooks and documents.
@@ -192,8 +225,14 @@ final class Store {
     private(set) var boards: Set<UUID> = []
     private(set) var canvases: Set<UUID> = []
     private(set) var folders: [Folder] = [] {
-        didSet { if folders.count < oldValue.count { tell("Folders/", Set(oldValue.map(\.id.uuidString)).subtracting(folders.map(\.id.uuidString))) } }
+        didSet {
+            if folders.count < oldValue.count { tell("Folders/", Set(oldValue.map(\.id.uuidString)).subtracting(folders.map(\.id.uuidString))) }
+            findRings()
+        }
     }
+    /// Two devices can put two folders into each other at the same time. One of them then lies at the top, on every device the
+    /// same one: otherwise nobody would see them again, nor what is in them.
+    private(set) var ringed: Set<UUID> = []
     private(set) var documents: [Document] = [] {
         didSet { if !oldValue.isEmpty { tell("Files/", Set(oldValue.filter(\.waiting).map(\.id)).subtracting(documents.map(\.id))) } }
     }
@@ -226,16 +265,17 @@ final class Store {
         let found = (try? FileManager.default.contentsOfDirectory(at: Disk.root, includingPropertiesForKeys: nil)) ?? []
         notebooks = found.compactMap { folder in
             guard let data = try? Data(contentsOf: folder.appending(path: "notebook.json")) else { return nil }
-            return try? JSONDecoder().decode(Notebook.self, from: data)
-        }
+            return (try? JSONDecoder().decode(Notebook.self, from: data))?.whole
+        }.once(by: \.id)
         sort()
         sortBoards()
         guard let data = try? Data(contentsOf: Disk.library), let saved = try? JSONDecoder().decode(Saved.self, from: data) else {
             Disk.setAside()
             return
         }
-        (folders, documents, bin) = (saved.folders, saved.documents, saved.bin)
-        (thrownFiles, goneFiles, goneBooks) = (saved.thrownFiles ?? [], saved.goneFiles, saved.goneBooks)
+        (folders, documents, bin) = (saved.folders.once(by: \.id), saved.documents.once(by: \.id), saved.bin.once(by: \.id))
+        findRings()
+        (thrownFiles, goneFiles, goneBooks) = ((saved.thrownFiles ?? []).once(by: \.id), saved.goneFiles, saved.goneBooks)
         let since = Date.now.addingTimeInterval(-30 * 86_400), old = thrownFiles.filter { $0.date < since }.map(\.id)
         for name in bin.filter({ $0.date < since }).map(\.id.uuidString) + old {
             Disk.queue.async { try? FileManager.default.removeItem(at: Disk.bin.appending(path: name)) }
@@ -246,6 +286,21 @@ final class Store {
     }
 
     private func sort() { notebooks.sort { $0.changed > $1.changed } }
+
+    private func findRings() {
+        let above = Dictionary(folders.map { ($0.id, $0.parent) }) { $1 }
+        var new: Set<UUID> = [], seen: Set<UUID> = []
+        for folder in folders {
+            var way: [UUID] = [], next: UUID? = folder.id
+            while let id = next, seen.insert(id).inserted {
+                way.append(id)
+                next = above[id] ?? nil
+            }
+            // The way up has come back to itself.
+            if let next, let start = way.firstIndex(of: next), let top = way[start...].min(by: { $0.uuidString < $1.uuidString }) { new.insert(top) }
+        }
+        if new != ringed { ringed = new }
+    }
 
     private func sortBoards() {
         let new = Set(notebooks.lazy.filter(\.isBoard).map(\.id))
@@ -268,9 +323,10 @@ final class Store {
 
     /// What lies in a folder that is no more lies at the top.
     private func home(_ id: UUID?) -> UUID? { folder(id)?.id }
+    private func home(of folder: Folder) -> UUID? { ringed.contains(folder.id) ? nil : home(folder.parent) }
 
     func folders(in parent: UUID?) -> [Folder] {
-        folders.filter { home($0.parent) == parent }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        folders.filter { home(of: $0) == parent }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
     func notebooks(in parent: UUID?) -> [Notebook] { notebooks.filter { home($0.folder) == parent } }
     /// The last opened first.
@@ -284,7 +340,7 @@ final class Store {
         var path: [Folder] = [], next = id
         while let folder = folder(next), !path.contains(where: { $0.id == folder.id }) {
             path.insert(folder, at: 0)
-            next = folder.parent
+            next = home(of: folder)
         }
         return path
     }
@@ -295,7 +351,7 @@ final class Store {
     func inside(_ id: UUID) -> Set<UUID> {
         var all: Set<UUID> = [id], more = [id]
         while let next = more.popLast() {
-            for folder in folders where folder.parent == next && all.insert(folder.id).inserted { more.append(folder.id) }
+            for folder in folders where folder.parent == next && !ringed.contains(folder.id) && all.insert(folder.id).inserted { more.append(folder.id) }
         }
         return all
     }
@@ -392,15 +448,21 @@ final class Store {
     }
 
     /// A notebook that was made out of the very same file.
-    func twin(of url: URL) -> Notebook? {
-        guard Papers.fits(url), let (data, name) = try? Papers.look(url) else { return nil }
-        return notebooks.first { book in
-            book.papers.contains { paper in
-                if paper == name { return true }
-                let file = Papers.file(book.id, paper)
-                return (try? file.resourceValues(forKeys: [.fileSizeKey]))?.fileSize == data.count && (try? Data(contentsOf: file, options: .mappedIfSafe)) == data
-            }
-        }
+    func twin(of url: URL) async -> Notebook? {
+        guard Papers.fits(url) else { return nil }
+        let all = notebooks.map { ($0.id, $0.papers) }
+        // A large file takes a while to read, and one in iCloud has to come first.
+        let found = await Task.detached(priority: .userInitiated) { () -> UUID? in
+            guard let (data, name) = try? Papers.look(url) else { return nil }
+            return all.first { id, papers in
+                papers.contains { paper in
+                    if paper == name { return true }
+                    let file = Papers.file(id, paper)
+                    return (try? file.resourceValues(forKeys: [.fileSizeKey]))?.fileSize == data.count && (try? Data(contentsOf: file, options: .mappedIfSafe)) == data
+                }
+            }?.0
+        }.value
+        return found.flatMap { self[$0] }
     }
 
     /// Makes a notebook out of a PDF that lies on Drive. What is written goes into that same file.
@@ -417,6 +479,7 @@ final class Store {
 
     /// Takes in a notebook whose files are already in place, or replaces it.
     func adopt(_ notebook: Notebook) {
+        let notebook = notebook.whole
         notebooks.removeAll { $0.id == notebook.id }
         notebooks.append(notebook)
         sort()
@@ -501,6 +564,14 @@ final class Store {
         keep()
     }
 
+    /// The same for one that may be large, or still has to come from iCloud: nothing waits for it.
+    func fetch(_ url: URL, into folder: UUID?) async throws {
+        let id = "new-" + UUID().uuidString
+        try await Task.detached(priority: .userInitiated) { try Self.copy(url, to: id) }.value
+        enter(url, id, folder)
+        keep()
+    }
+
     /// Copies one file in, and says which one it is now.
     func put(_ url: URL, into folder: UUID?, id: UUID = UUID()) throws -> String {
         let id = try bring(url, into: folder, id)
@@ -509,14 +580,22 @@ final class Store {
     }
 
     private func bring(_ url: URL, into folder: UUID?, _ new: UUID = UUID()) throws -> String {
-        let open = url.startAccessingSecurityScopedResource()
+        let id = "new-" + new.uuidString
+        try Self.copy(url, to: id)
+        enter(url, id, folder)
+        return id
+    }
+
+    nonisolated private static func copy(_ url: URL, to id: String) throws {
+        let open = url.startAccessingSecurityScopedResource(), spot = Disk.outbox.appending(path: id)
         defer { if open { url.stopAccessingSecurityScopedResource() } }
-        let id = "new-" + new.uuidString, spot = Disk.outbox.appending(path: id)
         try FileManager.default.createDirectory(at: spot, withIntermediateDirectories: true)
         try FileManager.default.copyItem(at: url, to: spot.appending(path: url.lastPathComponent))
+    }
+
+    private func enter(_ url: URL, _ id: String, _ folder: UUID?) {
         let type = UTType(filenameExtension: url.pathExtension)?.preferredMIMEType ?? "application/octet-stream"
         documents.append(Document(id: id, name: url.lastPathComponent, type: type, folder: folder))
-        return id
     }
 
     func update(document id: String, _ change: (inout Document) -> Void) {
@@ -562,6 +641,8 @@ final class Store {
     func move(_ item: Item, to folder: UUID?) {
         switch item {
         case .folder(let id):
+            // Where they lie now is where they are shown.
+            for ring in ringed { update(folder: ring) { $0.parent = nil } }
             guard id != folder, folder.map({ !inside(id).contains($0) }) ?? true else { return }
             update(folder: id) { $0.parent = folder }
         case .notebook(let id): update(id) { ($0.folder, $0.quick) = (folder, nil) }
@@ -579,7 +660,7 @@ final class Store {
 
     func parent(_ item: Item) -> UUID? {
         switch item {
-        case .folder(let id): home(folder(id)?.parent)
+        case .folder(let id): folder(id).flatMap(home(of:))
         case .notebook(let id): home(self[id]?.folder)
         case .document(let id): home(document(id)?.folder)
         }
@@ -663,12 +744,10 @@ final class Store {
     private func throwAway(document id: String) {
         guard let document = document(id) else { return }
         documents.removeAll { $0.id == id }
+        thrownFiles.removeAll { $0.id == id }
         thrownFiles.insert(ThrownFile(document: document, from: pathName(document.folder)), at: 0)
         guard document.waiting else { return goneFiles.append(id) }
-        Disk.queue.async {
-            try? FileManager.default.createDirectory(at: Disk.bin, withIntermediateDirectories: true)
-            try? FileManager.default.moveItem(at: Disk.outbox.appending(path: id), to: Disk.bin.appending(path: id))
-        }
+        Disk.queue.async { Disk.throwAway(Disk.outbox.appending(path: id), id) }
     }
 
     /// The same for a file.
@@ -691,12 +770,10 @@ final class Store {
         guard let notebook = self[id] else { return }
         notebooks.removeAll { $0.id == id }
         tell("Notebooks/", [id.uuidString])
+        bin.removeAll { $0.id == id }
         bin.insert(Thrown(notebook: notebook, from: pathName(notebook.folder)), at: 0)
         if notebook.drive != nil || notebook.original != nil { goneBooks.append(id) }
-        Disk.queue.async {
-            try? FileManager.default.createDirectory(at: Disk.bin, withIntermediateDirectories: true)
-            try? FileManager.default.moveItem(at: Disk.folder(id), to: Disk.bin.appending(path: id.uuidString))
-        }
+        Disk.queue.async { Disk.throwAway(Disk.root.appending(path: id.uuidString), id.uuidString) }
     }
 
     /// Takes a notebook out of the bin again, into its folder if that is still there.
