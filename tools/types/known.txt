@@ -38,3 +38,4 @@ Try-ramble.swift	'([UIMenuElement]) -> Void' is not representable in Objective-C
 Try-ramble.swift	'@escaping' only applies to function types	typealias Give = @convention(block) (@escaping @convention(block) ([UIMenuElement]) -> Void) -> Void
 Try-ramble.swift	value of type 'UITextField' has no member 'delegate'	if one.delegate?.textFieldShouldReturn?(one) != false { one.sendActions(for: .editingDidEndOnExit) }
 Try-ramble.swift	value of type 'any UIScrollViewDelegate' has no member 'textView'	if one.delegate?.textView?(one, shouldChangeTextIn: one.selectedRange, replacementText: "\n") != false { one.insertText("\n") }
+Subscription.swift	'DateComponentsFormatter' is unavailable: Not supported in swift-corelibs-foundation	return DateComponentsFormatter.localizedString(from: time, unitsStyle: .full)
