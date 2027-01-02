@@ -44,8 +44,8 @@ enum Papers {
         private let paint: (CGContext, () -> Bool) -> Void
 
         fileprivate init(_ page: CGPDFPage, _ paint: @escaping (CGContext, () -> Bool) -> Void) { (box, angle, self.paint) = (page.getBoxRect(.cropBox), Int(page.rotationAngle), paint) }
-        /// Of a document that nobody else has.
-        convenience init(_ page: CGPDFPage) { self.init(page) { context, _ in context.drawPDFPage(page) } }
+        /// Of a document that nobody else has, so it is kept here as long as its page is.
+        convenience init(_ page: CGPDFPage) { self.init(page) { [document = page.document] context, _ in withExtendedLifetime(document) { context.drawPDFPage(page) } } }
 
         /// The size of the page the way it is turned.
         var shown: CGSize { angle % 180 == 0 ? box.size : CGSize(width: box.height, height: box.width) }
