@@ -46,6 +46,29 @@ extension Try {
             return UIGraphicsImageRenderer(size: view.bounds.size, format: format).image { _ in view.drawHierarchy(in: view.bounds, afterScreenUpdates: true) }
         }
 
+        /// The Pencil writes a short line on the open page.
+        func write(_ desk: Desk) async {
+            desk.pick(.pen)
+            await wait(0.7)
+            Finger.kind = .pencil
+            let finger = Finger(CGPoint(x: 420, y: 430), window, 0)
+            Finger.send([finger])
+            for step in 1...12 {
+                await wait(0.016)
+                finger.be(.moved, CGPoint(x: 420 + Double(step) * 8, y: 430 + Double(step % 3) * 2))
+                Finger.send([finger])
+            }
+            finger.be(.ended)
+            Finger.send([finger])
+            await wait(2.5)
+        }
+        /// Whether the button to take it back is there.
+        func steps(_ desk: Desk, _ name: String) {
+            let undo = desk.strip.undoes?.canvas.undo
+            say("\(name): the button \(desk.canUndo), the page \(undo?.canUndo ?? false), groups open \(undo?.groupingLevel ?? -1), by event \(undo?.groupsByEvent ?? false), strip knows its desk \(desk.strip.desk === desk)")
+            check(desk.canUndo, "\(name): nothing to take back after writing")
+        }
+
         for (round, down) in [false, true].enumerated() {
             let name = down ? "below each other" : "side by side"
             let file = URL.temporaryDirectory.appending(path: "Shell \(round).pdf")
@@ -63,6 +86,11 @@ extension Try {
             await wait(0.8)
             kept.zoom(closer: true)
             await wait(0.6)
+            await write(kept)
+            steps(kept, "\(name), the first time")
+            kept.undo()
+            await wait(0.6)
+            check(!kept.canUndo, "\(name), the first time: there is still something to take back")
             let seen = pages(kept.strip), full = Weight.now / 1_000_000
             check(seen.count >= 6, "\(name): only \(seen.count) views at the beginning")
             go([])
@@ -116,22 +144,10 @@ extension Try {
             shots.append(("\(name), again", picture()))
 
             // One can write in it, and that is kept.
-            low.pick(.pen)
-            await wait(0.7)
-            Finger.kind = .pencil
-            let finger = Finger(CGPoint(x: 420, y: 430), window, 0)
-            Finger.send([finger])
-            for step in 1...12 {
-                await wait(0.016)
-                finger.be(.moved, CGPoint(x: 420 + Double(step) * 8, y: 430 + Double(step % 3) * 2))
-                Finger.send([finger])
-            }
-            finger.be(.ended)
-            Finger.send([finger])
-            await wait(2.5)
+            await write(low)
+            steps(low, "\(name), again")
             low.flush()
             let disk = Disk.queue.sync { Disk.drawing(book, all[5]) }.strokes.count
-            check(low.canUndo, "\(name): nothing to take back after writing")
             check(disk == 51, "\(name): \(disk) lines on the disk and not 51")
             low.undo()
             await wait(0.6)

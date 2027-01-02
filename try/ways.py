@@ -124,7 +124,7 @@ for a,b in (('        if new.changed < last { new.changed = Self.later(new.chang
 open(p,'w').write(s)
 
 # "arrange over": the sheet "Appearance" opens the editor by itself, and behind every sign is a view that knows where it is.
-p='app/Customize.swift'; s=open(p).read(); a='            .onAppear { First.shared.found(.customize) }\n'
+p='app/Customize.swift'; s=open(p).read(); a=next(x for x in s.splitlines(True) if x.startswith('            .onAppear { First.shared.found(.customize)'))
 assert s.count(a)==1; open(p,'w').write(s.replace(a,a+'            .task { if CommandLine.arguments.contains("over") { try? await Task.sleep(for: .seconds(1.5)); arranging = true } }\n'))
 p='app/TopBar.swift'; s=open(p).read(); a='        BarSign(item: item, size: size)\n            .background { if picked == item'
 f=', folded: folded && item.spreads' if 'folded && item.spreads' in s else ''
@@ -229,6 +229,7 @@ if os.path.exists('app/Drawer.swift'):
 # "vault": the page of the places begins with the sign-in open, for its picture (try/vault.swift).
 if os.path.exists('app/Vault.swift'):
     p='app/Keeping.swift'; s=open(p).read(); a='@State private var entering = false'; assert s.count(a)==1; open(p,'w').write(s.replace(a,'@State private var entering = doors'))
+    p='app/Google.swift'; s=open(p).read(); a='static var ready: Bool { '; assert s.count(a)==1; open(p,'w').write(s.replace(a,a+'CommandLine.arguments.contains("doors") || '))
 
 # "talk": there is no microphone here, so the check plays one (try/talk.swift).
 if os.path.exists('app/Talk.swift'):
@@ -264,7 +265,7 @@ else: open('app/Try-talk.swift','w').write('extension Try { func talking() async
 p='app/Subscription.swift'
 if os.path.exists(p):
     s=open(p).read()
-    for a,b in (('static let sold = ','static var made: String?\n    static var sold = '),('private(set) var paid = false','var paid = false'),('private(set) var proof: String?','var proof: String?'),
+    for a,b in (('private static let open = false','static var made: String?\n    private static let open = false'),('private(set) var paid = false','var paid = false'),('private(set) var proof: String?','var proof: String?'),
                 ('        for await one in Transaction.currentEntitlements {','        found = Self.made\n        if CommandLine.arguments.contains("vault") { (paid, looked) = (found != nil, true); let new = found != nil && found != proof; proof = found; if new { Vault.shared.sync() }; return }\n        for await one in Transaction.currentEntitlements {')):
         assert s.count(a)==1, a; s=s.replace(a,b)
     open(p,'w').write(s)
@@ -382,6 +383,7 @@ if 'final class ReaderView' in s:
                 ('    private var reading: (page','    var reading: (page'),
                 ('    private func go(to page: Int, _ part','    func go(to page: Int, _ part'),
                 ('    private var fit = 1.0, room','    private(set) var fit = 1.0, room'),
+                ('    private func drop() {','    func drop() {'),
                 ('    private final class Words:','    final class Words:'),
                 ('    private enum Goal {','    enum Goal {'),
                 ('    private final class Side: UIView {','    final class Side: UIView {')):

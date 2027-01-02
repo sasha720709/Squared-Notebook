@@ -116,8 +116,8 @@ extension Try {
         await wait(0.5)
 
         // A finger on the words.
-        func place(_ x: Double, _ y: Double) -> CGPoint {
-            let page = reader.near[0]!
+        func place(_ x: Double, _ y: Double, on index: Int = 0) -> CGPoint {
+            let page = reader.near[index]!
             return page.convert(CGPoint(x: x / 595 * page.bounds.width, y: y / 842 * page.bounds.height), to: nil)
         }
         func touch(_ from: CGPoint, hold: Double = 0.05, to: CGPoint? = nil, count: Int = 1) async {
@@ -152,6 +152,44 @@ extension Try {
             check(reader.contentOffset == before, "pulling the knob moved the pages")
         }
         shot("reader, words")
+        // Held only for a moment, on a page whose words take longer to read: they are chosen a little later, unless something else was done.
+        for (name, other) in [("alone", false), ("with a swipe after it", true)] {
+            let page = other ? 1 : 2
+            reader.go(to: page)
+            await wait(0.4)
+            check(reader.near[page]?.chosen.looked == false, "a word held for a moment, \(name): the words of page \(page + 1) were known before")
+            Task { await Studio.ask { Thread.sleep(forTimeInterval: 0.9) } }
+            await wait(0.02)
+            let word = reader.near[page]!.convert(CGPoint(x: reader.near[page]!.bounds.width * 0.11, y: reader.near[page]!.bounds.height * (page == 2 ? 0.177 : 0.1267)), to: nil)
+            await touch(word, hold: 0.45)
+            if other {
+                await wait(0.1)
+                await play([Glide(from: CGPoint(x: word.x + 300, y: word.y + 300), to: CGPoint(x: word.x + 300, y: word.y + 200), long: 0.1)], steady: true)
+            }
+            await wait(1.1)
+            let text = reader.marked?.chosen.text ?? ""
+            check(text.isEmpty == other, "a word held for a moment, \(name): “\(text)” is chosen")
+            reader.drop()
+        }
+        // A throw goes as far as in any other list.
+        let usual = UIScrollView(frame: host.view.bounds)
+        usual.contentSize = CGSize(width: usual.bounds.width, height: 9000)
+        var ways: [Double] = []
+        for list in [reader, usual] as [UIScrollView] {
+            if list === usual { view.addSubview(usual) } else { reader.go(to: 0) }
+            await wait(0.4)
+            let from = list.contentOffset.y, at = list.convert(CGPoint(x: list.bounds.midX + 200, y: list.bounds.midY + 200), to: nil)
+            await play([Glide(from: at, to: CGPoint(x: at.x, y: at.y - 380), long: 0.16, lift: 0.005)], steady: true)
+            await wait(3)
+            ways.append(list.contentOffset.y - from)
+        }
+        usual.removeFromSuperview()
+        say("a throw goes \(Int(ways[0])) points, in an ordinary list \(Int(ways[1]))")
+        check(ways[0] > ways[1] * 0.75, "a throw in the viewer stops early: \(Int(ways[0])) points instead of \(Int(ways[1]))")
+        reader.go(to: 0)
+        await wait(0.4)
+        await touch(place(70, 96 + 2 * 24 + 8), hold: 0.9, to: place(200, 96 + 4 * 24 + 8))
+        await wait(0.5)
         let taps = (reader.gestureRecognizers ?? []).filter { $0 is UITapGestureRecognizer || $0 is UIPanGestureRecognizer }, ear = Ear()
         ear.listen(to: reader)
         await touch(place(560, 300))

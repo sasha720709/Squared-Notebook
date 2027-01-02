@@ -209,6 +209,7 @@ final class Desk {
         shown()
         store.update(id, quietly: true) { $0.seen = .now }
         Steps.log("\(board ? "whiteboard" : canvas ? "canvas" : "notebook with \(count) pages") opened, \(tool.rawValue)")
+        if board || canvas { Tally.did(board ? "board" : "canvas") }
     }
 
     /// It is shown again after it was closed. If its pages have gone by then, they come back as they are on the disk now.
@@ -333,6 +334,7 @@ final class Desk {
     func addPages(_ url: URL) async throws {
         guard let id, !reading else { return }
         Steps.log("file added")
+        Tally.did("pdf")
         preparing = url
         defer { preparing = nil }
         add(try await Papers.take(url, into: id))
@@ -461,6 +463,7 @@ final class Desk {
     func insert(_ image: UIImage, at spot: CGPoint? = nil) {
         guard let id, let page = strip.page else { return }
         Steps.log("picture")
+        Tally.did("photo")
         let goal = page.id, spot = spot ?? page.middle, size = page.size
         Task {
             do {
@@ -529,6 +532,7 @@ final class Desk {
     /// Pastes what was copied last: strokes or a picture on this page, a page or a PDF behind it.
     func paste(at spot: CGPoint? = nil) {
         Steps.log("paste")
+        Tally.did("paste")
         let clipped = Self.clip.isEmpty ? nil : Self.clipped, flat = board, packing = Self.packing, id = id
         Task {
             if flat { await packing?.value }
@@ -725,6 +729,7 @@ final class Desk {
 
     func pick(_ new: Tool) {
         Steps.log(new == .eraser ? "eraser, \(erases.rawValue)" : new.rawValue)
+        if new == .laser { Tally.did("laser") }
         if new != tool {
             before = tool
             hanging = false
@@ -815,6 +820,7 @@ final class Desk {
     /// The ruler of the system. Fingers move and turn it, and the pen goes along its edge.
     func rule() {
         Steps.log("ruler \(ruled ? "away" : "out")")
+        if !ruled { Tally.did("ruler") }
         ruled.toggle()
         strip.useTool()
     }
@@ -879,8 +885,8 @@ final class Desk {
     }
 
     func undoChanged() {
-        let undo = strip.undoes?.canvas.undo
-        if canUndo != (undo?.canUndo ?? false) { canUndo.toggle() }
+        let undo = strip.undoes?.canvas.undo, back = undo?.canUndo == true || strip.undoes?.typed == true
+        if canUndo != back { canUndo.toggle() }
         if canRedo != (undo?.canRedo ?? false) { canRedo.toggle() }
     }
 
@@ -939,6 +945,7 @@ final class Desk {
     func flush() {
         pending?.cancel()
         quiet?.cancel()
+        if id != nil { strip.note() }
         save()
         store?.settle()
         Disk.queue.sync {}
@@ -974,6 +981,7 @@ final class Desk {
 
     func ask(_ ring: UIBezierPath, around part: CGRect) {
         Steps.log("something circled")
+        Tally.did("circle")
         circled = Circled(page: picture(ring: ring), part: closeUp(part), sight: sight(ring: ring))
         let place = strip.page?.place(of: part) ?? .zero
         withAnimation(stands ? Self.glide : Self.slide) {
@@ -1034,6 +1042,7 @@ final class Desk {
     /// Everything but the pages goes away, or comes back.
     func toggleStill() {
         Steps.log("reading mode \(still ? "off" : "on")")
+        if !still { Tally.did("reading") }
         flush()
         withAnimation(.easeInOut(duration: 0.3)) {
             still.toggle()

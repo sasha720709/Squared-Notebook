@@ -198,7 +198,9 @@ final class Try: UIViewController {
         if CommandLine.arguments.contains("reader") { return await reads() }
         if CommandLine.arguments.contains("pieces") { return await pieces() }
         if CommandLine.arguments.contains("romp") { return await romp() }
+        if CommandLine.arguments.contains("typing") { return await typing() }
         if CommandLine.arguments.contains("ramble") { return await ramble() }
+        if CommandLine.arguments.contains("grip") { return await grip() }
         if CommandLine.arguments.contains("stuck") { return await stuck() }
         if CommandLine.arguments.contains("pauses") { return await pauses() }
         if CommandLine.arguments.contains("plain") { return plain() }
@@ -220,6 +222,7 @@ final class Try: UIViewController {
         if CommandLine.arguments.contains("claude") { return await claude() }
         if CommandLine.arguments.contains("vault") { return await vault() }
         if CommandLine.arguments.contains("upward") { return await upward() }
+        if CommandLine.arguments.contains("pay") { return await pay() }
         if CommandLine.arguments.contains("iphone") { return await phone() }
         if CommandLine.arguments.contains("menu") { return await menu() }
         if CommandLine.arguments.contains("back") { return await back() }
@@ -240,6 +243,7 @@ final class Try: UIViewController {
         if CommandLine.arguments.contains("ghosts") { return await ghosts() }
         if CommandLine.arguments.contains("leaf") { return await leaf() }
         if CommandLine.arguments.contains("focus") { return await focus() }
+        if CommandLine.arguments.contains("calm") { return await calm() }
         if CommandLine.arguments.contains("hello") { return await hello() }
         if CommandLine.arguments.contains("colours") { return await colours() }
         if CommandLine.arguments.contains("visit") { return await visit() }
@@ -723,14 +727,8 @@ for one in [SIGTRAP, SIGABRT, SIGSEGV, SIGBUS, SIGILL] {
         print("Z S stopped by \(which)")
         for line in Thread.callStackSymbols.dropFirst(["pieces", "strict", "ramble"].contains(where: CommandLine.arguments.contains) ? 0 : 14).prefix(200) where !line.contains("AttributeGraph") { print("Z L S " + line.dropFirst(4).prefix(200)) }
         fflush(stdout)
-        // Somebody would open the app again: "ramble" goes on then.
-        if CommandLine.arguments.contains("ramble"), let path = CommandLine.unsafeArgv[0] {
-            var all = sigset_t()
-            sigfillset(&all)
-            sigprocmask(SIG_UNBLOCK, &all, nil)
-            execv(path, CommandLine.unsafeArgv)
-        }
-        _exit(1)
+        // Somebody would open the app again: the workflow does that for "ramble", which goes on then.
+        _exit(CommandLine.arguments.contains("ramble") ? 77 : 1)
     }
 }
 NSSetUncaughtExceptionHandler { error in

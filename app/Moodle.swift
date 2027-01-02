@@ -105,11 +105,14 @@ final class Moodle {
     /// Whose sign-in that is. It lies beside it, so that a sign-in is never sent to another university.
     private static let place = Secret(name: "moodle school")
 
+    /// Not in the App Store yet: what the universities allow and the privacy policy come first.
+    static let offered = !Edition.store
+
     private init() {
         // At first there was only one.
         school = Self.place.saved.flatMap { try? JSONDecoder().decode(School.self, from: Data($0.utf8)) } ?? .first
-        signed = Campus.token != nil
-        kept = (try? Data(contentsOf: Self.file)).flatMap { try? JSONDecoder().decode(Kept.self, from: $0) } ?? Kept()
+        signed = Self.offered && Campus.token != nil
+        kept = !Self.offered ? Kept() : (try? Data(contentsOf: Self.file)).flatMap { try? JSONDecoder().decode(Kept.self, from: $0) } ?? Kept()
     }
 
     var person: String? { kept.person }

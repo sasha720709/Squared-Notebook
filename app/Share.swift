@@ -28,6 +28,7 @@ enum Front {
 enum Share {
     /// The pages as one PDF, exactly as they are.
     static func pages(_ notebook: Notebook, named name: String) async throws {
+        Tally.did("share")
         let url = try await pdf(notebook, named: name)
         // Below its button, the second from the right.
         Front.show(UIActivityViewController(activityItems: [url], applicationActivities: nil)) { CGRect(x: $0.maxX - 107, y: 36, width: 36, height: 36) }
@@ -38,6 +39,7 @@ enum Share {
 
     /// What was chosen among the notebooks. One after the other: what is asked for next ends what went on before.
     static func files(_ notebooks: [Notebook], _ documents: [Document], _ cloud: Cloud, trouble: @escaping @MainActor (String) -> Void) {
+        Tally.did("share")
         stop()
         // One short notebook is there at once.
         let slow = notebooks.count > 1 || notebooks.contains { $0.pages.count > 15 }

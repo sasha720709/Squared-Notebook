@@ -89,6 +89,8 @@ final class ReaderView: UIScrollView, UIScrollViewDelegate, UIEditMenuInteractio
     /// Where words are selected.
     private(set) weak var marked: Side?
     private let pull = UIPanGestureRecognizer(), knob = Knob()
+    /// Counts what fingers did. Words that were read while something else happened aren't selected any more.
+    private var touches = 0
 
     /// A finger that lands on the knob of selected words pulls it, and doesn't move the pages.
     private final class Knob: NSObject, UIGestureRecognizerDelegate {
@@ -224,12 +226,14 @@ final class ReaderView: UIScrollView, UIScrollViewDelegate, UIEditMenuInteractio
 
     private func begin() {
         moved = true
+        touches += 1
         menu.dismissMenu()
     }
 
     // MARK: Touches
 
     @objc private func tapped(_ tap: UITapGestureRecognizer) {
+        touches += 1
         if let marked {
             let point = tap.location(in: marked)
             return marked.chosen.holds(point) ? offer() : drop()
@@ -260,11 +264,14 @@ final class ReaderView: UIScrollView, UIScrollViewDelegate, UIEditMenuInteractio
             drop()
             menu.dismissMenu()
             guard let page = page(at: hold.location(in: sheet)) else { return }
+            let point = hold.location(in: page), mine = touches, began = Date()
             Task {
-                // On a page with very many words that takes a moment.
+                // On a page with very many words that takes a moment. The finger may be gone by then.
                 await page.readsWords()
-                guard hold.state == .began || hold.state == .changed, page.superview != nil, page.selects(at: hold.location(in: page)) else { return }
+                let still = hold.state == .began || hold.state == .changed
+                guard mine == touches, page.superview != nil, still || -began.timeIntervalSinceNow < 1.5, page.selects(at: still ? hold.location(in: page) : point) else { return }
                 marked = page
+                if !still { offer() }
             }
         case .changed: if let marked { marked.chosen.go(to: hold.location(in: marked)) }
         default: offer()
@@ -284,7 +291,8 @@ final class ReaderView: UIScrollView, UIScrollViewDelegate, UIEditMenuInteractio
         }
     }
 
-    private func drop() {
+    func drop() {
+        touches += 1
         marked?.chosen.drop()
         marked = nil
     }

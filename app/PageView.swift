@@ -146,6 +146,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     /// The one that is being drawn, and the one whose words are being written.
     private let sketch = ThingView()
     var writing: (thing: Thing, field: UITextView)?
+    private var noting: DispatchWorkItem?
     /// Which cell, if it is a table.
     private var cell = 0
     /// How much further the page can be moved up while words are typed near its end, which the keyboard would hide.
@@ -525,6 +526,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     /// Without a tool the page is only read.
     func use(_ tool: Tool?, color: UIColor, eraser: CGFloat, ruled: Bool = false) {
         let other = tool != self.tool
+        // Who takes another tool is done with what is in the hand. The next stroke would carry it otherwise, or be lost.
+        if other { letGo() }
         // What a touch was doing with the last one ends here.
         if other, works { quit(loop) }
         if other { merge() }
@@ -785,9 +788,14 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.02) { [weak self] in self?.walk(tries - 1) }
             return
         }
-        let all = steps
+        var all = steps
         steps = []
         guard !busy else { return }
+        // What is being typed is a step of its own. Words that were only begun just go.
+        if typed {
+            if writing?.thing.blank == true, things.first(where: { $0.id == writing?.thing.id })?.blank == true, all.first == true { all.removeFirst() }
+            written()
+        }
         merge()
         for back in all {
             if back, canvas.undo.canUndo { canvas.undo.undo() } else if !back, canvas.undo.canRedo { canvas.undo.redo() }
@@ -969,6 +977,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             let exact = Exact(before: self.ink, figure: figure, ink: PKInk(tool.inkType, color: tool.color), tip: Tip(tool, touch))
             // The canvas lets go of its line, and the app goes on with it.
             (self.exact, self.stopped) = (exact, true)
+            Tally.did("shape")
             self.canvas.drawingGestureRecognizer.isEnabled = false
             self.strip?.hold(true, by: self)
             self.steady(true)
@@ -1220,6 +1229,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         (slack, whole) = (below < 0 ? lap : 0, below >= 0)
         laySigns()
         layPins()
+        layField()
     }
 
     /// The nearest place where the page may rest.
@@ -1327,6 +1337,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     func scrollViewDidScroll(_ scrollView: UIScrollView) {
         stayCentered()
         strip?.moved(self)
+        // The field tells of its own scrolling too.
+        if scrollView === canvas { layField() }
         if board { dots.follow(canvas.contentOffset, canvas.zoomScale) }
     }
 
@@ -1457,6 +1469,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         holder.dark = on
         (line.fillColor, line.strokeColor) = (Ink.mark(on).withAlphaComponent(0.06).cgColor, Ink.mark(on).cgColor)
         show(things)
+        if let (thing, field) = writing { field.textColor = thing.ink(on) }
         self.tint()
         guard !fresh, known > 0 else { return }
         // What was still being drawn in the old colours would stay like that, white ink on white paper too: to the canvas
@@ -1817,16 +1830,22 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             thingViews[thing.id] = view
             // In their order, over the pictures.
             (thing.tape == nil ? paper : tapes).addSubview(view)
-            view.show(thing, dark: dark, lifted: raised.contains(thing.id))
+            var one = thing
+            // As large as what is being typed in it needs.
+            if let typed = writing?.thing, typed.id == thing.id { (one.words, one.letters, one.box, one.table) = (typed.words, typed.letters, typed.box, typed.table) }
+            view.show(one, dark: dark, lifted: raised.contains(thing.id))
         }
         things = new
         showPins()
     }
 
-    /// Changes them so that undo brings the old ones back.
+    /// Changes them so that undo brings the old ones back. Words without a letter can't be seen: they aren't kept, and no
+    /// step is only about them.
     private func set(_ new: [Thing]) {
-        let old = things
-        guard new != old else { return }
+        guard new != things else { return }
+        let old = things.filter { !$0.blank }, kept = new.filter { !$0.blank }
+        show(new)
+        guard kept != old else { return }
         let apart = CommandLine.arguments.contains("ring")
         if apart { canvas.undo.groupsByEvent = false; canvas.undo.beginUndoGrouping() }
         defer { if apart { canvas.undo.endUndoGrouping() } }
@@ -1834,8 +1853,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             page.letGo()
             page.set(old)
         }
-        show(new)
-        strip?.desk?.setThings(new, on: id)
+        strip?.desk?.setThings(kept, on: id)
     }
 
     private func change(_ id: UUID?, _ change: (inout Thing) -> Void) {
@@ -1843,6 +1861,11 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         var new = things
         change(&new[index])
         set(new)
+        if writing?.thing.id == id {
+            writing?.thing.color = new[index].color
+            writing?.field.textColor = new[index].ink(dark)
+            note()
+        }
         placeHolder()
         choices()
     }
@@ -1898,10 +1921,10 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         field.backgroundColor = .clear
         field.textColor = thing.ink(dark)
         field.tintColor = Ink.mark(dark && thing.kind != .note)
-        field.textAlignment = table.map { thing.cellSide($0.cells[cell / $0.columns][cell % $0.columns]) } ?? thing.side
+        field.textAlignment = table.map { thing.cellSide($0.words(cell / $0.columns, cell % $0.columns)) } ?? thing.side
         field.textContainerInset = .zero
         field.textContainer.lineFragmentPadding = 0
-        field.text = table.map { $0.cells[cell / $0.columns][cell % $0.columns] } ?? thing.words
+        field.text = table.map { $0.words(cell / $0.columns, cell % $0.columns) } ?? thing.words
         field.delegate = self
         field.accessibilityIdentifier = "words"
         writing = (thing, field)
@@ -1917,8 +1940,13 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         addSubview(field)
         layField()
         field.becomeFirstResponder()
+        strip?.desk?.undoChanged()
     }
 
+    /// Words were typed or only begun, and undo can take that back although it is no step yet.
+    var typed: Bool { writing.map { now in now.thing.blank || now.thing.words != things.first { $0.id == now.thing.id }?.words } ?? false }
+
+    /// Puts the field where the words of its shape stand.
     private func layField() {
         guard let (thing, field) = writing else { return }
         let zoom = canvas.zoomScale
@@ -1944,6 +1972,24 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         field.contentInset.top = max(0, (place.height - high) / 2)
     }
 
+    /// A moment after the last letter.
+    private func noteSoon() {
+        noting?.cancel()
+        let work = DispatchWorkItem { [weak self] in self?.note() }
+        noting = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1, execute: work)
+    }
+
+    /// Keeps what was typed so far, while one goes on typing: the app may be left with the keyboard still up, and the
+    /// system may close it then. For undo all of it is one step, once the keyboard goes.
+    func note() {
+        guard let thing = writing?.thing, let index = things.firstIndex(where: { $0.id == thing.id }) else { return }
+        var all = things
+        (all[index].words, all[index].letters, all[index].box, all[index].table) = (thing.words, thing.letters, thing.box, thing.table)
+        all.removeAll(where: \.blank)
+        if let desk = strip?.desk, desk.things(id) != all { desk.setThings(all, on: id) }
+    }
+
     func textViewDidChange(_ field: UITextView) {
         if let table = writing?.thing.table {
             writing?.thing.table?.cells[cell / table.columns][cell % table.columns] = field.text
@@ -1953,20 +1999,31 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             writing?.thing.words = field.text
             writing?.thing.grow()
         }
-        if let thing = writing?.thing {
-            let zoom = canvas.zoomScale
-            holder.frame = CGRect(x: thing.box.minX * zoom, y: thing.box.minY * zoom, width: thing.box.width * zoom, height: thing.box.height * zoom)
-        }
+        placeHolder()
         layField()
+        noteSoon()
+        strip?.desk?.undoChanged()
     }
 
     func textViewDidEndEditing(_ field: UITextView) {
+        note()
         guard var thing = writing?.thing else { return }
         writing = nil
         field.removeFromSuperview()
-        // The columns of a table share its width as the new words need it, unless something is written by hand in it.
-        if let old = things.first(where: { $0.id == thing.id }), let cells = thing.table?.cells, cells != old.table?.cells,
-           !canvas.drawing.strokes.contains(where: { $0.renderBounds.intersects(thing.box) }) { thing = old.filled(cells) }
+        if let old = things.first(where: { $0.id == thing.id }), let new = thing.table, var cells = old.table?.cells {
+            if old.table?.rows == new.rows, old.table?.columns == new.columns {
+                cells = new.cells
+            } else {
+                // It got more rows or others meanwhile, from the AI for example. Only what was typed goes into it.
+                let row = cell / new.columns, column = cell % new.columns
+                if cells.indices.contains(row), cells[row].indices.contains(column) { cells[row][column] = new.words(row, column) }
+                thing = old
+                thing.table?.cells = cells
+                thing.arrange(row)
+            }
+            // The columns of a table share its width as the new words need it, unless something is written by hand in it.
+            if cells != old.table?.cells, !canvas.drawing.strokes.contains(where: { $0.renderBounds.intersects(thing.box) }) { thing = old.filled(cells) }
+        }
         if lifts > 0 {
             lifts = 0
             settle()
@@ -1975,11 +2032,13 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         }
         thingViews[thing.id]?.writes = false
         thingViews[thing.id]?.open = nil
-        if thing.kind == .text, thing.words.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+        if thing.blank {
             if held == thing.id { letGo() }
-            return set(things.filter { $0.id != thing.id })
+            set(things.filter { $0.id != thing.id })
+            strip?.desk?.undoChanged()
+            return
         }
-        change(thing.id) { ($0.words, $0.box, $0.table) = (thing.words, thing.box, thing.table) }
+        change(thing.id) { ($0.words, $0.letters, $0.box, $0.table) = (thing.words, thing.letters, thing.box, thing.table) }
     }
 
     /// What can be done with the shape in the hand.
@@ -1998,13 +2057,17 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         if thing.table != nil {
             rest.append(UIAction(title: String(localized: "Add a row"), image: UIImage(systemName: "rectangle.split.1x2")) { [weak self] _ in
                 guard let self else { return }
+                written()
                 // At the end of the page it goes up: nobody would see the new row.
                 change(id) { [size] in
                     $0.addRow()
                     $0.box.origin.y = max(min($0.box.minY, size.height - $0.box.height), 0)
                 }
             })
-            rest.append(UIAction(title: String(localized: "Add a column"), image: UIImage(systemName: "rectangle.split.2x1")) { [weak self] _ in self?.change(id) { $0.addColumn() } })
+            rest.append(UIAction(title: String(localized: "Add a column"), image: UIImage(systemName: "rectangle.split.2x1")) { [weak self] _ in
+                self?.written()
+                self?.change(id) { $0.addColumn() }
+            })
         }
         rest.append(UIAction(title: String(localized: "Duplicate"), image: UIImage(systemName: "plus.square.on.square")) { [weak self] _ in self?.double(id) })
         rest.append(UIAction(title: String(localized: "To the back"), image: UIImage(systemName: "square.3.layers.3d.bottom.filled")) { [weak self] _ in
@@ -2014,7 +2077,11 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         holder.choices = UIMenu(children: [palette] + rest)
     }
 
+    /// The words that are being written are done: what comes next changes the same shape.
+    private func written() { writing?.field.resignFirstResponder() }
+
     private func double(_ id: UUID) {
+        written()
         guard var new = things.first(where: { $0.id == id }) else { return }
         new.id = UUID()
         new.box = new.box.offsetBy(dx: 30, dy: 30)
@@ -2044,6 +2111,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
 
     func letGo() {
         guard held != nil else { return }
+        // It stays where it was just being carried to.
+        if holder.moves { move(holder.frame, true) }
         if let field = writing?.field { field.resignFirstResponder() }
         held = nil
         holder.choices = nil
@@ -2060,12 +2129,15 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         // The words that are being written are touched too, to set the cursor.
         if let field = writing?.field, field.bounds.contains(field.convert(point, from: nil)) { return }
         guard held != nil, !holder.point(inside: holder.convert(point, from: nil), with: nil) else { return }
-        // Not while this touch is still going on, or it would write.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { self.letGo() }
+        // Not while this touch is still going on, or it would write. And not when it is the palm, below a Pencil that carries it.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { if !self.holder.touched { self.letGo() } }
     }
 
+    /// The shape in the hand, with the words that are being written in it.
+    private var inHand: Thing? { writing.flatMap { $0.thing.id == held ? $0.thing : nil } ?? things.first { $0.id == held } }
+
     private func placeHolder() {
-        guard let box = pictures.first(where: { $0.id == held })?.box ?? things.first(where: { $0.id == held })?.box else { return }
+        guard let box = pictures.first(where: { $0.id == held })?.box ?? inHand?.box else { return }
         let zoom = canvas.zoomScale
         holder.frame = CGRect(x: box.minX * zoom, y: box.minY * zoom, width: box.width * zoom, height: box.height * zoom)
     }
@@ -2084,7 +2156,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             var new = pictures
             new[index].box = box
             set(new)
-        } else if var thing = things.first(where: { $0.id == held }) {
+        } else if var thing = inHand {
             // Words alone grow as a whole.
             if thing.kind == .text { thing.letters *= box.width / thing.box.width }
             let other = box.size != thing.box.size
@@ -2094,7 +2166,12 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
                 thing.arrange()
             }
             thingViews[thing.id]?.show(thing, dark: dark, lifted: raised.contains(thing.id))
-            if last { change(thing.id) { $0 = thing } }
+            // What is being written goes along.
+            if writing != nil {
+                writing?.thing = thing
+                layField()
+            }
+            if last { change(thing.id) { ($0.words, $0.letters, $0.box, $0.table) = (thing.words, thing.letters, thing.box, thing.table) } }
         }
     }
 
@@ -2166,6 +2243,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         sift()
         if tool?.writes == true, more > 0 {
             written(more)
+            Tally.did(tool == .marker ? "highlight" : "write")
         } else if erased != touches, more != 0 || new != old {
             // One touch of the eraser is one step, however often it changes the ink.
             erased = touches

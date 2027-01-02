@@ -22,7 +22,8 @@ struct CourseView: View {
 
     private var chain: [Folder] { store.path(notebook.flatMap { store[$0]?.folder } ?? folder) }
     private var name: String { store.folder(folder)?.name ?? notebook.flatMap { store[$0]?.name } ?? "" }
-    private var saved: String { store.folder(folder)?.course ?? (folder == nil ? notebook.flatMap { store[$0]?.course } : nil) ?? "" }
+    private var saved: String { kept(folder) }
+    private func kept(_ folder: UUID?) -> String { store.folder(folder)?.course ?? (folder == nil ? notebook.flatMap { store[$0]?.course } : nil) ?? "" }
 
     private var request: String {
         """
@@ -88,11 +89,13 @@ struct CourseView: View {
                 if notebook != nil { folder = (chain.first { $0.course != nil } ?? chain.dropFirst().first ?? chain.first)?.id }
                 text = saved
             }
-            .onChange(of: folder) {
-                text = saved
+            .onChange(of: folder) { old, _ in
+                // What was just written stays, unless this folder has instructions of its own.
+                if !saved.isEmpty || text == kept(old) { text = saved }
                 copied = false
             }
         }
+        .interactiveDismissDisabled(text != saved)
     }
 
     /// The Claude app, or the website if it isn't installed.

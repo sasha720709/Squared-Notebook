@@ -126,7 +126,11 @@ final class Remote {
             let secret = pass
             var new: String?, trouble: String?
             do {
-                new = try await ask("/app/code", "POST", secret: secret)["code"] as? String
+                do { new = try await ask("/app/code", "POST", secret: secret)["code"] as? String } catch let refused as Refused where refused.status == 402 {
+                    // Paid a moment ago, and the cloud hasn't heard of it yet.
+                    try await Vault.shared.bring()
+                    new = try await ask("/app/code", "POST", secret: secret)["code"] as? String
+                }
                 if new?.count != 8 { throw Trouble(text: "This didn’t work. Try again.") }
             } catch { (new, trouble) = (nil, error.localizedDescription) }
             // Who switched it off and on again meanwhile has another secret, and this code is for the old one.
@@ -154,6 +158,8 @@ final class Remote {
         var request = URLRequest(url: place, timeoutInterval: 20)
         request.httpMethod = method
         if let secret = secret ?? pass { request.setValue("Bearer " + secret, forHTTPHeaderField: "Authorization") }
+        // Only whoever can subscribe here is asked for a subscription.
+        request.setValue(Subscription.sold ? "1" : "0", forHTTPHeaderField: "X-Sells")
         return request
     }
 
@@ -527,6 +533,8 @@ struct RemoteSettings: View {
     @Environment(\.scenePhase) private var phase
     @State private var copied = false
     @State private var more = false
+    /// Connecting is for subscribers. Who is connected already stays so.
+    @State private var offering = false
     private var remote: Remote { .shared }
     private var connecting: Bool { remote.on && (!remote.linked || more) }
 
@@ -538,15 +546,20 @@ struct RemoteSettings: View {
                 if Phone.here { Label("Finds and reads your pages", systemImage: "text.magnifyingglass") } else { Label("Checks what you write", systemImage: "checkmark.circle") }
             }
             Section {
-                Toggle("Claude can use Open Write", isOn: Binding(get: { remote.on }, set: { remote.turn($0) }))
+                Toggle("Claude can use Open Write", isOn: Binding(get: { remote.on }, set: { if $0, Subscription.shared.asks || Subscription.shared.waits { offering = true } else { remote.turn($0) } }))
                 if remote.on, remote.linked { LabeledContent("Claude") { Text("Connected") } }
             } footer: {
-                // Without an account every device is somebody else to Claude.
-                if Account.shared.pass == nil { Text("For iPad and iPhone together, use the Open Write cloud on both.") }
+                VStack(alignment: .leading, spacing: 6) {
+                    // Apple wants it said before it happens: the switch is the permission.
+                    Text("What Claude looks at goes through our server to Anthropic.")
+                    // Without an account every device is somebody else to Claude.
+                    if Account.shared.pass == nil { Text("For iPad and iPhone together, use the Open Write cloud on both.") }
+                }
             }
             if connecting { connect } else if remote.on { Section { Button("Connect another Claude account") { more = true; fresh() } } }
         }
         .navigationTitle("Connect to Claude").navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $offering) { if !Subscription.shared.asks, Account.shared.pass != nil || !Subscription.sold { remote.turn(true) } } content: { SubscriptionPage() }
         .onChange(of: remote.linked && remote.code == nil) { if $1 { more = false } }
         // Not on the section: there it runs once for every row. And a new one when the old one isn't good any more, as
         // after a long while in Claude.

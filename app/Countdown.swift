@@ -127,7 +127,7 @@ struct TimerButton: View {
         }
         .buttonStyle(Springy(depth: 0.82, lift: 1)).accessibilityLabel(BarItem.timer.name)
         .sensoryFeedback(.success, trigger: timer.rings) { _, new in new }
-        .popover(isPresented: $open) { TimerChoices { open = false }.presentationCompactAdaptation(.popover) }
+        .bubble($open) { TimerChoices { open = false }.presentationCompactAdaptation(.popover) }
         .onChange(of: timer.rings) { if timer.rings { open = false } }
     }
 }

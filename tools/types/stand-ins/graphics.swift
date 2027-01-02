@@ -110,7 +110,7 @@ func CGPDFDictionaryGetArray(_ d: CGPDFDictionaryRef, _ k: UnsafePointer<CChar>,
 func CGPDFArrayGetCount(_ a: CGPDFArrayRef) -> Int { 0 }
 func CGPDFArrayGetDictionary(_ a: CGPDFArrayRef, _ i: Int, _ v: UnsafeMutablePointer<CGPDFDictionaryRef?>?) -> Bool { false }
 func CGPDFDictionaryGetName(_ d: CGPDFDictionaryRef, _ k: UnsafePointer<CChar>, _ v: UnsafeMutablePointer<UnsafePointer<CChar>?>?) -> Bool { false }
-class CGPDFPage: @unchecked Sendable { func getBoxRect(_ b: CGPDFBox) -> CGRect { no() }; var rotationAngle: Int32 { 0 }; var pageNumber: Int { 0 }; var dictionary: CGPDFDictionaryRef? { nil }; func getDrawingTransform(_ b: CGPDFBox, rect: CGRect, rotate: Int32, preserveAspectRatio: Bool) -> CGAffineTransform { no() } }
+class CGPDFPage: @unchecked Sendable { var document: CGPDFDocument? { nil }; func getBoxRect(_ b: CGPDFBox) -> CGRect { no() }; var rotationAngle: Int32 { 0 }; var pageNumber: Int { 0 }; var dictionary: CGPDFDictionaryRef? { nil }; func getDrawingTransform(_ b: CGPDFBox, rect: CGRect, rotate: Int32, preserveAspectRatio: Bool) -> CGAffineTransform { no() } }
 class CGPDFDocument: @unchecked Sendable { init?(_ p: CGDataProvider) {}; init?(_ u: CFURL) {}; var numberOfPages: Int { 0 }; func page(at: Int) -> CGPDFPage? { nil }; var isEncrypted: Bool { no() }; var isUnlocked: Bool { no() }; func unlockWithPassword(_ p: String) -> Bool { no() } }
 class CGContext { func setMiterLimit(_ l: CGFloat) {}; func replacePathWithStrokedPath() {};
     init?(data: UnsafeMutableRawPointer?, width: Int, height: Int, bitsPerComponent: Int, bytesPerRow: Int, space: CGColorSpace, bitmapInfo: UInt32) {}

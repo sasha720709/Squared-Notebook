@@ -25,4 +25,5 @@ func class_getSuperclass(_ one: AnyClass?) -> AnyClass? { no() }
 func class_copyIvarList(_ one: AnyClass?, _ count: UnsafeMutablePointer<UInt32>?) -> UnsafeMutablePointer<OpaquePointer>? { no() }
 func ivar_getName(_ one: OpaquePointer) -> UnsafePointer<CChar>? { no() }
 func object_getIvar(_ one: Any?, _ spot: OpaquePointer) -> Any? { no() }
+func object_getClass(_ one: Any?) -> AnyClass? { no() }
 func method_getImplementation(_ one: OpaquePointer) -> OpaquePointer { no() }

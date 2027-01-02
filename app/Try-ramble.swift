@@ -188,10 +188,8 @@ extension Try {
     /// "ramble 7 iphone" is an iPhone. Each deed is in the log behind "Z A". When the app closes, it opens again and
     /// goes on with what is kept: one line can find more than one way to close it.
     func ramble() async {
-        // How often it was opened in this line, and when it all began. Outlives the program (main.swift opens it again).
+        // How often it was opened in this line, and when it all began: the workflow opens it again after it has closed.
         let around = ProcessInfo.processInfo.environment, round = around["RAMBLE_ROUND"].flatMap { Int($0) } ?? 0, first = around["RAMBLE_BEGUN"].flatMap { Double($0) } ?? Date.now.timeIntervalSince1970
-        setenv("RAMBLE_ROUND", "\(round + 1)", 1)
-        setenv("RAMBLE_BEGUN", "\(first)", 1)
         let left = 330 - (Date.now.timeIntervalSince1970 - first)
         if round > 0 { say("WRONG it has closed, for the \(round). time. \(Int(left)) s are left") }
         guard left > 20, round < 15 else { return say("ramble: closed \(round) times") }
@@ -321,20 +319,22 @@ extension Try {
         }
         /// SwiftUI says what is in a menu only when it opens.
         func unfold(_ later: UIDeferredMenuElement) -> [UIMenuElement] {
-            guard let spot = class_getInstanceVariable(type(of: later), "_elementProvider"), let give = object_getIvar(later, spot) else {
+            // Only what can really be called, or the check itself would close.
+            let give = class_getInstanceVariable(type(of: later), "_elementProvider").flatMap { object_getIvar(later, $0) }.map { $0 as AnyObject }
+            guard let give, "\(object_getClass(give).map(NSStringFromClass) ?? "")".contains("Block") else {
                 if odd.insert("later").inserted {
                     var count: UInt32 = 0, kind: AnyClass? = type(of: later), names: [String] = []
                     while let now = kind, now != NSObject.self {
                         if let all = class_copyIvarList(now, &count) { names += (0..<Int(count)).compactMap { ivar_getName(all[$0]).map { String(cString: $0) } } }
                         kind = class_getSuperclass(now)
                     }
-                    say("a part of a menu that comes later can't be read: \(type(of: later)) has \(names.joined(separator: " "))")
+                    say("a part of a menu that comes later can't be read: \(type(of: later)) has \(names.joined(separator: " ")), and \(give.flatMap { object_getClass($0) }.map(NSStringFromClass) ?? "nothing") to call")
                 }
                 return []
             }
             typealias Give = @convention(block) (@escaping @convention(block) ([UIMenuElement]) -> Void) -> Void
             var all: [UIMenuElement] = []
-            unsafeBitCast(give as AnyObject, to: Give.self)({ all = $0 })
+            unsafeBitCast(give, to: Give.self)({ all = $0 })
             return all
         }
         /// The system's menus aren't opened: on a Mac they would wait for a mouse. Their lines are called as the menu would.
@@ -426,7 +426,13 @@ extension Try {
                 // Mostly what lies on top, sometimes beside it.
                 let root: UIView = now !== window.rootViewController && dice.chance(0.9) ? now.view : window
                 let all = seen(root)
-                guard !all.isEmpty else { return "nothing to tap" }
+                guard !all.isEmpty else {
+                    // While pages are only read, there are no buttons, and a tap anywhere brings them back.
+                    let at = spot()
+                    Finger.kind = .direct
+                    await play([Glide(from: at, to: at, start: 0.02, long: 0.06)])
+                    return "tap where there is no button"
+                }
                 let one = fresh(all) { $0.name }, at = CGPoint(x: one.box.midX, y: one.box.midY), menu = lines(at, held: false)
                 if menu.menu {
                     guard !menu.lines.isEmpty else { return "a menu that can't be read: \(tell(one.name))" }
@@ -597,7 +603,12 @@ extension Try {
         for (time, what) in longest.sorted(by: { $0.0 > $1.0 }).prefix(12) { say("\(time) ms: \(what)") }
         say("what was done: " + counts.sorted { $0.value > $1.value }.map { "\($0.key.trimmingCharacters(in: .whitespaces)) \($0.value)" }.joined(separator: ", "))
         say("pressed most: " + used.sorted { ($1.value, $0.key) < ($0.value, $1.key) }.prefix(14).map { "\(tell($0.key)) \($0.value)" }.joined(separator: " ") + ", \(used.count) different ones")
-        say("asked the network \(RambleNet.asked) times, \(Stage.now.map { "the AI \($0.heard.count) times, " } ?? "")\(light) MB at the beginning, \(Weight.now) MB at the end")
+        say("asked the network \(RambleNet.asked) times, \(Stage.now.map { "the AI \($0.heard.count) times, " } ?? "")\(light / 1_000_000) MB at the beginning, \(Weight.now / 1_000_000) MB at the end")
+        end()
+        await wait(0.5)
+        NotificationCenter.default.post(name: UIApplication.didReceiveMemoryWarningNotification, object: UIApplication.shared)
+        await wait(3)
+        say("\(Weight.now / 1_000_000) MB once all is closed and the memory was short, \(Desk.opened.count) notebooks are still open")
         say("led out of the app: " + Fence.turned.sorted { $0.value > $1.value }.map { "\($0.key) \($0.value)" }.joined(separator: ", "))
         say("ramble \(seed): \(number) deeds in \(Int(CACurrentMediaTime() - begun)) s, \(store.notebooks.count) notebooks at the end, \(wrong) things wrong")
     }

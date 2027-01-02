@@ -1,0 +1,325 @@
+--- plain/base.swift	2027-01-02 02:27:57.141428702 +0000
++++ apple/base.swift	2027-01-02 05:21:01.316664418 +0000
+@@ -4,6 +4,17 @@
+ @_exported import Observation
+ @_exported import Dispatch
+ @_exported import Glibc
++import CZ
++typealias CFOptionFlags = UInt
++class CFRunLoop {}
++class CFRunLoopObserver {}
++struct CFRunLoopMode { static let commonModes = CFRunLoopMode(), defaultMode = CFRunLoopMode() }
++struct CFRunLoopActivity: OptionSet, Sendable { let rawValue: CFOptionFlags; static let entry = Self(rawValue: 1), beforeTimers = Self(rawValue: 2), beforeSources = Self(rawValue: 4), beforeWaiting = Self(rawValue: 32), afterWaiting = Self(rawValue: 64), exit = Self(rawValue: 128) }
++func CFRunLoopGetMain() -> CFRunLoop! { no() }
++func CFRunLoopGetCurrent() -> CFRunLoop! { no() }
++func CFRunLoopObserverCreateWithHandler(_ a: AnyObject?, _ activities: CFOptionFlags, _ repeats: Bool, _ order: CFIndex, _ block: ((CFRunLoopObserver?, CFRunLoopActivity) -> Void)!) -> CFRunLoopObserver! { no() }
++func CFRunLoopAddObserver(_ loop: CFRunLoop!, _ one: CFRunLoopObserver!, _ mode: CFRunLoopMode!) {}
++func CFRunLoopRemoveObserver(_ loop: CFRunLoop!, _ one: CFRunLoopObserver!, _ mode: CFRunLoopMode!) {}
+ 
+ // Stand-ins for Apple's libraries, only to look at the types of the app's code without a Mac. Nothing here does anything.
+ 
+@@ -22,16 +33,6 @@
+ typealias CFStringEncoding = UInt32
+ enum CFStringEncodings: UInt32 { case windowsHebrew, isoLatinHebrew, dosRussian, windowsCyrillic }
+ func CFStringConvertEncodingToNSStringEncoding(_ some: CFStringEncoding) -> UInt { 0 }
+-typealias CFOptionFlags = UInt
+-class CFRunLoop {}
+-class CFRunLoopObserver {}
+-struct CFRunLoopMode { static let commonModes = CFRunLoopMode(), defaultMode = CFRunLoopMode() }
+-struct CFRunLoopActivity: OptionSet, Sendable { let rawValue: CFOptionFlags; static let entry = Self(rawValue: 1), beforeTimers = Self(rawValue: 2), beforeSources = Self(rawValue: 4), beforeWaiting = Self(rawValue: 32), afterWaiting = Self(rawValue: 64), exit = Self(rawValue: 128) }
+-func CFRunLoopGetMain() -> CFRunLoop! { no() }
+-func CFRunLoopGetCurrent() -> CFRunLoop! { no() }
+-func CFRunLoopObserverCreateWithHandler(_ a: AnyObject?, _ activities: CFOptionFlags, _ repeats: Bool, _ order: CFIndex, _ block: ((CFRunLoopObserver?, CFRunLoopActivity) -> Void)!) -> CFRunLoopObserver! { no() }
+-func CFRunLoopAddObserver(_ loop: CFRunLoop!, _ one: CFRunLoopObserver!, _ mode: CFRunLoopMode!) {}
+-func CFRunLoopRemoveObserver(_ loop: CFRunLoop!, _ one: CFRunLoopObserver!, _ mode: CFRunLoopMode!) {}
+ struct CFRange { var location = 0, length = 0; init() {}; init(location: Int, length: Int) {} }
+ 
+ // MARK: Words
+@@ -122,8 +123,8 @@
+     struct WritingOptions: OptionSet { let rawValue: UInt; static let forReplacing = WritingOptions(rawValue: 1), forDeleting = WritingOptions(rawValue: 2), forMoving = WritingOptions(rawValue: 4), forMerging = WritingOptions(rawValue: 8) }
+     override init() {}
+     init(filePresenter: Any?) {}
+-    func coordinate(readingItemAt url: URL, options: ReadingOptions = [], error: UnsafeMutablePointer<NSError?>?, byAccessor: (URL) -> Void) {}
+-    func coordinate(writingItemAt url: URL, options: WritingOptions = [], error: UnsafeMutablePointer<NSError?>?, byAccessor: (URL) -> Void) {}
++    func coordinate(readingItemAt url: URL, options: ReadingOptions = [], error: UnsafeMutablePointer<NSError?>?, byAccessor: (URL) -> Void) { byAccessor(url) }
++    func coordinate(writingItemAt url: URL, options: WritingOptions = [], error: UnsafeMutablePointer<NSError?>?, byAccessor: (URL) -> Void) { byAccessor(url) }
+     func coordinate(readingItemAt one: URL, options: ReadingOptions = [], writingItemAt two: URL, options more: WritingOptions = [], error: UnsafeMutablePointer<NSError?>?, byAccessor: (URL, URL) -> Void) {}
+ }
+ class NSFileVersion: NSObject {
+@@ -159,8 +160,8 @@
+ extension FileManager {
+     func url(forUbiquityContainerIdentifier name: String?) -> URL? { nil }
+     func containerURL(forSecurityApplicationGroupIdentifier name: String) -> URL? { nil }
+-    func startDownloadingUbiquitousItem(at url: URL) throws {}
+-    func evictUbiquitousItem(at url: URL) throws {}
++    func startDownloadingUbiquitousItem(at url: URL) throws { try Brought.now(url) }
++    func evictUbiquitousItem(at url: URL) throws { Brought.evict(url) }
+     func isUbiquitousItem(at url: URL) -> Bool { false }
+     var ubiquityIdentityToken: (any NSCoding & NSCopying & NSObjectProtocol)? { nil }
+ }
+@@ -189,8 +190,13 @@
+ 
+ // MARK: Secrets
+ 
+-enum Insecure { struct MD5 { static func hash<D: DataProtocol>(data: D) -> Digest { no() }; init() {}; mutating func update<D: DataProtocol>(data: D) {}; func finalize() -> Digest { no() } }; typealias SHA1 = MD5 }
+-struct Digest: Sequence, Hashable, ContiguousBytes, Sendable { func makeIterator() -> Array<UInt8>.Iterator { no() }; func withUnsafeBytes<R>(_ body: (UnsafeRawBufferPointer) throws -> R) rethrows -> R { no() } }
++enum Insecure { struct MD5 { static func hash<D: DataProtocol>(data: D) -> Digest { Digest(data) }; init() {}; mutating func update<D: DataProtocol>(data: D) {}; func finalize() -> Digest { no() } }; typealias SHA1 = MD5 }
++struct Digest: Sequence, Hashable, ContiguousBytes, Sendable {
++    // Not MD5, but always the same for the same bytes, which is all the tries need.
++    var bytes = [UInt8](repeating: 0, count: 16)
++    init() {}
++    init<D: DataProtocol>(_ data: D) { var (a, b) = (UInt64(14695981039346656037), UInt64(1099511628211)); for x in data { a = (a ^ UInt64(x)) &* 1099511628211; b = (b &+ UInt64(x)) &* 6364136223846793005 }; bytes = Swift.withUnsafeBytes(of: (a, b)) { Array($0) } }
++    func makeIterator() -> Array<UInt8>.Iterator { bytes.makeIterator() }; func withUnsafeBytes<R>(_ body: (UnsafeRawBufferPointer) throws -> R) rethrows -> R { no() } }
+ struct SHA256 { static func hash<D: DataProtocol>(data: D) -> Digest { no() }; init() {}; mutating func update<D: DataProtocol>(data: D) {}; mutating func update(bufferPointer: UnsafeRawBufferPointer) {}; func finalize() -> Digest { no() } }
+ struct SymmetricKey: ContiguousBytes, Sendable, Equatable { struct Size { static let bits256 = Size(), bits128 = Size() }; init(size: Size) {}; init<D: ContiguousBytes>(data: D) {}; func withUnsafeBytes<R>(_ body: (UnsafeRawBufferPointer) throws -> R) rethrows -> R { no() } }
+ enum AES { enum GCM { struct Nonce { init() {}; init<D: DataProtocol>(data: D) throws {} }; struct SealedBox { var combined: Data?; init<D: DataProtocol>(combined: D) throws {} }
+@@ -199,12 +205,12 @@
+ struct HMAC<H> { init(key: SymmetricKey) {}; mutating func update<D: DataProtocol>(data: D) {}; func finalize() -> Digest { no() }; static func authenticationCode<D: DataProtocol>(for data: D, using key: SymmetricKey) -> Digest { no() } }
+ struct HKDF<H> { static func deriveKey(inputKeyMaterial: SymmetricKey, salt: Data = Data(), info: Data = Data(), outputByteCount: Int) -> SymmetricKey { no() } }
+ enum CryptoKitError: Error { case authenticationFailure, incorrectKeySize, incorrectParameterSize }
+-let kSecClass = "" as NSString, kSecClassGenericPassword = "" as NSString, kSecAttrService = "" as NSString, kSecAttrAccount = "" as NSString, kSecValueData = "" as NSString, kSecReturnData = "" as NSString, kSecMatchLimit = "" as NSString, kSecMatchLimitOne = "" as NSString, kSecAttrAccessible = "" as NSString, kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly = "" as NSString, kSecAttrAccessibleWhenUnlockedThisDeviceOnly = "" as NSString, kSecAttrAccessibleAfterFirstUnlock = "" as NSString, kSecAttrSynchronizable = "" as NSString, kSecReturnAttributes = "" as NSString, kSecAttrSynchronizableAny = "" as NSString, kSecMatchLimitAll = "" as NSString
++let kSecClass = "kSecClass" as NSString, kSecClassGenericPassword = "kSecClassGenericPassword" as NSString, kSecAttrService = "kSecAttrService" as NSString, kSecAttrAccount = "kSecAttrAccount" as NSString, kSecValueData = "kSecValueData" as NSString, kSecReturnData = "kSecReturnData" as NSString, kSecMatchLimit = "kSecMatchLimit" as NSString, kSecMatchLimitOne = "kSecMatchLimitOne" as NSString, kSecAttrAccessible = "kSecAttrAccessible" as NSString, kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly = "kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly" as NSString, kSecAttrAccessibleWhenUnlockedThisDeviceOnly = "kSecAttrAccessibleWhenUnlockedThisDeviceOnly" as NSString, kSecAttrAccessibleAfterFirstUnlock = "kSecAttrAccessibleAfterFirstUnlock" as NSString, kSecAttrSynchronizable = "kSecAttrSynchronizable" as NSString, kSecReturnAttributes = "kSecReturnAttributes" as NSString, kSecAttrSynchronizableAny = "kSecAttrSynchronizableAny" as NSString, kSecMatchLimitAll = "kSecMatchLimitAll" as NSString
+ typealias OSStatus = Int32
+ let errSecSuccess: OSStatus = 0, errSecItemNotFound: OSStatus = 1, errSecDuplicateItem: OSStatus = 2, errSecInteractionNotAllowed: OSStatus = 3
+-@discardableResult func SecItemCopyMatching(_ q: CFDictionary, _ r: UnsafeMutablePointer<CFTypeRef?>?) -> OSStatus { 0 }
+-@discardableResult func SecItemAdd(_ q: CFDictionary, _ r: UnsafeMutablePointer<CFTypeRef?>?) -> OSStatus { 0 }
+-@discardableResult func SecItemDelete(_ q: CFDictionary) -> OSStatus { 0 }
++@discardableResult func SecItemCopyMatching(_ q: CFDictionary, _ r: UnsafeMutablePointer<CFTypeRef?>?) -> OSStatus { Chain.find(q, r) }
++@discardableResult func SecItemAdd(_ q: CFDictionary, _ r: UnsafeMutablePointer<CFTypeRef?>?) -> OSStatus { Chain.add(q) }
++@discardableResult func SecItemDelete(_ q: CFDictionary) -> OSStatus { Chain.drop(q) }
+ @discardableResult func SecItemUpdate(_ q: CFDictionary, _ r: CFDictionary) -> OSStatus { 0 }
+ final class SecRandom {}
+ let kSecRandomDefault: SecRandom? = nil
+@@ -231,7 +237,7 @@
+ func compression_decode_buffer(_ a: UnsafeMutablePointer<UInt8>, _ b: Int, _ c: UnsafePointer<UInt8>, _ d: Int, _ e: UnsafeMutableRawPointer?, _ f: compression_algorithm) -> Int { 0 }
+ func compression_encode_buffer(_ a: UnsafeMutablePointer<UInt8>, _ b: Int, _ c: UnsafePointer<UInt8>, _ d: Int, _ e: UnsafeMutableRawPointer?, _ f: compression_algorithm) -> Int { 0 }
+ 
+-extension URL { static var documentsDirectory: URL { no() }; static var applicationSupportDirectory: URL { no() }; static var cachesDirectory: URL { no() }; static var homeDirectory: URL { no() }; static var libraryDirectory: URL { no() } }
++extension URL { static var documentsDirectory: URL { URL(fileURLWithPath: "/tmp/h/documentsDirectory", isDirectory: true) }; static var applicationSupportDirectory: URL { URL(fileURLWithPath: "/tmp/h/applicationSupportDirectory", isDirectory: true) }; static var cachesDirectory: URL { URL(fileURLWithPath: "/tmp/h/cachesDirectory", isDirectory: true) }; static var homeDirectory: URL { URL(fileURLWithPath: "/tmp/h/homeDirectory", isDirectory: true) }; static var libraryDirectory: URL { no() } }
+ extension URLRequest { var allowsExpensiveNetworkAccess: Bool { get { no() } set {} }; var allowsConstrainedNetworkAccess: Bool { get { no() } set {} } }
+ extension ProcessInfo { enum ThermalState: Int, Sendable { case nominal, fair, serious, critical }; var thermalState: ThermalState { no() }; var isLowPowerModeEnabled: Bool { no() } }
+ extension NotificationCenter { func addObserver(_ o: Any, selector: Selector, name: Notification.Name?, object: Any?) {} }
+@@ -254,5 +260,64 @@
+ func autoreleasepool<T>(invoking body: () throws -> T) rethrows -> T { try body() }
+ extension Notification.Name { static let NSUndoManagerDidUndoChange = Self(""), NSUndoManagerDidRedoChange = Self("") }
+ enum FilterOperation { case compress, decompress }
+-final class InputFilter<D: DataProtocol> { init(_ o: FilterOperation, using: Algorithm, bufferCapacity: Int = 65536, readingFrom: @escaping (Int) throws -> D?) throws {}; func readData(ofLength: Int) throws -> Data? { nil } }
++final class InputFilter<D: DataProtocol> {
++    // For the tries this one works: zlib does it.
++    private var stream = z_stream(), input: [UInt8] = [], used = 0, over = false, dry = false
++    private let more: (Int) throws -> D?
++    struct Wrong: Error {}
++    init(_ o: FilterOperation, using: Algorithm, bufferCapacity: Int = 65536, readingFrom: @escaping (Int) throws -> D?) throws {
++        more = readingFrom
++        guard inflateInit2_(&stream, -15, ZLIB_VERSION, Int32(MemoryLayout<z_stream>.size)) == Z_OK else { throw Wrong() }
++    }
++    deinit { inflateEnd(&stream) }
++    func readData(ofLength count: Int) throws -> Data? {
++        var out = [UInt8](repeating: 0, count: count), made = 0
++        while made < count, !over {
++            if used == input.count, !dry {
++                if let next = try more(65536), !next.isEmpty { (input, used) = (Array(next), 0) } else { dry = true }
++            }
++            let (state, took, gave): (Int32, Int, Int) = input.withUnsafeMutableBufferPointer { from in
++                out.withUnsafeMutableBufferPointer { to in
++                    stream.next_in = from.baseAddress.map { $0 + used }; stream.avail_in = UInt32(from.count - used)
++                    stream.next_out = to.baseAddress! + made; stream.avail_out = UInt32(count - made)
++                    let state = inflate(&stream, Z_NO_FLUSH)
++                    return (state, from.count - used - Int(stream.avail_in), count - made - Int(stream.avail_out))
++                }
++            }
++            used += took; made += gave
++            if state == Z_STREAM_END { over = true } else if state != Z_OK && state != Z_BUF_ERROR { throw Wrong() } else if dry, took == 0, gave == 0 { throw Wrong() }
++        }
++        return Data(out.prefix(made))
++    }
++}
+ struct Algorithm { static let zlib = Self(), lzfse = Self(), lz4 = Self(), lzma = Self() }
++
++/// What a try does when iCloud is asked to bring a file, or to forget its copy here.
++enum Brought {
++    nonisolated(unsafe) static var ask: ((URL) throws -> Void)?
++    nonisolated(unsafe) static var forget: ((URL) -> Void)?
++    static func now(_ url: URL) throws { if let ask { try ask(url) } }
++    static func evict(_ url: URL) { if let forget { forget(url) } }
++}
++
++/// A Keychain that forgets everything when the program ends.
++enum Chain {
++    private static let lock = NSLock()
++    private nonisolated(unsafe) static var kept: [String: Data] = [:]
++    private static func name(_ q: CFDictionary) -> String { "\(q[kSecAttrService] ?? "")/\(q[kSecAttrAccount] ?? "")" }
++    static func find(_ q: CFDictionary, _ r: UnsafeMutablePointer<CFTypeRef?>?) -> OSStatus {
++        lock.withLock {
++            guard let data = kept[name(q)] else { return errSecItemNotFound }
++            r?.pointee = NSData(data: data)
++            return errSecSuccess
++        }
++    }
++    static func add(_ q: CFDictionary) -> OSStatus {
++        lock.withLock {
++            guard kept[name(q)] == nil else { return errSecDuplicateItem }
++            kept[name(q)] = (q[kSecValueData] as? Data) ?? (q[kSecValueData] as? NSData).map { Data(referencing: $0) } ?? Data()
++            return errSecSuccess
++        }
++    }
++    static func drop(_ q: CFDictionary) -> OSStatus { lock.withLock { kept.removeValue(forKey: name(q)) == nil ? errSecItemNotFound : errSecSuccess } }
++}
+--- plain/kits.swift	2027-01-02 03:04:20.594619541 +0000
++++ apple/kits.swift	2027-01-02 05:21:01.315188272 +0000
+@@ -1,23 +1,52 @@
+ // MARK: PencilKit
+ 
+-struct PKInk: Equatable, Sendable { typealias InkType = PKInkingTool.InkType; init(_ t: InkType, color: UIColor = .black) {}; var inkType: InkType { no() }; var color: UIColor { get { no() } set {} }; var requiredContentVersion: PKContentVersion { no() } }
+-struct PKStrokePoint: Sendable, Equatable { init(location: CGPoint, timeOffset: TimeInterval, size: CGSize, opacity: CGFloat, force: CGFloat, azimuth: CGFloat, altitude: CGFloat) {}; init(location: CGPoint, timeOffset: TimeInterval, size: CGSize, opacity: CGFloat, force: CGFloat, azimuth: CGFloat, altitude: CGFloat, secondaryScale: CGFloat) {}; var location: CGPoint { no() }; var timeOffset: TimeInterval { 0 }; var size: CGSize { no() }; var opacity: CGFloat { 0 }; var azimuth: CGFloat { 0 }; var force: CGFloat { 0 }; var altitude: CGFloat { 0 }; var secondaryScale: CGFloat { 0 } }
+-struct PKStrokePath: RandomAccessCollection, Sendable {
++struct PKInk: Equatable, Sendable, Codable { typealias InkType = PKInkingTool.InkType; private var name: String; init(_ t: InkType, color: UIColor = .black) { name = t.rawValue }; var inkType: InkType { InkType(rawValue: name)! }; var color: UIColor { get { .black } set {} }; var requiredContentVersion: PKContentVersion { .version1 } }
++struct PKStrokePoint: Sendable, Equatable, Codable {
++    var location: CGPoint, timeOffset: TimeInterval, size: CGSize, opacity: CGFloat, force: CGFloat, azimuth: CGFloat, altitude: CGFloat, secondaryScale: CGFloat
++    init(location: CGPoint, timeOffset: TimeInterval, size: CGSize, opacity: CGFloat, force: CGFloat, azimuth: CGFloat, altitude: CGFloat) { self.init(location: location, timeOffset: timeOffset, size: size, opacity: opacity, force: force, azimuth: azimuth, altitude: altitude, secondaryScale: 1) }
++    init(location: CGPoint, timeOffset: TimeInterval, size: CGSize, opacity: CGFloat, force: CGFloat, azimuth: CGFloat, altitude: CGFloat, secondaryScale: CGFloat) { (self.location, self.timeOffset, self.size, self.opacity, self.force, self.azimuth, self.altitude, self.secondaryScale) = (location, timeOffset, size, opacity, force, azimuth, altitude, secondaryScale) }
++}
++struct PKStrokePath: RandomAccessCollection, Sendable, Codable {
++    private var points: [PKStrokePoint] = []
++    private(set) var creationDate = Date.distantPast
+     init() {}
+-    init<T: Sequence>(controlPoints: T, creationDate: Date) where T.Element == PKStrokePoint {}
+-    var creationDate: Date { no() }
++    init<T: Sequence>(controlPoints: T, creationDate: Date) where T.Element == PKStrokePoint { (points, self.creationDate) = (Array(controlPoints), creationDate) }
+     var startIndex: Int { 0 }
+-    var endIndex: Int { 0 }
+-    subscript(i: Int) -> PKStrokePoint { no() }
+-    func interpolatedLocation(at: CGFloat) -> CGPoint { no() }
+-    func interpolatedPoint(at: CGFloat) -> PKStrokePoint { no() }
+-    struct InterpolatedSlice: Sequence, IteratorProtocol { enum Stride { case distance(CGFloat), time(TimeInterval), parametricStep(CGFloat) }; mutating func next() -> PKStrokePoint? { nil } }
+-    func interpolatedPoints(in: ClosedRange<CGFloat>? = nil, by: InterpolatedSlice.Stride) -> InterpolatedSlice { no() }
+-    func parametricValue(_ v: CGFloat, offsetBy: InterpolatedSlice.Stride) -> CGFloat { 0 }
++    var endIndex: Int { points.count }
++    subscript(i: Int) -> PKStrokePoint { points[i] }
++    func interpolatedLocation(at: CGFloat) -> CGPoint { points[Int(at)].location }
++    func interpolatedPoint(at: CGFloat) -> PKStrokePoint { points[Int(at)] }
++    struct InterpolatedSlice: Sequence, IteratorProtocol { enum Stride { case distance(CGFloat), time(TimeInterval), parametricStep(CGFloat) }; var left: [PKStrokePoint] = []; mutating func next() -> PKStrokePoint? { left.isEmpty ? nil : left.removeFirst() } }
++    func interpolatedPoints(in: ClosedRange<CGFloat>? = nil, by: InterpolatedSlice.Stride) -> InterpolatedSlice { InterpolatedSlice(left: points) }
++    func parametricValue(_ v: CGFloat, offsetBy: InterpolatedSlice.Stride) -> CGFloat { v }
++}
++struct PKStroke: Sendable, Codable {
++    var ink: PKInk, path: PKStrokePath, randomSeed: UInt32 = 0
++    var transform: CGAffineTransform { get { .identity } set {} }
++    var mask: UIBezierPath? { get { nil } set {} }
++    init(ink: PKInk, path: PKStrokePath, transform: CGAffineTransform = .identity, mask: UIBezierPath? = nil) { (self.ink, self.path) = (ink, path) }
++    init(ink: PKInk, path: PKStrokePath, transform: CGAffineTransform = .identity, mask: UIBezierPath? = nil, randomSeed: UInt32) { (self.ink, self.path, self.randomSeed) = (ink, path, randomSeed) }
++    var renderBounds: CGRect { path.reduce(CGRect.null) { $0.union(CGRect(x: $1.location.x - 4, y: $1.location.y - 4, width: 8, height: 8)) } }
++    var maskedPathRanges: [ClosedRange<CGFloat>] { [0...CGFloat(max(path.count - 1, 0))] }
++    var requiredContentVersion: PKContentVersion { .version1 }
+ }
+-struct PKStroke: Sendable { init(ink: PKInk, path: PKStrokePath, transform: CGAffineTransform = .identity, mask: UIBezierPath? = nil) {}; init(ink: PKInk, path: PKStrokePath, transform: CGAffineTransform = .identity, mask: UIBezierPath? = nil, randomSeed: UInt32) {}; var ink: PKInk { get { no() } set {} }; var path: PKStrokePath { get { no() } set {} }; var transform: CGAffineTransform { get { no() } set {} }; var mask: UIBezierPath? { get { nil } set {} }; var randomSeed: UInt32 { get { 0 } set {} }; var renderBounds: CGRect { no() }; var maskedPathRanges: [ClosedRange<CGFloat>] { no() }; var requiredContentVersion: PKContentVersion { no() } }
+ enum PKContentVersion: Int, Sendable { case version1 = 1, version2, version3, version4; static let latest = PKContentVersion.version4 }
+-struct PKDrawing: Equatable, Codable, Sendable { init() {}; init<S: Sequence>(strokes: S) where S.Element == PKStroke {}; init(data: Data) throws {}; var strokes: [PKStroke] { get { no() } set {} }; var bounds: CGRect { no() }; func dataRepresentation() -> Data { no() }; func image(from: CGRect, scale: CGFloat) -> UIImage { no() }; func image(from: CGRect, scale: CGFloat, userInterfaceStyle: UIUserInterfaceStyle) -> UIImage { no() }; func appending(_ d: PKDrawing) -> PKDrawing { no() }; mutating func append(_ d: PKDrawing) {}; func transformed(using: CGAffineTransform) -> PKDrawing { no() }; mutating func transform(using: CGAffineTransform) {}; var requiredContentVersion: PKContentVersion { no() } }
++struct PKDrawing: Equatable, Codable, Sendable {
++    var strokes: [PKStroke] = []
++    init() {}
++    init<S: Sequence>(strokes: S) where S.Element == PKStroke { self.strokes = Array(strokes) }
++    init(data: Data) throws { self = try JSONDecoder().decode(PKDrawing.self, from: data) }
++    static func == (a: PKDrawing, b: PKDrawing) -> Bool { a.dataRepresentation() == b.dataRepresentation() }
++    var bounds: CGRect { strokes.reduce(CGRect.null) { $0.union($1.renderBounds) } }
++    func dataRepresentation() -> Data { let maker = JSONEncoder(); maker.outputFormatting = .sortedKeys; return try! maker.encode(self) }
++    func image(from: CGRect, scale: CGFloat) -> UIImage { no() }
++    func image(from: CGRect, scale: CGFloat, userInterfaceStyle: UIUserInterfaceStyle) -> UIImage { no() }
++    func appending(_ d: PKDrawing) -> PKDrawing { PKDrawing(strokes: strokes + d.strokes) }
++    mutating func append(_ d: PKDrawing) { strokes += d.strokes }
++    func transformed(using: CGAffineTransform) -> PKDrawing { self }
++    mutating func transform(using: CGAffineTransform) {}
++    var requiredContentVersion: PKContentVersion { .version1 }
++}
+ protocol PKTool {}
+ struct PKInkingTool: PKTool, Equatable, Sendable { enum InkType: String, CaseIterable, Sendable { case pen, pencil, marker, monoline, fountainPen, watercolor, crayon, reed; var defaultWidth: CGFloat { 0 }; var validWidthRange: ClosedRange<CGFloat> { no() } }; init(_ t: InkType, color: UIColor = .black, width: CGFloat? = nil) {}; init(ink: PKInk, width: CGFloat) {}; var inkType: InkType { no() }; var color: UIColor { get { no() } set {} }; var width: CGFloat { get { no() } set {} }; var ink: PKInk { no() }; static func convertColor(_ c: UIColor, from: UIUserInterfaceStyle, to: UIUserInterfaceStyle) -> UIColor { no() } }
+ struct PKEraserTool: PKTool, Equatable, Sendable { enum EraserType: Sendable { case vector, bitmap, fixedWidthBitmap; var validWidthRange: ClosedRange<CGFloat> { no() }; var defaultWidth: CGFloat { 0 } }; init(_ t: EraserType) {}; init(_ t: EraserType, width: CGFloat) {}; var eraserType: EraserType { no() }; var width: CGFloat { get { no() } set {} } }
+--- plain/swiftui.swift	2027-01-01 22:59:21.955121747 +0000
++++ apple/swiftui.swift	2027-01-02 05:21:01.315311170 +0000
+@@ -126,36 +126,36 @@
+     init() {}
+     init<A: CustomAnimation>(_ a: A) {}
+     static let `default` = Self(), linear = Self(), easeIn = Self(), easeOut = Self(), easeInOut = Self(), spring = Self(), smooth = Self(), snappy = Self(), bouncy = Self(), interactiveSpring = Self()
+-    static func linear(duration: TimeInterval) -> Self { no() }
+-    static func easeIn(duration: TimeInterval) -> Self { no() }
+-    static func easeOut(duration: TimeInterval) -> Self { no() }
+-    static func easeInOut(duration: TimeInterval) -> Self { no() }
+-    static func timingCurve(_ a: Double, _ b: Double, _ c: Double, _ d: Double, duration: TimeInterval = 0.35) -> Self { no() }
+-    static func timingCurve(_ c: UnitCurve, duration: TimeInterval) -> Self { no() }
+-    static func spring(duration: TimeInterval = 0.5, bounce: Double = 0, blendDuration: Double = 0) -> Self { no() }
+-    static func spring(response: Double = 0.5, dampingFraction: Double = 0.8, blendDuration: TimeInterval = 0) -> Self { no() }
+-    static func spring(_ s: Spring, blendDuration: TimeInterval = 0) -> Self { no() }
+-    static func smooth(duration: TimeInterval = 0.5, extraBounce: Double = 0) -> Self { no() }
+-    static func snappy(duration: TimeInterval = 0.5, extraBounce: Double = 0) -> Self { no() }
+-    static func bouncy(duration: TimeInterval = 0.5, extraBounce: Double = 0) -> Self { no() }
+-    static func interactiveSpring(duration: TimeInterval = 0.15, extraBounce: Double = 0, blendDuration: TimeInterval = 0.25) -> Self { no() }
+-    static func interactiveSpring(response: Double = 0.15, dampingFraction: Double = 0.86, blendDuration: TimeInterval = 0.25) -> Self { no() }
+-    static func interpolatingSpring(mass: Double = 1, stiffness: Double, damping: Double, initialVelocity: Double = 0) -> Self { no() }
+-    static func interpolatingSpring(duration: TimeInterval = 0.5, bounce: Double = 0, initialVelocity: Double = 0) -> Self { no() }
+-    static func interpolatingSpring(_ s: Spring, initialVelocity: Double = 0) -> Self { no() }
+-    func delay(_ d: TimeInterval) -> Self { no() }
+-    func speed(_ s: Double) -> Self { no() }
+-    func repeatCount(_ n: Int, autoreverses: Bool = true) -> Self { no() }
+-    func repeatForever(autoreverses: Bool = true) -> Self { no() }
+-    func logicallyComplete(after: TimeInterval) -> Self { no() }
++    static func linear(duration: TimeInterval) -> Self { Self() }
++    static func easeIn(duration: TimeInterval) -> Self { Self() }
++    static func easeOut(duration: TimeInterval) -> Self { Self() }
++    static func easeInOut(duration: TimeInterval) -> Self { Self() }
++    static func timingCurve(_ a: Double, _ b: Double, _ c: Double, _ d: Double, duration: TimeInterval = 0.35) -> Self { Self() }
++    static func timingCurve(_ c: UnitCurve, duration: TimeInterval) -> Self { Self() }
++    static func spring(duration: TimeInterval = 0.5, bounce: Double = 0, blendDuration: Double = 0) -> Self { Self() }
++    static func spring(response: Double = 0.5, dampingFraction: Double = 0.8, blendDuration: TimeInterval = 0) -> Self { Self() }
++    static func spring(_ s: Spring, blendDuration: TimeInterval = 0) -> Self { Self() }
++    static func smooth(duration: TimeInterval = 0.5, extraBounce: Double = 0) -> Self { Self() }
++    static func snappy(duration: TimeInterval = 0.5, extraBounce: Double = 0) -> Self { Self() }
++    static func bouncy(duration: TimeInterval = 0.5, extraBounce: Double = 0) -> Self { Self() }
++    static func interactiveSpring(duration: TimeInterval = 0.15, extraBounce: Double = 0, blendDuration: TimeInterval = 0.25) -> Self { Self() }
++    static func interactiveSpring(response: Double = 0.15, dampingFraction: Double = 0.86, blendDuration: TimeInterval = 0.25) -> Self { Self() }
++    static func interpolatingSpring(mass: Double = 1, stiffness: Double, damping: Double, initialVelocity: Double = 0) -> Self { Self() }
++    static func interpolatingSpring(duration: TimeInterval = 0.5, bounce: Double = 0, initialVelocity: Double = 0) -> Self { Self() }
++    static func interpolatingSpring(_ s: Spring, initialVelocity: Double = 0) -> Self { Self() }
++    func delay(_ d: TimeInterval) -> Self { Self() }
++    func speed(_ s: Double) -> Self { Self() }
++    func repeatCount(_ n: Int, autoreverses: Bool = true) -> Self { Self() }
++    func repeatForever(autoreverses: Bool = true) -> Self { Self() }
++    func logicallyComplete(after: TimeInterval) -> Self { Self() }
+     func animate<V: VectorArithmetic>(value: V, time: TimeInterval, context: inout AnimationContext<V>) -> V? { nil }
+     func velocity<V: VectorArithmetic>(value: V, time: TimeInterval, context: AnimationContext<V>) -> V? { nil }
+ }
+ struct AnimationCompletionCriteria: Hashable, Sendable { static let logicallyComplete = Self(), removed = Self() }
+ struct Transaction { init() {}; init(animation: Animation?) {}; var animation: Animation? { get { nil } set {} }; var disablesAnimations: Bool { get { no() } set {} }; var isContinuous: Bool { get { no() } set {} }; mutating func addAnimationCompletion(criteria: AnimationCompletionCriteria = .logicallyComplete, _ b: @escaping () -> Void) {}; var tracksVelocity: Bool { get { no() } set {} } }
+-@discardableResult func withAnimation<R>(_ a: Animation? = .default, _ b: () throws -> R) rethrows -> R { no() }
++@discardableResult func withAnimation<R>(_ a: Animation? = .default, _ b: () throws -> R) rethrows -> R { try b() }
+ @discardableResult func withAnimation<R>(_ a: Animation? = .default, completionCriteria: AnimationCompletionCriteria = .logicallyComplete, _ b: () throws -> R, completion: @escaping () -> Void) rethrows -> R { no() }
+-@discardableResult func withTransaction<R>(_ t: Transaction, _ b: () throws -> R) rethrows -> R { no() }
++@discardableResult func withTransaction<R>(_ t: Transaction, _ b: () throws -> R) rethrows -> R { try b() }
+ @discardableResult func withTransaction<R, V>(_ k: WritableKeyPath<Transaction, V>, _ v: V, _ b: () throws -> R) rethrows -> R { no() }
+ protocol VectorArithmetic: AdditiveArithmetic { mutating func scale(by: Double); var magnitudeSquared: Double { get } }
+ extension VectorArithmetic { func scaled(by: Double) -> Self { no() }; mutating func interpolate(towards: Self, amount: Double) {}; func interpolated(towards: Self, amount: Double) -> Self { no() } }
+--- plain/uikit2.swift	2027-01-02 03:58:58.391170341 +0000
++++ apple/uikit2.swift	2027-01-02 05:21:01.315412727 +0000
+@@ -233,11 +233,11 @@
+     struct OpenExternalURLOptionsKey: Hashable { static let universalLinksOnly = Self() }
+     struct LaunchOptionsKey: Hashable, Sendable { static let url = Self() }
+     enum State: Int { case active, inactive, background }
+-    class var shared: UIApplication { no() }
++    static let one = UIApplication(); class var shared: UIApplication { one }
+     nonisolated static let didReceiveMemoryWarningNotification = Notification.Name("a"), didBecomeActiveNotification = Notification.Name("b"), willResignActiveNotification = Notification.Name("c"), didEnterBackgroundNotification = Notification.Name("d"), willEnterForegroundNotification = Notification.Name("e"), willTerminateNotification = Notification.Name("f"), userDidTakeScreenshotNotification = Notification.Name("g"), significantTimeChangeNotification = Notification.Name("h")
+     nonisolated static let openSettingsURLString = ""
+-    var connectedScenes: Set<UIScene> { no() }
+-    var applicationState: State { no() }
++    var connectedScenes: Set<UIScene> { [] }
++    var applicationState: State { .active }
+     var isIdleTimerDisabled = false
+     var applicationIconBadgeNumber = 0
+     var supportsAlternateIcons: Bool { no() }
+@@ -258,7 +258,7 @@
+     func beginReceivingRemoteControlEvents() {}
+ }
+ @preconcurrency @MainActor protocol UIApplicationDelegate: NSObjectProtocol {}
+-@preconcurrency @MainActor class UIDevice: NSObject { class var current: UIDevice { no() }; var userInterfaceIdiom: UIUserInterfaceIdiom { no() }; var name: String { no() }; var model: String { no() }; var systemName: String { no() }; var systemVersion: String { no() }; var identifierForVendor: UUID? { nil }; var orientation: Int { 0 }; enum BatteryState: Int { case unknown, unplugged, charging, full }; var batteryState: BatteryState { no() }; var batteryLevel: Float { 0 }; var isBatteryMonitoringEnabled = false; nonisolated static let batteryStateDidChangeNotification = Notification.Name("a"), batteryLevelDidChangeNotification = Notification.Name("b"), orientationDidChangeNotification = Notification.Name("c") }
++@preconcurrency @MainActor class UIDevice: NSObject { static let one = UIDevice(); class var current: UIDevice { one }; var userInterfaceIdiom: UIUserInterfaceIdiom { .pad }; var name: String { "iPad" }; var model: String { "iPad" }; var systemName: String { "iPadOS" }; var systemVersion: String { "27.2.1" }; var identifierForVendor: UUID? { nil }; var orientation: Int { 0 }; enum BatteryState: Int { case unknown, unplugged, charging, full }; var batteryState: BatteryState { no() }; var batteryLevel: Float { 0 }; var isBatteryMonitoringEnabled = false; nonisolated static let batteryStateDidChangeNotification = Notification.Name("a"), batteryLevelDidChangeNotification = Notification.Name("b"), orientationDidChangeNotification = Notification.Name("c") }
+ enum UIModalPresentationStyle: Int, Sendable { case none = -1, automatic = -2, fullScreen = 0, pageSheet, formSheet, currentContext, custom, overFullScreen, overCurrentContext, popover }
+ enum UIModalTransitionStyle: Int { case coverVertical, flipHorizontal, crossDissolve, partialCurl }
+ @preconcurrency @MainActor class UIPresentationController: NSObject { var presentedViewController: UIViewController { no() }; var containerView: UIView? { nil }; weak var delegate: (any UIAdaptivePresentationControllerDelegate)? }

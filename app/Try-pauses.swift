@@ -165,6 +165,19 @@ extension Try {
             one.didMove(toParent: self)
             host = one
         }
+        /// After a new install the notebooks come from iCloud one after another, while the home screen shows.
+        func arrive(_ many: Int, _ name: String, in folder: UUID?) async {
+            await wait(1)
+            _ = (pulse.take(), pulse.share())
+            for number in 0..<many {
+                var new = Notebook(name: "Arrived \(number)", folder: folder)
+                new.changed = .now - Double(number) * 1_000
+                store.adopt(new)
+                books.append(new.id)
+                await wait(0.05)
+            }
+            say("\(many) arrive \(name), one every 50 ms: \(pulse.take()); busy for \(pulse.share()) % of the time")
+        }
         // The first time, SwiftUI itself has to come too.
         let thick = store.addFolder("Everything", in: nil).id
         for book in 0..<6 { books.append(store.add("First \(book)", in: nil).id) }
@@ -178,6 +191,13 @@ extension Try {
         await took("a folder with 300 notebooks opens", rest: 6) { spot.path = [.folder(thick)] }
         await took("and back", rest: 2) { spot.path = [] }
         leave()
+        for book in books { store.delete(.notebook(book)) }
+        books = []
+        await took("the home screen comes, and is empty", rest: 2) { come(LibraryView()) }
+        await arrive(60, "on an empty first page", in: nil)
+        await arrive(60, "in a folder", in: thick)
+        leave()
+        for book in 0..<300 { books.append(store.add("One of many \(book)", in: thick).id) }
         for term in 0..<12 {
             let folder = store.addFolder("Semester \(term)", in: nil).id
             for course in 0..<4 {
@@ -197,6 +217,8 @@ extension Try {
             await took("the menu goes \(turn == 0 ? "" : "again")") { Home.shared.toggle(false) }
             await took("and comes \(turn == 0 ? "" : "again")") { Home.shared.toggle(false) }
         }
+        await arrive(60, "on a first page with \(store.notebooks(in: nil).count) notebooks", in: nil)
+        await arrive(60, "in a folder of a large library", in: thick)
         await took("one notebook gets another name") { store.update(books[320]) { $0.name = "Another name" } }
         await took("something was written in one") { store.touch(books[200]) }
         await took("forty go into the bin") { for id in books[100..<140] { store.delete(.notebook(id)) } }

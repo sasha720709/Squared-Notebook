@@ -134,13 +134,15 @@ final class Typeset: NSObject, WKNavigationDelegate {
             let parts = sheets.compactMap { PDFDocument(data: $0) }.filter { $0.pageCount > 0 }
             guard !parts.isEmpty else { return nil }
             let data = UIGraphicsPDFRenderer(bounds: Export.sheet).pdfData { sheet in
-                for case let part? in parts.map({ $0.page(0) }) {
+                // A page doesn't keep its document, so this goes through the documents.
+                for part in parts {
+                    guard let page = part.page(0) else { continue }
                     sheet.beginPage()
-                    let context = sheet.cgContext, box = part.bounds(for: .mediaBox)
+                    let context = sheet.cgContext, box = page.bounds(for: .mediaBox)
                     context.saveGState()
                     context.translateBy(x: edge - box.minX, y: top + box.maxY)
                     context.scaleBy(x: 1, y: -1)
-                    if let page = part.pageRef { context.drawPDFPage(page) }
+                    if let page = page.pageRef { context.drawPDFPage(page) }
                     context.restoreGState()
                 }
             }

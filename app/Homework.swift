@@ -96,7 +96,7 @@ struct HomeworkList: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(Springy())
-        .popover(isPresented: Binding(get: { shown == homework.id }, set: { if !$0, shown == homework.id { shown = nil } })) {
+        .bubble(Binding(get: { shown == homework.id }, set: { if !$0, shown == homework.id { shown = nil } })) {
             HomeworkCard(homework: homework, working: moodle.bringing != nil || asking != nil, finding: asking == homework.id && moodle.checked(homework) != nil, problem: $problem) { look(homework) } bring: { take(homework) }
                 // A window from in here doesn't get it by itself, and the app would close.
                 .environment(store)

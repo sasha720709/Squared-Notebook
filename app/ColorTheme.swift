@@ -135,6 +135,7 @@ struct Sheeted<Content: View>: View {
         Form { Group { content }.listRowBackground(plain ? nil : Color.card) }
             .scrollContentBackground(plain ? .automatic : .hidden)
             .background { if !plain { Color.desk.ignoresSafeArea() } }
+            .background { SwipesBack(bar: true).accessibilityHidden(true) }
             // After typing with a keyboard iPadOS 26 looks for a place for its focus in a list that is just going away, and the
             // app closes (Apple's r. 154431813). Text is typed here as before.
             .focusable(false)

@@ -2,7 +2,6 @@
 @preconcurrency @MainActor class UISegmentedControl: UIControl { var selectedSegmentIndex = 0; var numberOfSegments: Int { 0 }; func titleForSegment(at: Int) -> String? { nil } }
 @preconcurrency @MainActor class UISlider: UIControl { var value: Float = 0, minimumValue: Float = 0, maximumValue: Float = 1; func setValue(_ v: Float, animated: Bool) {} }
 @preconcurrency @MainActor class UIRefreshControl: UIControl { func beginRefreshing() {}; func endRefreshing() {}; var isRefreshing: Bool { no() } }
-@preconcurrency @MainActor class UINavigationBar: UIView {}
 extension UIViewController { var traitOverrides: UITraitOverrides { get { no() } set {} } }
 extension UIScrollView { var refreshControl: UIRefreshControl? { get { nil } set {} } }
 extension UINavigationController { @discardableResult func popViewController(animated: Bool) -> UIViewController? { nil } }
@@ -13,6 +12,7 @@ func NSSelectorFromString(_ s: String) -> Selector { no() }
 protocol _Speaks {}
 extension NSObject: _Speaks {}
 extension _Speaks { func accessibilityActivate() -> Bool { false }; func accessibilityIncrement() {}; func accessibilityDecrement() {}; func method(for: Selector!) -> OpaquePointer! { nil }; func accessibilityElementCount() -> Int { 0 }; func accessibilityElement(at: Int) -> Any? { nil }; func responds(to: Selector!) -> Bool { false } }
+extension UIView { @discardableResult func perform(_ s: Selector!, with object: Any!) -> Unmanaged<AnyObject>! { nil } }
 extension UIApplication { func perform(_ s: Selector!) -> Unmanaged<AnyObject>? { nil }; func sendEvent(_ e: UIEvent) {} }
 func clock_gettime_nsec_np(_ c: Int32) -> UInt64 { 0 }
 let CLOCK_UPTIME_RAW: Int32 = 8

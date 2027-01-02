@@ -42,6 +42,7 @@ struct LibraryView: View {
         Group { if Self.pad { desktop } else { phone } }
             // Files that another app hands over go into the folder that is open.
             .modifier(Announcing())
+            .modifier(TellingTally())
             .modifier(Welcoming(away: (Self.pad ? open : path).contains { if case .notebook = $0 { true } else { false } }))
             .modifier(Moved())
             .modifier(Called(path: Self.pad ? way : $path))
@@ -56,6 +57,7 @@ struct LibraryView: View {
             .tint(ColorTheme.now == .classic ? nil : Color.vivid)
             .onReceive(NotificationCenter.default.publisher(for: Notification.Name("opened"))) { note in if let file = note.object as? URL { if Asking.can { asked.append(file) } else { arrived.append(file) } } }
             .onOpenURL { if $0.isFileURL { if Asking.can { asked.append($0) } else { arrived.append($0) } } }
+            .background { Turning().ignoresSafeArea().accessibilityHidden(true) }
             // What was put down in the share menu of another app meanwhile.
             .onChange(of: phase, initial: true) { if phase == .active { arrived += Handed.take() } }
             .onReceive(NotificationCenter.default.publisher(for: Handed.came)) { _ in if phase == .active { arrived += Handed.take() } }
@@ -65,7 +67,7 @@ struct LibraryView: View {
     }
 
     private var desktop: some View {
-        NavigationStack(path: $open) {
+        Pile(path: $open) {
             // A folder that was deleted leads back to the first page.
             FolderView(id: store.folder(folder)?.id, path: way)
                 .navigationDestination(for: Route.self) { route in
@@ -88,7 +90,7 @@ struct LibraryView: View {
     private var book: UUID { if case .notebook(let id) = open.last { id } else { UUID() } }
 
     private var phone: some View {
-        NavigationStack(path: $path) {
+        Pile(path: $path) {
             FolderView(id: nil, path: $path)
                 .navigationDestination(for: Route.self) { route in
                     switch route {
@@ -204,6 +206,7 @@ private struct Importing: ViewModifier {
             }
             guard Papers.fits(file) else { return try await store.fetch(file, into: folder) }
             let new = try await store.importPages(file, in: folder, named: wish?.name)
+            Tally.did("pdf")
             if wish?.goal == .ai { Organizer.house(new.id, naming: wish?.name == nil, store) }
             // A scan has no name of its own yet.
             if file.lastPathComponent.hasPrefix(Scanner.name) { store.update(new.id, quietly: true) { $0.quick = true } }
@@ -1227,6 +1230,7 @@ struct FolderView: View {
     private func ask(opening: Bool = false, after pause: Double = 0) {
         let request = request.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !request.isEmpty else { return }
+        Tally.did("search")
         opens = opening
         if opening, let best { return open(best) }
         // It is on its way already, or nothing was clearly meant.
@@ -1272,6 +1276,7 @@ struct FolderView: View {
                     } else {
                         // The slides stay as they are, and the notebook lies beside them.
                         let new = try await store.importPages(file, in: document.folder)
+                        Tally.did("pdf")
                         store.update(new.id) { $0.name = (document.name as NSString).deletingPathExtension }
                         open(new.id)
                     }
