@@ -99,7 +99,8 @@ private struct Shelves: UIViewRepresentable {
             new.appendSections([0])
             new.appendItems(pages)
             source.apply(new, animatingDifferences: !first) { [view] in
-                if let end, !first { view.scrollToItem(at: IndexPath(item: end, section: 0), at: end == 0 ? .top : .bottom, animated: true) }
+                // By now there may be fewer again, and a place behind the last one would close the app.
+                if let end, !first, end < view.numberOfItems(inSection: 0) { view.scrollToItem(at: IndexPath(item: end, section: 0), at: end == 0 ? .top : .bottom, animated: true) }
             }
             guard first else { return }
             DispatchQueue.main.async { [view, desk] in

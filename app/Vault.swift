@@ -722,7 +722,7 @@ final class Vault {
             // One that wasn't read yet.
             if known == nil, let print = book.print(page) {
                 if papers[print.file] == nil { papers[print.file] = PDFDocument(url: Papers.file(book.id, print.file)) }
-                text = papers[print.file]?.page(at: print.page)?.string ?? ""
+                text = papers[print.file]?.page(print.page)?.string ?? ""
             }
             one["text"] = String(text.prefix(most))
             return one
@@ -779,15 +779,12 @@ final class Vault {
         for index in 0..<count {
             try Task.checkCancellation()
             // What was typed here is there as LaTeX, with its formulas.
-            let text = if let typed { index == 0 ? String(typed.body.prefix(60_000)) : "(The whole text stands with page 1.)" } else { await Studio.make { String((pdf.page(at: index)?.string ?? "").prefix(most)) } }
+            let text = if let typed { index == 0 ? String(typed.body.prefix(60_000)) : "(The whole text stands with page 1.)" } else { await Studio.make { String((pdf.page(index)?.string ?? "").prefix(most)) } }
             pages.append(["id": "\(index + 1)", "text": text])
             // A thick book is read, and looked at only where most of them begin.
             guard pictures, index < 300 else { continue }
             let picture = await Studio.make { () -> Data? in
-                guard let one = pdf.page(at: index) else { return nil }
-                // It may lie on its side.
-                let box = one.bounds(for: .cropBox), scale = 1500 / max(box.width, box.height, 1), size = CGSize(width: box.width * scale, height: box.height * scale)
-                return Remote.fit(one.thumbnail(of: one.rotation % 180 == 0 ? size : CGSize(width: size.height, height: size.width), for: .cropBox)).data
+                pdf.page(index).flatMap { Papers.picture($0, within: CGSize(width: 1500, height: 1500)) }.map { Remote.fit($0).data }
             }
             if let picture { parts.append(("\(index + 1).jpg", picture)) }
             if parts.count >= 20 {

@@ -1,2 +1,3 @@
-pauses full
-pauses full library
+talk iphone
+talk pad
+talk touch key

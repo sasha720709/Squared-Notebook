@@ -50,8 +50,8 @@ struct AskPanel: View {
             }
         }
         // Where to open can be changed there too.
-        .sheet(isPresented: $settings, onDismiss: { desk.stand(beside: Desk.besides) }) { AISheet() }
-        .sheet(isPresented: $course, onDismiss: learn) { CourseView(notebook: id) }
+        .sheet(isPresented: $settings, onDismiss: { desk.stand(beside: Desk.besides) }) { AISheet().environment(reading) }
+        .sheet(isPresented: $course, onDismiss: learn) { CourseView(notebook: id).environment(store) }
         .alert("Clear the chat?", isPresented: $clearing) {
             Button("Clear", role: .destructive) { chat.clear() }
             Button("Cancel", role: .cancel) {}
@@ -162,7 +162,10 @@ struct AskPanel: View {
     /// The window, where it was left and as large as it was pulled.
     private var window: some View {
         let spot = spot, wide = min(desk.panelSize.width, area.width - 24)
-        let room = fixed ? min(desk.panelSize.height, area.height - 24) : max(min(area.height * 0.72, area.height - spot.y - 12), 260)
+        // While something is typed, a window that was moved goes up as far as its height needs. So its height must not go by
+        // where it is then: each would change the other, and it would shrink step by step.
+        let least = typing && desk.panelAt != nil ? 4 : spot.y
+        let room = fixed ? min(desk.panelSize.height, area.height - 24) : max(min(area.height * 0.72, area.height - least - 12), 260)
         // The answers are always as high as they may become, and only so much of them is uncovered: resized with every
         // line that comes, they would halt.
         let most = max(room - above - below, 40)
@@ -636,6 +639,7 @@ final class Answers: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
             self?.touched = []
             guard let desk, desk.traces(touch, through: true) else { return false }
             desk.strip.hold(true)
+            desk.strip.traced = true
             return true
         }
         follower.goes = { [weak self, weak desk] touches in
@@ -644,6 +648,7 @@ final class Answers: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
         }
         follower.ends = { [weak self, weak desk] whole in
             desk?.trace.end()
+            desk?.strip.traced = false
             desk?.strip.hold(false)
             guard let self, whole, let first = self.touched.first else { return }
             // A dot belongs to what was written just before it. Alone it is only a tap.

@@ -554,7 +554,7 @@ extension Shelf {
             guard let document = PDFDocument(url: file) else { return [] }
             return pages.compactMap { index -> (page: Int, data: Data)? in
                 autoreleasepool { () -> (page: Int, data: Data)? in
-                    guard let picture = document.page(at: index)?.thumbnail(of: CGSize(width: 850, height: 1200), for: .mediaBox) else { return nil }
+                    guard let page = document.page(index), let picture = withExtendedLifetime(document, { Papers.picture(page, within: CGSize(width: 850, height: 1200)) }) else { return nil }
                     return (index, Desk.render(picture.size) { _ in picture.draw(at: .zero) })
                 }
             }
@@ -693,7 +693,8 @@ extension Shelf {
 
     private static let unknown = "There is nothing with this tag now. Take one from the list, or use find."
     nonisolated static func words(_ value: Any?) -> String { (value as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines) }
-    private static func number(_ value: Any?) -> Int? { (value as? NSNumber)?.intValue }
+    /// A whole number of the AI. Nobody has a million pages, and with the largest number there is, one more would close the app.
+    static func number(_ value: Any?) -> Int? { (value as? NSNumber).map { max(-1_000_000, min($0.intValue, 1_000_000)) } }
     /// A name without the ending of a file made here.
     private static func bare(_ name: String) -> String { [".pdf", ".tex"].contains { name.lowercased().hasSuffix($0) } ? String(name.dropLast(4)) : name }
 }

@@ -74,7 +74,7 @@ extension URLSession {
     static let own: URLSession = {
         let way = URLSessionConfiguration.ephemeral
         way.urlCache = nil
-        way.protocolClasses = [Campus.self, Cable.self] + (way.protocolClasses ?? [])
+        way.protocolClasses = [Campus.self, Cable.self, RambleNet.self] + (way.protocolClasses ?? [])
         way.requestCachePolicy = .reloadIgnoringLocalCacheData
         return URLSession(configuration: way)
     }()

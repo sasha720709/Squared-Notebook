@@ -30,13 +30,15 @@ final class Wording {
     init?(_ file: URL, _ index: Int, filling size: CGSize) {
         guard let document = PDFDocument(url: file) else { return nil }
         if document.isLocked { document.unlock(withPassword: "") }
-        guard let page = document.page(at: index), let paper = page.pageRef, let text = page.string, page.numberOfCharacters > 0 else { return nil }
+        guard let page = document.page(index), let paper = page.pageRef, let text = page.string, page.numberOfCharacters > 0 else { return nil }
         (self.document, self.page, self.text, turn) = (document, page, text as NSString, Papers.turn(Papers.Leaf(paper), filling: size))
         let all = NSRange(location: 0, length: min(page.numberOfCharacters, self.text.length))
         rows = (page.selection(for: all)?.selectionsByLine() ?? []).compactMap { line in
-            guard line.numberOfTextRanges(on: page) > 0 else { return nil }
-            let range = line.range(at: 0, on: page), box = line.bounds(for: page).applying(turn)
-            guard range.length > 0, box.width > 0, box.height > 0 else { return nil }
+            // Never further than the text goes: asked for letters behind its end, it would close the app.
+            guard line.numberOfTextRanges(on: page) > 0, case let own = line.range(at: 0, on: page), own.location < self.text.length,
+                  let range = own.intersection(all), range.length > 0 else { return nil }
+            let box = line.bounds(for: page).applying(turn)
+            guard box.width > 0, box.height > 0 else { return nil }
             let words = self.words(in: range)
             guard let first = words.first, let last = words.last, first != last else { return Row(box: box, range: range, backwards: Self.fromRight(text, range)) }
             let sideways = box.height > box.width, from = self.box(first), to = self.box(last)
@@ -125,7 +127,7 @@ final class Chosen {
     let layer = CALayer()
     private let shade = CAShapeLayer(), knobs = CAShapeLayer()
     private var words: Wording?
-    private var looked = false
+    private(set) var looked = false
     private(set) var range: NSRange?
     /// The word that was held first, or the letter at the end that stays while the other one is pulled.
     private var first = NSRange()
@@ -140,6 +142,9 @@ final class Chosen {
         knobs.fillColor = blue.cgColor
         for part in [shade, knobs] { layer.addSublayer(part) }
     }
+
+    /// The words of this page, which were read beside the main thread.
+    func know(_ words: Wording?) { (self.words, looked) = (words, true) }
 
     /// Another page is here.
     func forget() {

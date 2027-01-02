@@ -38227,48 +38227,48 @@
         }
       }
     },
-    "Hold the round button at the lower right and say what to find, open, move or type up. Without an AI, it searches." : {
+    "Hold the round button at the lower right and say what to find, open, move or type up. It is there once an AI is set up." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Удерживайте круглую кнопку справа внизу и скажите, что найти, открыть, переместить или набрать. Без ИИ она ищет."
+            "value" : "Удерживайте круглую кнопку справа внизу и скажите, что найти, открыть, переместить или набрать. Она появляется, когда подключён ИИ."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "החזיקו את הכפתור העגול בפינה התחתונה ואמרו מה למצוא, לפתוח, להעביר או להקליד. בלי AI הוא מחפש."
+            "value" : "החזיקו את הכפתור העגול בפינה התחתונה ואמרו מה למצוא, לפתוח, להעביר או להקליד. הוא מופיע אחרי שמחברים AI."
           }
         },
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "اضغط مطولًا على الزر الدائري في الزاوية السفلية وقل ما تريد إيجاده أو فتحه أو نقله أو تحويله إلى نص مطبوع. من دون ذكاء اصطناعي، يقوم بالبحث."
+            "value" : "اضغط مطولًا على الزر الدائري في الزاوية السفلية وقل ما تريد إيجاده أو فتحه أو نقله أو تحويله إلى نص مطبوع. يظهر بعد إعداد ذكاء اصطناعي."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Halte den runden Knopf unten rechts gedrückt und sag, was gefunden, geöffnet, verschoben oder abgetippt werden soll. Ohne KI sucht er."
+            "value" : "Halte den runden Knopf unten rechts gedrückt und sag, was gefunden, geöffnet, verschoben oder abgetippt werden soll. Er ist da, sobald eine KI eingerichtet ist."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Maintenez le bouton rond en bas à droite et dites quoi trouver, ouvrir, déplacer ou taper à l’ordinateur. Sans IA, il fait une recherche."
+            "value" : "Maintenez le bouton rond en bas à droite et dites quoi trouver, ouvrir, déplacer ou taper à l’ordinateur. Il apparaît dès qu’une IA est configurée."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mantén pulsado el botón redondo de abajo a la derecha y di qué buscar, abrir, mover o pasar a máquina. Sin IA, busca."
+            "value" : "Mantén pulsado el botón redondo de abajo a la derecha y di qué buscar, abrir, mover o pasar a máquina. Aparece en cuanto hay una IA configurada."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tieni premuto il pulsante rotondo in basso a destra e di' cosa trovare, aprire, spostare o trascrivere. Senza IA, cerca."
+            "value" : "Tieni premuto il pulsante rotondo in basso a destra e di' cosa trovare, aprire, spostare o trascrivere. Compare non appena è configurata un'IA."
           }
         }
       }
@@ -46227,6 +46227,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Questa pagina non esiste più."
+          }
+        }
+      }
+    },
+    "One moment…" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Секунду…"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "רק רגע…"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لحظة…"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einen Moment…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un instant…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un momento…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un momento…"
           }
         }
       }
