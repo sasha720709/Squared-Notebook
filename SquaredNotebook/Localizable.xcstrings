@@ -48531,190 +48531,6 @@
         }
       }
     },
-    "Write a sample" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Написать образец"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "כתיבת דוגמה"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "اكتب عيّنة"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Probe schreiben"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Écrire un échantillon"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Escribir una muestra"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scrivi un campione"
-          }
-        }
-      }
-    },
-    "Write again" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Написать заново"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "לכתוב שוב"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "اكتب من جديد"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Neu schreiben"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Réécrire"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Volver a escribir"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Riscrivi"
-          }
-        }
-      }
-    },
-    "Write it again" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Написать заново"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "לכתוב שוב"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "اكتب من جديد"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Neu schreiben"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Réécrire"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Volver a escribir"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Riscrivi"
-          }
-        }
-      }
-    },
-    "Write a few lines, and the AI can write in your handwriting when you ask. The sample never leaves this iPad." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Напишите несколько строк, и ИИ сможет писать вашим почерком, когда вы попросите. Образец не покидает этот iPad."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "כתבו כמה שורות, וה-AI יוכל לכתוב בכתב היד שלכם כשתבקשו. הדוגמה לא יוצאת מה-iPad הזה."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "اكتب بضعة أسطر، وسيتمكن الذكاء الاصطناعي من الكتابة بخط يدك عندما تطلب ذلك. لا تغادر العيّنة هذا الـ iPad أبدًا."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Schreib ein paar Zeilen, und die KI kann auf Wunsch in deiner Handschrift schreiben. Die Probe verlässt dieses iPad nie."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Écrivez quelques lignes, et l'IA pourra écrire avec votre écriture quand vous le demandez. L'échantillon ne quitte jamais cet iPad."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Escribe unas líneas y la IA podrá escribir con tu letra cuando se lo pidas. La muestra nunca sale de este iPad."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scrivi qualche riga e l'IA potrà scrivere con la tua grafia quando lo chiedi. Il campione non lascia mai questo iPad."
-          }
-        }
-      }
-    },
     "Finish my lines" : {
       "localizations" : {
         "ru" : {
@@ -48757,144 +48573,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Completa le mie righe"
-          }
-        }
-      }
-    },
-    "When you pause, the rest appears faintly. Tap it to keep it, or just write on. At each pause your last lines go to %@." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Когда вы делаете паузу, бледно появляется продолжение. Коснитесь его, чтобы оставить, или просто пишите дальше. При каждой паузе последние строки отправляются в %@."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "כשעוצרים, ההמשך מופיע בצבע חלש. הקישו עליו כדי לשמור אותו, או פשוט המשיכו לכתוב. בכל עצירה השורות האחרונות נשלחות אל %@."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "عندما تتوقف، تظهر البقية باهتة. اضغط عليها للاحتفاظ بها، أو تابع الكتابة. عند كل توقف تُرسل أسطرك الأخيرة إلى %@."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wenn du innehältst, erscheint blass der Rest. Tippe darauf, um ihn zu behalten, oder schreib einfach weiter. Bei jeder Pause gehen deine letzten Zeilen an %@."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quand vous faites une pause, la suite apparaît en pâle. Touchez-la pour la garder, ou continuez d'écrire. À chaque pause, vos dernières lignes sont envoyées à %@."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cuando haces una pausa, el resto aparece tenue. Tócalo para conservarlo o sigue escribiendo. En cada pausa, tus últimas líneas se envían a %@."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quando ti fermi, il resto appare sbiadito. Toccalo per tenerlo, o continua a scrivere. A ogni pausa le tue ultime righe vanno a %@."
-          }
-        }
-      }
-    },
-    "Delete this handwriting?" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Удалить этот почерк?"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "למחוק את כתב היד הזה?"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "حذف خط اليد هذا؟"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Diese Handschrift löschen?"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Supprimer cette écriture ?"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "¿Eliminar esta letra?"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eliminare questa grafia?"
-          }
-        }
-      }
-    },
-    "Write this as you always do" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Напишите это как обычно"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "כתבו את זה כמו תמיד"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "اكتب هذا كما تكتب عادةً"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Schreib das wie immer"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Écrivez ceci comme d'habitude"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Escribe esto como siempre"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scrivi questo come al solito"
           }
         }
       }
@@ -49037,186 +48715,462 @@
         }
       }
     },
-    "Once more, with air between the letters" : {
+    "The AI can write in your own hand when you ask." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ещё раз, с промежутками между буквами"
+            "value" : "ИИ может писать вашим почерком, если попросить."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "עוד פעם, עם רווח בין האותיות"
+            "value" : "ה-AI יכול לכתוב בכתב היד שלכם כשתבקשו."
           }
         },
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "مرة أخرى، مع مسافة بين الحروف"
+            "value" : "يمكن للذكاء الاصطناعي أن يكتب بخط يدك عندما تطلب ذلك."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Noch einmal, mit Abstand zwischen den Buchstaben"
+            "value" : "Die KI kann in deiner eigenen Handschrift schreiben, wenn du darum bittest."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Encore une fois, en espaçant les lettres"
+            "value" : "L’IA peut écrire avec votre propre écriture quand vous le demandez."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Otra vez, con espacio entre las letras"
+            "value" : "La IA puede escribir con tu propia letra cuando se lo pidas."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ancora una volta, con spazio tra le lettere"
+            "value" : "L’IA può scrivere con la tua calligrafia quando lo chiedi."
           }
         }
       }
     },
-    "Once more, with air between the words" : {
+    "Turn it on in Settings, under Handwriting. Pause while you write, and the rest appears faintly. Tap it to keep it." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ещё раз, с промежутками между словами"
+            "value" : "Включите в настройках, в разделе «Рукописный текст». Остановитесь, и продолжение появится бледным. Коснитесь, чтобы оставить его."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "עוד פעם, עם רווח בין המילים"
+            "value" : "הפעילו בהגדרות, תחת כתב יד. עצרו תוך כדי כתיבה, וההמשך יופיע בצבע חלש. הקישו עליו כדי לשמור אותו."
           }
         },
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "مرة أخرى، مع مسافة بين الكلمات"
+            "value" : "فعّله في الإعدادات ضمن خط اليد. توقّف أثناء الكتابة فتظهر البقية باهتة. اضغط عليها للاحتفاظ بها."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Noch einmal, mit Abstand zwischen den Wörtern"
+            "value" : "Schalte es in den Einstellungen unter „Handschrift“ ein. Halte beim Schreiben inne, und der Rest erscheint blass. Tippe darauf, um ihn zu behalten."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Encore une fois, en espaçant les mots"
+            "value" : "Activez-le dans les réglages, sous Écriture manuscrite. Faites une pause en écrivant, et la suite apparaît en clair. Touchez-la pour la garder."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Otra vez, con espacio entre las palabras"
+            "value" : "Actívalo en Ajustes, en Escritura a mano. Haz una pausa al escribir y el resto aparece tenue. Tócalo para conservarlo."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ancora una volta, con spazio tra le parole"
+            "value" : "Attivalo nelle impostazioni, in Scrittura a mano. Fai una pausa mentre scrivi e il resto appare tenue. Toccalo per tenerlo."
           }
         }
       }
     },
-    "In Settings, under Handwriting, write a few lines. Then the AI can write in your own hand when you ask." : {
+    "Forget my handwriting" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Напишите несколько строк в настройках, в разделе «Рукописный текст». Потом ИИ сможет писать вашим почерком, когда вы попросите."
+            "value" : "Забыть мой почерк"
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "בהגדרות, תחת כתב יד, כתבו כמה שורות. אחר כך ה-AI יוכל לכתוב בכתב היד שלכם כשתבקשו."
+            "value" : "לשכוח את כתב היד שלי"
           }
         },
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "في الإعدادات، ضمن خط اليد، اكتب بضعة أسطر. بعدها يستطيع الذكاء الاصطناعي الكتابة بخط يدك عندما تطلب ذلك."
+            "value" : "نسيان خط يدي"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Schreib in den Einstellungen unter Handschrift ein paar Zeilen. Danach kann die KI auf Wunsch in deiner Handschrift schreiben."
+            "value" : "Meine Handschrift vergessen"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dans Réglages, sous Écriture manuscrite, écrivez quelques lignes. L'IA pourra ensuite écrire avec votre écriture quand vous le demandez."
+            "value" : "Oublier mon écriture"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En Ajustes, en Escritura a mano, escribe unas líneas. Después la IA podrá escribir con tu letra cuando se lo pidas."
+            "value" : "Olvidar mi letra"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In Impostazioni, sotto Scrittura a mano, scrivi qualche riga. Poi l'IA potrà scrivere con la tua grafia quando lo chiedi."
+            "value" : "Dimentica la mia calligrafia"
           }
         }
       }
     },
-    "Turn it on there, pause while you write, and the rest appears faintly. Tap it to keep it." : {
+    "Forget my handwriting?" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Включите там же, сделайте паузу при письме, и бледно появится продолжение. Коснитесь его, чтобы оставить."
+            "value" : "Забыть ваш почерк?"
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "הפעילו את זה שם, עצרו בזמן הכתיבה, וההמשך יופיע בצבע חלש. הקישו עליו כדי לשמור אותו."
+            "value" : "לשכוח את כתב היד שלכם?"
           }
         },
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "فعّلها هناك، وتوقف أثناء الكتابة، فتظهر البقية باهتة. اضغط عليها للاحتفاظ بها."
+            "value" : "هل تريد نسيان خط يدك؟"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Schalte es dort ein, halte beim Schreiben inne, und der Rest erscheint blass. Tippe darauf, um ihn zu behalten."
+            "value" : "Deine Handschrift vergessen?"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Activez-le au même endroit, faites une pause en écrivant, et la suite apparaît en pâle. Touchez-la pour la garder."
+            "value" : "Oublier votre écriture ?"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Actívalo allí, haz una pausa al escribir y el resto aparecerá tenue. Tócalo para conservarlo."
+            "value" : "¿Olvidar tu letra?"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Attivalo lì, fai una pausa mentre scrivi e il resto appare sbiadito. Toccalo per tenerlo."
+            "value" : "Dimenticare la tua calligrafia?"
+          }
+        }
+      }
+    },
+    "Forget" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Забыть"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "לשכוח"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "نسيان"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vergessen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oublier"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Olvidar"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dimentica"
+          }
+        }
+      }
+    },
+    "When you pause, the rest appears faintly, written as you write in this notebook. Tap it to keep it. For this, lines you have written go to %@." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Когда вы останавливаетесь, продолжение появляется бледным, тем же почерком, что и в этой тетради. Коснитесь, чтобы оставить его. Для этого написанные вами строки отправляются в %@."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "כשעוצרים, ההמשך מופיע בצבע חלש, בכתב היד שלכם במחברת הזאת. הקישו עליו כדי לשמור אותו. לשם כך, שורות שכתבתם נשלחות אל %@."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "عندما تتوقف، تظهر البقية باهتة، بخط يدك في هذا الدفتر. اضغط عليها للاحتفاظ بها. لهذا تُرسَل أسطر كتبتها إلى %@."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn du innehältst, erscheint der Rest blass, so geschrieben, wie du in diesem Notizbuch schreibst. Tippe darauf, um ihn zu behalten. Dafür gehen Zeilen, die du geschrieben hast, an %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quand vous faites une pause, la suite apparaît en clair, avec votre écriture dans ce carnet. Touchez-la pour la garder. Pour cela, des lignes que vous avez écrites sont envoyées à %@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuando haces una pausa, el resto aparece tenue, con la letra que usas en este cuaderno. Tócalo para conservarlo. Para ello, líneas que has escrito se envían a %@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quando fai una pausa, il resto appare tenue, scritto come scrivi in questo quaderno. Toccalo per tenerlo. Per questo, righe che hai scritto vengono inviate a %@."
+          }
+        }
+      }
+    },
+    "Your handwriting, without a sample" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ваш почерк без образца"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "כתב היד שלכם, בלי דוגמה"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "خط يدك من دون عيّنة"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Handschrift, ohne Probe"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre écriture, sans échantillon"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu letra, sin muestra"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La tua calligrafia, senza campione"
+          }
+        }
+      }
+    },
+    "The app learns it from what you write, in each notebook by itself." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Приложение учится по тому, что вы пишете, в каждой тетради отдельно."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "האפליקציה לומדת אותו ממה שאתם כותבים, בכל מחברת בנפרד."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يتعلّمه التطبيق مما تكتبه، في كل دفتر على حدة."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die App lernt sie aus dem, was du schreibst, in jedem Notizbuch für sich."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’app l’apprend de ce que vous écrivez, dans chaque carnet séparément."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La app la aprende de lo que escribes, en cada cuaderno por separado."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’app la impara da ciò che scrivi, in ogni quaderno separatamente."
+          }
+        }
+      }
+    },
+    "Sums are finished too" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Примеры тоже решаются"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "גם תרגילי חשבון מושלמים"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "المسائل الحسابية تُكمَل أيضًا"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auch Rechnungen werden fertig"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les calculs aussi sont terminés"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "También se completan las cuentas"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anche i calcoli vengono completati"
+          }
+        }
+      }
+    },
+    "Write 2 + 2 = and pause. Turn on “Finish my lines” in Settings, under Handwriting." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Напишите 2 + 2 = и остановитесь. Включите «Дописывать мои строки» в настройках, в разделе «Рукописный текст»."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "כתבו 2 + 2 = ועצרו. הפעילו את ”להשלים את השורות שלי“ בהגדרות, תחת כתב יד."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اكتب 2 + 2 = وتوقّف. فعّل «إكمال أسطري» في الإعدادات ضمن خط اليد."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schreibe 2 + 2 = und halte inne. Schalte „Meine Zeilen ergänzen“ in den Einstellungen unter „Handschrift“ ein."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Écrivez 2 + 2 = et faites une pause. Activez « Terminer mes lignes » dans les réglages, sous Écriture manuscrite."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escribe 2 + 2 = y haz una pausa. Activa «Completar mis líneas» en Ajustes, en Escritura a mano."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scrivi 2 + 2 = e fai una pausa. Attiva “Completa le mie righe” nelle impostazioni, in Scrittura a mano."
           }
         }
       }
