@@ -14,6 +14,13 @@ for file in files:
     text = re.sub(r'@objc(?:\([^)]*\))?[ \t]+', '', text)
     text = re.sub(r'@objc(?:\([^)]*\))?$', '', text, flags=re.M)
     text = re.sub(r'\b(SwiftUI|UIKit|PencilKit|PDFKit|WebKit|CoreGraphics|CoreText|AVFoundation|Speech|Vision)\.(?=[A-Z])', 'Apple.', text)
+    # Both StoreKit and SwiftUI have a `Transaction`. Where both are imported, the name alone is only clear if something follows
+    # that one of them doesn't have; as a type it stands for SwiftUI's here, and what comes from StoreKit doesn't fit then.
+    if re.search(r'^import StoreKit$', file.read_text(), flags=re.M):
+        looks = re.search(r'^import SwiftUI$', file.read_text(), flags=re.M)
+        text = re.sub(r'\bStoreKit\.Transaction\b', 'Apple.StoreTransaction', text)
+        text = re.sub(r'\bStoreKit\.(?=[A-Z])', 'Apple.', text)
+        text = re.sub(r'(?<![\w.])Transaction(?=\.(?:updates|currentEntitlements|all|unfinished|latest)\b)' if looks else r'(?<![\w.])Transaction\b', 'StoreTransaction', text)
     text = text.replace('@NSManaged ', '')
     text = text.replace('.byWords', '.byLines')
     def entry(found):

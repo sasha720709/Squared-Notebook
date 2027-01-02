@@ -11,13 +11,13 @@ enum VerificationResult<SignedType> {
     var unsafePayloadValue: SignedType { fatalError() }
 }
 extension VerificationResult: Sendable where SignedType: Sendable {}
-extension VerificationResult where SignedType == Transaction { var jwsRepresentation: String { fatalError() } }
+extension VerificationResult where SignedType == StoreTransaction { var jwsRepresentation: String { fatalError() } }
 extension VerificationResult where SignedType == AppTransaction { var jwsRepresentation: String { fatalError() } }
 
-/// SwiftUI has one of the same name, for movements: where both are imported, StoreKit's has to be asked for what only it has.
-extension Transaction {
+/// StoreKit's `Transaction`. SwiftUI has one of the same name, for movements: `prepare.py` tells them apart as Swift does.
+struct StoreTransaction: Sendable, Identifiable {
     struct Transactions: AsyncSequence, Sendable {
-        typealias Element = VerificationResult<Transaction>
+        typealias Element = VerificationResult<StoreTransaction>
         struct AsyncIterator: AsyncIteratorProtocol { mutating func next() async -> Element? { fatalError() } }
         func makeAsyncIterator() -> AsyncIterator { fatalError() }
     }
@@ -85,7 +85,7 @@ struct Product: Identifiable, Hashable, Sendable {
         let subscriptionGroupID: String
         var isEligibleForIntroOffer: Bool { get async { fatalError() } }
     }
-    enum PurchaseResult: Sendable { case success(VerificationResult<Transaction>), userCancelled, pending }
+    enum PurchaseResult: Sendable { case success(VerificationResult<StoreTransaction>), userCancelled, pending }
     struct PurchaseOption: Hashable, Sendable {}
 }
 
