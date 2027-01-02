@@ -64,7 +64,7 @@ struct LibraryView: View {
     }
 
     private var desktop: some View {
-        NavigationStack(path: $open) {
+        Pile(path: $open) {
             // A folder that was deleted leads back to the first page.
             FolderView(id: store.folder(folder)?.id, path: way)
                 .navigationDestination(for: Route.self) { route in
@@ -87,7 +87,7 @@ struct LibraryView: View {
     private var book: UUID { if case .notebook(let id) = open.last { id } else { UUID() } }
 
     private var phone: some View {
-        NavigationStack(path: $path) {
+        Pile(path: $path) {
             FolderView(id: nil, path: $path)
                 .navigationDestination(for: Route.self) { route in
                     switch route {
