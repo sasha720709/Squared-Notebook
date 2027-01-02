@@ -21,19 +21,36 @@ final class OwnHand {
     private var samples: [String: Hand] = [:]
     @ObservationIgnored private var busy: Task<Void, Never>?
     @ObservationIgnored private var tried: [UUID: Date] = [:]
+    @ObservationIgnored private var loading: Task<Void, Never>?
+    /// Everything that is kept is written and taken away here, one after the other.
+    private static let disk = DispatchQueue(label: "own handwriting", qos: .utility)
 
     private static var folder: URL { URL.applicationSupportDirectory.appending(path: "hands") }
     private static var old: URL { URL.applicationSupportDirectory.appending(path: "hand.json") }
     nonisolated static let general: Learner.General = Bundle.main.url(forResource: "Letters", withExtension: "json").flatMap { try? Data(contentsOf: $0) }.flatMap { try? JSONDecoder().decode(Learner.General.self, from: $0) } ?? Learner.General(letters: [:])
 
     private init() {
-        let read = JSONDecoder()
-        samples = (try? Data(contentsOf: Self.old)).flatMap { try? read.decode([String: Hand].self, from: $0) } ?? [:]
-        for file in (try? FileManager.default.contentsOfDirectory(at: Self.folder, includingPropertiesForKeys: nil)) ?? [] {
-            guard let id = UUID(uuidString: file.deletingPathExtension().lastPathComponent), let data = try? Data(contentsOf: file) else { continue }
-            all[id] = try? read.decode(Kept.self, from: data)
+        let (folder, old) = (Self.folder, Self.old)
+        loading = Task {
+            let (before, hands) = await withCheckedContinuation { next in
+                Self.disk.async {
+                    let read = JSONDecoder()
+                    var hands: [UUID: Kept] = [:]
+                    for file in (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? [] {
+                        guard let id = UUID(uuidString: file.deletingPathExtension().lastPathComponent), let data = try? Data(contentsOf: file) else { continue }
+                        hands[id] = try? read.decode(Kept.self, from: data)
+                    }
+                    // It is needed soon, and takes a moment too.
+                    _ = Self.general
+                    next.resume(returning: ((try? Data(contentsOf: old)).flatMap { try? read.decode([String: Hand].self, from: $0) } ?? [:], hands))
+                }
+            }
+            if !Task.isCancelled { (samples, all) = (before, hands) }
         }
     }
+
+    /// Comes back once everything that was learned before is here.
+    func ready() async { await loading?.value }
 
     var knows: Bool { !samples.isEmpty || all.values.contains { !$0.hand.forms.isEmpty } }
 
@@ -42,21 +59,26 @@ final class OwnHand {
         // Those of long ago teach nothing new.
         if all.count > 40, let old = all.min(by: { $0.value.at < $1.value.at })?.key {
             all[old] = nil
-            try? FileManager.default.removeItem(at: Self.folder.appending(path: old.uuidString + ".json"))
+            let file = Self.folder.appending(path: old.uuidString + ".json")
+            Self.disk.async { try? FileManager.default.removeItem(at: file) }
         }
-        guard let data = try? JSONEncoder().encode(one) else { return }
-        try? FileManager.default.createDirectory(at: Self.folder, withIntermediateDirectories: true)
-        try? Disk.write(data, to: Self.folder.appending(path: notebook.uuidString + ".json"))
-        var place = Self.folder, values = URLResourceValues()
-        values.isExcludedFromBackup = true
-        try? place.setResourceValues(values)
+        let folder = Self.folder
+        Self.disk.async {
+            guard let data = try? JSONEncoder().encode(one) else { return }
+            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try? Disk.write(data, to: folder.appending(path: notebook.uuidString + ".json"))
+            var place = folder, values = URLResourceValues()
+            values.isExcludedFromBackup = true
+            try? place.setResourceValues(values)
+        }
     }
 
     func forget() {
         busy?.cancel()
+        loading?.cancel()
         (all, samples, tried) = ([:], [:], [:])
-        try? FileManager.default.removeItem(at: Self.folder)
-        try? FileManager.default.removeItem(at: Self.old)
+        let gone = [Self.folder, Self.old]
+        Self.disk.async { for one in gone { try? FileManager.default.removeItem(at: one) } }
     }
 
     /// The hand for this text in this notebook. Letters that it doesn't have yet come from the other notebooks, the newest
@@ -74,6 +96,7 @@ final class OwnHand {
         let before = busy
         let now = Task {
             await before?.value
+            await ready()
             guard !Task.isCancelled else { return }
             let hand = all[notebook]?.hand ?? Hand()
             let work = Task.detached(priority: .utility) { Learner.learn(lines, Self.general, hand).hand }
@@ -91,20 +114,24 @@ final class OwnHand {
 
     /// Learns from lines that already stand in the notebook, once. The AI says what they say; the letters are found here.
     func meet(_ desk: Desk, _ store: Store, _ open: UUID?) async {
+        await ready()
         guard let id = desk.notebook, let book = store[id], all[id]?.met != true, tried[id].map({ $0.timeIntervalSinceNow < -120 }) ?? true else { return }
         tried[id] = .now
         // The open page first, and then the others from the last one on.
-        let pages = [open].compactMap { $0 } + book.pages.reversed().filter { $0 != open }
-        var lines: [[PKStroke]] = []
-        for page in pages.prefix(12) where lines.count < 20 {
-            guard let drawing = desk.drawing(page) else { continue }
-            lines += Handwriting.lines(drawing).filter { $0.count > 3 }.suffix(20 - lines.count).reversed()
-            await Task.yield()
+        let near = open.flatMap { desk.drawing($0) }, others = Array(book.pages.reversed().filter { $0 != open }.prefix(11)), made = Line.made
+        desk.flush()
+        // Long pages take their time, and somebody goes on writing meanwhile.
+        let lines = await Studio.make {
+            var lines: [[PKStroke]] = near.map { Handwriting.lines($0).filter { $0.count > 3 }.suffix(20).reversed() } ?? []
+            for page in others where lines.count < 20 {
+                lines += Handwriting.lines(Disk.queue.sync { Disk.drawing(id, page) }).filter { $0.count > 3 }.suffix(20 - lines.count).reversed()
+            }
+            return lines
         }
         guard lines.count > 1 else { return }
         do {
             let said = try await Self.read(lines)
-            let known = said.compactMap { at, text in lines.indices.contains(at) ? Hand.line(lines[at], text) : nil }.sorted { $0.began < $1.began }
+            let known = await Studio.make { said.compactMap { at, text in lines.indices.contains(at) ? Hand.line(lines[at], text, made) : nil }.sorted { $0.began < $1.began } }
             guard desk.notebook == id, !Task.isCancelled else { return }
             if !known.isEmpty { await learn(known, in: id) }
             var one = all[id] ?? Kept()
@@ -173,19 +200,21 @@ extension Hand {
 
     /// What somebody has written, as the learner takes it.
     @MainActor static func dots(_ drawing: PKDrawing) -> [[Dot]] { dots(drawing.strokes) }
-    @MainActor static func dots(_ strokes: [PKStroke]) -> [[Dot]] {
+    @MainActor static func dots(_ strokes: [PKStroke]) -> [[Dot]] { dots(strokes, Line.made) }
+    nonisolated static func dots(_ strokes: [PKStroke], _ made: (times: Double, more: Double)) -> [[Dot]] {
         strokes.map { stroke in
             stroke.path.interpolatedPoints(by: .distance(0.8)).map {
                 let place = $0.location.applying(stroke.transform)
-                return Dot(place.x, place.y, max($0.size.width * Line.made.times + Line.made.more, 0.5))
+                return Dot(place.x, place.y, max($0.size.width * made.times + made.more, 0.5))
             }
         }.filter { !$0.isEmpty }
     }
 
     /// A line of a page for the learner.
-    @MainActor static func line(_ strokes: [PKStroke], _ text: String) -> Learner.Line? {
+    @MainActor static func line(_ strokes: [PKStroke], _ text: String) -> Learner.Line? { line(strokes, text, Line.made) }
+    nonisolated static func line(_ strokes: [PKStroke], _ text: String, _ made: (times: Double, more: Double)) -> Learner.Line? {
         guard let first = strokes.map(\.path.creationDate).min() else { return nil }
-        return Learner.Line(text: text, ink: dots(strokes), began: first.timeIntervalSinceReferenceDate)
+        return Learner.Line(text: text, ink: dots(strokes, made), began: first.timeIntervalSinceReferenceDate)
     }
 
     /// What the AI has read, if the letters can be looked for in it.

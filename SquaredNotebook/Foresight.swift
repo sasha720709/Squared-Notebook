@@ -35,6 +35,7 @@ final class Foresight {
             guard let self, same(), let view, let spot = Spot(view.drawing, view.size) else { return }
             let drawing = view.drawing, began = Date.now
             guard let desk = view.strip?.desk, let notebook = desk.notebook else { return }
+            await OwnHand.shared.ready()
             // The first time it reads what is there already, which takes longer.
             let first = OwnHand.shared.all[notebook]?.hand.forms.isEmpty ?? true
             let met = Task { await desk.meet() }
