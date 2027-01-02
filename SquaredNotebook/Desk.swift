@@ -170,7 +170,7 @@ final class Desk {
         let others = !Self.opened.isEmpty
         Self.all = Self.opened.filter { $0 !== self }.map(Open.init) + [Open(desk: self)]
         Kit.canvas = notebook.isCanvas
-        guard self.id == nil else { return }
+        guard self.id == nil else { return again(notebook) }
         (self.id, self.store, self.reading) = (id, store, reading)
         unpack()
         // What is laid down belongs to the last whiteboard; one starts with a pen. So does one whose tool was put away.
@@ -192,6 +192,18 @@ final class Desk {
         shown()
         store.update(id, quietly: true) { $0.seen = .now }
         Steps.log("\(board ? "whiteboard" : canvas ? "canvas" : "notebook with \(count) pages") opened, \(tool.rawValue)")
+    }
+
+    /// It is shown again after it was closed. If its pages have gone by then, they come back as they are on the disk now.
+    private func again(_ notebook: Notebook) {
+        guard strip.desk == nil else { return }
+        strip.desk = self
+        count = notebook.pages.count
+        at = min(max(notebook.open, 0), count - 1)
+        strip.wanted = Self.left[notebook.id]?.look
+        strip.open(notebook.id, pages: notebook.pages, at: at)
+        undoChanged()
+        shown()
     }
 
     /// Takes out the tools as they were left, in a notebook or in a canvas.
@@ -229,6 +241,13 @@ final class Desk {
         remember()
         Self.all = Self.opened.filter { $0 !== self }.map(Open.init)
         Kit.canvas = Self.opened.last?.canvas ?? false
+        // iPadOS can keep what belongs to a closed notebook for good, where a menu or the keyboard was open in it. Then only
+        // an empty shell stays, or the memory would end at some point.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
+            guard let self, self.strip.window == nil, !Self.opened.contains(where: { $0 === self }) else { return }
+            Steps.log("closed, but something keeps it")
+            self.strip.empty()
+        }
     }
 
     private func remember() { if let id { Self.left[id] = Left(panel: panel, panelLeft: panelLeft, circled: circled, look: strip.look) } }
