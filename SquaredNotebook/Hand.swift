@@ -361,7 +361,7 @@ enum Learner {
         var all = [last], rest = step
         for dot in line.dropFirst() {
             var long = hypot(dot.x - last.x, dot.y - last.y)
-            while long >= rest, long > 0 {
+            while long >= rest, long > 0, long.isFinite {
                 let part = rest / long
                 last = Hand.Dot(last.x + (dot.x - last.x) * part, last.y + (dot.y - last.y) * part, last.w + (dot.w - last.w) * part)
                 all.append(last)
@@ -389,7 +389,8 @@ enum Learner {
         init?(_ ink: Ink) {
             dots = ink.flatMap { Learner.even($0, Look.step) }
             box = Box([dots])
-            guard !dots.isEmpty else { return nil }
+            // No letter is so long: that is a scribble.
+            guard !dots.isEmpty, dots.count < 400 else { return nil }
             (left, top) = (box.left - Look.far, box.top - Look.far)
             wide = Int((box.width + 2 * Look.far) / Look.cell) + 2
             high = Int((box.height + 2 * Look.far) / Look.cell) + 2
@@ -427,7 +428,7 @@ enum Learner {
     struct Cut: Codable { var letter: String; var ink: Ink; var left: Bool; var right: Bool; var off: Double }
 
     /// Parts one word, whose letters are known, where the pieces look most like these letters.
-    static func letters(_ word: Ink, _ text: [String], _ looks: [String: [Look]]) -> [Cut]? {
+    static func letters(_ word: Ink, _ text: [String], _ looks: [String: [Look]], until end: Date = .distantFuture) -> [Cut]? {
         // In the order of writing. Dots and bars that come later belong to what is below them.
         var main: [(dot: Hand.Dot, line: Int)] = [], late: [[Hand.Dot]] = [], far = -Double.infinity, count = 0
         for line in word {
@@ -457,6 +458,7 @@ enum Learner {
             guard let known = looks[text[k - 1]], !known.isEmpty else { return nil }
             let widest = known.map(\.box.width).max() ?? 1, longest = known.map(\.dots.count).max() ?? 20
             for i in k..<count2 where count2 - 1 - i >= m - k && (k < m || i == count2 - 1) {
+                guard Date.now < end else { return nil }
                 var box = Box(), j = i - 1, filled = places[i].at
                 while j >= k - 1 {
                     while filled > places[j].at { filled -= 1; box.add(main[filled].dot) }
@@ -555,6 +557,10 @@ enum Learner {
         var cuts: [(row: Int, cut: Cut)] = []
     }
 
+    /// Nobody writes smaller than this, in points. Dots and dashes instead of letters have no height, and measured by it
+    /// everything would become endlessly large.
+    private static let least = 3.0
+
     static func learn(_ rows: [(row: Row, ink: Ink)], right: Bool = false) -> Found {
         var found = Found()
         found.hand.right = right
@@ -572,12 +578,12 @@ enum Learner {
                 return (letter, placed(part, Level(base: near ? low : base, tall: 1, climb: 0)))
             }
         }
-        let alone = levels.isEmpty ? 1 : median(levels)
+        let alone = max(median(levels), least)
         // The sentences: how high the small letters are there is the measure for all.
         var words: [(row: Int, text: [String], ink: Ink)] = [], gaps: [Double] = [], talls: [Double] = [], pens: [Double] = []
         for (at, one) in rows.enumerated() where !one.0.single {
             let texts = one.0.text.split(separator: " ").map { $0.map(String.init) }
-            guard let level = level(one.1), let parts = parted(one.1, into: texts.count) else { found.unclear.append(at); continue }
+            guard let level = level(one.1), level.tall > least, let parts = parted(one.1, into: texts.count) else { found.unclear.append(at); continue }
             talls.append(level.tall)
             pens += one.1.flatMap { $0.map(\.w) }
             let boxes = parts.map { Box($0) }
@@ -597,10 +603,16 @@ enum Learner {
             forms[letter, default: []].append(Hand.Form(ink: form, alone: true))
         }
         let alones = looks
+        // A word takes a moment. Scribbles instead of it can be parted in endless ways: then it is written once more.
+        let end = Date.now + 30
         // The second time it also knows how the letters look within words.
         var cuts: [(row: Int, cut: Cut)] = []
         for round in 0..<2 {
-            cuts = words.flatMap { word in (letters(word.ink, word.text, looks) ?? []).map { (word.row, $0) } }
+            cuts = words.flatMap { word in (letters(word.ink, word.text, looks, until: end) ?? []).map { (word.row, $0) } }
+            guard Date.now < end else {
+                found.unclear = rows.indices.filter { !rows[$0].0.single }
+                return found
+            }
             guard round == 0 else { break }
             let usual = median(cuts.map(\.cut.off))
             for (_, cut) in cuts where cut.off < usual { if let look = Look(cut.ink) { looks[cut.letter, default: []].append(look) } }
