@@ -54,6 +54,8 @@ extension Try {
         if !CommandLine.arguments.contains("short") {
             for type in types {
                 say("\(name(type)), by size: " + [2.0, 3, 4, 6, 8, 12, 20].map { "\(Int($0)): " + measure(type, $0, $0) }.joined(separator: " | "))
+                say("  across: " + [3.0, 4, 8, 12, 20].map { "\(Int($0)): " + measure(type, $0, $0, az: .pi / 2) }.joined(separator: " | "))
+                say("  slantwise: " + [8.0, 20].map { "\(Int($0)): " + measure(type, $0, $0, az: .pi / 4) + ", the other way " + measure(type, $0, $0, az: -.pi / 4) }.joined(separator: " | "))
                 say("  12 x 4: \(measure(type, 12, 4)) | down \(measure(type, 12, 4, down: true)) | leaning by a quarter \(measure(type, 12, 4, az: .pi / 2)) | by an eighth \(measure(type, 12, 4, az: .pi / 4)) | 4 x 12: \(measure(type, 4, 12)) | down \(measure(type, 4, 12, down: true))")
                 say("  8, lightly: \(measure(type, 8, 8, force: 0.2)) | flat: \(measure(type, 8, 8, al: 0.4)) | half clear: \(measure(type, 8, 8, opacity: 0.5)) | second 0.5: \(measure(type, 8, 8, second: 0.5)) | clear colour: \(measure(type, 8, 8, color: UIColor.black.withAlphaComponent(0.5)))")
                 await wait(0.02)
@@ -85,13 +87,13 @@ extension Try {
         UserDefaults.standard.removeObject(forKey: "nib.made")
         let learning = CACurrentMediaTime()
         await Nib.learn()
-        say("looked at in \(Int((CACurrentMediaTime() - learning) * 1000)) ms: " + types.map { type in { "\(name(type)) \(two($0.times)) times and \(two($0.more)) more, covers \(two($0.covers))" }(Nib.look(type)) }.joined(separator: " | "))
+        say("looked at in \(Int((CACurrentMediaTime() - learning) * 1000)) ms: " + types.map { type in { "\(name(type)) \(two($0.times)) times and \(two($0.more)) more, covers \(two($0.covers)), flat \(two($0.flat))" }(Nib.look(type)) }.joined(separator: " | "))
         var pictures: [(String, UIImage, UIImage)] = []
         /// Writing of one ink. Its points are as large as people have them.
-        func writing(_ type: PKInk.InkType, _ size: Double, _ at: CGPoint, _ color: UIColor, mask: Bool = false, moved: Bool = false) -> PKStroke {
+        func writing(_ type: PKInk.InkType, _ size: Double, _ at: CGPoint, _ color: UIColor, mask: Bool = false, moved: Bool = false, leans: Double = 0) -> PKStroke {
             let points = (0..<60).map { step in
                 let along = Double(step), wide = size * (1 + 0.25 * sin(along / 5))
-                return PKStrokePoint(location: CGPoint(x: at.x + along * 3, y: at.y + 16 * sin(along / 3.5) + 5 * sin(along / 1.9)), timeOffset: along / 60, size: CGSize(width: wide, height: wide), opacity: 1, force: 0.6, azimuth: 0.8, altitude: 1)
+                return PKStrokePoint(location: CGPoint(x: at.x + along * 3, y: at.y + 16 * sin(along / 3.5) + 5 * sin(along / 1.9)), timeOffset: along / 60, size: CGSize(width: wide, height: wide), opacity: 1, force: 0.6, azimuth: 0.8 + leans * along / 60, altitude: 1)
             }
             let middle = CGPoint(x: at.x + 90, y: at.y)
             let move = moved ? CGAffineTransform(translationX: middle.x, y: middle.y).rotated(by: 0.3).scaledBy(x: 1.3, y: 1.3).translatedBy(x: -middle.x, y: -middle.y) : .identity
@@ -131,6 +133,7 @@ extension Try {
             compare(name(type), lines, much, same)
             compare(name(type) + ", turned", PKDrawing(strokes: [writing(type, size, CGPoint(x: 80, y: 62), blue, moved: true)]), much, same)
             compare(name(type), lines, dark: true, much, same)
+            compare(name(type) + ", the pen turns", PKDrawing(strokes: [writing(type, size, CGPoint(x: 24, y: 60), blue, leans: 1.5)]), much, same)
         }
         // Highlighted words, as on most pages: what is under the highlighter stays as black as it was.
         for dark in [false, true] {
