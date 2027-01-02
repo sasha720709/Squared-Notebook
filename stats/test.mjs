@@ -25,6 +25,8 @@ const apple = createServer((request, answer) => {
   const [head, body, sign] = (request.headers.authorization ?? '').replace('Bearer ', '').split('.');
   if (!sign || !verify('SHA256', Buffer.from(head + '.' + body), { key: publicKey, dsaEncoding: 'ieee-p1363' }, Buffer.from(sign, 'base64url'))) return say({ errors: [{ detail: 'Not authorized' }] }, 401);
   assert.equal(JSON.parse(Buffer.from(body, 'base64url')).aud, 'appstoreconnect-v1');
+  // As the real one does: a packed table isn't JSON, and everything else is.
+  if (request.headers.accept !== (way === '/v1/salesReports' ? 'application/a-gzip' : 'application/json')) return say({ errors: [{ detail: 'The provided Accept header is not supported for this request' }] }, 406);
   if (way === '/v1/salesReports') {
     const date = url.searchParams.get('filter[reportDate]');
     if (date === day(3)) return answer.end(packed([sale('1F', 7), sale('1F', 2, 'US', 'iPhone'), sale('3F', 1), sale('7F', 50), sale('IAY', 3)]));

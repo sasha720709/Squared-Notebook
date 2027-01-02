@@ -59,9 +59,16 @@ export async function fetchApple(env) {
   await keep(env, { 'apple.trouble': troubles.join(' '), ...(troubles.length ? {} : { 'apple.last': new Date().toISOString() }) });
 }
 
-async function ask(env, token, path) {
-  const answer = await fetch(path.startsWith('http') ? path : env.APPLE + path, { headers: { Authorization: 'Bearer ' + token } });
-  if (answer.ok) return answer;
+/** Apple wants to be told which kind of answer is meant, and says 406 to one that it doesn't know for this address. */
+const KINDS = ['application/json'], PACKED = ['application/a-gzip, application/json', 'application/a-gzip', '*/*'];
+
+async function ask(env, token, path, kinds = KINDS) {
+  let answer;
+  for (const Accept of kinds) {
+    answer = await fetch(path.startsWith('http') ? path : env.APPLE + path, { headers: { Authorization: 'Bearer ' + token, Accept } });
+    if (answer.ok) return answer;
+    if (answer.status !== 406) break;
+  }
   let words = '';
   try { const error = (await answer.json()).errors[0]; words = error.detail || error.title; } catch { /* It isn't JSON. */ }
   throw new Refused(answer.status, words || 'error ' + answer.status);
@@ -77,7 +84,7 @@ async function table(answer) {
 /** One day of the sales report, or null if Apple has none for it (yet). */
 async function sales(env, key, token, date) {
   const query = new URLSearchParams({ 'filter[frequency]': 'DAILY', 'filter[reportType]': 'SALES', 'filter[reportSubType]': 'SUMMARY', 'filter[version]': '1_0', 'filter[vendorNumber]': key.vendor, 'filter[reportDate]': date });
-  try { return await table(await ask(env, token, '/v1/salesReports?' + query)); } catch (error) {
+  try { return await table(await ask(env, token, '/v1/salesReports?' + query, PACKED)); } catch (error) {
     if (error instanceof Refused && error.status === 404) return null;
     throw error;
   }
