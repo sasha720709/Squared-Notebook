@@ -885,8 +885,8 @@ final class Desk {
     }
 
     func undoChanged() {
-        let undo = strip.undoes?.canvas.undo
-        if canUndo != (undo?.canUndo ?? false) { canUndo.toggle() }
+        let undo = strip.undoes?.canvas.undo, back = undo?.canUndo == true || strip.undoes?.typed == true
+        if canUndo != back { canUndo.toggle() }
         if canRedo != (undo?.canRedo ?? false) { canRedo.toggle() }
     }
 

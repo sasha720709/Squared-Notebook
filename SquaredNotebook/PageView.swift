@@ -778,11 +778,14 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.02) { [weak self] in self?.walk(tries - 1) }
             return
         }
-        let all = steps
+        var all = steps
         steps = []
         guard !busy else { return }
-        // What is being typed is a step of its own.
-        if let thing = writing?.thing, thing.words != things.first(where: { $0.id == thing.id })?.words { written() }
+        // What is being typed is a step of its own. Words that were only begun just go.
+        if typed {
+            if writing?.thing.blank == true, things.first(where: { $0.id == writing?.thing.id })?.blank == true, all.first == true { all.removeFirst() }
+            written()
+        }
         merge()
         for back in all {
             if back, canvas.undo.canUndo { canvas.undo.undo() } else if !back, canvas.undo.canRedo { canvas.undo.redo() }
@@ -1447,6 +1450,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         holder.dark = on
         (line.fillColor, line.strokeColor) = (Ink.mark(on).withAlphaComponent(0.06).cgColor, Ink.mark(on).cgColor)
         show(things)
+        if let (thing, field) = writing { field.textColor = thing.ink(on) }
         self.tint()
         guard !fresh, known > 0 else { return }
         // What was still being drawn in the old colours would stay like that, white ink on white paper too: to the canvas
@@ -1801,22 +1805,27 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             thingViews[thing.id] = view
             // In their order, over the pictures.
             (thing.tape == nil ? paper : tapes).addSubview(view)
-            view.show(thing, dark: dark, lifted: raised.contains(thing.id))
+            var one = thing
+            // As large as what is being typed in it needs.
+            if let typed = writing?.thing, typed.id == thing.id { (one.words, one.letters, one.box, one.table) = (typed.words, typed.letters, typed.box, typed.table) }
+            view.show(one, dark: dark, lifted: raised.contains(thing.id))
         }
         things = new
         showPins()
     }
 
-    /// Changes them so that undo brings the old ones back.
+    /// Changes them so that undo brings the old ones back. Words without a letter can't be seen: they aren't kept, and no
+    /// step is only about them.
     private func set(_ new: [Thing]) {
-        let old = things
-        guard new != old else { return }
+        guard new != things else { return }
+        let old = things.filter { !$0.blank }, kept = new.filter { !$0.blank }
+        show(new)
+        guard kept != old else { return }
         canvas.undo.registerUndo(withTarget: self) { page in
             page.letGo()
             page.set(old)
         }
-        show(new)
-        strip?.desk?.setThings(new, on: id)
+        strip?.desk?.setThings(kept, on: id)
     }
 
     private func change(_ id: UUID?, _ change: (inout Thing) -> Void) {
@@ -1903,7 +1912,11 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         addSubview(field)
         layField()
         field.becomeFirstResponder()
+        strip?.desk?.undoChanged()
     }
+
+    /// Words were typed or only begun, and undo can take that back although it is no step yet.
+    var typed: Bool { writing.map { now in now.thing.blank || now.thing.words != things.first { $0.id == now.thing.id }?.words } ?? false }
 
     /// Puts the field where the words of its shape stand.
     private func layField() {
@@ -1945,6 +1958,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         guard let thing = writing?.thing, let index = things.firstIndex(where: { $0.id == thing.id }) else { return }
         var all = things
         (all[index].words, all[index].letters, all[index].box, all[index].table) = (thing.words, thing.letters, thing.box, thing.table)
+        all.removeAll(where: \.blank)
         if let desk = strip?.desk, desk.things(id) != all { desk.setThings(all, on: id) }
     }
 
@@ -1960,6 +1974,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         placeHolder()
         layField()
         noteSoon()
+        strip?.desk?.undoChanged()
     }
 
     func textViewDidEndEditing(_ field: UITextView) {
@@ -1989,9 +2004,11 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         }
         thingViews[thing.id]?.writes = false
         thingViews[thing.id]?.open = nil
-        if thing.kind == .text, thing.words.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+        if thing.blank {
             if held == thing.id { letGo() }
-            return set(things.filter { $0.id != thing.id })
+            set(things.filter { $0.id != thing.id })
+            strip?.desk?.undoChanged()
+            return
         }
         change(thing.id) { ($0.words, $0.letters, $0.box, $0.table) = (thing.words, thing.letters, thing.box, thing.table) }
     }

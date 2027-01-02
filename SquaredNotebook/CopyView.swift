@@ -313,6 +313,7 @@ private struct TexView: View {
                     }
                 }
         }
+        .interactiveDismissDisabled(draft != text)
         .onAppear { draft = text }
     }
 }
