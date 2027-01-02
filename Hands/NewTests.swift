@@ -771,6 +771,26 @@ final class NewTests: HandsCase {
         XCTAssertEqual(last.letters, first.letters, accuracy: first.letters * 0.1, "the letters got another size"); XCTAssertTrue(last.words.contains("A") && last.words.contains("pull"), "words are lost: \(last.words)"); here("words pulled while writing")
     }
 
+    private func noted(_ name: String) -> String { laid(name).first { $0["kind"] as? String == "note" }?["words"] as? String ?? "none" }
+    /// Taps until the keyboard is there: the first tap takes a note into the hand, the second leads into it.
+    private func into(_ x: Double, _ y: Double) -> Bool { for _ in 0..<3 where !app.keyboards.firstMatch.exists { at(x, y).tap(); Thread.sleep(forTimeInterval: 1.2) }; return app.keyboards.firstMatch.exists }
+    /// The app ends while the keyboard is still up. What was typed is kept.
+    func testNewTypedAndGone() {
+        begin(); make("Notebook", "Gone"); any("tool-note").tap(); line((0.2, 0.25), (0.5, 0.35), .slow); guard app.keyboards.firstMatch.waitForExistence(timeout: 5) else { shot("no-keyboard"); return XCTFail("no keyboard for a new note") }
+        app.typeText("First words"); Thread.sleep(forTimeInterval: 2); app.terminate(); again(); XCTAssertEqual(noted("Gone"), "First words", "words typed two seconds before the end are lost"); open("Gone"); shot("first", wait: 1)
+        any("tool-note").tap(); guard into(0.35, 0.3) else { shot("not-in-it"); return XCTFail("no way into the note") }; app.typeText(" second"); XCUIDevice.shared.press(.home); Thread.sleep(forTimeInterval: 2); app.terminate(); again(); let now = noted("Gone"); note("after leaving: \(now)"); XCTAssertTrue(now.contains("second") && now.contains("First words"), "words typed right before leaving are lost: \(now)"); open("Gone"); shot("second", wait: 1)
+        any("tool-note").tap(); guard into(0.35, 0.3) else { return XCTFail("no way into the note") }; app.typeText(" third"); tap("Home"); Thread.sleep(forTimeInterval: 2); XCTAssertTrue(noted("Gone").contains("third"), "words are lost on the way home: \(noted("Gone"))"); here("typed and gone")
+    }
+    /// Undo with the keyboard up takes back only what was typed, and redo brings it back.
+    func testNewUndoWhileTyping() {
+        begin(); make("Notebook", "Undo"); any("tool-note").tap(); line((0.2, 0.25), (0.5, 0.35), .slow); guard app.keyboards.firstMatch.waitForExistence(timeout: 5) else { shot("no-keyboard"); return XCTFail("no keyboard for a new note") }
+        app.typeText("First"); at(0.9, 0.6).tap(); Thread.sleep(forTimeInterval: 1.5); XCTAssertEqual(noted("Undo"), "First"); guard into(0.35, 0.3) else { shot("not-in-it"); return XCTFail("no way into the note") }
+        app.typeText(" more"); let typed = (app.textViews["words"].value as? String) ?? ""; note("typed: \(typed)"); for wait in [0.2, 2.5] { Thread.sleep(forTimeInterval: wait)
+            tap("Undo"); shot("undone-\(wait)", wait: 1); XCTAssertEqual(noted("Undo"), "First", "undo took back something else, after \(wait) s"); tap("Redo"); shot("redone-\(wait)", wait: 1); let back = noted("Undo"); XCTAssertEqual(back, typed, "redo doesn't bring the words back, after \(wait) s")
+            at(0.9, 0.6).tap(); Thread.sleep(forTimeInterval: 1); tap("Undo"); Thread.sleep(forTimeInterval: 1); guard noted("Undo") == "First", into(0.35, 0.3) else { note("not back at the beginning: \(noted("Undo"))"); break }; app.typeText(" more") }
+        here("undo while typing")
+    }
+
     /// The app stands still while a notebook slides in. Afterwards one tap has to lead out of it.
     private func heldUp(_ rounds: Int) {
         executionTimeAllowance = 2400; begin("sk-ant-demo"); let phone = UIDevice.current.userInterfaceIdiom == .phone, file = ["-import", "/tmp/night/files/Homework 3.pdf"]
