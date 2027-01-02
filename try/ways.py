@@ -278,7 +278,7 @@ else: open('app/Try-talk.swift','w').write('extension Try { func talking() async
 p='app/Subscription.swift'
 if os.path.exists(p):
     s=open(p).read()
-    for a,b in (('private static let open = false','static var made: String?\n    private static let open = false'),('private(set) var paid = false','var paid = false'),('private(set) var proof: String?','var proof: String?'),
+    for a,b in (('private static let open = ','static var made: String?\n    private static let open = '),('private(set) var paid = false','var paid = false'),('private(set) var proof: String?','var proof: String?'),
                 ('        for await one in Transaction.currentEntitlements {','        found = Self.made\n        if CommandLine.arguments.contains("vault") { (paid, looked) = (found != nil, true); let new = found != nil && found != proof; proof = found; if new { Vault.shared.sync() }; return }\n        for await one in Transaction.currentEntitlements {')):
         assert s.count(a)==1, a; s=s.replace(a,b)
     open(p,'w').write(s)

@@ -7,10 +7,10 @@ import SwiftUI
 final class Subscription {
     static let shared = Subscription()
 
-    /// Nothing is sold yet: until then everybody gets in by signing in, and never sees the page. Before this becomes
-    /// `true`, both subscriptions have to exist at Apple, and the cloud has to ask who pays.
+    /// Sold since version 1.1, in the App Store only. In TestFlight everybody gets in by signing in and never sees the page:
+    /// what is bought there with play money ends after a week, and a tester would have to buy it again and again.
     static var made: String?
-    private static let open = false
+    private static let open = Edition.store
     static var sold: Bool { open || shared.trying }
     /// As if it were sold already, on this device alone: see `Trying`, or `-subscription YES` at the start of the app.
     var trying = UserDefaults.standard.bool(forKey: "subscription") {
@@ -19,9 +19,9 @@ final class Subscription {
             begin()
         }
     }
-    /// In TestFlight, where everything is paid with play money, as long as nothing is sold. Apple isn't asked whether this
-    /// is TestFlight, because it doesn't always answer there.
-    static var tryable: Bool { !Edition.store && !open }
+    /// In TestFlight, where everything is paid with play money. Apple isn't asked whether this is TestFlight, because it
+    /// doesn't always answer there.
+    static var tryable: Bool { !Edition.store }
     static let terms = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!
 
     enum Term: String, CaseIterable, Identifiable {

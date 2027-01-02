@@ -1,10 +1,4 @@
-typing
-shell
-ramble 10 iphone
-ramble 9 key
-talk pad
-tabs
-romp 7
-talk iphone
-skip
-focus fields
+ramble 11 key edition
+ramble 12 iphone edition -tally.told YES
+colours ai edition
+pay

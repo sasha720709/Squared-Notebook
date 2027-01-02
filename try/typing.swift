@@ -164,6 +164,8 @@ final class Meanwhile {
                 view.perform(NSSelectorFromString("tapped:"), with: tap)
                 ended()
                 if new, let laid = view.things.first(where: { !before.contains($0.id) }) { thing = laid.id }
+                // The finger goes up, and what it laid is a step of its own, before the first letter comes.
+                await pause(0.03)
             }
             var part = CGPoint(x: 0.05, y: 0.05)
             if place == .last { part = CGPoint(x: 0.95, y: 0.95) } // 1.1
@@ -377,6 +379,7 @@ final class Meanwhile {
             }
             trying(name)
             count += 1
+            if count == 1 { say("typing \(place.rawValue): \(view?.canvas.undo.groupingLevel ?? -1) steps are still open before the first letter") }
             await deed.work(self)
             await pause(0.05)
             whole(name)
