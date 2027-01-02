@@ -4,6 +4,7 @@ import { about, listed, tools, trouble } from './tools';
 import { keyFor, opened, ring, said, type Giver } from './account';
 import { keyOf, type Device, type Key } from './lock';
 import { codes, inside, stranger, type Answer, type Outcome, type Page, type Shot } from './person';
+import { deal, news } from './paid';
 import { kinds, type Kind } from './vault';
 export { Codes, Person } from './person';
 
@@ -166,7 +167,7 @@ async function cloud(request: Request, env: Env, path: string, id: string, devic
   switch (`${request.method} ${what ?? ''}`) {
     case 'GET ': {
       const { rev, more, things } = await me.things(device, number('since'));
-      return Response.json({ rev, more, linked: await me.isLinked(), things: things.map((one) => ({ ...one, value: one.value && base64(one.value) })) });
+      return Response.json({ rev, more, linked: await me.isLinked(), paid: await me.paid(), things: things.map((one) => ({ ...one, value: one.value && base64(one.value) })) });
     }
     case 'DELETE ': {
       await codes(env).close(id);
@@ -184,6 +185,7 @@ async function cloud(request: Request, env: Env, path: string, id: string, devic
       if (!isBlob(kind) || !request.body || !(size > 0)) return empty(400);
       if (size > 95_000_000) return empty(413);
       if (await me.holds(device, kind)) return empty(204);
+      if (!await me.paid()) return empty(402);
       if (!await me.fits(device, size)) return empty(507);
       // It goes through as it is, and is locked already.
       await env.FILES.put(`${id}/${kind}`, request.body);
@@ -202,6 +204,7 @@ async function cloud(request: Request, env: Env, path: string, id: string, devic
       const sent = await body(request), head = unpacked(sent?.head), value = unpacked(sent?.value), pages = unpacked(sent?.pages);
       if (!isKind(kind) || !isId(thing) || !head || !value || !Array.isArray(sent.blobs) || !sent.blobs.every(isBlob)) return empty(400);
       if (value.length > 1_800_000 || head.length > 20_000) return empty(413);
+      if (!await me.paid()) return empty(402);
       const done = await me.put(device, kind, thing, { base: number('base'), head, value, blobs: sent.blobs, pages });
       return Response.json(done, { status: 'rev' in done ? 200 : 'now' in done ? 409 : 422 });
     }
@@ -213,6 +216,17 @@ async function cloud(request: Request, env: Env, path: string, id: string, devic
     case 'GET older': {
       if (!isKind(kind) || thing !== undefined && !isId(thing)) return empty(400);
       return Response.json({ versions: (await me.older(device, kind, thing)).map((one) => ({ ...one, value: base64(one.value) })) });
+    }
+    // What the app has from Apple. It brings it after signing in, and whenever there is something new.
+    case 'POST paid': {
+      const about = await deal((await body(request))?.proof, env);
+      if (!about) return empty(403);
+      if (!await me.opens(device)) return empty(401);
+      const owner = await codes(env).owner(about.id, id);
+      // The same person came in another way before: the app says which one.
+      if (owner !== id) return Response.json({ ways: await codes(env).ways(owner) }, { status: 409 });
+      await me.pays(about);
+      return Response.json({ paid: await me.paid() });
     }
     case 'POST even': {
       await me.even(device, number('since'));
@@ -229,6 +243,8 @@ async function claude(request: Request, env: Env, path: string, id: string, devi
   const me = path === '/app/socket' || path === '/app/state' ? await settled(env, id) : person(env, id);
   switch (`${request.method} ${path}`) {
     case 'POST /app/code':
+      // Connecting Claude is for subscribers.
+      if (env.SOLD && (!device.account || !await me.paid())) return empty(402);
       return Response.json({ code: await codes(env).make(id, await me.invite(device)), seconds: 600, connector: `${origin}/mcp` });
     case 'GET /app/socket': {
       if (request.headers.get('Upgrade') !== 'websocket') return new Response(null, { status: 426 });
@@ -237,7 +253,7 @@ async function claude(request: Request, env: Env, path: string, id: string, devi
       passed.headers.set('X-Device', JSON.stringify(device));
       return me.fetch(passed);
     }
-    case 'GET /app/state': return Response.json({ linked: await me.isLinked(), account: device.account, ...device.account && { ways: await codes(env).ways(id) } });
+    case 'GET /app/state': return Response.json({ linked: await me.isLinked(), account: device.account, ...device.account && { ways: await codes(env).ways(id), paid: await me.paid() } });
     case 'PUT /app/page': {
       const page = await body(request) as Page | null;
       if (typeof page?.said !== 'string' || (page.shot && !fine(page.shot)) || !['string', 'undefined'].includes(typeof page.library) || !['string', 'undefined'].includes(typeof page.setup)) return new Response(null, { status: 400 });
@@ -256,6 +272,17 @@ async function claude(request: Request, env: Env, path: string, id: string, devi
     }
     default: return new Response(null, { status: 404 });
   }
+}
+
+/** Apple says by itself what becomes of a subscription, also when nobody opens the app. It asks for no key: what it sends is signed. */
+async function apple(request: Request, env: Env): Promise<Response> {
+  if (request.method !== 'POST' || large(request, 200_000)) return empty(400);
+  const said = await news((await body(request))?.signedPayload, env);
+  if (!said) return empty(403);
+  // Nobody has brought it yet: then the app does.
+  const account = said.deal && await codes(env).whose(said.deal.id);
+  if (account) await person(env, account).pays(said.deal!);
+  return empty(200);
 }
 
 // Connecting: the page where the code is typed
@@ -278,7 +305,7 @@ function ask(details: ConsentDescription, handle: string, trouble = ''): string 
   const name = escape(details.clientName), from = details.clientDomain ? ` (${escape(details.clientDomain)})` : '';
   return sheet(`<h1>Connect ${name} to Open Write</h1>
 <p>${name}${from} will see the page you have open and your notebooks, and can point at places, make, rename and move things, change how the app is set up, and put notebooks into the trash. It can never change your handwriting.</p>
-<p class="quiet">Access goes to <b>${escape(details.redirectHost)}</b>. You can end it at any time in the settings of Open Write. <a href="https://sasha720709.github.io/open-write/privacy/">Privacy policy</a></p>
+<p class="quiet">Access goes to <b>${escape(details.redirectHost)}</b>. You can end it at any time in Open Write. <a href="https://open-write.app/privacy/">Privacy policy</a></p>
 ${details.redirectIsLoopback ? '<p class="wrong">This gives access to a program on this computer. Go on only if you have just started this there.</p>' : ''}
 ${trouble ? `<p class="wrong" role="alert">${escape(trouble)}</p>` : ''}
 <form method="post"><input type="hidden" name="handle" value="${escape(handle)}">
@@ -327,6 +354,7 @@ const pages: ExportedHandler<Env> = {
     const path = new URL(request.url).pathname;
     if (path === '/authorize') return authorize(request, env);
     if (path === '/app' || path.startsWith('/app/')) return app(request, env, path);
+    if (path === '/apple') return apple(request, env);
     if (path === '/') return show(sheet('<h1>Open Write</h1><p>This is where Claude and the app Open Write meet. You turn it on in the app: in its settings, tap “Your AI”, then “In your Claude app”.</p>'));
     return new Response(null, { status: 404 });
   },
