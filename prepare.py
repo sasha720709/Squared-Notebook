@@ -45,7 +45,13 @@ if (code / 'Remote.swift').exists():
     change('Remote.swift', 'https://mcp.open-write.app', STUB + '/cloud')
     change('Remote.swift', 'of: "https:", with: "wss:"', 'of: "http:", with: "ws:"')
 if (code / 'Moodle.swift').exists():
-    change('Moodle.swift', 'https://moodle.bgu.ac.il/moodle', STUB + '/campus')
+    # Since there are several universities, the first of them is the made-up one. Without https, which the app asks for otherwise.
+    if (code / 'Schools.swift').exists():
+        change('Schools.swift', '"moodle.bgu.ac.il/moodle"', '"' + STUB + '/campus"')
+        change('Schools.swift', '"https://" + root', '(root.hasPrefix("http") ? "" : "https://") + root')
+        change('Moodle.swift', '(parts.scheme, parts.query, parts.fragment) = ("https", nil, nil)', '(parts.scheme, parts.query, parts.fragment) = (parts.host == "127.0.0.1" ? "http" : "https", nil, nil)')
+        change('Moodle.swift', 'URL(string: site.wwwroot)?.scheme == "https"', 'URL(string: site.wwwroot)?.scheme != nil')
+    else: change('Moodle.swift', 'https://moodle.bgu.ac.il/moodle', STUB + '/campus')
     change('Moodle.swift', 'url.scheme == "https" && ', '')
 # Whatever is new and goes out has to be looked at here first. Links that the user taps are no danger, and neither are these.
 fine = {'claude.ai', 'claude.com', 'apps.apple.com', 'example.com', 'www.w3.org', 'aistudio.google.com', 'console.anthropic.com', 'platform.claude.com', 'platform.openai.com', 'platform.deepseek.com', 'platform.moonshot.ai', 'platform.kimi.ai', 'www.googleapis.com', 'sasha720709.github.io', 'myaccount.google.com'}
@@ -92,7 +98,7 @@ change('SquaredApp.swift', '    init() {\n', '''    init() {
         if words.contains("-wipe") {
             for one in Provider.allCases { Key.save(nil, for: one); Key.allow(one, nil) }
             for one in ["google", "account", "remote"] { Secret(name: one, whenLocked: true).save(nil) }
-            Secret(name: "moodle").save(nil)
+            Secret(name: "moodle").save(nil); Secret(name: "moodle school").save(nil)
             for place in [URL.documentsDirectory, .cachesDirectory, .applicationSupportDirectory, .temporaryDirectory] {
                 for file in (try? FileManager.default.contentsOfDirectory(at: place, includingPropertiesForKeys: nil)) ?? [] { try? FileManager.default.removeItem(at: file) }
             }
@@ -107,6 +113,15 @@ change('SquaredApp.swift', '    init() {\n', '''    init() {
         // The sign-in of the made-up university, without its page.
         if let at = words.firstIndex(of: "-moodle"), words.count > at + 1 { Secret(name: "moodle").save(words[at + 1]) }
 ''', count=1)
+
+# What the app notes about its own steps is kept beside the results: starting anew deletes it there.
+change('Steps.swift', '        let time = Date.now\n', '''        let time = Date.now
+        queue.async {
+            let file = "/tmp/night/out/steps.txt"
+            if !FileManager.default.fileExists(atPath: file) { try? Data().write(to: URL(filePath: file)) }
+            if let h = FileHandle(forWritingAtPath: file) { _ = try? h.seekToEnd(); try? h.write(contentsOf: Data("\\(time.formatted(date: .omitted, time: .standard))  \\(what)\\n".utf8)); try? h.close() }
+        }
+''', need=False)
 
 # 4. The settings of the copy.
 plist = app / 'Info.plist'

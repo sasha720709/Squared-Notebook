@@ -1,6 +1,7 @@
 # Builds the copy of the app and runs all tests, or those in which.txt (one name for -only-testing on each line).
 cd "$(dirname "$0")/.."
 N=/tmp/night; mkdir -p $N/stub $N/out $N/shots; cp kit/seed.txt $N/; cp -R kit/files $N/files
+python3 kit/heavy.py $N/files
 cp app/SquaredNotebook/Localizable.xcstrings $N/files/ 2>/dev/null
 (cd app && git rev-parse HEAD) > $N/out/version.txt; cp kit/seed.txt $N/out/
 python3 kit/static.py app > $N/out/static.txt 2>&1
@@ -85,7 +86,9 @@ phones() {
 done) > /dev/null 2>&1 &
 M=-only-testing:Hands/MonkeyTests; U=-only-testing:Hands/UseTests
 # Shares of the tests that use the app like a person: `0 3` are those whose number ends with 0 or 3. The two parts with the random tapping have less room. Not those that need an older app, a phone, a window of their own, or only measure something.
-hands() { for f in UseTests NewTests; do grep -oE 'func test[A-Za-z]+' ../kit/Hands/$f.swift | sed "s#func #-only-testing:Hands/$f/#"; done | grep -vE '/test(Probe|Make(Library|Drive)|LeavingDrive|LibraryOfBefore|Pinched|Phone|Window|TabsHome)' | awk -v s=" $* " 'index(s, " " NR % 10 " ")'; }
+# A line in skip.txt leaves out those that run somewhere else in the same night.
+skip=$(cat ../kit/skip.txt 2>/dev/null)
+hands() { for f in UseTests NewTests; do grep -oE 'func test[A-Za-z]+' ../kit/Hands/$f.swift | sed "s#func #-only-testing:Hands/$f/#"; done | grep -vE '/test(Probe|Make(Library|Drive)|LeavingDrive|LibraryOfBefore|Pinched|Phone|Window|TabsHome)' | grep -vE "${skip:-nothing-is-skipped}" | awk -v s=" $* " 'index(s, " " NR % 10 " ")'; }
 # An older app (before.txt) makes a library first, and the one that is tested is put over it.
 case "$mine" in *testLibraryOfBefore*|*testLeavingDrive*)
   make=testMakeLibrary; case "$mine" in *testLeavingDrive*) make=testMakeDrive ;; esac

@@ -334,8 +334,17 @@ final class UseTests: HandsCase {
         try XCTSkipUnless(FileManager.default.fileExists(atPath: Self.folder.appending(path: "over").path), "only when one app is put over another")
         begin("sk-ant-demo"); make("Folder", "Physics"); open("Physics"); make("Notebook", "Within"); word(0.3, 0.3); home(); again(); make("Notebook", "Waves"); for y in [0.25, 0.4] { word(0.2, y, 0.5) }; Thread.sleep(forTimeInterval: 1.6); home()
         for file in ["Homework 3.pdf", "Notes.txt"] { again(["-import", "/tmp/night/files/" + file]); shot(file.filter(\.isLetter), wait: 4) }
-        again(); shot("made", wait: 2); open("Physics"); shot("made-folder", wait: 1)
+        // A theme and a bar of one's own.
+        again(); appearance(); let theme = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'theme-'")); if theme.element(boundBy: 2).waitForExistence(timeout: 4) { theme.element(boundBy: 2).tap() } else { note("no themes in the older app") }; shot("made-theme", wait: 1)
+        let bar = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'bar' OR label CONTAINS[c] 'buttons'")).firstMatch; if bar.exists { bar.tap(); shot("made-bar", wait: 1); let one = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'bar-'")); note("in the bar: \(one.allElementsBoundByIndex.map(\.identifier))"); let some = any("bar-undo"); if some.exists { some.press(forDuration: 1.2); shot("made-bar-held", wait: 1); let away = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Remove' OR label BEGINSWITH 'Take'")).firstMatch; if away.exists { away.tap(); shot("made-bar-without", wait: 1) } } } else { note("no way to the bar: \(app.buttons.allElementsBoundByIndex.map(\.label))") }
+        again(); shot("made", wait: 2); open("Physics"); shot("made-folder", wait: 1); again(); button(from: "Waves").tap(); shot("made-page", wait: 1.5); app.terminate(); Thread.sleep(forTimeInterval: 2)
+        try? choices.write(to: Self.folder.appending(path: "choices.txt"), atomically: true, encoding: .utf8); note("choices: \(choices)")
         try? books.map { "\($0.name)|\($0.pages.count)|\($0.bytes)" }.sorted().joined(separator: "\n").write(to: Self.folder.appending(path: "library.txt"), atomically: true, encoding: .utf8); note("made: \(books)")
+    }
+    /// What the app remembers about its looks, as it stands on the disk.
+    private var choices: String {
+        guard let root = documents?.deletingLastPathComponent().appending(path: "Library/Preferences"), let file = try? FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil).first(where: { $0.lastPathComponent.contains("quared") && $0.pathExtension == "plist" }), let data = try? Data(contentsOf: file), let all = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any] else { return "" }
+        return all.map { key, value in "\(key) = \((value as? Data).map { String(decoding: $0, as: UTF8.self) } ?? "\(value)")".replacingOccurrences(of: "\n", with: " ") }.sorted().joined(separator: "\n")
     }
     /// The older app keeps everything on Drive.
     func testMakeDrive() throws {
@@ -383,6 +392,8 @@ final class UseTests: HandsCase {
     func testLibraryOfBefore() throws {
         try XCTSkipUnless(FileManager.default.fileExists(atPath: Self.folder.appending(path: "over").path), "only when one app is put over another")
         let made = try XCTUnwrap(try? String(contentsOf: Self.folder.appending(path: "library.txt"), encoding: .utf8), "the older app made nothing")
+        let chosen = (try? String(contentsOf: Self.folder.appending(path: "choices.txt"), encoding: .utf8)) ?? ""; again(); button(from: "Waves").tap(); shot("page-after", wait: 2); app.terminate(); Thread.sleep(forTimeInterval: 2); let then = choices; note("choices before: \(chosen)"); note("choices after: \(then)")
+        for line in chosen.split(separator: "\n") where line.hasPrefix("theme") || line.hasPrefix("bar") || line.hasPrefix("tool") || line.hasPrefix("pen") { XCTAssertTrue(then.contains(line), "the newer app has changed a choice: \(line)") }
         func now() -> String { books.map { "\($0.name)|\($0.pages.count)|\($0.bytes)" }.sorted().joined(separator: "\n") }
         for round in 1...3 { again(); shot("start\(round)", wait: 3); clear(); here("start \(round)"); XCTAssertEqual(now(), made, "the library changed at start \(round)") }
         for name in ["Waves", "Homework 3"] { open(name); shot(name.filter(\.isLetter), wait: 2); again(); clear() }

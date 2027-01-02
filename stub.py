@@ -144,8 +144,9 @@ class H(BaseHTTPRequestHandler):
     def control(s,q):
         do=q['do']
         if do=='campus':
-            for k in ('valid','down','many'):
+            for k in ('valid','down','many','graded','regrade'):
                 if k in q:campus.state[k]=q[k]=='1'
+            if 'slides' in q:campus.state['slides']=int(q['slides'])
             if 'slow' in q:campus.state['slow']=float(q['slow'])
             return s.send(200,{'files':'campus'})
         if do=='cut':state['cut']=1;return s.send(200,{'files':'cut'})
@@ -233,6 +234,7 @@ class H(BaseHTTPRequestHandler):
             wait=2;t="**Factor it.** The equation is $x^2-5x+6=0$, so\n\n$$x=\\frac{5\\pm\\sqrt{25-24}}{2}$$\n\n1. $x_1=2$\n2. $x_2=3$\n\nבדיקה: עבור $x=2$ מתקבל $4-10+6=0$, נכון."
         # An errand: something that is done with the app's tools.
         ask,results=deeds.asked(b['messages'])
+        if 'slowly' in ask and not results:time.sleep(5)
         if b.get('tools'):
             said=deeds.plan(ask,sys_,b['tools'])
             if said:return s.stream(deeds.claude(*(deeds.after(results,ask,b['tools']) if results else said),len(b['messages'])))

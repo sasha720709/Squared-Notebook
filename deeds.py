@@ -31,7 +31,16 @@ def plan(ask,all_,tools):
     def one(p):
         x=m(p);return like(x[1],all_) if x else None
     out=[]
-    if x:=m(r'(?:delete|throw away) (.+)'):
+    pin=lambda l,t,w:{'kind':'comment','left':l-20,'top':t,'right':l,'bottom':t+20,'words':w}
+    if m(r'^add a table'):out=[('edit',{'add':[{'kind':'table','left':160,'top':500,'right':900,'bottom':700,'rows':[['x','f(x)','בדיקה'],['1','',''],['2','4','כן']]},pin(200,1500,'Left sign'),pin(1100,1700,'Right sign')]})]
+    elif m(r'^a table at the foot'):out=[('edit',{'add':[{'kind':'table','left':160,'top':1700,'right':900,'bottom':1880,'rows':[['a','b'],['1','2'],['3','4']]},pin(200,300,'Left sign'),pin(1100,500,'Right sign')]})]
+    elif m(r'^everything on the page'):out=[('edit',{'add':[{'kind':'text','left':160,'top':900,'right':900,'bottom':960,'words':'Read this first: the sign was wrong'},{'kind':'text','left':160,'top':1000,'right':1200,'bottom':1060,'words':'כאן צריך להוכיח באינדוקציה'},{'kind':'note','left':900,'top':1100,'right':1250,'bottom':1300,'words':'A note','colour':'green'},{'kind':'circle','left':200,'top':400,'right':900,'bottom':700},{'kind':'arrow','left':300,'top':1200,'right':700,'bottom':1000},pin(700,1500,'A comment of the AI')]})]
+    elif m(r'^erase what i wrote'):out=[('edit',{'erase':[{'left':0,'top':0,'right':1344,'bottom':1900}]})]
+    elif m(r'^move it down'):out=[('edit',{'move':[{'left':0,'top':0,'right':1344,'bottom':1000,'across':0,'down':300}]})]
+    elif m(r'^a new page with a table'):out=[('edit',{'new_page':True,'add':[{'kind':'table','left':100,'top':100,'right':1200,'bottom':400,'rows':[['Day','Topic']]+[[str(i),'Topic %d'%i] for i in range(1,9)]}]})]
+    elif m(r'^make a worksheet'):out=[('write',{'name':'Worksheet','pages':True,'text':'\\section*{Worksheet: limits}\n'+'\n\n'.join('%d. Find $\\lim_{x\\to %d} (x^2+%dx)$. \\vspace{3cm}'%(i,i,i) for i in range(1,13))})]
+    elif m(r'^edit nonsense'):out=[('edit',{'add':[{'kind':'table','left':-9e9,'top':'x','right':1e300,'bottom':None,'rows':[[None]]},{'kind':'text','left':5000,'top':5000,'right':1,'bottom':1,'words':'w'*3000},{'kind':'dragon'}],'change':[{'item':'t000000','words':'x'}],'remove':['nothing',7],'erase':[{'left':1}],'move':[{'left':0,'top':0,'right':9e18,'bottom':9e18,'across':1e18,'down':-1e18}]})]
+    elif x:=m(r'(?:delete|throw away) (.+)'):
         items=[like(n,all_) for n in re.split(r' and |, ',x[1])];out=[('trash',{'items':[{'item':t,'title':n} for t,n in items]})]
     elif x:=m(r'rename (.+?) to (.+)'):t,n=like(x[1],all_);out=[('arrange',{'changes':[{'item':t,'title':n,'name':x[2].strip(' .')}]})]
     elif x:=m(r'move (.+?) to (.+)'):t,n=like(x[1],all_);out=[('arrange',{'changes':[{'item':t,'title':n,'folder':[x[2].strip(' .')]}]})]
