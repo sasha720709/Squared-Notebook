@@ -1,3 +1,4 @@
+import PencilKit
 import XCTest
 import PDFKit
 
@@ -632,6 +633,33 @@ final class NewTests: HandsCase {
         again(); shot("home", wait: 4); let since = Date.now; open("Many"); app.swipeUp(velocity: .fast); note("opened and scrolled after \(Int(-since.timeIntervalSinceNow)) s"); shot("scrolled", wait: 0.2); for _ in 0..<4 { app.swipeUp(velocity: .fast) }; shot("far-below", wait: 1.5); touch([[(0.35, 0.5), (0.9, 0.5)]], seconds: 0.25); shot("back", wait: 1.5); again(); open("Many"); touch([[(0.35, 0.5), (0.9, 0.5)]], seconds: 0.2); shot("back-at-once", wait: 1.5); here("hundreds")
         if !app.buttons["Many"].firstMatch.exists { again() }; open("Many"); note("notebooks: \(books.count), buttons: \(buttons.prefix(300))"); if app.buttons["Select"].firstMatch.waitForExistence(timeout: 3) { tap("Select") } else if app.buttons["More"].firstMatch.exists { tap("More"); if app.buttons["Select"].firstMatch.exists { tap("Select") } }; if app.buttons["Select all"].firstMatch.waitForExistence(timeout: 3) { tap("Select all"); shot("all-selected", wait: 2); tap("Delete"); Thread.sleep(forTimeInterval: 1); shot("delete"); if app.alerts.buttons["Delete"].exists { app.alerts.buttons["Delete"].tap() }; Thread.sleep(forTimeInterval: 8); shot("deleted"); note("left: \(books.count), in the bin \(bins)"); if app.buttons["Undo"].firstMatch.exists { tap("Undo"); Thread.sleep(forTimeInterval: 8); note("after Undo: \(books.count)"); XCTAssertEqual(books.count, 151, "not all of them came back"); shot("all-back") } } else { shot("no-select"); note("nothing to select all with: \(buttons)") }
         again(["-AppleLanguages", "(he)", "-AppleLocale", "he_IL"]); open("Many"); app.swipeUp(velocity: .fast); shot("hebrew", wait: 1.5); here("hundreds in Hebrew")
+    }
+
+    /// A finger held on a printed word: let go at once, pulled on, beside the words, and the page turned meanwhile.
+    func testNewHeldWord() {
+        begin("sk-ant-demo", ["-pencil", "YES", "-import", "/tmp/night/files/Homework 3.pdf"]); Thread.sleep(forTimeInterval: 3); at(0.45, 0.185).press(forDuration: 0.35); shot("short", wait: 0.6); at(0.5, 0.85).tap(); Thread.sleep(forTimeInterval: 0.6)
+        at(0.45, 0.185).press(forDuration: 1.2); shot("held", wait: 1); note("held: \(buttons.suffix(12)), \(app.menuItems.allElementsBoundByIndex.map(\.label))"); at(0.5, 0.85).tap(); Thread.sleep(forTimeInterval: 0.6)
+        at(0.3, 0.185).press(forDuration: 0.8, thenDragTo: at(0.6, 0.185), withVelocity: .slow, thenHoldForDuration: 0.3); shot("pulled-on", wait: 1); at(0.5, 0.85).tap(); Thread.sleep(forTimeInterval: 0.6); at(0.5, 0.8).press(forDuration: 1); shot("beside-the-words", wait: 1); at(0.1, 0.9).tap(); Thread.sleep(forTimeInterval: 0.6)
+        for n in 0..<6 { touch([[(0.45, 0.185), (0.45, 0.185)]], seconds: 0.45); touch([[(0.85, 0.5), (0.2, 0.5)]], seconds: 0.15); if n == 2 { shot("turned-at-once", wait: 0.3) } }; shot("after", wait: 1.5); touch([[(0.2, 0.5), (0.85, 0.5)]], seconds: 0.15); shot("turns-back", wait: 1); home(); XCTAssertEqual(book("Homework 3")?.inks ?? 0, 0, "a finger wrote while only the Pencil should"); here("a finger held on printed words")
+    }
+
+    /// The window for questions carried down, with long answers, and the keyboard comes: it goes up once and stays there.
+    func testNewLowWindow() {
+        begin("sk-ant-demo"); make("Notebook", "Waves"); XCUIDevice.shared.orientation = .landscapeLeft; Thread.sleep(forTimeInterval: 1.5); ask("Explain it at length", 5); shot("window"); let close = app.buttons["Close"].firstMatch, field = any("type"); guard close.exists, field.exists else { XCUIDevice.shared.orientation = .portrait; return XCTFail("no window for questions: \(buttons)") }
+        let size = app.windows.firstMatch.frame.size; func high() -> Int { Int(close.frame.midY) }; func down(_ y: Double) { let from = (Double(field.frame.midX / size.width), Double(close.frame.midY / size.height)); at(from.0, from.1).press(forDuration: 0.1, thenDragTo: at(from.0, y), withVelocity: .slow, thenHoldForDuration: 0.2); Thread.sleep(forTimeInterval: 1) }
+        let first = high(); down(0.6); let low = high(); note("the window: \(first) then \(low)"); shot("low"); if field.isHittable { field.tap() }; var seen: [Int] = []; for _ in 0..<6 { Thread.sleep(forTimeInterval: 0.8); seen.append(high()) }; note("with the keyboard: \(seen)"); shot("keyboard")
+        XCTAssertTrue(seen.allSatisfy { $0 > 0 }, "the window leaves the screen"); XCTAssertLessThan(abs((seen.last ?? 0) - (seen.first ?? 0)), 40, "the window goes on moving: \(seen)"); if app.keyboards.firstMatch.exists { XCTAssertLessThanOrEqual(field.frame.maxY, app.keyboards.firstMatch.frame.minY + 4, "the field is behind the keyboard"); app.typeText("And once more"); any("send").tap(); seen = []; for _ in 0..<6 { Thread.sleep(forTimeInterval: 0.8); seen.append(high()) }; note("after the second question: \(seen)"); shot("second"); XCTAssertTrue(seen.allSatisfy { $0 > 0 }) } else { note("no keyboard came") }
+        XCUIDevice.shared.orientation = .portrait; shot("upright", wait: 1.5); tap("Close"); shot("closed", wait: 1); here("the window for questions, low")
+    }
+
+    /// Thousands of strokes on a page: rubbed out, undone, redone, circled and carried.
+    func testNewManyStrokes() throws {
+        executionTimeAllowance = 1200; begin("sk-ant-demo"); make("Notebook", "Full"); word(0.2, 0.3, 0.4); Thread.sleep(forTimeInterval: 2); home(); app.terminate()
+        let root = try XCTUnwrap(documents?.appending(path: "Notebooks")), one = try XCTUnwrap(FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil).first { $0.hasDirectoryPath }), file = try XCTUnwrap(FileManager.default.contentsOfDirectory(at: one, includingPropertiesForKeys: nil).first { $0.pathExtension == "ink" })
+        var drawing = try PKDrawing(data: Data(contentsOf: file)); let stroke = try XCTUnwrap(drawing.strokes.first), box = stroke.renderBounds
+        for n in 0..<4000 { var next = stroke; next.transform = CGAffineTransform(translationX: -box.minX + 10 + CGFloat(n % 50) * 11, y: -box.minY + 20 + CGFloat(n / 50) * 9).scaledBy(x: 1, y: 1); drawing.strokes.append(next) }; try drawing.dataRepresentation().write(to: file)
+        again(); let since = Date.now; open("Full"); note("opened after \(Int(-since.timeIntervalSinceNow)) s"); shot("full", wait: 3); let bytes = book("Full")?.bytes ?? 0; any("tool-eraser").tap(); for y in [0.3, 0.45, 0.6] { touch([[(0.1, y), (0.9, y + 0.05)]], seconds: 0.8) }; let after = Date.now; _ = any("home").exists; note("rubbed out, answers after \(-after.timeIntervalSinceNow) s"); shot("rubbed-out", wait: 3); let less = book("Full")?.bytes ?? 0; note("bytes \(bytes) then \(less)")
+        for _ in 0..<3 { tap("Undo") }; shot("undone", wait: 4); note("undone: \(book("Full")?.bytes ?? 0)"); tap("Redo"); shot("redone", wait: 2); any("tool-lasso").tap(); touch([[(0.1, 0.3), (0.9, 0.3), (0.9, 0.6), (0.1, 0.6), (0.1, 0.3)]], seconds: 1.5); shot("circled", wait: 2); line((0.5, 0.45), (0.6, 0.6), .slow); shot("carried", wait: 3); any("tool-pen").tap(); word(0.3, 0.8, 0.3); shot("written", wait: 2); again(); open("Full"); shot("opened-again", wait: 3); here("thousands of strokes")
     }
 
     /// The instructions of a course take letters, also with the Tab key, and stay.

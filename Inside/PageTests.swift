@@ -122,6 +122,33 @@ final class PageTests: NightCase {
         XCTAssertGreaterThan(tall[0], 1); XCTAssertLessThan(tall[1], 1); XCTAssertGreaterThan(tall[2], 1); XCTAssertLessThan(tall[3], 1)
     }
 
+    /// A page is turned while something is still being laid on it. In the hand there it would hold all pages, and no tap could put it down.
+    func testALeftPageTakesNothingInTheHand() async throws {
+        empty()
+        let store = Store(), book = store.add("Left", in: nil), desk = Desk()
+        store.update(book.id) { $0.pages += [UUID(), UUID()] }
+        let window = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first)
+        desk.open(book.id, in: store, reading: false)
+        desk.strip.frame = CGRect(x: 0, y: 0, width: 700, height: 900)
+        window.addSubview(desk.strip)
+        defer { desk.strip.removeFromSuperview() }
+        try await Task.sleep(for: .seconds(0.6))
+        func lay() -> Picture { Picture(file: "none.pdf", box: CGRect(x: 100, y: 100, width: 120, height: 90)) }
+        let old = try XCTUnwrap(desk.strip.page)
+        old.add(lay())
+        XCTAssertTrue(old.grips, "what was laid down isn't in the hand")
+        desk.go(to: 1)
+        try await Task.sleep(for: .seconds(1))
+        XCTAssertFalse(old.grips, "a page was turned with something in the hand")
+        let now = try XCTUnwrap(desk.strip.page)
+        XCTAssertFalse(now === old, "the page wasn't turned")
+        old.add(lay())
+        XCTAssertFalse(old.grips, "a page that was left has something in the hand, and no page turns any more")
+        XCTAssertEqual(old.pictures.count, 2, "what was laid on it is gone")
+        now.add(lay())
+        XCTAssertTrue(now.grips)
+    }
+
     func testFilesThatAreNoPDF() async throws {
         empty()
         let store = Store(), good = pdf(2), locked = try XCTUnwrap(PDFDocument(data: good)), place = URL.temporaryDirectory.appending(path: "locked.pdf")
