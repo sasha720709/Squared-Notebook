@@ -51,8 +51,8 @@ struct SettingsView: View {
                     Link("Privacy policy", destination: Self.privacy)
                     LabeledContent("Build", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "")
                 }
-                Trying()
                 BumpRow()
+                Trying()
             }
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
