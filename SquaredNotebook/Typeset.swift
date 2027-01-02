@@ -34,14 +34,33 @@ final class Typeset: NSObject, WKNavigationDelegate {
     /// The whole as one LaTeX file.
     func file(_ title: String, _ lines: String, _ body: String) async throws -> String {
         try await open()
-        return try await web.callAsyncJavaScript("return texFile(title, lines, body)", arguments: ["title": title, "lines": lines, "body": body], contentWorld: .page) as? String ?? body
+        return try await ask("return texFile(title, lines, body)", ["title": title, "lines": lines, "body": body]) as? String ?? body
+    }
+
+    /// A script that never ends must not keep the app waiting. The seconds in which the app is away don't count.
+    private func ask(_ script: String, _ what: [String: Any]) async throws -> Any? {
+        var late: Task<Void, Never>?
+        defer { late?.cancel() }
+        return try await withCheckedThrowingContinuation { (answer: CheckedContinuation<Any?, Error>) in
+            var open = true
+            func end(_ result: Result<Any?, Error>) {
+                guard open else { return }
+                open = false
+                answer.resume(with: result)
+            }
+            web.callAsyncJavaScript(script, arguments: what, in: nil, in: .page) { end($0.map { $0 }) }
+            late = Task {
+                for _ in 0..<60 { do { try await Task.sleep(for: .seconds(1)) } catch { return } }
+                end(.failure(Trouble(text: "The typed copy couldn't be laid out. Try again.")))
+            }
+        }
     }
 
     private func print(_ title: String, _ lines: String, _ body: String, numbers: Bool) async throws -> PDFDocument? {
         try await open()
         // The page itself says where its sheets begin and end. Each is taken alone: printing the
         // whole at once gave the right number of sheets, but empty ones.
-        let cuts = try await web.callAsyncJavaScript("return await paper(title, lines, body, high)", arguments: ["title": title, "lines": lines, "body": body, "high": web.bounds.height], contentWorld: .page) as? [[Double]] ?? []
+        let cuts = try await ask("return await paper(title, lines, body, high)", ["title": title, "lines": lines, "body": body, "high": web.bounds.height]) as? [[Double]] ?? []
         var parts: [PDFPage] = []
         for cut in cuts where cut.count == 2 {
             try Task.checkCancellation()

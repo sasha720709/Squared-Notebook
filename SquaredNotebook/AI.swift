@@ -109,11 +109,16 @@ enum AI {
             for try await byte in bytes { body.append(byte) }
             throw Trouble(said: words(status, message(body)), status: status)
         }
-        for try await line in bytes.lines where line.hasPrefix("data:") {
-            guard let event = try? JSONSerialization.jsonObject(with: Data(line.dropFirst(5).utf8)) as? [String: Any] else { continue }
+        // Not by `lines`: for that, a line also ends at signs that may stand in the middle of a text, and the piece would be lost.
+        var line: [UInt8] = []
+        func hear() async throws {
+            defer { line.removeAll(keepingCapacity: true) }
+            guard line.starts(with: "data:".utf8), let event = try? JSONSerialization.jsonObject(with: Data(line.dropFirst(5))) as? [String: Any] else { return }
             if let error = event["error"] as? [String: Any] { throw Trouble(said: words(0, error["message"] as? String)) }
             try await each(event)
         }
+        for try await byte in bytes { if byte == 10 { try await hear() } else { line.append(byte) } }
+        try await hear()
     }
 
     private static func message(_ body: Data) -> String? {
