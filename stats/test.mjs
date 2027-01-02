@@ -14,7 +14,7 @@ const passed = (what) => console.log('✓', what);
 
 // Apple: it takes only the right key, has two days of sales, and one report that is corrected later.
 const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });
-let running = false, fetched = 0;
+let running = false, fetched = 0, began = false;
 const packed = (rows) => gzipSync([Object.keys(rows[0]).join('\t'), ...rows.map((one) => Object.values(one).join('\t'))].join('\n') + '\n');
 const sale = (type, n, land = 'IL', device = 'iPad') => ({ Provider: 'APPLE', 'Product Type Identifier': type, Units: n, 'Country Code': land, Device: device });
 const reports = { one: [{ Date: day(4), Event: 'Page view', 'Unique Counts': 30 }, { Date: day(3), Event: 'Page view', 'Unique Counts': 5 }], two: [{ Date: day(3), Event: 'Page view', 'Unique Counts': 40 }, { Date: day(3), Event: 'Impression', 'Unique Counts': 900 }], gone: [{ Date: day(3), Event: 'Delete', Counts: 6 }, { Date: day(3), Event: 'Install', Counts: 60 }] };
@@ -28,6 +28,7 @@ const apple = createServer((request, answer) => {
   // As the real one does: a packed table isn't JSON, and everything else is.
   if (request.headers.accept !== (way === '/v1/salesReports' ? 'application/a-gzip' : 'application/json')) return say({ errors: [{ detail: 'The provided Accept header is not supported for this request' }] }, 406);
   if (way === '/v1/salesReports') {
+    if (!began) return say({ errors: [{ detail: 'Invalid vendor number specified. Try again.' }] }, 400);
     const date = url.searchParams.get('filter[reportDate]');
     if (date === day(3)) return answer.end(packed([sale('1F', 7), sale('1F', 2, 'US', 'iPhone'), sale('3F', 1), sale('7F', 50), sale('IAY', 3)]));
     if (date === day(2)) return answer.end(packed([sale('1F', 12)]));
@@ -110,6 +111,10 @@ try {
     assert.match((await answer.json()).trouble, about);
   }
   assert.equal((await post('/apple', given)).status, 200);
+  ({ all, apple: state } = await numbers());
+  assert.equal(state.on, true); assert.match(state.trouble, /before the first downloads/); assert.equal(state.reports, 'off');
+  began = true;
+  assert.equal((await post('/fetch')).status, 200);
   ({ all, apple: state } = await numbers());
   assert.equal(state.trouble, null); assert.equal(state.on, true); assert.equal(state.reports, 'off');
   // 43 days back, 22 at a time.

@@ -19,6 +19,10 @@ async function pass({ key, id, issuer }) {
   return said + '.' + base(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, signer, text.encode(said)));
 }
 
+/** Apple calls a right vendor number invalid as long as the account has never had a download (a made-up one gets 500). */
+const early = (error) => error instanceof Refused && error.status === 400 && /vendor number/i.test(error.message);
+const WAITS = 'Apple doesn’t take the vendor number yet. That is usual before the first downloads. This page asks again three times a day.';
+
 /** Takes the key if it works. Otherwise it says what is wrong with it. */
 export async function tryKey(env, said) {
   const given = {};
@@ -28,7 +32,12 @@ export async function tryKey(env, said) {
     if (!shape.test(given[name]) || given[name].length > 2000) return what;
   }
   try {
-    await sales(env, given, await pass(given), day(Date.now() - 2 * DAY));
+    const token = await pass(given);
+    try { await sales(env, given, token, day(Date.now() - 2 * DAY)); } catch (error) {
+      // The key itself may be right all the same: then the number has to wait for the first download.
+      if (!early(error)) throw error;
+      await ask(env, token, '/v1/apps?limit=1');
+    }
   } catch (error) {
     return error instanceof Refused ? 'Apple said no: ' + error.message : 'The key file can’t be read.';
   }
@@ -53,7 +62,7 @@ export async function fetchApple(env) {
     const bytes = plain(locked);
     const key = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytes.slice(0, 12) }, await lock(env), bytes.slice(12))));
     const token = await pass(key);
-    try { await fetchSales(env, key, token); } catch (error) { troubles.push('Downloads: ' + error.message); }
+    try { await fetchSales(env, key, token); } catch (error) { troubles.push(early(error) ? WAITS : 'Downloads: ' + error.message); }
     try { await fetchReports(env, token); } catch (error) { troubles.push('Store page and deletions: ' + error.message); }
   } catch (error) { troubles.push(error.message); }
   await keep(env, { 'apple.trouble': troubles.join(' '), ...(troubles.length ? {} : { 'apple.last': new Date().toISOString() }) });
