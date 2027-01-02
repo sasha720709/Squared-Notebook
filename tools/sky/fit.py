@@ -7,9 +7,11 @@ def sub(f,pairs):
         assert s.count(a)==1,(f,a,s.count(a)); s=s.replace(a,b)
     open(p,'w').write(s)
 sub('Edits.swift',[("var ways = (-60...60).flatMap { y in","var ways: [CGPoint] = (-60...60).flatMap { (y: Int) -> [CGPoint] in")])
+# Typed notes are open without a desk, since 1.1.
+use = next(one for one in ('var inUse: Set<UUID> { writing.union(', 'var inUse: Set<UUID> { Set(') if one in open(W + 'app/Store.swift').read())
 sub('Store.swift',[('        if new.changed < last { new.changed = Self.later(new.changed, than: last) }\n','        if !Sky.naive, new.changed < last { new.changed = Self.later(new.changed, than: last) }\n'),
   ('book.changed = Self.later(.now, than: max(book.changed, touched[id] ?? .distantPast))','book.changed = Sky.naive ? .now + Sky.clock : Self.later(.now + Sky.clock, than: max(book.changed, touched[id] ?? .distantPast))'),
-  ('var inUse: Set<UUID> { Set(','var inUse: Set<UUID> { Gadget.held ?? Set(')])
+  (use, use.replace('{ ', '{ Gadget.held ?? '))])
 sub('ICloud.swift',[('here: true, up: true, clash:','here: Lazy.isHere(Sky.place.appending(path: name)), up: true, clash:')])
 import os
 if os.path.exists(A+'Subscription.swift'): sub('Subscription.swift',[('DateComponentsFormatter.localizedString(from: time, unitsStyle: .full)','"\\(time)"')])
@@ -62,4 +64,6 @@ one('do { try data.write(to: url, options: .atomic) } catch { failed = error }',
 open(p,'w').write(s)
 p=A+'SquaredApp.swift'; s=open(p).read(); one('@main\n',''); open(p,'w').write(s)
 # Nothing measures words here.
-p=A+'Things.swift'; s=open(p).read(); one('    private func high(_ size: Double) -> Double {\n','    private func high(_ size: Double) -> Double { size * 1.2 }\n    private func highest(_ size: Double) -> Double {\n'); open(p,'w').write(s)
+p=A+'Things.swift'; s=open(p).read().replace('    private func high(','    func high(')
+# How much room words take is made up.
+one('    func high(_ size: Double) -> Double {\n','    func high(_ size: Double) -> Double { let w = max(1, Int(room.width / size * 2)); return size * 1.2 * Double(words.split(separator: "\\n", omittingEmptySubsequences: false).reduce(0) { $0 + max(1, ($1.count + w - 1) / w) }) }\n    private func highest(_ size: Double) -> Double {\n'); open(p,'w').write(s)

@@ -1,9 +1,16 @@
 #!/usr/bin/env python3
 """python3 player.py <folder with app/ and apple/> <new|old>: the program does line by line what it is told, as one device."""
-import sys
+import os, sys
 W, kind = sys.argv[1] + '/', sys.argv[2]
 p = W + 'app/Check.swift'; s = open(p).read()
 rest = {'new': ('drive = OnDrive(store)\n        keeps()\n        Guide.begin(store, icloud)', 'drive.stop()'), 'old': ('Guide.begin(store, icloud)', '')}[kind]
+# A version with typed notes.
+notes = '''            case "type": store.update(id) { book in
+                book.type(wish["words"] as? String ?? "") { Disk.bare(id, $0) }
+                book.changed = .now
+            }
+''' if os.path.exists(W + 'app/Note.swift') else ''
+typed = '"typed": book.isNote ? book.typed : "", ' if notes else ''
 s += '''
 
 extension Gadget {
@@ -84,7 +91,7 @@ enum Strand {
                 // What lies on the first page, as it stands in the file.
                 let things = try! JSONDecoder().decode([Thing].self, from: Data((wish["json"] as! String).utf8))
                 store.update(id) { book in book.things = [book.pages[0].uuidString: things] }
-            case "set": if let new = wish["value"] { UserDefaults.standard.set(new, forKey: wish["key"] as! String) } else { UserDefaults.standard.removeObject(forKey: wish["key"] as! String) }
+%s            case "set": if let new = wish["value"] { UserDefaults.standard.set(new, forKey: wish["key"] as! String) } else { UserDefaults.standard.removeObject(forKey: wish["key"] as! String) }
             case "get": said["value"] = UserDefaults.standard.object(forKey: wish["key"] as! String).map { "\\($0)" } ?? "nothing"
             case "sync":
                 let online = wish["online"] as? Bool ?? true
@@ -96,7 +103,7 @@ enum Strand {
             case "files": said["files"] = Sky.files
             case "tell":
                 said["books"] = store.notebooks.map { book -> [String: Any] in
-                    ["id": book.id.uuidString, "name": book.name, "folder": book.folder?.uuidString ?? "", "marks": gadget.marks(book.id).sorted(), "pages": book.pages.count,
+                    [%s"id": book.id.uuidString, "name": book.name, "folder": book.folder?.uuidString ?? "", "marks": gadget.marks(book.id).sorted(), "pages": book.pages.count,
                      "things": (try? JSONEncoder().encode(book.things ?? [:])).map { String(decoding: $0, as: UTF8.self) } ?? ""]
                 }
                 said["folders"] = store.folders.map { ["id": $0.id.uuidString, "name": $0.name, "parent": $0.parent?.uuidString ?? ""] }
@@ -114,7 +121,7 @@ enum Strand {
         exit(0)
     }
 }
-''' % rest
+''' % (*rest, notes, typed)
 open(p, 'w').write(s)
 p = W + 'app/Harness.swift'; s = open(p).read(); a = '        Lazy.begin()\n'
 assert s.count(a) == 1; s = s.replace(a, a + '        if CommandLine.arguments.contains("player") { return await Player.run() }\n')

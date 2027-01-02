@@ -47,6 +47,9 @@ class Device:
         self.run.stdin.write(json.dumps({'do': do, **more}) + '\n')
         self.run.stdin.flush()
         said = self.hear()
+        # An older version says nothing about typed notes.
+        for book in said.get('books', []):
+            if not book.get('typed', True): del book['typed']
         if 'error' in said:
             raise RuntimeError(f'{self.name}: {said}')
         return said
@@ -193,6 +196,46 @@ def shapes():
         one.quit()
 
 
+def notes():
+    print('-- typed notes beside a version that knows nothing of them')
+    a = Device('notes-a', 'new')
+    a.ask('clear')
+    b, c = Device('notes-b', 'old'), Device('notes-c', 'new')
+    words = 'Lab report\n\n○ three weights\n✓ graph\n' + ''.join(f'{n} a longer line of a long note, with שלום and some more words after it.\n' for n in range(120)) + 'the end'
+    note = a.ask('new', name='Lab report')['id']
+    a.ask('type', id=note, words=words)
+    settle([a, b, c], 3)
+    many = a.books()[note]['pages']
+    check(a.books()[note]['typed'] == words and many > 1, f'typed here, and it is {many} pages with {len(a.books()[note]["typed"])} letters')
+    check(c.books()[note]['typed'] == words, 'the other new one has other words')
+    check('the end' in b.books()[note]['things'], 'the old one doesn\'t show the words')
+    # The old one saves it, in every way it can.
+    folder = b.ask('folder', name='Uni')['id']
+    b.ask('move', id=note, folder=folder)
+    b.ask('rename', id=note, name='Pendulum')
+    b.ask('write', id=note, x=3.0)
+    settle([b, a, c], 3)
+    for one in (a, c):
+        now = one.books()[note]
+        check(now['typed'] == words and now['name'] == 'Pendulum' and now['folder'] == folder and now['marks'] == [3], f'{one.name}: after the old one saved it: {len(now["typed"])} letters, {now["name"]}, {now["marks"]}')
+    # Shorter again: the pages behind go, and what was written by hand stays.
+    c.ask('type', id=note, words='short')
+    settle([c, a, b], 3)
+    now = a.books()[note]
+    check(now['typed'] == 'short' and now['marks'] == [3] and now['pages'] <= 2, f'made short: {now["typed"][:40]!r}, {now["marks"]}, {now["pages"]} pages')
+    check(b.books()[note]['marks'] == [3], 'the old one has lost the ink')
+    # Both at once, without a connection: nothing that was typed is gone.
+    a.ask('type', id=note, words='from the one')
+    c.ask('type', id=note, words='from the other')
+    a.sync(False), c.sync(False)
+    settle([a, c, b, a, c], 3)
+    said = {one['typed'] for one in a.books().values()}
+    check({'from the one', 'from the other'} <= said, f'both at once: {said}')
+    print(f'   a note of {many} pages, {len(a.books())} notebooks at the end')
+    for one in (a, b, c):
+        one.quit()
+
+
 def setups():
     print('-- how the app is set up, on two iPads')
     a, b = Device('setup-a', 'new'), Device('setup-b', 'old')
@@ -295,7 +338,7 @@ if __name__ == '__main__':
     try:
         for kind in ('new', 'old'):
             print(sh('exec', BOX, 'sh', '-c', f'mkdir -p /tmp/{kind} && cp /mnt/{kind}/sky /mnt/{kind}/libApple.so /mnt/{kind}/Guide.json /tmp/{kind}/').stderr, end='')
-        for one in () if os.environ.get('ONLY') else (plain, update, shapes, setups):
+        for one in () if os.environ.get('ONLY') else (plain, update, shapes, *([notes] if os.path.exists(PLACE + "/new/app/Note.swift") else []), setups):
             try:
                 one()
             except (RuntimeError, KeyError) as error:
