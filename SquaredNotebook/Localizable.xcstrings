@@ -47886,6 +47886,52 @@
           }
         }
       }
+    },
+    "Your subscription goes on until you cancel it at Apple." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подписка продолжится, пока вы не отмените её у Apple."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "המינוי ממשיך עד שתבטלו אותו אצל Apple."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يستمر اشتراكك حتى تلغيه لدى Apple."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Abo läuft weiter, bis du es bei Apple kündigst."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre abonnement continue jusqu’à ce que vous le résiliiez auprès d’Apple."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu suscripción sigue hasta que la canceles en Apple."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’abbonamento continua finché non lo annulli presso Apple."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

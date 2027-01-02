@@ -1,6 +1,6 @@
 // Plays both sides, the app and Claude. `npm test` runs the cloud on this computer; with THERE=https://… it tries the real one.
 import { execFileSync, spawn } from 'node:child_process';
-import { createCipheriv, createDecipheriv, createHash, createHmac, createPrivateKey, createPublicKey, createSign, generateKeyPairSync, randomBytes } from 'node:crypto';
+import { createCipheriv, createDecipheriv, createHash, createHmac, createPrivateKey, createPublicKey, createSign, generateKeyPairSync, randomBytes, verify } from 'node:crypto';
 import { createServer } from 'node:http';
 import { deflateRawSync, inflateRawSync } from 'node:zlib';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -11,9 +11,10 @@ import { Apple } from './apple.mjs';
 const here = process.env.THERE ?? 'http://localhost:8787', folder = mkdtempSync(tmpdir() + '/cloud-');
 const apple = process.env.THERE ? null : new Apple(), bought = (...more) => apple.bought(...more);
 
+const asked = generateKeyPairSync('ec', { namedCurve: 'P-256' });
 let log = '';
 const start = (...more) => {
-  const server = spawn('npx', ['wrangler', 'dev', '--port', '8787', '--persist-to', folder, '--var', 'ORIGIN:' + here, '--var', 'BEFORE:' + here.replace('localhost', '127.0.0.1'), '--var', 'PLACE:', '--var', 'APPLE_KEYS:http://localhost:8799', '--var', 'GOOGLE_KEYS:http://localhost:8799', '--var', 'GOOGLE_APPS:somebody.else ours.apps.googleusercontent.com', '--var', 'ROOM:120000000', '--var', 'MASTER:' + master, '--var', 'APPLE_ROOT:' + apple.root, ...more], { cwd: import.meta.dirname, detached: true, env: { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' } });
+  const server = spawn('npx', ['wrangler', 'dev', '--port', '8787', '--persist-to', folder, '--var', 'ORIGIN:' + here, '--var', 'BEFORE:' + here.replace('localhost', '127.0.0.1'), '--var', 'PLACE:', '--var', 'APPLE_KEYS:http://localhost:8799', '--var', 'GOOGLE_KEYS:http://localhost:8799', '--var', 'GOOGLE_APPS:somebody.else ours.apps.googleusercontent.com', '--var', 'ROOM:120000000', '--var', 'MASTER:' + master, '--var', 'APPLE_ROOT:' + apple.root, '--var', 'APPLE_TEAM:TEAM1', '--var', 'APPLE_KEY_ID:KEY1', '--var', 'APPLE_KEY:' + asked.privateKey.export({ type: 'pkcs8', format: 'pem' }), ...more], { cwd: import.meta.dirname, detached: true, env: { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' } });
   for (const out of [server.stdout, server.stderr]) out.on('data', (data) => (log += data));
   return server;
 };
@@ -28,7 +29,20 @@ const passed = (what) => console.log('✓', what);
  *  copy of the cloud that is made for the test (SMALL: with a ROOM of 120000000), never for the real one. */
 const privateKey = process.env.KEY ? createPrivateKey(readFileSync(process.env.KEY)) : generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey, publicKey = createPublicKey(privateKey);
 const accounts = server || process.env.KEY, small = server || process.env.SMALL, people = server ? '' : randomBytes(8).toString('hex'), entered = [];
-const keys = server && createServer((_, answer) => answer.end(JSON.stringify({ keys: [{ ...publicKey.export({ format: 'jwk' }), kid: 'one', alg: 'RS256', use: 'sig' }] }))).listen(8799);
+// Apple and Google: their keys, and Apple's permits, which are given out for a code and given back.
+const permits = [], given = [];
+const keys = server && createServer(async (request, answer) => {
+  if (request.method === 'GET') return answer.end(JSON.stringify({ keys: [{ ...publicKey.export({ format: 'jwk' }), kid: 'one', alg: 'RS256', use: 'sig' }] }));
+  let body = '';
+  for await (const part of request) body += part;
+  const { client_id, client_secret, code, token } = Object.fromEntries(new URLSearchParams(body)), [head, said, sign] = client_secret.split('.'), read = (part) => JSON.parse(Buffer.from(part, 'base64url')), { iss, sub, aud, exp } = read(said);
+  const right = verify('sha256', Buffer.from(`${head}.${said}`), { key: asked.publicKey, dsaEncoding: 'ieee-p1363' }, Buffer.from(sign, 'base64url')) && read(head).kid === 'KEY1' && iss === 'TEAM1' && sub === client_id && sub === 'com.sasha.squarednotebook' && aud === 'https://appleid.apple.com' && exp > Date.now() / 1000;
+  if (!right || request.url === '/token' && !code.startsWith('code-')) return answer.writeHead(400).end('{"error":"invalid_grant"}');
+  if (request.url === '/token') { permits.push('permit-' + code); return answer.end(JSON.stringify({ refresh_token: 'permit-' + code, id_token: 'x' })); }
+  // The first time Apple isn't there.
+  given.push(token);
+  answer.writeHead(given.length === 1 ? 503 : 200).end();
+}).listen(8799);
 const sign = (sub, more = {}, by = 'apple') => {
   const nonce = randomBytes(16).toString('hex'), part = (what) => Buffer.from(JSON.stringify(what)).toString('base64url');
   const text = part({ alg: 'RS256', kid: 'one' }) + '.' + part({ iss: 'https://appleid.apple.com', aud: 'com.sasha.squarednotebook', sub: sub + people, exp: Date.now() / 1000 + 600, nonce: createHash('sha256').update(nonce).digest('hex'), ...more });
@@ -47,7 +61,10 @@ const open = (key, text) => JSON.parse(inflateRawSync(unseal(key, Buffer.from(te
 class App {
   secret = randomBytes(32).toString('base64url');
   jobs = []; linked = undefined; does = () => ({ said: 'Done.' }); hears = true;
-  ask(path, method = 'GET', body) { return fetch(here + path, { method, headers: { Authorization: 'Bearer ' + this.secret, 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) }); }
+  /** Whether one can subscribe in it. */
+  sells;
+  get heads() { return { Authorization: 'Bearer ' + this.secret, ...this.sells !== undefined && { 'X-Sells': this.sells ? '1' : '0' } }; }
+  ask(path, method = 'GET', body) { return fetch(here + path, { method, headers: { ...this.heads, 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) }); }
   open() {
     this.line = new WebSocket(here.replace('http', 'ws') + '/app/socket' + (this.phone ? '?phone' : ''), { headers: { Authorization: 'Bearer ' + this.secret } });
     this.line.onmessage = async ({ data }) => {
@@ -75,7 +92,7 @@ class App {
     const { account, key, token } = await answer.json();
     Object.assign(this, { account, lock: key, secret: token });
   }
-  blob(id, method = 'GET', body, more) { return fetch(`${here}/app/cloud/blob/${id}`, { method, headers: { Authorization: 'Bearer ' + this.secret, ...more }, body }); }
+  blob(id, method = 'GET', body, more) { return fetch(`${here}/app/cloud/blob/${id}`, { method, headers: { ...this.heads, ...more }, body }); }
   /** Several things in one piece, each locked by itself. Returns where each one lies. */
   async piece(...parts) {
     const sealed = parts.map((part) => seal(this.lock, part)), id = createHmac('sha256', Buffer.from(this.lock, 'base64url')).update(parts.join('\u0000')).digest('hex').slice(0, 32);
@@ -496,7 +513,30 @@ try {
     assert.equal((await pay(free, 'nonsense')).status, 403);
     passed('nothing is sold yet: everybody with an account has everything');
 
-    // From today on it is.
+    // The first app in which one can subscribe. Who has an older one is not asked.
+    const buyer = new App(), fresh = new App();
+    await buyer.signIn('fay');
+    fresh.sells = true;
+    assert.equal((await fresh.ask('/app/code', 'POST')).status, 402);
+    assert.equal(await write(buyer), 204);
+    buyer.sells = true;
+    assert.equal((await buyer.changes()).paid, false);
+    assert.equal(await write(buyer), 402);
+    buyer.sells = undefined;
+    assert.equal(await write(buyer), 402, 'the same person on a device with an older one');
+    buyer.sells = false;
+    assert.equal(await write(buyer), 204, 'it was only a try, and is over');
+    buyer.sells = true;
+    // In TestFlight, where a year lasts a day and all of it a week.
+    const play = (ago) => bought({ environment: 'Sandbox', originalTransactionId: '300', transactionId: '300', expiresDate: Date.now() - ago * 24 * 3600_000 });
+    assert.deepEqual(await (await pay(buyer, play(61))).json(), { paid: false });
+    assert.deepEqual(await (await pay(buyer, play(50))).json(), { paid: true });
+    assert.equal(await write(buyer), 204);
+    assert(await may(free) && await may(other));
+    assert.equal(await write(free), 204);
+    passed('only who has an app in which one can subscribe is asked, and play money lasts longer');
+
+    // From today on everybody is.
     await before.close();
     process.kill(-server.pid);
     await wait(1500);
@@ -544,8 +584,12 @@ try {
     assert(await may(free), 'an earlier month was given back');
     assert.equal(await news(bought(gone)), 200);
     assert.equal(await may(free), false);
-    await pay(free, bought({ transactionId: '101', expiresDate: until }));
+    await pay(free, bought({ transactionId: '101', expiresDate: until, signedDate: now - 60_000 }));
     assert.equal(await may(free), false, 'an old paper');
+    assert.equal(await news(bought({ transactionId: '101', expiresDate: until })), 200);
+    assert(await may(free), 'Apple took it back that the money was given back');
+    assert.equal(await news(bought({ ...gone, signedDate: Date.now() + 1000 })), 200);
+    assert.equal(await may(free), false);
     // Bought again. Then Apple renews it, and nobody has opened the app.
     await pay(free, bought({ transactionId: '102', expiresDate: now - 2 * day }));
     assert(await may(free), 'a few days late');
@@ -566,6 +610,17 @@ try {
     assert.equal((await free.ask('/app/cloud', 'DELETE')).status, 204);
     assert.equal((await pay(other, bought({ transactionId: '103', expiresDate: now + 30 * day }))).status, 200);
     passed('after deleting the account, the subscription counts for another one');
+
+    // Who came in with Apple isn't in Apple's list any more after that.
+    const gina = new App(), { apple: proof } = sign('gina');
+    assert.equal((await gina.enter({ apple: { ...proof, code: 'nonsense' } })).status, 200, 'without a permit everything works too');
+    Object.assign(gina, await (await gina.enter({ apple: { ...proof, code: 'code-1' } })).json().then(({ token }) => ({ secret: token })));
+    for (let i = 0; i < 20 && !permits.length; i++) await wait(100);
+    await wait(300);
+    assert.equal((await gina.ask('/app/cloud', 'DELETE')).status, 204);
+    for (let i = 0; i < 60 && given.length < 2; i++) await wait(100);
+    assert.deepEqual([permits, given], [['permit-code-1'], ['permit-code-1', 'permit-code-1']]);
+    passed('deleted: the permit from Apple is given back, also if Apple isn’t there at first');
   }
 
   const guesser = new Claude();
