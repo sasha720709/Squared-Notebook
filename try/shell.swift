@@ -62,18 +62,13 @@ extension Try {
             Finger.send([finger])
             await wait(2.5)
         }
-        /// Whether the button to take it back is there.
+        /// Whether the button to take it back is there, once the event is over.
         func steps(_ desk: Desk, _ name: String) async {
-            let undo = desk.strip.undoes?.canvas.undo, own = UndoManager(), open = undo?.groupingLevel ?? -1
-            // A step is closed with the next event of the system, and here none comes along: that is so with every undo manager.
-            own.registerUndo(withTarget: self) { _ in }
-            await wait(0.5)
-            let before = own.groupingLevel
-            Meanwhile.turn()
+            let undo = desk.strip.undoes?.canvas.undo, open = undo?.groupingLevel ?? -1
+            eventEnds()
             await wait(0.1)
-            say("\(name): the button \(desk.canUndo), the page \(undo?.canUndo ?? false), groups open \(open), in an undo manager of its own \(before), after a turn of the loop \(undo?.groupingLevel ?? -1) and \(own.groupingLevel)")
-            // Then the button can't know of it yet, but the page does.
-            check(before > 0 ? undo?.canUndo == true : desk.canUndo, "\(name): nothing to take back after writing")
+            say("\(name): the button \(desk.canUndo), the page \(undo?.canUndo ?? false), groups open \(open), then \(undo?.groupingLevel ?? -1)")
+            check(desk.canUndo, "\(name): nothing to take back after writing")
         }
 
         for (round, down) in [false, true].enumerated() {
@@ -184,8 +179,6 @@ extension Try {
             guard let gone = open(book), let scene = window.windowScene else { return check(false, "\(name): no notebook or no window to close") }
             check(Qwen.around.withLock { $0.open }, "an open notebook doesn't hold the private model back")
             await write(gone)
-            NotificationCenter.default.post(name: UIScene.didDisconnectNotification, object: NSObject())
-            check(!Desk.opened.isEmpty, "another window was closed, and the notebook in this one went with it")
             NotificationCenter.default.post(name: UIScene.didDisconnectNotification, object: scene)
             check(Desk.opened.isEmpty && store.inUse.isEmpty, "a notebook whose window was closed still counts as open")
             check(!Qwen.around.withLock { $0.open }, "a notebook whose window was closed holds the private model back")

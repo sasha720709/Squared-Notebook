@@ -81,7 +81,7 @@ extension Try {
         }
         await wait(2)
         shot()
-        if CommandLine.arguments.contains("touch") {
+        if CommandLine.arguments.contains("touch"), Talk.some {
             await touched(talk, host.view, store, shot)
             sheet("touched")
             say("talk: \(wrong) things wrong")
@@ -117,12 +117,38 @@ extension Try {
         }
         if !key {
             check(!Talk.able, "nobody can answer, and it says somebody can")
-            NotificationCenter.default.post(name: Notification.Name("seek"), object: nil)
-            _ = fields(host.view).first?.becomeFirstResponder()
-            await wait(1.2)
+            func pads(_ view: UIView) -> Int { ("\(type(of: view))" == "Pad" ? 1 : 0) + view.subviews.reduce(0) { $0 + pads($1) } }
+            check(pads(host.view) == 0, "there is a round button without an AI")
             shot()
-            (fields(host.view).first as? UITextField)?.insertText("eigen")
+            func field() -> UITextField? { fields(host.view).compactMap { $0 as? UITextField }.first }
+            func tap(_ at: CGPoint) async {
+                await play([Glide(from: at, to: at, start: 0.05, long: 0.02, lift: 0)])
+                await wait(0.8)
+            }
+            for (name, at) in [("first", CGPoint(x: pad ? 560 : 195, y: 560)), ("at the edge", CGPoint(x: size.width - 30, y: 560)), ("on a file", CGPoint(x: pad ? 430 : 90, y: 300)), ("beside the title", CGPoint(x: size.width - 60, y: 150))] {
+                field()?.becomeFirstResponder()
+                await wait(0.9)
+                check(field()?.isFirstResponder == true, "\(name): it can't be typed in")
+                if let one = field() { await tap(one.convert(CGPoint(x: 30, y: one.bounds.midY), to: nil)) }
+                check(field()?.isFirstResponder == true, "\(name): a tap in the field takes the keyboard away")
+                // A picture keeps the app busy for a moment; the same place is then tapped without one. Not on the bar for
+                // scrolling: on a Mac it takes taps itself and scrolls the page.
+                if name == "first" { shot(); await wait(0.6) }
+                await tap(at)
+                check(field()?.isFirstResponder != true, "\(name): the keyboard stays")
+                if field()?.isFirstResponder == true, let window = host.view.window {
+                    var one = Finger.under(at, window), chain = ""
+                    while let view = one { chain += "\(type(of: view)) [\((view.gestureRecognizers ?? []).map { "\(type(of: $0)) \($0.isEnabled) \($0.state.rawValue)" }.joined(separator: ", "))] < "; one = view.superview }
+                    say("under it: \(chain)")
+                }
+            }
+            field()?.becomeFirstResponder()
+            await wait(0.9)
+            field()?.insertText("eigen")
             await wait(1.5)
+            shot()
+            await tap(CGPoint(x: size.width - 30, y: 640))
+            check(field()?.isFirstResponder != true && field()?.text == "eigen", "with results: the keyboard stays, or the word is gone: \(field()?.text ?? "nothing")")
             shot()
             sheet("without an AI")
             say("talk: \(wrong) things wrong")
