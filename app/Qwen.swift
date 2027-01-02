@@ -15,6 +15,8 @@ actor Qwen {
     }
     static let around = OSAllocatedUnfairLock(initialState: Around())
     @TaskLocal static var behind = false
+    static let shared = Qwen()
+    func leave() {}
     static func run(_ system: [[String: Any]], _ messages: [[String: Any]], room: Int, _ piece: (String) async -> Void) async throws -> AI.Reply { AI.Reply() }
 }
 
