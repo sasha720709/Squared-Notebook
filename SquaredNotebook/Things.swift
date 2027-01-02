@@ -106,7 +106,7 @@ struct Thing: Codable, Identifiable, Hashable {
         return NSAttributedString(string: words, attributes: [.font: UIFont.systemFont(ofSize: size, weight: kind == .text ? .regular : .medium), .foregroundColor: ink(dark), .paragraphStyle: style])
     }
 
-    private func high(_ size: Double) -> Double {
+    func high(_ size: Double) -> Double {
         text(size).boundingRect(with: CGSize(width: room.width, height: .greatestFiniteMagnitude), options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil).height
     }
 

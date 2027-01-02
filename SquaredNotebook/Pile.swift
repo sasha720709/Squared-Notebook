@@ -27,7 +27,7 @@ struct Pile<Root: View>: View {
             if open.contains(where: { $0.notebook == id && seen($0) }) { return false }
         }
         guard case .notebook(let id)? = new.last, store[id] != nil else { return true }
-        return open.contains { $0.notebook == id }
+        return store.writing.contains(id) || open.contains { $0.notebook == id }
     }
 
     /// Whether it is on the screen in this window. Until the pages were found, every window counts.

@@ -5,14 +5,19 @@ import UniformTypeIdentifiers
 
 enum Route: Hashable {
     case folder(UUID), notebook(UUID)
+    /// On an iPhone: the page with the notes, and a new note for a folder. It is made once something stands in it.
+    case notes, note(UUID, UUID?)
 
     @MainActor static func to(_ folder: UUID?, in store: Store) -> [Route] { store.path(folder).map { .folder($0.id) } }
+
+    /// Where the way out of a notebook leads: to its folder, or to the notes if it was opened there.
+    @MainActor static func out(of id: UUID, _ path: [Route], in store: Store) -> [Route] { path.first == .notes ? [.notes] : to(store[id]?.folder, in: store) }
 }
 
 struct LibraryView: View {
     @Environment(Store.self) private var store
     /// On an iPhone: the folders and the notebook on top of each other.
-    @State private var path: [Route] = []
+    @State private var path: [Route] = Note.offered && Phone.here ? [.notes] : []
     /// On an iPad: the folder beside the menu, and the notebook that lies over both.
     @State private var folder: UUID?
     @State private var open: [Route] = []
@@ -93,7 +98,9 @@ struct LibraryView: View {
                 .navigationDestination(for: Route.self) { route in
                     switch route {
                     case .folder(let id): FolderView(id: id, path: $path)
-                    case .notebook(let id): NotebookView(id: id, path: $path).id(id)
+                    case .notebook(let id): BookView(id: id, path: $path).id(id)
+                    case .notes: FolderView(id: nil, path: $path, notes: true)
+                    case .note(let id, let folder): NoteView(id: id, folder: folder, path: $path).id(id)
                     }
                 }
         }
@@ -352,6 +359,8 @@ struct FolderView: View {
     @Binding var path: [Route]
     /// It lies over an open notebook.
     let drawer: Drawer?
+    /// It is the page with the notes, which lies over the folders of an iPhone: a swipe leads to them.
+    let notes: Bool
     @Environment(Store.self) private var store
     @Environment(Cloud.self) private var cloud
     private var keeper: (any Kept)? { Keeping.shared.keeper }
@@ -419,7 +428,7 @@ struct FolderView: View {
     private static let row = 8
     private static let last = 3
 
-    init(id: UUID?, path: Binding<[Route]>, drawer: Drawer? = nil) { (self.id, _path, self.drawer) = (id, path, drawer) }
+    init(id: UUID?, path: Binding<[Route]>, drawer: Drawer? = nil, notes: Bool = false) { (self.id, _path, self.drawer, self.notes) = (id, path, drawer, notes) }
 
     var body: some View {
         page
@@ -495,7 +504,10 @@ struct FolderView: View {
                     if request.isEmpty {
                         if typing { TalkHint() }
                         if id != nil { crumbs }
-                        content
+                        if notes { written } else {
+                            if id == nil, Note.offered { toNotes }
+                            content
+                        }
                     } else { results }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -508,14 +520,14 @@ struct FolderView: View {
             .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 18 } action: { _, low in
                 withAnimation(.glide) { top.low = low }
             }
-            HeaderBar(home: home, top: top, narrow: true, phone: true, back: id == nil ? nil : { if !path.isEmpty { path.removeLast() } }, title: heading(id), symbol: id == nil ? "house" : "folder",
+            HeaderBar(home: home, top: top, narrow: true, phone: true, back: id == nil && !notes ? nil : { if !path.isEmpty { path.removeLast() } }, leads: notes ? "folder" : "chevron.backward", title: notes ? String(localized: "Notes") : heading(id), symbol: notes ? "note.text" : id == nil ? "house" : "folder",
                       asked: !request.isEmpty, typing: $typing, field: finder, more: phoneButtons)
                 .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-            TalkLayer(folder: id, front: path.last == id.map { .folder($0) }, busy: chosen != nil || typing || top.seeking || !request.isEmpty, search: seek, follow: follow)
+            TalkLayer(folder: id, front: path.last == (notes ? .notes : id.map { .folder($0) }), busy: chosen != nil || typing || top.seeking || !request.isEmpty, search: seek, follow: follow)
         }
         .background(Color.desk.ignoresSafeArea())
         .background { SwipesBack().accessibilityHidden(true) }
-        .navigationTitle(id.map { store.folder($0)?.name ?? "" } ?? "")
+        .navigationTitle(notes ? String(localized: "Notes") : id.map { store.folder($0)?.name ?? "" } ?? "")
         .navigationBarTitleDisplayMode(.inline)
         .toolbarVisibility(.hidden, for: .navigationBar)
     }
@@ -536,10 +548,39 @@ struct FolderView: View {
     }
 
     @ViewBuilder private var phoneButtons: some View {
-        plus
+        if notes { compose } else { plus }
         Button { settings = true } label: { Image(systemName: "gearshape").modifier(Hopping(clues: [.settings])) }
             .font(.system(size: 18, weight: .medium)).buttonStyle(Round())
             .modifier(Glass(shape: Circle(), lively: true)).modifier(Near.round).accessibilityLabel("Settings")
+    }
+
+    /// A tap begins a note, and a long press offers the rest.
+    private var compose: some View {
+        Menu { adding } label: {
+            Image(systemName: "square.and.pencil").font(.system(size: 18, weight: .medium)).foregroundStyle(Color.sign).frame(width: 44, height: 44).contentShape(Circle())
+        } primaryAction: { path.append(.note(UUID(), nil)) }
+        .buttonStyle(.plain).modifier(Glass(shape: Circle(), lively: true)).modifier(Near.round).accessibilityLabel("New note")
+    }
+
+    /// What was written, the last first.
+    @ViewBuilder private var written: some View {
+        if store.notebooks.isEmpty {
+            if let keeper, keeper.coming > 0 || keeper.reachable != false && !keeper.compared { empty } else { Text("Nothing here yet.").foregroundStyle(.secondary).frame(maxWidth: .infinity).padding(.top, 40) }
+        } else { NotesList(open: open) { menu($0) } }
+    }
+
+    /// From the folders back to the notes.
+    private var toNotes: some View {
+        Button { path = [.notes] } label: {
+            HStack(spacing: 14) {
+                Image(systemName: "note.text").foregroundStyle(Color.sign)
+                Text("Notes").font(.body.weight(.medium))
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+            }
+            .padding(16).background(Color.card, in: RoundedRectangle(cornerRadius: 16)).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 
     private func heading(_ id: UUID?) -> String { id.map { store.folder($0)?.name ?? "" } ?? String(localized: "Main") }
@@ -1096,7 +1137,7 @@ struct FolderView: View {
                     if unread { unlock }
                 }
                 ForEach(found) { hit in
-                    Button { open(hit) } label: { HitRow(hit: hit) }.buttonStyle(.plain)
+                    Button { open(hit) } label: { HitRow(hit: hit, note: hit.book.flatMap { store[$0] }?.isNote == true) }.buttonStyle(.plain)
                     if hit != found.last { Divider().padding(.leading, 46) }
                 }
             }
@@ -1125,6 +1166,7 @@ struct FolderView: View {
             Button("Whiteboard", systemImage: "scribble.variable") { start(.board) }
             Button("Canvas", systemImage: "paintpalette") { path.append(.notebook(store.sketch(in: id).id)) }
         }
+        if Phone.here, Note.offered { Button("New note", systemImage: "square.and.pencil") { path.append(.note(UUID(), id)) } }
         if id == nil {
             Button("Folder", systemImage: "folder.badge.plus") { start(.folder) }
         } else {
@@ -1157,8 +1199,8 @@ struct FolderView: View {
         }
         Button("Share", systemImage: "square.and.arrow.up") { share([item]) }.disabled(!shareable([item]))
         Button("Move to…", systemImage: "folder") { moving = Moving(items: [item]) }
-        if case .notebook(let id) = item, let book = store[id], !book.isBoard, !book.isCanvas { Button("Cover", systemImage: "book.closed") { covering = item } }
-        if case .notebook = item { Button("Typed, in LaTeX", systemImage: "function") { copying = item } }
+        if case .notebook(let id) = item, let book = store[id], !book.isBoard, !book.isCanvas, !book.isNote { Button("Cover", systemImage: "book.closed") { covering = item } }
+        if case .notebook(let id) = item, store[id]?.isNote != true { Button("Typed, in LaTeX", systemImage: "function") { copying = item } }
         Button("Delete", systemImage: "trash", role: .destructive) { remove([item]) }
     }
 
@@ -1205,7 +1247,7 @@ struct FolderView: View {
         return (items.count == 1 ? String(localized: "And everything in it.") : String(localized: "Folders go with everything in them.")) + " " + stay
     }
 
-    private func open(_ notebook: UUID) { path = Route.to(store[notebook]?.folder, in: store) + [.notebook(notebook)] }
+    private func open(_ notebook: UUID) { path = notes ? [.notes, .notebook(notebook)] : Route.to(store[notebook]?.folder, in: store) + [.notebook(notebook)] }
 
     private func open(_ hit: Hit) {
         switch hit.kind {
@@ -1378,10 +1420,12 @@ private struct SideRow: View {
 
 private struct HitRow: View {
     let hit: Hit
+    var note = false
 
     private var symbol: String {
         switch hit.kind {
         case .folder: "folder"
+        case .notebook where note, .page where note: "note.text"
         case .notebook: "book.closed"
         case .page: "square.grid.3x3"
         case .document: "doc"

@@ -114,7 +114,7 @@ struct NotebookView: View {
             }
         }
         .onChange(of: phase) { if phase != .active { desk.flush() } }
-        .onChange(of: desk.gone) { path = store[id].map { Route.to($0.folder, in: store) } ?? path.filter { $0 != .notebook(id) } }
+        .onChange(of: desk.gone) { path = store[id] != nil ? Route.out(of: id, path, in: store) : path.filter { $0 != .notebook(id) } }
     }
 
     /// The page with its sheets and questions.
@@ -299,7 +299,7 @@ struct NotebookView: View {
     }
 
     private func homeButton(_ size: Double) -> some View {
-        button(.home, size) { path = Route.to(store[id]?.folder, in: store) }.accessibilityIdentifier("home")
+        button(.home, size) { path = Route.out(of: id, path, in: store) }.accessibilityIdentifier("home")
     }
 
     private func row(_ bar: TopBar, _ zone: TopBar.Zone, _ fit: Double) -> some View {

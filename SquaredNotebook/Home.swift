@@ -362,6 +362,8 @@ struct HeaderBar<Field: View, More: View>: View {
     /// On an iPhone there is no menu, and in a folder a way back in its place.
     var phone = false
     var back: (() -> Void)?
+    /// Where that leads, as a sign.
+    var leads = "chevron.backward"
     let title: String
     let symbol: String
     /// Something stands in the search.
@@ -384,7 +386,7 @@ struct HeaderBar<Field: View, More: View>: View {
         ZStack(alignment: .topLeading) {
             HStack(spacing: 12) {
                 if let back {
-                    Button("Back", systemImage: "chevron.backward", action: back)
+                    Button(leads == "folder" ? "Folders" : "Back", systemImage: leads, action: back)
                         .labelStyle(.iconOnly).font(.system(size: 18, weight: .medium)).buttonStyle(Round())
                         .modifier(Glass(shape: Circle(), lively: true)).modifier(Near.round)
                 } else if leading {

@@ -253,6 +253,12 @@ struct Hit: Identifiable, Hashable {
     let title: String
     let detail: String
     var id: Kind { kind }
+    var book: UUID? {
+        switch kind {
+        case .notebook(let id), .page(let id, _): id
+        default: nil
+        }
+    }
 }
 
 @MainActor
@@ -266,6 +272,12 @@ struct Finder {
         for notebook in store.recent {
             let path = store.pathName(notebook.folder)
             all.append(("n\(all.count + 1)", Hit(kind: .notebook(notebook.id), title: notebook.name, detail: path), "", ""))
+            // The words of a note needn't be read by an AI first.
+            if notebook.isNote {
+                all[all.count - 1].hit = Hit(kind: .notebook(notebook.id), title: notebook.name, detail: path.isEmpty ? String(notebook.said.prefix(90)) : path)
+                all[all.count - 1].text = notebook.typed
+                if reading.texts[notebook.id] == nil { continue }
+            }
             for (index, page) in notebook.pages.enumerated() {
                 let text = reading.texts[notebook.id]?[page.uuidString], said = notebook.things(page).filter { $0.comment != nil }.map(\.words).joined(separator: "\n")
                 let about = text.flatMap { $0.about.isEmpty ? nil : $0.about } ?? String(said.prefix(70))
@@ -285,7 +297,11 @@ struct Finder {
     func named(_ request: String) async -> [Hit] {
         let words = request.split(whereSeparator: \.isWhitespace).map(String.init), all = everything
         let points = await Self.points(all, request)
-        let named = all.indices.filter { at in words.allSatisfy { (all[at].hit.title + " " + all[at].hit.detail).localizedStandardContains($0) } }
+        let named = all.indices.filter { at in
+            // Half a word is enough in the name, and in a note that was typed.
+            let typed = if case .notebook = all[at].hit.kind { all[at].text } else { "" }
+            return words.allSatisfy { (all[at].hit.title + " " + all[at].hit.detail + " " + typed).localizedStandardContains($0) }
+        }
         let said = all.indices.filter { points[$0] > 0 && !named.contains($0) }.sorted { points[$0] > points[$1] }
         return (named + said).prefix(40).map { all[$0].hit }
     }

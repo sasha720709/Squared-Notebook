@@ -23,6 +23,7 @@ struct AISettings: View {
     @AppStorage(Job.rest) private var rest = ""
     @AppStorage("reading") private var reads = true
     @AppStorage(Desk.besideKey) private var beside = true
+    @AppStorage(Organizer.notesKey) private var names = true
     @State private var local = LocalAI.shared
     @State private var key = ""
     @State private var saved = Provider.allCases.filter { Key.kept($0) != nil }
@@ -38,6 +39,7 @@ struct AISettings: View {
             keys
             if doer.ready { jobs }
             device
+            if Phone.here, Note.offered, Job.naming.ready { Section { Toggle("\(Job.naming.name) names my notes", isOn: $names) } }
             if !Phone.here {
                 Section {
                     Picker("In a notebook it opens", selection: $beside) {
