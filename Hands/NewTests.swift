@@ -585,7 +585,7 @@ final class NewTests: HandsCase {
     func testNewTableAndAPalm() {
         begin("sk-ant-demo"); make("Notebook", "Waves"); ask("Add a table", 7); if any("type").exists, app.buttons["Close"].firstMatch.exists { tap("Close") }; Thread.sleep(forTimeInterval: 1)
         func top() -> Double { laid("Waves").first { $0["table"] != nil }.map { Double(box($0).minY) } ?? -1 }
-        let start = top(), x = 0.39; var y = 0.38; any("tool-lasso").tap(); at(x, y).tap(); shot("in-the-hand", wait: 1); guard any("Size of the picture").exists else { return XCTFail("the table isn't in the hand") }
+        let start = top(), x = 0.39; var y = 0.38; any("tool-lasso").tap(); at(x, y).tap(); shot("in-the-hand", wait: 1); guard size.exists else { return XCTFail("the table isn't in the hand") }
         touch([[(x, y), (x, y + 0.15)]], seconds: 1.6, rest: 0.3); Thread.sleep(forTimeInterval: 1.2); y += 0.15; let one = top() - start; shot("carried"); note("one finger carried it by \(one)"); XCTAssertGreaterThan(one, 40, "the table can't be carried")
         for (n, palm) in [(0.8, 0.8), (0.9, 0.3), (0.5, 0.9)].enumerated() {
             let before = top(), way = n % 2 == 0 ? 0.12 : -0.12; touch([[(x, y), (x, y + way)], [palm, palm]], seconds: 1.6, rest: 0.3, late: 0.5, each: [1.6, 0.8]); Thread.sleep(forTimeInterval: 1.2); y += way; shot("palm-\(n)")
@@ -640,7 +640,7 @@ final class NewTests: HandsCase {
     func testNewPhotos() {
         begin("sk-ant-demo"); make("Notebook", "Waves"); word(0.2, 0.3, 0.4)
         func pick(_ n: Int) -> Bool { tap("Insert"); tap("Choose a photo"); let all = app.images.matching(NSPredicate(format: "label BEGINSWITH 'Photo'")); guard all.firstMatch.waitForExistence(timeout: 20) else { shot("no-photos"); note("no photos to choose from: \(app.images.allElementsBoundByIndex.prefix(10).map(\.label))"); clear(); return false }; Thread.sleep(forTimeInterval: 1); let one = all.element(boundBy: n); one.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap(); return true }
-        guard pick(0) else { return XCTFail("no photo can be chosen") }; shot("coming", wait: 0.2); shot("there", wait: 2); let corner = any("Size of the picture"); if corner.exists { let from = share(corner); line2(from, (from.0 - 0.1, from.1 - 0.1)); shot("smaller") } else { note("no corner to pull") }; tap("Undo"); tap("Undo"); tap("Redo"); shot("redo", wait: 1)
+        guard pick(0) else { return XCTFail("no photo can be chosen") }; shot("coming", wait: 0.2); shot("there", wait: 2); let corner = size; if corner.exists { let from = share(corner); line2(from, (from.0 - 0.1, from.1 - 0.1)); shot("smaller") } else { note("no corner to pull") }; tap("Undo"); tap("Undo"); tap("Redo"); shot("redo", wait: 1)
         if pick(1) { line((0.8, 0.6), (0.2, 0.6), .fast); shot("turned-away", wait: 2) }; if pick(2) { home(); shot("went-home", wait: 2); open("Waves") }; shot("all", wait: 2); any("tool-marker").tap(); word(0.3, 0.5, 0.4); shot("marker-over", wait: 1.5); again(); open("Waves"); shot("again", wait: 2); note("files: \(file(".").filter { !$0.hasSuffix("json") }.prefix(20))"); here("photos")
     }
 
@@ -762,7 +762,7 @@ final class NewTests: HandsCase {
 
     /// While the keyboard is up a note gets another size, and the iPad is turned. The note keeps its size and its words, and the words stay in it.
     func testNewWhileWriting() {
-        begin(); make("Notebook", "Notes"); let corner = any("Size of the picture"), field = app.textViews["words"].firstMatch
+        begin(); make("Notebook", "Notes"); let corner = size, field = app.textViews["words"].firstMatch
         func note() -> (box: CGRect, words: String) { laid("Notes").first { $0["kind"] as? String == "note" }.map { (box($0), $0["words"] as? String ?? "") } ?? (.zero, "") }
         func beside() { at(0.9, 0.16).tap(); Thread.sleep(forTimeInterval: 1.2) }
         func inside(_ what: String) { guard field.exists, corner.exists else { shot("lost-" + what.filter(\.isLetter)); return XCTFail("\(what): field \(field.exists), corner \(corner.exists)") }; let words = field.frame, end = corner.frame; self.note("\(what): words \(words), corner \(end)"); XCTAssertLessThan(words.maxX, end.maxX + 6, "\(what): the words stand beside the note"); XCTAssertGreaterThan(words.maxX, end.minX - 80, "\(what): the words keep their old width"); XCTAssertLessThan(words.minY, end.midY, "\(what): the words stand below the note") }
@@ -781,11 +781,13 @@ final class NewTests: HandsCase {
         begin(); make("Notebook", "Words"); any("tool-text").tap(); at(0.3, 0.3).tap(); guard app.keyboards.firstMatch.waitForExistence(timeout: 5) else { shot("no-keyboard"); return XCTFail("no keyboard for words") }
         func text() -> (box: CGRect, letters: Double, words: String) { laid("Words").first { $0["kind"] as? String == "text" }.map { (box($0), ($0["letters"] as? NSNumber)?.doubleValue ?? 0, $0["words"] as? String ?? "") } ?? (.zero, 0, "") }
         app.typeText("A"); at(0.9, 0.6).tap(); Thread.sleep(forTimeInterval: 1.2); let first = text(); note("first \(first)"); at(0.305, 0.305).tap(); Thread.sleep(forTimeInterval: 1); if !app.keyboards.firstMatch.exists { at(0.305, 0.305).tap(); Thread.sleep(forTimeInterval: 1.2) }
-        guard app.keyboards.firstMatch.exists else { shot("not-in-it"); return XCTFail("a tap doesn't lead into the words") }; app.typeText(" long line of words to pull"); shot("typed"); let corner = any("Size of the picture"); guard corner.exists else { return XCTFail("nothing is in the hand") }
+        guard app.keyboards.firstMatch.exists else { shot("not-in-it"); return XCTFail("a tap doesn't lead into the words") }; app.typeText(" long line of words to pull"); shot("typed"); let corner = size; guard corner.exists else { return XCTFail("nothing is in the hand") }
         let from = share(corner); line2(from, (from.0 + 0.1, from.1 + 0.08)); shot("pulled"); if app.keyboards.firstMatch.exists { app.typeText(" more") } else { note("the keyboard went away") }; shot("typed-again"); at(0.9, 0.6).tap(); Thread.sleep(forTimeInterval: 1.2); let last = text(); note("last \(last)"); shot("beside")
         XCTAssertGreaterThan(last.letters, first.letters * 1.1, "the words jumped back to their old size"); XCTAssertTrue(last.words.contains("A") && last.words.contains("pull"), "words are lost: \(last.words)"); here("words pulled while writing")
     }
 
+    /// The corner of what is in the hand. Older builds call it after a picture.
+    private var size: XCUIElement { any("holder.size").exists ? any("holder.size") : any("Size of the picture") }
     private func noted(_ name: String) -> String { laid(name).first { $0["kind"] as? String == "note" }?["words"] as? String ?? "none" }
     /// Taps until the keyboard is there: the first tap takes a note into the hand, the second leads into it.
     private func into(_ x: Double, _ y: Double) -> Bool { for _ in 0..<3 where !app.keyboards.firstMatch.exists { at(x, y).tap(); Thread.sleep(forTimeInterval: 1.2) }; return app.keyboards.firstMatch.exists }
@@ -886,7 +888,7 @@ final class NewTests: HandsCase {
                 let all = rows(); guard !all.isEmpty else { break }
                 for n in all.indices { let row = rows()[n]; if !row.isHittable { app.swipeUp(velocity: .slow) }; write(row, n, step); Thread.sleep(forTimeInterval: 0.4)
                     // Every row with something in it has a cross.
-                    let crosses = app.buttons.matching(NSPredicate(format: "label == 'Clear'")).count; if crosses < n + 1 { note("\(name) \(step): row \(n) is empty after writing (\(crosses) crosses), its place \(row.frame), now \(rows()[n].frame)"); shot("empty-\(step)-\(n)"); write(rows()[n], n, step); Thread.sleep(forTimeInterval: 0.4); note("written once more: \(app.buttons.matching(NSPredicate(format: "label == 'Clear'")).count) crosses") } }
+                    let crosses = app.buttons.matching(NSPredicate(format: "label == 'Clear' OR (label == 'Undo' AND enabled == true)")).count; if crosses < n + 1 { note("\(name) \(step): row \(n) is empty after writing (\(crosses) crosses), its place \(row.frame), now \(rows()[n].frame)"); shot("empty-\(step)-\(n)"); write(rows()[n], n, step); Thread.sleep(forTimeInterval: 0.4); note("written once more: \(app.buttons.matching(NSPredicate(format: "label == 'Clear' OR (label == 'Undo' AND enabled == true)")).count) crosses") } }
                 shot("\(name)-\(step)", wait: 0.4); if step == 1, name == "dashes" { XCUIDevice.shared.orientation = .landscapeLeft; shot("lying", wait: 1.5); XCUIDevice.shared.orientation = .portrait; Thread.sleep(forTimeInterval: 1.5) }
                 let last = next.label == "Finish"; guard go("\(name) \(step)") else { return false }; if !last { continue }
                 let since = Date.now; while !next.exists, !app.navigationBars.buttons["Done"].exists, -since.timeIntervalSinceNow < 240 { Thread.sleep(forTimeInterval: 0.5) }; note("\(name): \(String(format: "%.1f", -since.timeIntervalSinceNow)) s after “Finish”, asks again \(says("Once more", 1)), rows \(rows().count)"); shot("\(name)-learned"); here(name)
@@ -960,6 +962,53 @@ final class NewTests: HandsCase {
         begin("sk-ant-demo", Self.campus); Thread.sleep(forTimeInterval: 5); shot("home"); XCTAssertFalse(says("Homework", 3), "homework of a university in the App Store edition"); settings(); shot("settings"); var rows = buttons; for n in 0..<6 { app.swipeUp(velocity: .slow); rows += " | " + buttons; if n % 2 == 1 { shot("settings-\(n)") } }; note("settings: \(rows)"); for word in ["Moodle", "Bump", "Try the subscription"] { XCTAssertFalse(rows.contains(word), "“\(word)” in the App Store edition") }
         again(); settings("Your AI"); shot("your-ai", wait: 1); any("ai.notebook").tap(); shot("keys", wait: 1); var names = app.descendants(matching: .any).allElementsBoundByIndex.prefix(250).map(\.label).joined(separator: " | "); app.swipeUp(); names += app.staticTexts.allElementsBoundByIndex.map(\.label).joined(separator: " | "); for word in ["ChatGPT", "OpenAI", "DeepSeek", "Kimi"] { XCTAssertFalse(names.contains(word), "“\(word)” in the App Store edition") }
         again(); settings("Handwriting"); shot("handwriting", wait: 1); XCTAssertFalse(any("own.hand").exists, "“Write like me” in the App Store edition"); again(); settings("What's new"); shot("whats-new", wait: 1); again(["-withkey", "sk-ant-demo", "-moodle", "00c0ffee00c0ffee00c0ffee00c0ffee"]); ask("Write hello in my own handwriting", 5); shot("asked", wait: 1); here("the App Store edition")
+    }
+
+    /// A sample of one's handwriting with something in every row, upright and turned, and in a low window, where the rows stand still.
+    func testNewSampleTurned() {
+        executionTimeAllowance = 900; begin("sk-ant-demo")
+        func sample(_ language: String) -> Bool { settings("Handwriting"); let way = any("own.hand"); for _ in 0..<5 where !way.exists { app.swipeUp(velocity: .slow) }; way.tap(); Thread.sleep(forTimeInterval: 1); let one = any("sample." + language); for _ in 0..<4 where !one.isHittable { app.swipeUp(velocity: .slow) }; one.tap(); Thread.sleep(forTimeInterval: 1.5); return any("sample.row").exists }
+        func rows() -> [XCUIElement] { app.descendants(matching: .any).matching(identifier: "sample.row").allElementsBoundByIndex }
+        var undos: Int { app.buttons.matching(NSPredicate(format: "label == 'Undo' AND enabled == true")).count }
+        // In points of the screen: a small window doesn't begin at its corner.
+        let whole = app.windows.firstMatch.frame, all = board.coordinate(withNormalizedOffset: .zero)
+        func stroke(_ f: CGRect, _ a: (Double, Double), _ b: (Double, Double)) { func spot(_ p: (Double, Double)) -> XCUICoordinate { all.withOffset(CGVector(dx: f.minX + f.width * p.0, dy: f.minY + f.height * p.1)) }; spot(a).press(forDuration: 0.05, thenDragTo: spot(b), withVelocity: .default, thenHoldForDuration: 0) }
+        for language in ["en", "he"] {
+            guard sample(language) else { shot("no-rows-" + language); XCTFail("no rows to write in"); continue }
+            for row in rows() { let f = row.frame; for x in [0.04, 0.5, 0.96] { stroke(f, (x - 0.02, 0.25), (x + 0.02, 0.65)) } }
+            shot("\(language)-upright"); let wide = rows().map(\.frame.width), many = undos; XCTAssertEqual(many, wide.count, "a row is empty after three lines"); XCUIDevice.shared.orientation = .landscapeLeft; Thread.sleep(forTimeInterval: 2); shot("\(language)-turned"); let now = rows().map(\.frame.width); note("\(language): rows \(wide) then \(now), with something in them \(many) then \(undos)")
+            XCTAssertLessThan(abs((now.first ?? 0) - (wide.first ?? 0)), 3, "the rows are as wide as before no longer"); if let back = app.buttons.matching(NSPredicate(format: "label == 'Undo' AND enabled == true")).allElementsBoundByIndex.first { for _ in 0..<3 { back.tap() }; Thread.sleep(forTimeInterval: 0.5); shot("\(language)-taken-back"); XCTAssertEqual(undos, many - 1, "three taps don't take back three lines") }
+            XCUIDevice.shared.orientation = .portrait; Thread.sleep(forTimeInterval: 1.5); shot("\(language)-upright-again"); again()
+        }
+        // A low window: the rows don't all fit, so they could move below the finger.
+        all.withOffset(CGVector(dx: whole.maxX - 5, dy: whole.maxY - 5)).press(forDuration: 0.4, thenDragTo: all.withOffset(CGVector(dx: whole.width * 0.95, dy: whole.height * 0.42)), withVelocity: .slow, thenHoldForDuration: 0.3); Thread.sleep(forTimeInterval: 2); let small = app.windows.firstMatch.frame; note("low window \(small)"); guard small.height < whole.height - 100 else { shot("not-low"); return XCTFail("the window can't be made lower") }
+        guard sample("en") else { shot("no-rows-low"); return XCTFail("no rows in a low window") }; shot("low"); let first = rows()[0].frame, had = undos
+        for (a, b) in [((0.2, 0.9), (0.22, 0.1)), ((0.4, 0.1), (0.42, 0.9)), ((0.6, 0.9), (0.62, -0.6))] { stroke(first, a, b) }; Thread.sleep(forTimeInterval: 0.6); let then = rows()[0].frame; shot("low-written"); note("first row \(first) then \(then)"); XCTAssertLessThan(abs(first.minY - then.minY), 2, "the rows move while a finger writes"); XCTAssertGreaterThan(undos, had, "nothing was written in a low window")
+        all.withOffset(CGVector(dx: first.midX, dy: first.minY - 12)).press(forDuration: 0.05, thenDragTo: all.withOffset(CGVector(dx: first.midX, dy: small.minY + 60)), withVelocity: .default, thenHoldForDuration: 0); Thread.sleep(forTimeInterval: 0.8); shot("low-scrolled"); note("beside the paper, the first row goes to \(rows().first?.frame ?? .zero)"); here("the sample in a low window")
+    }
+
+    /// The library and a notebook in a small window, to be looked at; and that the menu button can be tapped there.
+    func testNewSmallWindows() {
+        executionTimeAllowance = 900; begin("sk-ant-demo"); let long = "Linear algebra and its many applications"; make("Folder", long); for n in 1...6 { make("Notebook", "Number \(n)"); word(0.2, 0.4, 0.3); home() }
+        let whole = app.windows.firstMatch.frame, all = board.coordinate(withNormalizedOffset: .zero)
+        all.withOffset(CGVector(dx: whole.maxX - 5, dy: whole.maxY - 5)).press(forDuration: 0.4, thenDragTo: all.withOffset(CGVector(dx: whole.width * 0.6, dy: whole.height * 0.6)), withVelocity: .slow, thenHoldForDuration: 0.3); Thread.sleep(forTimeInterval: 2); let small = app.windows.firstMatch.frame; guard small.width < whole.width - 40 else { shot("not-small"); return XCTFail("the window can't be made smaller") }; note("window \(small)")
+        func up() { all.withOffset(CGVector(dx: small.midX, dy: small.maxY - 90)).press(forDuration: 0.05, thenDragTo: all.withOffset(CGVector(dx: small.midX, dy: small.minY + 130)), withVelocity: .default, thenHoldForDuration: 0.1); Thread.sleep(forTimeInterval: 1) }
+        func menu(_ what: String, _ name: String) { let one = app.buttons[name].firstMatch; note("\(what): menu button \(one.frame), can be tapped \(one.exists && one.isHittable)"); XCTAssertTrue(one.exists && one.isHittable, "\(what): the menu button lies under something") }
+        for (name, words, lever) in [("english", [String](), "Open the menu"), ("hebrew", ["-AppleLanguages", "(he)", "-AppleLocale", "he_IL"], ""), ("dark", ["-look", "dark"], "Open the menu")] {
+            again(words); Thread.sleep(forTimeInterval: 1); shot("\(name)-top"); if !lever.isEmpty { menu("\(name), at the top", lever) }; up(); shot("\(name)-scrolled"); if !lever.isEmpty { menu("\(name), scrolled", lever) }
+            again(words); button(from: long).tap(); shot("\(name)-folder", wait: 1.5); up(); shot("\(name)-folder-scrolled")
+        }
+        again(); open("Number 2"); shot("notebook", wait: 1); word(0.3, 0.6, 0.2); shot("notebook-written"); home(); shot("home-again", wait: 1); here("small windows")
+    }
+
+    /// The AI's window carried to the right edge, and to the lower one; then the iPad is turned.
+    func testNewAIWindowTurned() {
+        begin("sk-ant-demo"); make("Notebook", "Waves"); ask("Explain it", 4); if app.buttons["Over the page"].firstMatch.exists { tap("Over the page"); Thread.sleep(forTimeInterval: 1) }; shot("window"); let close = app.buttons["Close"].firstMatch, field = any("type"); guard close.exists, field.exists else { return XCTFail("no window for questions: \(buttons)") }
+        for (n, place) in [(0.85, 0.3), (0.9, 0.8), (0.1, 0.7)].enumerated() {
+            let all = app.windows.firstMatch.frame; at(field.frame.midX / all.width, close.frame.midY / all.height).press(forDuration: 0.1, thenDragTo: at(place.0, place.1), withVelocity: .slow, thenHoldForDuration: 0.2); Thread.sleep(forTimeInterval: 1); shot("\(n)-carried"); let was = close.frame
+            for (way, name) in [(UIDeviceOrientation.landscapeLeft, "turned"), (.portrait, "back")] { XCUIDevice.shared.orientation = way; Thread.sleep(forTimeInterval: 2); shot("\(n)-\(name)"); let now = app.windows.firstMatch.frame; note("\(n) \(name): close \(was) then \(close.frame) in \(now), line \(field.frame)"); XCTAssertTrue(close.exists && now.contains(close.frame), "\(n), \(name): its “Close” is cut off"); if field.exists { XCTAssertTrue(now.insetBy(dx: -2, dy: -2).contains(field.frame), "\(n), \(name): its line is cut off: \(field.frame)") } }
+        }
+        XCUIDevice.shared.orientation = .portrait; tap("Close"); here("the AI's window")
     }
 
     func testPhoneNew() throws {
