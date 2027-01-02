@@ -332,7 +332,13 @@ if MODE.split()[0] == "prepare":
 if MODE.split()[0] == "release": release(MODE.split()[1])
 if MODE.split()[0] == "testers": testers(MODE.split()[1:])
 if MODE == "key": key()
-if MODE == "amend": amend()
+if MODE == "amend":
+    live = [v for v in versions if v["attributes"].get("appStoreState") == "READY_FOR_SALE"]
+    told = lambda v: get(f'/v1/appStoreVersions/{v}/appStoreReviewDetail')["data"]["attributes"].get("notes")
+    # Only says yes or no: the notes hold a key.
+    if live: print("the notes are those of the version in the store:", told(live[0]["id"]) == told(draft()))
+    amend()
+    key()
 if MODE == "notes": notes()
 page()
 age()
