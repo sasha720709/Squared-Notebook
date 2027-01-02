@@ -254,13 +254,18 @@ final class Vault {
             if sends.contains(id) { going -= 1 }
         }
         // What is missing only for Claude comes last, and what is written meanwhile goes before it.
-        for id in here where linked && state.marks["Notebooks/" + id.uuidString]?.seen == false {
+        let books = here.map { "Notebooks/" + $0.uuidString }
+        for key in books + files.map({ "Files/" + $0 }) where linked && state.marks[key]?.seen == false {
             guard !again, !waits, !full, !unpaid else {
                 left = true
                 break
             }
-            try await each { if try await self.notebook(id, looks: true) { came = true } }
-            // Only Claude's pictures wait for Wi-Fi then. The notebooks themselves are saved.
+            let name = String(key.drop { $0 != "/" }.dropFirst())
+            try await each {
+                guard key.hasPrefix("Notebooks/"), let id = UUID(uuidString: name) else { return try await self.file(name, looks: true) }
+                if try await self.notebook(id, looks: true) { came = true }
+            }
+            // Only Claude's pictures wait for Wi-Fi then. The notebooks and files themselves are saved.
             if waits {
                 waits = false
                 break
@@ -805,7 +810,7 @@ final class Vault {
 
     // MARK: Other files
 
-    private func file(_ id: String) async throws {
+    private func file(_ id: String, looks: Bool = false) async throws {
         let key = "Files/" + id, mine = store.document(id)
         guard ask(key, mine != nil), mine == nil || mine?.waiting == true else { return }
         if let rev = there(key), state.marks[key]?.rev != rev {
@@ -818,7 +823,7 @@ final class Vault {
             guard store.document(id) == mine else { return }
             store.adopt(new)
             state.marks[key] = Mark(mine: Versions.print(new), rev: rev, seen: value.looks["seen"] != nil)
-        } else if let mine, case let print = Versions.print(mine), lacks(key, print) || linked && state.marks[key]?.seen == false {
+        } else if let mine, case let print = Versions.print(mine), lacks(key, print) || looks && linked && state.marks[key]?.seen == false {
             guard let file = try? cloud.file(mine) else { return }
             let old = there(key) == nil ? nil : try? await value(key)
             var new = Value(document: mine, files: old?.files ?? [:], looks: old?.looks ?? [:]), pages: [[String: Any]]?
@@ -828,10 +833,10 @@ final class Vault {
                 for (name, spots) in try await send([("typed.json", data)], large: false) { new.files[name] = spots }
             }
             if old == nil || linked && new.looks["seen"] == nil {
-                let read = try await read(mine, file, pictures: linked)
+                let read = try await read(mine, file, pictures: linked, many: looks)
                 pages = read.pages
                 for (name, spots) in read.files { new.files[name] = spots }
-                if linked { new.looks["seen"] = "1" }
+                if linked, !read.rest { new.looks["seen"] = "1" }
             }
             var head: [String: Any] = ["id": id, "name": mine.name]
             head["folder"] = mine.folder?.uuidString
@@ -841,14 +846,15 @@ final class Vault {
         state.keep()
     }
 
-    /// What it says, and how it looks. One that can't be read is there all the same, without pages.
-    private func read(_ document: Document, _ file: URL, pictures: Bool) async throws -> (pages: [[String: Any]], files: [String: [Spot]]) {
+    /// What it says, and how it looks. One that can't be read is there all the same, without pages. Many pictures are the
+    /// `rest`: they don't hold up the file itself, and come in their own turn.
+    private func read(_ document: Document, _ file: URL, pictures: Bool, many: Bool) async throws -> (pages: [[String: Any]], files: [String: [Spot]], rest: Bool) {
         if document.isText {
             let text = await Studio.make { (try? Data(contentsOf: file, options: .mappedIfSafe)).map { String(decoding: $0.prefix(400_000), as: UTF8.self) } ?? "" }
-            return ([["id": "1", "text": String(text.prefix(60_000))]], [:])
+            return ([["id": "1", "text": String(text.prefix(60_000))]], [:], false)
         }
-        guard Papers.fits(file), (document.size ?? 0) < 300_000_000, let data = try? await Papers.read(file).pdf, let pdf = PDFDocument(data: data), pdf.pageCount > 0 else { return ([], [:]) }
-        let typed = Typed.of(document.id), count = min(pdf.pageCount, 2000), most = Self.most(count)
+        guard Papers.fits(file), (document.size ?? 0) < 300_000_000, let data = try? await Papers.read(file).pdf, let pdf = PDFDocument(data: data), pdf.pageCount > 0 else { return ([], [:], false) }
+        let typed = Typed.of(document.id), count = min(pdf.pageCount, 2000), most = Self.most(count), rest = pictures && !many && count > Self.few
         var pages: [[String: Any]] = [], files: [String: [Spot]] = [:], parts: [(name: String, data: Data)] = []
         for index in 0..<count {
             try Task.checkCancellation()
@@ -856,7 +862,7 @@ final class Vault {
             let text = if let typed { index == 0 ? String(typed.body.prefix(60_000)) : "(The whole text stands with page 1.)" } else { await Studio.make { String((pdf.page(index)?.string ?? "").prefix(most)) } }
             pages.append(["id": "\(index + 1)", "text": text])
             // A thick book is read, and looked at only where most of them begin.
-            guard pictures, index < 300 else { continue }
+            guard pictures, !rest, index < 300 else { continue }
             let picture = await Studio.make { () -> Data? in
                 pdf.page(index).flatMap { Papers.picture($0, within: CGSize(width: 1500, height: 1500)) }.map { Remote.fit($0).data }
             }
@@ -867,7 +873,7 @@ final class Vault {
             }
         }
         if !parts.isEmpty { files.merge(try await send(parts, large: count > Self.few)) { $1 } }
-        return (pages, files)
+        return (pages, files, rest)
     }
 
     // MARK: Pieces

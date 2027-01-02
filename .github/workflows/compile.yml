@@ -1,11 +1,11 @@
 name: Compiles
 on:
   push:
-    branches: [compiles]
+    branches: [notebook-compiles]
 permissions:
   contents: read
 concurrency:
-  group: compiles
+  group: notebook-compiles
   cancel-in-progress: true
 jobs:
   compile:
