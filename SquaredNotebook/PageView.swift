@@ -1903,7 +1903,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         guard held == thing.id, writing == nil, !thing.kind.thin else { return }
         self.cell = cell
         let table = thing.table
-        let field = UITextView()
+        let field = Inlay()
+        field.holder = holder
         field.backgroundColor = .clear
         field.textColor = thing.ink(dark)
         field.tintColor = Ink.mark(dark && thing.kind != .note)
@@ -1927,6 +1928,15 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         layField()
         field.becomeFirstResponder()
         strip?.desk?.undoChanged()
+    }
+
+    /// Where the words are typed. For words alone it is larger than they are, as they can still get longer. What sticks out of
+    /// the thing in the hand is touched all the same: its corner, the bin and the menu.
+    private final class Inlay: UITextView {
+        weak var holder: Holder?
+        override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
+            super.point(inside: point, with: event) && holder.map { $0.superview != nil && $0.sticks(out: convert(point, to: $0)) } != true
+        }
     }
 
     /// Words were typed or only begun, and undo can take that back although it is no step yet.
