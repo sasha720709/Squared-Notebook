@@ -2013,6 +2013,9 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             return
         }
         change(thing.id) { ($0.words, $0.letters, $0.box, $0.table) = (thing.words, thing.letters, thing.box, thing.table) }
+        // A step of its own, also when the same tap goes on and throws the note away: undo brings it back with its words.
+        let undo = canvas.undo
+        if undo.groupingLevel == 1, !undo.isUndoing, !undo.isRedoing { undo.endUndoGrouping() }
     }
 
     /// What can be done with the shape in the hand.
@@ -2174,12 +2177,12 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     /// Changes ink and things together, so that one undo takes both back.
     func edit(_ work: (PKDrawing, [Thing]) -> (ink: PKDrawing?, things: [Thing]?)) {
         bareAll()
-        let old = canvas.drawing, new = work(old, things)
-        guard new.ink != nil || new.things != nil else { return }
-        canvas.undo.beginUndoGrouping()
+        let old = canvas.drawing, new = work(old, things), both = new.ink != nil && new.things != nil
+        // Begun for nothing, it would be a step of undo that does nothing.
+        if both { canvas.undo.beginUndoGrouping() }
         if let ink = new.ink { put(ink, over: old) }
         if let things = new.things { set(things) }
-        canvas.undo.endUndoGrouping()
+        if both { canvas.undo.endUndoGrouping() }
     }
 
     // MARK: Writing
