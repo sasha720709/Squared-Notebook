@@ -38,7 +38,8 @@ final class Bumping {
     private(set) var right = 0
     private(set) var alone = 0
     private(set) var unclear = 0
-    private(set) var log: [String] = []
+    /// It stays when the page is closed.
+    private(set) var log = UserDefaults.standard.stringArray(forKey: "bump.log") ?? [] { didSet { UserDefaults.standard.set(log, forKey: "bump.log") } }
     private(set) var trouble: String?
 
     @ObservationIgnored private var listener: NWListener?
@@ -55,6 +56,10 @@ final class Bumping {
     /// What this device has chosen, and what the others have: both have to have chosen each other.
     @ObservationIgnored private var chosen: (id: String, knock: Knock, apart: Double)?
     @ObservationIgnored private var choices: [(id: String, time: Double)] = []
+    /// Knocks that nobody else has told of yet.
+    @ObservationIgnored private var waiting: [Knock] = []
+    /// When something last went well. Picking the devices up afterwards is felt by only one of them, and mustn't look like a failure.
+    @ObservationIgnored private var went = -Double.infinity
     /// Who was offered a note, and who may still bring one.
     @ObservationIgnored private var offered: String?
     @ObservationIgnored private var trusted: String?
@@ -92,7 +97,7 @@ final class Bumping {
         }
         browser.start(queue: .main)
         self.browser = browser
-        (feeler, others) = (Feeler(), Partner())
+        (feeler, others, waiting, went) = (Feeler(), Partner(), [], -.infinity)
         if motion.isAccelerometerAvailable {
             motion.accelerometerUpdateInterval = 0.01
             motion.startAccelerometerUpdates(to: .main) { [weak self] data, _ in
@@ -201,8 +206,11 @@ final class Bumping {
         switch word.kind {
         case .ping: send(Word(kind: .pong, at: word.at, mine: heard), line)
         case .pong: if let asked = word.at, let mine = word.mine { peer.offset.heard(asked: asked, answered: mine, heard: heard) }
-        case .knock: 
-            if let at = word.at, let strength = word.strength, let time = peer.offset.here(at), let doubt = peer.offset.doubt { others.hear(from: peer.id, Knock(time: time, strength: strength), doubt: doubt) }
+        case .knock:
+            guard let at = word.at, let strength = word.strength, let time = peer.offset.here(at), let doubt = peer.offset.doubt else { return }
+            others.hear(from: peer.id, Knock(time: time, strength: strength), doubt: doubt)
+            // One that came late belongs to a knock that was felt here long ago.
+            if let knock = waiting.first(where: { others.find($0) != .nobody }) { choose(knock) }
         case .chose:
             if let at = word.at, let time = peer.offset.here(at) {
                 choices.append((peer.id, time))
@@ -229,15 +237,23 @@ final class Bumping {
     }
 
     private func choose(_ knock: Knock) {
-        let found = others.find(knock)
-        // The pen taps too, and a hand trembles. Nobody wants to read of that, nor lose the partner by it.
-        if found == .nobody, knock.strength < Partner.hard || partner != nil { return }
+        let found = others.find(knock), strong = Self.g(knock.strength)
+        waiting.removeAll { $0 == knock }
+        if found == .nobody {
+            // The pen taps too, and a hand trembles. Nobody wants to read of that.
+            guard knock.strength >= Partner.hard else { return }
+            waiting.append(knock)
+            Task {
+                try? await Task.sleep(for: .seconds(Partner.late))
+                guard listener != nil, waiting.contains(knock) else { return }
+                waiting.removeAll { $0 == knock }
+                lonely(knock)
+            }
+            return
+        }
         (chosen, partner) = (nil, nil)
-        let strong = knock.strength.formatted(.number.precision(.fractionLength(2))) + " g"
         switch found {
-        case .nobody:
-            alone += 1
-            tell("Only this device felt a knock", false, strong)
+        case .nobody: break
         case .several:
             unclear += 1
             tell("Several at once. Knock again", false, strong)
@@ -246,7 +262,7 @@ final class Bumping {
             if let peer = peers.first(where: { $0.id == id }) { send(Word(kind: .chose, at: knock.time), peer.line) }
             agree()
             Task {
-                try? await Task.sleep(for: .seconds(1))
+                try? await Task.sleep(for: .seconds(Partner.late + 0.5))
                 guard let chosen, chosen.knock == knock else { return }
                 self.chosen = nil
                 unclear += 1
@@ -255,21 +271,32 @@ final class Bumping {
         }
     }
 
+    /// Nobody else felt it. The list says what the others felt instead.
+    private func lonely(_ knock: Knock) {
+        alone += 1
+        let why = peers.isEmpty ? "not connected" : peers.contains { $0.offset.doubt == nil } ? "clocks not compared yet"
+            : others.nearest(knock).map { $0.apart < 3 ? "\($0.from) felt \(Self.g($0.strength)), \(Int(($0.apart * 1000).rounded())) ms apart" : "the other felt nothing" } ?? "the other felt nothing"
+        if now - went > 8 { (says, good) = ("Only this device felt a knock", false) }
+        note("Only this device (\(Self.g(knock.strength)); \(why))")
+    }
+    private static func g(_ strength: Double) -> String { strength.formatted(.number.precision(.fractionLength(2))) + " g" }
+
     private func agree() {
         choices.removeAll { $0.time < now - 5 }
         guard let chosen, choices.contains(where: { $0.id == chosen.id && abs($0.time - chosen.knock.time) < 0.1 }) else { return }
         (self.chosen, choices, partner, trusted) = (nil, [], chosen.id, chosen.id)
         right += 1
-        tell("Found \(chosen.id)", true, "\(chosen.knock.strength.formatted(.number.precision(.fractionLength(2)))) g, \(Int((chosen.apart * 1000).rounded())) ms apart")
+        tell("Found \(chosen.id)", true, "\(Self.g(chosen.knock.strength)), \(Int((chosen.apart * 1000).rounded())) ms apart, \(Int(((now - chosen.knock.time) * 1000).rounded())) ms until found")
         feeler.rest(until: now + 1)
         UINotificationFeedbackGenerator().notificationOccurred(.success)
     }
 
     private func tell(_ text: String, _ good: Bool, _ more: String = "") {
         (says, self.good) = (text, good)
-        log.insert(Date.now.formatted(date: .omitted, time: .standard) + "  " + text + (more.isEmpty ? "" : " (\(more))"), at: 0)
-        if log.count > 30 { log.removeLast() }
+        if good { went = now }
+        note(text + (more.isEmpty ? "" : " (\(more))"))
     }
+    private func note(_ line: String) { log = Array(([Date.now.formatted(date: .omitted, time: .standard) + "  " + line] + log).prefix(60)) }
 
     // MARK: The test note
 
@@ -339,7 +366,12 @@ struct BumpPage: View {
                     } label: { Text(verbatim: "Try Apple’s tap (two iPhones)") }
                 }
             }
-            if !bumping.log.isEmpty { Section { ForEach(Array(bumping.log.enumerated()), id: \.offset) { Text(verbatim: $0.element).font(.footnote.monospacedDigit()) } } }
+            if !bumping.log.isEmpty {
+                Section {
+                    Button { UIPasteboard.general.string = bumping.log.joined(separator: "\n") } label: { Text(verbatim: "Copy the list") }
+                    ForEach(Array(bumping.log.enumerated()), id: \.offset) { Text(verbatim: $0.element).font(.footnote.monospacedDigit()) }
+                }
+            }
         }
         .navigationTitle(Text(verbatim: "Bump test"))
         .navigationBarTitleDisplayMode(.inline)
