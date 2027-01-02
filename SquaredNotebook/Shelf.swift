@@ -195,7 +195,7 @@ struct Shelf {
 
     func look(_ tool: String, _ input: [String: Any]) async -> [[String: Any]] {
         func say(_ text: String) -> [[String: Any]] { [["type": "text", "text": text]] }
-        func number(_ key: String) -> Int? { (input[key] as? NSNumber)?.intValue }
+        func number(_ key: String) -> Int? { Self.number(input[key]) }
         guard let thing = thing(input) else { return say("There is no item with this tag. Take one from the list.") }
         do {
             switch thing {
