@@ -114,9 +114,7 @@ extension Try {
         func line(_ words: String, _ x: Double, _ y: Double) {
             strip.page?.edit { old, _ in
                 (PKDrawing(strokes: old.strokes + hand.ink(words, tall: 9, gap: 40, pen: 2, color: .black, seed: 5).strokes.map { one in
-                    var one = one
-                    one.transform = CGAffineTransform(translationX: x, y: y)
-                    return one
+                    PKStroke(ink: one.ink, path: PKStrokePath(controlPoints: Array(one.path), creationDate: .now), transform: CGAffineTransform(translationX: x, y: y))
                 }), nil)
             }
         }
@@ -145,6 +143,7 @@ extension Try {
                 if let page = strip.page, let spot = Foresight.Spot(page.drawing, page.size) { say("SPOT \(spot.box) base \(spot.base) tall \(spot.tall) climb \(spot.climb) last \(spot.last) gap \(Hand.gap(spot.tall)) page \(page.size) free \(page.free(CGRect(x: spot.box.minX, y: spot.box.maxY + 1, width: 300, height: 30))) writes \(spot.write(answer, true, page)?.count ?? -1)") } else { say("SPOT none") }
                 check(false, "“\(words)”: nothing appears, \(Foresight.shared.trouble ?? "no trouble")"); continue }
             check(count() == was, "it was ink before anybody wanted it")
+            if let page = strip.page, let spot = Foresight.Spot(page.drawing, page.size) { say("SIZE line \(spot.tall), ghost \(Learner.level(Hand.dots(ghost.strokes))?.tall ?? 0), box \(ghost.box)") }
             let middle = spot(CGRect(x: ghost.box.midX, y: ghost.box.midY, width: 0, height: 0))
             await pen(middle, middle)
             check(strip.page?.ghost == nil && count() == was + ghost.strokes.count, "kept: \(count()) strokes, and not \(was + ghost.strokes.count)")
