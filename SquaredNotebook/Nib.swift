@@ -65,6 +65,7 @@ enum Nib {
     static func learn() async {
         let system = ProcessInfo.processInfo.operatingSystemVersionString
         guard UserDefaults.standard.dictionary(forKey: key)?["system"] as? String != system else { return }
+        let before = place.withLock { $0 }
         let all = await Studio.make {
             var all: [String: [Double]] = [:]
             // Thin and thick, as people write with it.
@@ -76,7 +77,8 @@ enum Nib {
             }
             return all
         }
-        guard !all.isEmpty else { return }
+        // If the app was left in the middle of it, some are missing. They are looked at next time.
+        guard !all.isEmpty, !before.away, place.withLock({ $0.times }) == before.times else { return }
         UserDefaults.standard.set(["system": system, "looks": all], forKey: key)
         known.withLock { $0 = nil }
     }
