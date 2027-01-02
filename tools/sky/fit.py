@@ -11,6 +11,8 @@ sub('Store.swift',[('        if new.changed < last { new.changed = Self.later(ne
   ('book.changed = Self.later(.now, than: max(book.changed, touched[id] ?? .distantPast))','book.changed = Sky.naive ? .now + Sky.clock : Self.later(.now + Sky.clock, than: max(book.changed, touched[id] ?? .distantPast))'),
   ('var inUse: Set<UUID> { Set(','var inUse: Set<UUID> { Gadget.held ?? Set(')])
 sub('ICloud.swift',[('here: true, up: true, clash:','here: Lazy.isHere(Sky.place.appending(path: name)), up: true, clash:')])
+import os
+if os.path.exists(A+'Subscription.swift'): sub('Subscription.swift',[('DateComponentsFormatter.localizedString(from: time, unitsStyle: .full)','"\\(time)"')])
 s=open(sys.argv[2]+'/try/icloud.swift').read()
 s=re.sub(r'^import (PencilKit|SwiftUI|UIKit)\n','',s,flags=re.M)
 s='@testable import Apple; import Foundation; import Observation\n'+s
@@ -58,9 +60,6 @@ p=A+'ICloud.swift'; s=open(p).read()
 one('found = Result { try Data(contentsOf: url) }','Lazy.read(url); found = Result { try Data(contentsOf: url) }')
 one('do { try data.write(to: url, options: .atomic) } catch { failed = error }','Lazy.mine(url); do { try data.write(to: url, options: .atomic) } catch { failed = error }')
 open(p,'w').write(s)
-# Linux has no words for how long something is free.
-p=A+'Subscription.swift'
-if 'DateComponentsFormatter' in open(p).read(): s=open(p).read(); one('return DateComponentsFormatter.localizedString(from: time, unitsStyle: .full)','return "\\(time)"'); open(p,'w').write(s)
 p=A+'SquaredApp.swift'; s=open(p).read(); one('@main\n',''); open(p,'w').write(s)
 # Nothing measures words here.
 p=A+'Things.swift'; s=open(p).read(); one('    private func high(_ size: Double) -> Double {\n','    private func high(_ size: Double) -> Double { size * 1.2 }\n    private func highest(_ size: Double) -> Double {\n'); open(p,'w').write(s)

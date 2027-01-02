@@ -1841,26 +1841,35 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
 
     /// Changes them so that undo brings the old ones back. Words without a letter can't be seen: they aren't kept, and no
     /// step is only about them.
-    private func set(_ new: [Thing]) {
+    ///
+    /// `alone`: a step of its own, whatever else comes of the same touch.
+    private func set(_ new: [Thing], alone: Bool = false) {
         guard new != things else { return }
         let old = things.filter { !$0.blank }, kept = new.filter { !$0.blank }
         show(new)
         guard kept != old else { return }
-        let apart = CommandLine.arguments.contains("ring")
-        if apart { canvas.undo.groupsByEvent = false; canvas.undo.beginUndoGrouping() }
-        defer { if apart { canvas.undo.endUndoGrouping() } }
-        canvas.undo.registerUndo(withTarget: self) { page in
+        let undo = canvas.undo, own = alone && undo.groupingLevel == 0 && !undo.isUndoing && !undo.isRedoing
+        // Never close a group that the system has opened for this touch: the next step within it would stop the app.
+        if own {
+            undo.groupsByEvent = false
+            undo.beginUndoGrouping()
+        }
+        undo.registerUndo(withTarget: self) { page in
             page.letGo()
             page.set(old)
+        }
+        if own {
+            undo.endUndoGrouping()
+            undo.groupsByEvent = true
         }
         strip?.desk?.setThings(kept, on: id)
     }
 
-    private func change(_ id: UUID?, _ change: (inout Thing) -> Void) {
+    private func change(_ id: UUID?, alone: Bool = false, _ change: (inout Thing) -> Void) {
         guard let index = things.firstIndex(where: { $0.id == id }) else { return }
         var new = things
         change(&new[index])
-        set(new)
+        set(new, alone: alone)
         if writing?.thing.id == id {
             writing?.thing.color = new[index].color
             writing?.field.textColor = new[index].ink(dark)
@@ -2038,10 +2047,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             strip?.desk?.undoChanged()
             return
         }
-        change(thing.id) { ($0.words, $0.letters, $0.box, $0.table) = (thing.words, thing.letters, thing.box, thing.table) }
-        // A step of its own, also when the same tap goes on and throws the note away: undo brings it back with its words.
-        let undo = canvas.undo
-        if undo.groupingLevel == 1, !undo.isUndoing, !undo.isRedoing { undo.endUndoGrouping() }
+        // Also when the same tap goes on and throws the note away: undo brings it back with its words.
+        change(thing.id, alone: true) { ($0.words, $0.letters, $0.box, $0.table) = (thing.words, thing.letters, thing.box, thing.table) }
     }
 
     /// What can be done with the shape in the hand.

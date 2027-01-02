@@ -33,7 +33,7 @@ extension Try {
     /// compared with what they did. A simulator keeps nothing of this, so only here it runs as on an iPad.
     func tally() async {
         let defaults = UserDefaults.standard, things = ["write", "highlight", "ask", "talk", "pdf", "photo", "shape", "laser", "ruler", "circle", "tabs", "search", "look", "export", "share", "paste", "scan"]
-        let made: Set = ["write", "highlight", "ask", "talk", "pdf", "photo", "scan", "paste"]
+        let own: Set = ["icloud", "drive", "cloud"], made: Set = ["write", "highlight", "ask", "talk", "pdf", "photo", "scan", "paste"]
         var calendar = Calendar(identifier: .iso8601)
         calendar.timeZone = .current
         func name(_ date: Date) -> String {
@@ -92,7 +92,15 @@ extension Try {
             await rest()
             see(Tally.memory.words.isEmpty, "person \(person): \(Tally.memory.words.count) are still waiting")
 
-            let got = Tally.got
+            // Where the notebooks are kept is counted once a day by the app itself.
+            var got = Tally.got
+            for (day, _) in opened {
+                let kept = got.filter { $0["day"] as? String == day }.flatMap { $0["use"] as? [String] ?? [] }.filter { own.contains($0) }
+                see(Set(kept).count == kept.count, "person \(person), \(day): counted twice: \(kept)")
+            }
+            for at in got.indices {
+                for key in ["use", "try"] { if let all = got[at][key] as? [String] { got[at][key] = all.filter { !own.contains($0) } } }
+            }
             arrived += got.count
             func sum(_ what: String, _ day: String? = nil) -> Int { got.filter { (day == nil || $0["day"] as? String == day) && $0[what] as? Bool == true }.count }
             func list(_ what: String, _ day: String? = nil) -> [String] { got.filter { day == nil || $0["day"] as? String == day }.flatMap { $0[what] as? [String] ?? [] }.sorted() }

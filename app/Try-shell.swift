@@ -175,6 +175,27 @@ extension Try {
             }
             go([])
             await wait(1)
+
+            // The whole window is closed, the last thing here. SwiftUI says nothing of it, so the pages have to hear it.
+            guard down, StripView.instancesRespond(to: NSSelectorFromString("closed:")) else { continue }
+            go([book])
+            await wait(1)
+            guard let gone = open(book), let scene = window.windowScene else { return check(false, "\(name): no notebook or no window to close") }
+            check(Qwen.around.withLock { $0.open }, "an open notebook doesn't hold the private model back")
+            await write(gone)
+            NotificationCenter.default.post(name: UIScene.didDisconnectNotification, object: NSObject())
+            check(!Desk.opened.isEmpty, "another window was closed, and the notebook in this one went with it")
+            NotificationCenter.default.post(name: UIScene.didDisconnectNotification, object: scene)
+            check(Desk.opened.isEmpty && store.inUse.isEmpty, "a notebook whose window was closed still counts as open")
+            check(!Qwen.around.withLock { $0.open }, "a notebook whose window was closed holds the private model back")
+            let last = Disk.queue.sync { Disk.drawing(book, all[gone.at]) }.strokes.count
+            say("the window was closed: \(last) lines of page \(gone.at + 1) are on the disk, \(gone.strip.page?.canvas.drawing.strokes.count ?? -1) on the screen")
+            check(last == gone.strip.page?.canvas.drawing.strokes.count, "what was written last in a window that was closed isn't kept")
+            // Here the window is still there, and nobody may lose the pages in front of them.
+            await wait(3)
+            check(gone.strip.page != nil, "a page that can be seen was taken away")
+            go([])
+            await wait(1)
         }
     }
 }

@@ -19,6 +19,9 @@ extension Try {
 
         func fresh() async {
             strip.page?.letGo()
+            // A made-up Pencil always presses alike. After its first line the app takes it for one that doesn't feel how hard it
+            // is pressed, and leaves the lines to PencilKit, which doesn't hear it here.
+            Pen.plain = false
             if store[book] != nil { desk.close(); store.delete(.notebook(book)) }
             book = make(2, down: false)
             open(book)
