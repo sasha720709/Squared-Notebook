@@ -617,7 +617,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
 
     /// Brings the open page and its neighbours to life and rests the others.
     private func tile() {
-        guard laid != .zero else { return }
+        guard laid != .zero, desk != nil else { return }
         if down { return tileDown() }
         let near = (alone ? [at] : [at, at + 1, at - 1]).filter(pages.indices.contains)
         let wanted = Set(near.map { pages[$0] })
@@ -667,6 +667,17 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
 
     /// Memory is short: what only waits for its turn goes.
     func slim() { spare = [] }
+
+    /// The notebook is closed, and everything in it is saved. Its pages go, whatever becomes of the rest.
+    func empty() {
+        desk = nil
+        others?.cancel()
+        for view in views.values {
+            view.putAway()
+            view.removeFromSuperview()
+        }
+        (views, spare, ready, fetching, fetched) = ([:], [], [:], [], [])
+    }
 
     private func retire(_ view: PageView) {
         if view === written { written = nil }
