@@ -61,7 +61,7 @@ final class Subscription {
         didSet { UserDefaults.standard.set(kept.flatMap { try? JSONEncoder().encode($0) }, forKey: "subscription.kept") }
     }
 
-    private func keep(_ deal: Transaction, _ proof: String) {
+    private func keep(_ deal: StoreKit.Transaction, _ proof: String) {
         guard let until = deal.expirationDate, deal.revocationDate == nil else { return }
         kept = Kept(id: deal.id, proof: proof, until: until)
     }
