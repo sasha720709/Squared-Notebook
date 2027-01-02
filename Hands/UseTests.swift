@@ -695,6 +695,10 @@ final class UseTests: HandsCase {
         XCTAssertEqual(failed, []); XCTAssertLessThan((book("Turn")?.bytes ?? 0) - before, 43 * max(1, (book("Turn")?.pages.count ?? 3) - 3), "turning the page wrote something")
     }
     /// Only when asked for: how late the second finger may come, for two versions side by side.
+    /// Out of a notebook that was made a moment before, again and again: does every tap on the way home arrive?
+    func testProbeHome() {
+        begin(); for round in 1...25 { make("Notebook", "Out \(round)"); home(); note("round \(round) is done") }
+    }
     func testProbeLate() {
         begin(); make("Notebook", "Turn"); word(0.3, 0.3); for _ in 0..<2 { tap("Page"); tap("Add after"); Thread.sleep(forTimeInterval: 1.5) }; Thread.sleep(forTimeInterval: 20)
         func number() -> Int { let one = any("count"); return one.exists ? Int("\(one.label) \(one.value ?? "")".components(separatedBy: " of").first?.split(separator: " ").last ?? "") ?? 0 : 0 }

@@ -49,7 +49,11 @@ fi
 one() { # name, device, what to run
   name=$1; on=$2; shift 2
   xcrun simctl boot $on 2>/dev/null; xcrun simctl bootstatus $on > /dev/null
-  xcodebuild test-without-building $what -destination "id=$on" -resultBundlePath /tmp/$name.xcresult -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 600 "$@" > /tmp/$name.log 2>&1
+  for try in 1 2 3; do  # A busy Mac sometimes says that it has no such device.
+    rm -rf /tmp/$name.xcresult
+    xcodebuild test-without-building $what -destination "id=$on" -resultBundlePath /tmp/$name.xcresult -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 600 "$@" > /tmp/$name.log 2>&1
+    grep -q "Unable to find a device" /tmp/$name.log || break; sleep 20; xcrun simctl bootstatus $on -b > /dev/null
+  done
   xcrun xcresulttool get test-results summary --path /tmp/$name.xcresult > $N/out/$name.json 2>&1
   grep -E "^Test Case .*(passed|failed)|error: |Restarting after|TEST EXECUTE" /tmp/$name.log | sed -E "s#/Users/runner/work/[^ ]*/app/##" > $N/out/$name.txt
   tail -c 3000000 /tmp/$name.log | gzip > $N/out/$name.log.gz
@@ -112,7 +116,8 @@ elif [ -s ../kit/which.txt ]; then
       xcrun simctl status_bar $on override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4 ;;
     *testPhone*) on=$phone ;;
   esac
-  [ -z "$mine" ] || one $PART $on $mine
+  pads=$(echo "$mine" | grep -v testPhone); some=$(echo "$mine" | grep testPhone)
+  if [ -n "$pads" ] && [ -n "$some" ]; then one $PART $pad $pads; one phone $phone $some; elif [ -n "$mine" ]; then one $PART $on $mine; fi
 else
   case $PART in
     inside) one inside $pad -only-testing:Inside; one hands $pad $(hands 0 3 6) ;;

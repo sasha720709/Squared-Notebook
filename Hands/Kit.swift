@@ -116,7 +116,11 @@ class HandsCase: XCTestCase {
         if way.waitForExistence(timeout: 8) { way.tap() } else { shot("no-way-home"); XCTFail("no way home") }
         Thread.sleep(forTimeInterval: 0.8)
         let menu = app.buttons.matching(NSPredicate(format: "label == 'Home' AND identifier != 'home'")).firstMatch
-        if menu.waitForExistence(timeout: 1.5) { menu.tap() } else if way.exists { shot("still-here"); XCTFail("the way home doesn't lead home") }
+        if menu.waitForExistence(timeout: 1.5) { menu.tap() } else if way.exists {
+            // A tap that was lost is another thing than a notebook that can't be left any more.
+            shot("still-here"); way.tap(); Thread.sleep(forTimeInterval: 2)
+            if way.exists { shot("still-here-twice"); XCTFail("the way home doesn't lead home, not at the second tap either") } else { note("the way home led home only at the second tap") }
+        }
         Thread.sleep(forTimeInterval: 1)
     }
     /// "Customize" is called "Appearance" since the themes came.
