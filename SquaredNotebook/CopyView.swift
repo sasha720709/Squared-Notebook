@@ -88,8 +88,9 @@ struct CopyView: View {
             Section {
                 TextField("Your instructions. Without any, everything is typed as you wrote it.", text: $copy.wishes, axis: .vertical).lineLimit(3...8).accessibilityIdentifier("wishes")
                 if let count = store[id]?.pages.count, count > 1 {
-                    Stepper("From page \(first)", value: $first, in: 1...last)
-                    Stepper("To page \(last)", value: $last, in: first...count)
+                    // Another device may take pages away while this is open.
+                    Stepper("From page \(first)", value: $first, in: 1...max(last, 1))
+                    Stepper("To page \(last)", value: $last, in: first...max(count, first))
                 }
                 if !copy.body.isEmpty { Button("Type it again", systemImage: "arrow.clockwise") { make(again: true) } }
             }
@@ -248,7 +249,7 @@ struct CopyView: View {
         progress = String(localized: "Making the PDF")
         let setter = Typeset(), whole = PDFDocument()
         defer { setter.close() }
-        func add(_ part: PDFDocument?) { for page in 0..<(part?.pageCount ?? 0) { if let page = part?.page(at: page) { whole.insert(page, at: whole.pageCount) } } }
+        func add(_ part: PDFDocument?) { for page in 0..<(part?.pageCount ?? 0) { if let page = part?.page(page) { whole.insert(page, at: whole.pageCount) } } }
         if copy.front {
             add(try await setter.title(copy.title, copy.lines))
             UserDefaults.standard.set(copy.lines, forKey: habit)

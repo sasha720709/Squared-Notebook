@@ -161,7 +161,7 @@ final class Reading {
             guard old != mark, smart || old != own + mark else { return nil }
             let empty = bare && print == nil && pictures.isEmpty && things.isEmpty
             let words = things.map(\.words).filter { !$0.isEmpty }
-            let printed = print.flatMap { print in PDFDocument(url: Papers.file(notebook.id, print.file))?.page(at: print.page)?.string }
+            let printed = print.flatMap { print in PDFDocument(url: Papers.file(notebook.id, print.file))?.page(print.page)?.string }
             return (mark, empty || !smart ? nil : picture(notebook, page), empty ? nil : data.flatMap { try? PKDrawing(data: $0) }, empty ? nil : (words + [printed ?? ""]).joined(separator: "\n"))
         }
         guard let new else { return (page, nil, true) }

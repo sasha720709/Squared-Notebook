@@ -535,9 +535,8 @@ final class Desk {
 
     /// A whiteboard has one page only: a copied one lies on it as a picture.
     nonisolated private static func first(_ pdf: Data) -> UIImage? {
-        guard let page = PDFDocument(data: pdf)?.page(at: 0) else { return nil }
-        let size = page.bounds(for: .cropBox).size, scale = 2000 / max(size.width, size.height, 1)
-        return page.thumbnail(of: CGSize(width: size.width * scale, height: size.height * scale), for: .cropBox)
+        guard let document = PDFDocument(data: Burn.flat(pdf) ?? pdf), let page = document.page(0) else { return nil }
+        return withExtendedLifetime(document) { Papers.picture(page, within: CGSize(width: 2000, height: 2000)) }
     }
 
     private func pastePage(_ copied: Copied) {
