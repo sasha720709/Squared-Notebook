@@ -298,6 +298,36 @@ def release(how):
     print("release now:", get(f"/v1/appStoreVersions/{draft()}")["data"]["attributes"]["releaseType"])
 
 
+def submit(number, build):
+    """Sends this version with this build to Apple's review. Only with Sasha's yes for exactly this one. It looks at everything first and stops at the first thing that isn't as expected."""
+    one = [v for v in versions if v["attributes"].get("appStoreState") == "PREPARE_FOR_SUBMISSION"]
+    if len(one) != 1 or one[0]["attributes"]["versionString"] != number: sys.exit("this version isn't waiting to be sent")
+    there = (get(f'/v1/appStoreVersions/{one[0]["id"]}/build') or {}).get("data")
+    if not there or there["attributes"]["version"] != build: sys.exit("another build is on the page")
+    print("sending", number, "build", build, "release:", get(f'/v1/appStoreVersions/{one[0]["id"]}')["data"]["attributes"]["releaseType"])
+    open_ones = [r for r in get(f'/v1/reviewSubmissions?filter[app]={app["id"]}&filter[platform]=IOS&limit=20')["data"] if r["attributes"].get("state") not in ("COMPLETE", "CANCELING", "COMPLETING")]
+    print("submissions that are open:", [r["attributes"].get("state") for r in open_ones])
+    if any(r["attributes"].get("state") != "READY_FOR_REVIEW" for r in open_ones): sys.exit("another one is with Apple already")
+    if open_ones: ours = open_ones[0]
+    else:
+        made = call("POST", "/v1/reviewSubmissions", {"data": {"type": "reviewSubmissions", "attributes": {"platform": "IOS"}, "relationships": {"app": {"data": {"type": "apps", "id": app["id"]}}}}})
+        if not made: sys.exit("no submission made")
+        ours = made["data"]
+    inside = get(f'/v1/reviewSubmissions/{ours["id"]}/items?include=appStoreVersion&limit=20')["data"]
+    if not inside:
+        if not call("POST", "/v1/reviewSubmissionItems", {"data": {"type": "reviewSubmissionItems", "relationships": {
+                "reviewSubmission": {"data": {"type": "reviewSubmissions", "id": ours["id"]}},
+                "appStoreVersion": {"data": {"type": "appStoreVersions", "id": one[0]["id"]}}}}}): sys.exit("Apple doesn't take the version, nothing sent")
+        inside = get(f'/v1/reviewSubmissions/{ours["id"]}/items?include=appStoreVersion&limit=20')["data"]
+    if len(inside) != 1 or related(inside[0], "appStoreVersion") != one[0]["id"]: sys.exit("something else is in the submission, nothing sent")
+    if not call("PATCH", f'/v1/reviewSubmissions/{ours["id"]}', {"data": {"type": "reviewSubmissions", "id": ours["id"], "attributes": {"submitted": True}}}): sys.exit("not sent")
+    for _ in range(4):
+        now = get(f'/v1/reviewSubmissions/{ours["id"]}')["data"]["attributes"]
+        print("submission now:", now.get("state"), now.get("submittedDate"))
+        if now.get("submittedDate"): break
+        time.sleep(5)
+
+
 def prepare(number):
     """Makes the page for the next version, as a draft, and says in every language what is new (whats-new.json). Nothing is submitted."""
     global versions, infos
@@ -330,6 +360,9 @@ if MODE.split()[0] == "prepare":
     prepare(MODE.split()[1])
     key()
 if MODE.split()[0] == "release": release(MODE.split()[1])
+if MODE.split()[0] == "submit":
+    submit(MODE.split()[1], MODE.split()[2])
+    versions = get(f'/v1/apps/{app["id"]}/appStoreVersions?limit=5')["data"]
 if MODE.split()[0] == "testers": testers(MODE.split()[1:])
 if MODE == "key": key()
 if MODE == "amend":
