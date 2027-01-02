@@ -15,6 +15,7 @@ extension Try {
         if CommandLine.arguments.contains("library") { return await pausesAtHome() }
         if CommandLine.arguments.contains("photos") { return await pausesWithPhotos() }
         if CommandLine.arguments.contains("asking") { return await pausesWhileAsking() }
+        if CommandLine.arguments.contains("held") { return await pausesWhileHeld() }
         let pulse = Pulse()
         defer { pulse.stop() }
         func took(_ name: String, rest: Double = 0.7, _ work: () async -> Void) async {
