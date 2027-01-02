@@ -20,6 +20,11 @@ struct Cells: Codable, Hashable {
     var right: Bool { mirrored == true }
     var words: String { cells.map { $0.joined(separator: " | ") }.joined(separator: "\n") }
 
+    /// What is written in a cell.
+    func words(_ row: Int, _ column: Int) -> String {
+        cells.indices.contains(row) && cells[row].indices.contains(column) ? cells[row][column] : ""
+    }
+
     /// Nothing if there is no cell. What is too much for a page is left out.
     init?(_ rows: [[String]], head: Bool) {
         let rows = rows.prefix(60), wide = min(rows.map(\.count).max() ?? 0, 16)
@@ -36,6 +41,27 @@ struct Cells: Codable, Hashable {
         for words in cells.joined() {
             if let letter = words.unicodeScalars.first(where: \.properties.isAlphabetic) { return mirrored = Letters.backwards(letter) }
         }
+    }
+}
+
+extension Cells {
+    private enum CodingKeys: String, CodingKey { case cells, head, widths, heights, mirrored }
+
+    /// From a file. In a damaged one the widths and heights may not fit to the cells.
+    init(from decoder: Decoder) throws {
+        let kept = try decoder.container(keyedBy: CodingKeys.self)
+        let rows = try kept.decode([[String]].self, forKey: .cells)
+        guard var table = Cells(rows, head: try kept.decode(Bool.self, forKey: .head)) else {
+            throw DecodingError.dataCorruptedError(forKey: .cells, in: kept, debugDescription: "no cell")
+        }
+        let widths = try kept.decode([Double].self, forKey: .widths), heights = try kept.decode([Double].self, forKey: .heights)
+        if widths.count >= table.columns, heights.count >= table.rows, (widths + heights).allSatisfy({ $0.isFinite && $0 > 0 }) {
+            // More rows than a new table may have: they were added by hand.
+            table.cells = heights.indices.map { row in widths.indices.map { column in rows.indices.contains(row) && rows[row].indices.contains(column) ? rows[row][column] : "" } }
+            (table.widths, table.heights) = (widths, heights)
+        }
+        table.mirrored = try kept.decodeIfPresent(Bool.self, forKey: .mirrored) ?? table.mirrored
+        self = table
     }
 }
 
@@ -85,7 +111,7 @@ extension Thing {
     }
 
     private func cellText(_ row: Int, _ column: Int, _ dark: Bool = false) -> NSAttributedString {
-        let style = NSMutableParagraphStyle(), words = table?.cells[row][column] ?? ""
+        let style = NSMutableParagraphStyle(), words = table?.words(row, column) ?? ""
         style.alignment = cellSide(words)
         return NSAttributedString(string: words, attributes: [.font: cellFont(row), .foregroundColor: ink(dark), .paragraphStyle: style])
     }

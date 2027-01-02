@@ -1872,10 +1872,10 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         field.backgroundColor = .clear
         field.textColor = thing.ink(dark)
         field.tintColor = Ink.mark(dark && thing.kind != .note)
-        field.textAlignment = table.map { thing.cellSide($0.cells[cell / $0.columns][cell % $0.columns]) } ?? thing.side
+        field.textAlignment = table.map { thing.cellSide($0.words(cell / $0.columns, cell % $0.columns)) } ?? thing.side
         field.textContainerInset = .zero
         field.textContainer.lineFragmentPadding = 0
-        field.text = table.map { $0.cells[cell / $0.columns][cell % $0.columns] } ?? thing.words
+        field.text = table.map { $0.words(cell / $0.columns, cell % $0.columns) } ?? thing.words
         field.delegate = self
         field.accessibilityIdentifier = "words"
         writing = (thing, field)
@@ -1938,9 +1938,20 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         guard var thing = writing?.thing else { return }
         writing = nil
         field.removeFromSuperview()
-        // The columns of a table share its width as the new words need it, unless something is written by hand in it.
-        if let old = things.first(where: { $0.id == thing.id }), let cells = thing.table?.cells, cells != old.table?.cells,
-           !canvas.drawing.strokes.contains(where: { $0.renderBounds.intersects(thing.box) }) { thing = old.filled(cells) }
+        if let old = things.first(where: { $0.id == thing.id }), let new = thing.table, var cells = old.table?.cells {
+            if old.table?.rows == new.rows, old.table?.columns == new.columns {
+                cells = new.cells
+            } else {
+                // It got more rows or others meanwhile, from the AI for example. Only what was typed goes into it.
+                let row = cell / new.columns, column = cell % new.columns
+                if cells.indices.contains(row), cells[row].indices.contains(column) { cells[row][column] = new.words(row, column) }
+                thing = old
+                thing.table?.cells = cells
+                thing.arrange(row)
+            }
+            // The columns of a table share its width as the new words need it, unless something is written by hand in it.
+            if cells != old.table?.cells, !canvas.drawing.strokes.contains(where: { $0.renderBounds.intersects(thing.box) }) { thing = old.filled(cells) }
+        }
         if lifts > 0 {
             lifts = 0
             settle()
@@ -1972,13 +1983,17 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         if thing.table != nil {
             rest.append(UIAction(title: String(localized: "Add a row"), image: UIImage(systemName: "rectangle.split.1x2")) { [weak self] _ in
                 guard let self else { return }
+                written()
                 // At the end of the page it goes up: nobody would see the new row.
                 change(id) { [size] in
                     $0.addRow()
                     $0.box.origin.y = max(min($0.box.minY, size.height - $0.box.height), 0)
                 }
             })
-            rest.append(UIAction(title: String(localized: "Add a column"), image: UIImage(systemName: "rectangle.split.2x1")) { [weak self] _ in self?.change(id) { $0.addColumn() } })
+            rest.append(UIAction(title: String(localized: "Add a column"), image: UIImage(systemName: "rectangle.split.2x1")) { [weak self] _ in
+                self?.written()
+                self?.change(id) { $0.addColumn() }
+            })
         }
         rest.append(UIAction(title: String(localized: "Duplicate"), image: UIImage(systemName: "plus.square.on.square")) { [weak self] _ in self?.double(id) })
         rest.append(UIAction(title: String(localized: "To the back"), image: UIImage(systemName: "square.3.layers.3d.bottom.filled")) { [weak self] _ in
@@ -1988,7 +2003,11 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         holder.choices = UIMenu(children: [palette] + rest)
     }
 
+    /// The words that are being written are done: what comes next changes the same shape.
+    private func written() { writing?.field.resignFirstResponder() }
+
     private func double(_ id: UUID) {
+        written()
         guard var new = things.first(where: { $0.id == id }) else { return }
         new.id = UUID()
         new.box = new.box.offsetBy(dx: 30, dy: 30)
