@@ -231,7 +231,13 @@ extension Moodle {
                 kept.checked?[homework.id]?.laid = true
                 return copy
             }
-            Comment.add(new.map { Comment.New(id: Self.name(homework.id, $0.words), words: $0.words, date: said.when, place: $0.place) }, by: .teacher, to: id, in: store)
+            // A teacher may write the same words at several places.
+            var times: [String: Int] = [:]
+            Comment.add(new.map { one in
+                let before = times[one.words, default: 0]
+                times[one.words] = before + 1
+                return Comment.New(id: Self.name(homework.id, one.words + (before > 0 ? " \(before)" : "")), words: one.words, date: said.when, place: one.place)
+            }, by: .teacher, to: id, in: store)
             kept.checked?[homework.id]?.laid = true
         }
         return id

@@ -40,8 +40,10 @@ struct Comment: Codable, Hashable {
 
     /// Lays comments on the pages of a notebook, open or not. On an open page one undo takes back all of that page.
     @MainActor static func add(_ new: [New], by author: Author, to notebook: UUID, in store: Store) {
-        guard let book = store[notebook], let first = book.pages.first else { return }
         let desk = Desk.opened.first { $0.notebook == notebook && !$0.reading }
+        // Somebody may be writing words there just now. They are put down first, or what is laid there would take their place.
+        for page in Set(new.compactMap(\.place?.page) + (store[notebook]?.pages.prefix(1) ?? [])) { desk?.strip.view(page)?.letGo() }
+        guard let book = store[notebook], let first = book.pages.first else { return }
         var all: [UUID: [Thing]] = [:]
         for one in new {
             let page = one.place?.page ?? first
