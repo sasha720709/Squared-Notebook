@@ -1228,7 +1228,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     func showAll() {
         guard board else { return }
         letGo()
-        UIView.transition(with: self, duration: 0.25, options: .transitionCrossDissolve) { self.look(at: self.area(nil)) }
+        UIView.transition(with: self, duration: 0.25, options: StripView.fade) { self.look(at: self.area(nil)) }
     }
 
     /// The canvas goes back by itself to where it may rest. Sent there as well, it went twice as far, so it is only
@@ -1309,7 +1309,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             page.bareAll()
             page.turn(old.wide, old.ink, old.pictures, old.things)
         }
-        UIView.transition(with: strip, duration: 0.3, options: .transitionCrossDissolve) {
+        UIView.transition(with: strip, duration: 0.3, options: StripView.fade) {
             desk.shape(self.id, wide: wide)
             self.cut(to: wide ? Paper.wide : Paper.size)
             if let sheet = self.sheet { self.lay(sheet, self.hue) }
@@ -1483,7 +1483,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
 
     /// A tap where nothing is: a note, or a place to write.
     private func drop(at point: CGPoint) {
-        guard let desk = strip?.desk, tool == .note || tool == .text else { return }
+        guard let desk = strip?.desk, strip?.opens(self) == true, tool == .note || tool == .text else { return }
         var new = tool == .note ? Thing(.note, from: CGPoint(x: point.x - 100, y: point.y - 100), to: CGPoint(x: point.x + 100, y: point.y + 100), color: desk.light)
             : Thing(.text, from: point, to: CGPoint(x: point.x + 40, y: point.y + 32), color: desk.shade)
         if new.kind == .text { new.box.origin.y -= 16 }
@@ -1494,7 +1494,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
 
     /// Lets the words of a shape be written, right where they stand.
     private func write(_ thing: Thing) {
-        guard writing == nil, !thing.kind.thin else { return }
+        guard held == thing.id, writing == nil, !thing.kind.thin else { return }
         let field = UITextView()
         field.backgroundColor = .clear
         field.textColor = thing.ink(dark)
@@ -1594,9 +1594,11 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         hold(new.id)
     }
 
-    /// Nothing is written while a picture or a shape is in the hand.
+    /// Nothing is written while a picture or a shape is in the hand. The page may have been turned while it was drawn: there
+    /// nothing would put it down again, and no page would turn any more.
     private func hold(_ id: UUID) {
         deselect()
+        guard strip?.opens(self) != false else { return }
         held = id
         let thing = things.first { $0.id == id }
         holder.free = thing.map { $0.kind != .text } ?? false
@@ -1916,6 +1918,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             }
         case .ended:
             strip?.hold(false)
+            // The page was turned under it.
+            if strip?.opens(self) == false { return deselect() }
             if carrying {
                 if lifted == nil { present("picked", at: end) } else { drop() }
             } else if still {
