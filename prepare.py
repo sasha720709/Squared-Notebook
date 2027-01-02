@@ -126,6 +126,10 @@ change('Steps.swift', '        let time = Date.now\n', '''        let time = Dat
 # 4. The settings of the copy.
 plist = app / 'Info.plist'
 text = plist.read_text().replace('$(GOOGLE_CLIENT_ID)', '' if 'store' in sys.argv else '1234-demo.apps.googleusercontent.com')
+# The App Store edition of the newest app: a file edition.txt beside the tests.
+if (here / 'edition.txt').exists():
+    text, n = re.subn(r'(<key>AppStoreEdition</key>\s*)<(?:true|false)/>', r'\1<true/>', text)
+    if not n: missing.append('Info.plist: AppStoreEdition')
 plist.write_text(text.replace('</dict>\n</plist>', '\t<key>NSAppTransportSecurity</key>\n\t<dict><key>NSAllowsLocalNetworking</key><true/><key>NSAllowsArbitraryLoads</key><true/></dict>\n</dict>\n</plist>'))
 
 # 5. Two more targets.

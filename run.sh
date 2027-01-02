@@ -23,6 +23,7 @@ case "$mine" in ''|*:Inside*) ;; *) rm kit/Inside/*.swift; echo 'import XCTest' 
 case "$mine" in ''|*Hands/NewTests*) ;; *) rm -f kit/Hands/NewTests.swift ;; esac
 python3 kit/prepare.py app kit $store $(grep -qE "ReadBelow|NewCircle" kit/which.txt 2>/dev/null && echo -taps) > $N/out/prepare.txt 2>&1
 (cd $N && exec python3 "$OLDPWD/kit/stub.py" > $N/out/stub.txt 2>&1) &
+[ -f kit/edition.txt ] && touch $N/edition
 cd app
 find_one() { xcrun simctl list devices available | grep "$1" | tail -1 | grep -oE '[0-9A-F-]{36}'; }
 pad=$(find_one "iPad Air 11"); phone=$(find_one "iPhone")
