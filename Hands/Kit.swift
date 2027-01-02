@@ -43,6 +43,18 @@ class HandsCase: XCTestCase {
         app.launch()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 60))
         Thread.sleep(forTimeInterval: 1.5)
+        full()
+    }
+    /// iPadOS remembers the window a test before has made smaller. This one begins with all of the screen.
+    func full() {
+        guard UIDevice.current.userInterfaceIdiom == .pad else { return }
+        let board = XCUIApplication(bundleIdentifier: "com.apple.springboard"), screen = board.frame, all = board.coordinate(withNormalizedOffset: .zero)
+        func small() -> CGRect? { let now = app.windows.firstMatch.frame; return now.width < screen.width - 40 || now.height < screen.height - 40 ? now : nil }
+        guard let first = small() else { return }
+        all.withOffset(CGVector(dx: first.midX, dy: first.minY + 6)).doubleTap(); Thread.sleep(forTimeInterval: 1.5)
+        for _ in 0..<2 { if let now = small() { note("the window is still \(now)"); all.withOffset(CGVector(dx: now.maxX - 5, dy: now.maxY - 5)).press(forDuration: 0.4, thenDragTo: all.withOffset(CGVector(dx: screen.width - 2, dy: screen.height - 2)), withVelocity: .slow, thenHoldForDuration: 0.3); Thread.sleep(forTimeInterval: 1.5)
+            if let now = small(), now.minX > 20 || now.minY > 20 { all.withOffset(CGVector(dx: now.midX, dy: now.minY + 6)).press(forDuration: 0.3, thenDragTo: all.withOffset(CGVector(dx: now.width / 2, dy: 6)), withVelocity: .slow, thenHoldForDuration: 0.3); Thread.sleep(forTimeInterval: 1.5) } } }
+        note("the window was \(first), now \(app.windows.firstMatch.frame)")
     }
     /// Closes the app and opens it with what is in it.
     func again(_ more: [String] = []) {
