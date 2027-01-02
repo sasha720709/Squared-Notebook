@@ -361,7 +361,8 @@ final class Vault {
 
     /// After each start of the app, and whenever Apple has something new to say.
     func bring() async throws {
-        guard let proof = await Subscription.shared.word(), proof != brought else { return }
+        // Without an account there is nobody it could count for: then it goes along after the sign-in.
+        guard Account.shared.pass != nil, let proof = await Subscription.shared.word(), proof != brought else { return }
         do {
             try await Remote.shared.ask("/app/cloud/paid", "POST", ["proof": proof])
             elsewhere = nil
