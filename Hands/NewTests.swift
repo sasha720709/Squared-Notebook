@@ -872,45 +872,39 @@ final class NewTests: HandsCase {
 
     // MARK: Build 243
 
-    /// One's own handwriting. Lines that are no letters make it ask once more, and it never hangs.
-    func testNewWriteLikeMe() {
-        executionTimeAllowance = 1800; begin("sk-ant-demo"); settings("Handwriting"); shot("handwriting", wait: 1); let way = any("own.hand"); for _ in 0..<5 where !way.exists { app.swipeUp(velocity: .slow) }; guard way.waitForExistence(timeout: 4) else { return XCTFail("no “Write like me”") }; way.tap(); shot("languages", wait: 1)
-        let next = app.buttons.matching(identifier: "sample.next").firstMatch; func rows() -> [XCUIElement] { app.descendants(matching: .any).matching(identifier: "sample.row").allElementsBoundByIndex }
-        func start(_ language: String) -> Bool { let one = any("sample." + language); for _ in 0..<3 where !one.isHittable { app.swipeUp(velocity: .slow) }; one.tap(); Thread.sleep(forTimeInterval: 1.2); return !rows().isEmpty }
-        func stroke(_ row: XCUIElement, _ a: (Double, Double), _ b: (Double, Double)) { let f = row.frame, size = app.windows.firstMatch.frame.size; touch([[(Double((f.minX + f.width * a.0) / size.width), Double((f.minY + f.height * a.1) / size.height)), (Double((f.minX + f.width * b.0) / size.width), Double((f.minY + f.height * b.1) / size.height))]], seconds: 0.08) }
-        func out() { for _ in 0..<4 where next.exists || app.buttons["Cancel"].firstMatch.exists { for name in ["Cancel", "Back"] where app.buttons[name].firstMatch.exists { let one = app.navigationBars.buttons[name].exists ? app.navigationBars.buttons[name].firstMatch : app.buttons[name].firstMatch; one.tap(); Thread.sleep(forTimeInterval: 0.8); break } } }
-        func go(_ what: String) -> Bool { guard next.isEnabled else { shot("not-enabled-" + what); XCTFail("\(what): what was written doesn't count"); return false }; next.tap(); Thread.sleep(forTimeInterval: 0.8); return true }
-        // Left at once, and with something in it.
-        guard start("en") else { shot("no-rows"); return XCTFail("no rows to write in") }; shot("rows"); XCTAssertFalse(next.isEnabled, "one gets on without writing"); stroke(rows()[0], (0.1, 0.3), (0.3, 0.7)); shot("one-line"); out(); XCTAssertFalse(next.exists, "“Cancel” doesn't lead out"); _ = start("he"); shot("hebrew"); out()
-        // Dashes and dots instead of letters; the iPad is turned in between.
-        func fill(_ name: String, _ write: (XCUIElement, Int, Int) -> Void) -> Bool {
-            for step in 0..<12 {
-                let all = rows(); guard !all.isEmpty else { break }
-                for n in all.indices { let row = rows()[n]; if !row.isHittable { app.swipeUp(velocity: .slow) }; write(row, n, step); Thread.sleep(forTimeInterval: 0.4)
-                    // Every row with something in it has a cross.
-                    let crosses = app.buttons.matching(NSPredicate(format: "label == 'Clear' OR (label == 'Undo' AND enabled == true)")).count; if crosses < n + 1 { note("\(name) \(step): row \(n) is empty after writing (\(crosses) crosses), its place \(row.frame), now \(rows()[n].frame)"); shot("empty-\(step)-\(n)"); write(rows()[n], n, step); Thread.sleep(forTimeInterval: 0.4); note("written once more: \(app.buttons.matching(NSPredicate(format: "label == 'Clear' OR (label == 'Undo' AND enabled == true)")).count) crosses") } }
-                shot("\(name)-\(step)", wait: 0.4); if step == 1, name == "dashes" { XCUIDevice.shared.orientation = .landscapeLeft; shot("lying", wait: 1.5); XCUIDevice.shared.orientation = .portrait; Thread.sleep(forTimeInterval: 1.5) }
-                let last = next.label == "Finish"; guard go("\(name) \(step)") else { return false }; if !last { continue }
-                let since = Date.now; while !next.exists, !app.navigationBars.buttons["Done"].exists, -since.timeIntervalSinceNow < 240 { Thread.sleep(forTimeInterval: 0.5) }; note("\(name): \(String(format: "%.1f", -since.timeIntervalSinceNow)) s after “Finish”, asks again \(says("Once more", 1)), rows \(rows().count)"); shot("\(name)-learned"); here(name)
-                XCTAssertTrue(next.exists || app.navigationBars.buttons["Done"].exists, "\(name): it is still learning after four minutes"); return app.navigationBars.buttons["Done"].exists
-            }
-            return false
+    /// Lines that the app finishes, in one's own handwriting: "2 + 2 =" gets its 4, a tap keeps it, an AI that fails is never in the way, and forgetting forgets.
+    func testNewFinishMyLines() {
+        executionTimeAllowance = 1500; begin(); let way = any("finish.lines")
+        func rows() -> Bool { settings("Handwriting"); for _ in 0..<5 where !way.exists { app.swipeUp(velocity: .slow) }; return way.waitForExistence(timeout: 4) }
+        guard rows() else { shot("no-row"); return XCTFail("no “Finish my lines”") }; shot("without-a-key"); XCTAssertFalse(way.isEnabled, "“Finish my lines” without an AI")
+        let forget = app.buttons["Forget my handwriting"].firstMatch; XCTAssertFalse(forget.exists, "a handwriting is known on a new iPad")
+        var on: Bool { (way.value as? String) == "1" }; begin("sk-ant-demo"); guard rows() else { return XCTFail("no “Finish my lines”") }; if !on { way.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap(); Thread.sleep(forTimeInterval: 1) }; shot("on"); XCTAssertTrue(on, "it can't be turned on")
+        // 2 + 2 =, each sign as somebody writes it, and how much ink is there then.
+        func sum(_ x: Double, _ y: Double) {
+            let high = 0.022, wide = 0.017, two = [(0.0, 0.25), (0.25, 0.02), (0.7, 0.0), (0.95, 0.25), (0.8, 0.5), (0.0, 1.0), (1.0, 1.0)], signs: [(Double, [(Double, Double)])] = [(0, two), (1.9, [(0.0, 0.55), (0.9, 0.55)]), (1.9, [(0.45, 0.15), (0.45, 0.95)]), (3.8, two), (5.7, [(0.0, 0.4), (0.9, 0.4)]), (5.7, [(0.0, 0.7), (0.9, 0.7)])]
+            for (at, way) in signs { touch([way.map { (x + (at + $0.0) * wide, y + $0.1 * high) }], seconds: 0.12) }
         }
-        _ = start("en"); _ = fill("dashes") { row, n, _ in if n % 2 == 0 { stroke(row, (0.1, 0.5), (0.8, 0.5)) } else { stroke(row, (0.5, 0.5), (0.505, 0.5)) } }; out(); XCTAssertFalse(next.exists, "no way out after learning"); if app.navigationBars.buttons["Done"].exists, rows().isEmpty { shot("where") }
-        // A line for every letter, and one for every word: that can be told apart.
-        _ = start("en")
-        let good = fill("letters") { row, n, step in
-            let singles = [[13, 13, 13, 13], [10, 15]]
-            if step < 2, n < singles[step].count { let many = singles[step][n]; for k in 0..<many { let x = (Double(k) + 0.5) / Double(many); stroke(row, (x - 0.008, 0.25), (x + 0.008, 0.65)) } }
-            else { for k in 0..<[9, 8, 8, 8][min(n, 3)] { let x = 0.04 + Double(k) * 0.1; stroke(row, (x, 0.4), (x + 0.05, 0.62)) } }
+        func ink(_ name: String) -> [PKStroke] {
+            guard let root = documents?.appending(path: "Notebooks"), let all = FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil) else { return [] }; let page = book(name)?.pages.first ?? "?"
+            return all.compactMap { $0 as? URL }.first { $0.pathExtension == "ink" && $0.lastPathComponent.hasPrefix(page) }.flatMap { try? Data(contentsOf: $0) }.flatMap { try? PKDrawing(data: $0) }?.strokes ?? []
         }
-        note("a hand came of it: \(good)"); if good { shot("hand"); app.navigationBars.buttons["Done"].tap(); Thread.sleep(forTimeInterval: 1); shot("kept") } else { out() }
-        let finishes = app.switches.firstMatch; note("“Finish my lines” is there: \(finishes.exists)")
-        if good, finishes.exists {
-            finishes.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap(); shot("finishes", wait: 1); again(["-withkey", "sk-ant-wrong"]); make("Notebook", "Lines"); for n in 0..<4 { word(0.15, 0.25 + Double(n) * 0.06, 0.4); Thread.sleep(forTimeInterval: 2.5) }; shot("wrote-on", wait: 2); XCTAssertFalse(app.alerts.firstMatch.exists, "an alert while writing"); XCTAssertGreaterThan(book("Lines")?.bytes ?? 0, 0); home()
-            settings("Handwriting"); for _ in 0..<5 where !way.exists { app.swipeUp(velocity: .slow) }; way.tap(); Thread.sleep(forTimeInterval: 1); any("sample.en").press(forDuration: 1.2); shot("menu"); if app.buttons["Delete"].firstMatch.exists { app.buttons["Delete"].firstMatch.tap(); Thread.sleep(forTimeInterval: 1); let sure = app.buttons.matching(NSPredicate(format: "label == 'Delete'")).allElementsBoundByIndex.last; sure?.tap(); shot("deleted", wait: 1); XCTAssertFalse(app.switches.firstMatch.exists, "the handwriting is still there") } else { XCTFail("it can't be deleted") }
+        func hands() -> Int { guard let root = documents?.deletingLastPathComponent().appending(path: "Library/Application Support/hands") else { return -1 }; return ((try? FileManager.default.contentsOfDirectory(atPath: root.path)) ?? []).count }
+        again(["-withkey", "sk-ant-demo"]); make("Notebook", "Sums"); var kept = 0
+        for n in 0..<5 {
+            let y = 0.2 + Double(n) * 0.07; sum(0.15, y); shot("sum-\(n)", wait: 7); let before = ink("Sums").count; touch([[(0.15 + 8.6 * 0.017, y + 0.012), (0.1501 + 8.6 * 0.017, y + 0.012)]], seconds: 0.05); Thread.sleep(forTimeInterval: 1.8); let now = ink("Sums"), more = now.dropFirst(before).map { $0.renderBounds.height }
+            note("sum \(n): \(before) strokes, then \(now.count), the new ones \(more.map { Int($0) }) high"); if (more.max() ?? 0) > 12 { kept += 1; shot("kept-\(n)"); if n == 4 { app.buttons["Undo"].firstMatch.tap(); Thread.sleep(forTimeInterval: 1.8); XCTAssertEqual(ink("Sums").count, before, "one Undo doesn't take the finished line back"); shot("undone") } }
         }
-        here("one's own handwriting")
+        note("\(kept) of 5 sums were finished"); XCTAssertGreaterThan(kept, 0, "no sum got its result")
+        // What lies there faintly goes as soon as one writes on, and nothing of it stays.
+        let was = ink("Sums").count; sum(0.15, 0.6); Thread.sleep(forTimeInterval: 5); shot("faint"); word(0.15, 0.7, 0.3); shot("gone", wait: 0.3); Thread.sleep(forTimeInterval: 2); note("written on: \(was) then \(ink("Sums").count)"); XCTAssertEqual(ink("Sums").count, was + 7, "what lay there faintly became ink"); here("finished lines"); home()
+        // An AI that fails: nothing appears, nothing is asked, and everything written is there.
+        for how in ["401", "529", "garbage", "empty", "long", "html"] {
+            again(["-withkey", "sk-ant-" + how]); open("Sums"); let was = ink("Sums").count; for n in 0..<3 { word(0.5, 0.2 + Double(n) * 0.06, 0.3); Thread.sleep(forTimeInterval: 2.2) }; shot("with-" + how); XCTAssertFalse(app.alerts.firstMatch.exists, "\(how): an alert while writing"); Thread.sleep(forTimeInterval: 1); XCTAssertEqual(ink("Sums").count, was + 3, "\(how): something written is missing, or something came"); any("tool-pen").exists ? app.buttons["Undo"].firstMatch.tap() : XCTFail("\(how): the bar is gone"); home(); here(how)
+            if how == "401" { XCTAssertTrue(rows()); shot("trouble", wait: 1); XCTAssertTrue(says("didn't accept the API key", 3), "nothing says why no line is finished") }
+        }
+        // Forgotten, also while it is still learning, and after starting again.
+        again(["-withkey", "sk-ant-demo"]); note("\(hands()) hands on the disk"); open("Sums"); sum(0.5, 0.45); Thread.sleep(forTimeInterval: 2); home(); guard rows() else { return XCTFail("no “Finish my lines”") }; shot("known", wait: 1); guard forget.waitForExistence(timeout: 6) else { return XCTFail("nothing was learned") }
+        forget.tap(); shot("sure", wait: 1); let sure = app.buttons.matching(NSPredicate(format: "label == 'Forget'")).firstMatch; guard sure.waitForExistence(timeout: 4) else { return XCTFail("it doesn't ask before it forgets") }; sure.tap(); Thread.sleep(forTimeInterval: 8); shot("forgotten"); note("\(hands()) hands left"); XCTAssertFalse(forget.exists, "the handwriting is still known"); XCTAssertEqual(hands(), 0, "a file of the handwriting is left"); again(["-withkey", "sk-ant-demo"]); XCTAssertTrue(rows()); XCTAssertFalse(forget.exists, "the handwriting is back after starting again"); here("one's own handwriting")
     }
 
     /// Drawn, and the app left in the same moment: the cover shows it.
@@ -961,30 +955,7 @@ final class NewTests: HandsCase {
         try XCTSkipUnless(FileManager.default.fileExists(atPath: Self.folder.appending(path: "edition").path), "only with the App Store edition")
         begin("sk-ant-demo", Self.campus); Thread.sleep(forTimeInterval: 5); shot("home"); XCTAssertFalse(says("Homework", 3), "homework of a university in the App Store edition"); settings(); shot("settings"); var rows = buttons; for n in 0..<6 { app.swipeUp(velocity: .slow); rows += " | " + buttons; if n % 2 == 1 { shot("settings-\(n)") } }; note("settings: \(rows)"); for word in ["Moodle", "Bump", "Try the subscription"] { XCTAssertFalse(rows.contains(word), "“\(word)” in the App Store edition") }
         again(); settings("Your AI"); shot("your-ai", wait: 1); any("ai.notebook").tap(); shot("keys", wait: 1); var names = app.descendants(matching: .any).allElementsBoundByIndex.prefix(250).map(\.label).joined(separator: " | "); app.swipeUp(); names += app.staticTexts.allElementsBoundByIndex.map(\.label).joined(separator: " | "); for word in ["ChatGPT", "OpenAI", "DeepSeek", "Kimi"] { XCTAssertFalse(names.contains(word), "“\(word)” in the App Store edition") }
-        again(); settings("Handwriting"); shot("handwriting", wait: 1); XCTAssertFalse(any("own.hand").exists, "“Write like me” in the App Store edition"); again(); settings("What's new"); shot("whats-new", wait: 1); again(["-withkey", "sk-ant-demo", "-moodle", "00c0ffee00c0ffee00c0ffee00c0ffee"]); ask("Write hello in my own handwriting", 5); shot("asked", wait: 1); here("the App Store edition")
-    }
-
-    /// A sample of one's handwriting with something in every row, upright and turned, and in a low window, where the rows stand still.
-    func testNewSampleTurned() {
-        executionTimeAllowance = 900; begin("sk-ant-demo")
-        func sample(_ language: String) -> Bool { settings("Handwriting"); let way = any("own.hand"); for _ in 0..<5 where !way.exists { app.swipeUp(velocity: .slow) }; way.tap(); Thread.sleep(forTimeInterval: 1); let one = any("sample." + language); for _ in 0..<4 where !one.isHittable { app.swipeUp(velocity: .slow) }; one.tap(); Thread.sleep(forTimeInterval: 1.5); return any("sample.row").exists }
-        func rows() -> [XCUIElement] { app.descendants(matching: .any).matching(identifier: "sample.row").allElementsBoundByIndex }
-        var undos: Int { app.buttons.matching(NSPredicate(format: "label == 'Undo' AND enabled == true")).count }
-        // In points of the screen: a small window doesn't begin at its corner.
-        let whole = app.windows.firstMatch.frame, all = board.coordinate(withNormalizedOffset: .zero)
-        func stroke(_ f: CGRect, _ a: (Double, Double), _ b: (Double, Double)) { func spot(_ p: (Double, Double)) -> XCUICoordinate { all.withOffset(CGVector(dx: f.minX + f.width * p.0, dy: f.minY + f.height * p.1)) }; spot(a).press(forDuration: 0.05, thenDragTo: spot(b), withVelocity: .default, thenHoldForDuration: 0) }
-        for language in ["en", "he"] {
-            guard sample(language) else { shot("no-rows-" + language); XCTFail("no rows to write in"); continue }
-            for row in rows() { let f = row.frame; for x in [0.04, 0.5, 0.96] { stroke(f, (x - 0.02, 0.25), (x + 0.02, 0.65)) } }
-            shot("\(language)-upright"); let wide = rows().map(\.frame.width), many = undos; XCTAssertEqual(many, wide.count, "a row is empty after three lines"); XCUIDevice.shared.orientation = .landscapeLeft; Thread.sleep(forTimeInterval: 2); shot("\(language)-turned"); let now = rows().map(\.frame.width); note("\(language): rows \(wide) then \(now), with something in them \(many) then \(undos)")
-            XCTAssertLessThan(abs((now.first ?? 0) - (wide.first ?? 0)), 3, "the rows are as wide as before no longer"); if let back = app.buttons.matching(NSPredicate(format: "label == 'Undo' AND enabled == true")).allElementsBoundByIndex.first { for _ in 0..<3 { back.tap() }; Thread.sleep(forTimeInterval: 0.5); shot("\(language)-taken-back"); XCTAssertEqual(undos, many - 1, "three taps don't take back three lines") }
-            XCUIDevice.shared.orientation = .portrait; Thread.sleep(forTimeInterval: 1.5); shot("\(language)-upright-again"); again()
-        }
-        // A low window: the rows don't all fit, so they could move below the finger.
-        all.withOffset(CGVector(dx: whole.maxX - 5, dy: whole.maxY - 5)).press(forDuration: 0.4, thenDragTo: all.withOffset(CGVector(dx: whole.width * 0.95, dy: whole.height * 0.42)), withVelocity: .slow, thenHoldForDuration: 0.3); Thread.sleep(forTimeInterval: 2); let small = app.windows.firstMatch.frame; note("low window \(small)"); guard small.height < whole.height - 100 else { shot("not-low"); return XCTFail("the window can't be made lower") }
-        guard sample("en") else { shot("no-rows-low"); return XCTFail("no rows in a low window") }; shot("low"); let first = rows()[0].frame, had = undos
-        for (a, b) in [((0.2, 0.9), (0.22, 0.1)), ((0.4, 0.1), (0.42, 0.9)), ((0.6, 0.9), (0.62, -0.6))] { stroke(first, a, b) }; Thread.sleep(forTimeInterval: 0.6); let then = rows()[0].frame; shot("low-written"); note("first row \(first) then \(then)"); XCTAssertLessThan(abs(first.minY - then.minY), 2, "the rows move while a finger writes"); XCTAssertGreaterThan(undos, had, "nothing was written in a low window")
-        all.withOffset(CGVector(dx: first.midX, dy: first.minY - 12)).press(forDuration: 0.05, thenDragTo: all.withOffset(CGVector(dx: first.midX, dy: small.minY + 60)), withVelocity: .default, thenHoldForDuration: 0); Thread.sleep(forTimeInterval: 0.8); shot("low-scrolled"); note("beside the paper, the first row goes to \(rows().first?.frame ?? .zero)"); here("the sample in a low window")
+        again(); settings("Handwriting"); shot("handwriting", wait: 1); XCTAssertFalse(any("finish.lines").exists, "“Finish my lines” in the App Store edition"); again(); settings("What's new"); shot("whats-new", wait: 1); again(["-withkey", "sk-ant-demo", "-moodle", "00c0ffee00c0ffee00c0ffee00c0ffee"]); ask("Write hello in my own handwriting", 5); shot("asked", wait: 1); here("the App Store edition")
     }
 
     /// The library and a notebook in a small window, to be looked at; and that the menu button can be tapped there.
