@@ -51,7 +51,17 @@ final class Meanwhile {
         UserDefaults.standard.set(true, forKey: "pencil")
     }
 
-    private func pause(_ seconds: Double) async { try? await Task.sleep(for: .seconds(seconds)) }
+    private func pause(_ seconds: Double) async {
+        ended()
+        try? await Task.sleep(for: .seconds(seconds))
+        ended()
+    }
+    /// An event of the system is over: only then an undo manager closes its step. Inside the app that comes by itself. In the
+    /// program for the Mac no event ever comes, and the program says here how to close a step.
+    static var ends: (UndoManager) -> Void = { _ in }
+    private func ended() {
+        for one in store[book]?.pages ?? [] { if let view = desk.strip.view(one) { Self.ends(view.canvas.undo) } }
+    }
     private func until(_ most: Double = 2, _ right: () -> Bool) async {
         let end = Date.now + most
         while !right(), Date.now < end { await pause(0.01) }
@@ -148,10 +158,14 @@ final class Meanwhile {
                 tap.at = CGPoint(x: (new ? box.minX + 20 : box.midX) * zoom, y: (new ? box.minY + 20 : box.midY) * zoom)
                 let before = Set(view.things.map(\.id))
                 view.perform(NSSelectorFromString("tapped:"), with: tap)
+                ended()
                 if new, let laid = view.things.first(where: { !before.contains($0.id) }) { thing = laid.id }
+                // The finger goes up, and what it laid is a step of its own, before the first letter comes.
+                await pause(0.03)
             }
             var part = CGPoint(x: 0.05, y: 0.05)
             if fields().isEmpty { press(part) }
+            ended()
         }
         guard let field = fields().first else { return false }
         return field.isFirstResponder
@@ -196,7 +210,7 @@ final class Meanwhile {
     private func back(_ what: String) async {
         await rests()
         guard let view, desk.strip.page === view else { return }
-        func seen() -> String { view.things.filter { $0.kind != .text || !$0.words.isEmpty }.map { "\($0.id)\($0.box)\($0.words)\($0.color)" }.joined(separator: "|") + "\(view.pictures.map(\.box))\(view.drawing.strokes.count)" }
+        func seen() -> String { view.things.filter { $0.kind != .text || !$0.words.isEmpty }.map { "\($0.id)\($0.box)\($0.words)\($0.color)" }.joined(separator: "|") + "\(view.pictures.map(\.box))\(view.drawing.strokes.count)\(store[book]?.wide(page) == true)" }
         let all = things, before = seen()
         var steps = 0, idle = 0
         while view.canvas.undo.canUndo, steps < 40 {
@@ -299,6 +313,7 @@ final class Meanwhile {
             Deed("deselected") { $0.view?.deselect() },
             Deed("the page is left") { $0.view?.leave() },
             Deed("scrolled") { if let canvas = $0.view?.canvas { canvas.setContentOffset(CGPoint(x: canvas.contentOffset.x, y: canvas.contentOffset.y + 120), animated: false) } },
+            // Who does this puts down first what is in the hand (Comment.add), and then reads what is there.
         ]
         all += [Desk.Spot.after, .before, .last].map { spot in Deed("a page \(spot)") { $0.desk.addPage(spot) } }
         let tools: [Tool] = [.pen, .fountain, .liner, .pencil, .brush, .marker, .eraser, .lasso, .shape, .note, .text, .laser]
@@ -332,6 +347,7 @@ final class Meanwhile {
             }
             trying(name)
             count += 1
+            if count == 1 { say("typing \(place.rawValue): \(view?.canvas.undo.groupingLevel ?? -1) steps are still open before the first letter") }
             await deed.work(self)
             await pause(0.05)
             whole(name)
@@ -406,6 +422,7 @@ final class Meanwhile {
                 names.append(deed.name)
                 trying("round \(round), \(place.rawValue): \(names.joined(separator: ", "))")
                 await deed.work(self)
+                ended()
                 count += 1
                 if up(3) == 0 { await pause(0.06) }
                 whole("round \(round), \(place.rawValue), \(names.joined(separator: ", "))")
