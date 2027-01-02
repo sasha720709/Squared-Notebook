@@ -196,6 +196,7 @@ struct SampleView: View {
     /// Rows in which the letters couldn't be told from each other.
     @State private var again: Set<[Int]> = []
     @State private var learning = false
+    @State private var work: Task<Learner.Found, Never>?
     @State private var done: Hand?
 
     init(sample: Sample) {
@@ -230,6 +231,7 @@ struct SampleView: View {
             }
         }
         .interactiveDismissDisabled()
+        .onDisappear { work?.cancel() }
     }
 
     private var rows: some View {
@@ -281,9 +283,10 @@ struct SampleView: View {
                 places.append([at, number])
             }
         }
-        let rows = all, right = sample.right
+        let rows = all, right = sample.right, now = Task.detached(priority: .userInitiated) { Learner.learn(rows, right: right) }
+        work = now
         Task {
-            let found = await Task.detached(priority: .userInitiated) { Learner.learn(rows, right: right) }.value
+            let found = await now.value
             learning = false
             guard !found.unclear.isEmpty else { return done = found.hand }
             again = Set(found.unclear.map { places[$0] })
