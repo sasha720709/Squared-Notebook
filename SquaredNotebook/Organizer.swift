@@ -16,7 +16,22 @@ enum Organizer {
         /// The names of the folders on the way down. Empty is the main page.
         var folder: [String]?
         var pin: Bool?
+        /// As it is kept with the notebook. Empty: none any more.
+        var cover: String?
         var why = ""
+    }
+
+    /// What became of each, in a few words: the new name, and the folder it is in now.
+    @MainActor static func told(_ changes: [Change], _ store: Store) -> [String] {
+        let to = Locale.current.language.characterDirection == .rightToLeft ? " ← " : " → "
+        return changes.map { change in
+            var ways: [String] = []
+            if change.name != nil { ways.append("“\(store.name(change.item))”") }
+            if change.folder != nil { ways.append(store.parent(change.item).flatMap { store.folder($0) }?.name ?? String(localized: "Main")) }
+            if change.pin == true { ways.append(String(localized: "Pinned")) }
+            if let cover = change.cover { ways.append(cover.isEmpty ? String(localized: "No cover") : String(localized: "New cover")) }
+            return "“\(change.old)”" + (ways.isEmpty ? "" : to + ways.joined(separator: ", "))
+        }
     }
 
     // MARK: Asking
@@ -83,13 +98,13 @@ enum Organizer {
     static func named(_ item: Item, _ title: String?, _ store: Store) -> Bool { plain(store.name(item)) == plain(title ?? "") }
 
     /// What would be different. Nothing if all of it is so already.
-    static func change(_ item: Item, name: String?, folder: [String]?, pin: Bool?, why: String = "", _ store: Store) -> Change? {
-        var change = Change(item: item, old: store.name(item), why: why)
-        if let name = name?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty, name != change.old { change.name = String(name.prefix(80)) }
+    static func change(_ item: Item, name: String?, folder: [String]?, pin: Bool?, cover: String? = nil, why: String = "", _ store: Store) -> Change? {
+        var change = Change(item: item, old: store.name(item), cover: cover, why: why)
+        if let name = name.map(Plain.words)?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty, name != change.old { change.name = String(name.prefix(80)) }
         if let folder = folder.map(way), folder != store.path(store.parent(item)).map(\.name), !within(item, folder, store) { change.folder = folder }
         if let pin, pin != store.pinned(item) { change.pin = pin }
         if case .document = item { change.pin = nil }
-        return change.name == nil && change.folder == nil && change.pin == nil ? nil : change
+        return change.name == nil && change.folder == nil && change.pin == nil && change.cover == nil ? nil : change
     }
 
     /// Nothing can go into itself.
@@ -104,6 +119,8 @@ enum Organizer {
     /// What the AI changes. Nothing is changed yet.
     static func changes(_ wish: String, _ store: Store, _ reading: Reading) async throws -> [Change] {
         let (list, items) = list(store, reading)
+        Awake.begin()
+        defer { Awake.end() }
         let answer = try await AI.say(Job.organizing.model, """
         You keep the user's notebooks in order. Below is everything there is: folders, notebooks with what their pages are about, and documents.
         Your changes are made at once, without the user looking through them first. So change only what clearly helps, and leave alone what you are not sure of. Notebooks about one subject belong in one folder. Give a new name only to what has none that says anything, such as “Notebook”, “notebb” or a file name full of numbers. Pin only the few things that matter most right now, if any. Keep to the folders and the names the user has chosen, and never invent a deep tree. If all is well, change nothing.
@@ -141,7 +158,9 @@ enum Organizer {
     /// Makes the changes, and returns what takes all of them back.
     @discardableResult static func apply(_ changes: [Change], ids: [[String]: UUID] = [:], _ store: Store) -> () -> Void {
         var made: [UUID] = []
-        let before = changes.map { ($0, store.name($0.item), store.parent($0.item), store.pinned($0.item)) }
+        func cover(_ item: Item) -> String? { if case .notebook(let id) = item { store[id]?.cover } else { nil } }
+        func lay(_ cover: String?, on item: Item) { if case .notebook(let id) = item { store.update(id, quietly: true) { $0.cover = cover } } }
+        let before = changes.map { ($0, store.name($0.item), store.parent($0.item), store.pinned($0.item), cover($0.item)) }
         // New names of folders come first. The way to a folder may be told with its old name or its new one.
         var was: [UUID: String] = [:]
         for change in changes {
@@ -153,14 +172,16 @@ enum Organizer {
             if let folder = change.folder { store.move(change.item, to: place(folder, &made, was: was, ids: ids, store)) }
             if let name = change.name, store.name(change.item) != name { store.rename(change.item, to: name) }
             if let pin = change.pin { store.pin(change.item, pin) }
+            if let new = change.cover { lay(new.isEmpty ? nil : new, on: change.item) }
         }
-        let after = changes.map { (store.name($0.item), store.parent($0.item), store.pinned($0.item)) }
+        let after = changes.map { (store.name($0.item), store.parent($0.item), store.pinned($0.item), cover($0.item)) }
         return {
             // What the user has changed since then stays as it is.
-            for ((change, name, parent, pinned), new) in zip(before, after).reversed() {
+            for ((change, name, parent, pinned, old), new) in zip(before, after).reversed() {
                 if change.folder != nil, store.parent(change.item) == new.1 { store.move(change.item, to: parent) }
                 if change.name != nil, store.name(change.item) == new.0 { store.rename(change.item, to: name) }
                 if change.pin != nil, store.pinned(change.item) == new.2 { store.pin(change.item, pinned) }
+                if change.cover != nil, cover(change.item) == new.3 { lay(old, on: change.item) }
             }
             sweep(made, store)
         }
@@ -294,7 +315,7 @@ enum Organizer {
            let whole = try? JSONDecoder().decode(Reply.self, from: Data(answer[start...end].utf8)) { reply = whole }
         // A small model doesn't always keep to the form. The name alone is enough.
         if reply.name == nil { reply.name = answer.firstMatch(of: /"name"\s*:\s*"([^"\n]+)"/).map { String($0.1) } }
-        guard let name = reply.name.map({ String(plain($0).prefix(80)) }), !name.isEmpty else {
+        guard let name = reply.name.map({ String(plain(Plain.words($0)).prefix(80)) }), !name.isEmpty else {
             tried.insert(id)
             if heard { home.say("A quick note wasn't named. \(String(localized: "That didn't work. Try again."))") }
             return
@@ -357,6 +378,14 @@ enum Organizer {
         }
     }
 
+    /// The folder of a course that is called something else there. Not with the AI on this device: somebody is waiting.
+    static func fit(_ notebook: Notebook, course: String, _ store: Store) async -> UUID? {
+        guard Job.naming.ready, !Job.naming.local, !store.folders.isEmpty else { return nil }
+        var named = notebook
+        named.name = "\(notebook.name)”, homework of the course “\(course)"
+        return try? await place(named, false, store).folder
+    }
+
     /// Asks where it belongs.
     private static func place(_ notebook: Notebook, _ naming: Bool, _ store: Store) async throws -> (name: String?, folder: UUID?) {
         let folders = store.foldersTopDown
@@ -383,7 +412,7 @@ enum Organizer {
         // A small model doesn't always keep to the form.
         let name = answer.firstMatch(of: /"name"\s*:\s*"((?:[^"\\\n]|\\.)+)"/).flatMap { try? JSONDecoder().decode(String.self, from: Data("\"\($0.1)\"".utf8)) }
         let tag = answer.firstMatch(of: /"folder"\s*:\s*"?\[?f(\d+)/).flatMap { Int($0.1) }
-        return (name.map { String(plain($0).prefix(80)) }.flatMap { $0.isEmpty ? nil : $0 }, tag.flatMap { folders.indices.contains($0 - 1) ? folders[$0 - 1].id : nil })
+        return (name.map { String(plain(Plain.words($0)).prefix(80)) }.flatMap { $0.isEmpty ? nil : $0 }, tag.flatMap { folders.indices.contains($0 - 1) ? folders[$0 - 1].id : nil })
     }
 
     /// What is printed on its first pages.
@@ -440,7 +469,7 @@ final class Organizing {
                 if changes.isEmpty { home.say("Everything is in order already.") } else {
                     let back = withAnimation(.glide) { Organizer.apply(changes, store) }
                     last = Done(changes: changes, back: back)
-                    home.say(changes.count == 1 ? "Organized: 1 change" : "Organized: \(changes.count) changes") { self.undo() }
+                    home.say(plain: changes.count == 1 ? String(localized: "Organized: 1 change") : String(localized: "Organized: \(changes.count) changes"), more: Organizer.told(changes, store)) { self.undo() }
                 }
             } catch { if !Task.isCancelled { home.say(plain: error.localizedDescription) } }
             work = nil
@@ -459,80 +488,6 @@ final class Organizing {
     }
 }
 
-/// One field and one button in a small card: with a wish or without, it starts at once. Below is what was done last.
-struct OrganizeView: View {
-    @Environment(\.dismiss) private var dismiss
-    @Environment(Store.self) private var store
-    @Environment(Reading.self) private var reading
-    @Doer(.organizing) private var doer
-    @State private var organizing = Organizing.shared
-    /// In a narrow window it comes from below. Otherwise it stands in the middle.
-    var narrow = false
-    @State private var wish = ""
-    /// The page about the AI is open.
-    @State private var connecting = false
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            PaneHead(title: "Organize", action: doer.ready ? "Start" : "Set it up", ready: organizing.work == nil, close: { dismiss() }) {
-                guard doer.ready else { return connecting = true }
-                organizing.start(wish.trimmingCharacters(in: .whitespacesAndNewlines), store, reading)
-                dismiss()
-            }
-            if organizing.work != nil {
-                HStack(spacing: 12) {
-                    ProgressView()
-                    Text("\(doer.name) is organizing your notebooks…").foregroundStyle(.secondary)
-                    Spacer(minLength: 0)
-                    Button("Stop", role: .destructive) { organizing.stop() }
-                }
-                .frame(minHeight: 48)
-            } else if !doer.ready {
-                // Without an AI: what it would do.
-                HStack(alignment: .top, spacing: 14) {
-                    Mark(.organizing, size: 26).accessibilityHidden(true)
-                    Text("With an AI, your notebooks get names and folders by themselves. One tap undoes it.").fixedSize(horizontal: false, vertical: true)
-                }
-                .foregroundStyle(.secondary)
-            } else {
-                HStack(alignment: .top, spacing: 10) {
-                    // Left empty, the AI decides.
-                    TextField("Any wishes?", text: $wish, axis: .vertical).lineLimit(1...5)
-                    Mark(.organizing, size: 22).accessibilityHidden(true)
-                }
-                .modifier(PaneField())
-            }
-            if let last = organizing.last, organizing.work == nil {
-                Divider()
-                HStack {
-                    Text(last.changes.count == 1 ? "Last time: 1 change" : "Last time: \(last.changes.count) changes").font(.subheadline.weight(.semibold))
-                    Spacer()
-                    Button("Undo all of it") { withAnimation(.snappy) { organizing.undo() } }.font(.subheadline)
-                }
-                // A few are simply there. More of them scroll, so that it never gets large.
-                if last.changes.count < 4 { list(last) } else { ScrollView { list(last) }.frame(height: 230) }
-            }
-        }
-        .modifier(SmallWindow(width: narrow ? nil : 460))
-        .sheet(isPresented: $connecting) { AISheet() }
-    }
-
-    private func list(_ last: Organizing.Done) -> some View {
-        VStack(alignment: .leading, spacing: 14) { ForEach(last.changes) { row($0) } }.frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private func row(_ change: Organizer.Change) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(change.old).font(.body.weight(.medium))
-            if let name = change.name { Label(name, systemImage: "pencil") }
-            if let folder = change.folder { Label(folder.isEmpty ? String(localized: "Main") : folder.joined(separator: " › "), systemImage: "folder") }
-            if let pin = change.pin { Label(pin ? "Pinned" : "Unpinned", systemImage: pin ? "pin" : "pin.slash") }
-            if !change.why.isEmpty { Text(change.why).font(.caption).foregroundStyle(.secondary) }
-        }
-        .font(.subheadline)
-    }
-}
-
 /// Whether quick notes and scans are named and put away without asking.
 struct OrganizeSwitch: View {
     @AppStorage(Organizer.key) private var on = false
@@ -544,7 +499,7 @@ struct OrganizeSwitch: View {
                 // It has to know what they say.
                 .onChange(of: on) { if on { reads = true } }
         } footer: {
-            Text("After you close a quick note or a scan, \(Job.naming.name) reads it, gives it a name and puts it in the folder it belongs in. What you have named or moved yourself stays as it is.\n\nA new notebook that you leave without a name gets one the same way. Made in a folder, it stays in that folder.")
+            Text(Job.naming.ready ? "\(Job.naming.name) picks the name and the folder." : "The AI picks the name and the folder.")
         }
     }
 }

@@ -1,5 +1,6 @@
 import AuthenticationServices
 import CryptoKit
+import StoreKit
 import SwiftUI
 
 /// Who somebody is in our cloud. Apple or Google says so: we ask for no name and no address, and get only a number that
@@ -53,7 +54,7 @@ final class Account {
             trouble = error.localizedDescription
         case .success(let answer):
             guard let who = answer.credential as? ASAuthorizationAppleIDCredential, let token = who.identityToken else { return }
-            await enter(.apple, String(decoding: token, as: UTF8.self), nonce, who.user)
+            await enter(.apple, String(decoding: token, as: UTF8.self), nonce, who.user, code: who.authorizationCode.map { String(decoding: $0, as: UTF8.self) })
         }
     }
 
@@ -66,14 +67,15 @@ final class Account {
         } catch let error as ASWebAuthenticationSessionError where error.code == .canceledLogin {} catch { trouble = error.localizedDescription }
     }
 
-    /// Who is signed in already gets another way into the same account.
-    func enter(_ way: Way, _ token: String, _ nonce: String, _ user: String?) async {
+    /// Who is signed in already gets another way into the same account. With Apple's `code` our cloud can end the sign-in
+    /// there when the account is deleted.
+    func enter(_ way: Way, _ token: String, _ nonce: String, _ user: String?, code: String? = nil) async {
         guard !busy else { return }
         (busy, trouble) = (true, nil)
         defer { busy = false }
         do {
             // Claude may be connected to this device already: it stays so, and belongs to the account from then on.
-            let new = pass == nil, answer = try await Remote.shared.ask("/app/account", "POST", [way.rawValue: ["token": token, "nonce": nonce]])
+            let new = pass == nil, answer = try await Remote.shared.ask("/app/account", "POST", [way.rawValue: ["token": token, "nonce": nonce, "code": code].compactMapValues { $0 }])
             guard let account = answer["account"] as? String, let key = answer["key"] as? String, let token = answer["token"] as? String else { throw Trouble(text: "This didn’t work. Try again.") }
             keep(Pass(account: account, key: key, token: token, user: user ?? pass?.user))
             ways.insert(way)
@@ -142,7 +144,7 @@ struct Doors: View {
             if ways.contains(.apple) {
                 SignInWithAppleButton(.continue) { account.prepare($0) } onCompletion: { result in Task { await account.finish(result) } }
                     .signInWithAppleButtonStyle(scheme == .dark ? .white : .black)
-                    .frame(height: 46)
+                    .frame(height: 46).clipShape(.capsule)
                     // The button doesn't follow when the screen turns dark.
                     .id(scheme)
             }
@@ -154,9 +156,9 @@ struct Doors: View {
                     }
                     .frame(maxWidth: .infinity).frame(height: 46)
                     .foregroundStyle(scheme == .dark ? .white : Color(white: 0.12))
-                    .background(scheme == .dark ? Color(white: 0.075) : .white, in: .rect(cornerRadius: 6))
-                    .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(Color(white: scheme == .dark ? 0.56 : 0.46)) }
-                    .contentShape(.rect)
+                    .background(scheme == .dark ? Color(white: 0.075) : .white, in: .capsule)
+                    .overlay { Capsule().strokeBorder(Color(white: scheme == .dark ? 0.56 : 0.46)) }
+                    .contentShape(.capsule)
                 }
                 .buttonStyle(.plain)
             }
@@ -189,6 +191,7 @@ struct AccountPage: View {
     @Environment(\.dismiss) private var dismiss
     @State private var leaving = false
     @State private var deleting = false
+    @State private var managing = false
     private var account: Account { .shared }
     private var more: [Account.Way] { Account.Way.allCases.filter { !account.ways.contains($0) && ($0 != .google || Google.ready) } }
 
@@ -202,7 +205,7 @@ struct AccountPage: View {
                 if account.ways.count > 1 || !more.isEmpty { Text("With a second way you also get in on a device that doesn’t have the first one.") }
             }
             Section { Button("Sign out") { leaving = true } } footer: {
-                Text("Your notebooks stay on this device and in the cloud. What you write from then on isn’t sent there any more.")
+                Text("Your notebooks stay on this device and in the cloud.")
             }
             Section { Button("Delete account", role: .destructive) { deleting = true }.disabled(account.busy) } footer: {
                 Text("Everything in the Open Write cloud is deleted at once. The notebooks on your devices and in your iCloud stay.")
@@ -223,7 +226,13 @@ struct AccountPage: View {
                     if account.pass == nil { dismiss() }
                 }
             }
+            if Subscription.shared.paid { Button("Manage subscription") { managing = true } }
             Button("Cancel", role: .cancel) {}
-        } message: { Text("This can’t be taken back. Notebooks that are only in the cloud are gone then.") }
+        } message: {
+            let gone = String(localized: "This can’t be taken back. Notebooks that are only in the cloud are gone then.")
+            // Apple takes the money, and only there it can be stopped.
+            Text(verbatim: Subscription.shared.paid ? gone + "\n\n" + String(localized: "Your subscription goes on until you cancel it at Apple.") : gone)
+        }
+        .manageSubscriptionsSheet(isPresented: $managing)
     }
 }

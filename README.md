@@ -18,6 +18,8 @@ is in App Store Connect, under Xcode Cloud, and Apple keeps the certificates. Th
 
 - `Podfile.lock` and `Package.resolved` (in `SquaredNotebook.xcworkspace`) must be committed whenever a
   package changes, or the build stops.
+- Apple begins within half a minute and then shows it at the commit on GitHub. Now and then it doesn't notice a push,
+  and nothing begins later either. Push another commit then, or start the build by hand in App Store Connect.
 - The Apple developer account needs at least one registered device. Xcode Cloud also signs the app for
   installing it directly, and without a device that fails, and the build with it.
 - `ci_scripts/ci_post_clone.sh` has the client ID of the Google project's iOS client. It isn't a secret. A build

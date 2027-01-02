@@ -14,21 +14,22 @@ struct SettingsView: View {
                 if Phone.here { ThemeSettings() }
                 LanguageSection()
                 Section {
-                    NavigationLink { AISettings().onAppear { First.shared.found(.ai) } } label: { AIRow() }
+                    NavigationLink { YourAI() } label: { AIRow() }
                     if !Phone.here {
                         NavigationLink { Sheeted { HandwritingSection() }.navigationTitle("Handwriting").navigationBarTitleDisplayMode(.inline) } label: {
                             LabeledContent { Text(Handwriting.names(languages)).lineLimit(1) } label: { Label("Handwriting", systemImage: "text.magnifyingglass") }
                         }
                     }
-                } footer: { if !Phone.here { Text("Who answers and what the AI may do, and the languages you write in, to find your words. The colours, the pen and the buttons are under Appearance, in the menu.") } }
-                if Remote.home != nil, !Phone.here { RemoteSection() }
+                }
                 KeepingRow()
+                if !Phone.here { MoodleRow() }
                 Section {
                     Button { trash = true } label: {
-                        LabeledContent { Text("\(store.bin.count)") } label: { Label("Trash", systemImage: store.bin.isEmpty ? "trash" : "trash.fill") }
+                        let count = store.bin.count + store.thrownFiles.count
+                        LabeledContent { Text("\(count)") } label: { Label("Trash", systemImage: count == 0 ? "trash" : "trash.fill") }
                     }
                     .foregroundStyle(.primary)
-                } footer: { Text("Deleted notebooks stay here for 30 days.") }
+                } footer: { Text("What you delete stays here for 30 days.") }
                 if !Phone.here {
                     Section { NavigationLink { MovePage { dismiss() } } label: { Label("Move from GoodNotes or Notability", systemImage: "square.and.arrow.down") } }
                 }
@@ -49,6 +50,7 @@ struct SettingsView: View {
                     Link("Privacy policy", destination: Self.privacy)
                     LabeledContent("Build", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "")
                 }
+                Section { Trying() }
             }
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)

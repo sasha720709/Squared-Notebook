@@ -1,15 +1,15 @@
-import { env as settings, WorkerEntrypoint } from 'cloudflare:workers';
+import { env as settings, waitUntil, WorkerEntrypoint } from 'cloudflare:workers';
 import { AuthorizationError, CimdFetchError, OAuthProvider, type ConsentDescription, type OAuthHelpers } from '@cloudflare/workers-oauth-provider';
 import { about, listed, tools, trouble } from './tools';
-import { keyFor, opened, ring, said, type Giver } from './account';
+import { giveBack, keyFor, opened, permit, ring, said, type Giver, type Permits } from './account';
 import { keyOf, type Device, type Key } from './lock';
 import { codes, inside, stranger, type Answer, type Outcome, type Page, type Shot } from './person';
 import { deal, news } from './paid';
 import { kinds, type Kind } from './vault';
 export { Codes, Person } from './person';
 
-type Env = Cloudflare.Env & { OAUTH_PROVIDER: OAuthHelpers };
-const origin = settings.ORIGIN;
+type Env = Cloudflare.Env & Permits & { OAUTH_PROVIDER: OAuthHelpers };
+const origin = settings.ORIGIN, sold: string = settings.SOLD;
 
 // Claude
 
@@ -98,6 +98,8 @@ async function known(request: Request, env: Env): Promise<{ id: string; device: 
 }
 const hex = (bytes: Uint8Array) => [...bytes].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 const fine = (shot: any): shot is Shot => typeof shot?.name === 'string' && shot.name.length <= 40 && typeof shot.picture === 'string';
+/** Whether one can subscribe in the app that asks. Those from before there was anything to buy don't say. */
+const sells = (request: Request) => { const said = request.headers.get('X-Sells'); return said === null ? undefined : said === '1'; };
 const empty = (status: number) => new Response(null, { status });
 const body = async (request: Request) => { try { return await request.json<any>(); } catch { return null; } };
 
@@ -139,7 +141,11 @@ async function signIn(request: Request, env: Env, who: { id: string; device: Dev
   const sub = await said(proof.token, proof.nonce, givers(env)[by]);
   if (!sub) return empty(403);
   const door = `${by}:` + hex(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${by}:${sub}`))));
-  const answer = (account: string, key: Key) => Response.json({ account, key, token: ring(env, account, hex(crypto.getRandomValues(new Uint8Array(8)))) });
+  const answer = (account: string, key: Key) => {
+    // Nobody has to wait for that, and without it everything works all the same.
+    if (by === 'apple' && typeof proof.code === 'string' && proof.code.length < 2000) waitUntil(permit(proof.code, env).then((one) => one ? person(env, account).permitted({ key: keyFor(env, account), account: true }, one) : undefined).catch(() => {}));
+    return Response.json({ account, key, token: ring(env, account, hex(crypto.getRandomValues(new Uint8Array(8)))) });
+  };
   // An account that was deleted meanwhile doesn't count.
   const key = who?.device.account && await person(env, who.id).opens(who.device);
   if (who && key) {
@@ -163,16 +169,18 @@ const unpacked = (text: unknown) => typeof text === 'string' ? new Uint8Array(Bu
 
 async function cloud(request: Request, env: Env, path: string, id: string, device: Device): Promise<Response> {
   if (!device.account || !env.FILES) return empty(403);
-  const me = person(env, id), ask = new URL(request.url).searchParams, [, , , what, kind, thing] = path.split('/'), number = (name: string) => Math.max(Number(ask.get(name)) || 0, 0);
+  const me = person(env, id), ask = new URL(request.url).searchParams, [, , , what, kind, thing] = path.split('/'), number = (name: string) => Math.max(Number(ask.get(name)) || 0, 0), paid = () => me.paid(sells(request));
   switch (`${request.method} ${what ?? ''}`) {
     case 'GET ': {
       const { rev, more, things } = await me.things(device, number('since'));
-      return Response.json({ rev, more, linked: await me.isLinked(), paid: await me.paid(), things: things.map((one) => ({ ...one, value: one.value && base64(one.value) })) });
+      return Response.json({ rev, more, linked: await me.isLinked(), paid: await paid(), things: things.map((one) => ({ ...one, value: one.value && base64(one.value) })) });
     }
     case 'DELETE ': {
+      const permit = await me.permit(device);
       await codes(env).close(id);
       await me.leave(device);
       await revoke(env, id);
+      if (permit) waitUntil(giveBack(permit, env));
       return empty(204);
     }
     case 'POST missing': {
@@ -185,7 +193,7 @@ async function cloud(request: Request, env: Env, path: string, id: string, devic
       if (!isBlob(kind) || !request.body || !(size > 0)) return empty(400);
       if (size > 95_000_000) return empty(413);
       if (await me.holds(device, kind)) return empty(204);
-      if (!await me.paid()) return empty(402);
+      if (!await paid()) return empty(402);
       if (!await me.fits(device, size)) return empty(507);
       // It goes through as it is, and is locked already.
       await env.FILES.put(`${id}/${kind}`, request.body);
@@ -204,7 +212,7 @@ async function cloud(request: Request, env: Env, path: string, id: string, devic
       const sent = await body(request), head = unpacked(sent?.head), value = unpacked(sent?.value), pages = unpacked(sent?.pages);
       if (!isKind(kind) || !isId(thing) || !head || !value || !Array.isArray(sent.blobs) || !sent.blobs.every(isBlob)) return empty(400);
       if (value.length > 1_800_000 || head.length > 20_000) return empty(413);
-      if (!await me.paid()) return empty(402);
+      if (!await paid()) return empty(402);
       const done = await me.put(device, kind, thing, { base: number('base'), head, value, blobs: sent.blobs, pages });
       return Response.json(done, { status: 'rev' in done ? 200 : 'now' in done ? 409 : 422 });
     }
@@ -226,7 +234,7 @@ async function cloud(request: Request, env: Env, path: string, id: string, devic
       // The same person came in another way before: the app says which one.
       if (owner !== id) return Response.json({ ways: await codes(env).ways(owner) }, { status: 409 });
       await me.pays(about);
-      return Response.json({ paid: await me.paid() });
+      return Response.json({ paid: await paid() });
     }
     case 'POST even': {
       await me.even(device, number('since'));
@@ -244,7 +252,7 @@ async function claude(request: Request, env: Env, path: string, id: string, devi
   switch (`${request.method} ${path}`) {
     case 'POST /app/code':
       // Connecting Claude is for subscribers.
-      if (env.SOLD && (!device.account || !await me.paid())) return empty(402);
+      if (device.account ? !await me.paid(sells(request)) : sold === 'yes' || sold && sells(request)) return empty(402);
       return Response.json({ code: await codes(env).make(id, await me.invite(device)), seconds: 600, connector: `${origin}/mcp` });
     case 'GET /app/socket': {
       if (request.headers.get('Upgrade') !== 'websocket') return new Response(null, { status: 426 });
@@ -253,7 +261,7 @@ async function claude(request: Request, env: Env, path: string, id: string, devi
       passed.headers.set('X-Device', JSON.stringify(device));
       return me.fetch(passed);
     }
-    case 'GET /app/state': return Response.json({ linked: await me.isLinked(), account: device.account, ...device.account && { ways: await codes(env).ways(id), paid: await me.paid() } });
+    case 'GET /app/state': return Response.json({ linked: await me.isLinked(), account: device.account, ...device.account && { ways: await codes(env).ways(id), paid: await me.paid(sells(request)) } });
     case 'PUT /app/page': {
       const page = await body(request) as Page | null;
       if (typeof page?.said !== 'string' || (page.shot && !fine(page.shot)) || !['string', 'undefined'].includes(typeof page.library) || !['string', 'undefined'].includes(typeof page.setup)) return new Response(null, { status: 400 });
@@ -305,11 +313,11 @@ function ask(details: ConsentDescription, handle: string, trouble = ''): string 
   const name = escape(details.clientName), from = details.clientDomain ? ` (${escape(details.clientDomain)})` : '';
   return sheet(`<h1>Connect ${name} to Open Write</h1>
 <p>${name}${from} will see the page you have open and your notebooks, and can point at places, make, rename and move things, change how the app is set up, and put notebooks into the trash. It can never change your handwriting.</p>
-<p class="quiet">Access goes to <b>${escape(details.redirectHost)}</b>. You can end it at any time in the settings of Open Write. <a href="https://sasha720709.github.io/open-write/privacy/">Privacy policy</a></p>
+<p class="quiet">Access goes to <b>${escape(details.redirectHost)}</b>. You can end it at any time in Open Write. <a href="https://open-write.app/privacy/">Privacy policy</a></p>
 ${details.redirectIsLoopback ? '<p class="wrong">This gives access to a program on this computer. Go on only if you have just started this there.</p>' : ''}
 ${trouble ? `<p class="wrong" role="alert">${escape(trouble)}</p>` : ''}
 <form method="post"><input type="hidden" name="handle" value="${escape(handle)}">
-<label for="code">The code from Settings, “Connect to Claude”, in the app</label>
+<label for="code">The code from “Connect to Claude” in the app</label>
 <input id="code" name="code" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="XXXX-XXXX" autofocus>
 <button name="decision" value="yes">Connect</button><button class="no" name="decision" value="no" formnovalidate>Not now</button></form>
 <script>let sent = false; onsubmit = (event) => { if (sent) event.preventDefault(); sent = true; }; onpageshow = () => { sent = false; };</script>`);
@@ -355,12 +363,13 @@ const pages: ExportedHandler<Env> = {
     if (path === '/authorize') return authorize(request, env);
     if (path === '/app' || path.startsWith('/app/')) return app(request, env, path);
     if (path === '/apple') return apple(request, env);
-    if (path === '/') return show(sheet('<h1>Open Write</h1><p>This is where Claude and the app Open Write meet. You turn it on in the settings of the app, under “Connect to Claude”.</p>'));
+    if (path === '/') return show(sheet('<h1>Open Write</h1><p>This is where Claude and the app Open Write meet. You turn it on in the app: in its settings, tap “Your AI”, then “In your Claude app”.</p>'));
     return new Response(null, { status: 404 });
   },
 };
 
-export default new OAuthProvider<Env>({
+/** One for each address: Claude wants to find exactly the address that it was given. */
+const entrance = (origin: string) => new OAuthProvider<Env>({
   apiRoute: '/mcp',
   apiHandler: Connector,
   defaultHandler: pages as any,
@@ -372,8 +381,9 @@ export default new OAuthProvider<Env>({
   scopesSupported: ['notebooks', 'offline_access'],
   requiredScopes: ['notebooks'],
   resourceMetadata: { resource: `${origin}/mcp`, authorization_servers: [origin], resource_name: 'Open Write' },
-  // Whoever uses it stays connected. After three months without it, it has to be connected again.
-  accessTokenTTL: 12 * 3600,
+  // Whoever uses it stays connected. After three months without it, it has to be connected again. Each renewal is written down twice, and
+  // only so much may be written in a day. Ending it in the app still counts at once: `act` looks each time.
+  accessTokenTTL: 7 * 24 * 3600,
   // Whoever was connected before there were keys gets one here.
   async tokenExchangeCallback({ grantType, props, env }) {
     if (grantType !== 'refresh_token' || !props?.person || props.key) return;
@@ -383,3 +393,10 @@ export default new OAuthProvider<Env>({
   refreshTokenTTL: 90 * 24 * 3600,
   refreshTokenIdleTTL: 90 * 24 * 3600,
 });
+
+const main = entrance(settings.ORIGIN), before = settings.BEFORE ? entrance(settings.BEFORE) : undefined;
+export default {
+  // Whoever connected Claude or got the app before there was an address of our own goes on with the one from then.
+  // Each one puts its own helpers into `env`, but only if there are none yet: so it gets one of its own every time.
+  fetch: (request, env, ctx) => (before && new URL(request.url).host === new URL(settings.BEFORE).host ? before : main).fetch(request, { ...env }, ctx),
+} satisfies ExportedHandler<Env>;

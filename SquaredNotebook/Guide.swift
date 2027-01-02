@@ -119,7 +119,7 @@ enum Guide {
 
     private static func thing(_ one: Page.Words) -> Thing {
         // Without a private AI for this iPad there is only one way.
-        let alone = "For that I need an AI: your own key from an AI company. You set it up once, in Settings, under AI."
+        let alone = "For that I need an AI: your own key from an AI company. You set it up once, under “Your AI”."
         let key = one.words.hasPrefix("For that I need an AI") && !LocalAI.fits ? alone : one.words
         let left = across(one.box[0], one.way), right = across(one.box[0] + one.box[2], one.way)
         var new = Thing(one.kind, from: CGPoint(x: left, y: one.box[1]), to: CGPoint(x: right, y: one.box[1] + one.box[3]), color: one.color)

@@ -14,6 +14,8 @@ struct Shelf {
     let tags: Tags
     /// What it was shown of the open page.
     var sight: Sight?
+    /// Where the AI looks over what it has written, if it can.
+    var proofs: Proofs?
     /// Where new things go if no notebook is open: the folder on the screen.
     var spot: UUID?
     /// The list says when each thing was changed or came, for “the PDFs from today”.
@@ -21,6 +23,10 @@ struct Shelf {
     /// Hears what was done, and what is to be opened after the answer.
     var did: @MainActor (Deed) -> Void = { _ in }
     var goes: @MainActor (Goal) -> Void = { _ in }
+    /// For what closes the open notebook: it waits until the answer is there.
+    var ends: @MainActor (@escaping @MainActor () -> Void) -> Void = { $0() }
+    /// Puts everything in order, with what the user wants of it. It goes on by itself, in the bar at the bottom.
+    var tidies: (@MainActor (String) -> Void)?
 
     /// What each tag of the list means. It stays so until the answer is there, whatever is written, moved or made in
     /// the meantime: otherwise something else would be moved.
@@ -37,6 +43,9 @@ struct Shelf {
             let sign = switch item { case .folder: "f"; case .notebook: "n"; case .document: "d" }
             return sign + SHA256.hash(data: Data(item.id.utf8)).prefix(4).map { String(format: "%02x", $0) }.joined()
         }
+
+        /// Another thing has taken its place.
+        func move(_ old: Item, to new: Item) { for at in all.indices where all[at].item == old { all[at].item = new } }
 
         /// Something new, or something that isn't in the list.
         func tag(_ item: Item) -> String {
@@ -96,6 +105,14 @@ struct Shelf {
             names.append(String(localized: "the rest of this notebook"))
             texts.append(rest)
         }
+        if let book = store[id] {
+            let said = book.pages.indices.compactMap { at -> String? in
+                let said = book.comments(book.pages[at])
+                return said.isEmpty ? nil : "# Page \(at + 1) of this notebook\n" + said
+            }.joined(separator: "\n\n").prefix(Job.answers.local ? 2000 : 8000)
+            // With the last text: of these, only four may be kept ready.
+            if !said.isEmpty { texts.append((texts.popLast().map { $0 + "\n\n" } ?? "") + said) }
+        }
         return (names, texts)
     }
 
@@ -121,7 +138,8 @@ struct Shelf {
             case .notebook(let id):
                 guard let notebook = store[id] else { continue }
                 line = "[\(tag)] notebook “\(notebook.name)”, \(notebook.pages.count) pages" + place(notebook.folder)
-                if dated { line += ", changed \(Self.day(notebook.changed))" }
+                if !notebook.isBoard, !notebook.isCanvas, let cover = CoverArt(notebook.cover) { line += ", cover \(cover.said)" }
+                if dated { line += (notebook.quick == true ? ", a quick note" : "") + ", changed \(Self.day(notebook.changed))" }
                 let about = notebook.pages.enumerated().compactMap { index, page in
                     (reading.texts[notebook.id]?[page.uuidString]?.about).flatMap { $0.isEmpty ? nil : "\(index + 1) \($0.split(separator: "|")[0].trimmingCharacters(in: .whitespaces))" }
                 }
@@ -184,23 +202,31 @@ struct Shelf {
             case .notebook(let notebook):
                 if tool == "look" {
                     guard let page = number("page"), notebook.pages.indices.contains(page - 1) else { return say("It has pages 1 to \(notebook.pages.count).") }
-                    return [AI.picture(await Studio.make { Self.picture(notebook, notebook.pages[page - 1]) })]
+                    let said = notebook.comments(notebook.pages[page - 1])
+                    return (said.isEmpty ? [] : say(said)) + [AI.picture(await Studio.make { Self.picture(notebook, notebook.pages[page - 1]) })]
                 }
                 return say(await text(notebook, number("from"), number("to")))
             case .document(let document):
                 // What was typed here is there as LaTeX, with its formulas.
                 if tool == "read", let typed = Typed.of(document.id) { return say(String(typed.body.prefix(60_000))) }
                 let file = try cloud.file(document)
-                if document.isText { return say(String(String(decoding: try Data(contentsOf: file), as: UTF8.self).prefix(60_000))) }
-                let pdf = try await Papers.read(file).pdf
+                if document.isText { return say(String(String(decoding: try await Studio.ask { Result { try Data(contentsOf: file, options: .mappedIfSafe) } }.get().prefix(400_000), as: UTF8.self).prefix(60_000))) }
+                let jupyter = file.pathExtension.lowercased() == "ipynb" ? await Typeset.jupyter(file)?.dataRepresentation() : nil
+                let pdf = if let jupyter { jupyter } else { try await Papers.read(file).pdf }
                 guard let pages = PDFDocument(data: pdf), pages.pageCount > 0 else { return say("It can't be opened.") }
                 if tool == "look" {
                     guard let page = number("page"), let one = pages.page(at: page - 1) else { return say("It has pages 1 to \(pages.pageCount).") }
-                    let box = one.bounds(for: .cropBox), scale = 1500 / max(box.width, box.height, 1)
-                    let picture = one.thumbnail(of: CGSize(width: box.width * scale, height: box.height * scale), for: .cropBox)
-                    return [AI.picture(Desk.render(picture.size) { _ in picture.draw(at: .zero) })]
+                    // All pages of a document may be asked for in one go, while somebody is writing.
+                    return [AI.picture(await Studio.ask {
+                        withExtendedLifetime(pages) {
+                            let box = one.bounds(for: .cropBox), scale = 1500 / max(box.width, box.height, 1)
+                            let picture = one.thumbnail(of: CGSize(width: box.width * scale, height: box.height * scale), for: .cropBox)
+                            return Desk.render(picture.size) { _ in picture.draw(at: .zero) }
+                        }
+                    })]
                 }
-                return say(gather(pages.pageCount, number("from"), number("to")) { pages.page(at: $0)?.string })
+                let from = number("from"), to = number("to")
+                return say(await Studio.ask { withExtendedLifetime(pages) { Self.gather(pages.pageCount, from, to) { pages.page(at: $0)?.string } } })
             }
         } catch { return say("It can't be opened: " + error.localizedDescription) }
     }
@@ -215,28 +241,31 @@ struct Shelf {
             }
         }
         let known = reading.texts[notebook.id] ?? [:]
-        return gather(notebook.pages.count, from, to) { index in
-            let page = notebook.pages[index]
-            if let text = known[page.uuidString]?.text, !text.isEmpty { return text }
-            return Papers.page(notebook.id, notebook.print(page)).flatMap { print in
-                let file = notebook.print(page).map { Papers.file(notebook.id, $0.file) }
-                return file.flatMap { PDFDocument(url: $0) }?.page(at: print.pageNumber - 1)?.string
+        return await Studio.ask {
+            var papers: [String: PDFDocument] = [:]
+            return Self.gather(notebook.pages.count, from, to, more: { notebook.comments(notebook.pages[$0]) }) { index in
+                let page = notebook.pages[index]
+                if let text = known[page.uuidString]?.text, !text.isEmpty { return text }
+                guard let print = notebook.print(page) else { return nil }
+                if papers[print.file] == nil { papers[print.file] = PDFDocument(url: Papers.file(notebook.id, print.file)) }
+                return papers[print.file]?.page(at: print.page)?.string
             }
         }
     }
 
-    /// The pages asked for, as far as there is room.
-    private func gather(_ count: Int, _ from: Int?, _ to: Int?, _ text: (Int) -> String?) -> String {
+    /// The pages asked for, as far as there is room. Many pages take a moment, and somebody may be writing.
+    nonisolated static func gather(_ count: Int, _ from: Int?, _ to: Int?, more: (Int) -> String = { _ in "" }, _ text: (Int) -> String?) -> String {
+        guard count > 0 else { return "It has no pages." }
         let first = min(max(from ?? 1, 1), count), last = min(max(to ?? count, first), count)
         var parts: [String] = [], room = 60_000
         for page in first...last {
-            let text = (text(page - 1) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-            guard text.count < room else {
+            let text = (text(page - 1) ?? "").trimmingCharacters(in: .whitespacesAndNewlines), more = more(page - 1)
+            guard text.count + more.count < room else {
                 parts.append("There was no room for pages \(page) to \(last). Read them separately if you need them.")
                 break
             }
-            room -= text.count
-            parts.append("## Page \(page) of \(count)\n" + (text.isEmpty ? "(No text. Look at the picture if it may matter.)" : text))
+            room -= text.count + more.count
+            parts.append("## Page \(page) of \(count)\n" + (text.isEmpty ? "(No text. Look at the picture if it may matter.)" : text) + (more.isEmpty ? "" : "\n\n" + more))
         }
         return parts.joined(separator: "\n\n")
     }

@@ -7,6 +7,8 @@ struct Tiles<Content: View>: View {
     @ViewBuilder let content: Content
     @Environment(\.room) private var room
     @Environment(\.lead) private var lead
+    @Environment(\.home) private var home
+    @Environment(\.unseen) private var unseen
     @State private var sight = Sight()
     /// Where nobody says how much room there is.
     @State private var measured = 0.0
@@ -29,6 +31,7 @@ struct Tiles<Content: View>: View {
     }
 
     var body: some View {
+        let glide: Animation? = unseen ? nil : home?.glide ?? .glide
         // Without the margins of the page.
         let width = room.map { $0 - 52 } ?? measured
         // Two beside each other also on a small screen.
@@ -47,12 +50,12 @@ struct Tiles<Content: View>: View {
                                 .offset(place)
                                 // One that can't be seen, neither before nor after, is there at once: every one that
                                 // moves costs time in every picture.
-                                .animation(sight.meets(Double(index / before) * (high + Self.line), place.height, 2 * high) ? .glide : nil, value: place)
+                                .animation(sight.meets(Double(index / before) * (high + Self.line), place.height, 2 * high) ? glide : nil, value: place)
                         }
                     }
                     // Whatever the height does, they aren't measured again.
                     .fixedSize()
-                    .animation(sight.meets(sight.tall, tall, high) ? .glide : nil) { $0.frame(height: tall, alignment: .topLeading) }
+                    .animation(sight.meets(sight.tall, tall, high) ? glide : nil) { $0.frame(height: tall, alignment: .topLeading) }
                     .onChange(of: count, initial: true) { sight.count = count }
                     .onChange(of: tall, initial: true) { sight.tall = tall }
                 }
@@ -237,6 +240,7 @@ struct FolderFront: Shape {
 struct DocumentTile: View {
     let document: Document
     let busy: Bool
+    var path: String?
 
     private var symbol: String {
         switch document.type {
@@ -250,7 +254,7 @@ struct DocumentTile: View {
 
     var body: some View {
         // What becomes a notebook when it is opened is called like one.
-        Stand(name: document.type == "application/pdf" ? (document.name as NSString).deletingPathExtension : document.name, detail: document.waiting ? "" : String(localized: "On Google Drive")) {
+        Stand(name: document.type == "application/pdf" ? (document.name as NSString).deletingPathExtension : document.name, detail: path ?? (document.waiting ? "" : String(localized: "On Google Drive"))) {
             RoundedRectangle(cornerRadius: 8).fill(Color.card)
                 .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(.primary.opacity(0.1)) }
                 .overlay { if busy { ProgressView() } else { Image(systemName: symbol).font(.system(size: 34, weight: .light)).foregroundStyle(Color.sign.opacity(0.65)) } }
@@ -265,9 +269,9 @@ struct Cover: View {
     @State private var picture: UIImage?
 
     var body: some View {
-        let page = notebook.pages[min(notebook.open, notebook.pages.count - 1)], drawn = picture ?? Covers.ready(notebook), art = notebook.isBoard ? nil : CoverArt(notebook.cover)
+        let page = notebook.front, drawn = picture ?? Covers.ready(notebook), art = notebook.isBoard ? nil : CoverArt(notebook.cover)
         // A book with a cover has the shape of its first page.
-        let size = notebook.isBoard ? CGSize(width: 5, height: 4) : art != nil ? (notebook.wide(notebook.pages[0]) ? Paper.wide : Paper.size) : notebook.area(page).size
+        let size = notebook.isBoard ? CGSize(width: 5, height: 4) : art != nil ? (notebook.wide(notebook.pages.first ?? page) ? Paper.wide : Paper.size) : notebook.area(page).size
         Stand(name: notebook.name, detail: path ?? notebook.changed.formatted(.dateTime.day().month().hour().minute()), ratio: min(max(size.width / max(size.height, 1), 0.6), 1.9), pinned: notebook.pinned == true) {
             Color((art == nil && notebook.dark(page) ? Tint.dark : .blue).ground)
                 .overlay { if let art { CoverFace(art: art) } else if let drawn { Image(uiImage: drawn).resizable().aspectRatio(contentMode: notebook.isBoard ? .fit : .fill) } }

@@ -186,6 +186,7 @@ struct KeepingPage: View {
     @State private var offering = false
     /// Connecting Claude comes next: that is what most have paid for.
     @State private var connecting = false
+    @State private var managing = false
     private var account: Account { .shared }
 
     var body: some View {
@@ -210,20 +211,24 @@ struct KeepingPage: View {
                 Section { Button("Sign in") { offering = true } } footer: { Unused() }
             }
             if entering {
-                Section { Doors().listRowBackground(Color.clear).listRowInsets(EdgeInsets()) } footer: {
+                // The corners of a list are cut off, so the buttons keep away from them.
+                Section { Doors().listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 10, leading: 0, bottom: 10, trailing: 0)) } footer: {
                     if let trouble = account.trouble { Text(trouble).foregroundStyle(.red) }
                 }
             } else {
                 if let moved = keeping.moved { Section { Elsewhere(place: moved) } }
                 if let keeper = keeping.keeper { Section { state(keeper) } }
             }
+            if Subscription.sold, Subscription.shared.paid {
+                Section { Button("Manage subscription") { managing = true } }.manageSubscriptionsSheet(isPresented: $managing)
+            }
             if keeping.before != nil {
-                Section { Text("Your notebooks are being copied to the new place. Until all of them have arrived, they are saved in the old one too. What is there then stays there, and you can delete it yourself.").foregroundStyle(.secondary) }
+                Section { Text("Your notebooks are being copied to the new place. The copies in the old one stay until you delete them.").foregroundStyle(.secondary) }
             }
         }
         .navigationTitle("Your notebooks").navigationBarTitleDisplayMode(.inline)
         .onChange(of: account.pass?.account) { entering = false }
-        .sheet(isPresented: $offering) { connecting = account.pass != nil && !Remote.shared.on && !Phone.here } content: { SubscriptionPage() }
+        .sheet(isPresented: $offering) { connecting = account.pass != nil && !Remote.shared.on } content: { SubscriptionPage() }
         .navigationDestination(isPresented: $connecting) { RemoteSettings() }
         .alert("Keep them only on this device?", isPresented: $asking) {
             Button("Only on this device") { Keeping.shared.choose(.device) }
@@ -236,9 +241,9 @@ struct KeepingPage: View {
 
     @ViewBuilder private func note(_ place: Keeping.Place) -> some View {
         switch place {
-        case .icloud: Text("Your folders, notebooks and files come back if you delete the app and install it again, and are on your other devices. They are in your own iCloud, not on a server of ours. Your colours and the way you arranged the buttons come back too, but not what is in the trash.")
-        case .drive: Text("They are in the folder “Open Write” on your own Google Drive, not on a server of ours. The app sees only the files it has put there itself. On your other devices, and after you install the app again, choose Google Drive here too, with the same account. Please don't change these files on Drive.")
-        case .cloud: Text("Your folders, notebooks and files come back if you delete the app and install it again, and are on all your devices, also on those without iCloud. They take no space in your iCloud.\n\nThey are locked on this device before they are sent, and lie on servers in the European Union. The key lies there too, or you would need a password that nobody can bring back. If you connect Claude, it can also read them while the app is closed.")
+        case .icloud: Text("In your own iCloud. They are on all your devices and come back after a reinstall.")
+        case .drive: Text("In the folder “Open Write” on your own Google Drive. Please don't change the files there.")
+        case .cloud: Text("In our cloud, on all your devices, also without iCloud. They come back after a reinstall.")
         case .device: Text("If you delete the app or lose this device, your notebooks can't come back.")
         }
     }
@@ -250,7 +255,7 @@ struct KeepingPage: View {
             if drive != nil {
                 Button("Sign in to Google") { signIn() }.disabled(busy)
             } else {
-                Text("Sign in to iCloud in the Settings app of this device and switch on iCloud Drive. Until then your notebooks are only here.").foregroundStyle(.secondary)
+                Text("Sign in to iCloud in the Settings app and switch on iCloud Drive.").foregroundStyle(.secondary)
             }
         } else {
             LabeledContent("Your notebooks") {

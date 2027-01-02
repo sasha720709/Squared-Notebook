@@ -108,7 +108,7 @@ struct AskPanel: View {
         VStack(spacing: 10) {
             Mark(.answers, size: 38).foregroundStyle(.secondary)
             Text("Ask about this page").font(.title3.weight(.semibold))
-            Text("To ask about one part, draw a circle around it with the pen and tap the circle.").font(.subheadline).foregroundStyle(.secondary)
+            Text("Or circle a part with the pen and tap it.").font(.subheadline).foregroundStyle(.secondary)
             Button("Add instructions") { course = true }.font(.subheadline).padding(.top, 4)
         }
         .multilineTextAlignment(.center)
@@ -332,7 +332,7 @@ struct AskPanel: View {
             .asRead()
         } else {
             VStack(spacing: 12) {
-                Text("Add an API key from Claude or Gemini once, or download a free AI, and you can ask.").multilineTextAlignment(.center)
+                Text("Add an API key, or download a free AI.").multilineTextAlignment(.center)
                 Button { settings = true } label: { Text("Set it up").modifier(OnAccent()) }.buttonStyle(.borderedProminent)
             }
             .padding(24)
@@ -480,7 +480,7 @@ private struct Question: View {
                     .contentShape(Rectangle())
                     .onTapGesture { writing = true }
                     .accessibilityIdentifier("type")
-                button("Say it", "mic.fill", 17) { Task { await voice.start() } }.foregroundStyle(.secondary)
+                button("Say it", "mic.fill", 17) { Task { await voice.start(terms()) } }.foregroundStyle(.secondary)
             case .listening:
                 button("Cancel", "xmark", 14) { voice.cancel() }.foregroundStyle(.secondary)
                 Waves(levels: voice.levels).frame(maxWidth: .infinity).frame(height: 44)
@@ -607,6 +607,7 @@ final class Answers: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
     @ObservationIgnored private var wrote = Date.distantPast
     /// So many of the first questions are put away.
     @ObservationIgnored private var first = 0
+    @ObservationIgnored private var bare = false
 
     override init() {
         super.init()
@@ -690,10 +691,10 @@ final class Answers: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
         window.insertSubview(web, at: 0)
     }
 
-    /// Shows only the questions from this one on.
-    func only(from index: Int) {
-        first = index
-        if ready { web.evaluateJavaScript("only(\(index))") }
+    /// Shows only the questions from this one on. `bare`: only their answers.
+    func only(from index: Int, bare: Bool = false) {
+        (first, self.bare) = (index, bare)
+        if ready { web.evaluateJavaScript("only(\(index),\(bare))") }
     }
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
@@ -716,7 +717,7 @@ final class Answers: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
         ready = true
         run("speak", [String(localized: "The whole page")])
         show(turns, busy: busy, doing: doing)
-        only(from: first)
+        only(from: first, bare: bare)
     }
 
     func webViewWebContentProcessDidTerminate(_ web: WKWebView) { load() }

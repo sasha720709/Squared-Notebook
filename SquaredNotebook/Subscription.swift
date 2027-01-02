@@ -8,9 +8,18 @@ final class Subscription {
     static let shared = Subscription()
 
     /// Nothing is sold yet: until then everybody gets in by signing in, and never sees the page. Before this becomes
-    /// `true`, both subscriptions have to exist at Apple, and the cloud has to ask who pays. `-subscription YES` at the
-    /// start of the app shows it for a try.
-    static let sold = UserDefaults.standard.bool(forKey: "subscription")
+    /// `true`, both subscriptions have to exist at Apple, and the cloud has to ask who pays.
+    private static let open = false
+    static var sold: Bool { open || shared.trying }
+    /// As if it were sold already, on this device alone: see `Trying`, or `-subscription YES` at the start of the app.
+    var trying = UserDefaults.standard.bool(forKey: "subscription") {
+        didSet {
+            UserDefaults.standard.set(trying, forKey: "subscription")
+            begin()
+        }
+    }
+    /// From TestFlight, where everything is paid with play money, and nothing is sold yet.
+    private(set) var tryable = false
     static let terms = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!
 
     enum Term: String, CaseIterable, Identifiable {
@@ -24,6 +33,8 @@ final class Subscription {
         let price: String
         /// What a year costs for each month.
         var monthly: String?
+        /// How long it costs nothing at first, such as "7 days". Nothing if Apple has no such offer, or it was used already.
+        var free: String?
         var product: Product?
         var id: Term { term }
     }
@@ -80,11 +91,31 @@ final class Subscription {
         guard offers.isEmpty else { return }
         trouble = nil
         let products = (try? await Product.products(for: Term.allCases.map(\.rawValue))) ?? []
-        offers = Term.allCases.compactMap { term in
-            guard let one = products.first(where: { $0.id == term.rawValue }) else { return nil }
-            return Offer(term: term, price: one.displayPrice, monthly: term == .year ? (one.price / 12).formatted(one.priceFormatStyle) : nil, product: one)
+        var all: [Offer] = []
+        for term in Term.allCases {
+            guard let one = products.first(where: { $0.id == term.rawValue }) else { continue }
+            all.append(Offer(term: term, price: one.displayPrice, monthly: term == .year ? (one.price / 12).formatted(one.priceFormatStyle) : nil, free: await free(one), product: one))
         }
+        offers = all
         if offers.isEmpty { trouble = String(localized: "The App Store doesn’t answer. Try again later.") }
+    }
+
+    private func free(_ product: Product) async -> String? {
+        guard let plan = product.subscription, let first = plan.introductoryOffer, first.paymentMode == .freeTrial, await plan.isEligibleForIntroOffer else { return nil }
+        let count = first.period.value * first.periodCount
+        let time = switch first.period.unit {
+        case .day: DateComponents(day: count)
+        case .week: DateComponents(day: count * 7)
+        case .month: DateComponents(month: count)
+        case .year: DateComponents(year: count)
+        @unknown default: DateComponents(day: count)
+        }
+        return DateComponentsFormatter.localizedString(from: time, unitsStyle: .full)
+    }
+
+    func check() async {
+        guard !Self.open, case .verified(let app) = try? await AppTransaction.shared else { return }
+        tryable = app.environment == .sandbox
     }
 
     func buy(_ offer: Offer, _ purchase: PurchaseAction) async {
@@ -215,7 +246,7 @@ struct SubscriptionPage: View {
             Button {
                 Task { if let chosen { await subscription.buy(chosen, purchase) } else { await subscription.load() } }
             } label: {
-                Group { if chosen == nil, subscription.trouble != nil { Text("Try again") } else { Text("Subscribe") } }
+                Group { if chosen == nil, subscription.trouble != nil { Text("Try again") } else if chosen?.free != nil { Text("Try for free") } else { Text("Subscribe") } }
                     .font(.title3.weight(.semibold)).foregroundStyle(Color.welcome).opacity(subscription.busy ? 0 : 1)
                     .overlay { if subscription.busy { ProgressView().tint(Color.welcome) } }
                     .frame(maxWidth: .infinity).frame(minHeight: 54)
@@ -227,7 +258,10 @@ struct SubscriptionPage: View {
             if let chosen {
                 // What is paid, how often, and how it ends has to stand beside the button.
                 Group {
-                    if chosen.term == .year { Text("Open Write cloud, \(chosen.price) every year until you cancel. You can cancel at any time in your Apple Account.") }
+                    if let free = chosen.free {
+                        if chosen.term == .year { Text("Open Write cloud: \(free) free, then \(chosen.price) every year until you cancel. You can cancel at any time in your Apple Account.") }
+                        else { Text("Open Write cloud: \(free) free, then \(chosen.price) every month until you cancel. You can cancel at any time in your Apple Account.") }
+                    } else if chosen.term == .year { Text("Open Write cloud, \(chosen.price) every year until you cancel. You can cancel at any time in your Apple Account.") }
                     else { Text("Open Write cloud, \(chosen.price) every month until you cancel. You can cancel at any time in your Apple Account.") }
                 }
                 .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
@@ -256,7 +290,7 @@ struct SubscriptionPage: View {
                 Group { if offer.term == .year { Text("Yearly") } else { Text("Monthly") } }.font(.subheadline).foregroundStyle(.secondary)
                 Text(verbatim: offer.price).font(.title2.bold())
                 // Smaller than what is really paid: Apple wants it that way.
-                if let monthly = offer.monthly { Text("\(monthly) a month").font(.caption).foregroundStyle(.secondary) }
+                if let free = offer.free { Text("\(free) free").font(.caption).foregroundStyle(.secondary) } else if let monthly = offer.monthly { Text("\(monthly) a month").font(.caption).foregroundStyle(.secondary) }
             }
             .lineLimit(1).minimumScaleFactor(0.7)
             .padding(.horizontal, 16).padding(.vertical, 11)
@@ -278,7 +312,7 @@ struct SubscriptionPage: View {
                 Group { if subscription.paid { Text("Thank you!") } else { Text("Already subscribed?") } }
                     .font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
                 Group {
-                    if subscription.paid { Text(Phone.here ? "One more tap, and your notebooks are saved in the Open Write cloud. Then you connect Claude in the app on your iPad." : "One more tap, and your notebooks are saved in the Open Write cloud. Then you connect Claude.") }
+                    if subscription.paid { Text("One more tap, and your notebooks are saved in the Open Write cloud. Then you connect Claude.") }
                     else { Text("Sign in the way you did before. If you paid on this Apple Account and never signed in, restore your purchase.") }
                 }
                 .foregroundStyle(.secondary)
@@ -310,6 +344,31 @@ struct SubscriptionPage: View {
             .padding(.horizontal, 26).padding(.bottom, Phone.here ? 14 : 36)
             .frame(maxWidth: 460).frame(maxWidth: .infinity)
         }
+    }
+}
+
+/// In the settings, only in TestFlight and only until it is sold: the whole way, paid with play money. Nobody else sees
+/// it, so it is in English.
+struct Trying: View {
+    @State private var page = false
+    private var subscription: Subscription { .shared }
+
+    var body: some View {
+        // Apple is asked about the app once, whatever is shown.
+        Color.clear.frame(height: 0).listRowBackground(Color.clear).listRowInsets(EdgeInsets()).listRowSeparator(.hidden).task { await subscription.check() }
+        if subscription.tryable {
+            Button { start() } label: { Text(verbatim: "Try the subscription (no real money)") }
+                .sheet(isPresented: $page) { if !subscription.paid { subscription.trying = false } } content: { SubscriptionPage() }
+            if subscription.trying {
+                LabeledContent { Text(verbatim: subscription.paid ? "Active" : "None") } label: { Text(verbatim: "Subscription") }
+                Button { subscription.trying = false } label: { Text(verbatim: "End the try") }
+            }
+        }
+    }
+
+    private func start() {
+        subscription.trying = true
+        page = true
     }
 }
 

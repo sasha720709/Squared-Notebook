@@ -4,7 +4,7 @@ One Cloudflare Worker with two jobs: it keeps the notebooks of people who want t
 
 ## Claude
 
-- **The app** (`SquaredNotebook/Remote.swift`) keeps a line open while it is on the screen, does what Claude asks for and answers. When it is left, it sends the open page along.
+- **The app** (`SquaredNotebook/Remote.swift`) keeps a line open while it is on the screen, does what Claude asks for and answers. When it is left, it sends the open page along. With an account an iPad and an iPhone may both have a line: Claude asks the one that was used last (the app says `here` while something is written or read on it), and what only an iPad has, such as the toolbar, goes to that one.
 - **Claude** gets the tools in `src/tools.ts` under `/mcp`. They are done by the app itself, with the same code as for the AI inside it (`Hands.swift`). With the app closed, Claude reads the notebooks that are kept here, and what it changes waits for the app; until then it is laid over what is kept (`library` in `src/person.ts`).
 - **Without an account** each device has a secret. When Claude is connected, the user types in a short code that the app shows. Kept are, for each person apart: the last page for a day, the list of the notebooks and what waits for the app for a week, and hashes of Claude's keys. Switching it off in the app deletes all of it.
 
@@ -18,6 +18,10 @@ One Cloudflare Worker with two jobs: it keeps the notebooks of people who want t
 - **It stops by itself** at `EACH` bytes for a person and `ROOM` for all of them together, so that R2 costs nothing until somebody decides that it may. Cloudflare has no such stop for R2.
 
 If `MASTER` is lost, everything is lost. It has to be kept in a second place.
+
+**Who pays:** the app brings what Apple has signed (`POST /app/cloud/paid`), and Apple itself sends what changes (`POST /apple`, entered in App Store Connect as Server Notifications, version 2). `SOLD` says who is asked: nobody (empty), only who has an app that sends `X-Sells` (`app`), or everybody (`yes`). Without a subscription everything can still be read and deleted.
+
+**Signed in with Apple:** with the secrets `APPLE_KEY` (the text of the .p8 file), `APPLE_KEY_ID` and `APPLE_TEAM`, deleting an account also ends the sign-in at Apple.
 
 ## Trying and publishing
 

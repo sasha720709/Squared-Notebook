@@ -178,6 +178,13 @@ final class Vault {
         return task
     }
 
+    /// Until a whole round has ended that begins now, or after the one that is going on. But no longer than this.
+    func round(within seconds: Double) async {
+        sync()
+        let end = Date.now + seconds
+        while run != nil, .now < end { try? await Task.sleep(for: .seconds(0.1)) }
+    }
+
     /// The app is going to the background: iOS leaves it half a minute.
     func finish() {
         guard on else { return }
@@ -666,7 +673,7 @@ final class Vault {
     private func head(_ book: Notebook, _ texts: [String: PageText]) -> [String: Any] {
         var one: [String: Any] = ["id": book.id.uuidString, "name": book.name, "pages": book.pages.count, "used": Int((book.seen ?? book.changed).timeIntervalSince1970 * 1000), "open": min(max(book.open, 0), book.pages.count - 1) + 1]
         one["folder"] = book.folder?.uuidString
-        if book.isBoard { one["kind"] = "whiteboard" } else if book.isCanvas { one["kind"] = "canvas" }
+        if book.isBoard { one["kind"] = "whiteboard" } else if book.isCanvas { one["kind"] = "canvas" } else { one["cover"] = CoverArt(book.cover)?.kept }
         if book.pinned == true { one["pinned"] = true }
         var said = ""
         for (index, page) in book.pages.enumerated() where said.count < 400 {

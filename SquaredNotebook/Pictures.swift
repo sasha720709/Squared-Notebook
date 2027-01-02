@@ -23,7 +23,7 @@ struct Picture: Codable, Identifiable, Hashable {
     }
 
     var print: Print { Print(file: file, page: 0, tall: 1) }
-    func page(_ notebook: UUID) -> CGPDFPage? { Papers.page(notebook, print) }
+    func page(_ notebook: UUID) -> Papers.Leaf? { Papers.page(notebook, print) }
 
     /// The picture alone, sharp enough to be looked at from close by.
     func image(_ notebook: UUID) -> UIImage? {
@@ -69,6 +69,7 @@ struct Copied: Codable {
     var dark: Bool?
     var wide: Bool?
     var pictures: [Picture]?
+    var things: [Thing]?
     var papers: [String: Data] = [:]
 
     init(_ notebook: Notebook, _ page: UUID) {
@@ -78,6 +79,7 @@ struct Copied: Codable {
         (gray, dark) = (notebook.tint(page) == .gray, notebook.tint(page) == .dark)
         wide = notebook.wide(page)
         pictures = notebook.pictures?[page.uuidString]
+        things = notebook.things?[page.uuidString]
         for file in Set((pictures ?? []).map(\.file) + [print?.file].compactMap { $0 }) { papers[file] = try? Data(contentsOf: Papers.file(notebook.id, file)) }
     }
 
@@ -97,8 +99,8 @@ final class Holder: UIView {
     /// The new place, in points of the screen inside the canvas, and whether that is the last word.
     var moved: (CGRect, Bool) -> Void = { _, _ in }
     var thrown: () -> Void = {}
-    /// A tap on what is held, and the menu of a shape.
-    var tapped: () -> Void = {}
+    /// A tap on what is held: where, as parts of it.
+    var tapped: (CGPoint) -> Void = { _ in }
     /// On dark paper its edge is lighter.
     var dark = false {
         didSet {
@@ -163,7 +165,10 @@ final class Holder: UIView {
         more.frame = bin.frame.offsetBy(dx: -42, dy: 0)
     }
 
-    @objc private func tap() { tapped() }
+    @objc private func tap(_ tap: UITapGestureRecognizer) {
+        let here = tap.location(in: self)
+        tapped(CGPoint(x: here.x / max(bounds.width, 1), y: here.y / max(bounds.height, 1)))
+    }
 
     override var frame: CGRect { didSet { setNeedsLayout() } }
 
