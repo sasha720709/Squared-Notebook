@@ -94,6 +94,7 @@ struct Copied: Codable {
     var dark: Bool?
     var wide: Bool?
     var pictures: [Picture]?
+    var things: [Thing]?
     var papers: [String: Data] = [:]
     /// Where it was copied. A large PDF stays there, or all of it would go through the memory for a single page.
     var from: UUID?
@@ -106,6 +107,7 @@ struct Copied: Codable {
         (gray, dark) = (notebook.tint(page) == .gray, notebook.tint(page) == .dark)
         wide = notebook.wide(page)
         pictures = notebook.pictures?[page.uuidString]
+        things = notebook.things?[page.uuidString]
         var room = 8_000_000
         for file in files {
             let place = Papers.file(notebook.id, file), size = (try? place.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? .max

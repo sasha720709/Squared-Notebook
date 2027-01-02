@@ -550,6 +550,7 @@ final class Desk {
                 if let sheet = copied.sheet { $0.sheets = ($0.sheets ?? [:]).merging([key: sheet]) { $1 } }
                 $0.lay(copied.dark == true ? .dark : copied.gray == true ? .gray : .blue, on: key)
                 if copied.wide == true { $0.wides = ($0.wides ?? []).union([key]) }
+                if let things = copied.things { $0.things = ($0.things ?? [:]).merging([key: things]) { $1 } }
                 if let pictures = copied.pictures { $0.pictures = ($0.pictures ?? [:]).merging([key: pictures]) { $1 } }
                 $0.changed = .now
             }
