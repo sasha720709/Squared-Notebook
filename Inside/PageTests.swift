@@ -268,6 +268,21 @@ final class PageTests: NightCase {
         let one = try Export.unpack(Export.pack(now)); XCTAssertTrue(one.pages.contains { one.dark($0) }, "a copy of the original isn't dark any more")
     }
 
+    /// A table whose widths, heights and cells don't fit together, from a damaged file or because it got a row while somebody wrote in it.
+    func testATableThatDoesNotFit() throws {
+        let table = try XCTUnwrap(Cells([["a", "b"], ["c", "d"]], head: true)), made = try JSONEncoder().encode(table)
+        XCTAssertEqual(try JSONDecoder().decode(Cells.self, from: made), table, "a table changes when it is kept")
+        var longer = Thing(table, at: .zero, wide: 400, most: 700, letters: 18, color: "#000000"); for _ in 0..<70 { longer.addRow() }; longer.addColumn()
+        let kept = try XCTUnwrap(longer.table); XCTAssertEqual(try JSONDecoder().decode(Cells.self, from: try JSONEncoder().encode(kept)), kept, "a long table changes when it is kept")
+        func draw(_ thing: Thing) { _ = UIGraphicsImageRenderer(size: CGSize(width: 300, height: 300)).image { thing.grid(in: $0.cgContext, dark: false, open: nil) } }
+        draw(longer.filled(table.cells)); draw(longer.filled([]))
+        for (widths, heights, cells) in [([0.5], [1.0], [["a", "b"], ["c"]]), ([], [], [["a"]]), ([0.2, 0.2, 0.6], [0.3, 0.3, 0.4], [["a"]]), ([-1, 2], [0.5, 0.5], [["a", "b"], ["c", "d"]])] as [([Double], [Double], [[String]])] {
+            let file = try JSONSerialization.data(withJSONObject: ["cells": cells, "head": true, "widths": widths, "heights": heights])
+            let read = try JSONDecoder().decode(Cells.self, from: file); XCTAssertEqual(read.cells.count, read.rows); XCTAssertTrue(read.cells.allSatisfy { $0.count == read.columns }); XCTAssertEqual(read.words(0, 0), "a")
+            draw(Thing(read, at: .zero, wide: 200, most: 700, letters: 18, color: "#000000"))
+        }
+    }
+
     /// The highlighter has another colour in the hand on dark paper. In the file it is always the one on white, however often it goes to and fro.
     func testHighlighterOnDarkPaper() throws {
         var dice = Dice(Night.seed); var colours: [String] = Ink.lights
