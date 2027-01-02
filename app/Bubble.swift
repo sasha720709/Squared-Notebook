@@ -87,6 +87,20 @@ private struct Closing<Inside: View>: ViewModifier {
             // It is only there while the window is.
             content.background { if open || late { Color.clear.popover(isPresented: Binding { open && late } set: { if !$0 { open = false } }) { inside().background { Found(place: place).accessibilityHidden(true) } }.id(round) } }
                 .onChange(of: open) { Task { late = open; if !open { round += 1 } } }
+        } else if flagged("nudge") {
+            content.popover(isPresented: $open) { inside().background { Found(place: place).accessibilityHidden(true) } }
+                .background { Color.clear.opacity(round % 2 == 0 ? 0 : 0.01) }
+        } else if flagged("first") {
+            content.popover(isPresented: $open) { inside().background { Found(place: place).accessibilityHidden(true) } }
+                .onReceive(Turning.soon) { _ in
+                    guard open, let there = place.controller, let under = there.presentingViewController else { return }
+                    Trial.hands += 1
+                    under.dismiss(animated: false)
+                    Task {
+                        try? await Task.sleep(for: .seconds(0.15))
+                        if open { mutter("SwiftUI didn't notice it"); open = false }
+                    }
+                }
         } else {
             content.popover(isPresented: $open) { inside().background { Found(place: place).accessibilityHidden(true) } }
         }
@@ -102,7 +116,7 @@ private struct Closing<Inside: View>: ViewModifier {
                     mutter("closed by hand, under it \(type(of: under))")
                     Trial.hands += 1
                     under.dismiss(animated: !flagged("unanimated"))
-                    if flagged("renew") {
+                    if flagged("renew") || flagged("nudge") {
                         for _ in 1...40 where window.presentingViewController != nil { try? await Task.sleep(for: .seconds(0.05)) }
                         round += 1
                     }
@@ -115,7 +129,7 @@ extension View {
     /// A small window with an arrow. It is gone before the window under it changes.
     func bubble<Inside: View>(_ open: Binding<Bool>, @ViewBuilder inside: @escaping () -> Inside) -> some View {
         modifier(Closing(open: open, inside: inside)).onReceive(Turning.soon) { _ in
-            guard open.wrappedValue else { return }
+            guard open.wrappedValue, !flagged("first") else { return }
             var quick = Transaction()
             quick.disablesAnimations = !flagged("gentle")
             withTransaction(quick) { open.wrappedValue = false }

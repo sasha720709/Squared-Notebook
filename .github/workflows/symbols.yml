@@ -22,17 +22,15 @@ jobs:
           [ -n "$(awk 'NR % 2 == ${{ matrix.line }} % 2' what.txt | grep -vx skip)" ] || exit 0
           sdk=$(xcrun --sdk macosx --show-sdk-path) support=$sdk/System/iOSSupport
           mkdir -p Sheet.app/Contents/MacOS && cp sheet/Info.plist Sheet.app/Contents/
-          # The second Mac can have another state of some files.
-          if [ "${{ matrix.line }}" = 2 ] && [ -d old2 ]; then cp old2/*.swift app/; fi
           sed -i '' 's/<integer>6<\/integer>//' Sheet.app/Contents/Info.plist
-          swiftc $(grep -qE '^(drawer|menu|back)|full' what.txt && echo -O || echo -Onone) -enable-bare-slash-regex -swift-version 5 -wmo -num-threads 8 -module-name Sheet -target arm64-apple-ios18.0-macabi -sdk "$sdk" -Fsystem "$support/System/Library/Frameworks" -I "$support/usr/lib/swift" -L "$support/usr/lib/swift" -L "$support/usr/lib" app/*.swift -o Sheet.app/Contents/MacOS/Sheet > build.txt 2>&1 || true
+          swiftc $(awk 'NR % 2 == ${{ matrix.line }} % 2' what.txt | grep -qE '^(drawer|menu|back)|full' && echo -O || echo -Onone) -enable-bare-slash-regex -swift-version 5 -wmo -num-threads 8 -module-name Sheet -target arm64-apple-ios18.0-macabi -sdk "$sdk" -Fsystem "$support/System/Library/Frameworks" -I "$support/usr/lib/swift" -L "$support/usr/lib/swift" -L "$support/usr/lib" app/*.swift -o Sheet.app/Contents/MacOS/Sheet > build.txt 2>&1 || true
           grep -E "^app.*error:" build.txt | sort -u | cut -c1-300 | head -40 | sed 's/^/Z L /' || true
           [ -f Sheet.app/Contents/MacOS/Sheet ] || { grep -v "no such file" build.txt | grep -iE -A3 "error|signal|stack dump|undefined|crash" | cut -c1-300 | head -60 | sed 's/^/Z L /'; }
           if [ -d Assets.xcassets ]; then
             mkdir -p Sheet.app/Contents/Resources
             xcrun actool Assets.xcassets --compile Sheet.app/Contents/Resources --platform macosx --ui-framework-family uikit --target-device mac --minimum-deployment-target 15.0 --output-partial-info-plist /tmp/part.plist > actool.txt 2>&1 || tail -5 actool.txt | sed 's/^/Z L /'
           fi
-          mkdir -p Sheet.app/Contents/Resources && cp answers.html Guide.json $(ls Fonts/*.ttf Stickers/*.pdf 2>/dev/null) Sheet.app/Contents/Resources/ && xcrun xcstringstool compile Localizable.xcstrings --output-directory Sheet.app/Contents/Resources 2>&1 | tail -3 | sed 's/^/Z L /'
+          mkdir -p Sheet.app/Contents/Resources && cp answers.html Guide.json $(ls Letters.json Fonts/*.ttf Stickers/*.pdf 2>/dev/null) Sheet.app/Contents/Resources/ && xcrun xcstringstool compile Localizable.xcstrings --output-directory Sheet.app/Contents/Resources 2>&1 | tail -3 | sed 's/^/Z L /'
           codesign --force --sign - Sheet.app
           # "claude": the cloud between Claude and the app runs on this Mac.
           if grep -qE "^(claude|vault)" what.txt; then for one in cloud before; do [ -d $one ] && { (cd $one && npm ci --no-audit --no-fund > /tmp/npm.txt 2>&1) || tail -5 /tmp/npm.txt | sed 's/^/Z L /'; }; done; fi

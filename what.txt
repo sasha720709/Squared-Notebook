@@ -1,10 +1,8 @@
-moodle feedback key trying base,plain,slow,unanimated,quiet,still,noproblem,nogroup,noanim,nolift,nosub,behind,renew,present,outside,bare,nogroup+noanim+nolift,quiet+noproblem,bare+plain,outside+plain,nosub+plain
-moodle feedback key
+moodle feedback key trying as,as+nopic,as+brief,as+poll,as+long,as+nopic+brief+poll,base,picture,as+first,as+nudge,as+renew,as+behind,as+present,as+outside,as+slow,as+unanimated,as+bare,as+gentle,as+first+nopic,as
+ownhand full key
+moodle feedback key trying plain,plain+nonav,plain+nocovers,plain+nosheets,plain+noshelves+nosheets,plain+noshelves,plain+nosplit,plain+nolevels,plain+nolevels+nosheets,plain+nolevels+nonav,plain+noshelves+nosheets+nonav,plain+bare,plain+bare+nav,nonav,bare+nav,nolevels+nosheets
 names
-inks
-bubbles
-vault pays edition
+moodle feedback key trying lately as,as,as+nopic,base
 skip
-moodle feedback key
-skip
-vault
+moodle feedback key loud
+edits key

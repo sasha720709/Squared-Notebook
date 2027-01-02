@@ -496,7 +496,7 @@ extension Try {
     private func trying(_ cloud: Cloud) async {
         let ways = (CommandLine.arguments.first { $0.contains(",") || $0.contains("+") } ?? "").split(separator: ",").map { Set($0.split(separator: "+").map(String.init)) }
         Trial.quiet = !CommandLine.arguments.contains("loud")
-        Voices.on()
+        if !CommandLine.arguments.contains("lately") { Voices.on() }
         func look(_ thing: NSObject, _ deep: Int, _ name: String) -> NSObject? {
             if thing.isAccessibilityElement, thing.accessibilityLabel?.contains(name) == true { return thing }
             guard deep < 60 else { return nil }
@@ -505,14 +505,17 @@ extension Try {
         }
         for way in ways {
             Trial.on = way
-            let bare = way.contains("bare"), page: AnyView = bare ? AnyView(ScrollView { HomeworkList(open: { _ in }).padding(40) }) : AnyView(NavigationStack { FolderView(id: nil, path: .constant([])) })
+            var page = AnyView(FolderView(id: nil, path: .constant([])))
+            if way.contains("bare") { page = AnyView(ScrollView { HomeworkList(open: { _ in }).padding(40) }) }
+            if !way.contains("nonav"), !way.contains("bare") || way.contains("nav") { page = AnyView(NavigationStack { page }) }
             let host = UIHostingController(rootView: AnyView(page.environment(store).environment(cloud).environment(ICloud(store)).environment(Reading(store)).environment(Talk()).environment(Tabs())))
             host.traitOverrides.horizontalSizeClass = .regular
             addChild(host)
             host.view.frame = CGRect(x: 0, y: 0, width: 840, height: 800)
             view.addSubview(host.view)
             host.didMove(toParent: self)
-            await wait(1.2)
+            if CommandLine.arguments.contains("lately") { Voices.on() }
+            await wait(way.contains("as") ? 1.5 : 1.2)
             func there() -> Bool { presentedViewController != nil || host.presentedViewController != nil }
             func until(_ open: Bool) async -> String {
                 for tenth in 0..<20 {
@@ -524,12 +527,27 @@ extension Try {
             var line: [String] = []
             for turn in 1...3 {
                 let button = look(host.view, 0, "Homework 5"), pressed = button?.accessibilityActivate() == true
-                let opened = await until(true)
-                await wait(0.5)
+                var opened = ""
+                if way.contains("as") && !way.contains("poll") {
+                    await wait(way.contains("brief") ? 0.6 : 1.2)
+                    opened = there() ? "yes" : "NEVER"
+                } else {
+                    opened = await until(true)
+                    await wait(way.contains("as") && !way.contains("brief") ? 1.1 : 0.5)
+                }
+                if way.contains("picture") || way.contains("as") && !way.contains("nopic"), let window = (presentedViewController ?? host.presentedViewController)?.view {
+                    _ = UIGraphicsImageRenderer(size: window.bounds.size).image { _ in window.drawHierarchy(in: window.bounds, afterScreenUpdates: false) }
+                }
                 let hands = Trial.hands
                 NotificationCenter.default.post(name: Notification.Name("Turning"), object: nil)
-                let closed = await until(false)
-                await wait(0.5)
+                var closed = ""
+                if way.contains("as") && !way.contains("poll") {
+                    await wait(way.contains("long") ? 2.5 : 0.9)
+                    closed = there() ? "NEVER" : "yes"
+                } else {
+                    closed = await until(false)
+                    await wait(way.contains("long") ? 2.5 : 0.5)
+                }
                 line.append("\(pressed ? "" : "NOT PRESSED, ")opens \(opened), closes \(closed)\(Trial.hands > hands ? " by hand" : "")")
             }
             say("WAY \(way.sorted().joined(separator: "+")): \(line.joined(separator: "; "))")

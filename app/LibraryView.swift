@@ -425,6 +425,10 @@ struct FolderView: View {
     init(id: UUID?, path: Binding<[Route]>, drawer: Drawer? = nil) { (self.id, _path, self.drawer) = (id, path, drawer) }
 
     var body: some View {
+        if flagged("nosheets") { looks } else if flagged("nocovers") { page } else { full }
+    }
+
+    private var full: some View {
         page
             .overlay(alignment: .bottom) { if chosen != nil { selection } else if !talk.open { taken } }
             .sheet(isPresented: $settings) { SettingsView().environment(store).environment(cloud).environment(reading) }
@@ -485,7 +489,9 @@ struct FolderView: View {
 
     @ViewBuilder private var looks: some View {
         if LibraryView.pad {
-            desktop.background(Color.desk.ignoresSafeArea()).toolbarVisibility(.hidden, for: .navigationBar)
+            if flagged("noshelves") { ScrollView { first.padding(26) } } else if flagged("nosplit") { shelves } else if flagged("nolevels") { level(nil) } else {
+                desktop.background(Color.desk.ignoresSafeArea()).toolbarVisibility(.hidden, for: .navigationBar)
+            }
         } else {
             phone
         }
@@ -1351,7 +1357,7 @@ private struct SideRow: View {
                 HStack(spacing: 12) {
                     Image(systemName: symbol).font(.system(size: 18)).foregroundStyle(Color.sign).frame(width: 26).modifier(Hopping(clues: clue.map { [$0] } ?? []))
                     // The menu is as wide as its names, up to a limit. A longer one goes on in a second line.
-                    Text(name).font(.body.weight(depth == 0 ? .medium : .regular)).lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.leading)
+                    Text(name).font(.body.weight(depth == 0 ? .medium : .regular)).lineLimit(2).minimumScaleFactor(0.7).multilineTextAlignment(.leading)
                     Spacer(minLength: 0)
                     if count > 0 { Text("\(count)").font(.subheadline).monospacedDigit().foregroundStyle(.secondary).padding(.trailing, 6) }
                 }
