@@ -118,6 +118,8 @@ struct Shades {
     static var folderBack: Color { ColorTheme.now.shades.folderBack }
     static var veil: Color { ColorTheme.now.shades.veil }
     static var sign: Color { ColorTheme.now.shades.sign }
+    /// The same for a filled button. In a window of glass the system draws `.primary` so thin that the button looks switched off.
+    static var filled: Color { sign == .primary ? Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? .white : .black }) : sign }
     static var lit: Color { ColorTheme.now.shades.lit }
     /// In place of `accentColor`, which would stay blue. Xcode makes an `accent` of its own from the assets.
     static var vivid: Color { Color(uiColor: ColorTheme.now.shades.accent) }
@@ -134,6 +136,9 @@ struct Sheeted<Content: View>: View {
             .scrollContentBackground(plain ? .automatic : .hidden)
             .background { if !plain { Color.desk.ignoresSafeArea() } }
             .background { SwipesBack(bar: true).accessibilityHidden(true) }
+            // After typing with a keyboard iPadOS 26 looks for a place for its focus in a list that is just going away, and the
+            // app closes (Apple's r. 154431813). Text is typed here as before.
+            .focusable(false)
     }
 }
 

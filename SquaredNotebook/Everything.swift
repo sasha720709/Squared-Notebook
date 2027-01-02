@@ -16,6 +16,7 @@ final class Everything {
 
     func start(_ store: Store, _ cloud: Cloud) {
         guard !busy else { return }
+        Tally.did("export")
         work = Task {
             do {
                 zip = try await pack(store, cloud)
@@ -120,7 +121,7 @@ struct ExportSection: View {
             if !everything.busy, !everything.missing.isEmpty {
                 Text("Not in the zip: \(everything.missing.joined(separator: ", "))").font(.footnote).foregroundStyle(.red)
             }
-        } footer: { Text("A zip with every notebook as a PDF and your documents, in the same folders as here.") }
+        } footer: { Text("A zip with your notebooks as PDFs and your documents.") }
     }
 }
 

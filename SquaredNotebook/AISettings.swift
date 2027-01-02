@@ -1,11 +1,11 @@
 import SwiftUI
 
-/// The way to everything about the AI, with the sign and the name of the one that answers.
+/// The way to everything about AI, with the sign and the name of the one that answers.
 struct AIRow: View {
     @Doer(.answers) private var doer
 
     var body: some View {
-        LabeledContent { Text(doer.ready ? doer.name : String(localized: "Not set up")) } label: { Label { Text("AI") } icon: { Mark(.answers, size: 22).modifier(Hopping(clues: [.ai])) } }
+        LabeledContent { Text(doer.ready ? doer.name : Remote.shared.on && Remote.shared.linked ? "Claude" : String(localized: "Not set up")) } label: { Label { Text("Your AI") } icon: { Mark(.answers, size: 22).modifier(Hopping(clues: [.ai])) } }
     }
 }
 
@@ -15,7 +15,7 @@ struct AISheet: View {
     var body: some View { NavigationStack { AISettings().toolbar { Button("Done") { dismiss() } } } }
 }
 
-/// Everything about the AI, on a page of its own: the keys, who answers, the one on this device, and what it may do
+/// The AI inside a notebook: the keys, who answers, the one on this device, and what it may do
 /// by itself.
 struct AISettings: View {
     @Environment(Reading.self) private var reading
@@ -26,6 +26,8 @@ struct AISettings: View {
     @State private var local = LocalAI.shared
     @State private var key = ""
     @State private var saved = Provider.allCases.filter { Key.kept($0) != nil }
+    /// Whose key it is, where the key doesn't show it.
+    @State private var from: Provider?
     @State private var checking = false
     /// The company about which the user is being asked.
     @State private var asking: Provider?
@@ -43,24 +45,22 @@ struct AISettings: View {
                         Text("Over the page").tag(false)
                     }
                     .pickerStyle(.segmented)
-                } header: { Text("In a notebook it opens") } footer: {
-                    Text(beside ? "It comes in from the right, and the page makes room for it." : "It is a window that you can move and resize. The page stays as it is.")
-                }
+                } header: { Text("In a notebook it opens") }
                 Section {
                     Toggle("Let the AI read my pages", isOn: $reads)
                     if reading.busy { LabeledContent("Reading your pages") { ProgressView() } }
                 } footer: {
-                    Text("After you close a notebook, \(Job.reading.ready ? Job.reading.name : String(localized: "the AI", comment: "In the middle of a sentence: After you close a notebook, the AI reads…")) reads the pages that have changed, formulas and drawings too, so that you can find them in your own words. With a small model such as Haiku that costs far less than a cent a page, with the one on this \(LocalAI.device) nothing.")
+                    Text(Job.reading.ready ? "Helps \(Job.reading.name) find your files." : "Helps the AI find your files.")
                 }
                 .onChange(of: reads) { if reads { Task { await reading.read() } } }
                 OrganizeSwitch()
             }
         }
-        .navigationTitle("AI").navigationBarTitleDisplayMode(.inline)
+        .navigationTitle(Phone.here ? "In Open Write" : "In your notebook").navigationBarTitleDisplayMode(.inline)
         .alert("That didn't work", isPresented: Binding(get: { trouble != nil }, set: { if !$0 { trouble = nil } })) { Button("OK") {} } message: { Text(trouble ?? "") }
         // Nothing goes to a company before the user has allowed it. Without a key nothing can.
         .alert("Send your notes to \(asking?.company ?? "")?", isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } }), presenting: asking) { one in
-            Button(one.yes) { if !typed.isEmpty, Provider.of(typed) == one { save() } else { permit(one) } }
+            Button(one.yes) { if !typed.isEmpty, whose == one { save(for: one) } else { permit(one) } }
             Button("Not now", role: .cancel) {}
         } message: { one in
             Text(one.terms)
@@ -82,20 +82,26 @@ struct AISettings: View {
                         refresh()
                     }
                     .buttonStyle(.borderless)
-                } label: { Label { Text(one.name) } icon: { Image((one == .gemini ? Helper.gemini : .claude).sign).resizable().scaledToFit().frame(width: 22, height: 22) } }
+                } label: { Label { Text(one.name) } icon: { Image("Own").resizable().scaledToFit().frame(width: 22, height: 22) } }
             }
-            SecureField(saved.isEmpty ? "Paste your key from Claude or Gemini" : "Paste another key", text: $key).accessibilityIdentifier("key")
-            if !typed.isEmpty { Button("Save") { asking = Provider.of(typed) }.disabled(checking) }
-            if saved.isEmpty {
-                Link("Get a key from Claude", destination: URL(string: "https://platform.claude.com/settings/keys")!)
-                Link("Get a key from Gemini", destination: URL(string: "https://aistudio.google.com/apikey")!)
+            SecureField(saved.isEmpty ? "Paste your key" : "Paste another key", text: $key).accessibilityIdentifier("key")
+            if !typed.isEmpty {
+                if Provider.of(typed) == nil, !Provider.alike.isEmpty {
+                    Picker("This key is from", selection: $from) {
+                        if from == nil { Text("Choose").tag(Provider?.none) }
+                        ForEach(Provider.alike) { Text($0.name).tag(Provider?.some($0)) }
+                    }
+                }
+                Button("Save") { asking = whose }.disabled(checking || whose == nil)
             }
         } header: { Text("API keys") } footer: {
-            Text("A key stays in this device's Keychain and is sent only to its own company. Questions are paid from your account there.")
+            Text("For \(Provider.offered.map(\.name).formatted(.list(type: .or))). The key stays on this device and goes only to its company. You pay for questions there.")
         }
     }
 
     private var typed: String { key.trimmingCharacters(in: .whitespacesAndNewlines) }
+    /// The company of what is typed.
+    private var whose: Provider? { Provider.of(typed) ?? from }
 
     /// For a key that is here already.
     private func permit(_ one: Provider) {
@@ -109,16 +115,21 @@ struct AISettings: View {
         AppSign.follow()
     }
 
-    /// Google is asked for its models, which also shows whether the key works.
-    private func save() {
-        let new = typed, whose = Provider.of(new)
+    /// Google is asked for its models, which also shows whether the key works. ChatGPT, DeepSeek and Kimi are asked for that alone.
+    private func save(for whose: Provider) {
+        let new = typed
         checking = true
         Task {
             do {
-                if whose == .gemini { try await Gemini.list(new) }
+                switch whose {
+                case .claude: break
+                case .chatgpt: try await ChatGPT.check(new)
+                case .gemini: try await Gemini.list(new)
+                case .deepseek, .kimi: try await Claude.check(new, whose)
+                }
                 guard Key.save(new, for: whose) else { throw Trouble(text: "The key wasn't saved. Try again.") }
                 Key.allow(whose, true)
-                key = ""
+                (key, from) = ("", nil)
                 refresh()
                 Task { await reading.read() }
             } catch { trouble = error.localizedDescription }
@@ -133,17 +144,15 @@ struct AISettings: View {
             ModelPicker(title: String(localized: "Answering my questions"), shown: doer.model.short, usual: nil, choice: Binding { doer.model.id } set: { Helper.answer(with: $0) })
             ModelPicker(title: String(localized: "Everything else"), shown: Model.able.first { $0.id == rest }?.short ?? String(localized: "Automatic"), usual: String(localized: "Automatic"), choice: $rest)
             NavigationLink("Choose for each job") { JobSettings() }
-        } header: { Text("Who does what") } footer: {
-            Text("Automatic takes a cheap model for reading and finding, and a better one for organizing and typing.")
-        }
+        } header: { Text("Who does what") }
     }
 
     private var device: some View {
         Section {
             NavigationLink { LocalSettings() } label: {
-                LabeledContent { Text(state).monospacedDigit() } label: { Label { Text("AI on this \(LocalAI.device)") } icon: { Image(Helper.qwen.sign).resizable().scaledToFit().frame(width: 22, height: 22) } }
+                LabeledContent { Text(state).monospacedDigit() } label: { Label { Text("AI on this \(LocalAI.device)") } icon: { Image("Own").resizable().scaledToFit().frame(width: 22, height: 22) } }
             }
-        } footer: { Text("Small AIs such as Qwen and Gemma are free and work offline. Download one, and choose above what it does.") }
+        } footer: { Text("Small AIs such as Qwen and Gemma are free and work offline.") }
     }
 
     private var state: String {
@@ -179,9 +188,7 @@ private struct ModelPicker: View {
 private struct JobSettings: View {
     var body: some View {
         Sheeted {
-            Section { ForEach(Job.allCases.filter { $0 != .answers }) { JobRow($0) } } footer: {
-                Text("A job without a choice of its own is done by the model for everything else.")
-            }
+            Section { ForEach(Job.allCases.filter { $0 != .answers }) { JobRow($0) } }
         }
         .navigationTitle("Each job").navigationBarTitleDisplayMode(.inline)
     }
@@ -201,7 +208,7 @@ private struct JobRow: View {
                 // Whoever chooses who names quick notes wants them named.
                 if job == .naming, !new.isEmpty { (names, reads) = (true, true) }
             })
-            if job == .naming, !names { Text("Quick notes are not named right now. Turn on “Organize quick notes by itself” under AI.").font(.footnote).foregroundStyle(.red) }
+            if job == .naming, !names { Text("“Organize quick notes by itself” is off.").font(.footnote).foregroundStyle(.red) }
             if job.local { Text(job.fit).font(.footnote).foregroundStyle(.secondary) }
         }
     }

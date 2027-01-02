@@ -35,6 +35,7 @@ final class Tabs {
         // Without tabs nobody could close them again.
         if UserDefaults.standard.object(forKey: Self.key) as? Bool == false { all = [id] } else if !all.contains(id) { all.append(id) }
         look(store)
+        if open.count > 1 { Tally.did("tabs") }
     }
 
     /// Leaves out what isn't there now.
@@ -74,6 +75,8 @@ struct TabRow: View {
     private static let most = 230.0, least = 150.0
     /// How round the corners are, and how far a tab is from the edge of the row.
     static let curve = 10.0, top = 5.0
+    /// How much of its own bar is below the row, where the buttons have none.
+    static let base = 5.0
 
     init(id: UUID, tabs: Tabs, desk: Desk, size: Double, low: Bool, go: @escaping (UUID) -> Void) {
         (self.id, self.tabs, self.desk, self.size, self.low, self.go) = (id, tabs, desk, size, low, go)
@@ -224,15 +227,6 @@ private struct Strip: View {
     }
 }
 
-/// The ground of the row where there is no bar.
-struct TabGround: ViewModifier {
-    @AppStorage(TopBar.glassKey) private var clear: Double?
-    func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
-        content.clipShape(shape).modifier(Glass(shape: shape, steady: true, clear: clear))
-    }
-}
-
 extension TopBar {
     /// Without a button that stands somewhere else just now. How it was set up stays as it is.
     func without(_ item: BarItem) -> TopBar {
@@ -248,16 +242,20 @@ struct TabSettings: View {
     @AppStorage(Tabs.lowKey) private var low = false
     @AppStorage(Tabs.sizeKey) private var size = 1.0
     @AppStorage(Tabs.homeKey) private var home = true
+    @AppStorage(TopBar.solidKey) private var solid = true
 
     var body: some View {
         Section {
             Toggle("Tabs", isOn: $on.animation()).accessibilityIdentifier("tabs-on")
             if on {
-                Picker("Position", selection: $low) {
-                    Text("Above the buttons").tag(false)
-                    Text("Below the buttons").tag(true)
+                // Without a bar for the buttons, the tabs have their own at the top.
+                if solid {
+                    Picker("Position", selection: $low) {
+                        Text("Above the buttons").tag(false)
+                        Text("Below the buttons").tag(true)
+                    }
+                    .accessibilityIdentifier("tabs-low")
                 }
-                .accessibilityIdentifier("tabs-low")
                 Picker("Size", selection: $size) {
                     Text("Small").tag(Tabs.sizes[0])
                     Text("Medium").tag(Tabs.sizes[1])
@@ -266,6 +264,6 @@ struct TabSettings: View {
                 .accessibilityIdentifier("tabs-size")
                 Toggle("Home button beside the tabs", isOn: $home).accessibilityIdentifier("tabs-home")
             }
-        } header: { Text("Open notebooks") } footer: { Text("As soon as more than one notebook is open, each has a tab. Swipe them sideways to see all, and hold one to close the others.") }
+        } header: { Text("Open notebooks") } footer: { Text("Hold a tab to close the others.") }
     }
 }

@@ -48,6 +48,10 @@ struct Thing: Codable, Identifiable, Hashable {
     var to = CGPoint(x: 1, y: 1)
     /// Only its outline, as in a sketch: what is behind it can be seen.
     var bare: Bool?
+    /// It is only a small sign over the page, and opens when it is tapped: see Comment.swift.
+    var comment: Comment?
+    /// It is a table, and no box: see Cells.swift.
+    var table: Cells?
 
     private static let edge = 14.0
     private static let wide = 3.0
@@ -69,10 +73,13 @@ struct Thing: Codable, Identifiable, Hashable {
         guard kind.thin else { return box.insetBy(dx: -4, dy: -4).contains(point) }
         let a = place(from), b = place(to), way = CGPoint(x: b.x - a.x, y: b.y - a.y), long = max(way.x * way.x + way.y * way.y, 1)
         let part = min(max(((point.x - a.x) * way.x + (point.y - a.y) * way.y) / long, 0), 1)
-        return hypot(point.x - a.x - part * way.x, point.y - a.y - part * way.y) < 18
+        return hypot(point.x - a.x - part * way.x, point.y - a.y - part * way.y) < (tape.map { max($0 / 2, 12) } ?? 18)
     }
 
     // MARK: Words
+
+    /// Words on the page without a letter: nothing is seen of them.
+    var blank: Bool { kind == .text && words.allSatisfy(\.isWhitespace) }
 
     /// A note is as light on dark paper as on white.
     func ink(_ dark: Bool) -> UIColor { kind == .note ? UIColor(white: 0.12, alpha: 1) : Ink.color(color, dark: dark) }
@@ -120,9 +127,12 @@ struct Thing: Codable, Identifiable, Hashable {
 
     // MARK: Drawing
 
-    static func draw(_ things: [Thing], in context: CGContext, dark: Bool = false) { for thing in things { thing.draw(in: context, dark: dark) } }
+    /// Without the tape, which lies over the ink: see `cover`. Comments are never on what leaves the app.
+    static func draw(_ things: [Thing], in context: CGContext, dark: Bool = false) { for thing in things where thing.tape == nil && thing.comment == nil { thing.draw(in: context, dark: dark) } }
 
-    func draw(in context: CGContext, words: Bool = true, dark: Bool = false) {
+    func draw(in context: CGContext, words: Bool = true, dark: Bool = false, lifted: Bool = false, open: Int? = nil) {
+        if tape != nil { return stick(in: context, lifted: lifted) }
+        if table != nil { return grid(in: context, dark: dark, open: open) }
         context.saveGState()
         defer { context.restoreGState() }
         let color = Ink.color(color, dark: dark && kind != .note)
@@ -192,8 +202,11 @@ struct Thing: Codable, Identifiable, Hashable {
 final class ThingView: UIView {
     private var thing: Thing?
     private var dark = false
+    private var lifted = false
     /// While its words are being written, only the writing shows them.
     var writes = false { didSet { if writes != oldValue { setNeedsDisplay() } } }
+    /// The same for one cell of a table.
+    var open: Int? { didSet { if open != oldValue { setNeedsDisplay() } } }
 
     init() {
         super.init(frame: .zero)
@@ -204,9 +217,10 @@ final class ThingView: UIView {
 
     required init?(coder: NSCoder) { fatalError("not from a storyboard") }
 
-    func show(_ new: Thing, dark: Bool) {
-        guard new != thing || dark != self.dark else { return }
-        (thing, self.dark) = (new, dark)
+    /// - Parameter lifted: for tape that shows what is under it.
+    func show(_ new: Thing, dark: Bool, lifted: Bool = false) {
+        guard new != thing || dark != self.dark || lifted != self.lifted else { return }
+        (thing, self.dark, self.lifted) = (new, dark, lifted)
         frame = new.bounds
         // Sharp enough to be looked at from close by.
         contentScaleFactor = min(6, 3600 / max(frame.width, frame.height))
@@ -216,7 +230,7 @@ final class ThingView: UIView {
     override func draw(_ rect: CGRect) {
         guard let thing, let context = UIGraphicsGetCurrentContext() else { return }
         context.translateBy(x: -thing.bounds.minX, y: -thing.bounds.minY)
-        thing.draw(in: context, words: !writes, dark: dark)
+        thing.draw(in: context, words: !writes, dark: dark, lifted: lifted, open: open)
     }
 }
 
@@ -298,6 +312,6 @@ extension Notebook {
     /// What of a page is shown outside the app and in small: all of it, or the used part of a whiteboard.
     func area(_ page: UUID) -> CGRect {
         guard isBoard else { return CGRect(origin: .zero, size: size(page)) }
-        return Board.area(Disk.queue.sync { Disk.drawing(id, page) }.bounds, pictures(page), things(page))
+        return Board.area(Disk.queue.sync { Disk.drawing(id, page) }.bounds, pictures(page), things(page).filter { $0.comment == nil })
     }
 }

@@ -24,7 +24,7 @@ struct NotebookView: View {
     @AppStorage(TopBar.boardKey) private var boardLayout = Data()
     @AppStorage(TopBar.canvasKey) private var canvasLayout = Data()
     @AppStorage(Tabs.key) private var tabbed = true
-    @AppStorage(Tabs.lowKey) private var tabsLow = false
+    @AppStorage(Tabs.lowKey) private var lowTabs = false
     @AppStorage(Tabs.sizeKey) private var tabSize = 1.0
     @AppStorage(Tabs.homeKey) private var homeTabbed = true
     /// How wide the window is, and where its first button begins: a small window has buttons of its own there.
@@ -55,9 +55,17 @@ struct NotebookView: View {
     /// How high the row of the open notebooks is, if there is one.
     private var tabs: Double {
         guard writes, tabbed, let tall = open?.tall(tabSize), tall > 0 else { return 0 }
-        // Without a bar there is a gap between its glass and that of the buttons.
-        return tall + (solid ? 0 : 6)
+        // Without a bar for the buttons they have one of their own, and there is a gap between it and the glasses below it.
+        return tall + (solid ? 0 : TabRow.base + Self.gap)
     }
+    private static let gap = 6.0
+    /// Their own bar is always at the top.
+    private var tabsLow: Bool { solid && lowTabs }
+    /// How much of the top has no page behind it. What else there is floats over the paper.
+    private var ground: Double { solid ? head : tabs > 0 ? tabs - Self.gap : 0 }
+    /// The row below the bar, if the colours or widths are in it: that is more than a few buttons at the side, and the page
+    /// begins below it.
+    private var second: Double { solid && !isBoard && TopBar.Zone.low.contains { bar[$0].contains(where: \.item.spreads) } ? TopBar.low + 4 : 0 }
     private var homeUp: Bool { tabs > 0 && homeTabbed }
     /// How high the row above the tools is in a narrow window, and how much all buttons take, and the tabs with them.
     private var above: Double { stacked ? bar.tall(fit, [.left, .right]) + (solid ? 4 : 8) : 0 }
@@ -75,7 +83,7 @@ struct NotebookView: View {
 
     var body: some View {
         whole
-        .onChange(of: head, initial: true) { desk.bar = writes ? head : 0 }
+        .onChange(of: [head, ground, second], initial: true) { desk.cover(writes ? head + second : 0, afloat: writes ? head - ground : 0) }
         .onChange(of: stands, initial: true) { desk.stands = stands }
         .onChange(of: side) { desk.side = side }
         .onAppear {
@@ -88,7 +96,7 @@ struct NotebookView: View {
             // The page for the answers is ready before the first question.
             try? await Task.sleep(for: .seconds(1))
             guard !Task.isCancelled else { return }
-            chat.answers.show(chat.turns, busy: chat.busy)
+            chat.answers.show(chat.turns, busy: chat.busy, doing: chat.doing)
             chat.answers.warm()
             chat.knows = Shelf.along(id, at: desk.at, store, cloud, reading).names
         }
@@ -135,6 +143,7 @@ struct NotebookView: View {
         } message: {
             Text(desk.trouble ?? "")
         }
+        .modifier(Going(id: id, desk: desk, chat: chat, go: go))
         .modifier(Adding(desk: desk, importing: $importing, shooting: $shooting, choosing: $choosing))
     }
 
@@ -149,12 +158,20 @@ struct NotebookView: View {
                     if stands, desk.panel { asking(.column, CGSize(width: room, height: 0)).frame(width: column).transition(.move(edge: .trailing)) }
                 }
                 // Below the bar, or as high as the window.
-                .padding(.top, solid ? head : 0)
+                .padding(.top, ground)
                 VStack(spacing: 0) {
                     if solid { across } else {
-                        if !tabsLow { tabRow }
+                        if tabs > 0 {
+                            VStack(spacing: 0) {
+                                tabRow
+                                // The open tab runs out into this.
+                                Color.clear.frame(height: TabRow.base)
+                            }
+                            .barGround()
+                            .covers(desk, "tabs")
+                            .padding(.bottom, Self.gap)
+                        }
                         pills.frame(height: buttons, alignment: .top)
-                        if tabsLow { tabRow }
                     }
                     Spacer(minLength: 0)
                 }
@@ -167,6 +184,17 @@ struct NotebookView: View {
                 floating
             }
             if desk.still || !writes, !isBoard, !desk.panel || stands { Counter(desk: desk) }
+            VStack(spacing: 8) {
+                if writes {
+                    SetUpWord()
+                    Dictating(desk: desk)
+                }
+                RemarkBar(desk: desk, covered: desk.panel && !stands)
+            }
+                .padding(.bottom, 60).padding(.trailing, side)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                .ignoresSafeArea(.keyboard)
+                .modifier(Shy(desk: desk))
             if writes { LaserCanvas(desk: desk).ignoresSafeArea().allowsHitTesting(false) }
         }
         .onGeometryChange(for: Double.self) { $0.size.width } action: { if !writes { take(room: $0) } }
@@ -259,22 +287,13 @@ struct NotebookView: View {
             let all = HStack(spacing: 0) {
                 HStack(spacing: 0) { if homeUp { homeButton(0.9 * tabSize).frame(height: 30 * tabSize).padding(tabsLow ? .bottom : .top, TabRow.top) } }
                     .frame(maxHeight: .infinity)
-                    .padding(.leading, solid ? 12 : homeUp ? 4 : 0)
+                    .padding(.leading, 12)
                     // Also under the buttons of a window.
                     .background { TabShade().padding(.leading, -400) }
                 TabRow(id: id, tabs: open, desk: desk, size: tabSize, low: tabsLow) { other in go(Route.to(store[other]?.folder, in: store) + [.notebook(other)]) }
             }
-            if solid {
-                all.besideWindowButtons().frame(height: tabs)
-                    .background(alignment: .top) { if !tabsLow { Color.clear.frame(height: 0).background { TabShade().ignoresSafeArea(edges: .top) } } }
-            } else {
-                all.modifier(TabGround())
-                    .covers(desk, "tabs")
-                    .padding(.top, tabsLow ? 6 : 2).padding(.bottom, tabsLow ? 2 : 6)
-                    .padding(.leading, 12).padding(.trailing, 12 + side)
-                    .besideWindowButtons()
-                    .frame(height: tabs)
-            }
+            all.besideWindowButtons().frame(height: open.tall(tabSize))
+                .background(alignment: .top) { if !tabsLow { Color.clear.frame(height: 0).background { TabShade().ignoresSafeArea(edges: .top) } } }
         }
     }
 
@@ -344,7 +363,7 @@ struct NotebookView: View {
         case .home: homeButton(size)
         case .pages: button(item, size, lit: desk.overview) { desk.toggleOverview() }
         case .read: button(item, size) { desk.toggleStill() }
-        case .pen, .fountain, .liner, .brush, .pencil, .marker, .eraser, .lasso, .shape, .note, .text, .laser:
+        case .pen, .fountain, .liner, .brush, .pencil, .marker, .eraser, .lasso, .shape, .note, .text, .laser, .tape, .comment:
             if let tool = Tool(rawValue: item.rawValue) { ToolButton(desk: desk, tool: tool, size: size) }
         case .all: button(item, size) { desk.showAll() }
         case .page: menu(item, size) { pageMenu }.bubble(Binding { laying && !papered } set: { laying = $0 }) { SheetPicker(desk: desk) }
@@ -358,7 +377,11 @@ struct NotebookView: View {
         case .number, .zoom: Count(desk: desk, item: item, size: size)
         case .closer: button(item, size) { desk.zoom(closer: true) }
         case .away: button(item, size) { desk.zoom(closer: false) }
+        case .sticker: StickerButton(desk: desk, size: size)
+        case .timer: TimerButton(size: size)
+        case .speech: SpeechButton(desk: desk, size: size)
         case .ruler: button(item, size, lit: desk.ruled) { desk.rule() }
+        case .colours, .widths: Spread(desk: desk, item: item, size: size)
         }
     }
 
@@ -434,7 +457,7 @@ struct NotebookView: View {
         Task {
             let picture = await Studio.make { () -> UIImage? in
                 let page = book.pages[0], area = book.area(page), scale = min(3, 4000 / max(area.width, area.height))
-                let size = CGSize(width: area.width * scale, height: area.height * scale), inside = Export.picture(book, page, scale: scale)
+                let size = CGSize(width: area.width * scale, height: area.height * scale), inside = Export.picture(book, page, scale: scale, shown: true)
                 return UIImage(data: Desk.render(size) { _ in inside.draw(in: CGRect(origin: .zero, size: size)) })
             }
             if let picture { Front.show(UIActivityViewController(activityItems: [picture], applicationActivities: nil)) { CGRect(x: $0.maxX - 107, y: 36, width: 36, height: 36) } }

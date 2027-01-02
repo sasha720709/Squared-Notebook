@@ -14,18 +14,27 @@ struct Typist {
     let hints: String
     let progress: (String) -> Void
 
+    /// What helps to read the pages: the course, its instructions, and the terms on the pages.
+    static func hints(_ notebook: Notebook, _ store: Store, _ reading: Reading) -> String {
+        var hints = store.path(notebook.folder).map(\.name) + [notebook.name]
+        hints += (reading.texts[notebook.id] ?? [:]).values.map(\.about).filter { !$0.isEmpty }.sorted()
+        hints += store.path(notebook.folder).compactMap(\.course).map { String($0.prefix(4000)) }
+        return hints.joined(separator: "\n")
+    }
+
     private static let rules = #"""
     You type a student's pages in LaTeX, from pictures. Each page comes as two pictures, its upper and its lower half. The halves overlap by a few lines: type those once.
     - Copy what is written by hand, also when the page was imported from another app and the handwriting is part of the picture: same content, order and language. Do not solve, correct, complete, translate or comment.
     - Typeset text beside handwriting, as on an exercise sheet, is context: leave it out. On a page without any handwriting, copy it.
     - Leave out what is crossed out. Follow arrows and insertions to where they belong.
-    - Write only words, maths, tables and code. Leave out every drawing, graph, diagram, doodle and stray mark in silence: no description, no placeholder, no mention of it.
+    - On pages written by hand, write only words, maths, tables and code. Leave out every drawing, graph, diagram, doodle and stray mark in silence: no description, no placeholder, no mention of it. Only where the student's instructions want the drawings too, or on a printed page without any handwriting, draw them as it says below, with the shapes, colours and places of the original.
+    - A printed page without any handwriting keeps its look: headings, numbering, lines at the top and the foot, tables with their coloured cells.
     - When a word is hard to read, work it out from its letters and the context and write your best reading. Never write a note, bracket or question mark about how sure you are, and never say that something is unclear.
     - Text as text, maths as maths: $...$ inside a sentence, \[...\] on its own line, align* for a chain of steps lined up at the relation sign.
     - Keep the structure: \section*{} for a heading, enumerate or itemize for lists and numbered parts, and theorem, lemma, definition, claim, proposition, corollary, example, remark, exercise, solution or proof where the notes mark one. \newpage starts a new page. If a page begins in the middle of a sentence, just go on with it.
     - Code goes in lstlisting.
     - Hebrew handwriting uses cursive letters, whose shapes differ from printed ones, and runs from right to left; Russian handwriting is cursive too. Read such a word letter by letter first. Then check that your reading has as many letters as are written, that each one fits its shape, and that the word makes sense in the sentence. Never replace a word with a different one that only sounds plausible.
-    Reply with only the LaTeX body: no preamble, no title page, no \begin{document}, no code fence, no remarks. Use only standard LaTeX and amsmath, with these text commands: \textbf, \textit, \underline, \texttt, and tabular for tables, with the columns in the order in which they stand from left to right. If there is nothing to type, reply with a single %.
+    Reply with only the LaTeX body: no preamble, no title page, no \begin{document}, no code fence, no remarks. In a tabular the columns come in the order in which they stand from left to right. If there is nothing to type, reply with a single %.
     """#
 
     private static let check = """
@@ -34,7 +43,7 @@ struct Typist {
     """
 
     private var system: String {
-        var all = Self.rules
+        var all = Self.rules + "\n\nHow to write it:\n" + Typeset.skills
         if !hints.isEmpty { all += "\n\nWhat the pages are about, which helps to read them:\n" + hints }
         let wishes = wishes.trimmingCharacters(in: .whitespacesAndNewlines)
         if !wishes.isEmpty { all += "\n\nThe student's own instructions, which override the ones above:\n" + wishes }
@@ -72,15 +81,19 @@ struct Typist {
 
     private func tell(_ words: Words) {
         let typed = words.typed.values.reduce(0, +), checked = words.checked.values.reduce(0, +)
+        guard typed + checked > 1 else { return }
         progress(checked == 0 ? String(localized: "\(Job.typing.name) is typing: \(typed) words") : String(localized: "\(Job.typing.name) is comparing it with your pages: \(checked) of \(max(typed, checked)) words"))
     }
 
     /// Changes what was typed, the way the user says.
-    func change(_ body: String, _ wish: String) async throws -> String {
+    func change(_ body: String, _ wish: String, _ looks: [Data] = []) async throws -> String {
         progress(String(localized: "\(Job.typing.name) is changing it"))
         var content = pages.count <= 6 ? try await pictures(pages) : []
-        content.append(["type": "text", "text": "This is what you typed\(content.isEmpty ? " from the student's pages" : " from these pages"):\n\n\(body)\n\nThe student wants a change: \(wish)\n\nMake this change and keep everything else exactly as it is. Reply with the whole LaTeX body."])
-        return try await AI.patiently { Self.clean(try await AI.talk(Job.typing.model, system, [["role": "user", "content": content]], effort: "high", room: 32_000)) }
+        let written = content.isEmpty
+        content += looks.map(AI.picture)
+        content.append(["type": "text", "text": (looks.isEmpty ? "" : "The pictures show how it looks now, as a finished document. ") + "This is what you typed\(written ? " from the student's pages" : " from these pages"):\n\n\(body)\n\nThe student wants a change: \(wish)\n\nMake this change and keep everything else exactly as it is. Reply with the whole LaTeX body."])
+        // All of it is written once more, however long it is.
+        return try await AI.patiently { Self.clean(try await AI.talk(Job.typing.model, system, [["role": "user", "content": content]], effort: "high", room: 64_000)) }
     }
 
     private func piece(_ part: [UUID], _ index: Int, _ words: Words) async throws -> String {

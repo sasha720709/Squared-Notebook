@@ -22,7 +22,8 @@ struct CourseView: View {
 
     private var chain: [Folder] { store.path(notebook.flatMap { store[$0]?.folder } ?? folder) }
     private var name: String { store.folder(folder)?.name ?? notebook.flatMap { store[$0]?.name } ?? "" }
-    private var saved: String { store.folder(folder)?.course ?? (folder == nil ? notebook.flatMap { store[$0]?.course } : nil) ?? "" }
+    private var saved: String { kept(folder) }
+    private func kept(_ folder: UUID?) -> String { store.folder(folder)?.course ?? (folder == nil ? notebook.flatMap { store[$0]?.course } : nil) ?? "" }
 
     private var request: String {
         """
@@ -48,13 +49,13 @@ struct CourseView: View {
                     TextEditor(text: $text).frame(minHeight: 200).font(.callout)
                         .overlay(alignment: .topLeading) {
                             if text.isEmpty {
-                                Text("For example: Explain in English, but use the Hebrew terms from the lectures. Never use a theorem we haven't proved. We write δ(s,v) for the distance.")
+                                Text("For example: Explain in English. Use only what we have proved.")
                                     .font(.callout).foregroundStyle(.tertiary).padding(.top, 8).padding(.leading, 5).allowsHitTesting(false)
                             }
                         }
                         .accessibilityIdentifier("instructions")
                 } footer: {
-                    Text("\(Job.answers.name) gets this with every question you ask in “\(name)”, so you never have to repeat it.")
+                    Text("\(Job.answers.name) gets this with every question in “\(name)”.")
                 }
                 Section {
                     Button(copied ? "Copied" : "Copy the request", systemImage: copied ? "checkmark" : "doc.on.doc") {
@@ -66,7 +67,7 @@ struct CourseView: View {
                         Task { if let new = await Studio.system({ UIPasteboard.general.string }) { text = Self.clean(new) } }
                     }
                 } header: { Text("Or let your Claude project write it") } footer: {
-                    Text("Your project for the course knows most of this already. Send it the request in a new chat, copy its answer and paste it here.")
+                    Text("Send the request to your project and paste its answer here.")
                 }
                 if let folder {
                     let along = store.documents(in: folder).filter { $0.isText && !$0.brief }
@@ -88,11 +89,13 @@ struct CourseView: View {
                 if notebook != nil { folder = (chain.first { $0.course != nil } ?? chain.dropFirst().first ?? chain.first)?.id }
                 text = saved
             }
-            .onChange(of: folder) {
-                text = saved
+            .onChange(of: folder) { old, _ in
+                // What was just written stays, unless this folder has instructions of its own.
+                if !saved.isEmpty || text == kept(old) { text = saved }
                 copied = false
             }
         }
+        .interactiveDismissDisabled(text != saved)
     }
 
     /// The Claude app, or the website if it isn't installed.

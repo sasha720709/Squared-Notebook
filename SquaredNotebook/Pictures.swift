@@ -147,8 +147,8 @@ final class Holder: UIView {
     /// The new place, in points of the screen inside the canvas, and whether that is the last word.
     var moved: (CGRect, Bool) -> Void = { _, _ in }
     var thrown: () -> Void = {}
-    /// A tap on what is held, and the menu of a shape.
-    var tapped: () -> Void = {}
+    /// A tap on what is held: where, as parts of it.
+    var tapped: (CGPoint) -> Void = { _ in }
     /// On dark paper its edge is lighter.
     var dark = false {
         didSet {
@@ -165,6 +165,11 @@ final class Holder: UIView {
             more.isHidden = choices == nil
         }
     }
+    /// Whether it is being carried, or getting another size.
+    var moves: Bool { gestureRecognizers?.contains { !($0 is UITapGestureRecognizer) && [.began, .changed].contains($0.state) } ?? false }
+    /// Whether a finger or the Pencil is on it, also one that doesn't move yet.
+    var touched: Bool { moves || touches.contains { $0.phase != .ended && $0.phase != .cancelled } }
+    private var touches: [UITouch] = []
     private let more = UIButton(type: .system)
     private var start = CGRect.zero
     private let edge = UIView(), corner = UIView(), bin = UIButton(type: .system)
@@ -213,12 +218,20 @@ final class Holder: UIView {
         more.frame = bin.frame.offsetBy(dx: -42, dy: 0)
     }
 
-    @objc private func tap() { tapped() }
+    @objc private func tap(_ tap: UITapGestureRecognizer) {
+        let here = tap.location(in: self)
+        tapped(CGPoint(x: here.x / max(bounds.width, 1), y: here.y / max(bounds.height, 1)))
+    }
 
     override var frame: CGRect { didSet { setNeedsLayout() } }
 
     /// The corner and the bin stick out.
     override func point(inside point: CGPoint, with event: UIEvent?) -> Bool { bounds.insetBy(dx: -24, dy: -24).contains(point) || bin.frame.insetBy(dx: -6, dy: -6).contains(point) || !more.isHidden && more.frame.insetBy(dx: -2, dy: -6).contains(point) }
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        super.touchesBegan(touches, with: event)
+        self.touches = self.touches.filter { $0.phase != .ended && $0.phase != .cancelled } + touches
+    }
 
     private var pulls = false
 

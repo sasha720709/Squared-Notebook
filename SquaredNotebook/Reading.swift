@@ -53,6 +53,9 @@ final class Reading {
         }
     }
 
+    /// Until what was read before is here.
+    func loaded() async { await loading?.value }
+
     nonisolated private static func file(_ notebook: UUID) -> URL { Disk.folder(notebook).appending(path: "pages.json") }
 
     /// Reads what has changed in a notebook, or in all of them. Returns when that is done.
@@ -99,6 +102,8 @@ final class Reading {
             queue.removeAll { $0 == next }
         }
         (busy, hurry) = (false, nil)
+        // What was read and written since goes along.
+        Vault.shared.later()
     }
 
     private func go(through id: UUID) async -> Bool {
@@ -152,7 +157,7 @@ final class Reading {
     /// trusted: under handwriting from another app there is often a bad guess.
     nonisolated private static func look(at page: UUID, in notebook: Notebook, _ old: String?, _ smart: Bool) async -> (page: UUID, text: PageText?, fine: Bool) {
         let new = await Studio.make { () -> (mark: String, picture: Data?, ink: PKDrawing?, print: String?)? in
-            let data = Disk.queue.sync { try? Data(contentsOf: Disk.ink(notebook.id, page)) }, print = notebook.print(page), pictures = notebook.pictures(page), things = notebook.things(page)
+            let data = Disk.queue.sync { try? Data(contentsOf: Disk.ink(notebook.id, page)) }, print = notebook.print(page), pictures = notebook.pictures(page), things = notebook.things(page).filter { $0.comment == nil }
             let bare = data.flatMap { try? PKDrawing(data: $0) }?.strokes.isEmpty ?? true
             guard data != nil || print != nil || !pictures.isEmpty || !things.isEmpty else { return nil }
             let ink = bare && print != nil ? "print 3" : Insecure.MD5.hash(data: data ?? Data()).map { String(format: "%02x", $0) }.joined()
@@ -183,7 +188,7 @@ final class Reading {
     nonisolated static func first(_ notebook: Notebook) async -> Data? {
         await Studio.make {
             for page in notebook.pages {
-                let more = notebook.print(page) != nil || !notebook.pictures(page).isEmpty || !notebook.things(page).isEmpty
+                let more = notebook.print(page) != nil || !notebook.pictures(page).isEmpty || notebook.things(page).contains { $0.comment == nil }
                 if more || !Disk.queue.sync(execute: { Disk.drawing(notebook.id, page) }).strokes.isEmpty { return picture(notebook, page) }
             }
             return nil
@@ -257,8 +262,10 @@ struct Finder {
             let path = store.pathName(notebook.folder)
             all.append(("n\(all.count + 1)", Hit(kind: .notebook(notebook.id), title: notebook.name, detail: path), "", ""))
             for (index, page) in notebook.pages.enumerated() {
-                guard let text = reading.texts[notebook.id]?[page.uuidString], !text.about.isEmpty else { continue }
-                all.append(("p\(all.count + 1)", Hit(kind: .page(notebook.id, index), title: String(localized: "\(notebook.name), page \(index + 1)"), detail: text.about), text.text, text.found ?? ""))
+                let text = reading.texts[notebook.id]?[page.uuidString], said = notebook.things(page).filter { $0.comment != nil }.map(\.words).joined(separator: "\n")
+                let about = text.flatMap { $0.about.isEmpty ? nil : $0.about } ?? String(said.prefix(70))
+                guard !about.isEmpty else { continue }
+                all.append(("p\(all.count + 1)", Hit(kind: .page(notebook.id, index), title: String(localized: "\(notebook.name), page \(index + 1)"), detail: about), (text?.text ?? "") + (said.isEmpty ? "" : "\n" + said), text?.found ?? ""))
             }
         }
         for document in store.documents { all.append(("d\(all.count + 1)", Hit(kind: .document(document.id), title: document.name, detail: store.pathName(document.folder)), "", "")) }

@@ -44,6 +44,7 @@ enum Slim {
                 Papers.slim()
                 Covers.slim()
                 Picture.slim()
+                PrintView.slim()
                 for desk in Desk.opened { desk.strip.slim() }
             }
             Task { await Qwen.shared.leave() }
