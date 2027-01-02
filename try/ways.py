@@ -229,6 +229,20 @@ if os.path.exists('app/Drawer.swift'):
 # "vault": the page of the places begins with the sign-in open, for its picture (try/vault.swift).
 if os.path.exists('app/Vault.swift'):
     p='app/Keeping.swift'; s=open(p).read(); a='@State private var entering = false'; assert s.count(a)==1; open(p,'w').write(s.replace(a,'@State private var entering = doors'))
+    p='app/Google.swift'; s=open(p).read(); a='static var ready: Bool { '; assert s.count(a)==1; open(p,'w').write(s.replace(a,a+'CommandLine.arguments.contains("doors") || '))
+
+# What is counted never reaches the real server from here, and "tally" lets days go by (try/tally.swift).
+p='app/Tally.swift'
+if os.path.exists(p):
+    s=open(p).read()
+    for a,b,n in (('for: .now)','for: clock)',3),('Date.now >= midnight','clock >= midnight',1),('URLSession.own.data(for: request)','Tally.answer(request)',1)): assert s.count(a)==n, a; s=s.replace(a,b)
+    open(p,'w').write(s.replace('private struct','struct').replace('private static','static'))
+else: open('app/Try-tally.swift','w').write('extension Try { func tally() async {} }\n')
+
+# "edition": the app as it is in the App Store, without what only testers get.
+p='app/Edition.swift'
+if os.path.exists(p):
+    s=open(p).read(); a='as? Bool ?? false'; assert s.count(a)==1; open(p,'w').write(s.replace(a,'as? Bool ?? CommandLine.arguments.contains("edition")'))
 
 # "talk": there is no microphone here, so the check plays one (try/talk.swift).
 if os.path.exists('app/Talk.swift'):
@@ -264,7 +278,7 @@ else: open('app/Try-talk.swift','w').write('extension Try { func talking() async
 p='app/Subscription.swift'
 if os.path.exists(p):
     s=open(p).read()
-    for a,b in (('static let sold = ','static var made: String?\n    static var sold = '),('private(set) var paid = false','var paid = false'),('private(set) var proof: String?','var proof: String?'),
+    for a,b in (('private static let open = false','static var made: String?\n    private static let open = false'),('private(set) var paid = false','var paid = false'),('private(set) var proof: String?','var proof: String?'),
                 ('        for await one in Transaction.currentEntitlements {','        found = Self.made\n        if CommandLine.arguments.contains("vault") { (paid, looked) = (found != nil, true); let new = found != nil && found != proof; proof = found; if new { Vault.shared.sync() }; return }\n        for await one in Transaction.currentEntitlements {')):
         assert s.count(a)==1, a; s=s.replace(a,b)
     open(p,'w').write(s)
@@ -410,3 +424,9 @@ extension PrintView {
     for p,a,b in (('app/PageView.swift','    private let print = PrintView()','    private let print = PrintView.made()'),('app/DocumentView.swift','tiles = PrintView()','tiles = PrintView.made()')):
         s=open(p).read(); assert s.count(a)==1,a; open(p,'w').write(s.replace(a,b))
     p='app/PageView.swift'; s=open(p).read(); open(p,'w').write(s+'\nextension PageView { var leaf: PrintView { print } }\n')
+
+# What was chosen for the AI has a file of its own only after build 241 (try/icloud.swift). Older apps keep nothing of it.
+p='app/Setup.swift'
+if os.path.exists(p):
+    s=open(p).read()
+    if 'aiPlace' not in s: open(p,'w').write(s+'\nextension Setup {\n    static let aiPlace = place + "-AI"\n    static func here(_ place: String) -> [String: Any] { place == Self.place ? here : [:] }\n}\n')

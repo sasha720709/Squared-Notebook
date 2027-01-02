@@ -41,7 +41,7 @@ jobs:
             # The page's text functions in WebKit's engine and in Chromium's.
             [ "$what" = engines ] && { bash tools/page/engines.sh 2>&1 | sed 's/^/Z W /'; continue; }
             # What takes longer than this hangs: where is it?
-            case "$what" in stress*|iphone*|saves*|shelf*|lever*|row*|hello*|arrange*|far*) most=100;; vault*) most=700;; visit*|haunt*) most=1000;; ring*) most=300;; *) most=420;; esac
+            case "$what" in *race*) most=110;; pieces*) most=200;; stress*|iphone*|saves*|shelf*|lever*|row*|hello*|arrange*|far*) most=100;; vault*) most=700;; visit*|haunt*) most=1000;; ring*) most=300;; *) most=420;; esac
             (sleep $most; pgrep -x Sheet > /dev/null && { sample Sheet 2 -file where.txt > /dev/null 2>&1; sed -n '/Call graph/,/Total number/p' where.txt | head -120 | cut -c1-230 | sed 's/^/Z S /'; pkill -x Sheet; }) & dog=$!
             echo "Z W ===== $what"
             case "$what" in claude*) node more/claude.mjs cloud > /tmp/claude.txt 2>&1 & sleep 2;; vault*before) node more/vault.mjs before > /tmp/claude.txt 2>&1 & sleep 2;; vault*) node more/vault.mjs cloud > /tmp/claude.txt 2>&1 & sleep 2;; esac
@@ -56,6 +56,8 @@ jobs:
             grep -E "^Z " out.txt || true
             grep -E "^P:" out.txt >> pictures.txt || true
             grep -vE "^Z |^P:" out.txt | tail -5 | cut -c1-280 | sed 's/^/Z L /'
+            # "strict": what the system says about layers that were changed beside the main thread.
+            case "$what" in *strict*) grep -aE "CoreAnimation|CATransaction|layout engine" out.txt | cut -c1-220 | sort | uniq -c | sort -rn | head -12 | sed 's/^/Z L /' || true;; esac
           done < <(awk 'NR % 2 == ${{ matrix.line }} % 2' what.txt)
           cat pictures.txt
           sleep 2; for file in ~/Library/Logs/DiagnosticReports/Sheet*; do [ -f "$file" ] && python3 crash.py "$file"; done; true

@@ -200,6 +200,8 @@ final class Try: UIViewController {
         if CommandLine.arguments.contains("romp") { return await romp() }
         if CommandLine.arguments.contains("typing") { return await typing() }
         if CommandLine.arguments.contains("ramble") { return await ramble() }
+        if CommandLine.arguments.contains("grip") { return await grip() }
+        if CommandLine.arguments.contains("tally") { return await tally() }
         if CommandLine.arguments.contains("stuck") { return await stuck() }
         if CommandLine.arguments.contains("pauses") { return await pauses() }
         if CommandLine.arguments.contains("plain") { return plain() }
@@ -221,6 +223,7 @@ final class Try: UIViewController {
         if CommandLine.arguments.contains("claude") { return await claude() }
         if CommandLine.arguments.contains("vault") { return await vault() }
         if CommandLine.arguments.contains("upward") { return await upward() }
+        if CommandLine.arguments.contains("pay") { return await pay() }
         if CommandLine.arguments.contains("iphone") { return await phone() }
         if CommandLine.arguments.contains("menu") { return await menu() }
         if CommandLine.arguments.contains("back") { return await back() }

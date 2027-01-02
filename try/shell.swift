@@ -63,10 +63,17 @@ extension Try {
             await wait(2.5)
         }
         /// Whether the button to take it back is there.
-        func steps(_ desk: Desk, _ name: String) {
-            let undo = desk.strip.undoes?.canvas.undo
-            say("\(name): the button \(desk.canUndo), the page \(undo?.canUndo ?? false), groups open \(undo?.groupingLevel ?? -1), by event \(undo?.groupsByEvent ?? false), strip knows its desk \(desk.strip.desk === desk)")
-            check(desk.canUndo, "\(name): nothing to take back after writing")
+        func steps(_ desk: Desk, _ name: String) async {
+            let undo = desk.strip.undoes?.canvas.undo, own = UndoManager(), open = undo?.groupingLevel ?? -1
+            // A step is closed with the next event of the system, and here none comes along: that is so with every undo manager.
+            own.registerUndo(withTarget: self) { _ in }
+            await wait(0.5)
+            let before = own.groupingLevel
+            Meanwhile.turn()
+            await wait(0.1)
+            say("\(name): the button \(desk.canUndo), the page \(undo?.canUndo ?? false), groups open \(open), in an undo manager of its own \(before), after a turn of the loop \(undo?.groupingLevel ?? -1) and \(own.groupingLevel)")
+            // Then the button can't know of it yet, but the page does.
+            check(before > 0 ? undo?.canUndo == true : desk.canUndo, "\(name): nothing to take back after writing")
         }
 
         for (round, down) in [false, true].enumerated() {
@@ -87,7 +94,7 @@ extension Try {
             kept.zoom(closer: true)
             await wait(0.6)
             await write(kept)
-            steps(kept, "\(name), the first time")
+            await steps(kept, "\(name), the first time")
             kept.undo()
             await wait(0.6)
             check(!kept.canUndo, "\(name), the first time: there is still something to take back")
@@ -145,7 +152,7 @@ extension Try {
 
             // One can write in it, and that is kept.
             await write(low)
-            steps(low, "\(name), again")
+            await steps(low, "\(name), again")
             low.flush()
             let disk = Disk.queue.sync { Disk.drawing(book, all[5]) }.strokes.count
             check(disk == 51, "\(name): \(disk) lines on the disk and not 51")
@@ -167,6 +174,27 @@ extension Try {
                 check(low.strip.page != nil && low.strip.desk === low, "\(name): a quick way there and back left an empty strip")
                 check(low.at == 2, "\(name): after a quick way back page \(low.at + 1) is open")
             }
+            go([])
+            await wait(1)
+
+            // The whole window is closed, the last thing here. SwiftUI says nothing of it, so the pages have to hear it.
+            guard down, StripView.instancesRespond(to: NSSelectorFromString("closed:")) else { continue }
+            go([book])
+            await wait(1)
+            guard let gone = open(book), let scene = window.windowScene else { return check(false, "\(name): no notebook or no window to close") }
+            check(Qwen.around.withLock { $0.open }, "an open notebook doesn't hold the private model back")
+            await write(gone)
+            NotificationCenter.default.post(name: UIScene.didDisconnectNotification, object: NSObject())
+            check(!Desk.opened.isEmpty, "another window was closed, and the notebook in this one went with it")
+            NotificationCenter.default.post(name: UIScene.didDisconnectNotification, object: scene)
+            check(Desk.opened.isEmpty && store.inUse.isEmpty, "a notebook whose window was closed still counts as open")
+            check(!Qwen.around.withLock { $0.open }, "a notebook whose window was closed holds the private model back")
+            let last = Disk.queue.sync { Disk.drawing(book, all[gone.at]) }.strokes.count
+            say("the window was closed: \(last) lines of page \(gone.at + 1) are on the disk, \(gone.strip.page?.canvas.drawing.strokes.count ?? -1) on the screen")
+            check(last == gone.strip.page?.canvas.drawing.strokes.count, "what was written last in a window that was closed isn't kept")
+            // Here the window is still there, and nobody may lose the pages in front of them.
+            await wait(3)
+            check(gone.strip.page != nil, "a page that can be seen was taken away")
             go([])
             await wait(1)
         }
