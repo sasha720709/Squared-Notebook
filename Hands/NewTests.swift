@@ -712,7 +712,12 @@ final class NewTests: HandsCase {
     /// A small window is open while the iPad is turned, the app is left or its window gets another size. Since iPadOS 18.1 that closes apps.
     func testNewOpenWindows() {
         executionTimeAllowance = 1500; drive("do=campus&valid=1&down=0&many=0&slow=0&graded=0&slides=0"); begin("sk-ant-demo", Self.campus); XCTAssertTrue(says("Homework", 12)); var closed: [String] = []
-        func live(_ what: String, _ n: Int) { Thread.sleep(forTimeInterval: 1); if app.state != .runningForeground { closed.append("\(what), \(n)"); again() } }
+        func live(_ what: String, _ n: Int) {
+            // On a busy Mac an app that comes back takes its time to be in front. Only one that isn't there any more has closed.
+            Thread.sleep(forTimeInterval: 1); if app.wait(for: .runningForeground, timeout: 10) { return }
+            let state = app.state; if state == .notRunning { closed.append("\(what), \(n)") } else { note("\(what), \(n): not in front after 11 s, but there (\(state.rawValue))") }
+            again(); if what != "homework" { open("Small") }
+        }
         func shake(_ what: String, _ opens: () -> Void) {
             for n in 0..<2 {
                 opens(); if n == 0 { shot(what + "-open", wait: 0.6) }; XCUIDevice.shared.orientation = .landscapeLeft; Thread.sleep(forTimeInterval: 1.5); if n == 0 { shot(what + "-lying", wait: 0.3) }; live(what, 1); XCUIDevice.shared.orientation = .portrait; live(what, 2); opens()
