@@ -144,7 +144,7 @@ class H(BaseHTTPRequestHandler):
     def control(s,q):
         do=q['do']
         if do=='campus':
-            for k in ('valid','down','many','graded','regrade'):
+            for k in ('valid','down','many','graded','regrade','twice'):
                 if k in q:campus.state[k]=q[k]=='1'
             if 'slides' in q:campus.state['slides']=int(q['slides'])
             if 'slow' in q:campus.state['slow']=float(q['slow'])

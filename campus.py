@@ -2,7 +2,7 @@
 import json,time
 from urllib.parse import *
 TOKEN='00c0ffee00c0ffee00c0ffee00c0ffee';D=86400
-state={'valid':True,'down':False,'slow':0,'many':False,'graded':False,'slides':0,'regrade':False}
+state={'valid':True,'down':False,'slow':0,'many':False,'graded':False,'slides':0,'regrade':False,'twice':False}
 JUPYTER=json.dumps({'nbformat':4,'nbformat_minor':5,'metadata':{},'cells':[
  {'cell_type':'markdown','metadata':{},'source':['# Assignment 4: Graphs\n','\n','**Due** in a week.\n','\n','- Work in *pairs*\n','- Use `numpy`\n','\n','$O(V+E)$ and $$\\sum_{i=1}^n i=\\frac{n(n+1)}{2}$$']},
  {'cell_type':'markdown','metadata':{},'source':['## שאלה 1\n','\n','כתבו פונקציה שמחשבת את המרחק הקצר ביותר מצומת $s$ לכל צומת אחר בגרף.']},
@@ -13,9 +13,9 @@ def marked():
     """A copy that the teacher wrote on: one typed note in it, as Moodle's own page for drawing makes it."""
     out=b'%PDF-1.4\n';at=[]
     say=b'BT /F 20 Tf 70 740 Td (Homework 1, my solution) Tj ET'
-    for n,o in enumerate([b'<</Type/Catalog/Pages 2 0 R>>',b'<</Type/Pages/Kids[3 0 R]/Count 1>>',b'<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Contents 4 0 R/Resources<</Font<</F 5 0 R>>>>/Annots[6 0 R]>>',b'<</Length %d>>stream\n'%len(say)+say+b'\nendstream',b'<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>',b'<</Type/Annot/Subtype/Text/Rect[300 500 320 520]/Contents(This step needs a reason)/Name/Comment/F 4>>'],1):
+    for n,o in enumerate([b'<</Type/Catalog/Pages 2 0 R>>',b'<</Type/Pages/Kids[3 0 R]/Count 1>>',b'<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Contents 4 0 R/Resources<</Font<</F 5 0 R>>>>/Annots[6 0 R'+(b' 7 0 R' if state['twice'] else b'')+b']>>',b'<</Length %d>>stream\n'%len(say)+say+b'\nendstream',b'<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>',b'<</Type/Annot/Subtype/Text/Rect[300 500 320 520]/Contents(This step needs a reason)/Name/Comment/F 4>>']+([b'<</Type/Annot/Subtype/Text/Rect[300 300 320 320]/Contents(This step needs a reason)/Name/Comment/F 4>>'] if state['twice'] else []),1):
         at.append(len(out));out+=b'%d 0 obj'%n+o+b'endobj\n'
-    x=len(out);return out+b'xref\n0 7\n0000000000 65535 f \n'+b''.join(b'%010d 00000 n \n'%a for a in at)+b'trailer<</Size 7/Root 1 0 R>>\nstartxref\n%d\n%%%%EOF'%x
+    x=len(out);n=len(at)+1;return out+b'xref\n0 %d\n0000000000 65535 f \n'%n+b''.join(b'%010d 00000 n \n'%a for a in at)+b'trailer<</Size '+b'%d'%n+b'/Root 1 0 R>>\nstartxref\n%d\n%%%%EOF'%x
 def said(base,id,now):
     """How a homework that was handed in stands: graded with words and a marked copy, perfect without words, a word instead of a number, words alone, or not yet."""
     one=lambda area,*n:{'area':area,'files':[file(base,x) for x in n]};mine=[{'type':'file','fileareas':[one('submission_files','my solution.pdf')]}]

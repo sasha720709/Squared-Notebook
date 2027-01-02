@@ -497,6 +497,18 @@ final class NewTests: HandsCase {
         begin(nil, Self.campus); XCTAssertTrue(says("Homework", 12)); Thread.sleep(forTimeInterval: 4); all(); if window("Homework 1") { tap("See what went wrong"); Thread.sleep(forTimeInterval: 8); shot("without-an-AI"); note("without an AI: \(pins.map(\.label))"); XCTAssertGreaterThan(pins.count, 0, "without an AI there is no comment") }; drive("do=campus&graded=0&regrade=0"); here("feedback")
     }
 
+    /// The teacher says the same at two places, and the comments come while somebody types on that page.
+    func testNewFeedbackTwice() {
+        drive("do=campus&valid=1&down=0&many=0&slow=0&graded=1&slides=0&regrade=0&twice=1"); begin(nil, Self.campus); XCTAssertTrue(says("Homework", 12)); Thread.sleep(forTimeInterval: 4); all()
+        guard window("Homework 1") else { return }; fromTheWindow(); Thread.sleep(forTimeInterval: 5); guard any("home").exists else { shot("closed"); return XCTFail("the notebook doesn't open") }
+        word(0.2, 0.3, 0.3); home(); Thread.sleep(forTimeInterval: 1); let name = books.first?.name ?? ""; note("the notebook: \(name), \(books.count) books"); all(); guard window("Homework 1") else { return }; Thread.sleep(forTimeInterval: 2)
+        drive("do=campus&slow=30"); tap("See what went wrong"); Thread.sleep(forTimeInterval: 0.5); at(0.5, 0.97).tap(); Thread.sleep(forTimeInterval: 0.8); button(from: name).tap(); Thread.sleep(forTimeInterval: 1)
+        any("tool-text").tap(); at(0.5, 0.6).tap(); guard app.keyboards.firstMatch.waitForExistence(timeout: 4) else { shot("no-keyboard"); return XCTFail("no keyboard: \(buttons)") }
+        app.typeText("Typed meanwhile"); shot("typed"); note("before: \(pins.count) comments"); for _ in 0..<40 where pins.isEmpty { Thread.sleep(forTimeInterval: 1) }; shot("they-came", wait: 1); at(0.5, 0.85).tap(); drive("do=campus&slow=0"); Thread.sleep(forTimeInterval: 1); shot("after")
+        let words = laid(name).map { $0["words"] as? String ?? "" }; note("on the page: \(words)"); XCTAssertTrue(words.contains { $0.contains("Typed meanwhile") }, "what was typed is gone"); XCTAssertEqual(words.filter { $0.contains("needs a reason") }.count, 2, "one of two equal remarks is missing")
+        XCTAssertEqual(book(name)?.inks, 1); drive("do=campus&graded=0&twice=0"); here("equal remarks")
+    }
+
     func testNewSlides() {
         drive("do=campus&valid=1&down=0&many=0&slow=0&graded=0&slides=1"); begin("sk-ant-demo", Self.campus); XCTAssertTrue(says("New slides", 15), "no new slides"); shot("slides", wait: 6); note("slides: \(buttons)"); XCTAssertFalse(leaf("Syllabus").exists, "the syllabus counts as slides"); XCTAssertFalse(leaf("Lecture 1,").exists)
         leaf("Joins").tap(); shot("joins", wait: 5); XCTAssertTrue(any("home").exists, "a tap doesn't open the slides"); word(0.3, 0.6, 0.3); home(); Thread.sleep(forTimeInterval: 1); shot("one-less"); XCTAssertEqual(books.count, 1); note("books: \(books.map(\.name))"); leaf("Indexes").tap(); shot("powerpoint", wait: 9); note("books: \(books.map { "\($0.name): \($0.pages.count)" })"); if any("home").exists { home() }
