@@ -358,6 +358,12 @@ extension Try {
         kept.set(["112233", "445566"], forKey: "inks")
         kept.set(false, forKey: "gestures")
         kept.set("somewhere", forKey: "sheet")
+        // What was chosen for the AI lies in a file of its own. Keys and permissions stay out of it.
+        kept.set(true, forKey: "organize")
+        kept.set(false, forKey: "reading")
+        kept.set("gemini", forKey: "provider")
+        kept.set("qwen", forKey: "job.naming")
+        kept.set(true, forKey: "allowed.claude")
         let book = pad.store.add("Algebra", in: nil).id
         pad.write(book, 100)
         await pad.sync(5)
@@ -388,6 +394,20 @@ extension Try {
         check(kept.object(forKey: "sheet") == nil, "something came along that doesn't belong to it")
         check(pad.names == ["Algebra"] && pad.strokes(book) == 1, "notebooks \(pad.names), strokes \(pad.strokes(book))")
         check(Sky.date("Setup~iPad") == date, "sent again although it only came from there")
+        check(kept.object(forKey: "organize") as? Bool == true && kept.object(forKey: "reading") as? Bool == false && kept.string(forKey: "provider") == "gemini" && kept.string(forKey: "job.naming") == "qwen", "the AI after it was installed again: \(Setup.here(Setup.aiPlace))")
+        check(kept.object(forKey: "allowed.claude") == nil, "a permission came along")
+        // Version 1.0 writes its file anew and knows nothing of the AI. A newer one has something in it that this one doesn't know.
+        let ai = Sky.place.appending(path: "Setup~iPad-AI"), looks = Sky.place.appending(path: "Setup~iPad")
+        check(!Setup.unpack(try! Data(contentsOf: looks)).keys.contains("organize"), "the AI is in the file that 1.0 writes anew")
+        var more = Setup.unpack(try! Data(contentsOf: ai))
+        more["tomorrow"] = "new"
+        try! Setup.pack(more).write(to: ai)
+        kept.set(true, forKey: "reading")
+        await pad.sync()
+        more = Setup.unpack(try! Data(contentsOf: ai))
+        check(more["tomorrow"] as? String == "new" && more["reading"] as? Bool == true, "what a newer version had put there: \(more)")
+        kept.set(false, forKey: "reading")
+        await pad.sync()
 
         // Something was chosen before iCloud answered: it stays, and the rest comes.
         pad.wipe()

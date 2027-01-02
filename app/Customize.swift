@@ -41,7 +41,7 @@ struct Customize: View {
             }
             .navigationTitle("Appearance").navigationBarTitleDisplayMode(.inline)
             .toolbar { Button("Done") { dismiss() } }
-            .onAppear { First.shared.found(.customize) }
+            .onAppear { First.shared.found(.customize); Tally.did("look") }
             .task { if CommandLine.arguments.contains("over") { try? await Task.sleep(for: .seconds(1.5)); arranging = true } }
             .fullScreenCover(isPresented: $arranging) { BarEditor() }
         }

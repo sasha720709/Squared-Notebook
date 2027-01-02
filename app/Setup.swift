@@ -44,3 +44,8 @@ enum Setup {
         Look.use()
     }
 }
+
+extension Setup {
+    static let aiPlace = place + "-AI"
+    static func here(_ place: String) -> [String: Any] { place == Self.place ? here : [:] }
+}

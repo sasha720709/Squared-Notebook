@@ -49,6 +49,8 @@ final class First {
         waiting = Phone.here ? [.settings, .ai, .ask] : [.settings, .ai, .customize]
         withAnimation(.smooth(duration: 0.6)) { open = false }
         if asked { Guide.again() } else { Guide.welcome() }
+        // It is said right above the button.
+        Tally.tell(new: !asked)
         home()
     }
 
@@ -189,14 +191,18 @@ struct Welcome: View {
         .defaultScrollAnchor(.center, for: .alignment)
         .scrollBounceBehavior(.basedOnSize)
         .safeAreaInset(edge: .bottom) {
-            Button { First.shared.done() } label: {
-                Text("Start").font(.title3.weight(.semibold)).foregroundStyle(Color.welcome)
-                    .frame(maxWidth: 340).frame(minHeight: 56)
-                    .background(.primary, in: Capsule()).contentShape(Capsule())
+            VStack(spacing: 14) {
+                Text(Tally.words).font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                    .frame(maxWidth: 400).fixedSize(horizontal: false, vertical: true)
+                Button { First.shared.done() } label: {
+                    Text("Start").font(.title3.weight(.semibold)).foregroundStyle(Color.welcome)
+                        .frame(maxWidth: 340).frame(minHeight: 56)
+                        .background(.primary, in: Capsule()).contentShape(Capsule())
+                }
+                .buttonStyle(Springy(lift: 1.03))
+                .keyboardShortcut(.defaultAction)
+                .accessibilityIdentifier("welcome-start")
             }
-            .buttonStyle(Springy(lift: 1.03))
-            .keyboardShortcut(.defaultAction)
-            .accessibilityIdentifier("welcome-start")
             .padding(.horizontal, 32).padding(.top, 20).padding(.bottom, low ? 10 : 36)
             .frame(maxWidth: .infinity)
             // Words that don't fit fade before they come to the button.

@@ -133,7 +133,7 @@ struct NotebookView: View {
             // The first time, a sheet asks for its content before it has passed the store on to it.
             Overview(id: id, desk: desk).environment(store).presentationDetents([.medium, .large])
         }
-        .sheet(isPresented: $copying) { CopyView(id: id).presentationSizing(.page) }
+        .sheet(isPresented: $copying) { CopyView(id: id).environment(store).environment(reading).presentationSizing(.page) }
         .alert("Delete this page?", isPresented: $removing) {
             Button("Delete", role: .destructive) { desk.removePage() }
             Button("Cancel", role: .cancel) {}
@@ -366,13 +366,13 @@ struct NotebookView: View {
         case .pen, .fountain, .liner, .brush, .pencil, .marker, .eraser, .lasso, .shape, .note, .text, .laser, .tape, .comment:
             if let tool = Tool(rawValue: item.rawValue) { ToolButton(desk: desk, tool: tool, size: size) }
         case .all: button(item, size) { desk.showAll() }
-        case .page: menu(item, size) { pageMenu }.popover(isPresented: Binding { laying && !papered } set: { laying = $0 }) { SheetPicker(desk: desk) }
+        case .page: menu(item, size) { pageMenu }.bubble(Binding { laying && !papered } set: { laying = $0 }) { SheetPicker(desk: desk) }
         case .share: menu(item, size) { shareMenu }
         case .ai: button(item, size, lit: desk.panel) { desk.togglePanel() }
         case .undo, .redo: Step(desk: desk, item: item, size: size)
         case .photo: menu(item, size) { insertMenu }.menuOrder(.fixed)
         case .paste: button(item, size) { desk.paste() }
-        case .template: button(item, size, lit: laying) { laying = true }.popover(isPresented: Binding { laying && papered } set: { laying = $0 }) { SheetPicker(desk: desk) }
+        case .template: button(item, size, lit: laying) { laying = true }.bubble(Binding { laying && papered } set: { laying = $0 }) { SheetPicker(desk: desk) }
         case .bookmark: Ribbon(id: id, desk: desk, size: size)
         case .number, .zoom: Count(desk: desk, item: item, size: size)
         case .closer: button(item, size) { desk.zoom(closer: true) }
@@ -507,7 +507,7 @@ struct NotebookView: View {
     /// Hands out a PDF of this page, or of all.
     private func share(_ all: Bool) {
         desk.flush()
-        guard var book = store[id] else { return }
+        guard var book = store[id], all || book.pages.indices.contains(desk.at) else { return }
         let name = all ? book.name : String(localized: "\(book.name), page \(desk.at + 1)")
         if !all { book.pages = [book.pages[desk.at]] }
         Task { [book] in
@@ -650,7 +650,7 @@ private struct Adding: ViewModifier {
             .fileImporter(isPresented: $importing, allowedContentTypes: Papers.types) { picked in
                 Task { do { try await desk.addPages(picked.get()) } catch { desk.trouble = error.localizedDescription } }
             }
-            .overlay { if desk.preparing { Preparing() } }
+            .overlay { if let file = desk.preparing { Preparing(file: file) } }
             .fullScreenCover(isPresented: $shooting) { Camera { desk.insert($0) }.ignoresSafeArea() }
             .photosPicker(isPresented: $choosing, selection: $chosen, matching: .images)
             .onChange(of: chosen) {
