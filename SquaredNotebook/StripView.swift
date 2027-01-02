@@ -211,7 +211,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         if hints(at: point) { return desk?.addPage(.last) ?? () }
         let pages = down ? Array(views.values) : [page].compactMap { $0 }
         // Where fingers write, this was a dot, and the page knows what that means.
-        if !fingers || desk?.tool.writes != true || desk?.still == true || desk?.reading == true, pages.contains(where: { $0.putAway(at: $0.spot(from: self, point)) }) { return }
+        if !fingers || desk?.tool.writes != true || desk?.still == true || desk?.reading == true, pages.contains(where: { $0.putAway(at: $0.spot(from: self, point)) || $0.peel(at: $0.spot(from: self, point)) }) { return }
         if pages.contains(where: { $0.tapsWords(at: $0.spot(from: self, point)) }) { return }
         if desk?.still == true { leaves() } else { desk?.closePanel() }
     }
@@ -411,6 +411,14 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
     /// What the AI points at has changed.
     func layRemarks() { for (id, view) in views { view.show(desk?.remarks(id) ?? []) } }
 
+    /// Other shapes, notes and comments for a page. False, if it isn't there just now.
+    func lay(_ things: [Thing], on page: UUID) -> Bool {
+        views[page].map { $0.lay(things) } != nil
+    }
+
+    /// A page, if it is there just now.
+    func view(_ page: UUID) -> PageView? { views[page] }
+
     /// The pages have another template.
     func layPaper() { for (id, view) in views { view.lay(desk?.sheet(id) ?? .squares, desk?.tint(id) ?? .blue) } }
 
@@ -609,10 +617,14 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         }
     }
 
+    /// Memory is short: what only waits for its turn goes.
+    func slim() { spare = [] }
+
     private func retire(_ view: PageView) {
         if view === written { written = nil }
         view.finish()
         desk?.save()
+        view.putAway()
         view.removeFromSuperview()
         if down { ready[view.id] = view.canvas.drawing }
         if spare.filter({ $0.inked == view.inked }).count < (down ? 4 : 2) { spare.append(view) }
@@ -782,7 +794,8 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
 
     /// How far away the sheet can go: until the highest page is seen as a whole.
     var least: Double {
-        let whole = (bounds.height - head - 24) / tallest
+        // A window can be lower than that for a moment.
+        let whole = max((bounds.height - head - 24) / tallest, 0.05)
         return whole < 0.85 ? whole : 1
     }
 

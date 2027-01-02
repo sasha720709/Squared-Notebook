@@ -5,4 +5,4 @@ The statistics of Open Write: https://stats.open-write.app, a Cloudflare Worker 
 - Downloads, countries, visits of the store page and deletions come from Apple, three times a day (`src/apple.js`). The key is entered on the page and kept locked with the secret `LOCK`.
 - Who may look: a browser that was let in with a link, which works once. Settings on the page makes links. To make the first one, put the SHA-256 of 64 random hex digits into `doors` as `link`; the link is the address, `/#` and the digits.
 - `npm test` plays the app, a browser and Apple on this computer.
-- Uploads need `keep_bindings: ["secret_text"]`, or Apple's key has to be entered again.
+- Nothing here is uploaded by a push. Uploads need `keep_bindings: ["secret_text"]`, or Apple's key has to be entered again.

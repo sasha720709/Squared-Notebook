@@ -124,7 +124,7 @@ struct News: View {
             Change(sign: "square.and.arrow.up", title: "Share from the home screen", text: "Hold a notebook, a file or a folder and tap Share. Notebooks go out as PDFs, to Telegram or any other app. Select several to send them together."),
             Change(sign: "wand.and.stars", title: "Ask the AI to do it", text: "From inside a notebook: “Type up this notebook, short, without the examples”, “Open the lecture on graphs” or “Put this into Algorithms”. What it made or moved is shown below the answer, with Undo."),
             Change(sign: "scope", title: "The AI points at the place", text: "Ask it to check your page. It lights up the places it means, with an arrow and a few words, over your notes and never in them. Tap one and it is gone."),
-            Change(sign: "cloud", title: "Claude sees your page", text: "In the menu, tap “Your AI”, then “In your AI app”. Then write “check” in the Claude app: it looks at the page you have open here, answers there, and points at the places on your page."),
+            Change(sign: "cloud", title: "Claude sees your page", text: "In Settings, tap “Your AI”, then “In your Claude app”. Then write “check” in the Claude app: it looks at the page you have open here, answers there, and points at the places on your page."),
             Change(sign: "arrow.uturn.backward", title: "Swipe back to the folder above", text: "On the home screen, swipe sideways over your files. From a folder that lies in no other, it leads to Main."),
         ],
         [
@@ -146,8 +146,38 @@ struct News: View {
             Change(sign: "sidebar.left", title: "Swipe for the menu", text: "On Main, swipe to the right over your files, and the menu comes in from the left. Swipe to the left, and it is gone. In a folder, a swipe to the right goes back to the folder above."),
         ],
         [
-            Change(sign: "sparkles", title: "Your AI has its own place", text: "In the menu on the left, no longer in Settings: the AI in your notebook, and Open Write in your Claude chats."),
-            Change(sign: "mic", title: "The round button, on the iPad too", text: "At the lower right of the home screen. Hold it and say what to find, open, move or type up. Tap it, then “Tidy up my files”, for what Organize did."),
+            Change(sign: "sparkles", title: "One place for your AI", text: "In Settings, under “Your AI”: the one in your notebook, and the one in your Claude app."),
+            Change(sign: "mic", title: "The round button, on the iPad too", text: "At the lower right of the home screen. Hold it and say what to find, open, move or type up. “Tidy up my files” does what Organize did."),
+        ],
+        [
+            Change(sign: "arrow.right.circle", title: "The round button gets it done", text: "Ask it for something, and it goes straight to the page or folder. Let it name or tidy up, and it tells you in a few words what is where now, with Undo. Only a question gets an answer in text."),
+            Change(sign: "key", title: "ChatGPT", text: "Use it with your own key. Add it under “Your AI”."),
+        ],
+        [
+            Change(sign: "face.smiling", title: "New tools for your bar", text: "Stickers, a timer, speech to text, colours, widths, and tape that hides an answer until you tap it. Add them in Appearance, under “Arrange the buttons”."),
+            Change(sign: "rectangle.3.group", title: "What are you used to?", text: "Choose a layout in Appearance, or ask the AI for one. What you have arranged yourself is kept."),
+            Change(sign: "book.closed", title: "Ask for a cover", text: "Say “a landscape notebook with a blue cover”. If you don’t name one, the AI takes the one you use most."),
+            Change(sign: "iphone", title: "In your Claude app, from your iPhone too", text: "Claude finds, reads and tidies up what is there. In Settings, under “Your AI”."),
+            Change(sign: "trash", title: "The AI can delete", text: "Ask it to. Files now stay in the trash for 30 days too, as notebooks do."),
+        ],
+        [
+            Change(sign: "graduationcap", title: "Homework from Moodle", text: "For Ben-Gurion University, in Settings under Moodle. New homework appears on the main page, and a tap makes it a notebook. Or ask the AI for the syllabus of a course."),
+        ],
+        [
+            Change(sign: "doc.richtext", title: "Better typed documents", text: "Drawings, coloured tables, and translations that look like the original."),
+            Change(sign: "arrow.left.arrow.right", title: "Homework in your order", text: "Drag one to another place."),
+        ],
+        [
+            Change(sign: "play.rectangle", title: "Slides come by themselves", text: "New lecture slides from Moodle wait on the main page. Tap them to write on them, and they move to the folder of their course."),
+            Change(sign: "graduationcap", title: "Moodle at your university", text: "In Settings, under Moodle: choose your university, or type the address of its Moodle."),
+        ],
+        [
+            Change(sign: "text.bubble", title: "Comments", text: "Tap a place on the page and write. Add the button in Appearance, under “Arrange the buttons”."),
+            Change(sign: "checkmark.seal", title: "Your teacher's feedback", text: "A homework that was checked comes back to the main page with its grade. Tap it, and what your teacher wrote stands in your notebook as comments."),
+        ],
+        [
+            Change(sign: "square.and.pencil", title: "The AI works on your page", text: "Ask for a table, a text, a comment or a circle around something. Undo takes it back."),
+            Change(sign: "pencil.and.list.clipboard", title: "Worksheets to write on", text: "Ask for exercises, and they come as new pages."),
         ],
         [
             Change(sign: "chart.bar", title: "What is used is counted", text: Tally.words),

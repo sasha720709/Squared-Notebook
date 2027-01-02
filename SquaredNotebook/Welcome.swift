@@ -7,7 +7,7 @@ final class First {
     static let shared = First()
 
     enum Clue: String {
-        /// On an iPhone the settings, where the AI is, and in them the row about it. On an iPad the AI is in the menu.
+        /// The settings, where the AI is, and in them the row about it.
         case settings, ai
         case customize
         /// On an iPhone: the AI in the first notebook that is opened.
@@ -46,7 +46,7 @@ final class First {
         // To someone who has just begun, everything is new. Notebooks may have come from iCloud in the meantime.
         UserDefaults.standard.set(News.updates.count, forKey: "news")
         // On an iPhone notebooks are read and asked about, and there are no tools to set up.
-        waiting = Phone.here ? [.settings, .ai, .ask] : [.ai, .customize]
+        waiting = Phone.here ? [.settings, .ai, .ask] : [.settings, .ai, .customize]
         withAnimation(.smooth(duration: 0.6)) { open = false }
         if asked { Guide.again() } else { Guide.welcome() }
         // It is said right above the button.
@@ -55,7 +55,7 @@ final class First {
     }
 
     /// The home screen is there, and nothing lies over it: the next one has its turn.
-    func home() { if !open { show(Phone.here ? [.settings] : [.ai, .customize]) } }
+    func home() { if !open { show([.settings, .customize]) } }
 
     /// A notebook was opened.
     func leave() {
@@ -83,7 +83,7 @@ final class First {
     func found(_ clue: Clue) {
         work?.cancel()
         waiting.removeAll { $0 == clue }
-        guard Phone.here, clue == .settings, waiting.contains(.ai) else { return }
+        guard clue == .settings, waiting.contains(.ai) else { return }
         work = Task {
             for pause in [0.9, 1.8] {
                 try? await Task.sleep(for: .seconds(pause))
@@ -158,7 +158,7 @@ struct Welcome: View {
     private var low: Bool { height == .compact }
 
     var body: some View {
-        let halves = low ? AnyLayout(HStackLayout(spacing: 56)) : AnyLayout(VStackLayout(spacing: Phone.here ? 44 : 54))
+        let halves = low ? AnyLayout(HStackLayout(spacing: 56)) : AnyLayout(VStackLayout(spacing: Phone.here ? 34 : 54))
         ScrollView {
             halves {
                 VStack(spacing: 14) {
@@ -170,15 +170,16 @@ struct Welcome: View {
                         .accessibilityAddTraits(.isHeader)
                 }
                 .modifier(coming(0))
-                VStack(alignment: .leading, spacing: Phone.here ? 26 : 34) {
+                VStack(alignment: .leading, spacing: Phone.here ? 22 : 34) {
                     if Phone.here {
-                        // What is written on the iPad is read, asked about and typed up here.
-                        row("iphone", "Your notebooks on your iPhone", "What you write on your iPad comes here through your own iCloud.", 1)
-                        row("sparkles", "Ask about any page", LocalAI.fits ? "With your own AI key, or a private AI on this iPhone." : "With your own AI key.", 2)
-                        row("function", "From handwriting to LaTeX", "The AI types up your pages, as a PDF or a .tex file.", 3)
+                        // Here files are looked after. The AI on the device can't do that, it only answers.
+                        row("folder", "Claude manages your notes and files", "Just ask in your Claude app.", 1)
+                        row("sparkles", "Or your own AI does", "Add your key, hold the round button and talk.", 2)
+                        if LocalAI.fits { row("lock", "Or ask in private", "With an AI on this iPhone.", 3) }
                     } else {
-                        row("paintbrush", "Set it up your way", "Choose your colours and pens, and where the buttons go.", 1)
-                        row("sparkles", "Bring your own AI", LocalAI.fits ? "Add your own key, or download a private AI. Or write without one." : "Add your own key. Or write without an AI.", 2)
+                        row("paintbrush", "Set it up your way", "Or just ask. The AI changes buttons, tabs and colours.", 1)
+                        row("text.bubble", "Works with your Claude app", "It checks your page and tidies your files.", 2)
+                        row("sparkles", "Or bring your own AI", LocalAI.fits ? "With your own key, or a private one on this iPad." : "With your own key.", 3)
                     }
                 }
                 .frame(maxWidth: 430, alignment: .leading)
@@ -206,12 +207,12 @@ struct Welcome: View {
             .frame(maxWidth: .infinity)
             // Words that don't fit fade before they come to the button.
             .background { LinearGradient(stops: [.init(color: .welcome.opacity(0), location: 0), .init(color: .welcome, location: 0.2)], startPoint: .top, endPoint: .bottom).ignoresSafeArea() }
-            .modifier(coming(Phone.here ? 4 : 3))
+            .modifier(coming(4))
         }
         .background { Color.welcome.ignoresSafeArea() }
         .accessibilityAddTraits(.isModal)
         .task {
-            for pause in Phone.here ? [0.25, 0.7, 0.7, 0.7, 0.6] : [0.25, 0.75, 0.75, 0.6] {
+            for pause in [0.25, 0.7, 0.7, 0.7, 0.6] {
                 try? await Task.sleep(for: .seconds(pause))
                 withAnimation(.smooth(duration: 0.6)) { step += 1 }
             }
