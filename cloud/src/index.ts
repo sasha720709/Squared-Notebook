@@ -98,8 +98,8 @@ async function known(request: Request, env: Env): Promise<{ id: string; device: 
 }
 const hex = (bytes: Uint8Array) => [...bytes].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 const fine = (shot: any): shot is Shot => typeof shot?.name === 'string' && shot.name.length <= 40 && typeof shot.picture === 'string';
-/** Whether one can subscribe in the app that asks. */
-const sells = (request: Request) => request.headers.has('X-Sells');
+/** Whether one can subscribe in the app that asks. Those from before there was anything to buy don't say. */
+const sells = (request: Request) => { const said = request.headers.get('X-Sells'); return said === null ? undefined : said === '1'; };
 const empty = (status: number) => new Response(null, { status });
 const body = async (request: Request) => { try { return await request.json<any>(); } catch { return null; } };
 

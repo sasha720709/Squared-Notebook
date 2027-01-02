@@ -62,8 +62,8 @@ class App {
   secret = randomBytes(32).toString('base64url');
   jobs = []; linked = undefined; does = () => ({ said: 'Done.' }); hears = true;
   /** Whether one can subscribe in it. */
-  sells = false;
-  get heads() { return { Authorization: 'Bearer ' + this.secret, ...this.sells && { 'X-Sells': '1' } }; }
+  sells;
+  get heads() { return { Authorization: 'Bearer ' + this.secret, ...this.sells !== undefined && { 'X-Sells': this.sells ? '1' : '0' } }; }
   ask(path, method = 'GET', body) { return fetch(here + path, { method, headers: { ...this.heads, 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) }); }
   open() {
     this.line = new WebSocket(here.replace('http', 'ws') + '/app/socket' + (this.phone ? '?phone' : ''), { headers: { Authorization: 'Bearer ' + this.secret } });
@@ -522,8 +522,11 @@ try {
     buyer.sells = true;
     assert.equal((await buyer.changes()).paid, false);
     assert.equal(await write(buyer), 402);
-    buyer.sells = false;
+    buyer.sells = undefined;
     assert.equal(await write(buyer), 402, 'the same person on a device with an older one');
+    buyer.sells = false;
+    assert.equal(await write(buyer), 204, 'it was only a try, and is over');
+    buyer.sells = true;
     // In TestFlight, where a year lasts a day and all of it a week.
     const play = (ago) => bought({ environment: 'Sandbox', originalTransactionId: '300', transactionId: '300', expiresDate: Date.now() - ago * 24 * 3600_000 });
     assert.deepEqual(await (await pay(buyer, play(61))).json(), { paid: false });

@@ -279,9 +279,13 @@ export class Person extends DurableObject<Env> {
     if (deal.ended ? deal.id === last.id && deal.until >= last.until : deal.until > last.until) [last.id, last.until, last.play] = [deal.id, deal.ended ?? deal.until, deal.play];
     this.set('paid', JSON.stringify(last));
   }
-  /** Whether new things are kept here, and Claude may come in. What is here already can always be read and taken along. */
-  paid(sells = false): boolean {
-    if (sells && !this.get('sells')) this.set('sells', '1');
+  /**
+   * Whether new things are kept here, and Claude may come in. What is here already can always be read and taken along.
+   * `sells`: what the app says that asks. For Claude, and for an app that doesn't say, it stays as it was.
+   */
+  paid(sells?: boolean): boolean {
+    const was = this.get('sells') !== undefined;
+    if (sells && !was) this.set('sells', '1'); else if (sells === false && was) this.drop('sells');
     const sold: string = this.env.SOLD;
     if (!sold || sold === 'app' && !this.get('sells')) return true;
     const kept = this.get('paid');
