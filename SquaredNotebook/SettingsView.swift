@@ -52,6 +52,7 @@ struct SettingsView: View {
                     LabeledContent("Build", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "")
                 }
                 Trying()
+                BumpRow()
             }
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
