@@ -492,7 +492,7 @@ export class Person extends DurableObject<Env> {
     const found = this.vault.picture(key, item, leaf.id), text = words(leaf.text);
     const sealed = found && await (await this.env.FILES.get(this.place(found.piece[0]), { range: { offset: found.piece[1], length: found.piece[2] } }))?.arrayBuffer();
     const said = [`Page ${page} of ${pages.length} of “${item.it.name}”.${see ? ' It is the page that was open last.' : ''} ${copied}`, text && `This was read from the page automatically. Where it and the picture disagree, trust the picture:\n${text.slice(0, 12_000)}`];
-    if (!found || !sealed) return text ? { said: [...said, 'There is no picture of this page here yet. The rest is sent while Open Write is open.'].join('\n'), shots: [] } : fail(`There is no picture of page ${page} here yet. The rest is sent while Open Write is open.`);
+    if (!found || !sealed) return text ? { said: [...said, 'There is no picture of this page here yet. The rest is sent while Open Write is open and on Wi-Fi.'].join('\n'), shots: [] } : fail(`There is no picture of page ${page} here yet. The rest is sent while Open Write is open and on Wi-Fi.`);
     const shot: Shot = { name: 'p' + crypto.randomUUID().slice(0, 6), picture: unseal(key, sealed).toString('base64'), sight: found.sight }, size = (found.sight as { size?: number[] } | null)?.size;
     this.remember([shot]);
     if (size) said.push(`The picture is ${size[0]} × ${size[1]} pixels large.`);
