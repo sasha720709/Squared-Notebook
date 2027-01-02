@@ -16,7 +16,7 @@ struct News: View {
     private static let versions: [[Change]] = Array(repeating: [], count: 22) + [
         [
             Change(sign: "square.and.pencil", title: "The AI works on your page", text: "Ask for a table, a text, a comment or a circle around something. Undo takes it back."),
-            Change(sign: "rectangle.on.rectangle", title: "Tabs", text: "Open notebooks stand in a row at the top, as soon as there is more than one."),
+            Change(sign: "mic", title: "The round button gets it done", text: "Hold the round button at the lower right and say what to find, open, move or type up. It is there once an AI is set up."),
             Change(sign: "sidebar.left", title: "Your files over the page", text: "Swipe in from the left edge of the screen, and your files slide over the notebook."),
             Change(sign: "face.smiling", title: "New tools for your bar", text: "Stickers, a timer, speech to text, colours, widths, and tape that hides an answer until you tap it. Add them in Appearance, under “Arrange the buttons”."),
             Change(sign: "text.bubble", title: "Comments", text: "Tap a place on the page and write. Add the button in Appearance, under “Arrange the buttons”."),
@@ -203,8 +203,12 @@ struct News: View {
             Change(sign: "iphone.radiowaves.left.and.right", title: "Knock two devices together", text: "Open “Bump test” in Settings on both of them, and try whether they find each other."),
         ],
         [
-            Change(sign: "signature", title: "Write like me", text: "In Settings, under Handwriting, write a few lines. Then the AI can write in your own hand when you ask."),
-            Change(sign: "text.append", title: "Finish my lines", text: "Turn it on there, pause while you write, and the rest appears faintly. Tap it to keep it."),
+            Change(sign: "signature", title: "Write like me", text: "The AI can write in your own hand when you ask."),
+            Change(sign: "text.append", title: "Finish my lines", text: "Turn it on in Settings, under Handwriting. Pause while you write, and the rest appears faintly. Tap it to keep it."),
+        ],
+        [
+            Change(sign: "signature", title: "Your handwriting, without a sample", text: "The app learns it from what you write, in each notebook by itself."),
+            Change(sign: "equal", title: "Sums are finished too", text: "Write 2 + 2 = and pause. Turn on “Finish my lines” in Settings, under Handwriting."),
         ],
     ]
 

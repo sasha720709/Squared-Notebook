@@ -11,6 +11,7 @@ struct SquaredApp: App {
     init() {
         Steps.start()
         Slim.listen()
+        Nib.listen()
         Handed.listen()
         URLSession.tidy()
         AppSign.follow()

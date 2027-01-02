@@ -159,6 +159,7 @@ extension Shelf {
             sight = Sight(page: new, area: now.area(new), size: sight.size)
             await settled()
         }
+        if OwnHand.offered, let desk, all("add").contains(where: { $0["kind"] as? String == Laid.handwriting.rawValue }) { await desk.meet() }
         let page = sight.page, size = book.size(page), part = book.isBoard ? max(sight.area.width / Paper.size.width, 0.3) : 1
         let shade = desk?.shade ?? Ink.all[0], squared = !book.isBoard && !book.isCanvas && book.print(page) == nil && book.sheet(page) == .squares
         let tone = desk?.strip.view(page)?.tone
@@ -315,9 +316,9 @@ extension Shelf {
                 switch kind {
                 case .handwriting:
                     guard !words.isEmpty else { said.append("Handwriting without words wasn't added."); continue }
-                    guard OwnHand.offered, let hand = OwnHand.shared.hand(for: words) else { said.append("Not written: the app doesn't know the user's handwriting yet. They write a sample in Settings, under “\(String(localized: "Handwriting"))”, “\(String(localized: "Write like me"))”. Tell them."); continue }
+                    guard OwnHand.offered, let hand = OwnHand.shared.hand(for: words, in: id) else { said.append("Not written: the app doesn't know the user's handwriting yet. It learns it from a few lines that they have written in a notebook. Tell them."); continue }
                     let missing = hand.missing(words)
-                    guard missing.isEmpty else { said.append("Not written: the user's sample has no \(missing.joined(separator: " ")). Say it in other words, or tell them to write a sample in that language too."); continue }
+                    guard missing.isEmpty else { said.append("Not written: these signs can't be written by hand here: \(missing.joined(separator: " ")). Say it without them."); continue }
                     let tall = hand.usual * part * ((one["size"] as? String) == "small" ? 0.8 : (one["size"] as? String) == "large" ? 1.5 : 1), gap = Hand.gap(tall / part) * part
                     let ink = hand.ink(words, within: min(max(box.width, 120 * part), size.width - 24), tall: tall, gap: gap, pen: Pen.width(.pen) * part, color: Ink.color(hex ?? shade))
                     guard ink.lines > 0 else { continue }

@@ -15,8 +15,6 @@ struct HomeworkList: View {
     @State private var asking: Int?
     /// What opens after the words about what is missing.
     @State private var next: UUID?
-    /// The one that was held and not moved: what it is as a whole, and what can be done with it.
-    @State private var told: Int?
     private var moodle: Moodle { .shared }
     @State private var choice: Moodle.Choice?
     /// The one whose window is open, and what didn't work there.
@@ -52,7 +50,7 @@ struct HomeworkList: View {
                     }
                     .buttonStyle(Springy()).disabled(moodle.busy).modifier(Along()).modifier(WaysIn(choice: $choice))
                 }
-                Leaves(move: { one, place in withAnimation(.glide) { moodle.move(one, at: min(place, moodle.open.count - 1)) } }, still: { told = $0 }) {
+                Leaves(move: { one, place in withAnimation(.glide) { moodle.move(one, at: min(place, moodle.open.count - 1)) } }) {
                     ForEach(all ? todo + older : Array(todo.prefix(Self.few))) { row($0) }
                 }
             }
@@ -97,23 +95,21 @@ struct HomeworkList: View {
         }
         .buttonStyle(Springy())
         .bubble(Binding(get: { shown == homework.id }, set: { if !$0, shown == homework.id { shown = nil } })) {
-            HomeworkCard(homework: homework, working: moodle.bringing != nil || asking != nil, finding: asking == homework.id && moodle.checked(homework) != nil, problem: $problem) { look(homework) } bring: { take(homework) }
+            HomeworkCard(homework: homework, working: moodle.bringing != nil || asking != nil, finding: asking == homework.id && moodle.checked(homework) != nil, problem: $problem) { look(homework) } bring: { take(homework) } hide: { hide(homework) }
                 // A window from in here doesn't get it by itself, and the app would close.
                 .environment(store)
                 .presentationCompactAdaptation(.popover)
         }
-        .confirmationDialog(Text(verbatim: moodle.course(homework.course)?.name ?? homework.name), isPresented: Binding(get: { told == homework.id }, set: { if !$0, told == homework.id { told = nil } }), titleVisibility: .visible) {
-            choices(homework)
-        } message: {
-            if let due = homework.due { Text(due, format: .dateTime.weekday(.abbreviated).day().month(.abbreviated).hour().minute()) }
-        }
-        .accessibilityActions { choices(homework) }
+        .accessibilityActions { Button("Hide") { hide(homework) } }
         .containerValue(\.homework, homework.id)
     }
 
-    @ViewBuilder private func choices(_ homework: Moodle.Homework) -> some View {
-        Button("Hide") { withAnimation(.glide) { moodle.hide(homework) } }
-        if moodle.sorted { Button("Sort by deadline") { withAnimation(.glide) { moodle.sort() } } }
+    /// The window goes first, and then what it points at.
+    private func hide(_ homework: Moodle.Homework) {
+        Task {
+            await Bubble.leaves { shown = nil }
+            withAnimation(.glide) { moodle.hide(homework) }
+        }
     }
 
     private func leaf(_ homework: Moodle.Homework) -> some View {
@@ -149,9 +145,8 @@ struct HomeworkList: View {
             do {
                 let near = try await moodle.beside(homework)
                 guard !near.all.isEmpty else { return bring(homework, []) }
-                shown = nil
                 // The window has to be gone before the next one comes.
-                try await Task.sleep(for: .seconds(0.4))
+                await Bubble.leaves { shown = nil }
                 pick = Pick(homework: homework, files: near.all, chosen: near.likely)
             } catch { tell(error, homework) }
         }
@@ -185,9 +180,8 @@ struct HomeworkList: View {
             do {
                 let (book, made) = try await moodle.bring(homework, files, store)
                 guard !made.lost.isEmpty else { return go(book) }
-                shown = nil
                 // The window has to be gone before the next one comes.
-                try await Task.sleep(for: .seconds(0.4))
+                await Bubble.leaves { shown = nil }
                 next = book
                 trouble = String(localized: "“\(made.lost.joined(separator: ", "))” couldn't be brought from Moodle. The rest is here.")
             } catch { tell(error, homework) }
@@ -204,6 +198,7 @@ struct HomeworkCard: View {
     @Binding var problem: String?
     let look: () -> Void
     let bring: () -> Void
+    let hide: () -> Void
     @Environment(Store.self) private var store
     @State private var inspecting = false
     /// Moodle couldn't be asked.
@@ -227,8 +222,11 @@ struct HomeworkCard: View {
                     button(Text(here ? "Open notebook" : "Open as notebook"), first: false, bring)
                 } else { button(Text(here ? "Open notebook" : "Open as notebook"), bring) }
                 if said != nil, let page = moodle.page(homework) {
-                    Button { visit(page) } label: { Text("Open in Moodle").font(.subheadline.weight(.medium)).foregroundStyle(.secondary).frame(maxWidth: .infinity, minHeight: 32).contentShape(Rectangle()) }.buttonStyle(Springy())
-                }
+                    HStack(spacing: 10) {
+                        quiet(Text("Open in Moodle")) { visit(page) }
+                        quiet(Text("Hide"), hide)
+                    }
+                } else { button(Text("Hide"), first: false, hide) }
             }
             .disabled(working).opacity(working && !finding ? 0.4 : 1)
             .overlay { if working, !finding { ProgressView() } }
@@ -250,6 +248,10 @@ struct HomeworkCard: View {
             }
             inspecting = false
         }
+    }
+
+    private func quiet(_ text: Text, _ does: @escaping () -> Void) -> some View {
+        Button(action: does) { text.font(.subheadline.weight(.medium)).lineLimit(1).minimumScaleFactor(0.7).foregroundStyle(.secondary).frame(maxWidth: .infinity, minHeight: 32).contentShape(Rectangle()) }.buttonStyle(Springy())
     }
 
     private func button(_ text: Text, first: Bool = true, _ does: @escaping () -> Void) -> some View {
@@ -309,7 +311,7 @@ struct Leaves<Content: View>: View {
     /// One is carried to another place, counted from 0.
     let move: (Int, Int) -> Void
     /// One was held, and let go where it was.
-    let still: (Int) -> Void
+    var still: (Int) -> Void = { _ in }
     @ViewBuilder let content: Content
     /// The one under the finger: where it was when that took it, how far it has come since, and the place it has now.
     @State private var held: (id: Int, from: CGSize, way: CGSize, goal: Int)?

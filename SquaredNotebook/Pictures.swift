@@ -183,12 +183,14 @@ final class Holder: UIView {
         corner.layer.borderColor = UIColor.white.cgColor
         corner.layer.borderWidth = 2.5
         corner.isAccessibilityElement = true
-        corner.accessibilityLabel = String(localized: "Size of the picture")
+        corner.accessibilityLabel = String(localized: "Size")
+        corner.accessibilityIdentifier = "holder.size"
         bin.setImage(UIImage(systemName: "trash", withConfiguration: UIImage.SymbolConfiguration(pointSize: 14, weight: .semibold)), for: .normal)
         bin.tintColor = .white
         bin.backgroundColor = .systemRed
         bin.layer.cornerRadius = 17
-        bin.accessibilityLabel = String(localized: "Delete the picture")
+        bin.accessibilityLabel = String(localized: "Delete")
+        bin.accessibilityIdentifier = "holder.bin"
         bin.addAction(UIAction { [weak self] _ in self?.thrown() }, for: .touchUpInside)
         // A view of its own: a border lies over everything inside, also over the bin.
         edge.layer.borderColor = UIColor(red: 0.137, green: 0.22, blue: 0.722, alpha: 1).cgColor
@@ -227,6 +229,11 @@ final class Holder: UIView {
 
     /// The corner and the bin stick out.
     override func point(inside point: CGPoint, with event: UIEvent?) -> Bool { bounds.insetBy(dx: -24, dy: -24).contains(point) || bin.frame.insetBy(dx: -6, dy: -6).contains(point) || !more.isHidden && more.frame.insetBy(dx: -2, dy: -6).contains(point) }
+
+    /// Whether its corner is there, or one of its buttons: while one writes in it, the field for the words may lie over them.
+    func sticks(out point: CGPoint) -> Bool {
+        hypot(point.x - bounds.maxX, point.y - bounds.maxY) < 20 || bin.frame.insetBy(dx: -4, dy: -4).contains(point) || !more.isHidden && more.frame.insetBy(dx: -2, dy: -4).contains(point)
+    }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
         super.touchesBegan(touches, with: event)
