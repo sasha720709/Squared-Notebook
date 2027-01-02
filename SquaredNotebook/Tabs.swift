@@ -22,7 +22,8 @@ final class Tabs {
 
     /// Its window is there. Nothing of this may be done in `init`, which SwiftUI calls again and again.
     func begin() {
-        guard Self.first == nil else { return }
+        // One whose window was closed can stay in the memory. Then this is the only window there is.
+        guard Self.first == nil || Self.first !== self && Front.alone else { return }
         Self.first = self
         all = (UserDefaults.standard.stringArray(forKey: Self.openKey) ?? []).compactMap(UUID.init)
     }

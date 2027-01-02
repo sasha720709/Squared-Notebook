@@ -102,9 +102,6 @@ struct NotebookView: View {
         }
         .onDisappear {
             desk.close()
-            // With tabs, another one is open already.
-            let open = !Desk.opened.isEmpty
-            Qwen.around.withLock { $0.open = open }
             chat.close(desk)
             Task {
                 Task { await Organizer.tidy(store, reading, closed: id) }

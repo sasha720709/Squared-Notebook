@@ -12,6 +12,9 @@ enum Front {
         return UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.max { rank($0) < rank($1) }
     }
 
+    /// Whether the app has one window only.
+    static var alone: Bool { UIApplication.shared.connectedScenes.filter { $0.session.role == .windowApplication }.count < 2 }
+
     /// - Parameter place: where its arrow points on an iPad, from the size of the window.
     static func show(_ sheet: UIViewController, at place: (CGRect) -> CGRect) {
         guard let window, var top = window.rootViewController else { return }
