@@ -284,6 +284,7 @@ enum Learner {
         init() {}
         init(_ ink: Ink) { for line in ink { for dot in line { add(dot) } } }
         mutating func add(_ dot: Hand.Dot) { (left, top, right, bottom) = (min(left, dot.x), min(top, dot.y), max(right, dot.x), max(bottom, dot.y)) }
+        mutating func add(_ box: Box) { (left, top, right, bottom) = (min(left, box.left), min(top, box.top), max(right, box.right), max(bottom, box.bottom)) }
         var width: Double { max(right - left, 0) }
         var height: Double { max(bottom - top, 0) }
         var middle: Double { (left + right) / 2 }
@@ -388,9 +389,130 @@ enum Learner {
         return high.isEmpty ? all : Box(high)
     }
 
+    /// Where the top and the lower end of these letters are, as this hand writes them.
+    private static func reach(_ word: [String], _ hand: Hand) -> (top: Double, bottom: Double, width: Double)? {
+        var top = Double.infinity, bottom = -Double.infinity, width = -0.15
+        for letter in word {
+            let boxes = (hand.forms[letter] ?? []).map { Box($0.ink) }
+            guard !boxes.isEmpty else { return nil }
+            top = min(top, median(boxes.map(\.top)))
+            bottom = max(bottom, median(boxes.map(\.bottom)))
+            width += median(boxes.map(\.width)) + 0.15
+        }
+        return top < bottom ? (top, bottom, width) : nil
+    }
+
+    /// A short line turns too seldom to be measured by that. But it is known what each of its parts says, and so how high it
+    /// reaches and where it ends: this is the line, its climb and the height that fit most of them.
+    private static func fitted(_ parts: [Ink], _ texts: [[String]], _ hand: Hand, _ usual: Double?) -> (level: Level, off: Double)? {
+        var places: [(x: Double, y: Double, by: Double, sure: Double)] = [], wide: [(Double, Double)] = []
+        for (part, text) in zip(parts, texts) {
+            guard let reach = reach(text, hand) else { continue }
+            // A sign such as = or - may stand higher or lower.
+            let box = Box(part), sure = reach.bottom - reach.top > 0.9 && text.contains { $0.first.map { $0.isLetter || $0.isNumber } == true } ? 1.0 : 0.3
+            places += [(box.middle, box.top, reach.top, sure), (box.middle, box.bottom, reach.bottom, sure)]
+            wide.append((box.width, reach.width))
+        }
+        guard places.contains(where: { $0.sure > 0.5 }) || places.count == 2 * parts.count, let high = places.map(\.by).min(), let low = places.map(\.by).max(), low - high > 0.2 else { return nil }
+        let top = places.map(\.y).min() ?? 0, bottom = places.map(\.y).max() ?? 0, middle = places.map(\.x).reduce(0, +) / Double(places.count)
+        guard bottom > top else { return nil }
+        var tall = (bottom - top) / (low - high), base = bottom - low * tall, climb = 0.0
+        if let usual { tall = min(max(tall, usual * 0.6), usual * 1.6); base = (top + bottom) / 2 - (low + high) / 2 * tall }
+        func off(_ one: (x: Double, y: Double, by: Double, sure: Double)) -> Double { (one.y - base - climb * (one.x - middle) - tall * one.by) / (0.15 * tall) }
+        for _ in 0..<8 {
+            // Three unknowns. What fits badly has less to say the next time.
+            var a = [[0.0, 0, 0], [0, 1 / (0.04 * 0.04), 0], [0, 0, 0]], b = [0.0, 0, 0]
+            if let usual { a[2][2] += 1 / (0.04 * usual * usual); b[2] += 1 / (0.04 * usual) }
+            for one in places {
+                let way = off(one), much = one.sure / (1 + way * way) / (0.0225 * tall * tall), row = [1, one.x - middle, one.by]
+                for i in 0..<3 {
+                    for j in 0..<3 { a[i][j] += much * row[i] * row[j] }
+                    b[i] += much * row[i] * one.y
+                }
+            }
+            let whole = det(a)
+            guard abs(whole) > 1e-12 else { break }
+            func with(_ i: Int) -> Double { var c = a; for k in 0..<3 { c[k][i] = b[k] }; return det(c) / whole }
+            let (one, two, three) = (with(0), with(1), with(2))
+            guard one.isFinite, two.isFinite, three.isFinite, three > 0 else { break }
+            (base, climb, tall) = (one, min(max(two, -0.15), 0.15), three)
+        }
+        let sure = places.map(\.sure).reduce(0, +), rest = places.map { $0.sure * log(1 + off($0) * off($0)) }.reduce(0, +) / sure
+        // Parts that are far too wide or narrow for what they say are others than these.
+        let widths = wide.map { min(abs(log(max($0.0, 0.1) / max($0.1 * tall, 0.1))), 2) }.reduce(0, +) / Double(max(wide.count, 1))
+        return (Level(base: base - climb * middle, tall: tall, climb: climb), rest + widths)
+    }
+
+    private static func det(_ a: [[Double]]) -> Double {
+        let one = a[1][1] * a[2][2] - a[1][2] * a[2][1], two = a[1][0] * a[2][2] - a[1][2] * a[2][0], three = a[1][0] * a[2][1] - a[1][1] * a[2][0]
+        return a[0][0] * one - a[0][1] * two + a[0][2] * three
+    }
+
+    /// Which ink says which of these signs, in a line that stands there: from the left on, so that each part is about as wide
+    /// and as high as what it says. The gaps that were read count for little, as they are often others than those on the paper.
+    /// Signs that touch stay together.
+    private static func shared(_ lines: [(box: Box, ink: [Hand.Dot])], _ signs: [(letter: String, ends: Bool)], _ hand: Hand, _ level: Level) -> (texts: [[String]], parts: [Ink], off: Double)? {
+        let n = lines.count, m = signs.count, looks = signs.map { reach([$0.letter], hand) }, tall = level.tall
+        // The least that the first signs cost with the first lines, and where the last part of that began.
+        var least = [[Double]](repeating: [Double](repeating: .infinity, count: n + 1), count: m + 1), from = [[(Int, Int)]](repeating: [(Int, Int)](repeating: (0, 0), count: n + 1), count: m + 1)
+        least[0][0] = 0
+        func far(_ off: Double) -> Double { log(1 + off * off) }
+        for i in 0..<m {
+            for a in 0..<n where least[i][a] < .infinity {
+                var box = lines[a].box
+                for b in a..<min(a + 6, n) {
+                    box.add(lines[b].box)
+                    var top = Double.infinity, bottom = -Double.infinity, width = -0.15, unknown = false
+                    let line = level.base + level.climb * box.middle, gap = b + 1 < n ? (lines[b + 1].box.left - box.right) / tall : 0
+                    for j in i..<min(i + 14, m) {
+                        if let look = looks[j] { (top, bottom, width) = (min(top, look.top), max(bottom, look.bottom), width + look.width + 0.15) } else { (width, unknown) = (width + 0.9, true) }
+                        // Every further sign in the same part says less about where it is.
+                        var cost = least[i][a] + 4 * Double(j - i) + far((box.width / tall - width) / (0.15 + 0.25 * width))
+                        cost += unknown ? 1 : far((box.top - line - top * tall) / (0.2 * tall)) + far((box.bottom - line - bottom * tall) / (0.2 * tall))
+                        if b + 1 < n, signs[j].ends ? gap < 0.25 : gap > 1 { cost += 0.3 }
+                        if cost < least[j + 1][b + 1] { (least[j + 1][b + 1], from[j + 1][b + 1]) = (cost, (i, a)) }
+                    }
+                }
+            }
+        }
+        guard least[m][n] < .infinity else { return nil }
+        var texts: [[String]] = [], parts: [Ink] = [], at = (m, n)
+        while at.0 > 0 {
+            let start = from[at.0][at.1]
+            texts.insert(signs[start.0..<at.0].map(\.letter), at: 0)
+            parts.insert(lines[start.1..<at.1].map(\.ink), at: 0)
+            at = start
+        }
+        return (texts, parts, least[m][n] / Double(m))
+    }
+
+    /// A short line, such as a sum or a few words: where it stands, and which ink says what. Nothing for longer ones, which are
+    /// measured otherwise.
+    private static func short(_ ink: Ink, _ text: String, _ general: General, _ hand: Hand, _ usual: Double?) -> (level: Level, texts: [[String]], parts: [Ink])? {
+        guard text.filter(\.isLetter).count < 14, !text.unicodeScalars.contains(where: { (0x590...0x8FF).contains($0.value) }) else { return nil }
+        let usual = usual ?? (hand.forms.count > 5 ? hand.tall : nil), hand = hand.filled(text, general)
+        let lines = ink.filter { !$0.isEmpty }.map { (box: Box([$0]), ink: $0) }.sorted { $0.box.middle < $1.box.middle }
+        let signs = text.split(whereSeparator: \.isWhitespace).flatMap { word in word.enumerated().map { (letter: String($0.element), ends: $0.offset == word.count - 1) } }
+        guard let all = reach(signs.map(\.letter).filter { reach([$0], hand) != nil }, hand), lines.count < 80, signs.count < 60 else { return nil }
+        var best: (level: Level, texts: [[String]], parts: [Ink])?, least = Double.infinity
+        for climb in [0, -0.03, 0.03, -0.06, 0.06] {
+            // At first the whole box says how high it is, if it climbs like this.
+            let box = Box(flat(ink, climb)), high = box.height / max(all.bottom - all.top, 0.3), tall = usual.map { min(max(high, $0 * 0.6), $0 * 1.6) } ?? high
+            guard tall > 0 else { continue }
+            var level = Level(base: (box.top + box.bottom) / 2 - (all.top + all.bottom) / 2 * tall, tall: tall, climb: climb)
+            for _ in 0..<3 {
+                guard let one = shared(lines, signs, hand, level), let now = fitted(one.parts, one.texts, hand, usual) else { break }
+                if one.off < least { (best, least) = ((now.level, one.texts, one.parts), one.off) }
+                level = now.level
+            }
+        }
+        return best
+    }
+
     /// The same by what the line says: one of digits alone is higher than one of small letters, and it isn't to be taken for them.
     /// `usual` is how high this person's small letters are in other lines.
     static func level(_ ink: Ink, _ text: String, _ general: General, _ hand: Hand, _ usual: Double? = nil) -> Level? {
+        if let one = short(ink, text, general, hand, usual) { return one.level }
         let usual = usual ?? (hand.forms.count > 5 ? hand.tall : nil), hand = hand.filled(text, general)
         var climb = climb(ink)
         if !text.contains(where: \.isLetter) {
@@ -710,8 +832,9 @@ enum Learner {
             func turned(_ ink: Ink) -> Ink { right ? ink.map { $0.map { Hand.Dot(-$0.x, $0.y, $0.w) } } : ink }
             var words: [Word] = []
             for (at, line) in lines.enumerated() where Hand.isRight(line.text) == right {
-                let ink = turned(line.ink), texts = ordered(line.text, right)
-                guard !texts.isEmpty, let level = level(ink, line.text, general, hand, usual), level.tall > least, let parts = parted(ink, into: texts.count) else { continue }
+                // In a sum the gaps are often read otherwise than they were written. Words teach more as a whole.
+                let ink = turned(line.ink), sum = line.text.contains { $0.isNumber || "=+*/<>·×".contains($0) } ? short(ink, line.text, general, hand, usual) : nil, texts = sum?.texts.map { (letters: $0, turned: false) } ?? ordered(line.text, right)
+                guard !texts.isEmpty, let level = sum?.level ?? level(ink, line.text, general, hand, usual), level.tall > least, let parts = sum?.parts ?? parted(ink, into: texts.count) else { continue }
                 high.append(level.tall)
                 pens += ink.flatMap { $0.map(\.w) }
                 let boxes = parts.map { Box($0) }
