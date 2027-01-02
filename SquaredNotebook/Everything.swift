@@ -16,6 +16,7 @@ final class Everything {
 
     func start(_ store: Store, _ cloud: Cloud) {
         guard !busy else { return }
+        Tally.did("export")
         work = Task {
             do {
                 zip = try await pack(store, cloud)

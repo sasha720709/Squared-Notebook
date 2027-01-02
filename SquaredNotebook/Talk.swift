@@ -78,6 +78,7 @@ final class Talk {
         guard !chat.busy, !words.isEmpty else { return }
         var shelf = Shelf(store: store, cloud: cloud, reading: reading, id: nil)
         (shelf.spot, shelf.dated, shelf.tidies) = (folder, true, tidy)
+        Tally.did("talk")
         // What was said a while ago has nothing to do with it any more.
         let alone = Date.now.timeIntervalSince(last) > 600
         last = .now
@@ -140,7 +141,7 @@ struct TalkLayer: View {
         }
         // Another folder was chosen in the menu.
         .onChange(of: folder) { if talk.open { talk.close() } }
-        .sheet(isPresented: Binding { front && talk.connecting } set: { if !$0 { talk.connecting = false } }) { AISheet() }
+        .sheet(isPresented: Binding { front && talk.connecting } set: { if !$0 { talk.connecting = false } }) { AISheet().environment(reading) }
         .onChange(of: talk.chat.busy) { if front || !talk.open, !talk.chat.busy { talk.ended() } }
     }
 

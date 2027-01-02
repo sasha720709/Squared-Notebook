@@ -355,6 +355,8 @@ struct DrawerPull: UIViewRepresentable {
         }
 
         func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+            // A swipe may have been lost together with the page it was on, when a notebook was opened meanwhile.
+            if gesture.state == .possible { Upward.busy = false }
             guard on, !First.shared.open, let all = pan.view else { return false }
             (self.touch, landed, edge, busy) = (touch, touch.timestamp, false, desk?.writing == true)
             pan.firm = false

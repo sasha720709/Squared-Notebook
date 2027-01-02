@@ -609,6 +609,52 @@
         }
       }
     },
+    "Count what is used" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Считать, чем пользуются"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ספירת השימוש"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إحصاء ما يُستخدم"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nutzung zählen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compter l’utilisation"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contar el uso"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conta l’uso"
+          }
+        }
+      }
+    },
     "Draw a circle and keep the pen still at the end. It becomes a perfect one." : {
       "localizations" : {
         "ru" : {
@@ -10153,6 +10199,98 @@
         }
       }
     },
+    "Open Write counts which features are used" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Write считает, какими функциями пользуются"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏Open Write סופרת באילו תכונות משתמשים"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يحصي Open Write الميزات المستخدمة"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Write zählt, welche Funktionen genutzt werden"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Write compte les fonctions utilisées"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Write cuenta qué funciones se usan"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Write conta quali funzioni vengono usate"
+          }
+        }
+      }
+    },
+    "Open Write counts which features are used, without your name or an ID, and never what you write. You can switch it off in Settings." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Write считает, какими функциями пользуются: без имени и идентификаторов и никогда — что вы пишете. Это можно выключить в настройках."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏Open Write סופרת באילו תכונות משתמשים, בלי שמך ובלי מזהה, ולעולם לא את מה שכתבת. אפשר לכבות את זה בהגדרות."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يحصي Open Write الميزات المستخدمة، من دون اسمك أو أي معرّف، ولا يحصي أبدًا ما تكتبه. يمكنك إيقاف ذلك في الإعدادات."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Write zählt, welche Funktionen genutzt werden: ohne deinen Namen, ohne Kennung und nie, was du schreibst. In den Einstellungen kannst du es ausschalten."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Write compte les fonctions utilisées, sans votre nom ni identifiant, et jamais ce que vous écrivez. Vous pouvez désactiver cela dans Réglages."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Write cuenta qué funciones se usan, sin tu nombre ni un identificador, y nunca lo que escribes. Puedes desactivarlo en Ajustes."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Write conta quali funzioni vengono usate, senza il tuo nome né un identificativo, e mai ciò che scrivi. Puoi disattivarlo in Impostazioni."
+          }
+        }
+      }
+    },
     "Swipe back to the folder above" : {
       "localizations" : {
         "ru" : {
@@ -12175,6 +12313,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "In Impostazioni scegli la tua lingua da un menu, e aggiungine altre se scrivi in più lingue."
+          }
+        }
+      }
+    },
+    "Switch off" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выключить"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "כיבוי"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إيقاف"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausschalten"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Désactiver"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desactivar"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disattiva"
           }
         }
       }
@@ -27169,6 +27353,52 @@
       },
       "extractionState" : "manual"
     },
+    "What is used is counted" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подсчёт использования"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ספירת שימוש"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إحصاء الاستخدام"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nutzung wird gezählt"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’utilisation est comptée"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se cuenta el uso"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’uso viene contato"
+          }
+        }
+      }
+    },
     "What it has read stays. You can download it again." : {
       "localizations" : {
         "ru" : {
@@ -27441,6 +27671,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quando tutto è caricato, scarica da lì la cartella Notability come zip e sceglilo qui."
+          }
+        }
+      }
+    },
+    "Which features you use, how often you come back, your version and language. Never your name, an ID or anything you write. It shows us what to improve." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Какие функции вы используете, как часто возвращаетесь, версия и язык. Никогда — имя, идентификатор или то, что вы пишете. Так мы видим, что улучшить."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "באילו תכונות משתמשים, באיזו תדירות חוזרים, הגרסה והשפה. לעולם לא שמך, מזהה או משהו שכתבת. כך אנחנו רואים מה לשפר."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الميزات التي تستخدمها، وعدد مرات عودتك، والإصدار واللغة. لا اسمك أبدًا ولا أي معرّف ولا أي شيء تكتبه. هذا يبيّن لنا ما يجب تحسينه."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Welche Funktionen du nutzt, wie oft du wiederkommst, Version und Sprache. Nie dein Name, eine Kennung oder etwas, das du schreibst. So sehen wir, was besser werden muss."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les fonctions que vous utilisez, la fréquence de vos retours, la version et la langue. Jamais votre nom, un identifiant ni ce que vous écrivez. Cela nous montre quoi améliorer."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qué funciones usas, con qué frecuencia vuelves, la versión y el idioma. Nunca tu nombre, un identificador ni nada de lo que escribes. Así vemos qué mejorar."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quali funzioni usi, quanto spesso torni, la versione e la lingua. Mai il tuo nome, un identificativo o ciò che scrivi. Così vediamo che cosa migliorare."
           }
         }
       }
@@ -28269,6 +28545,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Funziona con la tua app Claude"
+          }
+        }
+      }
+    },
+    "Without your name or an ID, and never what you write. You can change it in Settings." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Без имени и идентификаторов и никогда — что вы пишете. Изменить это можно в настройках."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "בלי שמך ובלי מזהה, ולעולם לא את מה שכתבת. אפשר לשנות את זה בהגדרות."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "من دون اسمك أو أي معرّف، ولا ما تكتبه أبدًا. يمكنك تغيير ذلك في الإعدادات."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ohne deinen Namen, ohne Kennung und nie, was du schreibst. In den Einstellungen kannst du es ändern."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sans votre nom ni identifiant, et jamais ce que vous écrivez. Vous pouvez changer cela dans Réglages."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin tu nombre ni un identificador, y nunca lo que escribes. Puedes cambiarlo en Ajustes."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Senza il tuo nome né un identificativo, e mai ciò che scrivi. Puoi cambiarlo in Impostazioni."
           }
         }
       }
@@ -47653,6 +47975,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Questa pagina non esiste più."
+          }
+        }
+      }
+    },
+    "One moment…" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Секунду…"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "רק רגע…"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لحظة…"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einen Moment…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un instant…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un momento…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un momento…"
           }
         }
       }

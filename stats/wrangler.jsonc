@@ -1,0 +1,23 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "stats",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["global_fetch_strictly_public"],
+  "routes": [{ "pattern": "stats.open-write.app", "custom_domain": true }],
+  "workers_dev": false,
+  // And a secret, LOCK (64 hex digits): Apple's key is kept locked with it. If it is lost, the key is entered once more.
+  "secrets": { "required": ["LOCK"] },
+  "vars": { "APPLE": "https://api.appstoreconnect.apple.com", "BUNDLE": "com.sasha.squarednotebook" },
+  "d1_databases": [{ "binding": "DB", "database_name": "stats", "database_id": "79c41890-f2cf-4e14-ad4a-6e46188c64a9" }],
+  // By address, for a minute, and never written down.
+  "ratelimits": [
+    { "name": "COUNTS", "namespace_id": "4101", "simple": { "limit": 200, "period": 60 } },
+    { "name": "DOORS", "namespace_id": "4102", "simple": { "limit": 10, "period": 60 } }
+  ],
+  // Apple has the numbers of a day in the morning of the next one in California.
+  "triggers": { "crons": ["20 14,18,23 * * *"] },
+  "rules": [{ "type": "Text", "globs": ["**/*.html", "**/page.js"], "fallthrough": false }],
+  // Requests are not logged.
+  "observability": { "enabled": false }
+}

@@ -179,6 +179,9 @@ struct News: View {
             Change(sign: "square.and.pencil", title: "The AI works on your page", text: "Ask for a table, a text, a comment or a circle around something. Undo takes it back."),
             Change(sign: "pencil.and.list.clipboard", title: "Worksheets to write on", text: "Ask for exercises, and they come as new pages."),
         ],
+        [
+            Change(sign: "chart.bar", title: "What is used is counted", text: Tally.words),
+        ],
     ]
 
     /// How many of the updates are known already.
@@ -228,7 +231,7 @@ struct Announcing: ViewModifier {
                 Button(one.yes) { answer(one, true) }
                 Button("Not now", role: .cancel) { answer(one, false) }
             } message: { one in Text(one.terms) }
-            .sheet(isPresented: $open, onDismiss: { known = News.updates.count }) {
+            .sheet(isPresented: $open, onDismiss: { known = News.updates.count; Tally.tell() }) {
                 NavigationStack {
                     News(known: max(known, 0)).toolbar { Button("Done") { open = false } }
                 }

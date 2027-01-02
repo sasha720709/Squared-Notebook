@@ -68,7 +68,7 @@ struct StickerButton: View {
     var body: some View {
         Button { open = true } label: { BarSign(item: .sticker, size: size, lit: open) }
             .buttonStyle(Springy(depth: 0.82, lift: 1)).accessibilityLabel(BarItem.sticker.name)
-            .popover(isPresented: $open) {
+            .bubble($open) {
                 StickerChoices { one in
                     open = false
                     desk.stick(one)

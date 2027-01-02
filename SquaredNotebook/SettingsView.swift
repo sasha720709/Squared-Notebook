@@ -35,6 +35,7 @@ struct SettingsView: View {
                 }
                 ExportSection(everything: everything)
                 ReportSection()
+                TallySection()
                 Section {
                     if !Phone.here { NavigationLink("What's new") { News() } }
                     Button("Show the welcome again") {
@@ -56,7 +57,7 @@ struct SettingsView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { Button("Done") { dismiss() } }
             .onAppear { First.shared.found(.settings) }
-            .fullScreenCover(isPresented: $trash) { TrashView() }
+            .fullScreenCover(isPresented: $trash) { TrashView().environment(store) }
             .modifier(Exporting(everything: everything))
         }
     }

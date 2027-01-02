@@ -117,7 +117,7 @@ final class ICloud: Keeper {
         if returns { returns = false }
         if moved != nil, list[Self.note] == nil { moved = nil }
         if let spot = list[Self.note] {
-            if spot.here { moved = (try? await read(spot.url)).map { String(decoding: $0, as: UTF8.self) } } else { try? bring(spot) }
+            if spot.here { moved = (try? await read(spot.url)).map { String(decoding: $0, as: UTF8.self) } } else { try? await bring(spot) }
         }
     }
 
@@ -136,7 +136,13 @@ final class ICloud: Keeper {
         turn(false)
     }
 
-    override func bring(_ spot: Spot) throws { try FileManager.default.startDownloadingUbiquitousItem(at: spot.url) }
+    /// iCloud is a process of its own, and whoever asks it waits for its answer. Where much is on its way, after the app was
+    /// installed again, that is long, and there is a lot to ask for. So it never happens on the main thread.
+    override func bring(_ spot: Spot) async throws {
+        let url = spot.url
+        try await Self.off { try FileManager.default.startDownloadingUbiquitousItem(at: url) }
+        try Task.checkCancellation()
+    }
 
     override func read(_ url: URL) async throws -> Data {
         try await Self.off {
@@ -176,8 +182,8 @@ final class ICloud: Keeper {
     }
 
     override func rivals(_ key: String, _ spot: Spot) async throws -> [Rival] {
-        (NSFileVersion.unresolvedConflictVersionsOfItem(at: spot.url) ?? []).map { version in
-            Rival(read: { try await self.read(version.url) }, settle: { version.isResolved = true })
+        try await Self.off { (NSFileVersion.unresolvedConflictVersionsOfItem(at: spot.url) ?? []) }.map { version in
+            Rival(read: { try await self.read(version.url) }, settle: { try await Self.off { version.isResolved = true } })
         }
     }
 
@@ -187,11 +193,14 @@ final class ICloud: Keeper {
     }
 
     /// The PDFs lie here twice: once beside the notebook, and once for iCloud. The second goes once it has arrived there.
-    override func tidy() {
-        for (key, spot) in list where key.hasPrefix("Papers/") && spot.here && spot.up {
+    override func tidy() async {
+        let twice = list.compactMap { key, spot -> URL? in
+            guard key.hasPrefix("Papers/"), spot.here, spot.up else { return nil }
             let parts = key.split(separator: "/").map(String.init)
-            guard parts.count == 3, let id = UUID(uuidString: parts[1]), store[id] != nil, FileManager.default.fileExists(atPath: Papers.file(id, parts[2]).path) else { continue }
-            try? FileManager.default.evictUbiquitousItem(at: spot.url)
+            guard parts.count == 3, let id = UUID(uuidString: parts[1]), store[id] != nil, FileManager.default.fileExists(atPath: Papers.file(id, parts[2]).path) else { return nil }
+            return spot.url
         }
+        guard !twice.isEmpty else { return }
+        try? await Self.off { for url in twice { try? FileManager.default.evictUbiquitousItem(at: url) } }
     }
 }
