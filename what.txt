@@ -1,3 +1,2 @@
 talk iphone
 talk pad
-talk touch key
