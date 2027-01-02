@@ -22,23 +22,32 @@ struct Feeler {
     private var usual = 0.01
     private var now: Knock?
     private var deaf = -Double.infinity
+    /// What it still trembles from. Something harder is a knock of its own: a hand that only touched the iPad mustn't hide it.
+    private var before = 0.0
+    /// The largest change since it was last asked for, and what it would have taken, for the list of the test.
+    private(set) var most = 0.0
+    var limit: Double { max(Self.least, usual * Self.times) }
+    mutating func forget() { most = 0 }
 
     /// For a while nothing counts, because the device is about to tremble by itself.
-    mutating func rest(until time: Double) { (now, deaf) = (nil, time) }
+    mutating func rest(until time: Double) { (now, deaf, before) = (nil, time, .infinity) }
 
     /// Gives a knock once it is over.
     mutating func feel(_ x: Double, _ y: Double, _ z: Double, at time: Double) -> Knock? {
         defer { last = (x, y, z) }
         guard let last else { return nil }
         let jump = ((x - last.x) * (x - last.x) + (y - last.y) * (y - last.y) + (z - last.z) * (z - last.z)).squareRoot()
+        most = max(most, jump)
         if var knock = now {
+            // It began with a mere touch: the knock is where it got hard.
+            if jump > knock.strength * 3 { knock.time = time }
             knock.strength = max(knock.strength, jump)
             now = knock
             guard time - knock.time >= Self.length else { return nil }
-            (now, deaf) = (nil, knock.time + Self.rest)
+            (now, deaf, before) = (nil, knock.time + Self.rest, knock.strength)
             return knock
         }
-        if time >= deaf, jump > max(Self.least, usual * Self.times) { now = Knock(time: time, strength: jump) } else { usual += (min(jump, 0.5) - usual) * 0.02 }
+        if jump > limit, time >= deaf || jump > before * 1.5 { now = Knock(time: time, strength: jump) } else { usual += (min(jump, 0.5) - usual) * 0.02 }
         return nil
     }
 }
@@ -62,9 +71,9 @@ struct Offset {
 struct Partner {
     enum Found: Equatable { case nobody, several, one(String, apart: Double) }
     /// Two readings and a little more. What the clocks may be wrong comes on top.
-    static let near = 0.03
-    /// One of the two was pushed at least so hard. Two that only trembled a little don't belong together. Estimated too.
-    static let hard = 0.2
+    static let near = 0.04
+    /// One of the two was pushed at least so hard. Two that only trembled a little don't belong together. Sasha's knocks were 1.3 to 2.5 g on the iPhone, picking it up 0.2 to 0.7.
+    static let hard = 0.8
     /// So long the others have time to tell of theirs.
     static let patience = 0.35
     /// And so long it may still come: the radio of an iPhone sleeps now and then.

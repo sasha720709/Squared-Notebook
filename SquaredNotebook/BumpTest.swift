@@ -17,12 +17,15 @@ final class Bumping {
         var at: Double?
         var mine: Double?
         var strength: Double?
+        var limit: Double?
     }
 
     final class Peer: Identifiable {
         let id: String
         let line: NWConnection
         var offset = Offset()
+        /// How much it moved at most in the last seconds, and what would have been a knock there.
+        var moved: [(at: Double, most: Double, limit: Double)] = []
         init(id: String, line: NWConnection) { (self.id, self.line) = (id, line) }
     }
 
@@ -204,8 +207,13 @@ final class Bumping {
         }
         guard let peer = peers.first(where: { $0.line === line }) else { return }
         switch word.kind {
-        case .ping: send(Word(kind: .pong, at: word.at, mine: heard), line)
-        case .pong: if let asked = word.at, let mine = word.mine { peer.offset.heard(asked: asked, answered: mine, heard: heard) }
+        case .ping:
+            send(Word(kind: .pong, at: word.at, mine: heard, strength: feeler.most, limit: feeler.limit), line)
+            if peers.first === peer { feeler.forget() }
+        case .pong:
+            guard let asked = word.at, let mine = word.mine else { return }
+            peer.offset.heard(asked: asked, answered: mine, heard: heard)
+            if let most = word.strength, let limit = word.limit { peer.moved = peer.moved.suffix(9) + [(heard, most, limit)] }
         case .knock:
             guard let at = word.at, let strength = word.strength, let time = peer.offset.here(at), let doubt = peer.offset.doubt else { return }
             others.hear(from: peer.id, Knock(time: time, strength: strength), doubt: doubt)
@@ -276,8 +284,11 @@ final class Bumping {
         alone += 1
         let why = peers.isEmpty ? "not connected" : peers.contains { $0.offset.doubt == nil } ? "clocks not compared yet"
             : others.nearest(knock).map { $0.apart < 3 ? "\($0.from) felt \(Self.g($0.strength)), \(Int(($0.apart * 1000).rounded())) ms apart" : "the other felt nothing" } ?? "the other felt nothing"
+        // Read at its next answers after the knock.
+        let most = peers.first?.moved.filter { $0.at > knock.time && $0.at < knock.time + 1 }.max { $0.most < $1.most }
+        let there = most.map { ", it moved \(Self.g($0.most)) of \(Self.g($0.limit))" } ?? ", no answer from it"
         if now - went > 8 { (says, good) = ("Only this device felt a knock", false) }
-        note("Only this device (\(Self.g(knock.strength)); \(why))")
+        note("Only this device (\(Self.g(knock.strength)); \(why)\(peers.isEmpty ? "" : there))")
     }
     private static func g(_ strength: Double) -> String { strength.formatted(.number.precision(.fractionLength(2))) + " g" }
 
