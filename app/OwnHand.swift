@@ -174,7 +174,8 @@ extension Hand {
     ///   - tall: how high a small letter is, in points.
     ///   - gap: from one line to the next.
     ///   - pen: how wide the line is.
-    @MainActor func ink(_ text: String, within wide: Double = .infinity, tall: Double, gap: Double, pen width: Double, color: UIColor, seed: UInt64 = .random(in: 0 ... .max)) -> (strokes: [PKStroke], width: Double, lines: Int) {
+    ///   - climb: how much the line goes down for each point to the right.
+    @MainActor func ink(_ text: String, within wide: Double = .infinity, tall: Double, gap: Double, climb: Double = 0, pen width: Double, color: UIColor, seed: UInt64 = .random(in: 0 ... .max)) -> (strokes: [PKStroke], width: Double, lines: Int) {
         let lines = write(text, within: wide / tall, seed: seed), widest = lines.map(\.width).max() ?? 0, right = Self.isRight(text)
         // Dated a little back: after ink of the app itself nothing is to be foreseen.
         let count = lines.reduce(0) { $0 + $1.ink.count }, began = Date.now.addingTimeInterval(-3 - 0.02 * Double(count)), thick = self.tall * width / max(pen, 0.1)
@@ -186,7 +187,7 @@ extension Hand {
                 // PencilKit shows nothing of a single point.
                 let dots = dots.count > 2 ? dots : (0..<3).map { Dot(first.x + 0.006 * Double($0), first.y, first.w * 1.3) }
                 let points = dots.enumerated().map { step, dot in
-                    PKStrokePoint(location: CGPoint(x: (dot.x + left) * tall, y: dot.y * tall + Double(at) * gap), timeOffset: 0.01 * Double(step), size: Line.size(min(max(dot.w * thick, 0.5), width * 2)), opacity: 1, force: 1, azimuth: 0, altitude: 1)
+                    PKStrokePoint(location: CGPoint(x: (dot.x + left) * tall, y: (dot.y + (dot.x + left) * climb) * tall + Double(at) * gap), timeOffset: 0.01 * Double(step), size: Line.size(min(max(dot.w * thick, 0.5), width * 2)), opacity: 1, force: 1, azimuth: 0, altitude: 1)
                 }
                 strokes.append(PKStroke(ink: PKInk(.pen, color: color), path: PKStrokePath(controlPoints: points, creationDate: began.addingTimeInterval(0.02 * Double(strokes.count)))))
             }

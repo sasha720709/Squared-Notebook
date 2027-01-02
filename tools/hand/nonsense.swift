@@ -1,9 +1,12 @@
 import Foundation
 typealias Dot = Hand.Dot
 setvbuf(stdout, nil, _IONBF, 0)
-var dice = Hand.Dice(state: UInt64(CommandLine.arguments.dropFirst().first ?? "1")!)
+let words = CommandLine.arguments.dropFirst()
+var dice = Hand.Dice(state: UInt64(words.first ?? "1")!)
 func pick(_ count: Int) -> Int { min(Int(dice.next() * Double(count)), count - 1) }
-/// What somebody writes who doesn't do what is asked.
+let general = try! JSONDecoder().decode(Learner.General.self, from: Data(contentsOf: URL(fileURLWithPath: "Letters.json")))
+
+/// What stands where the AI takes something for a line: no letters at all.
 func scribble(_ how: Int, _ count: Int, _ wide: Double) -> [[Dot]] {
     let cell = wide / Double(max(count, 1))
     func at(_ k: Int) -> Double { (Double(k) + 0.5) * cell }
@@ -23,31 +26,53 @@ func scribble(_ how: Int, _ count: Int, _ wide: Double) -> [[Dot]] {
     default: return (0..<count).flatMap { k in [(0..<20).map { Dot(at(k) + cell * 0.2 * cos(Double($0) / 3), 40 + 6 * sin(Double($0) / 3), 1) }, [Dot(at(k), 20, 1)]] }
     }
 }
-let singles = [["abcdefghijklm", "nopqrstuvwxyz", "ABCDEFGHIJKLM", "NOPQRSTUVWXYZ", "0123456789", ".,?!:;()+-=/%'\""], ["אבגדהוזחטיכ", "למנסעפצקרשת", "ךםןףץ", "אבגדהוזחטיכ", "למנסעפצקרשת", "ךםןףץ", "0123456789"]]
-let sentences = [["The quick brown fox jumps over a lazy dog", "I write my notes by hand every morning", "We meet at the station before the lesson"], ["כתבתי את הסיכום ביד הבוקר", "ניפגש בתחנה לפני השיעור"]]
-var slowest = 0.0, unclear = 0, fine = 0
-let end = Date(timeIntervalSinceNow: Double(CommandLine.arguments.dropFirst(2).first ?? "40")!)
-var round = 0
+
+let texts = ["The quick brown fox jumps over a lazy dog", "We meet at the station before the lesson", "2 + 2 =", "17 - 9 = 8", "3.14159", "f(x) = x^2 + 3x - 5", "ניפגש בתחנה לפני השיעור", "ביום 15 בינואר ניפגש ב-8:30",
+             "Завтра сдаём работу по алгоритмам", "", " ", "…", "—", "=", "?", "1", "a", "I", "i.", "(a)", "∑∫√≤≥", "😀 🎉", "é è ü ñ ç", "A\u{301}\u{302}\u{303}", "\u{202E}abc\u{202C}", "אבג abc 123 דהו", "x\ty\u{00A0}z",
+             "supercalifragilisticexpialidocious antidisestablishmentarianism", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "مرحبا كيف الحال", "漢字かな", "T(n) = 2T(n/2) + O(n log n)", "- - - - -", "......", "l1I|!"]
+
+/// Somebody who does write, in one of the styles, each time a little different, and perhaps not what the AI reads there.
+func written(_ text: String, _ style: Int, _ tall: Double, _ messy: Double) -> [[Dot]] {
+    var hand = Hand()
+    (hand.tall, hand.pen, hand.styles) = (tall, tall * 0.14, [style])
+    let lines = hand.filled(text, general).write(text, seed: UInt64(pick(1 << 30)))
+    return lines.flatMap(\.ink).map { $0.map { Dot($0.x * tall + 80 + dice.about(messy), $0.y * tall + 100 + dice.about(messy), $0.w * tall) } }
+}
+
+var slowest = 0.0, learned = 0, letters = 0, slow = ""
+let end = Date(timeIntervalSinceNow: Double(words.dropFirst().first ?? "40")!)
+var round = 0, kept = Hand()
+func bad(_ hand: Hand) -> Bool { !hand.tall.isFinite || !hand.pen.isFinite || !hand.space.isFinite || hand.forms.values.contains { $0.isEmpty || $0.contains { $0.ink.contains { $0.contains { !$0.x.isFinite || !$0.y.isFinite || !$0.w.isFinite } } } } }
 while Date() < end {
     round += 1
-    let right = pick(2) == 1, all = right ? 1 : 0, same = pick(13), mixed = pick(3) == 0
-    var rows: [(row: Row, ink: [[Dot]])] = [], how: [Int] = []
-    for text in singles[all] { let k = mixed ? pick(13) : same; how.append(k); rows.append((Row(text: text, single: true, wide: 700), scribble(k, text.count, 700))) }
-    for text in sentences[all] { let k = mixed ? pick(13) : same; how.append(k); rows.append((Row(text: text, wide: 700), scribble(k, text.split(separator: " ").count, 700))) }
+    if pick(6) == 0 { kept = Hand() }
+    let count = 1 + pick(pick(4) == 0 ? 20 : 4), style = pick(14), tall = [9.0, 9, 9, 4, 25, 0.5, 120][pick(7)], messy = [0, 0.2, 0.6, 3][pick(4)], nonsense = pick(4) == 0
+    var lines: [Learner.Line] = [], how: [String] = []
+    for at in 0..<count {
+        let text = texts[pick(texts.count)], wrong = pick(8) == 0 ? texts[pick(texts.count)] : text
+        let ink = nonsense || pick(8) == 0 ? scribble(pick(13), max(text.count, 1), 700) : written(text, style, tall, messy)
+        how.append("\(text.prefix(12))\(wrong == text ? "" : " read as \(wrong.prefix(12))")")
+        lines.append(Learner.Line(text: wrong, ink: ink, began: Double(pick(3) == 0 ? pick(5) : round * 100 + at)))
+    }
     let begun = Date()
-    print("\(round): \(right ? "he" : "en") \(how)", terminator: "")
-    let found = Learner.learn(rows, right: right)
-    var long = Date().timeIntervalSince(begun)
-    if found.unclear.isEmpty {
-        fine += 1
-        for text in ["This is how I write.", "ככה נראה כתב היד שלי.", "1 + 1 = 2"] {
-            let lines = found.hand.write(text, within: 40, seed: 3)
-            if lines.contains(where: { $0.ink.contains { $0.contains { !$0.x.isFinite || !$0.y.isFinite || !$0.w.isFinite } } || !$0.width.isFinite }) { print(" NOT A NUMBER in \(text)", terminator: "") }
-        }
-        if (try? JSONEncoder().encode(found.hand)) == nil { print(" CAN'T BE KEPT", terminator: "") }
-    } else { unclear += 1 }
-    long = Date().timeIntervalSince(begun)
-    print(" \(Int(long * 1000)) ms, unclear \(found.unclear.count)")
-    slowest = max(slowest, long)
+    print("\(round): \(count) lines, style \(style), \(tall) high, messy \(messy), \(nonsense ? "nonsense, " : "")\(how)", terminator: "")
+    let found = Learner.learn(lines, general, kept)
+    let long = Date().timeIntervalSince(begun)
+    if bad(found.hand) { print(" NOT A NUMBER", terminator: "") }
+    learned += found.hand.forms.isEmpty ? 0 : 1
+    letters = max(letters, found.hand.forms.count)
+    for text in texts {
+        let all = found.hand.filled(text, general).write(text, within: [5, 40, .infinity][pick(3)], seed: UInt64(round))
+        if all.contains(where: { $0.ink.contains { $0.contains { !$0.x.isFinite || !$0.y.isFinite || !$0.w.isFinite } } || !$0.width.isFinite }) { print(" NOT A NUMBER in “\(text)”", terminator: "") }
+        if all.contains(where: { $0.width < 0 || $0.width > 100_000 }) { print(" NOT A NUMBER so wide: “\(text)”", terminator: "") }
+    }
+    do {
+        let data = try JSONEncoder().encode(found.hand), back = try JSONDecoder().decode(Hand.self, from: data)
+        if back.forms.count != found.hand.forms.count { print(" CAN'T BE KEPT: other letters", terminator: "") }
+        if data.count > 2_000_000 { print(" CAN'T BE KEPT: \(data.count) bytes", terminator: "") }
+        kept = back
+    } catch { print(" CAN'T BE KEPT: \(error)", terminator: "") }
+    print(" \(Int(long * 1000)) ms, \(found.hand.forms.count) letters")
+    if long > slowest { (slowest, slow) = (long, "\(count) lines, \(how.joined(separator: ", ").prefix(200))") }
 }
-print("\(round) rounds, \(fine) understood, \(unclear) not, the slowest \(Int(slowest * 1000)) ms")
+print("\(round) rounds, in \(learned) of them a hand is known, at most \(letters) letters, the slowest \(Int(slowest * 1000)) ms: \(slow)")

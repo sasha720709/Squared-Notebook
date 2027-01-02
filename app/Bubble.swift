@@ -27,20 +27,6 @@ struct Turning: UIViewControllerRepresentable {
     }
 }
 
-enum Trial {
-    nonisolated(unsafe) static var on: Set<String> = []
-    /// How often a window was closed by hand, and how often SwiftUI had done it before.
-    nonisolated(unsafe) static var hands = 0
-    nonisolated(unsafe) static var quiet = false
-}
-func flagged(_ name: String) -> Bool { Trial.on.contains(name) || CommandLine.arguments.contains(name) }
-func mutter(_ words: String) { if !Trial.quiet { print("Z W   " + words) } }
-
-extension View {
-    @ViewBuilder func grouped(_ on: Bool) -> some View { if on { geometryGroup() } else { self } }
-    @ViewBuilder func gliding<Value: Equatable>(_ how: Animation?, _ on: Bool, _ value: Value) -> some View { if on { animation(how, value: value) } else { self } }
-}
-
 /// The small window that is open. There is never more than one.
 @MainActor enum Bubble {
     fileprivate static weak var inside: UIViewController?
@@ -63,8 +49,7 @@ private struct Found: UIViewControllerRepresentable {
     func makeUIViewController(context: Context) -> UIViewController {
         let controller = UIViewController()
         controller.view.isUserInteractionEnabled = false
-        place.controller = controller
-        if !flagged("alone") { Bubble.inside = controller }
+        (place.controller, Bubble.inside) = (controller, controller)
         return controller
     }
     func updateUIViewController(_ controller: UIViewController, context: Context) {}
@@ -75,51 +60,15 @@ private struct Closing<Inside: View>: ViewModifier {
     @Binding var open: Bool
     let inside: () -> Inside
     @State private var place = Found.Place()
-    @State private var round = 0
-    @State private var late = false
-
-    @ViewBuilder private func there(_ content: Content) -> some View {
-        if flagged("renew") {
-            content.background { Color.clear.popover(isPresented: $open) { inside().background { Found(place: place).accessibilityHidden(true) } }.id(round) }
-        } else if flagged("behind") {
-            content.background { Color.clear.popover(isPresented: $open) { inside().background { Found(place: place).accessibilityHidden(true) } } }
-        } else if flagged("present") {
-            // It is only there while the window is.
-            content.background { if open || late { Color.clear.popover(isPresented: Binding { open && late } set: { if !$0 { open = false } }) { inside().background { Found(place: place).accessibilityHidden(true) } }.id(round) } }
-                .onChange(of: open) { Task { late = open; if !open { round += 1 } } }
-        } else if flagged("nudge") {
-            content.popover(isPresented: $open) { inside().background { Found(place: place).accessibilityHidden(true) } }
-                .background { Color.clear.opacity(round % 2 == 0 ? 0 : 0.01) }
-        } else if flagged("first") {
-            content.popover(isPresented: $open) { inside().background { Found(place: place).accessibilityHidden(true) } }
-                .onReceive(Turning.soon) { _ in
-                    guard open, let there = place.controller, let under = there.presentingViewController else { return }
-                    Trial.hands += 1
-                    under.dismiss(animated: false)
-                    Task {
-                        try? await Task.sleep(for: .seconds(0.15))
-                        if open { mutter("SwiftUI didn't notice it"); open = false }
-                    }
-                }
-        } else {
-            content.popover(isPresented: $open) { inside().background { Found(place: place).accessibilityHidden(true) } }
-        }
-    }
 
     func body(content: Content) -> some View {
-        there(content)
+        content.popover(isPresented: $open) { inside().background { Found(place: place).accessibilityHidden(true) } }
             .onChange(of: open) {
-                guard !open, !flagged("plain") else { return }
+                guard !open else { return }
                 Task {
-                    try? await Task.sleep(for: .seconds(flagged("slow") ? 0.8 : 0.1))
+                    try? await Task.sleep(for: .seconds(0.1))
                     guard !open, let there = place.controller, there.viewIfLoaded?.window != nil, let under = there.presentingViewController, let window = under.presentedViewController, !window.isBeingDismissed else { return }
-                    mutter("closed by hand, under it \(type(of: under))")
-                    Trial.hands += 1
-                    under.dismiss(animated: !flagged("unanimated"))
-                    if flagged("renew") || flagged("nudge") {
-                        for _ in 1...40 where window.presentingViewController != nil { try? await Task.sleep(for: .seconds(0.05)) }
-                        round += 1
-                    }
+                    under.dismiss(animated: true)
                 }
             }
     }
@@ -129,9 +78,9 @@ extension View {
     /// A small window with an arrow. It is gone before the window under it changes.
     func bubble<Inside: View>(_ open: Binding<Bool>, @ViewBuilder inside: @escaping () -> Inside) -> some View {
         modifier(Closing(open: open, inside: inside)).onReceive(Turning.soon) { _ in
-            guard open.wrappedValue, !flagged("first") else { return }
+            guard open.wrappedValue else { return }
             var quick = Transaction()
-            quick.disablesAnimations = !flagged("gentle")
+            quick.disablesAnimations = true
             withTransaction(quick) { open.wrappedValue = false }
         }
     }

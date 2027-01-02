@@ -425,10 +425,6 @@ struct FolderView: View {
     init(id: UUID?, path: Binding<[Route]>, drawer: Drawer? = nil) { (self.id, _path, self.drawer) = (id, path, drawer) }
 
     var body: some View {
-        if flagged("nosheets") { looks } else if flagged("nocovers") { page } else { full }
-    }
-
-    private var full: some View {
         page
             .overlay(alignment: .bottom) { if chosen != nil { selection } else if !talk.open { taken } }
             .sheet(isPresented: $settings) { SettingsView().environment(store).environment(cloud).environment(reading) }
@@ -489,9 +485,7 @@ struct FolderView: View {
 
     @ViewBuilder private var looks: some View {
         if LibraryView.pad {
-            if flagged("noshelves") { ScrollView { first.padding(26) } } else if flagged("nosplit") { shelves } else if flagged("nolevels") { level(nil) } else {
-                desktop.background(Color.desk.ignoresSafeArea()).toolbarVisibility(.hidden, for: .navigationBar)
-            }
+            desktop.background(Color.desk.ignoresSafeArea()).toolbarVisibility(.hidden, for: .navigationBar)
         } else {
             phone
         }

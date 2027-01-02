@@ -405,11 +405,8 @@ struct HeaderBar<Field: View, More: View>: View {
             .onGeometryChange(for: Double.self) { box in
                 let all = box.bounds(of: .named("header")) ?? box.frame(in: .local)
                 return Tongue.backwards ? all.maxX - box.size.width : -all.minX
-            } action: { now in
-                print("Z W   the row stands at \(now), before at \(aside)")
-                if !flagged("still"), abs(now - aside) > 0.5 { aside = now }
-            }
-            .besideWindowButtons(!phone && !flagged("flat"))
+            } action: { if abs($0 - aside) > 0.5 { aside = $0 } }
+            .besideWindowButtons(!phone)
             HStack(spacing: 12) {
                 Image(systemName: symbol).font(.system(size: 24, weight: .medium)).foregroundStyle(Color.sign)
                 // A long name gets smaller, and goes on in a second line before it is cut off.

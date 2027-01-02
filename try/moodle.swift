@@ -509,7 +509,6 @@ extension Try {
         let before = (store.notebooks.count, Campus.asked.count), button = look(host.view, 0, name)
         say("WINDOW tapped \(button?.accessibilityLabel ?? "nothing"): \(button?.accessibilityActivate() == true)")
         await wait(1.2)
-        if let window = (presentedViewController ?? host.presentedViewController)?.view { shots.append(("the window itself", UIGraphicsImageRenderer(size: window.bounds.size).image { _ in window.drawHierarchy(in: window.bounds, afterScreenUpdates: false) })) }
         check(presentedViewController != nil || host.presentedViewController != nil, "the window doesn't open")
         check(before == (store.notebooks.count, Campus.asked.count), "something was brought by a tap alone")
         // Closed from outside, as when the iPad is turned, it opens again each time.
@@ -523,6 +522,8 @@ extension Try {
             check(open, "it doesn't open again, \(turn)")
             say("WINDOW again, \(turn): \(again?.accessibilityLabel ?? "nothing"), pressed \(pressed.map { "\($0)" } ?? "nothing"), busy \(Upward.busy), open \(open)")
         }
+        // Not before: once a picture was taken of such a window, it doesn't open again. That was the picture's doing, never the app's.
+        if let window = (presentedViewController ?? host.presentedViewController)?.view { shots.append(("the window itself", UIGraphicsImageRenderer(size: window.bounds.size).image { _ in window.drawHierarchy(in: window.bounds, afterScreenUpdates: false) })) }
         // "Hide" is in the window: it goes, and the homework with it.
         let moodle = Moodle.shared, count = moodle.row.count, hide = (presentedViewController ?? host.presentedViewController).flatMap { look($0.view, 0, "Hide") }
         say("WINDOW hide: \(hide?.accessibilityActivate() == true)")

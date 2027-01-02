@@ -1,8 +1,2 @@
-moodle feedback key trying as,as+nopic,as+brief,as+poll,as+long,as+nopic+brief+poll,base,picture,as+first,as+nudge,as+renew,as+behind,as+present,as+outside,as+slow,as+unanimated,as+bare,as+gentle,as+first+nopic,as
+moodle feedback key
 ownhand full key
-moodle feedback key trying plain,plain+nonav,plain+nocovers,plain+nosheets,plain+noshelves+nosheets,plain+noshelves,plain+nosplit,plain+nolevels,plain+nolevels+nosheets,plain+nolevels+nonav,plain+noshelves+nosheets+nonav,plain+bare,plain+bare+nav,nonav,bare+nav,nolevels+nosheets
-names
-moodle feedback key trying lately as,as,as+nopic,base
-skip
-moodle feedback key loud
-edits key

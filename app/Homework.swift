@@ -20,7 +20,6 @@ struct HomeworkList: View {
     /// The one whose window is open, and what didn't work there.
     @State private var shown: Int?
     @State private var problem: String?
-    @State private var there = false
 
     private static let few = 4
 
@@ -51,15 +50,10 @@ struct HomeworkList: View {
                     }
                     .buttonStyle(Springy()).disabled(moodle.busy).modifier(Along()).modifier(WaysIn(choice: $choice))
                 }
-                if flagged("nosub") {
-                    VStack(alignment: .leading, spacing: 18) { ForEach(all ? todo + older : Array(todo.prefix(Self.few))) { row($0).frame(width: 236) } }
-                } else {
-                    Leaves(move: { one, place in withAnimation(.glide) { moodle.move(one, at: min(place, moodle.open.count - 1)) } }) {
-                        ForEach(all ? todo + older : Array(todo.prefix(Self.few))) { row($0) }
-                    }
+                Leaves(move: { one, place in withAnimation(.glide) { moodle.move(one, at: min(place, moodle.open.count - 1)) } }) {
+                    ForEach(all ? todo + older : Array(todo.prefix(Self.few))) { row($0) }
                 }
             }
-            .modifier(Outside(on: flagged("outside"), shown: $shown, places: places) { id in moodle.homework(id).map { card($0) } })
             .sheet(item: $pick) { one in
                 Picking(pick: one) { files in
                     pick = nil
@@ -72,21 +66,17 @@ struct HomeworkList: View {
                     next = nil
                 }
             } message: { Text(trouble ?? "") }
-            .onChange(of: shown) { old, now in
-                mutter("shown went from \(old ?? -1) to \(now ?? -1)")
-                if !flagged("noproblem") { problem = nil }
+            .onChange(of: shown) { old, _ in
+                problem = nil
                 // Not while it is open: it would go to another place.
-                if !flagged("quiet"), let old, let one = moodle.homework(old) { withAnimation(flagged("still") ? nil : .glide) { moodle.opened(one) } }
+                if let old, let one = moodle.homework(old) { withAnimation(.glide) { moodle.opened(one) } }
             }
         }
     }
 
     /// Like a notebook that isn't there yet: a leaf of the calendar with the day it is due, and its name beside it.
     private func row(_ homework: Moodle.Homework) -> some View {
-        Button {
-            if !Upward.busy { shown = homework.id }
-            mutter("pressed \(homework.id), shown is \(shown ?? -1)")
-        } label: {
+        Button { if !Upward.busy { shown = homework.id } } label: {
             HStack(spacing: 14) {
                 leaf(homework)
                 VStack(alignment: .leading, spacing: 3) {
@@ -104,22 +94,14 @@ struct HomeworkList: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(Springy())
-        .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("homeworks")) } action: { if flagged("outside") { places.all[homework.id] = $0 } }
-        .modifier(Mine(on: !flagged("outside"), open: Binding(get: { shown == homework.id }, set: { new in
-            mutter("the window says \(new) of \(homework.id), shown was \(shown ?? -1)")
-            if !new, shown == homework.id { shown = nil }
-        })) { card(homework) })
-        .accessibilityActions { Button("Hide") { hide(homework) } }
-        .containerValue(\.homework, homework.id)
-    }
-    @State private var places = Places()
-
-    private func card(_ homework: Moodle.Homework) -> some View {
-        HomeworkCard(homework: homework, working: moodle.bringing != nil || asking != nil, finding: asking == homework.id && moodle.checked(homework) != nil, problem: $problem) { look(homework) } bring: { take(homework) } hide: { hide(homework) }
+        .bubble(Binding(get: { shown == homework.id }, set: { if !$0, shown == homework.id { shown = nil } })) {
+            HomeworkCard(homework: homework, working: moodle.bringing != nil || asking != nil, finding: asking == homework.id && moodle.checked(homework) != nil, problem: $problem) { look(homework) } bring: { take(homework) } hide: { hide(homework) }
                 // A window from in here doesn't get it by itself, and the app would close.
                 .environment(store)
                 .presentationCompactAdaptation(.popover)
-                .onAppear { mutter("the window appears") }.onDisappear { mutter("the window disappears") }
+        }
+        .accessibilityActions { Button("Hide") { hide(homework) } }
+        .containerValue(\.homework, homework.id)
     }
 
     /// The window goes first, and then what it points at.
@@ -353,8 +335,8 @@ struct Leaves<Content: View>: View {
                         ForEach(Array(all.enumerated()), id: \.element.id) { index, one in
                             let place = CGSize(width: lead + Double(index % count) * step, height: Double(index / count) * (Self.high + line))
                             let id = ids[index], mine = held?.id == id, spot = mine ? held.map { CGSize(width: $0.from.width + $0.way.width, height: $0.from.height + $0.way.height) } ?? place : place
-                            one.frame(width: wide, height: Self.high, alignment: .leading).grouped(!flagged("nogroup"))
-                                .background { if !flagged("nolift") { Lift { state, way in
+                            one.frame(width: wide, height: Self.high, alignment: .leading).geometryGroup()
+                                .background { Lift { state, way in
                                     switch state {
                                     case .began:
                                         Upward.busy = true
@@ -383,11 +365,11 @@ struct Leaves<Content: View>: View {
                                         }
                                     default: break
                                     }
-                                } } }
+                                } }
                                 // Words that it passes over are not read through its own.
                                 .background { RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.desk).shadow(color: .black.opacity(0.18), radius: 10, y: 4).padding(-8).opacity(mine ? 1 : 0) }
                                 .scaleEffect(mine ? 1.07 : 1)
-                                .offset(spot).gliding(mine ? nil : glide, !flagged("noanim"), place)
+                                .offset(spot).animation(mine ? nil : glide, value: place)
                                 .zIndex(top == id ? 1 : 0)
                                 .onDisappear { if held?.id == id { (held, Upward.busy) = (nil, false) } }
                         }
@@ -719,36 +701,5 @@ private struct WaysIn: ViewModifier {
             try? await Task.sleep(for: .seconds(0.6))
             typing = one
         }
-    }
-}
-
-@MainActor final class Places { var all: [Int: CGRect] = [:] }
-
-/// The window of a row, on the row itself.
-private struct Mine<Inside: View>: ViewModifier {
-    let on: Bool
-    let open: Binding<Bool>
-    @ViewBuilder let inside: () -> Inside
-    func body(content: Content) -> some View { if on { content.bubble(open, inside: inside) } else { content } }
-}
-
-/// The window of any row, on all of them together.
-private struct Outside<Inside: View>: ViewModifier {
-    let on: Bool
-    @Binding var shown: Int?
-    let places: Places
-    let inside: (Int) -> Inside?
-    @State private var last = 0
-    func body(content: Content) -> some View {
-        if on {
-            content.coordinateSpace(.named("homeworks"))
-                .overlay(alignment: .topLeading) {
-                    let place = places.all[shown ?? last] ?? .zero
-                    Color.clear.frame(width: place.width, height: place.height)
-                        .bubble(Binding { shown != nil } set: { if !$0 { shown = nil } }) { inside(shown ?? last) }
-                        .offset(x: place.minX, y: place.minY).allowsHitTesting(false)
-                }
-                .onChange(of: shown) { if let shown { last = shown } }
-        } else { content }
     }
 }

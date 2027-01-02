@@ -410,7 +410,6 @@ extension Try {
         check(moodle.open.map(\.id) == [34] && moodle.row.count == 11 && moodle.row.first?.id == 34, "with time left it isn't something to do")
         moodle.kept.checked?[34] = nil
         // A tap opens the window and brings nothing.
-        if CommandLine.arguments.contains("trying") { return await trying(cloud) }
         await tapped("Homework 5", cloud)
         // The AI finds a place for one, leaves out another, and changes the words of the third.
         stage.plain = """
@@ -492,75 +491,6 @@ extension Try {
         say("moodle feedback: \(wrong) things wrong")
     }
 
-    /// Every way to build it, one after the other.
-    private func trying(_ cloud: Cloud) async {
-        let ways = (CommandLine.arguments.first { $0.contains(",") || $0.contains("+") } ?? "").split(separator: ",").map { Set($0.split(separator: "+").map(String.init)) }
-        Trial.quiet = !CommandLine.arguments.contains("loud")
-        if !CommandLine.arguments.contains("lately") { Voices.on() }
-        func look(_ thing: NSObject, _ deep: Int, _ name: String) -> NSObject? {
-            if thing.isAccessibilityElement, thing.accessibilityLabel?.contains(name) == true { return thing }
-            guard deep < 60 else { return nil }
-            for one in (thing.accessibilityElements as? [NSObject] ?? []) + ((thing as? UIView)?.subviews ?? []) { if let found = look(one, deep + 1, name) { return found } }
-            return nil
-        }
-        for way in ways {
-            Trial.on = way
-            var page = AnyView(FolderView(id: nil, path: .constant([])))
-            if way.contains("bare") { page = AnyView(ScrollView { HomeworkList(open: { _ in }).padding(40) }) }
-            if !way.contains("nonav"), !way.contains("bare") || way.contains("nav") { page = AnyView(NavigationStack { page }) }
-            let host = UIHostingController(rootView: AnyView(page.environment(store).environment(cloud).environment(ICloud(store)).environment(Reading(store)).environment(Talk()).environment(Tabs())))
-            host.traitOverrides.horizontalSizeClass = .regular
-            addChild(host)
-            host.view.frame = CGRect(x: 0, y: 0, width: 840, height: 800)
-            view.addSubview(host.view)
-            host.didMove(toParent: self)
-            if CommandLine.arguments.contains("lately") { Voices.on() }
-            await wait(way.contains("as") ? 1.5 : 1.2)
-            func there() -> Bool { presentedViewController != nil || host.presentedViewController != nil }
-            func until(_ open: Bool) async -> String {
-                for tenth in 0..<20 {
-                    if there() == open { return "\(tenth * 100) ms" }
-                    await wait(0.1)
-                }
-                return "NEVER"
-            }
-            var line: [String] = []
-            for turn in 1...3 {
-                let button = look(host.view, 0, "Homework 5"), pressed = button?.accessibilityActivate() == true
-                var opened = ""
-                if way.contains("as") && !way.contains("poll") {
-                    await wait(way.contains("brief") ? 0.6 : 1.2)
-                    opened = there() ? "yes" : "NEVER"
-                } else {
-                    opened = await until(true)
-                    await wait(way.contains("as") && !way.contains("brief") ? 1.1 : 0.5)
-                }
-                if way.contains("picture") || way.contains("as") && !way.contains("nopic"), let window = (presentedViewController ?? host.presentedViewController)?.view {
-                    _ = UIGraphicsImageRenderer(size: window.bounds.size).image { _ in window.drawHierarchy(in: window.bounds, afterScreenUpdates: false) }
-                }
-                let hands = Trial.hands
-                NotificationCenter.default.post(name: Notification.Name("Turning"), object: nil)
-                var closed = ""
-                if way.contains("as") && !way.contains("poll") {
-                    await wait(way.contains("long") ? 2.5 : 0.9)
-                    closed = there() ? "NEVER" : "yes"
-                } else {
-                    closed = await until(false)
-                    await wait(way.contains("long") ? 2.5 : 0.5)
-                }
-                line.append("\(pressed ? "" : "NOT PRESSED, ")opens \(opened), closes \(closed)\(Trial.hands > hands ? " by hand" : "")")
-            }
-            say("WAY \(way.sorted().joined(separator: "+")): \(line.joined(separator: "; "))")
-            (presentedViewController ?? host.presentedViewController)?.dismiss(animated: false)
-            await wait(0.4)
-            host.willMove(toParent: nil)
-            host.view.removeFromSuperview()
-            host.removeFromParent()
-            // It is new again for the next one.
-            Moodle.shared.kept.seen.remove(34)
-        }
-    }
-
     private func tapped(_ name: String, _ cloud: Cloud) async {
         let host = UIHostingController(rootView: AnyView(NavigationStack { FolderView(id: nil, path: .constant([])) }.environment(store).environment(cloud).environment(ICloud(store)).environment(Reading(store)).environment(Talk()).environment(Tabs())))
         host.traitOverrides.horizontalSizeClass = .regular
@@ -579,13 +509,12 @@ extension Try {
         let before = (store.notebooks.count, Campus.asked.count), button = look(host.view, 0, name)
         say("WINDOW tapped \(button?.accessibilityLabel ?? "nothing"): \(button?.accessibilityActivate() == true)")
         await wait(1.2)
-        if let window = (presentedViewController ?? host.presentedViewController)?.view { shots.append(("the window itself", UIGraphicsImageRenderer(size: window.bounds.size).image { _ in window.drawHierarchy(in: window.bounds, afterScreenUpdates: false) })) }
         check(presentedViewController != nil || host.presentedViewController != nil, "the window doesn't open")
         check(before == (store.notebooks.count, Campus.asked.count), "something was brought by a tap alone")
         // Closed from outside, as when the iPad is turned, it opens again each time.
         for turn in 1...3 {
             NotificationCenter.default.post(name: Notification.Name("Turning"), object: nil)
-            await wait(CommandLine.arguments.contains("late") ? 3 : 0.9)
+            await wait(0.9)
             check(presentedViewController == nil && host.presentedViewController == nil, "closed from outside it is still there, \(turn)")
             let again = look(host.view, 0, name), pressed = again?.accessibilityActivate()
             await wait(1)
@@ -593,6 +522,8 @@ extension Try {
             check(open, "it doesn't open again, \(turn)")
             say("WINDOW again, \(turn): \(again?.accessibilityLabel ?? "nothing"), pressed \(pressed.map { "\($0)" } ?? "nothing"), busy \(Upward.busy), open \(open)")
         }
+        // Not before: once a picture was taken of such a window, it doesn't open again. That was the picture's doing, never the app's.
+        if let window = (presentedViewController ?? host.presentedViewController)?.view { shots.append(("the window itself", UIGraphicsImageRenderer(size: window.bounds.size).image { _ in window.drawHierarchy(in: window.bounds, afterScreenUpdates: false) })) }
         // "Hide" is in the window: it goes, and the homework with it.
         let moodle = Moodle.shared, count = moodle.row.count, hide = (presentedViewController ?? host.presentedViewController).flatMap { look($0.view, 0, "Hide") }
         say("WINDOW hide: \(hide?.accessibilityActivate() == true)")
