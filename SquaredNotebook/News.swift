@@ -16,7 +16,7 @@ struct News: View {
     private static let versions: [[Change]] = Array(repeating: [], count: 22) + [
         [
             Change(sign: "square.and.pencil", title: "The AI works on your page", text: "Ask for a table, a text, a comment or a circle around something. Undo takes it back."),
-            Change(sign: "rectangle.on.rectangle", title: "Tabs", text: "Open notebooks stand in a row at the top, as soon as there is more than one."),
+            Change(sign: "mic", title: "The round button gets it done", text: "Hold the round button at the lower right and say what to find, open, move or type up. It is there once an AI is set up."),
             Change(sign: "sidebar.left", title: "Your files over the page", text: "Swipe in from the left edge of the screen, and your files slide over the notebook."),
             Change(sign: "face.smiling", title: "New tools for your bar", text: "Stickers, a timer, speech to text, colours, widths, and tape that hides an answer until you tap it. Add them in Appearance, under “Arrange the buttons”."),
             Change(sign: "text.bubble", title: "Comments", text: "Tap a place on the page and write. Add the button in Appearance, under “Arrange the buttons”."),

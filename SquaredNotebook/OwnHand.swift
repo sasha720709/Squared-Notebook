@@ -196,6 +196,8 @@ struct SampleView: View {
     /// Rows in which the letters couldn't be told from each other.
     @State private var again: Set<[Int]> = []
     @State private var learning = false
+    /// The shorter side of the window.
+    @State private var side = 1000.0
     @State private var work: Task<Learner.Found, Never>?
     @State private var done: Hand?
 
@@ -246,10 +248,15 @@ struct SampleView: View {
                 }
             }
             .padding(24)
-            .frame(maxWidth: 1000)
+            // The same when the iPad is turned: a letter has to stay below its example.
+            .frame(maxWidth: min(side, 1000))
             .frame(maxWidth: .infinity)
         }
         .scrollBounceBehavior(.basedOnSize)
+        .onGeometryChange(for: Double.self) { box in
+            let more = box.safeAreaInsets
+            return min(box.size.width + more.leading + more.trailing, box.size.height + more.top + more.bottom)
+        } action: { side = $0 }
         .id(step)
     }
 
@@ -314,24 +321,34 @@ private struct WritingRow: View {
             }
             .font(.title3).foregroundStyle(.secondary)
             .environment(\.layoutDirection, right ? .rightToLeft : .leftToRight)
-            .padding(.vertical, 8)
-            ZStack(alignment: .bottom) {
-                Rectangle().fill(.black.opacity(0.14)).frame(height: 1).padding(.bottom, 28)
-                Sheetlet(ink: $ink)
+            .padding(.vertical, 8).padding(right ? .leading : .trailing, 44)
+            HStack(spacing: 0) {
+                if right { back }
+                ZStack(alignment: .bottom) {
+                    Rectangle().fill(.black.opacity(0.14)).frame(height: 1).padding(.bottom, 28)
+                    Sheetlet(ink: $ink)
+                }
+                .onGeometryChange(for: Double.self) { $0.size.width } action: { wide = $0 }
+                if !right { back }
             }
             .frame(height: 84)
             .background(.white)
-            .onGeometryChange(for: Double.self) { $0.size.width } action: { wide = $0 }
-            .overlay(alignment: .topTrailing) {
-                if !ink.strokes.isEmpty {
-                    Button { ink = PKDrawing() } label: { Image(systemName: "xmark.circle.fill").font(.title3).foregroundStyle(.gray).padding(6) }
-                        .accessibilityLabel("Clear")
-                }
-            }
         }
         .background(Color.card)
         .clipShape(.rect(cornerRadius: 14))
         .environment(\.layoutDirection, .leftToRight)
+    }
+
+    /// Takes back the last line, and one after the other while it is held. It is beside the paper: on it, it would be where
+    /// the last letter is written.
+    private var back: some View {
+        Button { if !ink.strokes.isEmpty { ink.strokes.removeLast() } } label: {
+            Image(systemName: "arrow.uturn.backward").font(.body.weight(.medium)).foregroundStyle(.gray).frame(width: 44, height: 84).contentShape(.rect)
+        }
+        .buttonRepeatBehavior(.enabled)
+        .accessibilityLabel("Undo")
+        .opacity(ink.strokes.isEmpty ? 0 : 1)
+        .disabled(ink.strokes.isEmpty)
     }
 }
 
@@ -348,15 +365,19 @@ private struct Sheetlet: UIViewRepresentable {
         canvas.drawingPolicy = StripView.byFinger ? .anyInput : .pencilOnly
         canvas.tool = PKInkingTool(.pen, color: .black, width: 2.4)
         canvas.drawing = ink
+        context.coordinator.count = ink.strokes.count
         canvas.delegate = context.coordinator
         canvas.accessibilityIdentifier = "sample.row"
         return slip
     }
 
     func updateUIView(_ slip: Slip, context: Context) {
-        context.coordinator.parent = self
-        // Only what was cleared comes from outside.
-        if ink.strokes.isEmpty, !slip.canvas.drawing.strokes.isEmpty { slip.canvas.drawing = PKDrawing() }
+        let maker = context.coordinator
+        maker.parent = self
+        // Only what was taken back comes from outside.
+        guard ink.strokes.count != maker.count else { return }
+        maker.count = ink.strokes.count
+        slip.canvas.drawing = ink
     }
 
     final class Slip: UIView {
@@ -389,10 +410,12 @@ private struct Sheetlet: UIViewRepresentable {
 
     final class Coordinator: NSObject, PKCanvasViewDelegate {
         var parent: Sheetlet
+        /// How many lines both sides know of. What was just written isn't known outside yet.
+        var count = 0
         init(_ parent: Sheetlet) { self.parent = parent }
         func canvasViewDrawingDidChange(_ canvasView: PKCanvasView) {
             let new = canvasView.drawing
-            DispatchQueue.main.async { self.parent.ink = new }
+            DispatchQueue.main.async { (self.count, self.parent.ink) = (new.strokes.count, new) }
         }
     }
 }
