@@ -19,6 +19,10 @@ One Cloudflare Worker with two jobs: it keeps the notebooks of people who want t
 
 If `MASTER` is lost, everything is lost. It has to be kept in a second place.
 
+**Who pays:** the app brings what Apple has signed (`POST /app/cloud/paid`), and Apple itself sends what changes (`POST /apple`, entered in App Store Connect as Server Notifications, version 2). `SOLD` says who is asked: nobody (empty), only who has an app that sends `X-Sells` (`app`), or everybody (`yes`). Without a subscription everything can still be read and deleted.
+
+**Signed in with Apple:** with the secrets `APPLE_KEY` (the text of the .p8 file), `APPLE_KEY_ID` and `APPLE_TEAM`, deleting an account also ends the sign-in at Apple.
+
 ## Trying and publishing
 
 `npm install`, then `npm test` runs everything on this computer and plays Apple, Google, two iPads and Claude. `npm run check` checks the types. `npm run deploy` publishes it; `ORIGIN` in `wrangler.jsonc` has to be its address by then, and `Remote.home` in the app too. Before the first time: `wrangler r2 bucket create notebooks --jurisdiction eu` and `wrangler secret put MASTER` (32 random bytes in hex).

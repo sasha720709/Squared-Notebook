@@ -158,6 +158,8 @@ final class Remote {
         var request = URLRequest(url: place, timeoutInterval: 20)
         request.httpMethod = method
         if let secret = secret ?? pass { request.setValue("Bearer " + secret, forHTTPHeaderField: "Authorization") }
+        // Only whoever can subscribe here is asked for a subscription.
+        request.setValue(Subscription.sold ? "1" : "0", forHTTPHeaderField: "X-Sells")
         return request
     }
 
