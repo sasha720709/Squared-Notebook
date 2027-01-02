@@ -48,6 +48,23 @@ final class Subscription {
     var trouble: String?
     @ObservationIgnored private var listening: Task<Void, Never>?
     @ObservationIgnored private var looked = false
+    @ObservationIgnored private var waited = false
+
+    /// The last thing Apple has signed, and until when it counts. Apple's list of what somebody has can be empty for a
+    /// while right after paying, or until the iPad is started anew.
+    private struct Kept: Codable {
+        let id: UInt64
+        let proof: String
+        let until: Date
+    }
+    @ObservationIgnored private var kept: Kept? = UserDefaults.standard.data(forKey: "subscription.kept").flatMap { try? JSONDecoder().decode(Kept.self, from: $0) } {
+        didSet { UserDefaults.standard.set(kept.flatMap { try? JSONEncoder().encode($0) }, forKey: "subscription.kept") }
+    }
+
+    private func keep(_ deal: Transaction, _ proof: String) {
+        guard let until = deal.expirationDate, deal.revocationDate == nil else { return }
+        kept = Kept(id: deal.id, proof: proof, until: until)
+    }
 
     /// Somebody wants what only subscribers get.
     var missing: Bool { Self.sold && !paid }
@@ -63,7 +80,11 @@ final class Subscription {
             await look()
             // Renewed, ended, or bought on another device.
             for await change in Transaction.updates {
-                if case .verified(let one) = change { await one.finish() }
+                if case .verified(let one) = change {
+                    await one.finish()
+                    // The money was given back.
+                    if one.revocationDate != nil, one.id == kept?.id { kept = nil }
+                }
                 await look()
             }
         }
@@ -74,7 +95,9 @@ final class Subscription {
         for await one in Transaction.currentEntitlements {
             guard case .verified(let deal) = one, Term(rawValue: deal.productID) != nil, deal.revocationDate == nil else { continue }
             found = one.jwsRepresentation
+            keep(deal, one.jwsRepresentation)
         }
+        if found == nil, let kept, kept.until > .now { found = kept.proof }
         let new = found != nil && found != proof
         (paid, proof, looked) = (found != nil, found, true)
         // The cloud hears of it at once.
@@ -83,8 +106,14 @@ final class Subscription {
 
     /// What Apple has signed, for the cloud. Nothing if nobody has paid here.
     func word() async -> String? {
-        if Self.sold, !looked { await look() }
-        return proof
+        // It stands before everything that is saved in the cloud, so it never holds that up for long. What Apple says later
+        // goes there by itself.
+        if Self.sold, !looked, !waited {
+            begin()
+            for _ in 0..<30 where !looked { try? await Task.sleep(for: .seconds(0.1)) }
+            waited = true
+        }
+        return proof ?? kept.flatMap { Self.sold && $0.until > .now ? $0.proof : nil }
     }
 
     func load() async {
@@ -124,10 +153,11 @@ final class Subscription {
         defer { busy = false }
         do {
             switch try await purchase(product) {
-            case .success(.verified(let deal)):
+            case .success(let one):
+                guard case .verified(let deal) = one else { return trouble = String(localized: "This didn’t work. Try again.") }
+                keep(deal, one.jwsRepresentation)
                 await deal.finish()
                 await look()
-            case .success(.unverified): trouble = String(localized: "This didn’t work. Try again.")
             case .pending: trouble = String(localized: "Somebody has to approve this first. After that it goes on here by itself.")
             case .userCancelled: break
             @unknown default: break
