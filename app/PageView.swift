@@ -428,6 +428,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         self.board = board
         if id != self.id { raised = [] }
         (begun, carried) = (nil, nil)
+        (rubbed, cut, self.left) = (nil, false, [])
         self.id = id
         self.printed = printed
         source = print
@@ -524,6 +525,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     /// Without a tool the page is only read.
     func use(_ tool: Tool?, color: UIColor, eraser: CGFloat, ruled: Bool = false) {
         let other = tool != self.tool
+        // What a touch was doing with the last one ends here.
+        if other, works { quit(loop) }
         if other { merge() }
         (self.tool, self.color) = (tool, color)
         if canvas.isRulerActive != ruled { canvas.isRulerActive = ruled }
@@ -595,6 +598,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             taken = nil
         }
         if theirs.isEnabled != draws { theirs.isEnabled = draws }
+        // In the middle of a line the canvas may not say that it has ended.
+        if !draws, using { canvasViewDidEndUsingTool(canvas) }
         let looks = draws && tool?.writes == true || points && both
         if eye.isEnabled != looks { eye.isEnabled = looks }
         let types: [UITouch.TouchType] = strip?.fingers == true ? both ? [.direct, .indirectPointer] : [.direct, .indirectPointer, .pencil] : [.pencil]
@@ -993,6 +998,15 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
 
     /// The tool of one finger is at work.
     var works: Bool { [.began, .changed].contains(loop.state) }
+    /// A picture or a shape is in the hand.
+    var grips: Bool { held != nil }
+
+    /// Ends what a touch is doing, as if it had been taken away.
+    private func quit(_ gesture: UIGestureRecognizer) {
+        guard gesture.isEnabled else { return }
+        gesture.isEnabled = false
+        gesture.isEnabled = true
+    }
 
     /// Whether the page can't go any further when fingers go this way sideways.
     func ends(_ way: Double) -> Bool {
@@ -1100,12 +1114,28 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         drying = []
     }
 
+    /// Somebody goes to another page. While something is in the hand, or circled, the pages don't turn: it is put down.
+    func leave() {
+        letGo()
+        deselect()
+    }
+
     /// This page is put away: nothing is left that isn't on the canvas.
     func finish() {
         Leaf.note(self, "away")
+        letGo()
         if now != nil || grip != nil {
             pen.isEnabled = false
             lend(lent || tool == .lasso)
+        }
+        // A touch that is still on it ends here. Later this view shows another page, and that must not hear of it.
+        if using || works {
+            quit(loop)
+            quit(canvas.drawingGestureRecognizer)
+            rubbedOut(true)
+            sketch.removeFromSuperview()
+            carried = nil
+            if using { canvasViewDidEndUsingTool(canvas) } else { strip?.hold(false) }
         }
         eyeUp()
         deselect()
@@ -1992,6 +2022,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         canvas.addSubview(holder)
         placeHolder()
         canvas.drawingGestureRecognizer.isEnabled = false
+        if using { canvasViewDidEndUsingTool(canvas) }
         pen.isEnabled = false
         loop.isEnabled = false
         canvas.isScrollEnabled = false
@@ -2206,13 +2237,11 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             strip?.hold(true, by: self)
             window?.endEditing(true)
             deselect()
+            (rubbed, cut, left) = (nil, false, [])
         case .changed: break
         default:
             strip?.hold(false, meant: !loop.parted)
-            ring.path = nil
-            if let rubbed, cut { if loop.parted { set(rubbed) } else { put(PKDrawing(strokes: left.map(\.stroke)), over: rubbed) } }
-            (rubbed, cut, left) = (nil, false, [])
-            return
+            return rubbedOut(!loop.parted)
         }
         circle(here)
         if rubbed == nil {
@@ -2235,6 +2264,13 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         guard hit else { return }
         (cut, left) = (true, rest)
         thin()
+    }
+
+    /// The eraser is lifted. What a second finger has ended was never meant.
+    private func rubbedOut(_ meant: Bool) {
+        ring.path = nil
+        if let rubbed, cut { if meant { put(PKDrawing(strokes: left.map(\.stroke)), over: rubbed) } else { set(rubbed) } }
+        (rubbed, cut, left) = (nil, false, [])
     }
 
     /// Shows what the eraser has left, as often as the page can keep up.
@@ -2305,8 +2341,13 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         DispatchQueue.main.async { self.strip?.useTool() }
     }
 
+    /// What a touch does was decided when it came down, whatever tool is chosen meanwhile.
+    private enum Work { case rub, tape, comment, lay, loop }
+    private var work = Work.loop
+
     @objc private func looped() {
-        if rubs { return rub() }
+        if loop.state == .began { work = rubs ? .rub : tool == .tape ? .tape : tool == .comment ? .comment : lays ? .lay : .loop }
+        if work == .rub { return rub() }
         guard let first = loop.points.first, let last = loop.points.last else { return }
         let start = spot(first), end = spot(last)
         let still = loop.points.allSatisfy { hypot($0.x - first.x, $0.y - first.y) < 8 }
@@ -2324,9 +2365,12 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             strip?.hold(false)
             return
         }
-        if tool == .tape { return unroll() }
-        if tool == .comment { return pinUp() }
-        if lays { return layDown() }
+        switch work {
+        case .tape: return unroll()
+        case .comment: return pinUp()
+        case .lay: return layDown()
+        default: break
+        }
         switch loop.state {
         case .began:
             strip?.hold(true, by: self)
@@ -3019,4 +3063,23 @@ final class LoopGesture: UIGestureRecognizer {
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) { state = .cancelled }
 
     override func reset() { touch = nil }
+}
+
+extension PageView {
+    var clasps: Bool { held != nil }
+    var leftovers: [String] {
+        var all: [String] = []
+        if using { all.append("a line still isn't over") }
+        if works { all.append("a touch still isn't over") }
+        if sketch.superview != nil { all.append("the outline of a shape is still there") }
+        if ring.path != nil { all.append("the circle of the eraser is still there") }
+        if rubbed != nil { all.append("the eraser still remembers its ink") }
+        guard held == nil else { return all }
+        if writing != nil { all.append("words are still being written") }
+        if holder.superview != nil { all.append("the frame is still there") }
+        if !canvas.isScrollEnabled { all.append("the page can't be moved") }
+        if !canvas.panGestureRecognizer.isEnabled { all.append("no finger moves the page") }
+        if canvas.pinchGestureRecognizer?.isEnabled == false { all.append("no fingers zoom the page") }
+        return all
+    }
 }

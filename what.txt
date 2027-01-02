@@ -1,9 +1,13 @@
 pauses photos
 pauses full library
 papers key
-stress
-pauses asking
 absurd key
-romp 1
-romp 2
+pauses asking
+stuck 1 4
 pauses held
+stuck hand
+stuck 2 4
+stuck fingers 4 4
+stuck down 3 4
+romp 2
+romp 1

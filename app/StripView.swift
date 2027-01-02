@@ -142,6 +142,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
             DispatchQueue.main.async { if self?.spotter.twins == true { self?.paired() } }
         }
         spotter.lifted = { [weak self] in if self?.fingers == true { self?.wrote = .now } }
+        spotter.emptied = { [weak self] in self?.emptied() }
         spotter.touched = { [weak self] point, pencil in
             guard let self else { return }
             self.desk?.closeMenu()
@@ -288,6 +289,8 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
     /// A finger selects printed words, and when it did so last.
     private var selecting = false
     private var selected = Date.distantPast
+    /// On this page.
+    private weak var chooser: PageView?
     /// Counts the fingers that were held. The words under this one are still being read.
     private var presses = 0
     private var waits = false
@@ -296,11 +299,9 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
     /// menu that a squeezed Pencil Pro opens.
     @objc private func pressed(_ press: UILongPressGestureRecognizer) {
         let point = press.location(in: self)
-        guard desk != nil, let page = press.state == .began ? page(at: point) : page else { return }
-        let spot = page.spot(from: self, point)
         switch press.state {
         case .began:
-            guard !fingers, !resting, !page.holds(from: self, point) else { return }
+            guard desk != nil, let page = page(at: point), !fingers, !resting, !page.holds(from: self, point) else { return }
             take(page)
             presses += 1
             guard let reading = page.readsWords(in: book) else { return held(page, at: point, still: true) }
@@ -316,13 +317,13 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
                 guard still ? hypot(now.x - point.x, now.y - point.y) < 30 : -began.timeIntervalSinceNow < 1 else { return }
                 self.held(page, at: point, still: still)
             }
-        case .changed: if selecting { page.selects(to: spot) }
+        case .changed: if selecting, let chooser { chooser.selects(to: chooser.spot(from: self, point)) }
         default:
             if waits { (waits, selected) = (false, .now) }
             guard selecting else { return }
             (selecting, selected) = (false, .now)
             hold(false)
-            page.selected()
+            chooser?.selected()
         }
     }
 
@@ -334,7 +335,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
                 selected = .now
                 return page.selected()
             }
-            selecting = true
+            (selecting, chooser) = (true, page)
             hold(true)
         } else if Self.gestures {
             desk?.holdDown(at: convert(point, to: nil), on: spot)
@@ -458,15 +459,30 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
 
     /// A picture is in the hand: the pages stay where they are.
     func holding(_ on: Bool, _ view: PageView) {
+        // The page that was open until now puts down what it has in the hand.
+        if on { take(view) }
         gripped = on
         scroll.isScrollEnabled = !on && !board && !down
         guard down else { return }
         for view in views.values { view.slides(!on) }
-        guard on else { return }
-        take(view)
         // What reaches over the edge of its page lies over the next one.
-        scroll.bringSubviewToFront(view)
+        if on { scroll.bringSubviewToFront(view) }
     }
+
+    /// The last touch has left the pages. What is still held then was held for one that never came to its end: its page
+    /// may have gone away under it. Otherwise no page would turn any more, and half of the buttons would stay away.
+    private func emptied() {
+        calming?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            guard let self, self.spotter.free else { return }
+            if self.gripped, !self.views.values.contains(where: \.grips), let view = self.views.values.first { self.holding(false, view) }
+            let stuck = !self.gripped && self.grip == nil && !self.down && !self.board && !self.scroll.panGestureRecognizer.isEnabled
+            if self.desk?.writing == true || stuck { self.hold(false) }
+        }
+        calming = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.7, execute: work)
+    }
+    private var calming: DispatchWorkItem?
 
     /// Nothing slides under a resting hand while the pen is down on a page. What a second finger has ended was never meant
     /// to be written.
@@ -755,7 +771,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
     func go(to index: Int) {
         wanted = nil
         guard pages.indices.contains(index), index != at else { return }
-        page?.deselect()
+        page?.leave()
         if abs(index - at) == 1 { return glide(to: index) }
         halt()
         UIView.transition(with: self, duration: 0.22, options: .transitionCrossDissolve) {
@@ -789,7 +805,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         guard !arranging, !down, laid != .zero else { return }
         let index = min(max(Int((scroll.contentOffset.x / step).rounded()), 0), pages.count - 1)
         if index != at {
-            page?.deselect()
+            page?.leave()
             at = index
             if page == nil { tile() }
             desk?.turned(to: index)
@@ -914,7 +930,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
 
     private func choose(_ index: Int) {
         guard index != at else { return }
-        page?.deselect()
+        page?.leave()
         at = index
         if page == nil { tile() }
         // The ruler lies on the open page.
@@ -1195,6 +1211,8 @@ private final class Spotter: UIGestureRecognizer {
     var touched: (CGPoint, Bool) -> Void = { _, _ in }
     /// The Pencil has left the screen.
     var lifted: () -> Void = {}
+    /// Nothing touches it any more.
+    var emptied: () -> Void = {}
     /// Whether two things that were touched are on different pages.
     var apart: (UIView?, UIView?) -> Bool = { _, _ in false }
     /// The middle between two fingers that are apart, and how far they are from each other. Nil once one is lifted.
@@ -1213,6 +1231,7 @@ private final class Spotter: UIGestureRecognizer {
     /// What the first of them touched.
     var first: UIView? { fingers.first?.on }
     var pencil: Bool { !pencils.isEmpty }
+    var free: Bool { fingers.isEmpty && pencils.isEmpty }
     var many: Bool { fingers.count > 1 }
 
     private var places: [CGPoint] { fingers.prefix(2).map { $0.touch.location(in: view) } }
@@ -1272,7 +1291,9 @@ private final class Spotter: UIGestureRecognizer {
         if fingers.isEmpty { twins = false }
         if !pencils.isDisjoint(with: touches) { lifted() }
         pencils.subtract(touches)
-        if fingers.isEmpty, pencils.isEmpty { state = .failed }
+        guard free else { return }
+        state = .failed
+        emptied()
     }
 
     private func end() {
@@ -1283,7 +1304,9 @@ private final class Spotter: UIGestureRecognizer {
     override func reset() {
         super.reset()
         if wide { end() }
+        let some = !free
         (fingers, pencils, twins, starts) = ([], [], false, [])
+        if some { emptied() }
     }
 }
 
@@ -1309,5 +1332,22 @@ private final class StillTap: UITapGestureRecognizer {
     override func reset() {
         super.reset()
         starts = [:]
+    }
+}
+
+extension StripView {
+    var hands: [PageView] { views.values.filter(\.clasps) }
+    var locks: [String] {
+        var all: [String] = []
+        if desk?.writing == true { all.append("the buttons stay away") }
+        if gripped, hands.isEmpty { all.append("something seems to be in the hand") }
+        if !gripped, !hands.isEmpty { all.append("what is in the hand doesn't hold the pages") }
+        if hands.count > 1 { all.append("two pages have something in the hand") }
+        if let one = hands.first, one !== page { all.append("the page with something in the hand isn't the open one") }
+        if !gripped, !down, !board {
+            if !scroll.isScrollEnabled { all.append("the pages can't be turned") }
+            if !scroll.panGestureRecognizer.isEnabled { all.append("no swipe turns the pages") }
+        }
+        return all + Set(views.values.flatMap(\.leftovers)).sorted()
     }
 }

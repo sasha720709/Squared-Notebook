@@ -324,3 +324,45 @@ if 'private func copyPicked()' in s: open(p,'w').write(s.replace('private func c
 # A page that goes away beside the main thread may close the app.
 p='app/PageView.swift'; s=open(p).read(); a='deinit { early?.withLock { $0 = true } }'
 if a in s: assert s.count(a)==1; open(p,'w').write(s.replace(a,'deinit { early?.withLock { $0 = true }; if !Thread.isMainThread { wrong += 1; say("WRONG a page went away beside the main thread") } }'))
+
+# "stuck": what keeps the pages from being turned, the buttons from coming back, or the next touch from writing.
+p='app/PageView.swift'; s=open(p).read()
+open(p,'w').write(s+'''
+extension PageView {
+    var clasps: Bool { held != nil }
+    var leftovers: [String] {
+        var all: [String] = []
+        if using { all.append("a line still isn't over") }
+        if works { all.append("a touch still isn't over") }
+        if sketch.superview != nil { all.append("the outline of a shape is still there") }
+        if ring.path != nil { all.append("the circle of the eraser is still there") }
+        if rubbed != nil { all.append("the eraser still remembers its ink") }
+        guard held == nil else { return all }
+        if writing != nil { all.append("words are still being written") }
+        if holder.superview != nil { all.append("the frame is still there") }
+        if !canvas.isScrollEnabled { all.append("the page can't be moved") }
+        if !canvas.panGestureRecognizer.isEnabled { all.append("no finger moves the page") }
+        if canvas.pinchGestureRecognizer?.isEnabled == false { all.append("no fingers zoom the page") }
+        return all
+    }
+}
+''')
+p='app/StripView.swift'; s=open(p).read()
+open(p,'w').write(s+'''
+extension StripView {
+    var hands: [PageView] { views.values.filter(\\.clasps) }
+    var locks: [String] {
+        var all: [String] = []
+        if desk?.writing == true { all.append("the buttons stay away") }
+        if gripped, hands.isEmpty { all.append("something seems to be in the hand") }
+        if !gripped, !hands.isEmpty { all.append("what is in the hand doesn't hold the pages") }
+        if hands.count > 1 { all.append("two pages have something in the hand") }
+        if let one = hands.first, one !== page { all.append("the page with something in the hand isn't the open one") }
+        if !gripped, !down, !board {
+            if !scroll.isScrollEnabled { all.append("the pages can't be turned") }
+            if !scroll.panGestureRecognizer.isEnabled { all.append("no swipe turns the pages") }
+        }
+        return all + Set(views.values.flatMap(\\.leftovers)).sorted()
+    }
+}
+''')

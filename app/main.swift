@@ -194,6 +194,7 @@ final class Try: UIViewController {
         if CommandLine.arguments.contains("edits") { return await edits() }
         if CommandLine.arguments.contains("absurd") { return await absurd() }
         if CommandLine.arguments.contains("romp") { return await romp() }
+        if CommandLine.arguments.contains("stuck") { return await stuck() }
         if CommandLine.arguments.contains("pauses") { return await pauses() }
         if CommandLine.arguments.contains("plain") { return plain() }
         if CommandLine.arguments.contains("merge") { return await merge() }
