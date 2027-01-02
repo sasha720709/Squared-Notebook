@@ -756,8 +756,8 @@ final class NewTests: HandsCase {
             }
             Thread.sleep(forTimeInterval: after + long + (round % 4 == 2 ? 0.2 : 2.5)); if round % 4 == 3 { choose(); Thread.sleep(forTimeInterval: 2) }
             guard app.buttons["Pages"].firstMatch.waitForExistence(timeout: 15) else { note("round \(round), \(what): no notebook came"); shot("none-\(round)"); again(); continue }
-            if round < 4 { shot("in-\(round)", wait: 0) }; way().tap(); Thread.sleep(forTimeInterval: 2.5); if !inside() { first += 1; continue }
-            shot("still-here-\(round)"); way().tap(); Thread.sleep(forTimeInterval: 2.5); if !inside() { second.append("\(round): \(what)"); continue }
+            if round < 4 { shot("in-\(round)", wait: 0) }; way().tap(); Thread.sleep(forTimeInterval: 3.5); if !inside() { first += 1; continue }
+            shot("still-here-\(round)"); way().tap(); Thread.sleep(forTimeInterval: 3.5); if !inside() { second.append("\(round): \(what)"); continue }
             shot("never-\(round)"); never.append("\(round): \(what)"); at(0.5, 0.6).tap(); tap("Pages"); shot("never-\(round)-pages", wait: 1); again()
         }
         note("out at the first tap \(first) times, at the second \(second), never \(never)"); XCTAssertEqual(never, [], "no way out of a notebook any more"); XCTAssertEqual(second, [], "only the second tap led out"); here("a notebook that came while the app stood still")

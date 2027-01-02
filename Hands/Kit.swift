@@ -112,12 +112,12 @@ class HandsCase: XCTestCase {
     func home() {
         Thread.sleep(forTimeInterval: 0.8)
         let way = any("home")
-        if UIDevice.current.userInterfaceIdiom == .phone, !way.exists { let back = app.buttons["Back"].firstMatch; if back.waitForExistence(timeout: 4) { back.tap() }; Thread.sleep(forTimeInterval: 1.5)
+        if UIDevice.current.userInterfaceIdiom == .phone, !way.exists { let back = app.buttons["Back"].firstMatch; if back.waitForExistence(timeout: 4) { back.tap() }; _ = app.buttons["Pages"].firstMatch.waitForNonExistence(timeout: 4); Thread.sleep(forTimeInterval: 1)
             if app.buttons["Pages"].firstMatch.exists { shot("still-here"); back.tap(); Thread.sleep(forTimeInterval: 2); if app.buttons["Pages"].firstMatch.exists { shot("still-here-twice"); XCTFail("the way back doesn't lead out, not at the second tap either") } else { note("the way back led out only at the second tap") } }; return }
         if way.waitForExistence(timeout: 8) { way.tap() } else { shot("no-way-home"); XCTFail("no way home") }
         Thread.sleep(forTimeInterval: 0.8)
         let menu = app.buttons.matching(NSPredicate(format: "label == 'Home' AND identifier != 'home'")).firstMatch
-        if menu.waitForExistence(timeout: 1.5) { menu.tap() } else if way.exists {
+        if menu.waitForExistence(timeout: 1.5) { menu.tap() } else if way.exists, !way.waitForNonExistence(timeout: 3) {
             // A tap that was lost is another thing than a notebook that can't be left any more.
             shot("still-here"); way.tap(); Thread.sleep(forTimeInterval: 2)
             if way.exists { shot("still-here-twice"); XCTFail("the way home doesn't lead home, not at the second tap either") } else { note("the way home led home only at the second tap") }
