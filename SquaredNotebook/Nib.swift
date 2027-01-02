@@ -37,15 +37,16 @@ enum Nib {
 
     // MARK: What an ink looks like
 
-    /// So many times as thick as its points are large, and so much more. And how much it covers.
+    /// So many times as thick as its points are large, and so much more. How much it covers. And how flat its nib is: a line
+    /// that goes the way the pen leans is only so many times as thick as one that goes across.
     struct Look {
-        var times = 1.0, more = 0.0, covers = 1.0
+        var times = 1.0, more = 0.0, covers = 1.0, flat = 1.0
     }
 
     /// As on macOS 26, until this system was looked at.
-    private static let usual: [String: Look] = [
-        PKInk.InkType.pen.rawValue: Look(times: 2, more: -4), PKInk.InkType.marker.rawValue: Look(covers: 0.8), PKInk.InkType.pencil.rawValue: Look(covers: 0.7),
-        PKInk.InkType.watercolor.rawValue: Look(covers: 0.5), PKInk.InkType.crayon.rawValue: Look(covers: 0.8),
+    private static let usual: [PKInk.InkType: Look] = [
+        .pen: Look(times: 2, more: -4), .monoline: Look(times: 2, more: -4), .fountainPen: Look(times: 2, more: -4, flat: 0.25), .marker: Look(times: 1.35, covers: 0.8, flat: 0.37),
+        .pencil: Look(times: 1.7), .watercolor: Look(times: 1.6), .crayon: Look(times: 1.5, covers: 0.9),
     ]
     private static let known = OSAllocatedUnfairLock<[String: Look]?>(initialState: nil)
     private static let key = "nib.made"
@@ -54,14 +55,14 @@ enum Nib {
         let all = known.withLock { known in
             if let known { return known }
             let kept = UserDefaults.standard.dictionary(forKey: key)?["looks"] as? [String: [Double]] ?? [:]
-            let all = kept.filter { $0.value.count == 3 }.mapValues { Look(times: $0[0], more: $0[1], covers: $0[2]) }
+            let all = kept.filter { $0.value.count == 4 }.mapValues { Look(times: $0[0], more: $0[1], covers: $0[2], flat: $0[3]) }
             known = all
             return all
         }
-        return all[ink.rawValue] ?? usual[ink.rawValue] ?? Look()
+        return all[ink.rawValue] ?? usual[ink] ?? Look()
     }
 
-    /// Looks at two lines of every ink that PencilKit draws, once for every version of the system.
+    /// Looks at three lines of every ink that PencilKit draws, once for every version of the system.
     static func learn() async {
         let system = ProcessInfo.processInfo.operatingSystemVersionString
         guard UserDefaults.standard.dictionary(forKey: key)?["system"] as? String != system else { return }
@@ -69,11 +70,14 @@ enum Nib {
         let all = await Studio.make {
             var all: [String: [Double]] = [:]
             // Thin and thick, as people write with it.
-            for (ink, thin, thick) in [(PKInk.InkType.pen, 3.0, 8.0), (.monoline, 3, 8), (.fountainPen, 3, 8), (.pencil, 3, 10), (.marker, 10, 30), (.watercolor, 6, 24), (.crayon, 6, 24)] {
-                guard let one = line(ink, thin), let two = line(ink, thick) else { continue }
-                let times = (two.thick - one.thick) / (thick - thin), more = one.thick - times * thin
+            var inks: [(PKInk.InkType, Double, Double)] = [(.pen, 3, 8), (.monoline, 3, 8), (.fountainPen, 3, 8), (.pencil, 3, 10), (.marker, 10, 30), (.watercolor, 6, 24), (.crayon, 6, 24)]
+            if #available(iOS 26, *) { inks.append((.reed, 3, 8)) }
+            for (ink, thin, thick) in inks {
+                guard let one = line(ink, thin, across: true), let two = line(ink, thick, across: true), let along = line(ink, thick, across: false) else { continue }
+                let times = (two.thick - one.thick) / (thick - thin), more = one.thick - times * thin, flat = along.thick / two.thick
                 // Further away than this, it wasn't what was drawn.
-                if (0.1...4).contains(times), abs(more) < 12 { all[ink.rawValue] = [times, more, (one.covers + two.covers) / 2] }
+                guard (0.1...4).contains(times), abs(more) < 12, (0.05...20).contains(flat) else { continue }
+                all[ink.rawValue] = [times, more, (one.covers + two.covers) / 2, (0.85...1.18).contains(flat) ? 1 : flat]
             }
             return all
         }
@@ -83,9 +87,9 @@ enum Nib {
         known.withLock { $0 = nil }
     }
 
-    /// How thick a line of points of this size is, and how much it covers.
-    private static func line(_ ink: PKInk.InkType, _ size: Double) -> (thick: Double, covers: Double)? {
-        let points = (0...40).map { PKStrokePoint(location: CGPoint(x: 20 + 2 * Double($0), y: 40), timeOffset: Double($0) / 100, size: CGSize(width: size, height: size), opacity: 1, force: 1, azimuth: 0, altitude: 1) }
+    /// How thick a line of points of this size is, and how much it covers. It goes across the way the pen leans, or along it.
+    private static func line(_ ink: PKInk.InkType, _ size: Double, across: Bool) -> (thick: Double, covers: Double)? {
+        let points = (0...40).map { PKStrokePoint(location: CGPoint(x: 20 + 2 * Double($0), y: 40), timeOffset: Double($0) / 100, size: CGSize(width: size, height: size), opacity: 1, force: 1, azimuth: across ? .pi / 2 : 0, altitude: 1) }
         let line = PKDrawing(strokes: [PKStroke(ink: PKInk(ink, color: .black), path: PKStrokePath(controlPoints: points, creationDate: .now))])
         let image = sure {
             var image = UIImage()
@@ -128,9 +132,25 @@ enum Nib {
         for points in parts where !points.isEmpty {
             let covers = points.reduce(0) { $0 + min(max($1.opacity, 0), 1) } / CGFloat(points.count)
             context.setFillColor(color.withAlphaComponent(color.cgColor.alpha * covers * look.covers).cgColor)
-            context.addPath(Line.outline(points.map { ($0.location, max(look.times * ($0.size.width + $0.size.height) / 2 + look.more, 0.4) / 2) }))
+            context.addPath(outline(points, look))
             context.fillPath()
         }
         context.restoreGState()
+    }
+
+    private static func outline(_ points: [PKStrokePoint], _ look: Look) -> CGPath {
+        func half(_ point: PKStrokePoint) -> Double { max(look.times * (point.size.width + point.size.height) / 2 + look.more, 0.4) / 2 }
+        guard look.flat != 1 else { return Line.outline(points.map { ($0.location, half($0)) }) }
+        // A flat nib is a round one that was pressed together, and so is its line. Where the pen leans another way, the next
+        // piece begins.
+        let path = CGMutablePath()
+        var from = 0
+        repeat {
+            let turn = points[from].azimuth, to = points[from...].firstIndex { abs(sin($0.azimuth - turn)) > 0.1 } ?? points.count - 1
+            let lean = CGAffineTransform(rotationAngle: turn), press = lean.inverted().concatenating(CGAffineTransform(scaleX: 1, y: look.flat)).concatenating(lean), loose = press.inverted()
+            path.addPath(Line.outline(points[from...to].map { ($0.location.applying(loose), half($0)) }), transform: press)
+            from = to
+        } while from < points.count - 1
+        return path
     }
 }
