@@ -30,7 +30,7 @@ struct Outline {
         var values = Self.basics(w, h)
         func value(_ text: String?) -> Double {
             guard let text else { return 0 }
-            return values[text] ?? Double(text) ?? 0
+            return values[text] ?? Double(text).flatMap { $0.isFinite && abs($0) < 1e12 ? $0 : nil } ?? 0
         }
         var guides = body["avLst"]?.all("gd") ?? []
         if preset {
@@ -115,6 +115,8 @@ struct Outline {
             return bent + 2 * .pi * ((seen - bent) / (2 * .pi)).rounded()
         }
         let from = inner(start), to = inner(start + min(max(sweep, -21_600_000), 21_600_000)), here = path.currentPoint
+        // Angles without end, from a damaged file, aren't an arc.
+        guard abs(to - from) < 20 else { return }
         let middle = CGPoint(x: here.x - wide * cos(from), y: here.y - high * sin(from))
         let count = max(Int((abs(to - from) / (.pi / 2)).rounded(.up)), 1), step = (to - from) / Double(count), k = 4 / 3 * tan(step / 4)
         for index in 0..<count {

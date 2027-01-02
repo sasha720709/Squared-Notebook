@@ -254,10 +254,11 @@ final class Metafile {
                 let count = min(u16(p), size / 4)
                 show(line((0..<count).map { spot(n(1 + $0 * 2), n(2 + $0 * 2)) }, closed: kind == 0x0324), fill: kind == 0x0324, stroke: true)
             case 0x0538:
-                let count = min(u16(p), size / 2), all = CGMutablePath()
+                // Only as many points as there are in the file, whatever it says: a damaged one may ask for billions.
+                let room = max(min(at + size, data.count) - p, 0) / 2, count = min(u16(p), room), all = CGMutablePath()
                 var next = 1 + count
                 for part in 0..<count {
-                    let points = min(u16(p + 2 + part * 2), size / 4)
+                    let points = min(u16(p + 2 + part * 2), max(room - next, 0) / 2)
                     all.addPath(line((0..<points).map { spot(n(next + $0 * 2), n(next + 1 + $0 * 2)) }, closed: true))
                     next += points * 2
                 }

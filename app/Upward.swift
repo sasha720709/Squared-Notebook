@@ -88,22 +88,25 @@ struct Level: ViewModifier {
 /// Makes a few more at a time, so that nobody notices.
 struct Gradually<Content: View>: View {
     let ascent: Ascent
-    /// All of them are needed now, and also as soon as a finger pulls.
+    /// This is the folder that is open. What fills the screen is needed now, and the rest can come after it: hundreds at
+    /// once would take a second or two. Of the folder above, all of them are needed as soon as a finger pulls.
     let here: Bool
     let count: Int
     @ViewBuilder let content: (Int) -> Content
     @State private var most = 0
-    private var all: Bool { here || most < count && ascent.swiping }
+    private static var screen: Int { 40 }
+    private var least: Int { here ? Self.screen : most < count && ascent.swiping ? .max / 2 : 0 }
 
     var body: some View {
-        content(all ? .max : most)
-            .task(id: all) {
-                while !all, most < count, !Task.isCancelled {
+        let least = least
+        content(max(most, least))
+            .task(id: [least, count]) {
+                while max(most, least) < count, !Task.isCancelled {
                     try? await Task.sleep(for: .seconds(0.05))
-                    if !Upward.busy { most += 3 }
+                    if !Upward.busy { most = max(most, least) + 3 }
                 }
             }
-            .onChange(of: all, initial: true) { if all { most = .max / 2 } }
+            .onChange(of: least, initial: true) { most = max(most, least) }
     }
 }
 

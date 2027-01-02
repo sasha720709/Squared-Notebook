@@ -393,7 +393,7 @@ extension Try {
             check(one.missed == missed && one.fine == fine, "“\(whole)” is \(one.missed ? "" : "not ")missed, \(one.fine ? "" : "not ")fine")
         }
         func card(_ id: Int, _ problem: String? = nil) -> AnyView {
-            AnyView(HomeworkCard(homework: moodle.homework(id)!, working: false, finding: false, problem: .constant(problem), look: {}, bring: {}).background(Color(.systemBackground)).frame(maxHeight: .infinity, alignment: .top))
+            AnyView(HomeworkCard(homework: moodle.homework(id)!, working: false, finding: false, problem: .constant(problem), look: {}, bring: {}, hide: {}).background(Color(.systemBackground)).frame(maxHeight: .infinity, alignment: .top))
         }
         for id in [34, 31, 35, 39, 40, 42, 43, 44, 45] { await shot("window \(id)", card(id), CGSize(width: 300, height: 420), id == 39 ? "he" : "en", id == 40) }
         for (id, clean) in [(39, true), (40, nil), (42, nil), (43, false), (35, false), (45, false), (44, nil)] as [(Int, Bool?)] { check(moodle.checked(moodle.homework(id)!)?.clean == clean, "\(id) is taken for \(String(describing: moodle.checked(moodle.homework(id)!)?.clean))") }
@@ -500,18 +500,24 @@ extension Try {
         host.didMove(toParent: self)
         Voices.on()
         await wait(1.5)
-        func look(_ thing: NSObject, _ deep: Int = 0) -> NSObject? {
+        func look(_ thing: NSObject, _ deep: Int = 0, _ name: String) -> NSObject? {
             if thing.isAccessibilityElement, thing.accessibilityLabel?.contains(name) == true { return thing }
             guard deep < 60 else { return nil }
-            for one in (thing.accessibilityElements as? [NSObject] ?? []) + ((thing as? UIView)?.subviews ?? []) { if let found = look(one, deep + 1) { return found } }
+            for one in (thing.accessibilityElements as? [NSObject] ?? []) + ((thing as? UIView)?.subviews ?? []) { if let found = look(one, deep + 1, name) { return found } }
             return nil
         }
-        let before = (store.notebooks.count, Campus.asked.count), button = look(host.view)
+        let before = (store.notebooks.count, Campus.asked.count), button = look(host.view, 0, name)
         say("WINDOW tapped \(button?.accessibilityLabel ?? "nothing"): \(button?.accessibilityActivate() == true)")
         await wait(1.2)
         if let window = (presentedViewController ?? host.presentedViewController)?.view { shots.append(("the window itself", UIGraphicsImageRenderer(size: window.bounds.size).image { _ in window.drawHierarchy(in: window.bounds, afterScreenUpdates: false) })) }
         check(presentedViewController != nil || host.presentedViewController != nil, "the window doesn't open")
         check(before == (store.notebooks.count, Campus.asked.count), "something was brought by a tap alone")
+        // "Hide" is in the window: it goes, and the homework with it.
+        let moodle = Moodle.shared, count = moodle.row.count, hide = (presentedViewController ?? host.presentedViewController).flatMap { look($0.view, 0, "Hide") }
+        say("WINDOW hide: \(hide?.accessibilityActivate() == true)")
+        await wait(1.5)
+        check(moodle.row.count == count - 1 && !moodle.row.contains { $0.name == name } && presentedViewController == nil && host.presentedViewController == nil, "it isn't hidden, or the window is still there")
+        moodle.showAll()
         presentedViewController?.dismiss(animated: false)
         await wait(0.5)
         host.willMove(toParent: nil)
@@ -676,7 +682,7 @@ extension Try {
                     return all.sorted { ($0.1.midY / 40).rounded() != ($1.1.midY / 40).rounded() ? $0.1.midY < $1.1.midY : right ? $0.1.midX > $1.1.midX : $0.1.midX < $1.1.midX }
                 }
                 func presented() -> UIViewController? { var top: UIViewController? = view.window?.rootViewController; while let next = top?.presentedViewController { top = next }; return top === view.window?.rootViewController ? nil : top }
-                moodle.sort()
+                moodle.kept.order = nil
                 await wait(0.6)
                 for (one, other, hold, done) in [(0, 1, 0.5, true), (1, 0, 0.5, true), (0, 3, 0.5, true), (3, 1, 0.5, true), (2, 0, 0.0, false)] {
                     let before = moodle.open.map(\.id), all = leaves()
@@ -888,13 +894,14 @@ extension Try {
         // In another order.
         let usual = moodle.open.map(\.id)
         moodle.move(22, to: 11)
-        check(moodle.open.map(\.id) == [22] + usual.dropLast() && moodle.sorted, "not moved to the front: \(moodle.open.map(\.id))")
+        check(moodle.open.map(\.id) == [22] + usual.dropLast() && moodle.kept.order != nil, "not moved to the front: \(moodle.open.map(\.id))")
         for _ in 1...2 { moodle.move(22, at: 3) }
         check(moodle.open.map(\.id).prefix(4) == [11, 21, 13, 22], "not moved back: \(moodle.open.map(\.id))")
         await moodle.look(now: true)
         check(moodle.open.map(\.id).prefix(4) == [11, 21, 13, 22], "the order doesn't last: \(moodle.open.map(\.id))")
-        moodle.sort()
-        check(moodle.open.map(\.id) == usual && !moodle.sorted, "not by deadline again")
+        // Carried back to where it was, it goes on by deadline.
+        moodle.move(22, at: usual.firstIndex(of: 22)!)
+        check(moodle.open.map(\.id) == usual && moodle.kept.order == nil, "not by deadline again: \(moodle.open.map(\.id)), \(usual)")
 
         // A tap.
         do {

@@ -1,5 +1,6 @@
 import CoreGraphics
 import CryptoKit
+import PDFKit
 import UIKit
 import UniformTypeIdentifiers
 import os
@@ -23,6 +24,14 @@ enum Papers {
         return book?.leaf(print.page)
     }
 
+    /// All pages of any file, to read them. What somebody wrote above its pages is drawn with them.
+    static func leaves(_ file: URL) -> [Leaf]? {
+        guard let data = try? Data(contentsOf: file, options: .mappedIfSafe) else { return nil }
+        // A very large one would have to be in memory as a whole for that.
+        guard let book = Book(data.count < 150_000_000 ? Burn.flat(data) ?? data : data) else { return nil }
+        return (0..<book.count).compactMap(book.leaf)
+    }
+
     /// Gives back what isn't looked at right now.
     static func slim() {
         open.removeAllObjects()
@@ -35,8 +44,8 @@ enum Papers {
         private let paint: (CGContext, () -> Bool) -> Void
 
         fileprivate init(_ page: CGPDFPage, _ paint: @escaping (CGContext, () -> Bool) -> Void) { (box, angle, self.paint) = (page.getBoxRect(.cropBox), Int(page.rotationAngle), paint) }
-        /// Of a document that nobody else has.
-        convenience init(_ page: CGPDFPage) { self.init(page) { context, _ in context.drawPDFPage(page) } }
+        /// Of a document that nobody else has, so it is kept here as long as its page is.
+        convenience init(_ page: CGPDFPage) { self.init(page) { [document = page.document] context, _ in withExtendedLifetime(document) { context.drawPDFPage(page) } } }
 
         /// The size of the page the way it is turned.
         var shown: CGSize { angle % 180 == 0 ? box.size : CGSize(width: box.height, height: box.width) }
@@ -55,9 +64,14 @@ enum Papers {
         private static let most = 200
         private static let ages = OSAllocatedUnfairLock(initialState: 0)
 
-        init?(_ file: URL) {
-            guard let data = try? Data(contentsOf: file, options: .mappedIfSafe) as CFData, let document = Self.open(data) else { return nil }
-            (self.data, looked) = (data, document)
+        convenience init?(_ file: URL) {
+            guard let data = try? Data(contentsOf: file, options: .mappedIfSafe) else { return nil }
+            self.init(data)
+        }
+
+        init?(_ data: Data) {
+            guard let document = Self.open(data as CFData) else { return nil }
+            (self.data, looked) = (data as CFData, document)
         }
 
         private static func open(_ data: CFData) -> CGPDFDocument? {
@@ -67,6 +81,9 @@ enum Papers {
         }
 
         static func slim() { ages.withLock { $0 += 1 } }
+
+        /// How many pages it has. None as long as it wants a password.
+        var count: Int { looking.withLock { looked.isUnlocked ? looked.numberOfPages : 0 } }
 
         func leaf(_ index: Int) -> Leaf? {
             looking.withLock {
@@ -158,6 +175,28 @@ enum Papers {
         }
     }
 
+    /// A piece of a page: these pixels of it, with so many of them for a point.
+    static func piece(_ page: Leaf, _ size: CGSize, _ pixels: CGRect, _ scale: Double, wanted: () -> Bool) -> CGImage? {
+        let format = UIGraphicsImageRendererFormat()
+        (format.scale, format.opaque, format.preferredRange) = (1, true, .standard)
+        return UIGraphicsImageRenderer(size: pixels.size, format: format).image { context in
+            UIColor.white.setFill()
+            context.fill(CGRect(origin: .zero, size: pixels.size))
+            context.cgContext.translateBy(x: -pixels.minX, y: -pixels.minY)
+            context.cgContext.scaleBy(x: scale, y: scale)
+            draw(page, filling: size, in: context.cgContext, wanted: wanted)
+        }.cgImage
+    }
+
+    /// What a page of a document looks like, as large as fits into `room`. Not with `thumbnail`: on iPadOS 26 the system looks
+    /// through every page that it draws with an AI of its own, and gives the memory for that never back. The page doesn't keep
+    /// its document: whoever asks has to.
+    static func picture(_ page: PDFPage, within room: CGSize) -> UIImage? {
+        guard let leaf = page.pageRef.map(Leaf.init), case let shown = leaf.shown, shown.width > 0, shown.height > 0,
+              case let scale = min(room.width / shown.width, room.height / shown.height), scale > 0, scale.isFinite else { return nil }
+        return image(leaf, CGSize(width: max((shown.width * scale).rounded(), 1), height: max((shown.height * scale).rounded(), 1)))
+    }
+
     /// How light it is under the ink of a page.
     static func tone(_ notebook: UUID, _ print: Print?, _ pictures: [Picture], _ size: CGSize) -> Tone? {
         func small(_ print: Print) -> UIImage? {
@@ -193,4 +232,9 @@ enum Papers {
         }
         return turned.translatedBy(x: -box.minX, y: -box.minY)
     }
+}
+
+extension PDFDocument {
+    /// A page, if there is one with this index. `page(at:)` closes the app when it is asked for another.
+    func page(_ index: Int) -> PDFPage? { index >= 0 && index < pageCount ? page(at: index) : nil }
 }

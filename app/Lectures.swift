@@ -188,8 +188,8 @@ final class Larder {
             guard let data = try? Data(contentsOf: url, options: .mappedIfSafe) else { return nil }
             paper = (try? Slides.pdf(data, most: 1)).flatMap { PDFDocument(data: $0) }
         } else { paper = PDFDocument(url: url) }
-        guard let paper, !paper.isLocked || paper.unlock(withPassword: ""), let page = paper.page(at: 0) else { return nil }
-        return page.thumbnail(of: CGSize(width: 256, height: 256), for: .cropBox)
+        guard let paper, !paper.isLocked || paper.unlock(withPassword: ""), let page = paper.page(0) else { return nil }
+        return withExtendedLifetime(paper) { Papers.picture(page, within: CGSize(width: 512, height: 512)) }
     }
 
     func forget() {
