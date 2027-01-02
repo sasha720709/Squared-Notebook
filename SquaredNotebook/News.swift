@@ -199,6 +199,9 @@ struct News: View {
             Change(sign: "creditcard", title: "Try the subscription", text: "The last row in Settings. It costs no real money."),
             Change(sign: "chart.bar", title: "What is used is counted", text: Tally.words),
         ],
+        [
+            Change(sign: "iphone.radiowaves.left.and.right", title: "Knock two devices together", text: "Open “Bump test” in Settings on both of them, and try whether they find each other."),
+        ],
     ]
 
     /// How many of the updates are known already.

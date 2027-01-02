@@ -48576,6 +48576,98 @@
           }
         }
       }
+    },
+    "Knock two devices together" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Стукните два устройства друг о друга"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הקישו שני מכשירים זה בזה"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اطرق جهازين أحدهما بالآخر"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stoß zwei Geräte aneinander"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cognez deux appareils l’un contre l’autre"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choca dos dispositivos entre sí"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fai toccare due dispositivi con un colpetto"
+          }
+        }
+      }
+    },
+    "Open “Bump test” in Settings on both of them, and try whether they find each other." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Откройте «Bump test» в настройках на обоих и проверьте, найдут ли они друг друга."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "פתחו את ״Bump test״ בהגדרות בשניהם, ובדקו אם הם מוצאים זה את זה."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "افتح «Bump test» في الإعدادات على كليهما، وجرّب هل يجد أحدهما الآخر."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffne auf beiden „Bump test“ in den Einstellungen und probier, ob sie sich finden."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrez « Bump test » dans les réglages des deux, et voyez s’ils se trouvent."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre «Bump test» en los ajustes de los dos y prueba si se encuentran."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri «Bump test» nelle impostazioni di entrambi e prova se si trovano."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
