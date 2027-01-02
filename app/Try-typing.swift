@@ -56,10 +56,8 @@ final class Meanwhile {
     }
     /// An event of the system is over: only then an undo manager closes its step. Inside the app that comes by itself. In the
     /// program for the Mac no event ever comes, and the program says here how to close a step.
-    static var ends: (UndoManager) -> Void = { _ in }
-    private func ended() {
-        for one in store[book]?.pages ?? [] { if let view = desk.strip.view(one) { Self.ends(view.canvas.undo) } }
-    }
+    static var ends: () -> Void = {}
+    private func ended() { Self.ends() }
     private func until(_ most: Double = 2, _ right: () -> Bool) async {
         let end = Date.now + most
         while !right(), Date.now < end { await pause(0.01) }
@@ -485,7 +483,7 @@ extension Try {
     /// "typing": everything else while somebody types. "typing cell last" only in tables, "typing chance 7" only by chance, with this seed.
     func typing() async {
         let words = CommandLine.arguments, one = Meanwhile(store, in: view, say: { say($0) }, check: { check($0, $1) }, trying: { print("Z A \($0)"); fflush(stdout) })
-        Meanwhile.ends = { $0.ends() }
+        Meanwhile.ends = { self.eventEnds() }
         let places = Meanwhile.Place.allCases.filter { words.contains($0.rawValue) }, seed = words.compactMap { Int($0) }.first ?? 1
         if !words.contains("chance") {
             for place in places.isEmpty ? Meanwhile.Place.allCases : places {

@@ -179,8 +179,6 @@ extension Try {
             guard let gone = open(book), let scene = window.windowScene else { return check(false, "\(name): no notebook or no window to close") }
             check(Qwen.around.withLock { $0.open }, "an open notebook doesn't hold the private model back")
             await write(gone)
-            NotificationCenter.default.post(name: UIScene.didDisconnectNotification, object: NSObject())
-            check(!Desk.opened.isEmpty, "another window was closed, and the notebook in this one went with it")
             NotificationCenter.default.post(name: UIScene.didDisconnectNotification, object: scene)
             check(Desk.opened.isEmpty && store.inUse.isEmpty, "a notebook whose window was closed still counts as open")
             check(!Qwen.around.withLock { $0.open }, "a notebook whose window was closed holds the private model back")

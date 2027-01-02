@@ -29,6 +29,11 @@ for a,b in (('        let empty = ink.strokes.isEmpty\n        if let index','  
             ('        return empty ? PageView() : spare.popLast() ?? PageView()\n    }\n','        return empty ? made() : spare.popLast() ?? made()\n    }\n\n    private func made() -> PageView {\n        let begun = CACurrentMediaTime()\n        defer { (Leaf.made, Leaf.making) = (Leaf.made + 1, Leaf.making + CACurrentMediaTime() - begun) }\n        return PageView()\n    }\n'),
             ('    private func wake(_ id: UUID, _ index: Int) {\n','    private func wake(_ id: UUID, _ index: Int) {\n        let begun = CACurrentMediaTime()\n        defer { (Leaf.times, Leaf.spent) = (Leaf.times + 1, Leaf.spent + CACurrentMediaTime() - begun) }\n')):
     print(s.count(a), a[:50].strip()); s=s.replace(a,b)
+# The same where a view with an open step for undo isn't taken (since build 242).
+for a,b in (('        let empty = ink.strokes.isEmpty\n        // One that was put','        if Leaf.mode == 0 { return spare.popLast() ?? made() }\n        let empty = ink.strokes.isEmpty\n        // One that was put'),
+            (' else { return PageView() }\n        return spare.remove(at: index)\n    }\n',' else { return made() }\n        return spare.remove(at: index)\n    }\n\n    private func made() -> PageView {\n        let begun = CACurrentMediaTime()\n        defer { (Leaf.made, Leaf.making) = (Leaf.made + 1, Leaf.making + CACurrentMediaTime() - begun) }\n        return PageView()\n    }\n')):
+    s=s.replace(a,b)
+assert s.count('private func made() -> PageView')==1 and s.count('if Leaf.mode == 0 { return')==1, 'StripView.canvas(for:) has changed'
 open(p,'w').write(s)
 
 # These Macs have "Reduce motion" switched on. Here it should jump as on an iPad.
