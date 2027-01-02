@@ -244,8 +244,19 @@ def testers(numbers):
         print("build", b["attributes"]["version"], b["attributes"]["processingState"], "expired:", b["attributes"].get("expired"), "audience:", b["attributes"].get("buildAudienceType"), d)
 
 
+def public():
+    """Whether the App Store itself already finds the app."""
+    for land in ("il", "us", "ru", "ca", "de"):
+        try:
+            found = json.load(urllib.request.urlopen(f"https://itunes.apple.com/lookup?id={app['id']}&country={land}&t={int(time.time())}", timeout=20))["results"]
+            print("in the store", land, [(f.get("trackName"), f.get("version"), f.get("trackViewUrl"), f.get("contentAdvisoryRating")) for f in found])
+        except Exception as error: print("in the store", land, "no answer", error)
+
+
 def whole():
     """What is on the page besides texts."""
+    print("apple id of the app:", app["id"])
+    public()
     for v in versions:
         build = (get(f'/v1/appStoreVersions/{v["id"]}/build') or {}).get("data")
         print("state:", v["attributes"].get("versionString"), v["attributes"].get("appStoreState"), v["attributes"].get("appVersionState"), "build", build and build["attributes"]["version"])
