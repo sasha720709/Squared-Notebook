@@ -50,7 +50,7 @@ private struct Closing<Inside: View>: ViewModifier {
     func body(content: Content) -> some View {
         content.popover(isPresented: $open) { inside().background { Found(place: place).accessibilityHidden(true) } }
             .onChange(of: open) {
-                guard !open, Traced.way >= 100 else { return }
+                guard !open else { return }
                 Task {
                     try? await Task.sleep(for: .seconds(0.1))
                     guard !open, let there = place.controller, there.viewIfLoaded?.window != nil, let under = there.presentingViewController, let window = under.presentedViewController, !window.isBeingDismissed else { return }

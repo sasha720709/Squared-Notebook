@@ -21,7 +21,6 @@ struct HomeworkList: View {
     @State private var shown: Int?
     /// Whether a window is still on the screen. It is there a moment longer than `shown`.
     @State private var there = false
-    @State private var later: Int?
     @State private var problem: String?
 
     private static let few = 4
@@ -69,12 +68,10 @@ struct HomeworkList: View {
                     next = nil
                 }
             } message: { Text(trouble ?? "") }
-            .onReceive(NotificationCenter.default.publisher(for: Notification.Name("HW"))) { shown = $0.object as? Int }
             .onChange(of: shown) { old, _ in
-                Traced.say("HW shown \(old ?? -1) to \(shown ?? -1)")
                 problem = nil
                 // Not while it is open: it would go to another place.
-                if Traced.way == 1 { later = old } else if Traced.way != 4, let old, let one = moodle.homework(old) { withAnimation(.glide) { moodle.opened(one) } }
+                if let old, let one = moodle.homework(old) { withAnimation(.glide) { moodle.opened(one) } }
             }
         }
     }
@@ -99,12 +96,12 @@ struct HomeworkList: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(Springy())
-        .bubble(Binding(get: { if homework.id == 34 { Traced.say("HW asked \(shown == homework.id)") }; return shown == homework.id }, set: { if !$0, shown == homework.id { shown = nil } })) {
+        .bubble(Binding(get: { shown == homework.id }, set: { if !$0, shown == homework.id { shown = nil } })) {
             HomeworkCard(homework: homework, working: moodle.bringing != nil || asking != nil, finding: asking == homework.id && moodle.checked(homework) != nil, problem: $problem) { look(homework) } bring: { take(homework) } hide: { hide(homework) }
                 // A window from in here doesn't get it by itself, and the app would close.
                 .environment(store)
                 .presentationCompactAdaptation(.popover)
-                .onAppear { there = true; Traced.say("HW there") }.onDisappear { there = false; Traced.say("HW gone"); if let old = later, let one = moodle.homework(old) { later = nil; withAnimation(.glide) { moodle.opened(one) } } }
+                .onAppear { there = true }.onDisappear { there = false }
         }
         .accessibilityActions { Button("Hide") { hide(homework) } }
         .containerValue(\.homework, homework.id)
@@ -112,14 +109,8 @@ struct HomeworkList: View {
 
     /// The window goes first, and then what it points at: without that, the window would stay.
     private func hide(_ homework: Moodle.Homework) {
-        Traced.say("HW hide, there \(there), shown \(shown ?? -1)")
         guard there else { return withAnimation(.glide) { moodle.hide(homework) } }
-        switch Traced.way {
-        case 2: var quick = Transaction(); quick.disablesAnimations = true; withTransaction(quick) { shown = nil }
-        case 3: Task { shown = nil }
-        default: shown = nil
-        }
-        Traced.say("HW set, shown \(shown ?? -1)")
+        shown = nil
         Task {
             for _ in 1...40 where there { try? await Task.sleep(for: .seconds(0.05)) }
             withAnimation(.glide) { moodle.hide(homework) }
@@ -216,7 +207,6 @@ struct HomeworkCard: View {
     let bring: () -> Void
     let hide: () -> Void
     @Environment(Store.self) private var store
-    @Environment(\.dismiss) private var dismiss
     @State private var inspecting = false
     /// Moodle couldn't be asked.
     @State private var unsure = false
@@ -243,7 +233,7 @@ struct HomeworkCard: View {
                         quiet(Text("Open in Moodle")) { visit(page) }
                         quiet(Text("Hide"), hide)
                     }
-                } else { button(Text("Hide"), first: false) { if CommandLine.arguments.contains("itself") { dismiss() }; hide() } }
+                } else { button(Text("Hide"), first: false, hide) }
             }
             .disabled(working).opacity(working && !finding ? 0.4 : 1)
             .overlay { if working, !finding { ProgressView() } }
@@ -720,5 +710,3 @@ private struct WaysIn: ViewModifier {
         }
     }
 }
-
-@MainActor enum Traced { static var way = 0; static var lines: [String] = []; static func say(_ line: String) { lines.append("\(Int(CACurrentMediaTime() * 1000) % 1_000_000) " + line) } }

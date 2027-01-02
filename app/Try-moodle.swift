@@ -410,39 +410,7 @@ extension Try {
         check(moodle.open.map(\.id) == [34] && moodle.row.count == 11 && moodle.row.first?.id == 34, "with time left it isn't something to do")
         moodle.kept.checked?[34] = nil
         // A tap opens the window and brings nothing.
-        for (what, by, home, way) in [("the list in a NavigationStack", false, false, 20), ("the list and the slides, without one", false, false, 21), ("a plain window in a NavigationStack", false, false, 22), ("all, over the whole window", false, true, 30), ("all, with the net", false, true, 100), ("the list with the net", false, false, 101)] {
-            Traced.way = way
-            let inside = home ? AnyView(NavigationStack { FolderView(id: nil, path: .constant([])) }) : way == 20 ? AnyView(NavigationStack { HomeworkList(open: { _ in }).padding() }) : way == 21 ? AnyView(VStack { HomeworkList(open: { _ in }); LectureList(open: { _ in }) }) : way == 22 ? AnyView(NavigationStack { HWPlain() }) : AnyView(HomeworkList(open: { _ in }).padding())
-            let host = UIHostingController(rootView: AnyView(inside.environment(store).environment(cloud).environment(ICloud(store)).environment(Reading(store)).environment(Talk()).environment(Tabs())))
-            host.traitOverrides.horizontalSizeClass = .regular
-            let root = view.window?.rootViewController
-            if way == 30 { view.window?.rootViewController = host } else { addChild(host) }
-            if way != 30 { host.view.frame = CGRect(x: 0, y: 0, width: 840, height: 800); view.addSubview(host.view); host.didMove(toParent: self) }
-            await wait(1.5)
-            func find(_ thing: NSObject, _ deep: Int = 0) -> NSObject? {
-                if thing.isAccessibilityElement, thing.accessibilityLabel?.contains("Homework 5") == true { return thing }
-                guard deep < 60 else { return nil }
-                for one in (thing.accessibilityElements as? [NSObject] ?? []) + ((thing as? UIView)?.subviews ?? []) { if let found = find(one, deep + 1) { return found } }
-                return nil
-            }
-            if by { Voices.on(); await wait(0.5); _ = find(host.view)?.accessibilityActivate() } else { NotificationCenter.default.post(name: Notification.Name("HW"), object: 34) }
-            await wait(1.5)
-            say("WINDOW test \(what): open \(host.presentedViewController != nil)")
-            NotificationCenter.default.post(name: Notification.Name("HW"), object: nil)
-            if way == 10 { host.presentedViewController?.presentingViewController?.dismiss(animated: true) }
-            for turn in 1...4 { await wait(0.5); say("WINDOW test \(turn): \(host.presentedViewController.map { "\(type(of: $0)) by \($0.presentingViewController.map { String(describing: type(of: $0)) } ?? "-")" } ?? "closed")") }
-            host.presentedViewController?.dismiss(animated: false)
-            await wait(0.5)
-            if way == 30 { host.view.window?.rootViewController = root; await wait(0.5) } else {
-                host.willMove(toParent: nil); host.view.removeFromSuperview(); host.removeFromParent()
-            }
-        }
-        for way in [Int]() {
-            say("WINDOW ======== way \(way)")
-            Traced.way = way; Traced.lines = []
-            moodle.kept.seen.remove(34)
-            await tapped("Homework 5", cloud)
-        }
+        await tapped("Homework 5", cloud)
         // The AI finds a place for one, leaves out another, and changes the words of the third.
         stage.plain = """
         ```json
@@ -545,30 +513,16 @@ extension Try {
         check(presentedViewController != nil || host.presentedViewController != nil, "the window doesn't open")
         check(before == (store.notebooks.count, Campus.asked.count), "something was brought by a tap alone")
         // "Hide" is in the window: it goes, and the homework with it.
-        if CommandLine.arguments.contains("late") { await wait(4) }
         let moodle = Moodle.shared, count = moodle.row.count, hide = (presentedViewController ?? host.presentedViewController).flatMap { look($0.view, 0, "Hide") }
         say("WINDOW hide: \(hide?.accessibilityActivate() == true)")
-        for turn in [1, 2, 4, 8, 12] {
-            await wait(0.6)
-            say("WINDOW \(turn) later: \(moodle.row.count) of \(count), hidden \(moodle.kept.hidden), above \([presentedViewController, host.presentedViewController].compactMap { $0 }.map { "\($0.isBeingDismissed) \($0.isBeingPresented) \($0.transitionCoordinator != nil)" })")
+        for turn in 1...6 {
+            await wait(0.5)
+            say("WINDOW \(Double(turn) / 2) s later: \(moodle.row.count) of \(count), \(host.presentedViewController == nil ? "closed" : "still open")")
         }
         check(moodle.row.count == count - 1 && !moodle.row.contains { $0.name == name } && presentedViewController == nil && host.presentedViewController == nil, "it isn't hidden, or the window is still there")
         moodle.showAll()
         presentedViewController?.dismiss(animated: false)
         await wait(0.5)
-        for line in Traced.lines.filter { !$0.contains("asked") } { say("WINDOW trace \(line)") }
-        // For comparison: does a plain small window close here at all, when what opened it is set back?
-        for inside in [Bool]() {
-            let plain = UIHostingController(rootView: PlainBubbleCheck(inside: inside))
-            addChild(plain); plain.view.frame = CGRect(x: 0, y: 0, width: 400, height: 400); view.addSubview(plain.view); plain.didMove(toParent: self)
-            for turn in 1...8 {
-                await wait(0.5)
-                say("WINDOW plain \(inside ? "in the row" : "alone") \(turn): \([presentedViewController, plain.presentedViewController].compactMap { $0 }.count)")
-            }
-            plain.presentedViewController?.dismiss(animated: false)
-            await wait(0.3)
-            plain.willMove(toParent: nil); plain.view.removeFromSuperview(); plain.removeFromParent()
-        }
         host.willMove(toParent: nil)
         host.view.removeFromSuperview()
         host.removeFromParent()
@@ -1045,25 +999,5 @@ extension Try {
         // As it is for everybody else: nothing of it, and no gap where it would be.
         await shot("the main page, not signed in", NavigationStack { FolderView(id: nil, path: .constant([])) })
         say("moodle: \(wrong) things wrong")
-    }
-}
-
-private struct PlainBubbleCheck: View {
-    let inside: Bool
-    @State private var open = false
-    var body: some View {
-        Group { if inside { Leaves(move: { _, _ in }) { ForEach([1, 2], id: \.self) { one in if one == 1 { text.containerValue(\.homework, 1) } else { Text(verbatim: "other").containerValue(\.homework, 2) } } } } else { text } }
-            .task { try? await Task.sleep(for: .seconds(0.3)); open = true; try? await Task.sleep(for: .seconds(1.5)); open = false }
-    }
-    private var text: some View {
-        Text(verbatim: "plain").popover(isPresented: $open) { Text(verbatim: "window").padding().presentationCompactAdaptation(.popover) }
-    }
-}
-
-private struct HWPlain: View {
-    @State private var open = false
-    var body: some View {
-        Text(verbatim: "plain").popover(isPresented: $open) { Text(verbatim: "window").padding().presentationCompactAdaptation(.popover) }
-            .onReceive(NotificationCenter.default.publisher(for: Notification.Name("HW"))) { open = $0.object != nil }
     }
 }
