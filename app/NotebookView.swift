@@ -10,7 +10,6 @@ struct NotebookView: View {
     @Environment(Tabs.self) private var open: Tabs?
     @Environment(\.scenePhase) private var phase
     @Environment(\.horizontalSizeClass) private var width
-    @Environment(\.colorScheme) private var scheme
     @State private var desk = Desk()
     @State private var chat: Chat
     @State private var removing = false
@@ -64,6 +63,9 @@ struct NotebookView: View {
     private var tabsLow: Bool { solid && lowTabs }
     /// How much of the top has no page behind it. What else there is floats over the paper.
     private var ground: Double { solid ? head : tabs > 0 ? tabs - Self.gap : 0 }
+    /// The row below the bar, if the colours or widths are in it: that is more than a few buttons at the side, and the page
+    /// begins below it.
+    private var second: Double { solid && !isBoard && TopBar.Zone.low.contains { bar[$0].contains(where: \.item.spreads) } ? TopBar.low + 4 : 0 }
     private var homeUp: Bool { tabs > 0 && homeTabbed }
     /// How high the row above the tools is in a narrow window, and how much all buttons take, and the tabs with them.
     private var above: Double { stacked ? bar.tall(fit, [.left, .right]) + (solid ? 4 : 8) : 0 }
@@ -81,7 +83,7 @@ struct NotebookView: View {
 
     var body: some View {
         whole
-        .onChange(of: [head, ground], initial: true) { desk.cover(writes ? head : 0, afloat: writes ? head - ground : 0) }
+        .onChange(of: [head, ground, second], initial: true) { desk.cover(writes ? head + second : 0, afloat: writes ? head - ground : 0) }
         .onChange(of: stands, initial: true) { desk.stands = stands }
         .onChange(of: side) { desk.side = side }
         .onAppear {
@@ -151,7 +153,6 @@ struct NotebookView: View {
             if desk.still {
                 EmptyView()
             } else if writes {
-                if !solid, tabs == 0, (scheme == .dark) != desk.dark { clock }
                 HStack(spacing: 0) {
                     Spacer(minLength: 0)
                     if stands, desk.panel { asking(.column, CGSize(width: room, height: 0)).frame(width: column).transition(.move(edge: .trailing)) }
@@ -184,7 +185,10 @@ struct NotebookView: View {
             }
             if desk.still || !writes, !isBoard, !desk.panel || stands { Counter(desk: desk) }
             VStack(spacing: 8) {
-                if writes { SetUpWord() }
+                if writes {
+                    SetUpWord()
+                    Dictating(desk: desk)
+                }
                 RemarkBar(desk: desk, covered: desk.panel && !stands)
             }
                 .padding(.bottom, 60).padding(.trailing, side)
@@ -198,15 +202,6 @@ struct NotebookView: View {
     }
 
     private static let space = "notebook"
-
-    /// Where nothing else is at the top, the clock and the battery lie on the paper. They are as light or dark as the app:
-    /// on paper that is too, nobody could read them.
-    private var clock: some View {
-        Color.clear.frame(height: 6)
-            .background { LinearGradient(colors: [.desk, .desk.opacity(0.75), .desk.opacity(0)], startPoint: .top, endPoint: .bottom).ignoresSafeArea(edges: .top) }
-            .frame(maxHeight: .infinity, alignment: .top)
-            .allowsHitTesting(false)
-    }
 
     // MARK: Over the page
 
@@ -368,7 +363,7 @@ struct NotebookView: View {
         case .home: homeButton(size)
         case .pages: button(item, size, lit: desk.overview) { desk.toggleOverview() }
         case .read: button(item, size) { desk.toggleStill() }
-        case .pen, .fountain, .liner, .brush, .pencil, .marker, .eraser, .lasso, .shape, .note, .text, .laser:
+        case .pen, .fountain, .liner, .brush, .pencil, .marker, .eraser, .lasso, .shape, .note, .text, .laser, .tape, .comment:
             if let tool = Tool(rawValue: item.rawValue) { ToolButton(desk: desk, tool: tool, size: size) }
         case .all: button(item, size) { desk.showAll() }
         case .page: menu(item, size) { pageMenu }.popover(isPresented: Binding { laying && !papered } set: { laying = $0 }) { SheetPicker(desk: desk) }
@@ -382,7 +377,11 @@ struct NotebookView: View {
         case .number, .zoom: Count(desk: desk, item: item, size: size)
         case .closer: button(item, size) { desk.zoom(closer: true) }
         case .away: button(item, size) { desk.zoom(closer: false) }
+        case .sticker: StickerButton(desk: desk, size: size)
+        case .timer: TimerButton(size: size)
+        case .speech: SpeechButton(desk: desk, size: size)
         case .ruler: button(item, size, lit: desk.ruled) { desk.rule() }
+        case .colours, .widths: Spread(desk: desk, item: item, size: size)
         }
     }
 
@@ -458,7 +457,7 @@ struct NotebookView: View {
         Task {
             let picture = await Studio.make { () -> UIImage? in
                 let page = book.pages[0], area = book.area(page), scale = min(3, 4000 / max(area.width, area.height))
-                let size = CGSize(width: area.width * scale, height: area.height * scale), inside = Export.picture(book, page, scale: scale)
+                let size = CGSize(width: area.width * scale, height: area.height * scale), inside = Export.picture(book, page, scale: scale, shown: true)
                 return UIImage(data: Desk.render(size) { _ in inside.draw(in: CGRect(origin: .zero, size: size)) })
             }
             if let picture { Front.show(UIActivityViewController(activityItems: [picture], applicationActivities: nil)) { CGRect(x: $0.maxX - 107, y: 36, width: 36, height: 36) } }

@@ -9,10 +9,12 @@ struct SquaredApp: App {
 
     init() {
         Steps.start()
+        Slim.listen()
         Handed.listen()
         URLSession.tidy()
         AppSign.follow()
         _ = LocalAI.shared
+        Countdown.wake()
         let store = Store(), cloud = Cloud(store), icloud = ICloud(store), drive = OnDrive(store), reading = Reading(store)
         First.shared.begin(store)
         Guide.begin(store)
@@ -34,6 +36,7 @@ struct SquaredApp: App {
         Keeping.shared.begin([.icloud: icloud, .drive: drive, .cloud: vault])
         cloud.also = { Keeping.shared.sync() }
         Remote.shared.begin(store, cloud, reading)
+        Subscription.shared.begin()
         _store = State(initialValue: store)
         _cloud = State(initialValue: cloud)
         _icloud = State(initialValue: icloud)
@@ -51,6 +54,7 @@ struct SquaredApp: App {
                 cloud.sync()
                 Remote.shared.arrive()
                 Account.shared.check()
+                if !Phone.here { Task { await Moodle.shared.look() } }
                 Task {
                     // A note that waits for its name doesn't wait for the whole library.
                     Task { await Organizer.tidy(store, reading) }
@@ -71,6 +75,7 @@ extension URLSession {
     static let own: URLSession = {
         let way = URLSessionConfiguration.ephemeral
         way.urlCache = nil
+        way.protocolClasses = [Campus.self, Cable.self] + (way.protocolClasses ?? [])
         way.requestCachePolicy = .reloadIgnoringLocalCacheData
         return URLSession(configuration: way)
     }()

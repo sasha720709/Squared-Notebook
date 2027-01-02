@@ -189,19 +189,32 @@ final class Try: UIViewController {
     func run() async {
         await wait(0.5)
         Swallowed.listen()
+        if CommandLine.arguments.contains("moodle") { return await moodle() }
+        if CommandLine.arguments.contains("stress") { return await stress() }
+        if CommandLine.arguments.contains("edits") { return await edits() }
+        if CommandLine.arguments.contains("pauses") { return await pauses() }
+        if CommandLine.arguments.contains("plain") { return plain() }
+        if CommandLine.arguments.contains("merge") { return await merge() }
         if CommandLine.arguments.contains("talk") { return await talking() }
         if CommandLine.arguments.contains("ring") { return await ring() }
+        if CommandLine.arguments.contains("looks") { return await layouts() }
+        if CommandLine.arguments.contains("comments") { return await comments() }
+        if CommandLine.arguments.contains("extras") { return await extras() }
         if CommandLine.arguments.contains("drawer") { return await drawer() }
         if CommandLine.arguments.contains("early") { return await early() }
         if CommandLine.arguments.contains("saves") { return await saves() }
         if CommandLine.arguments.contains("float") { return await floats() }
         if CommandLine.arguments.contains("tailor") { return await tailor() }
+        if CommandLine.arguments.contains("papers") { return await papers() }
+        if CommandLine.arguments.contains("flow") { return await flow() }
         if CommandLine.arguments.contains("deeds") { return await deeds() }
         if CommandLine.arguments.contains("marks") { return await marks() }
         if CommandLine.arguments.contains("claude") { return await claude() }
         if CommandLine.arguments.contains("vault") { return await vault() }
         if CommandLine.arguments.contains("upward") { return await upward() }
         if CommandLine.arguments.contains("iphone") { return await phone() }
+        if CommandLine.arguments.contains("menu") { return await menu() }
+        if CommandLine.arguments.contains("back") { return await back() }
         if CommandLine.arguments.contains("shelf") { return await shelf() }
         if CommandLine.arguments.contains("row") { return await rowOfTabs() }
         if CommandLine.arguments.contains("lever") { return await lever() }
@@ -218,6 +231,7 @@ final class Try: UIViewController {
         if CommandLine.arguments.contains("drive") { return await drive() }
         if CommandLine.arguments.contains("ghosts") { return await ghosts() }
         if CommandLine.arguments.contains("leaf") { return await leaf() }
+        if CommandLine.arguments.contains("focus") { return await focus() }
         if CommandLine.arguments.contains("hello") { return await hello() }
         if CommandLine.arguments.contains("colours") { return await colours() }
         if CommandLine.arguments.contains("visit") { return await visit() }

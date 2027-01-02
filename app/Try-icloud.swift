@@ -159,6 +159,14 @@ final class Gadget {
 
     /// What waits for a second waits so long. With "quick" it is over at once, so that everything overlaps.
     static let pace = CommandLine.arguments.contains("quick") ? 0.001 : 1
+    /// How often a device asks Drive for news. With "watch" and "ghost" all the time.
+    static let ear = CommandLine.arguments.contains("ghost") || CommandLine.arguments.contains("watch") ? 0.2 : 45
+    /// What devices wrote that had been put away. There must be nothing of it, or this check proves nothing.
+    static var ghosts: [String] = []
+    static func writes(_ keeper: Keeper, _ id: UUID) {
+        guard keeper !== now?.icloud, keeper !== now?.drive else { return }
+        ghosts.append("\(id.uuidString.prefix(4)) while \(now?.name ?? "nobody") was in the hand")
+    }
     /// With "cut" the app is closed in the middle of it, now and then, until the storm is over.
     static let cuts = CommandLine.arguments.contains("cut")
     static var over = false
@@ -212,9 +220,12 @@ final class Gadget {
         before = try? Data(contentsOf: told)
     }
 
-    /// The app is deleted and installed again.
+    /// The app is deleted and installed again. If another device is in the hand, that one is put away first. With "ghost" it
+    /// isn't, as in this check until 31 December: it went on asking Drive for news every 45 seconds, and wrote what it got
+    /// into the files of whichever device was in the hand then. So a stroke was lost now and then.
     func wipe() {
         before = nil
+        if Gadget.now !== self, !CommandLine.arguments.contains("ghost") { take() }
         away()
         try? FileManager.default.removeItem(at: place)
         kept = [:]
@@ -275,6 +286,7 @@ extension Try {
         await books()
         await clashes()
         await storms()
+        check(Gadget.ghosts.isEmpty, "\(Gadget.ghosts.count) times a device wrote that had been put away: \(Gadget.ghosts.prefix(5))")
         say("icloud: \(wrong) things wrong")
     }
 
@@ -573,6 +585,25 @@ extension Try {
         two.take()
         await two.sync()
         check(two.store[book] == nil, "deleted, the other still has it")
+        // A file: deleted on one, put back on the other, and back again.
+        let words = URL.temporaryDirectory.appending(path: "words.txt")
+        try! Data("words".utf8).write(to: words)
+        let file = try! two.store.put(words, into: nil)
+        await two.sync()
+        one.take()
+        await one.sync()
+        check(one.store.document(file) != nil, "a file doesn't arrive")
+        one.store.delete(.document(file))
+        await one.sync()
+        two.take()
+        await two.sync()
+        check(two.store.document(file) == nil && two.store.thrownFiles.contains { $0.id == file }, "a file that was deleted isn't in the bin of the other")
+        two.store.putBack(document: file)
+        await two.sync()
+        one.take()
+        await one.sync()
+        let there = try? String(contentsOf: Disk.outbox.appending(path: file).appending(path: "words.txt"), encoding: .utf8)
+        check(one.store.document(file) != nil && !one.store.thrownFiles.contains { $0.id == file } && there == "words", "a file that was put back: \(there ?? "nothing")")
         say("notebooks: \(wrong) things wrong")
     }
     /// Two devices write in the same notebook without a connection, and both save. Nothing of it may get lost,

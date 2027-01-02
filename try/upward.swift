@@ -43,10 +43,12 @@ extension Try {
         }
         var seen: Set<String> = []
         let wide = view.bounds.width, ear = Ear()
+        ear.close = true
         /// Places count from the side of the menu.
         func go(_ name: String, from: CGPoint, by: CGPoint, long: Double = 0.25, rest: Double = 0.03, lift: Double = 0.02, in folder: UUID? = three.id, want: String, picture: Bool = false) async {
             spot.path = Route.to(folder, in: store)
             await wait(0.7)
+            let began = here()
             func at(_ point: CGPoint) -> CGPoint { CGPoint(x: right ? wide - point.x : point.x, y: point.y) }
             // A Mac lifts a tile at once, an iPad only when it is held.
             for lift in lifts(host.view) {
@@ -59,9 +61,15 @@ extension Try {
             await play([Glide(from: at(from), to: at(CGPoint(x: from.x + by.x, y: from.y + by.y)), start: rest, long: long, lift: lift)], ear, steady: true) { now in
                 if picture, !shown, now > rest + long * 0.98 { shown = true; shot(name) }
             }
-            await wait(0.6)
+            // It rests for half a second before it goes there, and on a busy Mac that takes a little longer.
+            await wait(want == began ? 1.1 : 0.6)
+            var late = 0
+            while here() != want, late < 24 {
+                late += 1
+                await wait(0.05)
+            }
             let now = here()
-            say("\(name): in \(now)")
+            say("\(name): in \(now)\(late > 0 && now == want ? ", \(late * 50) ms later" : "")")
             check(now == want, "\(name): in \(now) and not in \(want)")
             if now != want || name.contains("held") || name.contains("further") { for line in ear.told { say("    " + line) } }
         }

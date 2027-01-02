@@ -475,6 +475,7 @@ class Keeper {
                 if !store.inUse.contains(id) { later(2) }
                 return false
             }
+            Gadget.writes(self, id)
             try Export.put(files, id)
             // What was on Drive is a matter of this device.
             var book = new

@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit.UIGestureRecognizerSubclass
 
 /// One request, typed or said, from the round button at the lower right of the home screen. An AI that can use the app
-/// does it. With the one on this device, which can't, what is typed or said is searched, and it can still tidy up.
+/// does it. It is no chat: it goes where something is, or shows what it has done, and only a question gets an answer. With the one on this device, which can't, what is typed or said is searched, and it can still tidy up.
 /// Without any, the same button searches. Every window has its own.
 @MainActor @Observable
 final class Talk {
@@ -43,17 +43,24 @@ final class Talk {
         if !chat.busy { out = false }
     }
 
-    func ended() { if !open, chat.turns.last?.trouble != nil || chat.turns.last?.answer.isEmpty == false { unread = true } }
+    func ended() {
+        guard !open else { return }
+        unread = chat.turns.last?.trouble != nil || chat.turns.last?.answer.isEmpty == false
+        out = unread
+    }
 
     // MARK: Holding the button
 
     func hold(_ terms: [String]) {
         // One thing after the other: what is being done can be seen and stopped.
         guard !chat.busy else { return show() }
-        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
         (out, held) = (false, true)
         show()
-        Task { await voice.start(terms) }
+        Task {
+            await voice.start(terms)
+            // From now on, what is said is heard.
+            if voice.state == .listening { UIImpactFeedbackGenerator(style: .medium).impactOccurred() }
+        }
     }
 
     /// The finger was lifted. The first time, iOS asks for the microphone in between: then the card stays, and goes on
@@ -68,14 +75,14 @@ final class Talk {
 
     // MARK: Asking
 
-    func ask(_ words: String, in folder: UUID?, _ store: Store, _ cloud: Cloud, _ reading: Reading) {
+    func ask(_ words: String, in folder: UUID?, _ store: Store, _ cloud: Cloud, _ reading: Reading, tidy: (@MainActor (String) -> Void)? = nil) {
         guard !chat.busy, !words.isEmpty else { return }
         var shelf = Shelf(store: store, cloud: cloud, reading: reading, id: nil)
-        (shelf.spot, shelf.dated) = (folder, true)
+        (shelf.spot, shelf.dated, shelf.tidies) = (folder, true, tidy)
         // What was said a while ago has nothing to do with it any more.
         let alone = Date.now.timeIntervalSince(last) > 600
         last = .now
-        chat.answers.only(from: chat.turns.count)
+        chat.answers.only(from: chat.turns.count, bare: true)
         chat.ask(Turn(text: words), page: nil, along: [shelf.surroundings], shelf: shelf, alone: alone)
         withAnimation(.smooth(duration: 0.3)) { out = true }
     }
@@ -140,6 +147,9 @@ struct TalkLayer: View {
 
     // MARK: The button
 
+    /// Above the bar that says what was done, however many lines that has.
+    private var room: Double { Home.shared.word == nil ? 14 : Home.shared.tall + 36 }
+
     private var button: some View {
         // Not a `Group`: with another sign in it, all that is around it would be made anew, and the finger lost.
         ZStack {
@@ -158,8 +168,8 @@ struct TalkLayer: View {
         .overlay { Fingertip(down: down, moved: { way = $0 }, up: up, lost: lost).clipShape(Circle()) }
         // Around the one above, or that would keep a hovering Pencil from it.
         .modifier(Near.round)
-        .padding(.trailing, 20).padding(.bottom, Home.shared.word == nil ? 14 : 84)
-        .animation(.glide, value: Home.shared.word?.id)
+        .padding(.trailing, 20).padding(.bottom, room)
+        .animation(.glide, value: room)
         .accessibilityElement()
         .accessibilityLabel(some ? Text("Ask the AI") : Text("Search"))
         .accessibilityAddTraits(.isButton)
@@ -205,7 +215,12 @@ struct TalkLayer: View {
         if talk.held { talk.stay() }
     }
 
-    private func tap() { if some || talk.chat.busy || talk.unread { talk.show() } else { search(nil) } }
+    private func tap() {
+        guard some || talk.chat.busy || talk.unread else { return search(nil) }
+        talk.show()
+        // Who only taps wants to type. An answer that waits is read first.
+        if !talk.out { talk.writes = true }
+    }
 
     // MARK: The card
 
@@ -221,12 +236,15 @@ struct TalkLayer: View {
                 .padding(16).frame(maxWidth: .infinity)
             } else {
                 if talk.out {
-                    AnswersView(answers: chat.answers, turns: chat.turns, busy: chat.busy, doing: chat.doing, desk: nil)
-                        .frame(height: max(min(chat.answers.long, 340), 40))
-                    if !chat.deeds.isEmpty { DeedList(chat: chat).padding(.top, 6) }
+                    if chat.turns.last.map({ $0.answer.isEmpty && $0.trouble == nil }) ?? true {
+                        if chat.busy { working }
+                    } else {
+                        AnswersView(answers: chat.answers, turns: chat.turns, busy: chat.busy, doing: chat.doing, desk: nil)
+                            .frame(height: max(min(chat.answers.long, 340), 40))
+                    }
+                    if !chat.deeds.isEmpty { DeedList(chat: chat).padding(.top, 10) }
                 }
-                if !talk.out, !chat.busy, talk.voice.state == .off, talk.text.isEmpty { ideas }
-                TalkLine(talk: talk, able: able, terms: { terms }, send: send)
+                TalkLine(talk: talk, able: able || tidier.ready, terms: { terms }, send: send)
             }
         }
         .background(Color.card)
@@ -238,56 +256,76 @@ struct TalkLayer: View {
         .accessibilityElement(children: .contain)
     }
 
-    /// What can be done with one tap.
-    private var ideas: some View {
-        VStack(spacing: 8) {
-            if Organizing.shared.work == nil { idea("Tidy up my files", "folder") { tidy() } }
-            // The bar at the bottom offers it only for a few seconds.
-            if Organizing.shared.work == nil, Organizing.shared.last != nil { idea("Undo the last tidying up", "arrow.uturn.backward") { withAnimation(.glide) {
-                Organizing.shared.undo()
-                Home.shared.word = nil
-            } } }
-            if able {
-                if store.notebooks.contains(where: { $0.quick == true }) { idea("Name my quick notes", "pencil") { send(String(localized: "Name my quick notes")) } }
-                // The rest of it is still to be said.
-                idea("Where did I write about…", "magnifyingglass") {
-                    talk.text = String(localized: "Where did I write about…").trimmingCharacters(in: CharacterSet(charactersIn: "… ")) + " "
-                    talk.writes = true
-                }
+    /// What it is doing for which request.
+    private var working: some View {
+        HStack(spacing: 12) {
+            ProgressView()
+            VStack(alignment: .leading, spacing: 2) {
+                Text(talk.chat.turns.last?.text ?? "").lineLimit(2)
+                if let doing = talk.chat.doing { Text(doing).font(.footnote).foregroundStyle(.secondary).lineLimit(1) }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(.horizontal, 10).padding(.top, 10)
-    }
-
-    private func idea(_ name: LocalizedStringKey, _ symbol: String, _ act: @escaping () -> Void) -> some View {
-        Button(action: act) {
-            HStack(spacing: 12) {
-                Image(systemName: symbol).font(.system(size: 17, weight: .medium)).foregroundStyle(Color.sign).frame(width: 24)
-                Text(name).multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .padding(.horizontal, 15).padding(.vertical, 8).frame(minHeight: 46)
-            .background(.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 22, style: .continuous)).contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
+        .padding(.horizontal, 20).padding(.top, 16).padding(.bottom, 4)
+        .accessibilityElement(children: .combine)
     }
 
     /// It goes on in the bar at the bottom, with Stop, and then Undo.
-    private func tidy() {
-        guard tidier.ready else { return talk.connecting = true }
+    private func tidy(_ wish: String) {
         talk.close()
-        Organizing.shared.start("", store, reading)
+        Organizing.shared.start(wish, store, reading)
     }
 
     private func send(_ words: String) {
         guard !words.isEmpty else { return }
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
-        if able { return talk.ask(words, in: folder, store, cloud, reading) }
+        if Asked.back(words), Organizing.shared.work == nil, Organizing.shared.last != nil {
+            talk.close()
+            Organizing.shared.undo()
+            withAnimation(.glide) { Home.shared.word = nil }
+            return
+        }
+        // An AI with tools knows by itself what is meant. The one on this device can only tidy up.
+        if able {
+            var tidies: (@MainActor (String) -> Void)?
+            if tidier.ready { tidies = { tidy($0) } }
+            return talk.ask(words, in: folder, store, cloud, reading, tidy: tidies)
+        }
+        if tidier.ready, Asked.tidying(words) { return tidy(words) }
         talk.close()
         search(words)
     }
 
     /// Names that are likely to be said.
     private var terms: [String] { store.folders.map(\.name) + store.recent.prefix(60).map(\.name) }
+}
+
+/// What is understood without asking an AI, in the languages of the app.
+enum Asked {
+    static func parts(_ words: String) -> [String] {
+        // The small signs above and below Arabic and Hebrew letters stay otherwise, and would cut a word in two.
+        let plain = words.lowercased().folding(options: .diacriticInsensitive, locale: nil).unicodeScalars.filter { $0.properties.generalCategory != .nonspacingMark }
+        return String(String.UnicodeScalarView(plain)).split { !$0.isLetter }.map(String.init)
+    }
+
+    /// Whole words, or beginnings with a star. Both a word for tidying up and one for the files have to be there:
+    /// "sorting algorithms" is something to be found.
+    private static let tidy = fold("tidy organize organise sort declutter clean упорядоч* навед* навест* привед* разложи разбери прибери организуй отсортируй рассортируй סדר תסדר תסדרי לסדר סדרי ארגן תארגן לארגן תמיין למיין رتب رتبي نظم نظمي ترتيب تنظيم aufraumen raum raume aufgeraumt ordne ordnen sortiere sortieren ranger rangez organise organiser trie trier ordena ordenar organiza organizar riordina riordinare organizza organizzare")
+    private static let files = fold("file* note notes notebook* folder* document* librar* everything файл* тетрад* замет* папк* документ* библиотек* все всё קבצים הקבצים מחברות המחברות פתקים הפתקים תיקיות התיקיות מסמכים המסמכים הכל הכול ملفاتي الملفات ملفات دفاتري الدفاتر ملاحظاتي الملاحظات المجلدات مجلداتي dateien heft* notiz* ordner dokumente alles fichiers cahiers notes dossiers documents tout archivos cuadernos notas carpetas documentos todo quaderni appunti cartelle documenti tutto")
+    private static let undo = fold("undo отмени отменить בטל תבטל לבטל تراجع ruckgangig widerrufen annule annuler deshacer deshaz annulla")
+
+    private static func fold(_ list: String) -> [String] { list.folding(options: .diacriticInsensitive, locale: nil).split(separator: " ").map(String.init) }
+    private static func has(_ words: [String], _ list: [String]) -> Bool {
+        words.contains { word in list.contains { $0.hasSuffix("*") ? word.hasPrefix($0.dropLast()) : word == $0 } }
+    }
+
+    static func tidying(_ words: String) -> Bool {
+        let all = parts(words)
+        // French, where English has a word that looks the same.
+        return (has(all, tidy) || all.contains("range") && has(all, ["mes", "tout", "tous"])) && has(all, files)
+    }
+    /// Nothing but that: "undo", "undo that".
+    static func back(_ words: String) -> Bool { parts(words).count <= 3 && has(parts(words), undo) }
 }
 
 /// The finger on the button, from touch to lift. The gesture itself is on the window: whatever SwiftUI does with the
@@ -403,9 +441,11 @@ private struct TalkLine: View {
         }
         .buttonStyle(.plain)
         .padding(10)
-        .onChange(of: talk.writes) {
+        .onChange(of: talk.writes, initial: true) {
             guard talk.writes else { return }
-            (talk.writes, writing) = (false, true)
+            talk.writes = false
+            // The line has only just come.
+            Task { writing = true }
         }
     }
 

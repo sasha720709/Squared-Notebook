@@ -117,6 +117,8 @@ final class Finger {
 struct Glide {
     var from: CGPoint
     var to: CGPoint
+    /// Places on the way, for one that isn't straight.
+    var by: [CGPoint] = []
     var land = 0.0
     var start = 0.06
     var long = 0.3
@@ -193,7 +195,8 @@ extension Try {
                     continue
                 }
                 let part = min(max((now - way.start) / max(way.long, 0.001), 0), 1)
-                let at = CGPoint(x: way.from.x + (way.to.x - way.from.x) * part, y: way.from.y + (way.to.y - way.from.y) * part)
+                let all = [way.from] + way.by + [way.to], step = part * Double(all.count - 1), index = min(Int(step), all.count - 2), a = all[index], b = all[index + 1]
+                let at = CGPoint(x: a.x + (b.x - a.x) * (step - Double(index)), y: a.y + (b.y - a.y) * (step - Double(index)))
                 if hypot(at.x - finger.at.x, at.y - finger.at.y) > 0.4 {
                     finger.be(.moved, at, when: steady ? born + now : nil)
                     changed = true
@@ -201,7 +204,10 @@ extension Try {
                     finger.be(.stationary, when: steady ? born + now : nil)
                 }
             }
+            let often = now < 0.16 && CommandLine.arguments.contains("often")
+            if often, changed { for finger in fingers.compactMap({ $0 }) { told("finger at \(Int(finger.at.x)) \(Int(finger.at.y)), \(finger.touch.phase.rawValue), before: " + (finger.touch.gestureRecognizers ?? []).map { "\(type(of: $0)) \($0.state.rawValue)" }.joined(separator: ", ")) } }
             if changed { Finger.send(fingers.compactMap { $0 }) }
+            if often, changed { for finger in fingers.compactMap({ $0 }) { told("after: " + (finger.touch.gestureRecognizers ?? []).map { "\(type(of: $0)) \($0.state.rawValue)" }.joined(separator: ", ")) } }
             if changed, let ear, ear.close {
                 for finger in fingers.compactMap({ $0 }) {
                     for case let pan as UIPanGestureRecognizer in finger.touch.gestureRecognizers ?? [] where !(pan.view is UIScrollView) {

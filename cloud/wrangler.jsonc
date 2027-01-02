@@ -2,20 +2,28 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "mcp",
   "main": "src/index.ts",
+  // mcp.open-write.app is joined to this at Cloudflare (Custom Domain). As a route here it would mix up the addresses in the tests.
+  "workers_dev": true,
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["global_fetch_strictly_public", "nodejs_compat"],
   // Where it can be reached. It has to be exactly the address that is typed into Claude, without /mcp.
   "vars": {
-    "ORIGIN": "https://mcp.open-write.workers.dev",
+    "ORIGIN": "https://mcp.open-write.app",
+    // The address from before there was our own. It goes on working, for who connected Claude there and for older apps.
+    "BEFORE": "https://mcp.open-write.workers.dev",
     // Everything is kept in the European Union. This can't be changed later.
     "PLACE": "eu",
     // Apple and Google say who somebody is, for these apps of ours. Google’s name for the app is the one in ci_scripts too.
     "APPLE_KEYS": "https://appleid.apple.com/auth/keys", "APPLE_APPS": "com.sasha.squarednotebook",
     "GOOGLE_KEYS": "https://www.googleapis.com/oauth2/v3/certs", "GOOGLE_APPS": "997971183591-t4fjb24e7v6qh6mg9aose68pafnbqa40.apps.googleusercontent.com",
+    // Apple’s own certificate, by its SHA-256, and what can be bought: the names in Subscription.swift. As long as SOLD is
+    // empty nothing is sold, and everybody with an account has everything. “app”: who has an app in which one can subscribe is asked, “yes”: everybody.
+    "APPLE_ROOT": "63343ABFB89A6A03EBB57E9B3F5FA7BE7C4F5C756F3017B3A8C488C3653E9179", "PLANS": "openwrite.cloud.year openwrite.cloud.month", "SOLD": "app",
     // So many bytes one person may keep, and all together. Below 10 GB nothing is charged.
     "EACH": "5000000000", "ROOM": "9500000000"
   },
   // And a secret, MASTER: without it nothing of what is kept for accounts can be opened. It is never to be changed or lost.
+  // APPLE_KEY, APPLE_KEY_ID and APPLE_TEAM may be there too: with them, deleting an account also ends the sign-in at Apple.
   "secrets": { "required": ["MASTER"] },
   // Who is connected. Only hashes of the keys are in it.
   "kv_namespaces": [{ "binding": "OAUTH_KV" }],

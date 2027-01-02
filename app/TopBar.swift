@@ -3,7 +3,8 @@ import SwiftUI
 /// Everything that can stand in the bar above a notebook, and over its pages.
 enum BarItem: String, Codable, CaseIterable, Identifiable {
     case home, pages, read, pen, marker, eraser, lasso, page, share, ai, undo, redo, photo, paste, template, bookmark, shape, note, text, all
-    case fountain, liner, brush, pencil, laser, number, zoom, closer, away, ruler
+    case fountain, liner, brush, pencil, laser, number, zoom, closer, away, ruler, colours, widths
+    case sticker, tape, timer, speech, comment
     var id: String { rawValue }
 
     var name: String { String(localized: label) }
@@ -39,6 +40,13 @@ enum BarItem: String, Codable, CaseIterable, Identifiable {
         case .closer: "Zoom in"
         case .away: "Zoom out"
         case .ruler: "Ruler"
+        case .colours: "Colours"
+        case .widths: "Width"
+        case .sticker: "Stickers"
+        case .tape: "Tape"
+        case .timer: "Timer"
+        case .speech: "Speech"
+        case .comment: "Comment"
         }
     }
 
@@ -65,19 +73,30 @@ enum BarItem: String, Codable, CaseIterable, Identifiable {
         case .text: Thing.Kind.text.symbol
         case .all: "arrow.up.left.and.arrow.down.right"
         // These are drawn here.
-        case .fountain, .liner, .brush, .pencil, .laser: rawValue
+        case .fountain, .liner, .brush, .pencil, .laser, .tape: rawValue
         case .number: "number"
         case .zoom: "percent"
         case .closer: "plus.magnifyingglass"
         case .away: "minus.magnifyingglass"
         case .ruler: "ruler"
+        case .colours: "paintpalette"
+        case .widths: "lineweight"
+        case .sticker: "face.smiling"
+        case .timer: "timer"
+        case .speech: "mic"
+        case .comment: "text.bubble"
         }
     }
 
     /// Shows a number, and not a sign.
     var counts: Bool { self == .number || self == .zoom }
+    /// Lies there with all that it has to choose, and not behind one sign.
+    var spreads: Bool { self == .colours || self == .widths }
+    /// How many of them, and how much room each takes.
+    var parts: Int { self == .colours ? 5 : 3 }
+    static let part = 33.0
     /// How much room it takes in a row.
-    var long: Double { counts ? 58 : 40 }
+    var long: Double { spreads ? Double(parts) * Self.part : counts ? 58 : 40 }
 }
 
 /// The buttons above a notebook as they were set up: which one is where, and how large it is. Every notebook has the
@@ -274,7 +293,7 @@ struct TopBar: Codable, Equatable {
     static let low = 56.0
 
     /// How long the buttons of a place are in a row, or below each other, and how wide a glass around them is.
-    func long(_ zone: Zone, upright: Bool = false) -> Double { self[zone].reduce(0) { $0 + (upright ? 40 : $1.item.long) * $1.size } }
+    func long(_ zone: Zone, upright: Bool = false) -> Double { self[zone].reduce(0) { $0 + (upright && !$1.item.spreads ? 40 : $1.item.long) * $1.size } }
     func wide(_ zone: Zone, _ fit: Double) -> Double { self[zone].isEmpty ? 0 : long(zone) * fit + 8 }
 
     /// How much smaller than they were set up the buttons have to be for all of these to fit beside each other.
@@ -328,23 +347,29 @@ struct BarSign: View {
     var on = true
     /// What it opens is open.
     var lit = false
+    /// Where there is no room for all that it has to choose.
+    var folded = false
     @Environment(\.dock) private var dock
 
     var body: some View {
+        if item.spreads, !folded { Spread.Sample(item: item, size: size) } else { sign }
+    }
+
+    private var sign: some View {
         Group {
-            if item == .ai { Mark(.answers, size: 24 * size).foregroundStyle(Color.sign) } else if item.counts {
+            if item == .ai { Mark(.answers, size: 24 * size).foregroundStyle(Color.sign) } else if item.counts || text != nil {
                 Text(text ?? (item == .number ? "3/12" : "100%")).font(.system(size: 14 * size, weight: .semibold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.5).foregroundStyle(Color.sign.opacity(0.85))
             } else { ToolSign(symbol: symbol ?? item.symbol, color: color, size: 17 * size).opacity(on ? 1 : 0.3) }
         }
         .frame(width: (item.counts && !dock.upright ? item.long : 36) * size, height: 36 * size)
         .modifier(Lit(on: lit))
-        .frame(width: (dock.upright ? 44 : item.long) * size, height: (dock.upright ? 40 : 44) * size)
+        .frame(width: (dock.upright ? 44 : folded ? 40 : item.long) * size, height: (dock.upright ? 40 : 44) * size)
         .contentShape(Rectangle())
         .modifier(Near(lift: on ? 1.14 : 1))
     }
 
     /// Only where the bar is set up: in a notebook the tools have buttons of their own.
-    private var color: String? { Tool(rawValue: item.rawValue).flatMap { $0.writes || $0 == .laser ? Ink.last($0) : nil } }
+    private var color: String? { Tool(rawValue: item.rawValue).flatMap { $0.coloured ? Ink.last($0) : nil } }
 }
 
 extension View {
@@ -531,8 +556,8 @@ struct BarEditor: View {
         if glass, !empty { row.modifier(Pill()) } else { row }
     }
 
-    private func sign(_ item: BarItem, _ size: Double) -> some View {
-        BarSign(item: item, size: size)
+    private func sign(_ item: BarItem, _ size: Double, folded: Bool = false) -> some View {
+        BarSign(item: item, size: size, folded: folded && item.spreads)
             .background { Truth(item: item) }
             .background { if picked == item { RoundedRectangle(cornerRadius: 10).strokeBorder(.tint, lineWidth: 2) } }
             .opacity(loose == item ? 0.2 : 1)
@@ -573,7 +598,7 @@ struct BarEditor: View {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 84))], spacing: 8) {
                 ForEach(bar.unused.filter { !kind.without.contains($0) }) { item in
                     VStack(spacing: 0) {
-                        sign(item, 1.1)
+                        sign(item, 1.1, folded: true)
                         Text(item.name).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                     }
                 }

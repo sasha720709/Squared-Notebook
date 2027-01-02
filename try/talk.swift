@@ -34,6 +34,7 @@ extension Try {
         high = true
         let size = pad ? CGSize(width: 820, height: 900) : CGSize(width: 393, height: 852)
         // What the line before has left behind would be meant as well.
+        for left in [Tabs.key, TopBar.key] { UserDefaults.standard.removeObject(forKey: left) }
         for old in store.notebooks { store.update(old.id) { $0.name = "Older" } }
         for old in store.folders { store.update(folder: old.id) { $0.name = "Older" } }
         let term = store.addFolder("Semester 1", in: nil), algebra = store.addFolder("Algebra", in: nil)
@@ -96,7 +97,10 @@ extension Try {
             // One of them is the right one: the others don't fit tag and name.
             let all = (1...8).map { #"{"tag": "n\#($0)", "title": "Eigenvalues lecture", "folder": ["Algebra"]}"# }.joined(separator: ", ")
             stage.plain = #"{"changes": [\#(all)]}"#
-            Organizing.shared.start("", store, reading)
+            for (words, yes) in [("Tidy up my files", true), ("Please organize all my notes by course.", true), ("Наведи порядок в файлах", true), ("סדר את הקבצים שלי", true), ("רוצה לסדר את המחברות", true), ("Räum meine Dateien auf", true), ("Range mes fichiers", true), ("رتّب ملفاتي", true), ("Ordena mis archivos", true), ("Riordina i miei file", true),
+                                ("sorting algorithms", false), ("greedy algorithms", false), ("dynamic range notes", false), ("organic chemistry notes", false), ("порядок элементов группы", false), ("משוואות מסדר שני", false), ("notas del sistema operativo", false), ("the order of a group", false)] { check(Asked.tidying(words) == yes, "tidying: \(words)") }
+            check(Asked.back("Undo that") && Asked.back("בטל") && Asked.back("Отмени") && !Asked.back("greedy") && !Asked.back("how do I undo a commit in git"), "undo is taken wrongly")
+            Organizing.shared.start("Tidy up my files", store, reading)
             await wait(2)
             check(store[loose]?.folder == algebra.id, "it wasn't tidied up")
             check(Home.shared.word?.undo != nil, "nothing says that it was tidied up")
@@ -142,10 +146,11 @@ extension Try {
         // The words come, and the finger is gone.
         talk.voice.state = .off
         _ = await talk.letGo([])
+        var wishes: [String] = []
         func ask(_ words: String, in folder: UUID? = nil, _ script: [(String, [(String, [String: Any])])]) async {
             stage.script = script
             talk.show()
-            talk.ask(words, in: folder, store, cloud, reading)
+            talk.ask(words, in: folder, store, cloud, reading, tidy: { talk.close(); wishes.append($0) })
             for _ in 0..<100 { await wait(0.1); if !talk.chat.busy { break } }
             check(!talk.chat.busy, "it never ends: \(words)")
             await wait(1)
@@ -180,6 +185,9 @@ extension Try {
         shot()
         if let deed = talk.chat.deeds.last { talk.chat.takeBack(deed) }
         check(store[optics]?.folder == term.id && store[sheet4]?.name == "Exercise sheet 4", "several aren't taken back")
+        // Everything: that goes on in the bar.
+        await ask("Tidy up my files, by course", [("", [("tidy", ["wish": "by course"])]), ("Not asked for.", [])])
+        check(wishes == ["by course"] && stage.script.count == 1 && !talk.open && !talk.unread && !talk.out, "it isn't tidied up: \(wishes), \(stage.script.count), \(talk.open), \(talk.unread), \(talk.out)")
         if !pad {
         // Another theme from here, with the way back. What belongs to the iPad stays as it is.
         await ask("Make it mint, and get rid of the tabs", [("", [("customize", ["settings": ["theme": "mint", "tabs": false], "buttons": [["button": "ruler", "do": "put"]]])]), ("It is mint now. Tabs and the ruler are set up on your iPad.", [])])
@@ -216,6 +224,15 @@ extension Try {
         talk.close()
         await wait(1.5)
         check(talk.unread, "nothing says that the answer is there")
+        // What was done takes many lines: the button keeps above all of them.
+        Home.shared.say(plain: "Organized: 4 changes", more: (1...4).map { "“Exercise sheet \($0)” → “Eigenvalues and diagonalization, exercises \($0)”, Linear algebra" }, undo: {})
+        await wait(1)
+        shot()
+        func pads(_ view: UIView) -> [UIView] { ("\(type(of: view))" == "Pad" ? [view] : []) + view.subviews.flatMap(pads) }
+        let low = pads(host.view).map { $0.convert($0.bounds, to: host.view).maxY }.max() ?? 0, free = size.height - host.view.safeAreaInsets.bottom - 20 - Home.shared.tall
+        say("the bar is \(Home.shared.tall) high, the button ends at \(low) and has room until \(free)")
+        check(Home.shared.tall > 90 && low > 0 && low <= free, "the button lies over what was done: it ends at \(low), the bar begins at \(free)")
+        Home.shared.word = nil
         // Opened.
         await ask("Open page 3 of linear algebra", [("Let me look.", [("find", ["words": "algebra"])]), ("Here it is:", [("open", ["item": tag("Linear algebra"), "page": 3])]), ("Not asked for.", [])])
         check(talk.chat.turns.last?.answer == "" && stage.script.count == 1, "it talks instead of going there: \(talk.chat.turns.last?.answer ?? "")")
@@ -229,6 +246,7 @@ extension Try {
 extension Try {
     /// A real touch on the button: short, long, slid away, taken away, and while the app is busy.
     func touched(_ talk: Talk, _ all: UIView, _ store: Store, _ shot: @escaping () -> Void) async {
+        func writing(_ view: UIView) -> Bool { view is UITextView && view.isFirstResponder || view.subviews.contains(where: writing) }
         func pads(_ view: UIView) -> [UIView] { ("\(type(of: view))" == "Pad" ? [view] : []) + view.subviews.flatMap(pads) }
         let own = (all.window?.gestureRecognizers ?? []).filter { "\(type(of: $0))" == "Press" }
         check(!own.isEmpty, "the button has no gesture")
@@ -269,6 +287,7 @@ extension Try {
         for (name, long, busy) in [("a tap", 0.08, 0.0), ("a very quick tap", 0.015, 0), ("a tap while the app is busy", 0.08, 0.25), ("a slow tap", 0.22, 0), ("a tap again", 0.08, 0)] {
             await go(name, long: long, busy: busy)
             if some { check(talk.open && !talk.held && talk.voice.state == .off, "\(name) doesn't open the card") } else { check(!talk.open, "\(name) opens a card without an AI") }
+            if some, name == "a tap" { await wait(0.6); check(writing(all), "a tap brings no keyboard") }
             if name == "a tap" { await wait(1); shot() }
             await away()
             if !some { all.endEditing(true); NotificationCenter.default.post(name: Notification.Name("go"), object: [Route]()); await wait(0.5) }

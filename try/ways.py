@@ -37,8 +37,40 @@ if os.path.exists(p):
     s=open(p).read(); a='@Environment(\\.accessibilityReduceMotion) private var still'
     assert s.count(a)==2; open(p,'w').write(s.replace(a,'private var still: Bool { false }'))
 
+p='app/Upward.swift'; s=open(p).read() if os.path.exists(p) else ''
+if 'var calm' in s: open(p,'w').write(s.replace('@Environment(\\.accessibilityReduceMotion) private var calm','private var calm: Bool { false }'))
+# On a Mac a tile is now and then lifted as soon as a finger comes down, and then the swipe is lost to that. An iPad waits
+# for half a second. So nothing can be lifted here while swipes are tried; with "lifted" it can (try/moodle.swift).
+l='app/LibraryView.swift'; t=open(l).read()
+for a in ('        .draggable(on == true ? selected.map','                    .draggable(Item.folder(id).id)'):
+    if t.count(a)==1: t=t.replace(a,a.replace('.draggable(','.lifted('))
+open(l,'w').write(t)
+l='app/Homework.swift'; t=open(l).read() if os.path.exists(l) else ''
+if t.count('        .onDrag {\n')==1: open(l,'w').write(t.replace('        .onDrag {\n','        .lifted {\n'))
+# All homework is shown from the beginning, as if "Show all" had been tapped (Campus.whole, try/moodle.swift).
+t=open(l).read() if os.path.exists(l) else ''; a='    @State private var all = false\n    @State private var pick: Pick?\n'
+if t.count(a)==1: open(l,'w').write(t.replace(a,a.replace('= false','= Campus.whole')))
+# "often": what the app knows of a swipe when it has to decide.
+s=open(p).read() if os.path.exists(p) else ''
+for a,b in (('            let speed = pan.velocity(in: nil)\n','            let speed = pan.velocity(in: nil)\n            if CommandLine.arguments.contains("often") { say("    begin? after \\(time), speed \\(speed), way \\(pan.translation(in: nil)), on \\(on)") }\n'),
+            ('        /// The scrolling waits until it is clear','''        func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
+            if CommandLine.arguments.contains("often") { told("together with \\(type(of: other)) on \\(other.view.map { "\\(type(of: $0))" } ?? "no view"), \\(other.state.rawValue)?") }
+            return CommandLine.arguments.contains("both")
+        }
+        func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldRequireFailureOf other: UIGestureRecognizer) -> Bool {
+            if CommandLine.arguments.contains("often") { told("only after \\(type(of: other)) on \\(other.view.map { "\\(type(of: $0))" } ?? "no view"), \\(other.state.rawValue)?") }
+            return false
+        }
+
+        /// The scrolling waits until it is clear'''),
+            ('        let pan = UIPanGestureRecognizer()\n','        let pan = CommandLine.arguments.contains("often") ? ToldPan() : UIPanGestureRecognizer()\n        if CommandLine.arguments.contains("often") { told("made, towards \\(sign), on \\(on)") }\n'),
+            ('        (context.coordinator.sign, context.coordinator.on, context.coordinator.lands) = (sign, on, lands)\n','        if CommandLine.arguments.contains("often") { told("brought up to date, towards \\(sign), on \\(on), state \\(pan.state.rawValue), touches \\(pan.numberOfTouches)") }\n        (context.coordinator.sign, context.coordinator.on, context.coordinator.lands) = (sign, on, lands)\n'),
+            ('            leaves(pan.state == .ended','            if CommandLine.arguments.contains("often") { say("    left: state \\(pan.state.rawValue), way \\(way), whole \\(whole), speed \\(speed), after \\(judge.time)") }\n            leaves(pan.state == .ended')):
+    if s.count(a)==1: s=s.replace(a,b)
+if s: open(p,'w').write(s)
+
 # With "iphone" at the start, the app thinks that it is on one.
-for p,a,b in (('app/Kit.swift','static let here = UIDevice.current.userInterfaceIdiom == .phone','static let here = CommandLine.arguments.contains("iphone")'),
+for p,a,b in (('app/Kit.swift','static let here = UIDevice.current.userInterfaceIdiom == .phone','nonisolated(unsafe) static var here = CommandLine.arguments.contains("iphone")'),
               ('app/LibraryView.swift','static let pad = UIDevice.current.userInterfaceIdiom == .pad','static let pad = !CommandLine.arguments.contains("iphone")')):
     s=open(p).read(); assert s.count(a)==1; open(p,'w').write(s.replace(a,b))
 
@@ -48,7 +80,7 @@ if s.count(a)==1: open(p,'w').write(s.replace(a,'@State private var from = Comma
 
 # "key": as if somebody had saved a key for Claude. "earlier": on an iPhone the earlier answers are out.
 p='app/Chat.swift'; s=open(p).read(); a='    static func kept(_ provider: Provider) -> String? {\n'
-assert s.count(a)==1; open(p,'w').write(s.replace(a,a+'        if CommandLine.arguments.contains("key") { return provider == .claude ? "sk-ant-none" : nil }\n'))
+assert s.count(a)==1; open(p,'w').write(s.replace(a,a+'        if CommandLine.arguments.contains("flow") { return "sk-none" }\n        if CommandLine.arguments.contains("key") { return provider == .claude ? "sk-ant-none" : nil }\n'))
 p='app/AskPanel.swift'; s=open(p).read()
 for a,b in (('@State private var open = false\n    @State private var tall = false\n','@State private var open = CommandLine.arguments.contains("earlier")\n    @State private var tall = CommandLine.arguments.contains("earlier")\n'),
             ('chat.answers.only(from: form == .low ? chat.turns.count - (coming ? 1 : 0) : 0)','chat.answers.only(from: form == .low && !CommandLine.arguments.contains("earlier") ? chat.turns.count - (coming ? 1 : 0) : 0)')):
@@ -95,7 +127,9 @@ open(p,'w').write(s)
 p='app/Customize.swift'; s=open(p).read(); a='            .onAppear { First.shared.found(.customize) }\n'
 assert s.count(a)==1; open(p,'w').write(s.replace(a,a+'            .task { if CommandLine.arguments.contains("over") { try? await Task.sleep(for: .seconds(1.5)); arranging = true } }\n'))
 p='app/TopBar.swift'; s=open(p).read(); a='        BarSign(item: item, size: size)\n            .background { if picked == item'
-assert s.count(a)==1; open(p,'w').write(s.replace(a,'        BarSign(item: item, size: size)\n            .background { Truth(item: item) }\n            .background { if picked == item'))
+f=', folded: folded && item.spreads' if 'folded && item.spreads' in s else ''
+a=a.replace('size: size)','size: size'+f+')')
+assert s.count(a)==1; open(p,'w').write(s.replace(a,'        BarSign(item: item, size: size'+f+')\n            .background { Truth(item: item) }\n            .background { if picked == item'))
 
 # "lever": behind both buttons of the left menu is a view that says whether they are still there.
 for p,a,b in (('app/Home.swift','Lever(home: home, narrow: narrow, beside: true).modifier(Glass(shape: Circle(), lively: true))','Lever(home: home, narrow: narrow, beside: true).background { Behind(name: "header") }.modifier(Glass(shape: Circle(), lively: true))'),
@@ -145,6 +179,10 @@ if os.path.exists('app/Remarks.swift'):
                 ('func save(_ secret: String?) -> Bool {\n','func save(_ secret: String?) -> Bool {\n        if name == "remote" || name == "account" { Calls.secrets[name] = secret; return true }\n')):
         assert s.count(a)==1, a; s=s.replace(a,b)
     open(p,'w').write(s)
+
+# "extras": the dashes around what is circled can be seen.
+p='app/PageView.swift'; s=open(p).read(); a='    private let line = CAShapeLayer()\n'
+assert s.count(a)==1; open(p,'w').write(s.replace(a,a.replace('private ','')))
 
 # "ring": what is circled can be seen, and every menu that is offered is noted (more/ring.swift).
 if 'func circles' in open('app/PageView.swift').read():
@@ -227,7 +265,7 @@ else: open('app/Try-talk.swift','w').write('extension Try { func talking() async
 p='app/Subscription.swift'
 if os.path.exists(p):
     s=open(p).read()
-    for a,b in (('static let sold = ','static var made: String?\n    static var sold = '),('private(set) var paid = false','var paid = false'),('private(set) var proof: String?','var proof: String?'),
+    for a,b in (('private static let open = false','static var made: String?\n    private static let open = false'),('private(set) var paid = false','var paid = false'),('private(set) var proof: String?','var proof: String?'),
                 ('        for await one in Transaction.currentEntitlements {','        found = Self.made\n        if CommandLine.arguments.contains("vault") { (paid, looked) = (found != nil, true); let new = found != nil && found != proof; proof = found; if new { Vault.shared.sync() }; return }\n        for await one in Transaction.currentEntitlements {')):
         assert s.count(a)==1, a; s=s.replace(a,b)
     open(p,'w').write(s)
@@ -241,3 +279,49 @@ if os.path.exists('app/Tailor.swift'):
     p='app/Remote.swift'; s=open(p).read(); a='    private(set) var deeds: [Deed] = []'
     assert s.count(a)==1; open(p,'w').write(s.replace(a,'    var deeds: [Deed] = []'))
 else: open('app/Try-tailor.swift','w').write('extension Try { func tailor() async {} }\n')
+
+# "extras": what hangs from the new buttons, drawn by itself (try/extras.swift).
+if os.path.exists('app/Countdown.swift'):
+    for p,a in (('app/Countdown.swift','private struct TimerChoices'),('app/Tools.swift','private struct TapeChoices')):
+        s=open(p).read(); assert s.count(a)==1, a; open(p,'w').write(s.replace(a,a[8:]))
+    p='app/PageView.swift'; s=open(p).read()
+    for a in ('private var raised: Set<UUID>','private var held: UUID?'):
+        assert s.count(a)==1, a; s=s.replace(a,a[8:])
+    open(p,'w').write(s)
+else: open('app/Try-extras.swift','w').write('extension Try { func extras() async {} }\n')
+
+# "comments": its signs and the words in its card.
+if os.path.exists('app/Comment.swift'):
+    for p,a in (('app/PageView.swift','private var pinViews:'),('app/Comment.swift','private var words: String\n    private let save')):
+        s=open(p).read(); assert s.count(a)==1, a; open(p,'w').write(s.replace(a,a[8:]))
+else: open('app/Try-comments.swift','w').write('extension Try { func comments() async {} }\n')
+
+# "menu beside": behind every tile and behind the left menu is a view that knows where it is.
+for p,a,n in (('app/Tiles.swift','                            tile\n','tile'),('app/Home.swift','                side\n                    .frame(width: wide)\n','menu itself')):
+    s=open(p).read(); assert s.count(a)==1, a; open(p,'w').write(s.replace(a,a+'.background { if CommandLine.arguments.contains("beside") { Behind(name: "'+n+'") } }\n'))
+
+# "moodle": a pretend university answers (try/moodle.swift). The Keychain isn't open to this program.
+p='app/Moodle.swift'; s=open(p).read(); s=s.replace('Self.ticket.saved','Campus.token').replace('Self.ticket.save(nil)','Campus.token = nil')
+a='    func signOut() {'; assert s.count(a)==1
+open(p,'w').write(s.replace(a,'    func pretend() { signed = true }\n    static func trial(_ place: School) async throws -> (School, Site, [Door]) { let site = try await site(place); return (place, site, doors(site, place)) }\n\n'+a))
+p='app/SquaredApp.swift'; s=open(p).read(); a='        way.urlCache = nil\n'; assert s.count(a)==1
+open(p,'w').write(s.replace(a,a+'        way.protocolClasses = [Campus.self, Cable.self] + (way.protocolClasses ?? [])\n'))
+# Coming back from another app is played: the system's own notification upsets the system when it was never away.
+p='app/Hands.swift'; s=open(p).read(); a='forName: UIApplication.willEnterForegroundNotification'
+if a in s: assert s.count(a)==1; open(p,'w').write(s.replace(a,'forName: Notification.Name("came back")'))
+
+p='app/PageView.swift'; s=open(p).read()
+for a in ('private func write(_ thing: Thing, _ cell','private func hold(_ id: UUID)','private var writing: (thing'):
+    assert s.count(a)==1,a; s=s.replace(a,a.replace('private ',''))
+open(p,'w').write(s)
+
+# Since the pages of a PDF are "leaves" that any thread may draw, the checks that draw a page of their own wrap it.
+if 'final class Leaf' in open('app/Papers.swift').read():
+    for p,a,b in (('app/Try-moodle.swift','Papers.image(sheets!.page(at: page)!.pageRef!,','Papers.image(Papers.Leaf(sheets!.page(at: page)!.pageRef!),'),('app/Try-soaks.swift','Papers.image(page, CGSize','Papers.image(Papers.Leaf(page), CGSize')):
+        s=open(p).read(); open(p,'w').write(s.replace(a,b))
+# What the menu of a selection does.
+p='app/PageView.swift'; s=open(p).read()
+if 'private func copyPicked()' in s: open(p,'w').write(s.replace('private func copyPicked()','func copyPicked()'))
+# A page that goes away beside the main thread may close the app.
+p='app/PageView.swift'; s=open(p).read(); a='deinit { early?.withLock { $0 = true } }'
+if a in s: assert s.count(a)==1; open(p,'w').write(s.replace(a,'deinit { early?.withLock { $0 = true }; if !Thread.isMainThread { wrong += 1; say("WRONG a page went away beside the main thread") } }'))

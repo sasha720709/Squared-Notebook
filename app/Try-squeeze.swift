@@ -11,6 +11,8 @@ import UIKit
     static func again() { (tops, drawn, last, stuck) = ([], 0, [], false) }
 
     static func note(_ start: Double, _ room: Double, _ stacked: Bool, _ fit: Double) {
+        // Other checks in the same run draw as often as they like.
+        guard CommandLine.arguments.contains("squeeze") else { return }
         drawn += 1
         last = last.suffix(5) + ["\(start) of \(room)\(stacked ? " two rows" : "") x \(fit), row at \(tops.last.map { "\($0)" } ?? "?")"]
         if drawn == 60 {
@@ -101,6 +103,22 @@ extension Try {
         func every(_ from: Double, _ to: Double, _ step: Double = 1) -> [Double] { Array(stride(from: from, through: to, by: -step)) }
         /// The windows of all iPads, whole and beside another app.
         let real: [Double] = [1376, 1366, 1210, 1194, 1180, 1133, 1112, 1080, 1032, 1024, 981.5, 834, 820, 810, 782, 768, 744, 694, 678, 639, 590, 561, 551.5, 507, 438, 375, 320]
+        // The layouts that people know from other apps, with one and with two notebooks open.
+        if CommandLine.arguments.contains("layouts") {
+            for layout in [Familiar.rows, .floating] {
+                for (key, value) in layout.values { kept.set(value, forKey: key) }
+                Beat.tall = 0
+                go(0)
+                await wait(1.2)
+                await look("\(layout), one notebook", every(900, 740, 2) + real)
+                go(1)
+                await wait(1.2)
+                Beat.tall = 44
+                await look("\(layout), two notebooks, beside the window's buttons", every(930, 780, 2) + every(520, 320, 4) + real)
+                for key in Familiar.keys { kept.removeObject(forKey: key) }
+            }
+            return say("squeeze: \(wrong) things wrong, \(loops) widths without rest")
+        }
         go(0)
         await wait(1.2)
         await look("one notebook", every(900, 760) + real)

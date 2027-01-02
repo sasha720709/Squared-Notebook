@@ -38,6 +38,31 @@ extension Try {
             store.update(book) { ($0.name, $0.folder, $0.cover) = (name, folder, cover) }
             store.touch(book)
         }
+        // "compact": how close everything stands, with more in it and names of every length.
+        if CommandLine.arguments.contains("compact") {
+            for name in ["Physics", "Mathematics", "Economics"] { _ = store.addFolder(name, in: nil) }
+            for (name, wide) in [("Lecture 4", true), ("Introduction to quantum mechanics", false), ("Notes for the exam in linear algebra with answers", true), ("Weekend", false), ("Дифференциальные уравнения", false), ("Электродинамика", false), ("Wahrscheinlichkeitsrechnung", false)] {
+                let book = make(2, down: false)
+                store.update(book) { ($0.name, $0.folder, $0.wides) = (name, nil, wide ? Set($0.pages.map(\.uuidString)) : nil) }
+                store.touch(book)
+            }
+            for (name, size, open) in [("iPad 13", CGSize(width: 1032, height: 1376), true), ("iPad 13 without the menu", CGSize(width: 1032, height: 1100), false), ("iPad 11", CGSize(width: 834, height: 1100), true)] {
+                if Home.shared.isOpen(false) != open { Home.shared.toggle(false) }
+                let host = put(AnyView(LibraryView()), size)
+                await wait(2.5)
+                shots.append((name, shot(host)))
+                away(host)
+            }
+            // In the bin they still stand on one line.
+            for one in store.notebooks where ["Lecture 4", "Statistics", "Weekend", "Thermodynamics"].contains(one.name) { store.delete(.notebook(one.id)) }
+            let bin = put(AnyView(TrashView()), CGSize(width: 820, height: 420))
+            await wait(2)
+            shots.append(("the bin", shot(bin)))
+            away(bin)
+            say("shelf compact: \(wrong) things wrong")
+            high = true
+            return
+        }
         for (name, one, size) in [("the home screen", AnyView(LibraryView()), CGSize(width: 1180, height: 820)),
                                   ("a narrow window", AnyView(LibraryView()), CGSize(width: 420, height: 820)),
                                   ("a folder", AnyView(NavigationStack { FolderView(id: term.id, path: .constant([.folder(term.id)])).environment(Talk()) }), CGSize(width: 820, height: 700))] {

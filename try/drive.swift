@@ -142,6 +142,8 @@ extension Try {
         for seed in 1...6 { await gale(UInt64(seed), calm: true) }
         for seed in 1...30 { await gale(UInt64(seed), calm: false) }
         Gadget.onDrive = false
+        for one in Gadget.ghosts.prefix(12) { say("    a device that was put away wrote \(one)") }
+        check(Gadget.ghosts.isEmpty, "\(Gadget.ghosts.count) times a device wrote that had been put away")
         say("drive: \(wrong) things wrong, \(Heaven.calls) calls")
     }
 

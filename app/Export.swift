@@ -48,6 +48,7 @@ enum Export {
         let drawing = Disk.queue.sync { Disk.drawing(notebook.id, page) }
         let box = drawing.bounds.intersection(CGRect(origin: .zero, size: size))
         if !box.isNull, !box.isEmpty { lay(drawing, box, min(2.5, 6000 / max(box.width, box.height)), on: Papers.tone(notebook.id, print, notebook.pictures(page), size), dark: dark) }
+        Thing.cover(notebook.things(page), in: context)
         context.restoreGState()
     }
 
@@ -58,7 +59,7 @@ enum Export {
         // Things on a whiteboard may be very far from each other.
         let scale = notebook.isBoard ? min(scale, 4000 / max(whole.width, whole.height)) : scale
         let drawing = Disk.queue.sync { Disk.drawing(notebook.id, page) }, printed = Papers.page(notebook.id, print)
-        let pictures = notebook.pictures(page), things = notebook.things(page)
+        let pictures = notebook.pictures(page), things = notebook.things(page).filter { $0.comment == nil }
         guard printed != nil || !pictures.isEmpty || !things.isEmpty else { return ink(drawing, whole, scale, dark: dark) }
         let format = UIGraphicsImageRendererFormat()
         format.scale = scale
@@ -73,6 +74,8 @@ enum Export {
             Picture.draw(pictures, notebook.id, in: context.cgContext)
             Thing.draw(things, in: context.cgContext, dark: dark)
             if !drawing.strokes.isEmpty { lay(drawing, whole, scale, on: Papers.tone(notebook.id, print, pictures, notebook.size(page)), dark: dark) }
+            // An AI sees what is under it.
+            Thing.cover(things, in: context.cgContext, lifted: !shown)
         }
     }
 

@@ -29,6 +29,8 @@ extension Try {
         }
         let cloud = Cloud(store), icloud = ICloud(store), reading = Reading(store)
         for key in ["welcomed", "news", "clues", "ai.asked"] { UserDefaults.standard.removeObject(forKey: key) }
+        // Another check before this one may have left some, and who has notebooks is not new.
+        for one in store.notebooks { store.delete(.notebook(one.id)) }
         let first = First.shared
         first.begin(store)
         check(first.open, "no welcome at the first start")

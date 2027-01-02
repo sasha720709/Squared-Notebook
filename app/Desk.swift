@@ -16,13 +16,15 @@ enum Paper {
 enum Tool: String {
     case pen, marker, eraser, lasso, shape, note, text
     /// Only for those who put them in the bar.
-    case fountain, liner, brush, pencil, laser
+    case fountain, liner, brush, pencil, laser, tape, comment
 
     /// They share the colours to choose from.
     static let pens: [Tool] = [.pen, .fountain, .liner, .brush, .pencil]
     var isPen: Bool { Self.pens.contains(self) }
     /// Whether it leaves ink.
     var writes: Bool { isPen || self == .marker }
+    /// Whether it has a colour of its own to choose.
+    var coloured: Bool { writes || self == .laser || self == .tape }
     /// Whether scratching something out and tapping a circle mean something. In a drawing they would be a part of it.
     var signs: Bool { isPen && self != .pencil && self != .brush }
     /// Its button in the bar.
@@ -91,6 +93,8 @@ final class Desk {
     /// What lies over the page, by name, in the window.
     @ObservationIgnored var covers: [String: CGRect] = [:]
     @ObservationIgnored lazy var trace = Trace()
+    /// For what is said to be written on the page.
+    @ObservationIgnored lazy var voice = Voice()
     /// The dot of the laser pointer, over everything.
     @ObservationIgnored lazy var laser = Laser()
     /// While pages are only read, the Pencil is the laser pointer for whoever has one in the bar.
@@ -157,7 +161,7 @@ final class Desk {
     @ObservationIgnored private var quiet: Task<Void, Never>?
     @ObservationIgnored private var before = Tool.pen
     /// The pen or the highlighter, whichever was in the hand last.
-    @ObservationIgnored private var writer = Tool.pen
+    @ObservationIgnored private(set) var writer = Tool.pen
     @ObservationIgnored private var painted: [String] = []
     @ObservationIgnored private var closed = Date.distantPast
     @ObservationIgnored private var pause: Task<Void, Never>?
@@ -183,7 +187,7 @@ final class Desk {
         unpack()
         // What is laid down belongs to the last whiteboard; one starts with a pen. So does one whose tool was put away.
         let first = Tool.pens.first(where: has) ?? .pen
-        if [.shape, .note, .text, .laser].contains(tool) || !has(tool) { tool = first }
+        if [.shape, .note, .text, .laser, .tape, .comment].contains(tool) || !has(tool) { tool = first }
         nib = tool.isPen ? tool : first
         writer = tool.writes ? tool : first
         // The colour in use can always be chosen.
@@ -191,6 +195,7 @@ final class Desk {
         if !lights.contains(light) { keep(lights + [light], light: true) }
         count = notebook.pages.count
         at = min(max(notebook.open, 0), count - 1)
+        Remote.shared.used()
         // Whoever comes back to it from another notebook finds it as it was.
         if others, let left = Self.left[id] {
             (panel, panelLeft, circled) = (left.panel, left.panelLeft, left.circled)
@@ -233,6 +238,7 @@ final class Desk {
 
     func close() {
         Steps.log("closed")
+        voice.cancel()
         flush()
         remember()
         Self.all = Self.opened.filter { $0 !== self }.map(Open.init)
@@ -262,6 +268,7 @@ final class Desk {
     /// The strip has come to another page.
     func turned(to index: Int) {
         Steps.log("page \(index + 1)")
+        Remote.shared.used()
         at = index
         circled = nil
         undoChanged()
@@ -276,16 +283,16 @@ final class Desk {
 
     /// A new page beside the open one, or at one of the ends.
     func addPage(_ spot: Spot) {
-        guard let book, !reading else { return }
+        guard let book, !reading, !book.pages.isEmpty else { return }
         Steps.log("new page")
-        let page = UUID(), index = switch spot {
+        let at = min(max(at, 0), book.pages.count - 1), page = UUID(), index = switch spot {
         case .before: at
         case .after: at + 1
         case .first: 0
         case .last: book.pages.count
         }
         // It has the shape of the one it comes after, or before, and the paper of the open one.
-        let near = book.pages[spot == .first ? 0 : min(spot == .last ? book.pages.count - 1 : at, book.pages.count - 1)], wide = book.size(near).width > book.size(near).height
+        let near = book.pages[spot == .first ? 0 : spot == .last ? book.pages.count - 1 : at], wide = book.size(near).width > book.size(near).height
         let sheet = sheet, tint = tint
         store?.update(book.id) {
             $0.pages.insert(page, at: index)
@@ -327,6 +334,7 @@ final class Desk {
     func tint(_ page: UUID) -> Tint { book?.tint(page) ?? .blue }
     func size(_ page: UUID) -> CGSize { book?.size(page) ?? Paper.size }
     func pictures(_ page: UUID) -> [Picture] { book?.pictures(page) ?? [] }
+    func holds(_ page: UUID) -> Bool { book?.pages.contains(page) == true }
     func things(_ page: UUID) -> [Thing] { book?.things(page) ?? [] }
     var notebook: UUID? { id }
     var board: Bool { book?.isBoard == true }
@@ -421,6 +429,9 @@ final class Desk {
         versions[page, default: 0] += 1
     }
 
+    /// What lies on a page now, from somewhere else. Undo knows of it if the page is there.
+    func lay(_ things: [Thing], on page: UUID) { if !strip.lay(things, on: page) { setThings(things, on: page) } }
+
     /// Lays a photo on the open page, where one is looking, and leaves it in the hand.
     func insert(_ image: UIImage, at spot: CGPoint? = nil) {
         guard let id, let page = strip.page else { return }
@@ -431,9 +442,7 @@ final class Desk {
     /// Copies the open page: for this app with all that is on it, for others as a PDF.
     func copyPage() {
         flush()
-        guard var book else { return }
-        let page = book.pages[at]
-        guard let data = try? PropertyListEncoder().encode(Copied(book, page)) else { return }
+        guard var book, let page = current, let data = try? PropertyListEncoder().encode(Copied(book, page)) else { return }
         book.pages = [page]
         UIPasteboard.general.setItems([[Copied.type: data, UTType.pdf.identifier: Export.pdf(book)]])
     }
@@ -457,10 +466,10 @@ final class Desk {
         } else if let images = board.images, !images.isEmpty { for image in images { insert(image, at: spot) } }
         else if board.hasImages || board.contains(pasteboardTypes: [UTType.fileURL.identifier]) {
             // A photo that is still in its file, or one that iPadOS doesn't hand over.
-            take(board.itemProviders, at: spot, else: String(localized: "iPadOS didn't hand over the picture. Allow it in the Settings of the iPad: Apps, Open Write, Paste from Other Apps. Or drag the photo onto the page."))
+            take(board.itemProviders, at: spot, else: String(localized: "Allow pasting in the Settings app: Apps, Open Write, Paste from Other Apps."))
         }
         else if !Self.clip.isEmpty { strip.page?.paste(at: spot) }
-        else { trouble = String(localized: "There is nothing to paste. Copy a page, a picture or something you circled first.") }
+        else { trouble = String(localized: "There is nothing to paste.") }
     }
 
     /// Lays down the pictures that were dropped or copied somewhere else.
@@ -510,6 +519,7 @@ final class Desk {
                 if let sheet = copied.sheet { $0.sheets = ($0.sheets ?? [:]).merging([key: sheet]) { $1 } }
                 $0.lay(copied.dark == true ? .dark : copied.gray == true ? .gray : .blue, on: key)
                 if copied.wide == true { $0.wides = ($0.wides ?? []).union([key]) }
+                if let things = copied.things { $0.things = ($0.things ?? [:]).merging([key: things]) { $1 } }
                 if let pictures = copied.pictures { $0.pictures = ($0.pictures ?? [:]).merging([key: pictures]) { $1 } }
                 $0.changed = .now
             }
@@ -533,7 +543,7 @@ final class Desk {
         guard let book, !reading, pages != book.pages, Set(pages) == Set(book.pages) else { return }
         Steps.log("pages in another order")
         flush()
-        at = pages.firstIndex(of: book.pages[at]) ?? 0
+        at = current.flatMap(pages.firstIndex) ?? 0
         strip.arrange(pages, at: at)
         store?.update(book.id) {
             $0.pages = pages
@@ -552,12 +562,25 @@ final class Desk {
         }
     }
 
-    func removePage() {
+    /// Takes away pages that the AI has laid in. One that the user has written on stays.
+    func discard(_ pages: [UUID]) {
+        flush()
+        for page in pages {
+            guard let book, !reading, book.pages.count > 1, let index = book.pages.firstIndex(of: page), book.pictures(page).isEmpty, book.things(page).isEmpty,
+                  drawing(page)?.strokes.isEmpty == true else { continue }
+            removePage(index)
+        }
+    }
+
+    /// The open page, or another one. Then the open one stays open.
+    func removePage(_ other: Int? = nil) {
         Steps.log("page deleted")
         flush()
-        guard let book, !reading else { return }
+        guard let book, !reading, book.pages.indices.contains(at) else { return }
         var pages = book.pages
-        let gone = pages.remove(at: at), file = Disk.ink(book.id, gone)
+        let index = other ?? at, near = index == at
+        guard pages.indices.contains(index) else { return }
+        let gone = pages.remove(at: index), file = Disk.ink(book.id, gone)
         versions[gone] = nil
         set(remarks.filter { $0.page != gone })
         if pages.isEmpty {
@@ -572,8 +595,11 @@ final class Desk {
             }
             strip.open(book.id, pages: pages, at: 0)
             turned(to: 0)
-        } else {
+        } else if near {
             strip.remove(gone)
+        } else {
+            at = index < at ? at - 1 : at
+            strip.arrange(pages, at: at)
         }
         count = pages.count
         store?.update(book.id) {
@@ -817,6 +843,7 @@ final class Desk {
     func changed(_ page: PageView) {
         guard !gone else { return }
         Steps.log("page changed")
+        Remote.shared.used()
         unsaved[page.id] = page
         pending?.cancel()
         pending = Task { [weak self] in
@@ -975,7 +1002,7 @@ final class Desk {
     func sight(ring: UIBezierPath? = nil) -> Sight? {
         guard let current, let book else { return nil }
         let area = reading ? book.area(current) : strip.page?.area(ring?.bounds) ?? CGRect(origin: .zero, size: Paper.size)
-        return Sight(page: current, area: area, thousand: Provider.current == .gemini)
+        return Sight(page: current, area: area, thousand: [.gemini, .chatgpt].contains(Provider.current))
     }
 
     private func closeUp(_ part: CGRect) -> Task<Data, Never> { draw(part, min(3, 1500 / max(part.width, part.height)), ring: nil) }
@@ -992,6 +1019,7 @@ final class Desk {
                     if let id { Picture.draw(pictures, id, in: context) }
                     Thing.draw(things, in: context)
                     Export.lay(drawing, part, scale, on: tone)
+                    Thing.cover(things, in: context, lifted: true)
                     guard let ring else { return }
                     context.setStrokeColor(UIColor.systemRed.cgColor)
                     context.setLineWidth(3)
@@ -1015,6 +1043,7 @@ final class Desk {
             if let id { Picture.draw(page?.pictures ?? [], id, in: context.cgContext) }
             Thing.draw(page?.things ?? [], in: context.cgContext, dark: dark)
             Export.lay(page?.drawing ?? PKDrawing(), part, format.scale, on: page?.tone, dark: dark)
+            Thing.cover(page?.things ?? [], in: context.cgContext)
         }
     }
 
