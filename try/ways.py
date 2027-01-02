@@ -174,11 +174,15 @@ if os.path.exists('app/Remarks.swift'):
         for p,pairs in (('app/Remote.swift',[('        let (data, answer) = try await URLSession.own.data(for: request), status = ','        try Net.before(request)\n        let (data, answer) = try await URLSession.own.data(for: request), status = '),
                                              ('        guard (200..<300).contains(status) else { throw Refused(status: status, said: data) }\n','        try Net.after(request, data)\n        guard (200..<300).contains(status) else { throw Refused(status: status, said: data) }\n')]),
                         ('app/Account.swift',[('    private(set) var pass = ','    var pass = ')]),
-                        ('app/Vault.swift',[('    nonisolated private static let drawn = ','    nonisolated(unsafe) static var drawn = ')]),
                         ('app/Store.swift',[('var inUse: Set<UUID> { Set(','var inUse: Set<UUID> { Gadget.held ?? Set(')])):
             s=open(p).read()
             for a,b in pairs: assert s.count(a)==1, a; s=s.replace(a,b)
             open(p,'w').write(s)
+        # An app before build 243 sends what is written only after Claude's pictures, and never makes them once more: 0.
+        p='app/Vault.swift'; s=open(p).read(); a='    nonisolated private static let drawn = '
+        if s.count(a)==1: s=s.replace(a,'    nonisolated(unsafe) static var drawn = ')
+        else: s+='\nextension Vault { nonisolated static var drawn: Int { get { 0 } set {} } }\n'
+        open(p,'w').write(s)
     # The secret of this device is kept without a Keychain.
     p='app/Chat.swift'; s=open(p).read()
     for a,b in (('    var saved: String? {\n        var ask = query','    var saved: String? {\n        if name == "remote" || name == "account" { return Calls.secrets[name] }\n        var ask = query'),

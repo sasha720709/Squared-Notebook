@@ -122,11 +122,7 @@ final class Moodle {
 
     /// What is still to be done, the most urgent first, or as the user has put it. One without a deadline is there for three weeks.
     var open: [Homework] {
-        let todo = kept.homework.filter { one in
-            guard !kept.done.contains(one.id), !kept.hidden.contains(one.id), kept.checked?[one.id] == nil || due(one) else { return false }
-            return one.due.map { $0 > .now } ?? (one.changed > .now.addingTimeInterval(-21 * 86_400))
-        }
-        .sorted { ($0.due ?? .distantFuture, $0.id) < ($1.due ?? .distantFuture, $1.id) }
+        let todo = urgent
         guard let order = kept.order else { return todo }
         var put = order.compactMap { id in todo.first { $0.id == id } }
         // One that came later stands before the first that is due after it.
@@ -136,9 +132,13 @@ final class Moodle {
         return put
     }
 
-    /// Whether the user has put it in an order.
-    var sorted: Bool { kept.order != nil }
-    func sort() { kept.order = nil }
+    private var urgent: [Homework] {
+        kept.homework.filter { one in
+            guard !kept.done.contains(one.id), !kept.hidden.contains(one.id), kept.checked?[one.id] == nil || due(one) else { return false }
+            return one.due.map { $0 > .now } ?? (one.changed > .now.addingTimeInterval(-21 * 86_400))
+        }
+        .sorted { ($0.due ?? .distantFuture, $0.id) < ($1.due ?? .distantFuture, $1.id) }
+    }
 
     /// Takes one to the place of another.
     func move(_ id: Int, to other: Int) { if let place = open.firstIndex(where: { $0.id == other }) { move(id, at: place) } }
@@ -148,7 +148,8 @@ final class Moodle {
         var now = open.map(\.id)
         guard let from = now.firstIndex(of: id), now.indices.contains(to), from != to else { return }
         now.insert(now.remove(at: from), at: to)
-        kept.order = now
+        // Put back by deadline, it goes on by deadline.
+        kept.order = now == urgent.map(\.id) ? nil : now
     }
 
     func hide(_ homework: Homework) { kept.hidden.insert(homework.id) }

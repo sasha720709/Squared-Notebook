@@ -474,23 +474,25 @@ extension Try {
         await one.sync()
         let pictures = Net.sent
         say("the pictures for Claude: \(Net.told), \(vault.trouble ?? "no trouble"). Written meanwhile: sent at \(puts(small)), the long notebook at \(puts(waves)) of \(Net.calls.count)")
-        check(Net.then == nil && puts(small).first.map { small in puts(waves).last.map { small < $0 } ?? false } ?? false, "what was written waits for the pictures: \(Net.calls)")
+        if Vault.drawn > 0 { check(Net.then == nil && puts(small).first.map { small in puts(waves).last.map { small < $0 } ?? false } ?? false, "what was written waits for the pictures: \(Net.calls)") }
         Net.fresh()
         await one.sync()
         check(Net.count("PUT") == 0, "the pictures are sent again and again: \(Net.calls)")
         // A version of the app that draws pages in another way makes their pictures once more, and nothing else.
-        Vault.drawn += 1
-        one.take()
-        remote.arrive()
-        for _ in 0..<50 where !remote.linked { await wait(0.1) }
-        Net.fresh()
-        await one.sync()
-        await one.sync()
-        say("the pictures once more: \(Net.told), \(vault.trouble ?? "no trouble")")
-        check(Net.sent > pictures * 6 / 10 && Net.sent < pictures * 11 / 10, "drawn in another way: \(Net.sent) bytes instead of about \(pictures)")
-        Net.fresh()
-        await one.sync()
-        check(Net.count("PUT") == 0, "the pictures are sent again and again after the other way: \(Net.calls)")
+        if Vault.drawn > 0 {
+            Vault.drawn += 1
+            one.take()
+            remote.arrive()
+            for _ in 0..<50 where !remote.linked { await wait(0.1) }
+            Net.fresh()
+            await one.sync()
+            await one.sync()
+            say("the pictures once more: \(Net.told), \(vault.trouble ?? "no trouble")")
+            check(Net.sent > pictures * 6 / 10 && Net.sent < pictures * 11 / 10, "drawn in another way: \(Net.sent) bytes instead of about \(pictures)")
+            Net.fresh()
+            await one.sync()
+            check(Net.count("PUT") == 0, "the pictures are sent again and again after the other way: \(Net.calls)")
+        }
         // The app is closed. The iPad keeps what it has.
         Calls.away = true
         remote.leave()

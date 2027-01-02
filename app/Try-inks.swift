@@ -118,37 +118,62 @@ extension Try {
         }
         let blue = Ink.color("2338B8")
         for type in types {
-            let size = type == .marker ? 18.0 : type == .watercolor || type == .crayon ? 10 : type == .pencil ? 4 : 3.6, grain = [.pencil, .watercolor, .crayon].contains(type)
+            let grain = type == .pencil || type == .watercolor || type == .crayon
+            let size: Double
+            switch type {
+            case .marker: size = 18
+            case .watercolor, .crayon: size = 10
+            case .pencil: size = 4
+            default: size = 3.6
+            }
+            let much: ClosedRange<Double> = grain ? 0.5...2 : 0.8...1.25, same: Double = grain ? 0.5 : 0.75
             let lines = PKDrawing(strokes: [writing(type, size, CGPoint(x: 24, y: 60), blue), writing(type, size, CGPoint(x: 224, y: 60), .black, mask: true)])
-            compare(name(type), lines, grain ? 0.5...2 : 0.8...1.25, grain ? 0.5 : 0.75)
-            compare(name(type) + ", turned", PKDrawing(strokes: [writing(type, size, CGPoint(x: 80, y: 62), blue, moved: true)]), grain ? 0.5...2 : 0.8...1.25, grain ? 0.5 : 0.75)
-            compare(name(type), lines, dark: true, grain ? 0.5...2 : 0.8...1.25, grain ? 0.5 : 0.75)
+            compare(name(type), lines, much, same)
+            compare(name(type) + ", turned", PKDrawing(strokes: [writing(type, size, CGPoint(x: 80, y: 62), blue, moved: true)]), much, same)
+            compare(name(type), lines, dark: true, much, same)
         }
         // Highlighted words, as on most pages: what is under the highlighter stays as black as it was.
         for dark in [false, true] {
             let words = PKDrawing(strokes: [writing(.pen, 4.4, CGPoint(x: 24, y: 60), .black), writing(.marker, 22, CGPoint(x: 24, y: 60), Ink.color("FFD60A")), writing(.pen, 4.4, CGPoint(x: 224, y: 60), .black)])
             compare("highlighted", words, dark: dark, 0.7...1.4, 0.7)
-            for (name, image) in [("PencilKit", Export.ink(words, CGRect(x: 0, y: 0, width: 420, height: 130), 2, dark: dark)), ("here", Nib.draw(Ink.fit(words, dark: dark), CGRect(x: 0, y: 0, width: 420, height: 130), 2, dark: dark))] {
+            let part = CGRect(x: 0, y: 0, width: 420, height: 130)
+            let both: [(String, UIImage)] = [("PencilKit", Export.ink(words, part, 2, dark: dark)), ("here", Nib.draw(Ink.fit(words, dark: dark), part, 2, dark: dark))]
+            for (name, image) in both {
                 let seen = look(image)
                 // The darkest places, or on dark paper the brightest.
-                let bright = (0..<seen.wide * seen.high / 2).filter { $0 % seen.wide < seen.wide / 2 && seen.bytes[$0 * 4 + 3] > 200 }.map { Int(seen.bytes[$0 * 4]) + Int(seen.bytes[$0 * 4 + 1]) + Int(seen.bytes[$0 * 4 + 2]) }.sorted()
-                say("  highlighted\(dark ? ", dark" : ""), \(name): from \(bright.first ?? -1) to \(bright.last ?? -1)")
+                var least = Int.max, most = -1
+                for y in 0..<seen.high / 2 { for x in 0..<seen.wide / 2 {
+                    let at: Int = (y * seen.wide + x) * 4
+                    guard seen.bytes[at + 3] > 200 else { continue }
+                    let red = Int(seen.bytes[at]), green = Int(seen.bytes[at + 1]), blue = Int(seen.bytes[at + 2])
+                    let bright: Int = red + green + blue
+                    (least, most) = (min(least, bright), max(most, bright))
+                } }
+                let how = dark ? ", dark" : ""
+                say("  highlighted\(how), \(name): from \(least == Int.max ? -1 : least) to \(most)")
             }
         }
         // A dot, and lines that aren't any.
-        let dot = PKDrawing(strokes: [PKStroke(ink: PKInk(.pen, color: .black), path: PKStrokePath(controlPoints: [PKStrokePoint(location: CGPoint(x: 60, y: 60), timeOffset: 0, size: CGSize(width: 8, height: 8), opacity: 1, force: 1, azimuth: 0, altitude: 1)], creationDate: .now))])
+        let point = PKStrokePoint(location: CGPoint(x: 60, y: 60), timeOffset: 0, size: CGSize(width: 8, height: 8), opacity: 1, force: 1, azimuth: 0, altitude: 1)
+        let dot = PKDrawing(strokes: [PKStroke(ink: PKInk(.pen, color: .black), path: PKStrokePath(controlPoints: [point], creationDate: .now))])
         compare("a dot", dot, 0.6...1.6, 0.6)
         let nothing = PKDrawing(strokes: [PKStroke(ink: PKInk(.pen, color: .black), path: PKStrokePath(controlPoints: [PKStrokePoint](), creationDate: .now))])
         check(Nib.draw(nothing, CGRect(x: 0, y: 0, width: 50, height: 50), 2, dark: false).size == CGSize(width: 50, height: 50), "a line without points")
         check(Nib.draw(dot, .null, 2, dark: false).size == .zero && Nib.draw(dot, .zero, 2, dark: false).size == .zero, "a picture of nowhere")
 
         // A full page.
-        let page = PKDrawing(strokes: (0..<2500).map { index in
+        var many: [PKStroke] = []
+        for index in 0..<2500 {
             let x = 30 + Double(index % 50) * 15, y = 30 + Double(index / 50) * 20
-            return PKStroke(ink: PKInk(.pen, color: .black), path: PKStrokePath(controlPoints: (0..<14).map { step in
-                PKStrokePoint(location: CGPoint(x: x + 5 * cos(Double(step) / 2.2 + Double(index)), y: y + 6 * sin(Double(step) / 2.2)), timeOffset: Double(step) / 60, size: CGSize(width: 3.2, height: 3.2), opacity: 1, force: 0.6, azimuth: 0, altitude: 1)
-            }, creationDate: .now))
-        })
+            var points: [PKStrokePoint] = []
+            for step in 0..<14 {
+                let turn = Double(step) / 2.2
+                let at = CGPoint(x: x + 5 * cos(turn + Double(index)), y: y + 6 * sin(turn))
+                points.append(PKStrokePoint(location: at, timeOffset: Double(step) / 60, size: CGSize(width: 3.2, height: 3.2), opacity: 1, force: 0.6, azimuth: 0, altitude: 1))
+            }
+            many.append(PKStroke(ink: PKInk(.pen, color: .black), path: PKStrokePath(controlPoints: points, creationDate: .now)))
+        }
+        let page = PKDrawing(strokes: many)
         let whole = CGRect(x: 0, y: 0, width: 840, height: 1188), (once, twice, last) = await Studio.make {
             let begun = CACurrentMediaTime()
             _ = Export.ink(page, whole, 1.6)
