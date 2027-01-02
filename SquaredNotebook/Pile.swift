@@ -22,12 +22,18 @@ struct Pile<Root: View>: View {
 
     /// Whether what one sees is what the path says.
     private func arrived(from old: [Route], to new: [Route]) -> Bool {
-        let here = lookout.stack?.view.window, open = Desk.opened
+        let open = Desk.opened
         for case .notebook(let id) in old where !new.contains(.notebook(id)) {
-            if open.contains(where: { $0.notebook == id && $0.strip.window != nil && $0.strip.window === here }) { return false }
+            if open.contains(where: { $0.notebook == id && seen($0) }) { return false }
         }
         guard case .notebook(let id)? = new.last, store[id] != nil else { return true }
         return open.contains { $0.notebook == id }
+    }
+
+    /// Whether it is on the screen in this window. Until the pages were found, every window counts.
+    private func seen(_ desk: Desk) -> Bool {
+        guard let there = desk.strip.window else { return false }
+        return lookout.stack?.view.window.map { $0 === there } ?? true
     }
 
     /// The arrow back was tapped. This is for when nothing comes of it.
@@ -40,7 +46,7 @@ struct Pile<Root: View>: View {
     }
 
     private func renew() {
-        let old = Desk.opened
+        let old = Desk.opened.filter(seen)
         var plain = Transaction()
         plain.disablesAnimations = true
         withTransaction(plain) { round += 1 }
@@ -65,10 +71,10 @@ struct Pile<Root: View>: View {
     ///   - renew: what to do if they never come there.
     func follow(_ there: @escaping () -> Bool, haunted waits: Int = 0, else renew: @escaping () -> Void) {
         look?.cancel()
-        let most = haunted ? waits : 12
-        if most == 0 { return give(up: "at once", renew) }
+        if haunted, waits == 0, !covered { return give(up: "at once", renew) }
+        let most = haunted ? max(waits, 1) : 12
         look = Task {
-            var slide: AnyObject?, gone = 0
+            var slide: AnyObject?, gone = -1
             // Many short waits: while the app stands still, only one of them goes by.
             while gone < most {
                 try? await Task.sleep(for: .seconds(0.15))
@@ -76,9 +82,8 @@ struct Pile<Root: View>: View {
                 let now = stack?.transitionCoordinator
                 if now == nil, there() { return }
                 // As long as a finger leads the page, it is on its way.
-                if now?.isInteractive == true || now !== slide { gone = 0 }
+                gone = now?.isInteractive == true || now !== slide || covered ? 0 : gone + 1
                 slide = now
-                gone += 1
             }
             guard there() else { return give(up: "nothing came", renew) }
             // The page is there and can be used. It is put up anew once somebody wants to leave it.
@@ -100,6 +105,10 @@ struct Pile<Root: View>: View {
     }
 
     private var haunted: Bool { ghost != nil && ghost === stack?.transitionCoordinator }
+
+    /// Something lies above the pages, or the app isn't on the screen. Then they may come later, and what lies there, a scan
+    /// for example, would go together with them.
+    private var covered: Bool { UIApplication.shared.applicationState == .background || stack?.presentedViewController.map { !$0.isBeingDismissed } == true }
 
     /// What iOS says about it, for the report.
     private func log(_ when: String) {
@@ -173,7 +182,10 @@ private final class BackEar: UIGestureRecognizer {
         guard start == nil, touches.count == 1, let touch = touches.first, let stack, stack.viewControllers.count > 1, !stack.isNavigationBarHidden else { return state = .failed }
         let bar = stack.navigationBar, place = touch.location(in: bar)
         let far = bar.effectiveUserInterfaceLayoutDirection == .rightToLeft ? bar.bounds.width - place.x : place.x
-        guard bar.bounds.contains(place), far < 90 else { return state = .failed }
+        // Upright, the name of the notebook begins 64 points from the edge, and a tap on it must never count as one on the
+        // arrow. Sideways the arrow lies further inside. On a wide iPhone other buttons come right after it: nobody listens there.
+        let most = stack.traitCollection.horizontalSizeClass != .compact ? 0 : bar.bounds.width < 500 ? 58 : 86.0
+        guard bar.bounds.contains(place), far < most else { return state = .failed }
         start = (place, touch.timestamp)
     }
 
