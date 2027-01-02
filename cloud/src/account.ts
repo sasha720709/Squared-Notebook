@@ -35,6 +35,34 @@ async function keys(from: string, kid: string | undefined): Promise<Lock | undef
   return mine();
 }
 
+// Who comes in with Apple gives this app a permit there. When the account is deleted it has to be given back, which takes a key from
+// Apple (the secrets APPLE_KEY, APPLE_KEY_ID and APPLE_TEAM). Without them everything else works all the same.
+
+export type Permits = { APPLE_KEYS: string; APPLE_APPS: string; APPLE_KEY?: string; APPLE_KEY_ID?: string; APPLE_TEAM?: string };
+
+async function atApple(env: Permits, what: 'token' | 'revoke', more: Record<string, string>): Promise<Response | null> {
+  if (!env.APPLE_KEY || !env.APPLE_KEY_ID || !env.APPLE_TEAM) return null;
+  const [app] = env.APPLE_APPS.split(' '), now = Math.floor(Date.now() / 1000), curve = { name: 'ECDSA', namedCurve: 'P-256' };
+  const text = [{ alg: 'ES256', kid: env.APPLE_KEY_ID.trim() }, { iss: env.APPLE_TEAM.trim(), iat: now, exp: now + 300, aud: 'https://appleid.apple.com', sub: app }].map((part) => Buffer.from(JSON.stringify(part)).toString('base64url')).join('.');
+  const key = await crypto.subtle.importKey('pkcs8', Buffer.from(env.APPLE_KEY.replace(/-----[^-]+-----|\s/g, ''), 'base64'), curve, false, ['sign']);
+  const sign = Buffer.from(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, new TextEncoder().encode(text))).toString('base64url');
+  return fetch(new URL(what, env.APPLE_KEYS), { method: 'POST', body: new URLSearchParams({ client_id: app, client_secret: `${text}.${sign}`, ...more }) });
+}
+
+/** The permit, for the code that the app got when somebody signed in. It works once and for five minutes. */
+export async function permit(code: string, env: Permits): Promise<string | null> {
+  const answer = await atApple(env, 'token', { grant_type: 'authorization_code', code });
+  return answer?.ok ? (await answer.json<{ refresh_token?: string }>()).refresh_token ?? null : null;
+}
+
+/** Given back: the app is gone from the list in their Apple Account. */
+export async function giveBack(permit: string, env: Permits) {
+  for (let n = 0; n < 3; n++) {
+    try { if ((await atApple(env, 'revoke', { token: permit, token_type_hint: 'refresh_token' }))?.ok !== false) return; } catch { /* Apple can't be reached. */ }
+    await new Promise((done) => setTimeout(done, 2000));
+  }
+}
+
 /** Who somebody is, as Apple or Google says it: always the same for the same person in our apps, and nothing else. Nothing if they didn't say it. */
 export async function said(token: string, nonce: string, by: Giver): Promise<string | null> {
   const [head, body, sign, more] = token.split('.');

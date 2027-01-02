@@ -26,8 +26,8 @@ type Line = { name: string; phone: boolean; at: number };
 /** The toolbar and the pens are only on an iPad. */
 const everywhere = ['theme', 'light_or_dark', 'app_language'];
 const forPad = (tool: string, { settings, ...more }: Input) => tool === 'setup' || tool === 'customize' && (Object.keys(more).some((one) => one !== 'for') || Object.keys(settings ?? {}).some((one) => !everywhere.includes(one)));
-/** `back`: payments that were given back. */
-type Paid = { id: string; until: number; back: string[] };
+/** `back`: payments that were given back, and when Apple said so. */
+type Paid = { id: string; until: number; play?: true; back: Record<string, number> };
 
 /**
  * Everything that is kept about one person: the page they had open last, for a day, and for a week the list of what
@@ -266,25 +266,35 @@ export class Person extends DurableObject<Env> {
     this.sql.exec("UPDATE jobs SET state = 'done', said = ? WHERE id = ? AND state NOT IN ('done', 'told')", seal(this.key(device), answer.said.slice(0, 4000)), answer.id);
   }
 
-  // Who pays. While nothing is sold (SOLD is empty), everybody with an account has everything.
+  // Who pays. While nothing is sold (SOLD is empty), everybody with an account has everything. With “app” only those are asked who
+  // have an app in which one can subscribe: whoever tries out an older one goes on as before. With “yes” everybody is.
 
   /** Apple's word about the subscription of this account. */
   pays(deal: Deal) {
-    const known = this.get('paid'), last = known ? JSON.parse(known.value as string) as Paid : { id: deal.id, until: 0, back: [] };
-    // What was given back stays so, whoever brings the old paper.
-    if (last.back.includes(deal.payment)) return;
-    if (deal.ended) last.back = [...last.back, deal.payment].slice(-20);
+    const known = this.get('paid'), last = known ? JSON.parse(known.value as string) as Paid : { id: deal.id, until: 0, back: {} }, back = last.back[deal.payment];
+    // What was given back stays so, whoever brings an older paper. Now and then Apple takes that back later.
+    if (back && !deal.ended && deal.at <= back) return;
+    if (deal.ended) last.back = Object.fromEntries([...Object.entries(last.back), [deal.payment, deal.at] as const].slice(-20)); else delete last.back[deal.payment];
     // Papers from before what is known already come late, or from another device. Only for the last payment it counts that it was given back.
-    if (deal.ended ? deal.id === last.id && deal.until >= last.until : deal.until > last.until) [last.id, last.until] = [deal.id, deal.ended ?? deal.until];
+    if (deal.ended ? deal.id === last.id && deal.until >= last.until : deal.until > last.until) [last.id, last.until, last.play] = [deal.id, deal.ended ?? deal.until, deal.play];
     this.set('paid', JSON.stringify(last));
   }
   /** Whether new things are kept here, and Claude may come in. What is here already can always be read and taken along. */
-  paid(): boolean {
-    if (!this.env.SOLD) return true;
-    const paid = this.get('paid');
-    // A few days more: the app may be without a connection, or the news from Apple late.
-    return !!paid && (JSON.parse(paid.value as string) as Paid).until + 3 * day > Date.now();
+  paid(sells = false): boolean {
+    if (sells && !this.get('sells')) this.set('sells', '1');
+    const sold: string = this.env.SOLD;
+    if (!sold || sold === 'app' && !this.get('sells')) return true;
+    const kept = this.get('paid');
+    if (!kept) return false;
+    const { until, play } = JSON.parse(kept.value as string) as Paid;
+    // A few days more: the app may be without a connection, or the news from Apple late. In TestFlight Apple ends every
+    // subscription after a week, and nobody who tries the app out should have to buy it again each time.
+    return until + (play ? 60 : 3) * day > Date.now();
   }
+
+  /** What Apple gave us for this person, only to give it back when the account is deleted. */
+  permitted(device: Device, permit: string) { this.set('permit', seal(this.key(device), permit)); }
+  permit(device: Device): string | undefined { const key = this.key(device), permit = this.get('permit'); return permit && read(key, permit.value); }
 
   // Whole notebooks, for who has an account. The app does the comparing: here only the last version of each thing counts.
 

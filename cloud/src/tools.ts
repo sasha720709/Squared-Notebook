@@ -14,6 +14,16 @@ export type Tool = {
   required?: string[];
 };
 
+/** The same as `Typeset.skills` in the app: what a document may contain. */
+const skills = String.raw`The text is a LaTeX body, without a preamble and \begin{document}. The app sets it on A4 itself. It knows this and no other packages:
+- \section*, \subsection*, \textbf, \textit, \underline, \texttt, \textcolor, \colorbox, \definecolor{name}{HTML}{...}, sizes such as \large, \newpage, \vspace, \footnote, $...$, \[...\], align*, \newcommand.
+- itemize and enumerate, also inside each other. The marks come from the option, never typed by hand: \begin{enumerate}[label=\alph*.], [label=(\arabic*)], \begin{itemize}[label=$\checkmark$].
+- tabular with |, \hline, booktabs, p{3cm}, >{\centering\arraybackslash}m{2.5cm} for wide centred cells, \multicolumn, \multirow, \cellcolor{gray!30}, \rowcolor, and before it \renewcommand{\arraystretch}{1.5} for higher rows. In Hebrew or Arabic text the first column stands at the right by itself, so write the columns in the order in which they are read.
+- center, quote, framed, minipage for things side by side, lstlisting for code, algorithm with \caption and algorithmic with \State, \If, \For, \While, \Return for pseudocode, and theorem, lemma, definition, claim, example, remark, exercise, solution and proof.
+- figure and table with \caption, whose numbers come by themselves, \label and \ref, and \qty{9.81}{m/s^2} or \num{1.2e5} for measured values.
+- What stands on every page: \lhead{}, \chead{}, \rhead{}, \lfoot{}, \cfoot{}, \rfoot{} at the beginning, with \\ for a second line and \thepage. Its line: \renewcommand{\headrule}{\color[HTML]{7A1F2B}\hrule height 1.5pt}, and the same with \footrule. Without a foot the pages are numbered by themselves.
+- Drawings: every tree, graph, automaton, diagram, plot or sketch is an SVG that you draw: \begin{svg}<svg viewBox="0 0 460 120" width="460">...</svg>\end{svg}. At most 460 wide, words 11 to 13 high, plain shapes, lines and text with their colours as attributes, no CSS classes. $x_v$ in a text element is set as a formula. Work out the coordinates so that lines end at the edge of a node, words sit in its middle and nothing overlaps. Never build a drawing out of numbers and arrows in an array or a table, and never leave one out or describe it in words. No TikZ, no \includegraphics.`
+
 const text = (description: string) => ({ type: 'string', description });
 const number = (description: string) => ({ type: 'integer', description });
 const yes = (description: string) => ({ type: 'boolean', description });
@@ -38,8 +48,8 @@ export const patterns = ['plain', 'stripes', 'dots', 'grid', 'waves', 'triangles
 const cover = one(['none', ...patterns], 'The pattern on the cover'), colour = one(tones, 'The colour of the cover, the nearest to what the user said');
 const sheets = ['blank', 'dots', 'squares', 'lines', 'cornell', 'halves', 'tasks', 'music'];
 const buttons = [
-  'home', 'pages', 'read', 'pen', 'fountain_pen', 'fineliner', 'pencil', 'brush', 'highlighter', 'eraser', 'lasso', 'shape', 'ruler', 'text', 'note', 'laser_pointer', 'tape', 'stickers', 'timer', 'speech_to_text',
-  'insert', 'add_page', 'paper', 'share', 'ai', 'undo', 'redo', 'paste', 'bookmark', 'page_number', 'zoom_level', 'zoom_in', 'zoom_out', 'show_all',
+  'home', 'pages', 'read', 'pen', 'fountain_pen', 'fineliner', 'pencil', 'brush', 'highlighter', 'eraser', 'lasso', 'shape', 'ruler', 'text', 'note', 'laser_pointer', 'tape', 'stickers', 'timer', 'speech_to_text', 'comment',
+  'insert', 'add_page', 'paper', 'share', 'ai', 'undo', 'redo', 'paste', 'bookmark', 'page_number', 'zoom_level', 'zoom_in', 'zoom_out', 'show_all', 'colours', 'widths',
 ];
 
 export const tools: Tool[] = [
@@ -130,8 +140,8 @@ export const tools: Tool[] = [
   },
   {
     name: 'save_document', app: 'write', reads: false, waits: true, title: 'Save a typed document',
-    description: 'Saves a text that you write as a PDF or LaTeX file in Open Write, such as a summary, a solution or a list of formulas. Show it in the chat too if the user wants to see it there.',
-    properties: { ...file, text: text('The whole text as a LaTeX body: no preamble and no \\begin{document}. Use \\section*, itemize, enumerate, tabular, lstlisting, align*, \\[...\\], $...$, \\textbf, \\textit and environments such as definition, theorem, proof and example. No drawings') },
+    description: 'Saves a text that you write as a PDF or LaTeX file in Open Write, such as a summary, a solution or a list of formulas. Show it in the chat too if the user wants to see it there. To translate or retype a document, first look at all of its pages with look_at_page, and make it look like the original: headings, lines at the top and foot, coloured cells, drawings, page breaks.',
+    properties: { ...file, text: text('The whole text. ' + skills) },
     required: ['name', 'text'],
   },
   {
@@ -168,6 +178,7 @@ export const tools: Tool[] = [
           },
         },
       },
+      layout: one(['one_bar', 'two_rows', 'floating', 'own'], 'A whole arrangement at once, for people who are used to another notes app. one_bar: everything in one bar at the top, as it is from the start. two_rows: tabs and a bar with tools, and below it a row with the pens, their widths and colours. floating: no bar and no tabs, one short row of tools floating over the page. own: what the user had arranged before they took one of these. Asked to look like another app, take the nearest and call it a layout they may find familiar: never say that it is that app’s or a copy of it, and don’t imitate its colours. Everything else in the same call comes after it'),
       button_size: number('The size of all buttons in percent, from 70 to 160'),
       settings: {
         type: 'object', description: 'Only those that change', properties: {
