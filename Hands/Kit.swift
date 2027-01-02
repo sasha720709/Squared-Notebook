@@ -151,8 +151,8 @@ class HandsCase: XCTestCase {
 
     /// Any number of fingers along any path, which the public calls can't do.
     /// `rate` is how many places a second are given; 0 gives only the corners, and the system finds the way between them. With 60 or more, all of them arrive at once.
-    /// `late` is how much later each finger lands than the one before.
-    func touch(_ fingers: [[(Double, Double)]], seconds: Double = 0.7, rest: Double = 0, late: Double = 0, rate: Double = 30) {
+    /// `late` is how much later each finger lands than the one before, and `each` how long each of them stays, if that isn't the same.
+    func touch(_ fingers: [[(Double, Double)]], seconds: Double = 0.7, rest: Double = 0, late: Double = 0, rate: Double = 30, each: [Double] = []) {
         typealias Start = @convention(c) (AnyObject, Selector, CGPoint, Double) -> AnyObject
         typealias Move = @convention(c) (AnyObject, Selector, CGPoint, Double) -> Void
         typealias Lift = @convention(c) (AnyObject, Selector, Double) -> Void
@@ -170,7 +170,7 @@ class HandsCase: XCTestCase {
         record = named.0(record, named.1, "touch", XCUIDevice.shared.orientation == .landscapeLeft ? 3 : 1)
         let add = call(record, "addPointerEventPath:", Add.self)
         for (n, points) in fingers.enumerated() {
-            let wait = Double(n) * late, corners = points.map { CGPoint(x: $0.0 * size.width, y: $0.1 * size.height) }
+            let seconds = each.indices.contains(n) ? each[n] : seconds, wait = Double(n) * late, corners = points.map { CGPoint(x: $0.0 * size.width, y: $0.1 * size.height) }
             guard let first = corners.first else { continue }
             var path = alloc("XCPointerEventPath")
             let start = call(path, "initForTouchAtPoint:offset:", Start.self)

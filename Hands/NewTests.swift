@@ -509,6 +509,35 @@ final class NewTests: HandsCase {
         XCTAssertEqual(book(name)?.inks, 1); drive("do=campus&graded=0&twice=0"); here("equal remarks")
     }
 
+    /// Something is in the hand, or a line is still being written, and then something else happens: the pages have to turn afterwards, and the buttons have to be there.
+    func testNewStuck() {
+        executionTimeAllowance = 1500; begin("sk-ant-demo"); make("Notebook", "Stuck"); word(0.3, 0.3); for _ in 0..<2 { tap("Page"); tap("Add after"); Thread.sleep(forTimeInterval: 1.2); word(0.3, 0.3) }
+        func page() -> String { let one = any("count"); return one.exists ? "\(one.label) \(one.value ?? "")" : "no number" }
+        func turn(_ back: Bool) { let y = 0.62; touch([[(back ? 0.2 : 0.8, y), (back ? 0.8 : 0.2, y)], [(back ? 0.2 : 0.8, y + 0.08), (back ? 0.8 : 0.2, y + 0.08)]], seconds: 0.2); Thread.sleep(forTimeInterval: 1) }
+        func free(_ what: String) {
+            Thread.sleep(forTimeInterval: 1); if any("overview-1").exists { shot(what + "-overview"); any("overview-1").tap(); Thread.sleep(forTimeInterval: 1) }; shot(what, wait: 0.2); if !any("tool-pen").exists || !any("home").exists { shot(what + "-no-buttons"); XCTFail("after “\(what)” the buttons are gone: \(buttons)") }
+            // The first swipe may only put down what is in the hand.
+            let at = page(); turn(true); var now = page(); if now == at { turn(true); now = page() }; if now == at { turn(false); now = page() }; if now == at { turn(false); now = page() }
+            if now == at { shot(what + "-stuck"); XCTFail("after “\(what)” no page turns: \(at)") }; note("\(what): from \(at) to \(now)")
+            any("tool-pen").tap(); let inks = book("Stuck")?.bytes ?? 0; word(0.3, 0.8, 0.2); Thread.sleep(forTimeInterval: 1.8); XCTAssertNotEqual(book("Stuck")?.bytes ?? 0, inks, "after “\(what)” nothing can be written")
+        }
+        let tools = ["tool-shape", "tool-note", "tool-text"].filter { any($0).exists }; note("tools: \(tools), \(buttons)"); guard let tool = tools.first else { return XCTFail("no tool that lays something down: \(buttons)") }
+        func lay() { any(tool).tap(); line((0.3, 0.45), (0.55, 0.55), .slow); Thread.sleep(forTimeInterval: 0.6) }
+        lay(); shot("in-the-hand"); tap("Page"); tap("Add after"); free("a page added"); lay(); any("count").tap(); Thread.sleep(forTimeInterval: 1); if any("overview-1").exists { any("overview-1").tap() } else { shot("no-overview") }; free("another page chosen")
+        for other in ["tool-eraser", "tool-lasso", "tool-marker"] { lay(); any(other).tap(); free(other) }; lay(); tap("Undo"); free("undone"); lay(); tap("Page"); tap("Delete"); if app.alerts.buttons["Delete"].waitForExistence(timeout: 2) { app.alerts.buttons["Delete"].tap() }; free("the page removed")
+        // While a finger still writes, another one taps a button.
+        func spot(_ name: String) -> (Double, Double) { let one = any(name).exists ? any(name) : app.buttons[name].firstMatch; return share(one) }
+        let wave: [(Double, Double)] = (0...12).map { (n: Int) -> (Double, Double) in (0.25 + Double(n) / 30, n % 2 == 0 ? 0.46 : 0.44) }
+        func during(_ from: String, _ button: String) {
+            any(from).tap(); Thread.sleep(forTimeInterval: 0.4); let b = spot(button); touch([wave, [b, b]], late: 0.5, each: [1.6, 0.08]); free("\(from), then \(button) meanwhile"); clear(); if any("type").exists, app.buttons["Close"].firstMatch.exists { tap("Close") }
+        }
+        for (from, button) in [("tool-pen", "tool-eraser"), ("tool-eraser", "tool-pen"), (tool, "tool-pen"), ("tool-lasso", "tool-pen"), ("tool-pen", "Undo"), ("tool-eraser", "Undo"), ("tool-pen", "count"), ("tool-lasso", "count")] { during(from, button) }
+        any("tool-pen").tap(); let house = spot("home"); touch([wave, [house, house]], late: 0.5, each: [1.6, 0.08]); Thread.sleep(forTimeInterval: 1.5); shot("home-meanwhile"); if !any("home").exists { open("Stuck") }; free("home meanwhile")
+        // The eraser for whole strokes, cut off by another tool, must not bring old ink back later.
+        tap("Page"); tap("Add after"); Thread.sleep(forTimeInterval: 1.2); any("tool-pen").tap(); word(0.3, 0.3, 0.3); any("tool-eraser").tap(); Thread.sleep(forTimeInterval: 0.3); any("tool-eraser").tap(); Thread.sleep(forTimeInterval: 0.8); let whole = app.buttons["Whole strokes"].firstMatch; note("whole strokes: \(whole.exists)"); if whole.exists { whole.tap() }; clear()
+        let pen = spot("tool-pen"); touch([[(0.45, 0.2), (0.45, 0.4)], [pen, pen]], late: 0.6, each: [1.6, 0.08]); Thread.sleep(forTimeInterval: 1); shot("rubbed"); any("tool-pen").tap(); word(0.3, 0.5, 0.3); shot("new-line", wait: 1); any("tool-eraser").tap(); line((0.45, 0.7), (0.45, 0.8), .slow); shot("rubbed-elsewhere", wait: 1.5); here("stuck")
+    }
+
     func testNewSlides() {
         drive("do=campus&valid=1&down=0&many=0&slow=0&graded=0&slides=1"); begin("sk-ant-demo", Self.campus); XCTAssertTrue(says("New slides", 15), "no new slides"); shot("slides", wait: 6); note("slides: \(buttons)"); XCTAssertFalse(leaf("Syllabus").exists, "the syllabus counts as slides"); XCTAssertFalse(leaf("Lecture 1,").exists)
         leaf("Joins").tap(); shot("joins", wait: 5); XCTAssertTrue(any("home").exists, "a tap doesn't open the slides"); word(0.3, 0.6, 0.3); home(); Thread.sleep(forTimeInterval: 1); shot("one-less"); XCTAssertEqual(books.count, 1); note("books: \(books.map(\.name))"); leaf("Indexes").tap(); shot("powerpoint", wait: 9); note("books: \(books.map { "\($0.name): \($0.pages.count)" })"); if any("home").exists { home() }
