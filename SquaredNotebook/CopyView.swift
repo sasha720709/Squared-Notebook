@@ -44,7 +44,6 @@ struct CopyView: View {
 
     private struct Made {
         let url: URL
-        let document: PDFDocument
         /// The typed copy as a LaTeX file.
         let tex: URL
     }
@@ -70,7 +69,7 @@ struct CopyView: View {
                     Button("Type them again") { make(again: true) }
                     Button("Keep the typed text") { make(again: false) }
                     Button("Cancel", role: .cancel) {}
-                } message: { Text("Or your instructions have, since \(Job.typing.name) typed them. Typing again replaces the typed text and what was changed in it.") }
+                } message: { Text("Or your instructions. Typing again also replaces your changes in the text.") }
         }
         .alert("That didn't work", isPresented: Binding(get: { trouble != nil }, set: { if !$0 { trouble = nil } })) {
             Button("OK") {}
@@ -86,7 +85,7 @@ struct CopyView: View {
     private var form: some View {
         Sheeted {
             Section {
-                TextField("Your instructions. Without any, everything is typed as you wrote it.", text: $copy.wishes, axis: .vertical).lineLimit(3...8).accessibilityIdentifier("wishes")
+                TextField("Instructions, if you have any", text: $copy.wishes, axis: .vertical).lineLimit(3...8).accessibilityIdentifier("wishes")
                 if let count = store[id]?.pages.count, count > 1 {
                     // Another device may take pages away while this is open.
                     Stepper("From page \(first)", value: $first, in: 1...max(last, 1))
@@ -124,7 +123,7 @@ struct CopyView: View {
     /// The finished PDF, and a line to say what should be different.
     @ViewBuilder private var result: some View {
         if let made {
-            Sheets(document: made.document)
+            Sheets(file: made.url)
                 .ignoresSafeArea(edges: .bottom)
                 .overlay(alignment: .bottom) {
                     Group {
@@ -202,6 +201,8 @@ struct CopyView: View {
 
     private func run(_ doing: @escaping @MainActor () async throws -> Void) {
         work = Task {
+            Awake.begin()
+            defer { Awake.end() }
             do { try await doing() } catch { if !Task.isCancelled { trouble = error.localizedDescription } }
             if !Task.isCancelled { work = nil }
         }
@@ -209,10 +210,7 @@ struct CopyView: View {
 
     /// The pages, and what helps to read them: the course, its instructions, and the terms on the pages.
     private func typist(_ notebook: Notebook) -> Typist {
-        var hints = store.path(notebook.folder).map(\.name) + [notebook.name]
-        hints += (reading.texts[id] ?? [:]).values.map(\.about).filter { !$0.isEmpty }.sorted()
-        hints += store.path(notebook.folder).compactMap(\.course).map { String($0.prefix(4000)) }
-        return Typist(notebook: notebook, pages: pages, wishes: copy.wishes, hints: hints.joined(separator: "\n")) { progress = $0 }
+        Typist(notebook: notebook, pages: pages, wishes: copy.wishes, hints: Typist.hints(notebook, store, reading)) { progress = $0 }
     }
 
     private func make(again: Bool? = nil) {
@@ -247,36 +245,21 @@ struct CopyView: View {
     /// Puts the PDF together.
     private func compose(_ notebook: Notebook) async throws {
         progress = String(localized: "Making the PDF")
-        let setter = Typeset(), whole = PDFDocument()
-        defer { setter.close() }
-        func add(_ part: PDFDocument?) { for page in 0..<(part?.pageCount ?? 0) { if let page = part?.page(page) { whole.insert(page, at: whole.pageCount) } } }
+        var part = notebook
+        part.pages = pages
         if copy.front {
-            add(try await setter.title(copy.title, copy.lines))
             UserDefaults.standard.set(copy.lines, forKey: habit)
             UserDefaults.standard.set(copy.lines, forKey: "front")
         }
-        add(try await setter.body(copy.body))
-        if copy.ink {
-            var part = notebook
-            part.pages = pages
-            add(PDFDocument(data: await Studio.make { [part] in Export.pdf(part) }))
-        }
-        try Task.checkCancellation()
-        let name = Self.fileName(copy.name)
-        whole.documentAttributes = [PDFDocumentAttribute.titleAttribute: name]
-        let url = URL.temporaryDirectory.appending(path: UUID().uuidString).appending(path: name + ".pdf")
-        guard let data = whole.dataRepresentation() else { throw Trouble(text: "It couldn't be put together. Try again.") }
-        try Disk.write(data, to: url)
-        let tex = url.deletingPathExtension().appendingPathExtension("tex")
-        try Disk.write(Data(await setter.file(copy.front ? copy.title : "", copy.lines, copy.body).utf8), to: tex)
-        made = Made(url: url, document: PDFDocument(url: url) ?? whole, tex: tex)
+        let new = try await Typeset.whole(Self.fileName(copy.name), front: copy.front, copy.title, copy.lines, copy.body, ink: copy.ink ? part : nil)
+        made = Made(url: new.pdf, tex: new.tex)
         shown = true
     }
 
     /// Into the notebook's folder, instead of one with the same name that is there already.
     private func save(_ url: URL) {
         let folder = store[id]?.folder
-        for old in store.documents(in: folder) where old.name == url.lastPathComponent { store.delete(.document(old.id)) }
+        for old in store.documents(in: folder) where old.name == url.lastPathComponent { store.replaced(document: old.id) }
         do {
             try store.take([url], into: folder)
             dismiss()
@@ -285,7 +268,7 @@ struct CopyView: View {
         }
     }
 
-    private static func fileName(_ name: String) -> String {
+    static func fileName(_ name: String) -> String {
         let bad = CharacterSet(charactersIn: "/\\:*?\"<>|").union(.controlCharacters).union(.newlines)
         let clean = name.components(separatedBy: bad).joined(separator: " ").trimmingCharacters(in: .whitespaces)
         let bare = clean.lowercased().hasSuffix(".pdf") ? String(clean.dropLast(4)) : clean

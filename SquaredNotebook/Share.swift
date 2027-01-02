@@ -1,3 +1,4 @@
+import SwiftUI
 import UIKit
 
 /// Shows one of Apple's sheets over whatever is there.
@@ -26,12 +27,73 @@ enum Front {
 enum Share {
     /// The pages as one PDF, exactly as they are.
     static func pages(_ notebook: Notebook, named name: String) async throws {
+        let url = try await pdf(notebook, named: name)
+        // Below its button, the second from the right.
+        Front.show(UIActivityViewController(activityItems: [url], applicationActivities: nil)) { CGRect(x: $0.maxX - 107, y: 36, width: 36, height: 36) }
+    }
+
+    /// What is being made right now, and the line on the home screen that says so.
+    private static var going: (work: Task<Void, Never>, line: UUID?)?
+
+    /// What was chosen among the notebooks. One after the other: what is asked for next ends what went on before.
+    static func files(_ notebooks: [Notebook], _ documents: [Document], _ cloud: Cloud, trouble: @escaping @MainActor (String) -> Void) {
+        stop()
+        // One short notebook is there at once.
+        let slow = notebooks.count > 1 || notebooks.contains { $0.pages.count > 15 }
+        if slow { Home.shared.working("Getting ready to share…") { stop() } }
+        let line = slow ? Home.shared.word?.id : nil
+        going = (Task {
+            do { try await hand(notebooks, documents, cloud) } catch { if !Task.isCancelled { trouble(error.localizedDescription) } }
+            if !Task.isCancelled { hush(line) }
+        }, line)
+    }
+
+    private static func stop() {
+        going?.work.cancel()
+        hush(going?.line)
+        going = nil
+    }
+
+    /// Takes the line away, unless it is already about something else.
+    private static func hush(_ line: UUID?) {
+        if let line, Home.shared.word?.id == line { withAnimation(.glide) { Home.shared.word = nil } }
+    }
+
+    /// Notebooks become PDFs, and other files stay what they are.
+    private static func hand(_ notebooks: [Notebook], _ documents: [Document], _ cloud: Cloud) async throws {
+        var urls: [URL] = []
+        for notebook in notebooks {
+            try Task.checkCancellation()
+            // Without its print, the PDF would look complete and not be.
+            guard notebook.papers.allSatisfy({ FileManager.default.fileExists(atPath: Papers.file(notebook.id, $0).path) }) else {
+                throw Trouble(text: "“\(notebook.name)” is not completely on this device yet. Try again in a moment.")
+            }
+            urls.append(try await pdf(notebook, named: notebook.name))
+        }
+        for document in documents {
+            let file = try cloud.file(document)
+            // The file keeps the name it came with, also after the user has given it another.
+            let name = document.name.components(separatedBy: CharacterSet(charactersIn: "/\\:")).joined(separator: "-")
+            guard name != file.lastPathComponent, (name as NSString).pathExtension.lowercased() == file.pathExtension.lowercased() else {
+                urls.append(file)
+                continue
+            }
+            let folder = URL.temporaryDirectory.appending(path: UUID().uuidString)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try FileManager.default.copyItem(at: file, to: folder.appending(path: name))
+            urls.append(folder.appending(path: name))
+        }
+        try Task.checkCancellation()
+        // Out of the lower edge, where the bar for several is and where it said that it was getting ready.
+        Front.show(UIActivityViewController(activityItems: urls, applicationActivities: nil)) { CGRect(x: $0.midX - 20, y: $0.maxY - 80, width: 40, height: 40) }
+    }
+
+    private static func pdf(_ notebook: Notebook, named name: String) async throws -> URL {
         let bad = CharacterSet(charactersIn: "/\\:")
         let url = URL.temporaryDirectory.appending(path: UUID().uuidString).appending(path: name.components(separatedBy: bad).joined(separator: "-") + ".pdf")
         let data = await Studio.make { Export.pdf(notebook) }
         try Disk.write(data, to: url)
-        // Below its button, the second from the right.
-        Front.show(UIActivityViewController(activityItems: [url], applicationActivities: nil)) { CGRect(x: $0.maxX - 107, y: 36, width: 36, height: 36) }
+        return url
     }
 }
 
