@@ -386,8 +386,9 @@ final class Desk {
 
     // MARK: Pictures and copied pages
 
+    /// What is put down only once its page was taken away belongs nowhere any more.
     func setPictures(_ pictures: [Picture], on page: UUID) {
-        guard let book, !reading else { return }
+        guard let book, !reading, book.pages.contains(page) else { return }
         store?.update(book.id) {
             var all = $0.pictures ?? [:]
             all[page.uuidString] = pictures.isEmpty ? nil : pictures
@@ -398,7 +399,7 @@ final class Desk {
     }
 
     func setThings(_ things: [Thing], on page: UUID) {
-        guard let book, !reading else { return }
+        guard let book, !reading, book.pages.contains(page) else { return }
         store?.update(book.id) {
             var all = $0.things ?? [:]
             all[page.uuidString] = things.isEmpty ? nil : things
@@ -824,7 +825,7 @@ final class Desk {
 
     func save() {
         guard let book, !unsaved.isEmpty else { return }
-        for (id, page) in unsaved {
+        for (id, page) in unsaved where book.pages.contains(id) {
             let drawing = page.drawing, file = Disk.ink(book.id, id)
             Disk.queue.async { [weak self] in
                 do {
