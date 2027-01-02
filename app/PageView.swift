@@ -152,7 +152,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     private var lifts = 0.0
     private let holder = Holder()
     var held: UUID?
-    private let print = PrintView()
+    private let print = PrintView.made()
     /// The print once more, less sharp, until it is drawn.
     private let under = UIImageView()
     let line = CAShapeLayer()
@@ -1352,7 +1352,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     func showAll() {
         guard board else { return }
         letGo()
-        UIView.transition(with: self, duration: 0.25, options: .transitionCrossDissolve) { self.look(at: self.area(nil)) }
+        UIView.transition(with: self, duration: 0.25, options: StripView.fade) { self.look(at: self.area(nil)) }
     }
 
     /// The canvas goes back by itself to where it may rest. Sent there as well, it went twice as far, so it is only
@@ -1501,7 +1501,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             page.bareAll()
             page.turn(old.wide, old.ink, old.pictures, old.things)
         }
-        UIView.transition(with: strip, duration: 0.3, options: .transitionCrossDissolve) {
+        UIView.transition(with: strip, duration: 0.3, options: StripView.fade) {
             desk.shape(self.id, wide: wide)
             self.cut(to: wide ? Paper.wide : Paper.size)
             if let sheet = self.sheet { self.lay(sheet, self.hue) }
@@ -1689,6 +1689,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
 
     /// A tap of the tool where no comment is.
     private func comment(at point: CGPoint) {
+        guard strip?.opens(self) == true else { return }
         let size = handy(Thing.pin)
         let new = Thing(Comment(by: .me), "", at: Thing.tip(point, on: self.size), size: size)
         begun = new
@@ -1873,7 +1874,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     /// A tap where nothing is: a note, or a place to write.
     private func drop(at point: CGPoint) {
         if tool == .comment { return comment(at: point) }
-        guard let desk = strip?.desk, tool == .note || tool == .text else { return }
+        guard let desk = strip?.desk, strip?.opens(self) == true, tool == .note || tool == .text else { return }
         var new = tool == .note ? Thing(.note, from: CGPoint(x: point.x - 100, y: point.y - 100), to: CGPoint(x: point.x + 100, y: point.y + 100), color: desk.light)
             : Thing(.text, from: point, to: CGPoint(x: point.x + 40, y: point.y + 32), color: desk.shade)
         if new.kind == .text { new.box.origin.y -= 16 }
@@ -1884,7 +1885,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
 
     /// Lets the words of a shape be written, right where they stand.
     func write(_ thing: Thing, _ cell: Int = 0) {
-        guard writing == nil, !thing.kind.thin else { return }
+        guard held == thing.id, writing == nil, !thing.kind.thin else { return }
         self.cell = cell
         let table = thing.table
         let field = UITextView()
@@ -2016,9 +2017,11 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         hold(new.id)
     }
 
-    /// Nothing is written while a picture or a shape is in the hand.
+    /// Nothing is written while a picture or a shape is in the hand. The page may have been turned while it was drawn: there
+    /// nothing would put it down again, and no page would turn any more.
     func hold(_ id: UUID) {
         deselect()
+        guard strip?.opens(self) != false else { return }
         held = id
         let thing = things.first { $0.id == id }
         holder.free = thing.map { $0.kind != .text } ?? false
@@ -2397,6 +2400,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             }
         case .ended:
             strip?.hold(false)
+            // The page was turned under it.
+            if strip?.opens(self) == false { return deselect() }
             if carrying {
                 if lifted == nil { present("picked", at: end) } else { drop() }
             } else if still {
@@ -2796,99 +2801,6 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     }
 }
 
-/// A page of a PDF, drawn in tiles, so that it stays sharp however near it is.
-private final class PrintView: UIView {
-    private var tiles: Tiled?
-
-    init() {
-        super.init(frame: .zero)
-        backgroundColor = .clear
-        isOpaque = false
-    }
-
-    required init?(coder: NSCoder) { fatalError("not from a storyboard") }
-
-    /// Every page gets tiles of its own. Told to show something else, they would hold up the whole app until the tile that
-    /// is being drawn is done, and on a heavy page that takes seconds.
-    func show(_ page: Papers.Leaf?, _ size: CGSize) {
-        tiles?.removeFromSuperview()
-        if let tiles { Tiled.leave(tiles) }
-        tiles = nil
-        frame = CGRect(origin: .zero, size: size)
-        guard let page else { return }
-        let new = Tiled(page, size)
-        addSubview(new)
-        tiles = new
-    }
-
-    deinit { if let tiles { Tiled.leave(tiles) } }
-
-    private final class Tiled: UIView {
-        private final class Tiles: CATiledLayer {
-            override class func fadeDuration() -> CFTimeInterval { 0.1 }
-        }
-
-        private struct State {
-            var page: Papers.Leaf?
-            /// How many tiles are being drawn.
-            var busy = 0
-        }
-
-        override class var layerClass: AnyClass { Tiles.self }
-        /// The tiles are drawn beside the main thread.
-        private let state: OSAllocatedUnfairLock<State>
-        private let size: CGSize
-        /// Those that nobody sees any more, but that are still being drawn.
-        private static let leaving = OSAllocatedUnfairLock<[ObjectIdentifier: Tiled]>(uncheckedState: [:])
-
-        init(_ page: Papers.Leaf, _ size: CGSize) {
-            (state, self.size) = (OSAllocatedUnfairLock(uncheckedState: State(page: page)), size)
-            super.init(frame: CGRect(origin: .zero, size: size))
-            backgroundColor = .clear
-            isOpaque = false
-            isUserInteractionEnabled = false
-            guard let tiles = layer as? CATiledLayer else { return }
-            tiles.tileSize = CGSize(width: 1024, height: 1024)
-            tiles.levelsOfDetail = 5
-            tiles.levelsOfDetailBias = 4
-        }
-
-        required init?(coder: NSCoder) { fatalError("not from a storyboard") }
-
-        /// It goes a moment after the last of its tiles was drawn. The system may just be about to ask it for one more.
-        nonisolated static func leave(_ one: Tiled) {
-            one.state.withLockUnchecked { $0.page = nil }
-            leaving.withLockUnchecked { $0[ObjectIdentifier(one)] = one }
-            one.done(0)
-        }
-
-        private nonisolated func done(_ tiles: Int) {
-            let over = state.withLockUnchecked { state in
-                state.busy -= tiles
-                return state.page == nil && state.busy == 0
-            }
-            guard over, let one = Self.leaving.withLockUnchecked({ $0.removeValue(forKey: ObjectIdentifier(self)) }) else { return }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { withExtendedLifetime(one) {} }
-        }
-
-        /// With this, UIKit asks for the tiles.
-        override func draw(_ rect: CGRect) {}
-
-        override func draw(_ layer: CALayer, in context: CGContext) {
-            let page = state.withLockUnchecked { state in
-                if state.page != nil { state.busy += 1 }
-                return state.page
-            }
-            guard let page else { return }
-            context.setFillColor(gray: 1, alpha: 1)
-            context.fill(context.boundingBoxOfClipPath)
-            // Another page may be here by the time it is its turn.
-            Papers.draw(page, filling: size, in: context) { state.withLockUnchecked { $0.page != nil } }
-            done(1)
-        }
-    }
-}
-
 /// What a single stroke looks like, apart from its ink.
 enum Stroke {
     private static func points(_ stroke: PKStroke, every distance: CGFloat) -> [CGPoint] {
@@ -3073,7 +2985,8 @@ final class LoopGesture: UIGestureRecognizer {
 
 extension PageView {
     var clasps: Bool { held != nil }
-    var leftovers: [String] {
+    /// - Parameter gripped: something is in the hand, maybe on another page. Then none of them moves, as it should be.
+    func leftovers(_ gripped: Bool) -> [String] {
         var all: [String] = []
         if using { all.append("a line still isn't over") }
         if works { all.append("a touch still isn't over") }
@@ -3083,9 +2996,12 @@ extension PageView {
         guard held == nil else { return all }
         if writing != nil { all.append("words are still being written") }
         if holder.superview != nil { all.append("the frame is still there") }
+        guard !gripped else { return all }
         if !canvas.isScrollEnabled { all.append("the page can't be moved") }
         if !canvas.panGestureRecognizer.isEnabled { all.append("no finger moves the page") }
         if canvas.pinchGestureRecognizer?.isEnabled == false { all.append("no fingers zoom the page") }
         return all
     }
 }
+
+extension PageView { var leaf: PrintView { print } }

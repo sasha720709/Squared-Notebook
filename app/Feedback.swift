@@ -318,13 +318,16 @@ enum Placing {
         }
         guard !said.handed.isEmpty, let back = try await papers(said.back), let handed = try await papers(said.handed) else { return nil }
         return await Studio.ask {
-            let old = handed.flatMap { paper in (0..<paper.pageCount).compactMap { paper.page(at: $0) } }
-            // Each copy is one of everything.
-            for paper in back {
-                guard paper.pageCount == old.count else { return nil }
-                for index in old.indices { if let page = paper.page(at: index), differ(page, old[index]) { return true } }
+            // A page doesn't keep its document.
+            withExtendedLifetime((back, handed)) { () -> Bool? in
+                let old = handed.flatMap { paper in (0..<paper.pageCount).compactMap { paper.page($0) } }
+                // Each copy is one of everything.
+                for paper in back {
+                    guard paper.pageCount == old.count else { return nil }
+                    for index in old.indices { if let page = paper.page(index), differ(page, old[index]) { return true } }
+                }
+                return false
             }
-            return false
         }
     }
 
@@ -333,7 +336,7 @@ enum Placing {
         let wide = 600, box = one.bounds(for: .cropBox), high = min(max(Int(Double(wide) * (one.rotation % 180 == 0 ? box.height / max(box.width, 1) : box.width / max(box.height, 1))), 1), 3000)
         func dots(_ page: PDFPage) -> [UInt8] {
             var all = [UInt8](repeating: 255, count: wide * high * 4)
-            guard let picture = page.thumbnail(of: CGSize(width: wide, height: high), for: .cropBox).cgImage else { return all }
+            guard let picture = Papers.picture(page, within: CGSize(width: wide, height: high))?.cgImage else { return all }
             CGContext(data: &all, width: wide, height: high, bitsPerComponent: 8, bytesPerRow: wide * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)?.draw(picture, in: CGRect(x: 0, y: 0, width: wide, height: high))
             return all
         }
@@ -410,7 +413,7 @@ enum Placing {
             var notes: [Said] = []
             let same = paper.pageCount == notebook.pages.count
             for index in 0..<paper.pageCount {
-                guard let page = paper.page(at: index) else { continue }
+                guard let page = paper.page(index) else { continue }
                 let box = page.bounds(for: .cropBox), size = notebook.size(notebook.pages[min(index, notebook.pages.count - 1)])
                 for one in page.annotations where !["Link", "Widget", "Popup"].contains(one.type ?? "") {
                     let words = (one.contents ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
@@ -420,10 +423,14 @@ enum Placing {
                 }
             }
             guard notes.isEmpty else { return (notes, []) }
-            return ([], (0..<min(paper.pageCount, 8)).compactMap { paper.page(at: $0) }.map { page in
-                let box = page.bounds(for: .cropBox), scale = 1500 / max(box.width, box.height, 1), picture = page.thumbnail(of: CGSize(width: box.width * scale, height: box.height * scale), for: .cropBox)
-                return Desk.render(picture.size) { _ in picture.draw(at: .zero) }
-            })
+            // What was written above its pages is seen once it is a part of them.
+            let whole = (try? Data(contentsOf: file)).flatMap(Burn.flat).flatMap { PDFDocument(data: $0) } ?? paper
+            return withExtendedLifetime(whole) {
+                ([], (0..<min(whole.pageCount, 8)).compactMap { whole.page($0) }.map { page in
+                    let picture = Papers.picture(page, within: CGSize(width: 1500, height: 1500))
+                    return Desk.render(picture?.size ?? Paper.size) { _ in picture?.draw(at: .zero) }
+                })
+            }
         }
     }
 }

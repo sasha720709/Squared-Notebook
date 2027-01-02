@@ -563,9 +563,8 @@ final class Desk {
 
     /// A whiteboard has one page only: a copied one lies on it as a picture.
     nonisolated private static func first(_ pdf: Data) -> UIImage? {
-        guard let page = PDFDocument(data: pdf)?.page(at: 0) else { return nil }
-        let size = page.bounds(for: .cropBox).size, scale = 2000 / max(size.width, size.height, 1)
-        return page.thumbnail(of: CGSize(width: size.width * scale, height: size.height * scale), for: .cropBox)
+        guard let document = PDFDocument(data: Burn.flat(pdf) ?? pdf), let page = document.page(0) else { return nil }
+        return withExtendedLifetime(document) { Papers.picture(page, within: CGSize(width: 2000, height: 2000)) }
     }
 
     private func pastePage(_ copied: Copied) {
@@ -742,9 +741,8 @@ final class Desk {
         if tool.isPen {
             painted.removeAll { $0 == new }
             painted.append(new)
-            if !quick.contains(new) {
-                // It takes the place of the one that wasn't used for longest.
-                let oldest = quick.indices.min { (painted.lastIndex(of: quick[$0]) ?? -1) < (painted.lastIndex(of: quick[$1]) ?? -1) }!
+            // It takes the place of the one that wasn't used for longest.
+            if !quick.contains(new), let oldest = quick.indices.min(by: { (painted.lastIndex(of: quick[$0]) ?? -1) < (painted.lastIndex(of: quick[$1]) ?? -1) }) {
                 quick[oldest] = new
                 UserDefaults.standard.set(quick, forKey: Kit.key("quick"))
             }

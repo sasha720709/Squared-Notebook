@@ -146,7 +146,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         spotter.touched = { [weak self] point, pencil in
             guard let self else { return }
             self.desk?.closeMenu()
-            for view in self.down ? Array(self.views.values) : [self.page].compactMap({ $0 }) { view.touched(self.convert(point, to: nil)) }
+            for view in self.down || self.gripped ? Array(self.views.values) : [self.page].compactMap({ $0 }) { view.touched(self.convert(point, to: nil)) }
             guard pencil else { return }
             self.tip = point
             self.wrote = .now
@@ -447,6 +447,9 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
     /// A page, if it is there just now.
     func view(_ page: UUID) -> PageView? { views[page] }
 
+    /// Whether it is the open one, or one of several in sight.
+    func opens(_ view: PageView) -> Bool { down || view === page }
+
     /// The pages have another template.
     func layPaper() { for (id, view) in views { view.lay(desk?.sheet(id) ?? .squares, desk?.tint(id) ?? .blue) } }
 
@@ -454,7 +457,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
     func stillChanged() {
         page?.deselect()
         useTool()
-        UIView.animate(withDuration: 0.3) { self.layOver() }
+        UIView.animate(withDuration: 0.3, delay: 0, options: .allowUserInteraction) { self.layOver() }
     }
 
     /// A picture is in the hand: the pages stay where they are.
@@ -719,7 +722,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
             // The next page comes to where it began, or the end of the one before.
             let part = index != at ? part : index == pages.count - 1 ? .greatestFiniteMagnitude : min(part, 0)
             halt()
-            UIView.transition(with: self, duration: 0.3, options: .transitionCrossDissolve) {
+            UIView.transition(with: self, duration: 0.3, options: Self.fade) {
                 if let gone = self.views.removeValue(forKey: id) { self.retire(gone) }
                 self.pages.remove(at: index)
                 self.at = min(index < self.at ? self.at - 1 : self.at, self.pages.count - 1)
@@ -734,7 +737,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         at = min(index, pages.count - 1)
         if page == nil { tile() }
         arranging = true
-        UIView.animate(withDuration: 0.35, delay: 0, options: .curveEaseInOut) {
+        UIView.animate(withDuration: 0.35, delay: 0, options: [.curveEaseInOut, .allowUserInteraction]) {
             gone?.alpha = 0
             gone?.transform = CGAffineTransform(scaleX: 0.9, y: 0.9)
             if last {
@@ -763,11 +766,14 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
 
     /// The pages follow each other the other way now.
     func turn() {
-        UIView.transition(with: self, duration: 0.3, options: .transitionCrossDissolve) { self.open(self.book, pages: self.pages, at: self.at) }
+        UIView.transition(with: self, duration: 0.3, options: Self.fade) { self.open(self.book, pages: self.pages, at: self.at) }
     }
 
     /// A page has another shape. Its place in the window stays the same.
     func reshaped() { if laid != .zero { place() } }
+
+    /// A line that is begun meanwhile counts. The system would drop every touch that lands on something that is moving.
+    static let fade: UIView.AnimationOptions = [.transitionCrossDissolve, .allowUserInteraction]
 
     /// Slides to a neighbour. To a page further away it fades.
     func go(to index: Int) {
@@ -776,7 +782,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         page?.leave()
         if abs(index - at) == 1 { return glide(to: index) }
         halt()
-        UIView.transition(with: self, duration: 0.22, options: .transitionCrossDissolve) {
+        UIView.transition(with: self, duration: 0.22, options: Self.fade) {
             self.at = index
             if self.down { self.stack(0) } else { self.place() }
             self.tile()
@@ -1350,6 +1356,6 @@ extension StripView {
             if !scroll.isScrollEnabled { all.append("the pages can't be turned") }
             if !scroll.panGestureRecognizer.isEnabled { all.append("no swipe turns the pages") }
         }
-        return all + Set(views.values.flatMap(\.leftovers)).sorted()
+        return all + Set(views.values.flatMap { $0.leftovers(gripped) }).sorted()
     }
 }

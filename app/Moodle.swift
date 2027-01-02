@@ -789,7 +789,7 @@ extension Moodle {
         }
         let sheets = if let jupyter { jupyter } else { try await Papers.read(came).pdf }
         guard let pages = PDFDocument(data: sheets), pages.pageCount > 0 else { return "It can't be opened." }
-        let text = await Studio.ask { withExtendedLifetime(pages) { Shelf.gather(pages.pageCount, from, to) { pages.page(at: $0)?.string } } }
+        let text = await Studio.ask { withExtendedLifetime(pages) { Shelf.gather(pages.pageCount, from, to) { pages.page($0)?.string } } }
         return "“\(file.name)”. To see a page as a picture, bring the file with fetch.\n" + text
     }
 

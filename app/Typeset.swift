@@ -71,7 +71,7 @@ final class Typeset: NSObject, WKNavigationDelegate {
         // Beside the main thread: with many pages, or photos on them, the app would stand still.
         let document = try await Studio.ask { [parts] in Result { () throws -> PDFDocument in
             let whole = PDFDocument()
-            for part in parts { for page in 0..<part.pageCount { if let page = part.page(at: page) { whole.insert(page, at: whole.pageCount) } } }
+            for part in parts { for page in 0..<part.pageCount { if let page = part.page(page) { whole.insert(page, at: whole.pageCount) } } }
             whole.documentAttributes = [PDFDocumentAttribute.titleAttribute: name]
             guard let data = whole.dataRepresentation() else { throw Trouble(text: "It couldn't be put together. Try again.") }
             try Disk.write(data, to: pdf)
@@ -134,7 +134,7 @@ final class Typeset: NSObject, WKNavigationDelegate {
             let parts = sheets.compactMap { PDFDocument(data: $0) }.filter { $0.pageCount > 0 }
             guard !parts.isEmpty else { return nil }
             let data = UIGraphicsPDFRenderer(bounds: Export.sheet).pdfData { sheet in
-                for case let part? in parts.map({ $0.page(at: 0) }) {
+                for case let part? in parts.map({ $0.page(0) }) {
                     sheet.beginPage()
                     let context = sheet.cgContext, box = part.bounds(for: .mediaBox)
                     context.saveGState()

@@ -330,7 +330,8 @@ p='app/PageView.swift'; s=open(p).read()
 open(p,'w').write(s+'''
 extension PageView {
     var clasps: Bool { held != nil }
-    var leftovers: [String] {
+    /// - Parameter gripped: something is in the hand, maybe on another page. Then none of them moves, as it should be.
+    func leftovers(_ gripped: Bool) -> [String] {
         var all: [String] = []
         if using { all.append("a line still isn't over") }
         if works { all.append("a touch still isn't over") }
@@ -340,6 +341,7 @@ extension PageView {
         guard held == nil else { return all }
         if writing != nil { all.append("words are still being written") }
         if holder.superview != nil { all.append("the frame is still there") }
+        guard !gripped else { return all }
         if !canvas.isScrollEnabled { all.append("the page can't be moved") }
         if !canvas.panGestureRecognizer.isEnabled { all.append("no finger moves the page") }
         if canvas.pinchGestureRecognizer?.isEnabled == false { all.append("no fingers zoom the page") }
@@ -362,7 +364,45 @@ extension StripView {
             if !scroll.isScrollEnabled { all.append("the pages can't be turned") }
             if !scroll.panGestureRecognizer.isEnabled { all.append("no swipe turns the pages") }
         }
-        return all + Set(views.values.flatMap(\\.leftovers)).sorted()
+        return all + Set(views.values.flatMap { $0.leftovers(gripped) }).sorted()
     }
 }
 ''')
+
+# The pages of a PDF in the library (try/reader.swift).
+p='app/DocumentView.swift'; s=open(p).read() if os.path.exists(p) else ''
+if 'final class ReaderView' in s:
+    for a,b in (('    private let sheet = UIView()\n    private var pages: [Papers.Leaf]','    let sheet = UIView()\n    private var pages: [Papers.Leaf]'),
+                ('    private var places: [CGRect] = []\n','    private(set) var places: [CGRect] = []\n'),
+                ('    private var near: [Int: Side] = [:]\n','    private(set) var near: [Int: Side] = [:]\n'),
+                ('    private weak var marked: Side?\n','    private(set) weak var marked: Side?\n'),
+                ('    private var reading: (page','    var reading: (page'),
+                ('    private func go(to page: Int, _ part','    func go(to page: Int, _ part'),
+                ('    private var fit = 1.0, room','    private(set) var fit = 1.0, room'),
+                ('    private final class Words:','    final class Words:'),
+                ('    private enum Goal {','    enum Goal {'),
+                ('    private final class Side: UIView {','    final class Side: UIView {')):
+        assert s.count(a)==1, a
+        s=s.replace(a,b)
+    open(p,'w').write(s)
+
+# "pieces": what is there of a page, and with "apple" the tiles that it had until build 238 (try/pieces.swift).
+p='app/PrintView.swift'
+if os.path.exists(p):
+    s=open(p).read(); a='final class PrintView: UIView {'
+    assert s.count(a)==1
+    open(p,'w').write(s.replace(a,'class PrintView: UIView {')+'''
+extension PrintView {
+    static func made() -> PrintView { CommandLine.arguments.contains("apple") ? OldPrint() : PrintView() }
+    static var living: Int { all.filter { $0.view != nil }.count }
+    /// Whether everything that is seen is there, as sharp as it has to be.
+    var sharp: Bool {
+        guard let net, !seen.isNull else { return false }
+        return abs(near / net.scale - 1) < 0.003 && old.isEmpty && net.spots(seen).allSatisfy { pieces[$0] != nil }
+    }
+    var parts: Int { pieces.count + old.count }
+}
+''')
+    for p,a,b in (('app/PageView.swift','    private let print = PrintView()','    private let print = PrintView.made()'),('app/DocumentView.swift','tiles = PrintView()','tiles = PrintView.made()')):
+        s=open(p).read(); assert s.count(a)==1,a; open(p,'w').write(s.replace(a,b))
+    p='app/PageView.swift'; s=open(p).read(); open(p,'w').write(s+'\nextension PageView { var leaf: PrintView { print } }\n')

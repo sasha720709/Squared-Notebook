@@ -195,7 +195,7 @@ struct Shelf {
 
     func look(_ tool: String, _ input: [String: Any]) async -> [[String: Any]] {
         func say(_ text: String) -> [[String: Any]] { [["type": "text", "text": text]] }
-        func number(_ key: String) -> Int? { (input[key] as? NSNumber)?.intValue }
+        func number(_ key: String) -> Int? { Self.number(input[key]) }
         guard let thing = thing(input) else { return say("There is no item with this tag. Take one from the list.") }
         do {
             switch thing {
@@ -215,18 +215,17 @@ struct Shelf {
                 let pdf = if let jupyter { jupyter } else { try await Papers.read(file).pdf }
                 guard let pages = PDFDocument(data: pdf), pages.pageCount > 0 else { return say("It can't be opened.") }
                 if tool == "look" {
-                    guard let page = number("page"), let one = pages.page(at: page - 1) else { return say("It has pages 1 to \(pages.pageCount).") }
+                    guard let page = number("page"), let one = pages.page(page - 1) else { return say("It has pages 1 to \(pages.pageCount).") }
                     // All pages of a document may be asked for in one go, while somebody is writing.
                     return [AI.picture(await Studio.ask {
                         withExtendedLifetime(pages) {
-                            let box = one.bounds(for: .cropBox), scale = 1500 / max(box.width, box.height, 1)
-                            let picture = one.thumbnail(of: CGSize(width: box.width * scale, height: box.height * scale), for: .cropBox)
-                            return Desk.render(picture.size) { _ in picture.draw(at: .zero) }
+                            let picture = Papers.picture(one, within: CGSize(width: 1500, height: 1500))
+                            return Desk.render(picture?.size ?? Paper.size) { _ in picture?.draw(at: .zero) }
                         }
                     })]
                 }
                 let from = number("from"), to = number("to")
-                return say(await Studio.ask { withExtendedLifetime(pages) { Self.gather(pages.pageCount, from, to) { pages.page(at: $0)?.string } } })
+                return say(await Studio.ask { withExtendedLifetime(pages) { Self.gather(pages.pageCount, from, to) { pages.page($0)?.string } } })
             }
         } catch { return say("It can't be opened: " + error.localizedDescription) }
     }
@@ -248,7 +247,7 @@ struct Shelf {
                 if let text = known[page.uuidString]?.text, !text.isEmpty { return text }
                 guard let print = notebook.print(page) else { return nil }
                 if papers[print.file] == nil { papers[print.file] = PDFDocument(url: Papers.file(notebook.id, print.file)) }
-                return papers[print.file]?.page(at: print.page)?.string
+                return papers[print.file]?.page(print.page)?.string
             }
         }
     }

@@ -193,6 +193,9 @@ final class Try: UIViewController {
         if CommandLine.arguments.contains("stress") { return await stress() }
         if CommandLine.arguments.contains("edits") { return await edits() }
         if CommandLine.arguments.contains("absurd") { return await absurd() }
+        if CommandLine.arguments.contains("leaks") { return await leaks() }
+        if CommandLine.arguments.contains("reader") { return await reads() }
+        if CommandLine.arguments.contains("pieces") { return await pieces() }
         if CommandLine.arguments.contains("romp") { return await romp() }
         if CommandLine.arguments.contains("stuck") { return await stuck() }
         if CommandLine.arguments.contains("pauses") { return await pauses() }
@@ -707,10 +710,16 @@ final class Delegate: UIResponder, UIApplicationDelegate {
     }
 }
 
+// "strict": the system closes the program as soon as anything beside the main thread changes a layer.
+if CommandLine.arguments.contains("strict"), getenv("CA_ASSERT_MAIN_THREAD_TRANSACTIONS") == nil {
+    setenv("CA_ASSERT_MAIN_THREAD_TRANSACTIONS", "1", 1)
+    setenv("CA_DEBUG_TRANSACTIONS", "1", 1)
+    if let path = CommandLine.unsafeArgv[0] { execv(path, CommandLine.unsafeArgv) }
+}
 for one in [SIGTRAP, SIGABRT, SIGSEGV, SIGBUS, SIGILL] {
     signal(one) { which in
         print("Z S stopped by \(which)")
-        for line in Thread.callStackSymbols.dropFirst(14).prefix(200) where !line.contains("AttributeGraph") { print("Z L S " + line.dropFirst(4).prefix(200)) }
+        for line in Thread.callStackSymbols.dropFirst(CommandLine.arguments.contains("pieces") || CommandLine.arguments.contains("strict") ? 0 : 14).prefix(200) where !line.contains("AttributeGraph") { print("Z L S " + line.dropFirst(4).prefix(200)) }
         fflush(stdout)
         _exit(1)
     }

@@ -12,6 +12,7 @@ private struct PausesAsking: View {
         AskPanel(id: id, desk: desk, chat: chat, form: .window, area: spot.area, typing: spot.typing)
             .frame(width: spot.area.width, height: spot.area.height, alignment: .topLeading)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .ignoresSafeArea()
     }
 
     @Observable final class Spot {

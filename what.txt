@@ -1,13 +1,16 @@
-pauses photos
-pauses full library
-papers key
-absurd key
+pieces race apple
+pieces apple
+pieces race
+pieces race strict
+pieces race viewer apple
+romp 3 strict
+pieces race viewer
 pauses asking
-stuck 1 4
-pauses held
-stuck hand
-stuck 2 4
-stuck fingers 4 4
+pieces
 stuck down 3 4
-romp 2
-romp 1
+reader
+stuck 3 4
+stuck 2 4
+pauses photos strict
+leaks apple
+pieces race apple strict

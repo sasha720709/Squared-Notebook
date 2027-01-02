@@ -10,6 +10,8 @@ private struct StuckTool {
     var held = false
     /// Whether the app says that somebody writes.
     var tells = true
+    /// PencilKit draws for it.
+    var theirs = false
     let set: @MainActor () -> Void
     var ready: (@MainActor () async -> Void)? = nil
 }
@@ -28,8 +30,9 @@ extension Try {
     /// is turned or removed, a photo comes in, the system takes the touch away. Afterwards the pages have to turn again,
     /// the buttons have to be back, and the next touch has to write. Nothing of that is a freeze, but it feels like one.
     /// "stuck 1 4" tries the first quarter of all pairs, "stuck down 1 4" has the pages below each other, "stuck fingers
-    /// 1 4" writes with a finger. "stuck hand": the same with a photo, a shape or words in the hand, and no ink gets lost
-    /// when the eraser for whole strokes is interrupted.
+    /// 1 4" writes with a finger. Only there are the tools that PencilKit draws tried, as it doesn't hear a made-up Pencil.
+    /// "stuck hand": the same with a photo, a shape or words in the hand, and no ink gets lost when the eraser for whole
+    /// strokes is interrupted.
     func stuck() async {
         let words = CommandLine.arguments, down = words.contains("down"), fingers = words.contains("fingers"), numbers = words.compactMap { Int($0) }
         let part = numbers.first ?? 1, of = numbers.count > 1 ? numbers[1] : 1, begun = CACurrentMediaTime(), usual = view.bounds
@@ -155,7 +158,10 @@ extension Try {
 
         let others: [StuckElse] = [
             StuckElse(name: "nothing else", touch: true, act: { _ in }),
-            StuckElse(name: "another pen", act: { _ in self.desk.pick(self.desk.tool == .marker ? .pen : .marker) }),
+            StuckElse(name: "another pen", act: { _ in
+                let other = fingers ? Tool.marker : .fountain
+                self.desk.pick(self.desk.tool == other ? .pen : other)
+            }),
             StuckElse(name: "another tool", act: { _ in if self.desk.tool == .lasso { self.desk.erase(.stroke) } else { self.desk.lasso(free: false) } }),
             StuckElse(name: "the next page", act: { _ in self.desk.go(to: self.desk.at + 1) }),
             StuckElse(name: "a page far away", act: { _ in self.desk.go(to: self.desk.count - 1) }),
@@ -214,11 +220,11 @@ extension Try {
         var tools: [StuckTool] = [
             StuckTool(name: "pen", kind: hand, set: { self.desk.pick(.pen) }),
             StuckTool(name: "fountain pen", kind: hand, set: { self.desk.pick(.fountain) }),
-            StuckTool(name: "fineliner", kind: hand, set: { self.desk.pick(.liner) }),
+            StuckTool(name: "fineliner", kind: hand, theirs: true, set: { self.desk.pick(.liner) }),
             StuckTool(name: "brush", kind: hand, set: { self.desk.pick(.brush) }),
-            StuckTool(name: "pencil", kind: hand, set: { self.desk.pick(.pencil) }),
-            StuckTool(name: "highlighter", kind: hand, set: { self.desk.pick(.marker) }),
-            StuckTool(name: "eraser", kind: hand, set: { self.desk.erase(.part) }),
+            StuckTool(name: "pencil", kind: hand, theirs: true, set: { self.desk.pick(.pencil) }),
+            StuckTool(name: "highlighter", kind: hand, theirs: true, set: { self.desk.pick(.marker) }),
+            StuckTool(name: "eraser", kind: hand, theirs: true, set: { self.desk.erase(.part) }),
             StuckTool(name: "eraser for strokes", kind: hand, set: { self.desk.erase(.stroke) }),
             StuckTool(name: "eraser for the highlighter", kind: hand, set: { self.desk.erase(.light) }),
             StuckTool(name: "lasso", kind: hand, from: CGPoint(x: 240, y: 240), to: CGPoint(x: 460, y: 460), set: { self.desk.lasso(free: false) }),
@@ -296,6 +302,7 @@ extension Try {
             // MARK: A touch
 
             var pairs: [(StuckTool, StuckElse)] = []
+            if !fingers { tools.removeAll(where: \.theirs) }
             for (a, tool) in tools.enumerated() { for (b, other) in others.enumerated() where (a + b) % of == part - 1 { pairs.append((tool, other)) } }
             // First each tool alone, then the others, so that one that never begins here is known.
             pairs.sort { $0.1.name == "nothing else" && $1.1.name != "nothing else" }
@@ -327,8 +334,10 @@ extension Try {
                 check(others.isEmpty, "\(name): \(others.count) other pages have \(others.map { "\($0.value) instead of \(lines[$0.key, default: 0])" }.joined(separator: ", ")) lines")
                 strip.page?.leave()
                 other.back?()
-                // The same tool, or the one that was chosen meanwhile, goes on.
-                guard tool.tells, desk.tool != .laser, let c = place(tool.held ? printed() : CGPoint(x: 290, y: 410)), let d = place(tool.held ? printed() : CGPoint(x: 430, y: 430)) else { continue }
+                // All pages are laid anew for that.
+                if other.back != nil { await wait(0.4) }
+                // The same tool, or the one that was chosen meanwhile, goes on. On a new page no word is printed.
+                guard tool.tells, desk.tool != .laser, !tool.held || strip.page.flatMap({ desk.print($0.id) }) != nil, let c = place(tool.held ? printed() : CGPoint(x: 290, y: 410)), let d = place(tool.held ? printed() : CGPoint(x: 430, y: 430)) else { continue }
                 let (next, goes) = await touch(c, d, tool.kind, held: tool.held)
                 check(goes, "\(name): the next touch doesn't begin")
                 if !goes { since = 1000 }
