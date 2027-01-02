@@ -744,8 +744,8 @@ final class NewTests: HandsCase {
         for round in 0..<40 {
             if !pages.exists { let one = button(from: "Back"); guard one.waitForExistence(timeout: 6) else { shot("lost-\(round)"); return XCTFail("round \(round): neither in the notebook nor at home") }; one.tap(); guard pages.waitForExistence(timeout: 6) else { shot("deaf-\(round)"); return XCTFail("round \(round): a tap on the notebook does nothing any more") }; Thread.sleep(forTimeInterval: 0.8) }
             pages.tap(); Thread.sleep(forTimeInterval: 1.2); if pages.isHittable { shot("deaf-\(round)"); return XCTFail("round \(round): a tap on “Pages” does nothing any more") }; if round == 0 { shot("window") }
-            let top = app.sheets.firstMatch.exists ? Double(app.sheets.firstMatch.frame.minY / app.windows.firstMatch.frame.height) + 0.015 : 0.09
-            touch([[(0.5, top), (0.5, min(top + 0.7, 0.97))], [(0.004, 0.5), (0.85, 0.5)]], seconds: 0.18, late: 0.18 + [0.03, 0.08, 0.13, 0.2, 0.3][round % 5]); Thread.sleep(forTimeInterval: 1.3); if round < 5 { shot("after-\(round)") }
+            let top = app.sheets.firstMatch.exists ? Double(app.sheets.firstMatch.frame.minY / app.windows.firstMatch.frame.height) + 0.015 : 0.53
+            touch([[(0.5, top), (0.5, min(top + 0.7, 0.97))], [(0.004, 0.3), (0.85, 0.3)]], seconds: 0.18, late: 0.18 + [0.03, 0.08, 0.13, 0.2, 0.3][round % 5]); Thread.sleep(forTimeInterval: 1.3); if round < 5 { shot("after-\(round)") }
             if !pages.exists { left += 1 } else if pages.isHittable { stayed += 1 } else { shut += 1; shot("still-open-\(round)"); at(0.5, top).press(forDuration: 0.05, thenDragTo: at(0.5, 0.97)); Thread.sleep(forTimeInterval: 1.2) }
         }
         note("swiped back while a window closed: \(left) times at home, \(stayed) times in the notebook, \(shut) times the window was still open"); here("swiping back")
