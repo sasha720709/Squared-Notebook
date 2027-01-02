@@ -106,6 +106,11 @@ extension Try {
         open()
         for _ in 0..<600 where !FileManager.default.fileExists(atPath: "/tmp/vault/up") { await wait(0.2) }
         guard FileManager.default.fileExists(atPath: "/tmp/vault/up") else { return check(false, "the cloud isn't there") }
+        if CommandLine.arguments.contains("doors") {
+            await entrance()
+            _ = await Net.helper("/end")
+            return
+        }
         if CommandLine.arguments.contains("pocket") {
             await pocket()
             say("vault pocket: \(wrong) things wrong")
@@ -424,7 +429,7 @@ extension Try {
         host.didMove(toParent: self)
         await wait(1)
         let format = UIGraphicsImageRendererFormat()
-        format.scale = 1
+        format.scale = doors ? 2 : 1
         looks.append(UIGraphicsImageRenderer(size: size, format: format).image { _ in host.view.drawHierarchy(in: host.view.bounds, afterScreenUpdates: false) })
         host.willMove(toParent: nil)
         host.view.removeFromSuperview()
@@ -508,6 +513,26 @@ extension Try {
         one.wipe()
         await comes(false, "Claude after switching it off elsewhere and installing again")
         await one.settle()
+    }
+
+    /// "vault doors": only pictures of the page where one signs in, on an iPhone and an iPad.
+    private func entrance() async {
+        let one = Gadget("one").take(), phone = CGSize(width: 390, height: 720)
+        doors = true
+        await look(one, KeepingPage(), "en", phone)
+        await look(one, KeepingPage(), "he", dark: true, phone)
+        await look(one, KeepingPage(), "de")
+        // The same row without any distance: does the list cut it here too?
+        await look(one, Sheeted { Section { Color.black.frame(height: 102).listRowInsets(EdgeInsets()).listRowBackground(Color.clear) } }, "en", CGSize(width: 390, height: 300))
+        doors = false
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 2
+        shots.append(("doors", UIGraphicsImageRenderer(size: CGSize(width: 1740, height: 770), format: format).image { _ in
+            var x = 0.0
+            for one in looks { one.draw(at: CGPoint(x: x, y: 0)); x += one.size.width + 10 }
+        }))
+        high = true
+        say("doors: drawn")
     }
 
     // MARK: An iPad and an iPhone
@@ -635,8 +660,8 @@ extension Try {
         await one.signIn("payer")
         await one.settle()
         check(vault.whole && !vault.unpaid, "before it is sold: \(vault.trouble ?? "not whole")")
-        _ = await Net.helper("/sold")
-        Subscription.sold = true
+        // The app in which one can subscribe. The cloud asks only that one.
+        subscription.trying = true
         one.write(book, 444)
         Net.fresh()
         await one.sync()
@@ -693,6 +718,15 @@ extension Try {
         await subscription.look()
         await two.sync()
         check(vault.unpaid && two.store[book] != nil, "given back: unpaid \(vault.unpaid), \(two.names)")
+        // It was only a try, and is over. Later everybody is asked, whatever the app says.
+        subscription.trying = false
+        two.write(book, 555)
+        await two.settle()
+        check(vault.whole && !vault.unpaid, "after the try: unpaid \(vault.unpaid), \(vault.trouble ?? "no trouble")")
+        _ = await Net.helper("/sold")
+        two.write(book, 666)
+        await two.sync()
+        check(vault.unpaid && two.marks(book).contains(666), "when everybody is asked: unpaid \(vault.unpaid)")
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         shots.append(("paid", UIGraphicsImageRenderer(size: CGSize(width: 2200, height: 770), format: format).image { _ in
