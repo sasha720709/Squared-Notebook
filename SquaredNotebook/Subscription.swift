@@ -356,7 +356,7 @@ struct Trying: View {
     var body: some View {
         // Apple is asked about the app once, whatever is shown.
         Color.clear.frame(height: 0).listRowBackground(Color.clear).listRowInsets(EdgeInsets()).listRowSeparator(.hidden).task { await subscription.check() }
-        if subscription.tryable {
+        if !Edition.store, subscription.tryable {
             Button { start() } label: { Text(verbatim: "Try the subscription (no real money)") }
                 .sheet(isPresented: $page) { if !subscription.paid { subscription.trying = false } } content: { SubscriptionPage() }
             if subscription.trying {
