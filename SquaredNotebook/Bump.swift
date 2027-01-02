@@ -2,7 +2,7 @@ import Foundation
 
 /// A short, hard push, as when two devices are knocked together.
 struct Knock: Equatable {
-    /// When it began, in seconds since this device was started.
+    /// When it began, in seconds by this device's own clock.
     var time: Double
     /// The largest change between two readings, in g.
     var strength: Double

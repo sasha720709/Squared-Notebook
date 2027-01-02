@@ -48,6 +48,10 @@ final class Bumping {
     @ObservationIgnored private var feeler = Feeler()
     @ObservationIgnored private var others = Partner()
     @ObservationIgnored private var beat: Task<Void, Never>?
+    /// Every time is counted from here, by the clock that the motion sensor has too: how long a device has been on is
+    /// nobody else's business.
+    @ObservationIgnored private var began = CACurrentMediaTime()
+    private var now: Double { CACurrentMediaTime() - began }
     /// What this device has chosen, and what the others have: both have to have chosen each other.
     @ObservationIgnored private var chosen: (id: String, knock: Knock, apart: Double)?
     @ObservationIgnored private var choices: [(id: String, time: Double)] = []
@@ -65,7 +69,7 @@ final class Bumping {
 
     func start() {
         guard listener == nil else { return }
-        trouble = nil
+        (trouble, began) = (nil, CACurrentMediaTime())
         do {
             let listener = try NWListener(using: Self.way)
             listener.service = NWListener.Service(name: name, type: Self.service)
@@ -88,12 +92,15 @@ final class Bumping {
         }
         browser.start(queue: .main)
         self.browser = browser
-        feeler = Feeler()
+        (feeler, others) = (Feeler(), Partner())
         if motion.isAccelerometerAvailable {
             motion.accelerometerUpdateInterval = 0.01
             motion.startAccelerometerUpdates(to: .main) { [weak self] data, _ in
                 guard let data else { return }
-                MainActor.assumeIsolated { self?.feel(data.acceleration.x, data.acceleration.y, data.acceleration.z, at: data.timestamp) }
+                MainActor.assumeIsolated {
+                    guard let self else { return }
+                    self.feel(data.acceleration.x, data.acceleration.y, data.acceleration.z, at: data.timestamp - self.began)
+                }
             }
         } else { trouble = "No motion sensor" }
         beat = Task { [weak self] in
@@ -161,12 +168,12 @@ final class Bumping {
 
     private func listen(_ line: NWConnection, _ old: Data) {
         line.receive(minimumIncompleteLength: 1, maximumLength: 4096) { [weak self] data, _, done, error in
-            let heard = ProcessInfo.processInfo.systemUptime
+            let heard = CACurrentMediaTime()
             MainActor.assumeIsolated {
                 guard let self else { return }
                 var rest = old + (data ?? Data())
                 while let end = rest.firstIndex(of: 10) {
-                    if let word = try? JSONDecoder().decode(Word.self, from: Data(rest[rest.startIndex..<end])) { self.hear(word, line, at: heard) }
+                    if let word = try? JSONDecoder().decode(Word.self, from: Data(rest[rest.startIndex..<end])) { self.hear(word, line, at: heard - self.began) }
                     rest = Data(rest[rest.index(after: end)...])
                 }
                 // Nobody who means well says so much at once.
@@ -181,7 +188,7 @@ final class Bumping {
     }
     private func send(_ kind: Word.Kind, to id: String?) { if let peer = peers.first(where: { $0.id == id }) { send(Word(kind: kind), peer.line) } }
 
-    private func ping() { for peer in peers { send(Word(kind: .ping, at: ProcessInfo.processInfo.systemUptime), peer.line) } }
+    private func ping() { for peer in peers { send(Word(kind: .ping, at: now), peer.line) } }
 
     private func hear(_ word: Word, _ line: NWConnection, at heard: Double) {
         if word.kind == .hello {
@@ -249,12 +256,12 @@ final class Bumping {
     }
 
     private func agree() {
-        choices.removeAll { $0.time < ProcessInfo.processInfo.systemUptime - 5 }
+        choices.removeAll { $0.time < now - 5 }
         guard let chosen, choices.contains(where: { $0.id == chosen.id && abs($0.time - chosen.knock.time) < 0.1 }) else { return }
         (self.chosen, choices, partner, trusted) = (nil, [], chosen.id, chosen.id)
         right += 1
         tell("Found \(chosen.id)", true, "\(chosen.knock.strength.formatted(.number.precision(.fractionLength(2)))) g, \(Int((chosen.apart * 1000).rounded())) ms apart")
-        feeler.rest(until: ProcessInfo.processInfo.systemUptime + 1)
+        feeler.rest(until: now + 1)
         UINotificationFeedbackGenerator().notificationOccurred(.success)
     }
 
