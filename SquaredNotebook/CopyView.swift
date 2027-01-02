@@ -44,7 +44,6 @@ struct CopyView: View {
 
     private struct Made {
         let url: URL
-        let document: PDFDocument
         /// The typed copy as a LaTeX file.
         let tex: URL
     }
@@ -124,7 +123,7 @@ struct CopyView: View {
     /// The finished PDF, and a line to say what should be different.
     @ViewBuilder private var result: some View {
         if let made {
-            Sheets(document: made.document)
+            Sheets(file: made.url)
                 .ignoresSafeArea(edges: .bottom)
                 .overlay(alignment: .bottom) {
                     Group {
@@ -253,7 +252,7 @@ struct CopyView: View {
             UserDefaults.standard.set(copy.lines, forKey: "front")
         }
         let new = try await Typeset.whole(Self.fileName(copy.name), front: copy.front, copy.title, copy.lines, copy.body, ink: copy.ink ? part : nil)
-        made = Made(url: new.pdf, document: new.document, tex: new.tex)
+        made = Made(url: new.pdf, tex: new.tex)
         shown = true
     }
 
