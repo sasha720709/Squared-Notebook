@@ -525,6 +525,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     /// Without a tool the page is only read.
     func use(_ tool: Tool?, color: UIColor, eraser: CGFloat, ruled: Bool = false) {
         let other = tool != self.tool
+        // Who takes another tool is done with what is in the hand. The next stroke would carry it otherwise, or be lost.
+        if other { letGo() }
         // What a touch was doing with the last one ends here.
         if other, works { quit(loop) }
         if other { merge() }
@@ -2083,6 +2085,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
 
     func letGo() {
         guard held != nil else { return }
+        // It stays where it was just being carried to.
+        if holder.moves { move(holder.frame, true) }
         if let field = writing?.field { field.resignFirstResponder() }
         held = nil
         holder.choices = nil
@@ -2099,8 +2103,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         // The words that are being written are touched too, to set the cursor.
         if let field = writing?.field, field.bounds.contains(field.convert(point, from: nil)) { return }
         guard held != nil, !holder.point(inside: holder.convert(point, from: nil), with: nil) else { return }
-        // Not while this touch is still going on, or it would write.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { self.letGo() }
+        // Not while this touch is still going on, or it would write. And not when it is the palm, below a Pencil that carries it.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { if !self.holder.touched { self.letGo() } }
     }
 
     /// The shape in the hand, with the words that are being written in it.
