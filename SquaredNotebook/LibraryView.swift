@@ -421,12 +421,13 @@ struct FolderView: View {
     var body: some View {
         page
             .overlay(alignment: .bottom) { if chosen != nil { selection } else if !talk.open { taken } }
-            .sheet(isPresented: $settings) { SettingsView() }
+            .sheet(isPresented: $settings) { SettingsView().environment(store).environment(cloud).environment(reading) }
             .sheet(isPresented: $customizing, onDismiss: { Keeping.shared.sync() }) { Customize() }
             .sheet(isPresented: $teaching, onDismiss: { ask() }) {
                 NavigationStack {
                     Sheeted { HandwritingSection() }.navigationTitle("Handwriting").navigationBarTitleDisplayMode(.inline).toolbar { Button("Done") { teaching = false } }
                 }
+                .environment(reading)
             }
             .sheet(isPresented: $creating) {
                 NewNotebook(namer: tidies && namer.ready ? namer.name : nil, narrow: width == .compact) { name, cover in
@@ -436,13 +437,13 @@ struct FolderView: View {
                     path.append(.notebook(new.id))
                 }
             }
-            .sheet(item: $covering) { if case .notebook(let id) = $0 { ChangeCover(id: id, narrow: width == .compact) } }
-            .sheet(isPresented: $course) { if let id { CourseView(folder: id) } }
-            .sheet(item: $moving) { MoveView(items: $0.items) { withAnimation(.glide) { chosen = nil } } }
+            .sheet(item: $covering) { if case .notebook(let id) = $0 { ChangeCover(id: id, narrow: width == .compact).environment(store) } }
+            .sheet(isPresented: $course) { if let id { CourseView(folder: id).environment(store) } }
+            .sheet(item: $moving) { MoveView(items: $0.items) { withAnimation(.glide) { chosen = nil } }.environment(store) }
             .quickLookPreview($shown)
             .fullScreenCover(item: $paper) { DocumentView(url: $0.url) }
             .modifier(Importing(files: $picked, folder: id, path: $path))
-            .sheet(item: $copying) { if case .notebook(let id) = $0 { CopyView(id: id).presentationSizing(.page) } }
+            .sheet(item: $copying) { if case .notebook(let id) = $0 { CopyView(id: id).environment(store).environment(reading).presentationSizing(.page) } }
             .onChange(of: id) {
                 request = ""
                 home.top.low = ascent.low.contains(id)

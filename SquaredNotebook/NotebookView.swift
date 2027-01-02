@@ -133,7 +133,7 @@ struct NotebookView: View {
             // The first time, a sheet asks for its content before it has passed the store on to it.
             Overview(id: id, desk: desk).environment(store).presentationDetents([.medium, .large])
         }
-        .sheet(isPresented: $copying) { CopyView(id: id).presentationSizing(.page) }
+        .sheet(isPresented: $copying) { CopyView(id: id).environment(store).environment(reading).presentationSizing(.page) }
         .alert("Delete this page?", isPresented: $removing) {
             Button("Delete", role: .destructive) { desk.removePage() }
             Button("Cancel", role: .cancel) {}

@@ -140,7 +140,7 @@ struct TalkLayer: View {
         }
         // Another folder was chosen in the menu.
         .onChange(of: folder) { if talk.open { talk.close() } }
-        .sheet(isPresented: Binding { front && talk.connecting } set: { if !$0 { talk.connecting = false } }) { AISheet() }
+        .sheet(isPresented: Binding { front && talk.connecting } set: { if !$0 { talk.connecting = false } }) { AISheet().environment(reading) }
         .onChange(of: talk.chat.busy) { if front || !talk.open, !talk.chat.busy { talk.ended() } }
     }
 

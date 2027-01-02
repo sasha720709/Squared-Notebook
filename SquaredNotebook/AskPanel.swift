@@ -50,8 +50,8 @@ struct AskPanel: View {
             }
         }
         // Where to open can be changed there too.
-        .sheet(isPresented: $settings, onDismiss: { desk.stand(beside: Desk.besides) }) { AISheet() }
-        .sheet(isPresented: $course, onDismiss: learn) { CourseView(notebook: id) }
+        .sheet(isPresented: $settings, onDismiss: { desk.stand(beside: Desk.besides) }) { AISheet().environment(reading) }
+        .sheet(isPresented: $course, onDismiss: learn) { CourseView(notebook: id).environment(store) }
         .alert("Clear the chat?", isPresented: $clearing) {
             Button("Clear", role: .destructive) { chat.clear() }
             Button("Cancel", role: .cancel) {}
