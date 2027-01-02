@@ -20,6 +20,7 @@ struct HomeworkList: View {
     /// The one whose window is open, and what didn't work there.
     @State private var shown: Int?
     @State private var problem: String?
+    @State private var there = false
 
     private static let few = 4
 
@@ -66,7 +67,8 @@ struct HomeworkList: View {
                     next = nil
                 }
             } message: { Text(trouble ?? "") }
-            .onChange(of: shown) { old, _ in
+            .onChange(of: shown) { old, now in
+                print("Z W   shown went from \(old ?? -1) to \(now ?? -1)")
                 problem = nil
                 // Not while it is open: it would go to another place.
                 if let old, let one = moodle.homework(old) { withAnimation(.glide) { moodle.opened(one) } }
@@ -76,7 +78,11 @@ struct HomeworkList: View {
 
     /// Like a notebook that isn't there yet: a leaf of the calendar with the day it is due, and its name beside it.
     private func row(_ homework: Moodle.Homework) -> some View {
-        Button { if !Upward.busy { shown = homework.id } } label: {
+        Button {
+            print("Z W   pressed \(homework.id), shown was \(shown ?? -1)")
+            if !Upward.busy { shown = homework.id }
+            print("Z W   pressed \(homework.id), shown is \(shown ?? -1)")
+        } label: {
             HStack(spacing: 14) {
                 leaf(homework)
                 VStack(alignment: .leading, spacing: 3) {
@@ -94,11 +100,23 @@ struct HomeworkList: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(Springy())
-        .bubble(Binding(get: { shown == homework.id }, set: { if !$0, shown == homework.id { shown = nil } })) {
+        .bubble(Binding(get: { shown == homework.id }, set: { new in
+            print("Z W   the window says \(new) of \(homework.id), shown was \(shown ?? -1)")
+            if !new, shown == homework.id { shown = nil }
+        })) {
             HomeworkCard(homework: homework, working: moodle.bringing != nil || asking != nil, finding: asking == homework.id && moodle.checked(homework) != nil, problem: $problem) { look(homework) } bring: { take(homework) } hide: { hide(homework) }
                 // A window from in here doesn't get it by itself, and the app would close.
                 .environment(store)
                 .presentationCompactAdaptation(.popover)
+                // "renders" on the line: a state is set when the window has gone, as before build 245.
+                .onAppear {
+                    print("Z W   the window appears")
+                    if CommandLine.arguments.contains("renders") { there = true }
+                }
+                .onDisappear {
+                    print("Z W   the window disappears")
+                    if CommandLine.arguments.contains("renders") { there = false }
+                }
         }
         .accessibilityActions { Button("Hide") { hide(homework) } }
         .containerValue(\.homework, homework.id)

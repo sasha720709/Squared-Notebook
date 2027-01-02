@@ -67,6 +67,8 @@ struct Partner {
     static let hard = 0.2
     /// So long the others have time to tell of theirs.
     static let patience = 0.35
+    /// And so long it may still come: the radio of an iPhone sleeps now and then.
+    static let late = 1.5
 
     private var heard: [(from: String, knock: Knock, doubt: Double)] = []
 
@@ -74,6 +76,10 @@ struct Partner {
     mutating func hear(from: String, _ knock: Knock, doubt: Double) {
         heard.append((from, knock, doubt))
         heard.removeAll { $0.knock.time < knock.time - 10 }
+    }
+    /// The knock of another device that comes closest to this one, to see afterwards why it didn't count.
+    func nearest(_ knock: Knock) -> (from: String, apart: Double, strength: Double)? {
+        heard.min { abs($0.knock.time - knock.time) < abs($1.knock.time - knock.time) }.map { ($0.from, abs($0.knock.time - knock.time), $0.knock.strength) }
     }
     func find(_ knock: Knock) -> Found {
         var all: [String: Double] = [:]

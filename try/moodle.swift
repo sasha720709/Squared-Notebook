@@ -517,9 +517,11 @@ extension Try {
             NotificationCenter.default.post(name: Notification.Name("Turning"), object: nil)
             await wait(0.9)
             check(presentedViewController == nil && host.presentedViewController == nil, "closed from outside it is still there, \(turn)")
-            _ = look(host.view, 0, name)?.accessibilityActivate()
+            let again = look(host.view, 0, name), pressed = again?.accessibilityActivate()
             await wait(1)
-            check(presentedViewController != nil || host.presentedViewController != nil, "it doesn't open again, \(turn)")
+            let open = presentedViewController != nil || host.presentedViewController != nil
+            check(open, "it doesn't open again, \(turn)")
+            say("WINDOW again, \(turn): \(again?.accessibilityLabel ?? "nothing"), pressed \(pressed.map { "\($0)" } ?? "nothing"), busy \(Upward.busy), open \(open)")
         }
         // "Hide" is in the window: it goes, and the homework with it.
         let moodle = Moodle.shared, count = moodle.row.count, hide = (presentedViewController ?? host.presentedViewController).flatMap { look($0.view, 0, "Hide") }

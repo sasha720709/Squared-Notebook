@@ -75,7 +75,6 @@ without() { echo "extension Try { func $1() async {} }" > app/Try-$2.swift; }
 [ -f app/Drawer.swift ] || without drawer drawer
 [ -f app/Choosing.swift ] || without saves saves
 [ -f app/OwnHand.swift ] || without ownHand hand
-[ -f app/OwnHand.swift ] || without handPage handpage
 [ -f app/Nib.swift ] || without inks inks
 [ -f app/OnDrive.swift ] || { without drive drive; echo '@MainActor final class OnDrive { init(_ store: Store) {}; func stop() {} }' >> app/Try-drive.swift; sed -i 's/(Self.onDrive ? drive : icloud)/icloud/' app/Try-icloud.swift; }
 [ -f app/Upward.swift ] || without upward upward

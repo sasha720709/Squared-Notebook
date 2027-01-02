@@ -260,6 +260,11 @@ final class Vault {
                 break
             }
             try await each { if try await self.notebook(id, looks: true) { came = true } }
+            // Only Claude's pictures wait for Wi-Fi then. The notebooks themselves are saved.
+            if waits {
+                waits = false
+                break
+            }
         }
         keep()
         if came { fetched() }
@@ -614,15 +619,17 @@ final class Vault {
     private static let few = 20
 
     private func up(_ book: Notebook, _ print: String?) async throws -> Bool {
+        let key = "Notebooks/" + book.id.uuidString, pictures = linked
+        // Nothing was changed, and only what Claude needs is missing.
+        let extra = print != nil && state.marks[key]?.mine == print && there(key) != nil
         // While it is being written in, only every two minutes.
         if store.inUse.contains(book.id), UIApplication.shared.applicationState == .active, let last = saved[book.id], last.timeIntervalSinceNow > -115 {
-            left = true
+            if !extra { left = true }
             later(120)
             return false
         }
         // Without the PDFs behind its pages it isn't whole.
         guard let print, book.papers.allSatisfy({ FileManager.default.fileExists(atPath: Papers.file(book.id, $0).path) }) else { return false }
-        let key = "Notebooks/" + book.id.uuidString, pictures = linked
         var bare = Versions.bare(book)
         (bare.open, bare.seen, bare.writers) = (book.open, book.seen, versions.writers(of: book))
         // What is there, and what was sent before it was interrupted.
@@ -640,6 +647,16 @@ final class Vault {
             let need = (ink: ink(look) != "0" && new.files[name + ".ink"] == nil, picture: pictures && new.files[name + ".jpg"] == nil)
             if need.ink || need.picture { todo.append((page, need.ink, need.picture)) }
         }
+        // Many pictures don't hold up what was written: they get their own turn, and until then Claude sees the older ones.
+        let rest = !extra && todo.count { !$0.ink } > Self.few
+        if rest {
+            for one in todo where !one.ink {
+                let name = one.page.uuidString
+                guard let was = known.first(where: { ink($0.looks[name]) == ink(new.looks[name]) && $0.files[name + ".jpg"] != nil }) else { continue }
+                (new.looks[name], new.files[name + ".jpg"], new.sights[name]) = (was.looks[name], was.files[name + ".jpg"], was.sights[name])
+            }
+            todo.removeAll { !$0.ink }
+        }
         var parts: [(name: String, data: Data)] = []
         for (name, extra) in extras {
             new.looks[name] = extra.look
@@ -653,8 +670,7 @@ final class Vault {
         }
         // The questions and texts first, then the ink, and what only others need last: so the first part of a piece is
         // enough to bring a notebook back.
-        // So does what is only missing for Claude, where nothing was changed.
-        let extra = state.marks[key]?.mine == print, large = extra || todo.count > Self.few
+        let large = extra || todo.count > Self.few
         if extra, let there, there.looks == new.looks, there.files == new.files {
             state.marks[key]?.seen = pictures
             return false
@@ -694,7 +710,7 @@ final class Vault {
         saved[book.id] = .now
         if store[book.id]?.changed == book.changed || store.inUse.contains(book.id) { versions.sign(book.id, bare.writers) }
         versions.agree(book.id, book.changed)
-        state.marks[key] = Mark(mine: print, rev: rev, changed: book.changed, seen: pictures)
+        state.marks[key] = Mark(mine: print, rev: rev, changed: book.changed, seen: pictures && !rest)
         keep()
         try? await Self.off { try FileManager.default.removeItem(at: Self.file(key, "draft")) }
         return false
