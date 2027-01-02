@@ -40,6 +40,12 @@
 			</array>
 		</dict>
 	</array>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_openwrite-bump._tcp</string>
+	</array>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>So that two devices that are knocked together find each other.</string>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<false/>
 </dict>
