@@ -125,7 +125,7 @@ final class Chosen {
     let layer = CALayer()
     private let shade = CAShapeLayer(), knobs = CAShapeLayer()
     private var words: Wording?
-    private var looked = false
+    private(set) var looked = false
     private(set) var range: NSRange?
     /// The word that was held first, or the letter at the end that stays while the other one is pulled.
     private var first = NSRange()
@@ -140,6 +140,9 @@ final class Chosen {
         knobs.fillColor = blue.cgColor
         for part in [shade, knobs] { layer.addSublayer(part) }
     }
+
+    /// The words of this page, which were read beside the main thread.
+    func know(_ words: Wording?) { (self.words, looked) = (words, true) }
 
     /// Another page is here.
     func forget() {

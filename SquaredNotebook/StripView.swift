@@ -288,22 +288,29 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
     /// A finger selects printed words, and when it did so last.
     private var selecting = false
     private var selected = Date.distantPast
+    /// Counts the fingers that were held.
+    private var presses = 0
 
     /// Where fingers don't write, one that is held selects the printed word under it. Where there is none, it opens the
     /// menu that a squeezed Pencil Pro opens.
     @objc private func pressed(_ press: UILongPressGestureRecognizer) {
         let point = press.location(in: self)
-        guard let desk, let page = press.state == .began ? page(at: point) : page else { return }
+        guard desk != nil, let page = press.state == .began ? page(at: point) : page else { return }
         let spot = page.spot(from: self, point)
         switch press.state {
         case .began:
             guard !fingers, !resting, !page.holds(from: self, point) else { return }
             take(page)
-            if page.selects(at: spot, in: book) {
-                selecting = true
-                hold(true)
-            } else if Self.gestures {
-                desk.holdDown(at: convert(point, to: nil), on: spot)
+            presses += 1
+            guard let reading = page.readsWords(in: book) else { return held(page, at: point, still: true) }
+            let mine = presses, id = page.id, began = Date()
+            Task { [weak self, weak page] in
+                await reading.value
+                guard let self, let page, mine == self.presses, page === self.page, page.id == id, !self.fingers, !self.resting, !page.holds(from: self, point) else { return }
+                // By now the finger may have moved on, to turn the page, or be gone for long.
+                let still = press.state == .began || press.state == .changed, now = press.location(in: self)
+                guard still ? hypot(now.x - point.x, now.y - point.y) < 30 : -began.timeIntervalSinceNow < 1 else { return }
+                self.held(page, at: point, still: still)
             }
         case .changed: if selecting { page.selects(to: spot) }
         default:
@@ -311,6 +318,21 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
             (selecting, selected) = (false, .now)
             hold(false)
             page.selected()
+        }
+    }
+
+    /// - Parameter still: the finger is still there.
+    private func held(_ page: PageView, at point: CGPoint, still: Bool) {
+        let spot = page.spot(from: self, point)
+        if page.selects(at: spot, in: book) {
+            guard still else {
+                selected = .now
+                return page.selected()
+            }
+            selecting = true
+            hold(true)
+        } else if Self.gestures {
+            desk?.holdDown(at: convert(point, to: nil), on: spot)
         }
     }
 
