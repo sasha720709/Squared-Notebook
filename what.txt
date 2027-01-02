@@ -1,10 +1,10 @@
-moodle feedback key loud
-moodle feedback key flat
-moodle feedback key oldhead
-moodle feedback key alone
-moodle feedback key still
-moodle feedback key gentle
-moodle feedback key late
-moodle feedback key oldhead alone
-moodle feedback key flat still
-moodle feedback key flat still alone gentle late
+moodle feedback key trying base,plain,slow,unanimated,quiet,still,noproblem,nogroup,noanim,nolift,nosub,behind,renew,present,outside,bare,nogroup+noanim+nolift,quiet+noproblem,bare+plain,outside+plain,nosub+plain
+moodle feedback key
+names
+inks
+bubbles
+vault pays edition
+skip
+moodle feedback key
+skip
+vault

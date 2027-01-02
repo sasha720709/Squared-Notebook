@@ -410,6 +410,7 @@ extension Try {
         check(moodle.open.map(\.id) == [34] && moodle.row.count == 11 && moodle.row.first?.id == 34, "with time left it isn't something to do")
         moodle.kept.checked?[34] = nil
         // A tap opens the window and brings nothing.
+        if CommandLine.arguments.contains("trying") { return await trying(cloud) }
         await tapped("Homework 5", cloud)
         // The AI finds a place for one, leaves out another, and changes the words of the third.
         stage.plain = """
@@ -489,6 +490,57 @@ extension Try {
         moodle.signOut()
         check(moodle.row.isEmpty, "something is left after signing out")
         say("moodle feedback: \(wrong) things wrong")
+    }
+
+    /// Every way to build it, one after the other.
+    private func trying(_ cloud: Cloud) async {
+        let ways = (CommandLine.arguments.first { $0.contains(",") || $0.contains("+") } ?? "").split(separator: ",").map { Set($0.split(separator: "+").map(String.init)) }
+        Trial.quiet = !CommandLine.arguments.contains("loud")
+        Voices.on()
+        func look(_ thing: NSObject, _ deep: Int, _ name: String) -> NSObject? {
+            if thing.isAccessibilityElement, thing.accessibilityLabel?.contains(name) == true { return thing }
+            guard deep < 60 else { return nil }
+            for one in (thing.accessibilityElements as? [NSObject] ?? []) + ((thing as? UIView)?.subviews ?? []) { if let found = look(one, deep + 1, name) { return found } }
+            return nil
+        }
+        for way in ways {
+            Trial.on = way
+            let bare = way.contains("bare"), page: AnyView = bare ? AnyView(ScrollView { HomeworkList(open: { _ in }).padding(40) }) : AnyView(NavigationStack { FolderView(id: nil, path: .constant([])) })
+            let host = UIHostingController(rootView: AnyView(page.environment(store).environment(cloud).environment(ICloud(store)).environment(Reading(store)).environment(Talk()).environment(Tabs())))
+            host.traitOverrides.horizontalSizeClass = .regular
+            addChild(host)
+            host.view.frame = CGRect(x: 0, y: 0, width: 840, height: 800)
+            view.addSubview(host.view)
+            host.didMove(toParent: self)
+            await wait(1.2)
+            func there() -> Bool { presentedViewController != nil || host.presentedViewController != nil }
+            func until(_ open: Bool) async -> String {
+                for tenth in 0..<20 {
+                    if there() == open { return "\(tenth * 100) ms" }
+                    await wait(0.1)
+                }
+                return "NEVER"
+            }
+            var line: [String] = []
+            for turn in 1...3 {
+                let button = look(host.view, 0, "Homework 5"), pressed = button?.accessibilityActivate() == true
+                let opened = await until(true)
+                await wait(0.5)
+                let hands = Trial.hands
+                NotificationCenter.default.post(name: Notification.Name("Turning"), object: nil)
+                let closed = await until(false)
+                await wait(0.5)
+                line.append("\(pressed ? "" : "NOT PRESSED, ")opens \(opened), closes \(closed)\(Trial.hands > hands ? " by hand" : "")")
+            }
+            say("WAY \(way.sorted().joined(separator: "+")): \(line.joined(separator: "; "))")
+            (presentedViewController ?? host.presentedViewController)?.dismiss(animated: false)
+            await wait(0.4)
+            host.willMove(toParent: nil)
+            host.view.removeFromSuperview()
+            host.removeFromParent()
+            // It is new again for the next one.
+            Moodle.shared.kept.seen.remove(34)
+        }
     }
 
     private func tapped(_ name: String, _ cloud: Cloud) async {

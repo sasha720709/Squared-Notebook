@@ -639,13 +639,7 @@ struct FolderView: View {
     private var above: Folder? { store.path(id).dropLast().last }
 
     private func header(_ id: UUID?) -> some View {
-        Group {
-            if flagged("oldhead") {
-                OldHeaderBar(home: home, top: home.top, narrow: narrow, title: heading(id), symbol: id == nil ? "house" : "folder", asked: !request.isEmpty, typing: $typing, field: finder, more: buttons(id))
-            } else {
-                HeaderBar(home: home, top: home.top, narrow: narrow, title: heading(id), symbol: id == nil ? "house" : "folder", asked: !request.isEmpty, typing: $typing, field: finder, more: buttons(id))
-            }
-        }
+        HeaderBar(home: home, top: home.top, narrow: narrow, title: heading(id), symbol: id == nil ? "house" : "folder", asked: !request.isEmpty, typing: $typing, field: finder, more: buttons(id))
             // It has one height, so its words don't grow out of it.
             .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
@@ -1356,7 +1350,8 @@ private struct SideRow: View {
             Button { if !Upward.busy { go() } } label: {
                 HStack(spacing: 12) {
                     Image(systemName: symbol).font(.system(size: 18)).foregroundStyle(Color.sign).frame(width: 26).modifier(Hopping(clues: clue.map { [$0] } ?? []))
-                    Text(name).font(.body.weight(depth == 0 ? .medium : .regular)).lineLimit(1).truncationMode(.tail)
+                    // The menu is as wide as its names, up to a limit. A longer one goes on in a second line.
+                    Text(name).font(.body.weight(depth == 0 ? .medium : .regular)).lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.leading)
                     Spacer(minLength: 0)
                     if count > 0 { Text("\(count)").font(.subheadline).monospacedDigit().foregroundStyle(.secondary).padding(.trailing, 6) }
                 }

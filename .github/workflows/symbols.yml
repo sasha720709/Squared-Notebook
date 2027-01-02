@@ -22,6 +22,8 @@ jobs:
           [ -n "$(awk 'NR % 2 == ${{ matrix.line }} % 2' what.txt | grep -vx skip)" ] || exit 0
           sdk=$(xcrun --sdk macosx --show-sdk-path) support=$sdk/System/iOSSupport
           mkdir -p Sheet.app/Contents/MacOS && cp sheet/Info.plist Sheet.app/Contents/
+          # The second Mac can have another state of some files.
+          if [ "${{ matrix.line }}" = 2 ] && [ -d old2 ]; then cp old2/*.swift app/; fi
           sed -i '' 's/<integer>6<\/integer>//' Sheet.app/Contents/Info.plist
           swiftc $(grep -qE '^(drawer|menu|back)|full' what.txt && echo -O || echo -Onone) -enable-bare-slash-regex -swift-version 5 -wmo -num-threads 8 -module-name Sheet -target arm64-apple-ios18.0-macabi -sdk "$sdk" -Fsystem "$support/System/Library/Frameworks" -I "$support/usr/lib/swift" -L "$support/usr/lib/swift" -L "$support/usr/lib" app/*.swift -o Sheet.app/Contents/MacOS/Sheet > build.txt 2>&1 || true
           grep -E "^app.*error:" build.txt | sort -u | cut -c1-300 | head -40 | sed 's/^/Z L /' || true
