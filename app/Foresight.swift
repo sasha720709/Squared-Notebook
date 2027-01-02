@@ -99,15 +99,21 @@ final class Foresight {
             let right = Hand.isRight(words)
             // Somebody who adds a word in the middle doesn't want to go on there.
             guard right ? last.minX < box.minX + 3 * tall : last.maxX > box.maxX - 3 * tall else { return nil }
-            let wide = Pen.width(.pen), color = view.color, gap = Hand.gap(tall), seed = UInt64.random(in: 0 ... .max), space = (whole ? hand.space : 0.3) * tall
-            func laid(_ x: Double, _ y: Double, _ part: (strokes: [PKStroke], width: Double, lines: Int)) -> [PKStroke]? {
+            let seed = UInt64.random(in: 0 ... .max)
+            // Measured as the line was, or the words come out smaller than it.
+            let trial = hand.write(words, within: .infinity, seed: seed).first.flatMap { Learner.level($0.ink) }?.tall ?? 1, tall = tall * min(max(1 / max(trial, 0.1), 0.85), 1.35)
+            let wide = Pen.width(.pen), color = view.color, gap = Hand.gap(tall), space = (whole ? hand.space : 0.3) * tall
+            func laid(_ x: Double, _ y: Double, below: Bool = false, _ part: (strokes: [PKStroke], width: Double, lines: Int)) -> [PKStroke]? {
                 let moved = part.strokes.map { stroke in
                     var stroke = stroke
                     stroke.transform = CGAffineTransform(translationX: x, y: y)
                     return stroke
                 }
                 let place = moved.reduce(CGRect.null) { $0.union($1.renderBounds) }
-                guard !place.isNull, CGRect(origin: .zero, size: size).contains(place), view.free(place) else { return nil }
+                guard !place.isNull, CGRect(origin: .zero, size: size).contains(place) else { return nil }
+                // The tails of the line above may reach between its letters.
+                let top = below ? max(place.minY, box.maxY + 1) : place.minY
+                guard place.maxY > top, view.free(CGRect(x: place.minX, y: top, width: place.width, height: place.maxY - top)) else { return nil }
                 return moved
             }
             let one = hand.ink(words, tall: tall, gap: gap, pen: wide, color: color, seed: seed)
@@ -119,7 +125,7 @@ final class Foresight {
             guard whole else { return nil }
             let left = right ? 20 : box.minX, most = right ? box.maxX - 20 : size.width - 20 - box.minX
             let more = hand.ink(words, within: most, tall: tall, gap: gap, pen: wide, color: color, seed: seed)
-            return more.width > most + 1 || more.lines > 2 ? nil : laid(right ? box.maxX - more.width : left, base + climb * left + gap, more)
+            return more.width > most + 1 || more.lines > 2 ? nil : laid(right ? box.maxX - more.width : left, base + climb * left + gap, below: true, more)
         }
     }
 }
