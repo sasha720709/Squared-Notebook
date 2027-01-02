@@ -304,7 +304,10 @@ p='app/Moodle.swift'; s=open(p).read(); s=s.replace('Self.ticket.saved','Campus.
 a='    func signOut() {'; assert s.count(a)==1
 open(p,'w').write(s.replace(a,'    func pretend() { signed = true }\n    static func trial(_ place: School) async throws -> (School, Site, [Door]) { let site = try await site(place); return (place, site, doors(site, place)) }\n\n'+a))
 p='app/SquaredApp.swift'; s=open(p).read(); a='        way.urlCache = nil\n'; assert s.count(a)==1
-open(p,'w').write(s.replace(a,a+'        way.protocolClasses = [Campus.self, Cable.self] + (way.protocolClasses ?? [])\n'))
+open(p,'w').write(s.replace(a,a+'        way.protocolClasses = [Campus.self, Cable.self, RambleNet.self] + (way.protocolClasses ?? [])\n'))
+# "ramble": a download of a private AI meets a bad network too.
+p='app/Qwen.swift'; s=open(p).read(); a='        kind.urlCache = nil\n'; assert s.count(a)==1
+open(p,'w').write(s.replace(a,a+'        kind.protocolClasses = [RambleNet.self] + (kind.protocolClasses ?? [])\n'))
 # Coming back from another app is played: the system's own notification upsets the system when it was never away.
 p='app/Hands.swift'; s=open(p).read(); a='forName: UIApplication.willEnterForegroundNotification'
 if a in s: assert s.count(a)==1; open(p,'w').write(s.replace(a,'forName: Notification.Name("came back")'))

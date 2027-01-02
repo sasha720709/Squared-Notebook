@@ -721,8 +721,15 @@ if CommandLine.arguments.contains("strict"), getenv("CA_ASSERT_MAIN_THREAD_TRANS
 for one in [SIGTRAP, SIGABRT, SIGSEGV, SIGBUS, SIGILL] {
     signal(one) { which in
         print("Z S stopped by \(which)")
-        for line in Thread.callStackSymbols.dropFirst(CommandLine.arguments.contains("pieces") || CommandLine.arguments.contains("strict") ? 0 : 14).prefix(200) where !line.contains("AttributeGraph") { print("Z L S " + line.dropFirst(4).prefix(200)) }
+        for line in Thread.callStackSymbols.dropFirst(["pieces", "strict", "ramble"].contains(where: CommandLine.arguments.contains) ? 0 : 14).prefix(200) where !line.contains("AttributeGraph") { print("Z L S " + line.dropFirst(4).prefix(200)) }
         fflush(stdout)
+        // Somebody would open the app again: "ramble" goes on then.
+        if CommandLine.arguments.contains("ramble"), let path = CommandLine.unsafeArgv[0] {
+            var all = sigset_t()
+            sigfillset(&all)
+            sigprocmask(SIG_UNBLOCK, &all, nil)
+            execv(path, CommandLine.unsafeArgv)
+        }
         _exit(1)
     }
 }

@@ -327,9 +327,18 @@ extension Try {
             for (a, tool) in tools.enumerated() { for (b, other) in others.enumerated() where (a + b) % of == part - 1 { pairs.append((tool, other)) } }
             // First each tool alone, then the others, so that one that never begins here is known.
             pairs.sort { $0.1.name == "nothing else" && $1.1.name != "nothing else" }
+            // PencilKit doesn't hear the very first touch here.
+            if fingers {
+                await again()
+                desk.pick(.liner)
+                await line(CGPoint(x: 290, y: 500), CGPoint(x: 400, y: 520), hand)
+                await wait(1)
+            }
             for (tool, other) in pairs where CACurrentMediaTime() - begun < 330 {
                 tried += 1
                 await again()
+                // A page may have come in where no word is printed.
+                if tool.held, strip.page.flatMap({ desk.print($0.id) }) == nil { await fresh() }
                 tool.set()
                 await tool.ready?()
                 let name = "\(tool.name), then \(other.name)", from = tool.held ? printed() : tool.from, to = tool.held ? printed() : tool.to

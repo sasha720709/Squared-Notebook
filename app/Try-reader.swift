@@ -152,8 +152,16 @@ extension Try {
             check(reader.contentOffset == before, "pulling the knob moved the pages")
         }
         shot("reader, words")
+        let taps = (reader.gestureRecognizers ?? []).filter { $0 is UITapGestureRecognizer || $0 is UIPanGestureRecognizer }, ear = Ear()
+        ear.listen(to: reader)
         await touch(place(560, 300))
         await wait(0.7)
+        if reader.marked != nil {
+            say("heard: \(ear.told.joined(separator: ", ")); \(taps.map { "\(type(of: $0)) \($0.state.rawValue) \($0.isEnabled)" }.joined(separator: ", "))")
+            await touch(place(560, 320))
+            await wait(0.7)
+            say("after a second tap \(reader.marked == nil ? "they are gone" : "they are still selected")")
+        }
         check(reader.marked == nil, "the words are still selected")
         await touch(place(120, 96 + 10 * 24 + 8))
         await wait(0.6)
@@ -189,6 +197,8 @@ extension Try {
                 write("Page \(page + 1)", CGPoint(x: 40, y: 40), 40)
             }
         }
+        // What this check itself has held up doesn't count.
+        await wait(0.04)
         _ = pulse.take()
         await put(file("Heavy", heavy), sizes[0].1)
         say("a heavy one of \(heavy.count / 1_000_000) MB is opened: \(pulse.take())")

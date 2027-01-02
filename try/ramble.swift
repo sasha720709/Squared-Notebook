@@ -1,14 +1,35 @@
 import AuthenticationServices
 import AVFoundation
+import os
 import PencilKit
+import PhotosUI
+import QuickLook
 import Speech
 import SwiftUI
 import UIKit
 
-/// What would lead out of this program: pickers for files and photos, the share sheet, a browser, the microphone. It is only counted.
+/// What would lead out of this program: pickers for files and photos, the share sheet, a browser, the microphone. It is
+/// counted, and answered as somebody would who changes their mind. A picker for files gives some every other time.
 @MainActor private enum Fence {
     static var turned: [String: Int] = [:]
+    static var files: [URL] = []
+    private static var number = 0
     static func count(_ what: String) { turned[what, default: 0] += 1 }
+
+    static func answer(_ other: UIViewController) {
+        number += 1
+        let takes = number % 2 == 0 && !files.isEmpty
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+            switch other {
+            case let one as UIDocumentPickerViewController: if takes { one.delegate?.documentPicker?(one, didPickDocumentsAt: files) } else { one.delegate?.documentPickerWasCancelled?(one) }
+            case let one as PHPickerViewController: one.delegate?.picker(one, didFinishPicking: [])
+            case let one as UIImagePickerController: one.delegate?.imagePickerControllerDidCancel?(one)
+            case let one as UIActivityViewController: one.completionWithItemsHandler?(nil, false, nil, nil)
+            case let one as QLPreviewController: one.delegate?.previewControllerDidDismiss?(one)
+            default: break
+            }
+        }
+    }
 
     static func up() {
         func swap(_ kind: AnyClass, _ old: Selector, _ new: Selector, of: Bool = false) {
@@ -18,6 +39,7 @@ import UIKit
         }
         swap(UIViewController.self, NSSelectorFromString("presentViewController:animated:completion:"), #selector(UIViewController.fencedPresent(_:animated:completion:)))
         swap(UIApplication.self, NSSelectorFromString("openURL:options:completionHandler:"), #selector(UIApplication.fencedOpen(_:options:done:)))
+        swap(UIScene.self, NSSelectorFromString("openURL:options:completionHandler:"), #selector(UIScene.fencedOpen(_:options:done:)))
         swap(ASWebAuthenticationSession.self, NSSelectorFromString("start"), #selector(ASWebAuthenticationSession.fencedStart))
         swap(ASAuthorizationController.self, NSSelectorFromString("performRequests"), #selector(ASAuthorizationController.fencedAsk))
         swap(AVAudioApplication.self, NSSelectorFromString("requestRecordPermissionWithCompletionHandler:"), #selector(AVAudioApplication.fencedHear(_:)), of: true)
@@ -31,13 +53,19 @@ extension UIViewController {
         guard !["Activity", "DocumentPicker", "PHPicker", "PhotosPicker", "ImagePicker", "QLPreview", "DocumentCamera", "Mail", "Safari", "Print"].contains(where: name.contains) else {
             Fence.count(name)
             completion?()
-            return
+            return Fence.answer(other)
         }
         fencedPresent(other, animated: animated, completion: completion)
     }
 }
 extension UIApplication {
     @objc fileprivate func fencedOpen(_ url: URL, options: NSDictionary, done: ((Bool) -> Void)?) {
+        Fence.count("address \(url.scheme ?? "?")")
+        DispatchQueue.main.async { done?(false) }
+    }
+}
+extension UIScene {
+    @objc fileprivate func fencedOpen(_ url: URL, options: NSObject?, done: ((Bool) -> Void)?) {
         Fence.count("address \(url.scheme ?? "?")")
         DispatchQueue.main.async { done?(false) }
     }
@@ -56,6 +84,73 @@ extension AVAudioApplication {
 }
 extension SFSpeechRecognizer {
     @objc fileprivate class func fencedRead(_ done: @escaping (SFSpeechRecognizerAuthorizationStatus) -> Void) { DispatchQueue.global().async { done(.denied) } }
+}
+
+/// A bad network: what comes is late, wrong, or nothing at all.
+final class RambleNet: URLProtocol {
+    private static let count = OSAllocatedUnfairLock(initialState: 0)
+    static var asked: Int { count.withLock { $0 } }
+    private let over = OSAllocatedUnfairLock(initialState: false)
+
+    override class func canInit(with request: URLRequest) -> Bool { CommandLine.arguments.contains("ramble") }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func stopLoading() { over.withLock { $0 = true } }
+
+    override func startLoading() {
+        let number = Self.count.withLock { $0 += 1; return $0 }, late = [0, 0.05, 0.4, 2][number % 4]
+        DispatchQueue.global().asyncAfter(deadline: .now() + late) { [self] in
+            guard !over.withLock({ $0 }), let url = request.url else { return }
+            let all: [(Int, String)] = [(0, ""), (200, "{}"), (401, "{\"error\":\"no\"}"), (0, ""), (200, "<html><body>Please sign in</body></html>"), (500, ""), (200, "[]"), (404, "Not found"), (429, "{}"), (200, "")]
+            let (status, text) = all[number % all.count]
+            guard status > 0, let head = HTTPURLResponse(url: url, statusCode: status, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": "application/json"]) else {
+                client?.urlProtocol(self, didFailWithError: URLError(number % 3 == 0 ? .timedOut : .notConnectedToInternet))
+                return
+            }
+            client?.urlProtocol(self, didReceive: head, cacheStoragePolicy: .notAllowed)
+            client?.urlProtocol(self, didLoad: Data(text.utf8))
+            client?.urlProtocolDidFinishLoading(self)
+        }
+    }
+}
+
+/// When the main thread doesn't answer for more than a second, the system's own tool writes down where it stands.
+private final class RambleWatch: @unchecked Sendable {
+    private let lock = NSLock()
+    private var runs = true
+
+    init() {
+        Thread.detachNewThread { [self] in
+            var number = 0
+            while lock.withLock({ runs }) {
+                let done = DispatchSemaphore(value: 0)
+                DispatchQueue.main.async { done.signal() }
+                if done.wait(timeout: .now() + 1.2) == .timedOut {
+                    number += 1
+                    if number < 7 { Self.sample(number) }
+                    done.wait()
+                }
+                usleep(50_000)
+            }
+        }
+    }
+
+    func stop() { lock.withLock { runs = false } }
+
+    private static func sample(_ number: Int) {
+        let file = NSTemporaryDirectory() + "ramble-\(number).txt", words = ["sample", "\(ProcessInfo.processInfo.processIdentifier)", "1", "-file", file]
+        var child: pid_t = 0, state: Int32 = 0, all: [UnsafeMutablePointer<CChar>?] = words.map { strdup($0) }
+        all.append(nil)
+        defer { all.forEach { free($0) } }
+        guard posix_spawn(&child, "/usr/bin/sample", nil, nil, all, nil) == 0 else { return print("Z S it stands still, and nothing can look where") }
+        waitpid(child, &state, 0)
+        let lines = (try? String(contentsOfFile: file, encoding: .utf8))?.components(separatedBy: "\n") ?? []
+        let start = lines.firstIndex { $0.contains("com.apple.main-thread") } ?? 0
+        let main = lines.dropFirst(start).prefix { !$0.contains("Thread_") || $0.contains("com.apple.main-thread") }
+        print("Z S it stands still:")
+        // What the app's own code was doing, and the very last calls.
+        for line in main.filter({ $0.contains("(in Sheet)") }).prefix(30) + ["..."] + main.suffix(25) { print("Z S   " + line.trimmingCharacters(in: CharacterSet(charactersIn: " +!:|")).prefix(210)) }
+        fflush(stdout)
+    }
 }
 
 /// The same numbers for the same beginning.
@@ -81,17 +176,36 @@ private struct RambleRoot: View {
     var body: some View { LibraryView().environment(\.scenePhase, phase.now) }
 }
 
+/// What VoiceOver finds, with the thing itself: that way it can be pressed.
+private struct RambleSeen { let thing: NSObject, name: String, box: CGRect }
+
 extension Try {
     /// "ramble": somebody who taps around in the whole app, as it is on an iPad: every button that can be found, menus,
     /// questions, swipes, pinches, writing with the Pencil and by keyboard, other sizes of the window. Meanwhile another
-    /// device renames, deletes and adds things, the memory gets short, and the app is left and comes back. Nothing may close
-    /// the app or make it stand still. What leads out of it is kept in. "ramble 7" does other things, "ramble 7 key" has an
-    /// AI, a made-up one, "ramble 7 narrow" a narrow window. Each deed is in the log behind "Z A".
+    /// device renames, deletes and adds things, the network is bad, the memory gets short, and the app is left and comes
+    /// back. Nothing may close the app or make it stand still. What leads out of it is kept in. "ramble 7" does other
+    /// things, "ramble 7 key" has an AI, a made-up one that wishes for anything, "ramble 7 narrow" a narrow window,
+    /// "ramble 7 iphone" is an iPhone. Each deed is in the log behind "Z A". When the app closes, it opens again and
+    /// goes on with what is kept: one line can find more than one way to close it.
     func ramble() async {
-        let words = CommandLine.arguments, given = words.compactMap { Int($0) }, seed = given.first ?? 1, most = given.count > 1 ? given[1] : 100_000
+        // How often it was opened in this line, and when it all began. Outlives the program (main.swift opens it again).
+        let around = ProcessInfo.processInfo.environment, round = around["RAMBLE_ROUND"].flatMap { Int($0) } ?? 0, first = around["RAMBLE_BEGUN"].flatMap { Double($0) } ?? Date.now.timeIntervalSince1970
+        setenv("RAMBLE_ROUND", "\(round + 1)", 1)
+        setenv("RAMBLE_BEGUN", "\(first)", 1)
+        let left = 330 - (Date.now.timeIntervalSince1970 - first)
+        if round > 0 { say("WRONG it has closed, for the \(round). time. \(Int(left)) s are left") }
+        guard left > 20, round < 15 else { return say("ramble: closed \(round) times") }
+        let words = CommandLine.arguments, given = words.compactMap { Int($0) }, seed = given.first ?? 1, most = given.count > 1 ? given[1] : 100_000, phone = words.contains("iphone")
         let cloud = Cloud(store), icloud = ICloud(store), reading = Reading(store), phase = RamblePhase(), pulse = Pulse(), begun = CACurrentMediaTime()
-        defer { pulse.stop() }
-        var dice = RambleDice(seed), number = 0, longest: [(Int, String)] = [], counts: [String: Int] = [:]
+        let watch = RambleWatch()
+        defer {
+            pulse.stop()
+            watch.stop()
+        }
+        var dice = RambleDice(seed + round * 1000), number = 0, longest: [(Int, String)] = [], counts: [String: Int] = [:], used: [String: Int] = [:], odd: Set<String> = []
+        // What an AI wishes for. What asks another one, a university or a web page has checks of its own.
+        var wishes = AbsurdDice(seed + round * 1000)
+        let tools = Dictionary((Shelf.tools + Shelf.outside + Shelf.hands).compactMap { tool in (tool["name"] as? String).map { ($0, tool["input_schema"] as? [String: Any] ?? [:]) } }) { one, _ in one }.filter { !["transcribe", "write", "mend", "change", "courses", "fetch"].contains($0.key) }
         guard let window = view.window else { return say("WRONG no window") }
         UserDefaults.standard.set(true, forKey: "welcomed")
         UserDefaults.standard.set(News.updates.count, forKey: "news")
@@ -116,6 +230,7 @@ extension Try {
         let file = URL.temporaryDirectory.appending(path: "Lecture 4.pdf"), notes = URL.temporaryDirectory.appending(path: "Notes.txt")
         try! pdf.write(to: file)
         try! Data("Some notes\nthat somebody has typed\n".utf8).write(to: notes)
+        Fence.files = [file, notes]
         let names = ["Optics", "Linear algebra", "שיעור 3", "Topological sort and what comes after it", "Quick note", "Физика", "Homework 4", "A", "Mechanics"]
         func fill() async {
             let top = store.addFolder(dice.one(["Physics", "Mathematics", "2027", "מדעי המחשב"]), in: nil), inside = store.addFolder("Week \(dice.up(9))", in: top.id)
@@ -127,12 +242,11 @@ extension Try {
             try? store.take([file, notes], into: dice.chance(0.5) ? inside.id : nil)
             if dice.chance(0.5) { _ = store.add("Board", in: nil, board: true) } else { _ = store.sketch(in: nil) }
         }
-        await fill()
-        await fill()
+        for _ in 0..<(round == 0 ? 2 : 0) { await fill() }
 
         // MARK: The app
 
-        let usual = words.contains("narrow") ? CGRect(x: 0, y: 0, width: 400, height: 860) : view.bounds
+        let usual = phone ? CGRect(x: 0, y: 0, width: 393, height: 852) : words.contains("narrow") ? CGRect(x: 0, y: 0, width: 400, height: 860) : view.bounds
         var host: UIHostingController<AnyView>!
         func begin() {
             let new = UIHostingController(rootView: AnyView(RambleRoot(phase: phase).environment(store).environment(cloud).environment(icloud).environment(reading)))
@@ -159,9 +273,31 @@ extension Try {
             while let next = one.presentedViewController, !next.isBeingDismissed { one = next }
             return one
         }
-        func seen(_ root: UIView) -> [(name: String, box: CGRect)] {
+        func seen(_ root: UIView) -> [RambleSeen] {
             let all = (root.window ?? window).bounds
-            return Voices.of(root).filter { $0.box.width > 3 && $0.box.height > 3 && all.contains(CGPoint(x: $0.box.midX, y: $0.box.midY)) }
+            var found: [RambleSeen] = [], known: Set<ObjectIdentifier> = [], kept: [NSObject] = []
+            func look(_ thing: NSObject) {
+                guard known.insert(ObjectIdentifier(thing)).inserted, !thing.accessibilityElementsHidden else { return }
+                kept.append(thing)
+                if thing.isAccessibilityElement {
+                    let box = thing.accessibilityFrame
+                    if box.width > 3, box.height > 3, all.contains(CGPoint(x: box.midX, y: box.midY)) { found.append(RambleSeen(thing: thing, name: thing.accessibilityLabel ?? "?", box: box)) }
+                    return
+                }
+                if let inside = thing.accessibilityElements, !inside.isEmpty { return inside.forEach { if let one = $0 as? NSObject { look(one) } } }
+                let count = thing.accessibilityElementCount()
+                if count != NSNotFound, count > 0 { for index in 0..<count { if let one = thing.accessibilityElement(at: index) as? NSObject { look(one) } } }
+                else if let view = thing as? UIView, !view.isHidden { view.subviews.forEach(look) }
+            }
+            look(root)
+            return found
+        }
+        /// Rather something that wasn't used yet. What leads back is always welcome.
+        func fresh<T>(_ all: [T], _ name: (T) -> String) -> T {
+            func often(_ one: T) -> Int { ["Done", "Cancel", "Close", "Back", "OK"].contains(name(one)) ? dice.up(4) : used[name(one), default: 0] }
+            let some = (0..<3).map { _ in dice.one(all) }.map { ($0, often($0)) }, one = some.min { $0.1 < $1.1 }!.0
+            used[name(one), default: 0] += 1
+            return one
         }
         func spot() -> CGPoint {
             let box = host.view.convert(host.view.bounds, to: nil)
@@ -173,6 +309,34 @@ extension Try {
             return nil
         }
 
+        /// What the menu of this thing would show. A field for text has one of the system's own, which is left alone.
+        func shows(_ asks: UIContextMenuInteraction, _ at: CGPoint) -> UIContextMenuConfiguration? {
+            guard let one = asks.delegate as? NSObject, !"\(type(of: one))".contains("UIText"), !"\(type(of: asks))".contains("UIText") else { return nil }
+            let later = NSSelectorFromString("_contextMenuInteraction:configurationForMenuAtLocation:completion:")
+            guard one.responds(to: later) else { return asks.delegate?.contextMenuInteraction(asks, configurationForMenuAtLocation: at) }
+            typealias Ask = @convention(c) (NSObject, Selector, UIContextMenuInteraction, CGPoint, @escaping @convention(block) (UIContextMenuConfiguration?) -> Void) -> Void
+            var found: UIContextMenuConfiguration?
+            unsafeBitCast(one.method(for: later)!, to: Ask.self)(one, later, asks, at) { found = $0 }
+            return found
+        }
+        /// SwiftUI says what is in a menu only when it opens.
+        func unfold(_ later: UIDeferredMenuElement) -> [UIMenuElement] {
+            guard let spot = class_getInstanceVariable(type(of: later), "_elementProvider"), let give = object_getIvar(later, spot) else {
+                if odd.insert("later").inserted {
+                    var count: UInt32 = 0, kind: AnyClass? = type(of: later), names: [String] = []
+                    while let now = kind, now != NSObject.self {
+                        if let all = class_copyIvarList(now, &count) { names += (0..<Int(count)).compactMap { ivar_getName(all[$0]).map { String(cString: $0) } } }
+                        kind = class_getSuperclass(now)
+                    }
+                    say("a part of a menu that comes later can't be read: \(type(of: later)) has \(names.joined(separator: " "))")
+                }
+                return []
+            }
+            typealias Give = @convention(block) (@escaping @convention(block) ([UIMenuElement]) -> Void) -> Void
+            var all: [UIMenuElement] = []
+            unsafeBitCast(give as AnyObject, to: Give.self)({ all = $0 })
+            return all
+        }
         /// The system's menus aren't opened: on a Mac they would wait for a mouse. Their lines are called as the menu would.
         func lines(_ at: CGPoint, held: Bool) -> (menu: Bool, lines: [UIAction]) {
             var one = window.hitTest(at, with: nil), found = false
@@ -180,12 +344,13 @@ extension Try {
                 let first = (now as? UIButton)?.showsMenuAsPrimaryAction == true || (now as? UIControl)?.showsMenuAsPrimaryAction == true
                 if first { found = true }
                 for case let asks as UIContextMenuInteraction in now.interactions where first || held {
-                    guard let how = asks.delegate?.contextMenuInteraction(asks, configurationForMenuAtLocation: now.convert(at, from: nil)) else { continue }
+                    guard let how = shows(asks, now.convert(at, from: nil)) else { continue }
                     typealias Give = @convention(block) ([UIMenuElement]) -> UIMenu?
                     let give = how.responds(to: NSSelectorFromString("actionProvider")) ? how.value(forKey: "actionProvider") : nil
                     let menu = give.flatMap { unsafeBitCast($0 as AnyObject, to: Give.self)([]) } ?? (now as? UIButton)?.menu
                     let all = menu.map(leaves) ?? []
                     if !all.isEmpty { return (true, all) }
+                    if first, odd.insert("\(type(of: now))").inserted { say("a menu that can't be read: \(type(of: now)) asks \(asks.delegate.map { "\(type(of: $0))" } ?? "nobody"), gives \(give != nil), then \(menu.map { $0.children.map { "\(type(of: $0))" }.joined(separator: " ") } ?? "nothing")") }
                 }
                 if first, let menu = (now as? UIButton)?.menu { let all = leaves(menu); if !all.isEmpty { return (true, all) } }
                 one = now.superview
@@ -195,6 +360,7 @@ extension Try {
         func leaves(_ menu: UIMenu) -> [UIAction] {
             menu.children.flatMap { one -> [UIAction] in
                 if let inner = one as? UIMenu { return leaves(inner) }
+                if let later = one as? UIDeferredMenuElement { return leaves(UIMenu(children: unfold(later))) }
                 if let action = one as? UIAction, !action.attributes.contains(.disabled), !action.attributes.contains(.hidden) { return [action] }
                 return []
             }
@@ -215,21 +381,56 @@ extension Try {
             return "answer \(tell(action.title ?? "?")) to \(tell(alert.title ?? alert.message ?? "?"))"
         }
 
+        /// Pressed as VoiceOver does it: made-up fingers don't reach SwiftUI's own buttons. What doesn't hear that gets the finger.
+        func press(_ one: RambleSeen, _ at: CGPoint) async -> String {
+            let traits = one.thing.accessibilityTraits, name = tell(one.name)
+            if traits.contains(.notEnabled), dice.chance(0.9) { return "off: \(name)" }
+            if traits.contains(.adjustable), dice.chance(0.8) {
+                for _ in 0...dice.up(4) { if dice.chance(0.5) { one.thing.accessibilityIncrement() } else { one.thing.accessibilityDecrement() } }
+                return "move \(name)"
+            }
+            if let all = one.thing.accessibilityCustomActions, !all.isEmpty, dice.chance(0.2) {
+                let action = dice.one(all)
+                print("Z A     now \(tell(action.name)) of it")
+                fflush(stdout)
+                _ = action.actionHandler?(action)
+                return "\(tell(action.name)) of \(name)"
+            }
+            if dice.chance(0.93), one.thing.accessibilityActivate() { return "press \(name)" }
+            Finger.kind = .direct
+            await play([Glide(from: at, to: at, start: 0.02, long: 0.04)])
+            if dice.chance(0.06) { await play([Glide(from: at, to: at, start: 0.02, long: 0.03)]) }
+            return "tap \(name)"
+        }
+        /// Return, as the keyboard sends it: a field for one line is done then.
+        func enter(_ field: UIKeyInput) {
+            if let one = field as? UITextField {
+                if one.delegate?.textFieldShouldReturn?(one) != false { one.sendActions(for: .editingDidEndOnExit) }
+            } else if let one = field as? UITextView {
+                if one.delegate?.textView?(one, shouldChangeTextIn: one.selectedRange, replacementText: "\n") != false { one.insertText("\n") }
+            } else { field.insertText("\n") }
+        }
+
         // MARK: What somebody does
 
         func deed() async -> String {
+            if let stage = Stage.now, stage.script.isEmpty {
+                wishes.tags = store.notebooks.prefix(30).map { $0.id.uuidString.prefix(6).lowercased() } + store.folders.prefix(10).map(\.name)
+                let name = wishes.chance(0.5) ? "edit" : wishes.one(tools.keys.sorted())
+                stage.script = [(wishes.chance(0.3) ? "I look." : "", [(name, wishes.value((tools[name] ?? [:]).merging(["type": "object"]) { $1 }) as? [String: Any] ?? [:])]), (wishes.one(["Done.", "", "$$\\int_0^1 x\\,dx$$ and **bold**"]), [])]
+            }
             let now = top()
             if let alert = now as? UIAlertController { return await answer(alert) }
             switch dice.up(100) {
-            case 0..<50:
+            case 0..<56:
                 // Mostly what lies on top, sometimes beside it.
                 let root: UIView = now !== window.rootViewController && dice.chance(0.9) ? now.view : window
                 let all = seen(root)
                 guard !all.isEmpty else { return "nothing to tap" }
-                let one = dice.one(all), at = CGPoint(x: one.box.midX, y: one.box.midY), menu = lines(at, held: false)
+                let one = fresh(all) { $0.name }, at = CGPoint(x: one.box.midX, y: one.box.midY), menu = lines(at, held: false)
                 if menu.menu {
                     guard !menu.lines.isEmpty else { return "a menu that can't be read: \(tell(one.name))" }
-                    let line = dice.one(menu.lines)
+                    let line = fresh(menu.lines) { $0.title }
                     print("Z A     now \(tell(one.name)), then \(tell(line.title))")
                     fflush(stdout)
                     line.performWithSender(nil, target: nil)
@@ -237,15 +438,12 @@ extension Try {
                 }
                 print("Z A     now \(tell(one.name)) at \(Int(at.x)) \(Int(at.y))")
                 fflush(stdout)
-                Finger.kind = .direct
-                await play([Glide(from: at, to: at, start: 0.02, long: 0.04)])
-                if dice.chance(0.06) { await play([Glide(from: at, to: at, start: 0.02, long: 0.03)]) }
-                return "tap \(tell(one.name))"
-            case 50..<54:
+                return await press(one, at)
+            case 56..<62:
                 let all = seen(window)
                 let at = all.isEmpty || dice.chance(0.3) ? spot() : { CGPoint(x: $0.box.midX, y: $0.box.midY) }(dice.one(all)), menu = lines(at, held: true)
                 if !menu.lines.isEmpty {
-                    let line = dice.one(menu.lines)
+                    let line = fresh(menu.lines) { $0.title }
                     print("Z A     now \(tell(line.title)) of what is held")
                     fflush(stdout)
                     line.performWithSender(nil, target: nil)
@@ -254,19 +452,19 @@ extension Try {
                 Finger.kind = .direct
                 await play([Glide(from: at, to: at, start: 0.02, long: 0.8)])
                 return "hold"
-            case 54..<64:
+            case 62..<68:
                 let a = spot(), far = dice.number(60, 600), way: Double = dice.one([0, 0, .pi, .pi, .pi / 2, -.pi / 2, dice.number(0, 6)])
                 Finger.kind = .direct
                 await play([Glide(from: a, to: CGPoint(x: a.x + cos(way) * far, y: a.y + sin(way) * far), long: dice.number(0.06, 0.5))])
                 return "swipe"
-            case 64..<74:
+            case 68..<75:
                 let a = spot(), far = dice.number(5, 300)
                 var by: [CGPoint] = []
                 for _ in 0..<dice.up(5) { by.append(CGPoint(x: a.x + dice.number(-far, far), y: a.y + dice.number(-far, far))) }
                 Finger.kind = .pencil
                 await play([Glide(from: a, to: CGPoint(x: a.x + dice.number(-far, far), y: a.y + dice.number(-far, far)), by: by, start: 0.02, long: dice.number(0.05, 0.5))])
                 return "the Pencil"
-            case 74..<77:
+            case 75..<77:
                 let a = spot(), far = dice.number(0.3, 2.5), wide = dice.number(40, 160)
                 Finger.kind = .direct
                 await play([Glide(from: CGPoint(x: a.x - wide, y: a.y), to: CGPoint(x: a.x - wide * far, y: a.y), long: 0.3), Glide(from: CGPoint(x: a.x + wide, y: a.y), to: CGPoint(x: a.x + wide * far, y: a.y), long: 0.3)])
@@ -275,12 +473,12 @@ extension Try {
                 guard let field = writing(window) as? UIKeyInput else { return "no keyboard" }
                 if dice.chance(0.2) { for _ in 0..<dice.up(12) { field.deleteBackward() }; return "delete by keyboard" }
                 field.insertText(dice.one(["abc", "trace", "שלום", "x^2 + 1", "🎉", String(repeating: "long ", count: 30), "' OR 1=1", "Optics"]))
-                if dice.chance(0.5) { field.insertText("\n") }
+                if dice.chance(0.5) { enter(field) }
                 return "type"
             case 83..<86:
-                let sizes = [usual.size, usual.size, CGSize(width: 1180, height: 820), CGSize(width: 820, height: 1180), CGSize(width: 375, height: 820), CGSize(width: 590, height: 400), CGSize(width: 320, height: 480)]
+                let sizes = phone ? [usual.size, usual.size, CGSize(width: 375, height: 667), CGSize(width: 430, height: 932), CGSize(width: 852, height: 393), CGSize(width: 667, height: 375)] : [usual.size, usual.size, CGSize(width: 1180, height: 820), CGSize(width: 820, height: 1180), CGSize(width: 375, height: 820), CGSize(width: 590, height: 400), CGSize(width: 320, height: 480)]
                 let size = dice.one(sizes)
-                host.traitOverrides.horizontalSizeClass = size.width < 600 ? .compact : .regular
+                host.traitOverrides.horizontalSizeClass = size.width < 600 || phone ? .compact : .regular
                 host.view.frame = CGRect(origin: .zero, size: size)
                 host.view.layoutIfNeeded()
                 return "another window, \(Int(size.width)) x \(Int(size.height))"
@@ -292,7 +490,7 @@ extension Try {
                     await wait(dice.one([0, 0.05, 0.4]))
                 }
                 return "away and back"
-            case 88..<95:
+            case 88..<93:
                 // What came in from another device. It doesn't touch what is open here, except that it can go away.
                 let used = store.inUse, free = store.notebooks.filter { !used.contains($0.id) }
                 switch dice.up(8) {
@@ -327,14 +525,15 @@ extension Try {
                     store.delete(.document(one.id))
                     return "another device deletes a file"
                 }
-            case 95:
+            case 93:
                 window.overrideUserInterfaceStyle = window.overrideUserInterfaceStyle == .dark ? .light : .dark
                 return "day or night"
-            case 96, 97:
+            case 94, 95:
                 guard let open = Desk.opened.last else { return "no notebook is open" }
                 if dice.chance(0.6) { open.undo() } else { open.redo() }
                 return "undo or redo"
-            case 98:
+            case 96..<99:
+                guard now !== window.rootViewController else { return "nothing lies on top" }
                 now.dismiss(animated: dice.chance(0.5))
                 return "put away what lies on top"
             default:
@@ -355,13 +554,14 @@ extension Try {
         // MARK: The round
 
         var last: [String] = [], same = 0
-        while CACurrentMediaTime() - begun < 320, number < most, wrong < 25 {
+        let light = Weight.now
+        while CACurrentMediaTime() - begun < left - 12, number < most, wrong < 25 {
             number += 1
             _ = pulse.take()
             print("Z A \(number)")
             fflush(stdout)
             let what = await deed()
-            await wait(dice.one([0, 0.05, 0.2, 0.5, 0.9]))
+            await wait(dice.one([0, 0, 0.05, 0.1, 0.3, 0.8]))
             let told = pulse.take(), long = told.split(separator: " ").compactMap { Int($0) }.first ?? 0
             print("Z A \(number) \(what), \(long) ms")
             fflush(stdout)
@@ -396,6 +596,8 @@ extension Try {
         }
         for (time, what) in longest.sorted(by: { $0.0 > $1.0 }).prefix(12) { say("\(time) ms: \(what)") }
         say("what was done: " + counts.sorted { $0.value > $1.value }.map { "\($0.key.trimmingCharacters(in: .whitespaces)) \($0.value)" }.joined(separator: ", "))
+        say("pressed most: " + used.sorted { ($1.value, $0.key) < ($0.value, $1.key) }.prefix(14).map { "\(tell($0.key)) \($0.value)" }.joined(separator: " ") + ", \(used.count) different ones")
+        say("asked the network \(RambleNet.asked) times, \(Stage.now.map { "the AI \($0.heard.count) times, " } ?? "")\(light) MB at the beginning, \(Weight.now) MB at the end")
         say("led out of the app: " + Fence.turned.sorted { $0.value > $1.value }.map { "\($0.key) \($0.value)" }.joined(separator: ", "))
         say("ramble \(seed): \(number) deeds in \(Int(CACurrentMediaTime() - begun)) s, \(store.notebooks.count) notebooks at the end, \(wrong) things wrong")
     }

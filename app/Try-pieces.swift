@@ -146,16 +146,21 @@ extension Try {
         defer { pulse.stop() }
         func now() -> Double { CACurrentMediaTime() * 1000 }
         /// Waits until what is seen of the open page is sharp.
-        func sharp(_ what: String, within most: Double = 1500) async {
+        func sharp(_ what: String, within most: Double = 1500, far: Bool = false) async {
             let begun = now()
             if apple { await wait(1) } else { while strip.page?.leaf.sharp != true, now() - begun < most + 1000 { await wait(0.004) } }
             let took = now() - begun, paused = pulse.take()
-            // The last one comes gently.
-            await wait(0.15)
+            // The last one comes gently, and a page far away fades in.
+            await wait(far ? 0.45 : 0.15)
             let (off, crisp) = off()
             say("\(what): sharp after \(Int(took)) ms, \(strip.page?.leaf.parts ?? -1) pieces, differs by \(short(off)), its edges are \(Int(crisp * 100))% as hard, \(paused)")
             if !apple { check(took < most, "\(what): not sharp after \(Int(took)) ms") }
             check(off < 12, "\(what): it isn't the page that should be there, it differs by \(short(off))")
+            await rest()
+        }
+        /// What this check itself has held up doesn't count.
+        func rest() async {
+            await wait(0.04)
             _ = pulse.take()
         }
         /// How much the page on the screen differs from the page as it is, from 0 to 255, and how hard its edges are beside those.
@@ -196,14 +201,14 @@ extension Try {
 
         let light = try! await store.importPages(sheets(12), in: nil)
         store.update(light.id) { $0.down = nil }
-        _ = pulse.take()
+        await rest()
         open(light.id)
         await sharp("opened")
         shot("pieces, opened")
         for page in [1, 2, 3, 7, 11, 4] {
             desk.go(to: page)
             await wait(0.02)
-            await sharp("page \(page + 1)")
+            await sharp("page \(page + 1)", far: true)
         }
         desk.go(to: 5)
         await wait(0.02)
@@ -211,7 +216,7 @@ extension Try {
             let (off, crisp) = off()
             say("before it is sharp it differs by \(short(off)), its edges are \(Int(crisp * 100))% as hard")
         }
-        await sharp("page 6")
+        await sharp("page 6", far: true)
         // From far and from near.
         guard let canvas = strip.page?.canvas else { return check(false, "no page") }
         let fit = canvas.zoomScale
@@ -282,7 +287,8 @@ extension Try {
         func scrolled(_ view: UIView) -> UIScrollView? { (view as? UIScrollView).flatMap { $0 is PKCanvasView ? nil : $0 } ?? view.subviews.lazy.compactMap(scrolled).first }
         roller.canvas = scrolled(strip)
         roller.start()
-        await wait(1.5)
+        // Not beyond the last page.
+        for _ in 0..<150 { if let all = roller.canvas, all.contentOffset.y < all.contentSize.height - all.bounds.height * 1.3 { await wait(0.01) } }
         roller.stop()
         say("thrown downwards: \(pulse.take()), \(alive().map { "\($0.index + 1): \($0.view.leaf.parts)" }.joined(separator: ", "))")
         await wait(1)
@@ -291,7 +297,7 @@ extension Try {
         // Heavy pages, turned quickly.
         let heavy = try! await store.importPages(sheets(16, lines: 12_000), in: nil)
         store.update(heavy.id) { $0.down = nil }
-        _ = pulse.take()
+        await rest()
         open(heavy.id)
         await sharp("a heavy one opened", within: 6000)
         for page in [1, 2, 3, 4, 5, 9, 10, 11, 12, 15] {

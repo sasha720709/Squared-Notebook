@@ -3,7 +3,7 @@ import SwiftUI
 import UIKit
 
 /// Made-up wishes, the same ones for the same number.
-private struct AbsurdDice: RandomNumberGenerator {
+struct AbsurdDice: RandomNumberGenerator {
     var s: UInt64
     /// The tags of everything in the app, and of what lies on the page.
     var tags: [String] = []
