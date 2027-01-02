@@ -129,9 +129,11 @@ final class Foresight {
             let end = last.renderBounds
             guard let line = Handwriting.lines(PKDrawing(strokes: recent)).first(where: { $0.contains { $0.path.creationDate == last.path.creationDate && $0.renderBounds == end } }), line.count > 1 else { return nil }
             let box = line.reduce(CGRect.null) { $0.union($1.renderBounds) }
-            guard let level = Learner.level(Hand.dots(line)), level.tall > 3, level.tall < 60, box.width > level.tall * 1.2 else { return nil }
+            let level = Learner.level(Hand.dots(line)) ?? Learner.Level(base: box.maxY, tall: box.height, climb: 0)
+            guard box.height > 4, box.height < 200, box.width > 12 else { return nil }
             (self.box, self.size, self.last, self.line) = (box, size, end, line)
-            (base, tall, climb) = (level.base, level.tall, level.climb)
+            let tall = min(max(level.tall, 4), 50)
+            (base, self.tall, climb) = (level.base, tall, level.climb)
             crop = CGRect(x: 0, y: box.minY - 30 * tall, width: size.width, height: box.height + 31.5 * tall).intersection(CGRect(origin: .zero, size: size))
         }
 
@@ -142,8 +144,9 @@ final class Foresight {
             // Somebody who adds a word in the middle doesn't want to go on there.
             guard right ? last.minX < box.minX + 3 * tall : last.maxX > box.maxX - 3 * tall else { return nil }
             let seed = UInt64.random(in: 0 ... .max)
-            // The same signs as in the line, measured as it was: a line of digits is higher than one of small letters.
-            let trial = hand.write(read ?? words, within: .infinity, seed: seed).first.flatMap { Learner.level($0.ink) }?.tall ?? 1, tall = tall * min(max(1 / max(trial, 0.1), read == nil ? 0.85 : 0.45), read == nil ? 1.35 : 2)
+            // By what the line says, or else measured as it was: words come out smaller than that.
+            let known = read.flatMap { Learner.level(Hand.dots(line), $0, OwnHand.general, hand) }, trial = hand.write(words, within: .infinity, seed: seed).first.flatMap { Learner.level($0.ink) }?.tall ?? 1
+            let tall = known.map { min(max($0.tall, 3), 50) } ?? tall * min(max(1 / max(trial, 0.1), 0.85), 1.35), base = known?.base ?? base, climb = known?.climb ?? climb
             let wide = Pen.width(.pen), color = view.color, gap = Hand.gap(tall), space = (whole ? hand.space : 0.3) * tall
             func laid(_ x: Double, _ y: Double, below: Bool = false, _ part: (strokes: [PKStroke], width: Double, lines: Int)) -> [PKStroke]? {
                 let moved = part.strokes.map { stroke in

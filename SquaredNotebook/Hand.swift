@@ -320,7 +320,9 @@ enum Learner {
         var lows: [(x: Double, y: Double)] = [], highs: [(x: Double, y: Double)] = [], rows = [Double](repeating: 0, count: 60)
         // Lines that are drawn with the ruler have hardly any height: they would have millions of places.
         let fine = ink.map { even($0, max(box.height / 60, box.width / 8000)) }
-        for line in fine where line.count > 2 {
+        // A minus or a dot says nothing about the height of letters: every place of it is a turn.
+        let high = ink.map { Box([$0]).height > box.height * 0.25 }, some = high.contains(true)
+        for (number, line) in fine.enumerated() where line.count > 2 && (high[number] || !some) {
             for (at, dot) in line.enumerated() {
                 rows[min(Int((dot.y - box.top) / box.height * 60), 59)] += 1
                 let near = line[max(at - 3, 0)...min(at + 3, line.count - 1)]
@@ -348,6 +350,25 @@ enum Learner {
             top = median(highs.filter { abs($0.y - climb * $0.x - top) < tall * 0.45 }.map { $0.y - climb * $0.x }.nonempty ?? [top])
         }
         return Level(base: base, tall: max(base - top, box.height * 0.1), climb: climb)
+    }
+
+    /// The same by what the line says: one of digits alone is higher than one of small letters, and it isn't to be taken for them.
+    static func level(_ ink: Ink, _ text: String, _ general: General, _ hand: Hand) -> Level? {
+        let hand = hand.filled(text, general)
+        if !text.contains(where: \.isLetter) {
+            // Too few turns to go by: the digits themselves, each as high as this person, or people in general, write it.
+            let boxes = ink.map { Box([$0]) }, most = boxes.map(\.height).max() ?? 0, high = boxes.filter { $0.height > most * 0.5 }
+            let digits = text.filter(\.isNumber).compactMap { hand.forms[String($0)]?.first }.map { Box($0.ink) }
+            guard most > 0, !high.isEmpty, !digits.isEmpty else { return nil }
+            let tall = median(high.map(\.height)) / max(median(digits.map(\.height)), 0.5)
+            return Level(base: median(high.map(\.bottom)) - median(digits.map(\.bottom)) * tall, tall: tall, climb: 0)
+        }
+        guard var level = level(ink) else { return nil }
+        let usual = hand.write(text).first.flatMap { Self.level($0.ink) }
+        guard let usual, usual.tall > 0.4, usual.tall < 3 else { return level }
+        level.tall /= usual.tall
+        level.base -= usual.base * level.tall
+        return level
     }
 
     /// Points at even distances along the line.
@@ -601,7 +622,7 @@ enum Learner {
             var words: [Word] = []
             for (at, line) in lines.enumerated() where Hand.isRight(line.text) == right {
                 let ink = turned(line.ink), texts = ordered(line.text, right)
-                guard !texts.isEmpty, let level = level(ink), level.tall > least, let parts = parted(ink, into: texts.count) else { continue }
+                guard !texts.isEmpty, let level = level(ink, line.text, general, hand), level.tall > least, let parts = parted(ink, into: texts.count) else { continue }
                 talls.append(level.tall)
                 pens += ink.flatMap { $0.map(\.w) }
                 let boxes = parts.map { Box($0) }
