@@ -191,6 +191,7 @@ final class Try: UIViewController {
         Swallowed.listen()
         StepsEnd.begin()
         if CommandLine.arguments.contains("spares") { return await spares() }
+        if CommandLine.arguments.contains("knobs") { return await knobs() }
         if CommandLine.arguments.contains("moodle") { return await moodle() }
         if CommandLine.arguments.contains("stress") { return await stress() }
         if CommandLine.arguments.contains("ownhand") { return await ownHand() }
