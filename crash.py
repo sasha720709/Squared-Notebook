@@ -3,6 +3,7 @@ import json, os, re, time, urllib.error, urllib.request
 import jwt
 
 NAME = "SquaredNotebook"
+OURS = "squarednotebook"
 token = jwt.encode({"iss": os.environ["ISSUER_ID"], "iat": int(time.time()), "exp": int(time.time()) + 600, "aud": "appstoreconnect-v1"},
                    os.environ["PRIVATE_KEY"], algorithm="ES256", headers={"kid": os.environ["KEY_ID"], "typ": "JWT"})
 
@@ -17,6 +18,8 @@ def get(path):
             body = "; ".join(e.get("code", "") + ": " + e.get("detail", "") for e in json.loads(body)["errors"])
         except Exception:
             body = "no reason given"
+        # Nothing was written down for it.
+        if error.code == 404: return {}
         print("REFUSED", error.code, body)
         return None
 
@@ -91,6 +94,7 @@ def deepest(frames, depth=0):
 
 # What the system itself writes down on devices that share it with developers: where the app stood still.
 for app in apps["data"]:
+    if not app["attributes"].get("bundleId", "").lower().endswith(OURS): continue
     builds = get(f'/v1/builds?filter[app]={app["id"]}&sort=-uploadedDate&limit=40&fields[builds]=version,uploadedDate') or {"data": []}
     print("\nBUILDS", len(builds["data"]))
     refused = 0
@@ -112,4 +116,4 @@ for app in apps["data"]:
                     for tree in log.get("callStackTree", [])[:1]:
                         for stack in tree.get("callStacks", [])[:1]:
                             for line in deepest(stack.get("callStackRootFrames") or []): print("    ", line[:220])
-    print("LOOKED", len(builds["data"]), "refused", refused)
+    print("LOOKED", len(builds["data"]), "from build", *[one["attributes"].get("version") for one in builds["data"][-1:]], "to", *[one["attributes"].get("version") for one in builds["data"][:1]], "refused", refused)
