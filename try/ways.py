@@ -229,6 +229,7 @@ if os.path.exists('app/Drawer.swift'):
 # "vault": the page of the places begins with the sign-in open, for its picture (try/vault.swift).
 if os.path.exists('app/Vault.swift'):
     p='app/Keeping.swift'; s=open(p).read(); a='@State private var entering = false'; assert s.count(a)==1; open(p,'w').write(s.replace(a,'@State private var entering = doors'))
+    p='app/Google.swift'; s=open(p).read(); a='static var ready: Bool { '; assert s.count(a)==1; open(p,'w').write(s.replace(a,a+'CommandLine.arguments.contains("doors") || '))
 
 # "talk": there is no microphone here, so the check plays one (try/talk.swift).
 if os.path.exists('app/Talk.swift'):
@@ -264,8 +265,7 @@ else: open('app/Try-talk.swift','w').write('extension Try { func talking() async
 p='app/Subscription.swift'
 if os.path.exists(p):
     s=open(p).read()
-    if 'static var sold: Bool { open || shared.trying }' in s: s=s.replace('static var sold: Bool { open || shared.trying }','static let sold = false')
-    for a,b in (('static let sold = ','static var made: String?\n    static var sold = '),('private(set) var paid = false','var paid = false'),('private(set) var proof: String?','var proof: String?'),
+    for a,b in (('private static let open = false','static var made: String?\n    private static let open = false'),('private(set) var paid = false','var paid = false'),('private(set) var proof: String?','var proof: String?'),
                 ('        for await one in Transaction.currentEntitlements {','        found = Self.made\n        if CommandLine.arguments.contains("vault") { (paid, looked) = (found != nil, true); let new = found != nil && found != proof; proof = found; if new { Vault.shared.sync() }; return }\n        for await one in Transaction.currentEntitlements {')):
         assert s.count(a)==1, a; s=s.replace(a,b)
     open(p,'w').write(s)

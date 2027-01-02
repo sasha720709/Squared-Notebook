@@ -9,9 +9,9 @@ final class Subscription {
 
     /// Nothing is sold yet: until then everybody gets in by signing in, and never sees the page. Before this becomes
     /// `true`, both subscriptions have to exist at Apple, and the cloud has to ask who pays.
-    private static let open = false
     static var made: String?
-    static var sold = false
+    private static let open = false
+    static var sold: Bool { open || shared.trying }
     /// As if it were sold already, on this device alone: see `Trying`, or `-subscription YES` at the start of the app.
     var trying = UserDefaults.standard.bool(forKey: "subscription") {
         didSet {
