@@ -194,6 +194,7 @@ final class Try: UIViewController {
         if CommandLine.arguments.contains("edits") { return await edits() }
         if CommandLine.arguments.contains("absurd") { return await absurd() }
         if CommandLine.arguments.contains("leaks") { return await leaks() }
+        if CommandLine.arguments.contains("shell") { return await shell() }
         if CommandLine.arguments.contains("reader") { return await reads() }
         if CommandLine.arguments.contains("pieces") { return await pieces() }
         if CommandLine.arguments.contains("romp") { return await romp() }
