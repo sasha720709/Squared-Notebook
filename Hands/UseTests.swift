@@ -711,9 +711,9 @@ final class UseTests: HandsCase {
     func testProbeLateFine() {
         begin(); make("Notebook", "Turn"); word(0.3, 0.3); for _ in 0..<2 { tap("Page"); tap("Add after"); Thread.sleep(forTimeInterval: 1.5) }; Thread.sleep(forTimeInterval: 20)
         func number() -> Int { let one = any("count"); return one.exists ? Int("\(one.label) \(one.value ?? "")".components(separatedBy: " of").first?.split(separator: " ").last ?? "") ?? 0 : 0 }
-        for round in 1...2 { for (late, seconds) in [(0.008, 0.25), (0.015, 0.25), (0.03, 0.25), (0.008, 0.5), (0.015, 0.5), (0.03, 0.5), (0.03, 0.9)] {
-            var turned = 0; for back in [true, true, false, false, true, true, false, false] { let from = back ? 0.3 : 0.75, to = back ? 0.8 : 0.25, before = number(); touch([[(from, 0.6), (to, 0.6)], [(from, 0.7), (to, 0.7)]], seconds: seconds, late: late, rate: 120); Thread.sleep(forTimeInterval: 1); let now = number(); if before != 0, now == before + (back ? -1 : 1) { turned += 1 } }
-            note("round \(round), \(late) s late, in \(seconds) s: turned \(turned) of 8, now page \(number()), \(book("Turn")?.pages.count ?? 0) pages")
+        for round in 1...2 { for (late, seconds) in [(0, 0.25), (0, 0.5), (0.008, 0.25), (0.015, 0.25), (0.03, 0.25), (0.008, 0.5), (0.015, 0.5), (0.03, 0.5), (0.06, 0.25), (0.03, 0.9)] {
+            var turned = [0, 0]; for back in [true, true, false, false, true, true, false, false] { let from = back ? 0.3 : 0.75, to = back ? 0.8 : 0.25, before = number(); touch([[(from, 0.6), (to, 0.6)], [(from, 0.7), (to, 0.7)]], seconds: seconds, late: late, rate: 120); Thread.sleep(forTimeInterval: 1); let now = number(); if before != 0, now == before + (back ? -1 : 1) { turned[back ? 0 : 1] += 1 } else if round == 1, late == 0.03 { shot("stays-\(back ? "back" : "on")-\(seconds)") } }
+            note("round \(round), \(late) s late, in \(seconds) s: turned back \(turned[0]) of 4, on \(turned[1]) of 4, now page \(number()), \(book("Turn")?.pages.count ?? 0) pages")
         } }
     }
     /// Undo takes back the last change, also when another page was touched since with the lasso.
