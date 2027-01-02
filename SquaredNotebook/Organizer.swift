@@ -388,7 +388,7 @@ struct OrganizeView: View {
             }
         }
         .modifier(SmallWindow(width: narrow ? nil : 460))
-        .sheet(isPresented: $connecting) { AISheet() }
+        .sheet(isPresented: $connecting) { AISheet().environment(reading) }
     }
 
     private func list(_ last: Organizing.Done) -> some View {
