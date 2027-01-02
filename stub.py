@@ -142,6 +142,11 @@ class H(BaseHTTPRequestHandler):
     def word(s,d):
         d=json.dumps(d).encode();s.wfile.write(bytes([129])+(bytes([len(d)]) if len(d)<126 else bytes([126])+len(d).to_bytes(2,'big'))+d);s.wfile.flush()
     def control(s,q):
+        if 'stop' in q:
+            # The app stands still, as on an iPad that is busy: after so many seconds, for so many seconds.
+            def still():
+                time.sleep(float(q.get('after','0')));os.system('pkill -STOP -x SquaredNotebook');time.sleep(float(q['stop']));os.system('pkill -CONT -x SquaredNotebook')
+            threading.Thread(target=still,daemon=True).start();return s.send(200,{'still':q['stop']})
         do=q['do']
         if do=='campus':
             for k in ('valid','down','many','graded','regrade','twice'):

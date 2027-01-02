@@ -741,6 +741,30 @@ final class NewTests: HandsCase {
 
     // MARK: On an iPhone
 
+    /// The app stands still while a notebook slides in. Afterwards one tap has to lead out of it.
+    private func heldUp(_ rounds: Int) {
+        executionTimeAllowance = 2400; begin("sk-ant-demo"); let phone = UIDevice.current.userInterfaceIdiom == .phone
+        func way() -> XCUIElement { phone && !any("home").exists ? app.buttons["Back"].firstMatch : any("home") }
+        func inside() -> Bool { app.buttons["Pages"].firstMatch.exists }
+        var second: [String] = [], never: [String] = [], first = 0
+        for round in 0..<rounds {
+            let after = [0.3, 0.7, 1.0, 1.3, 1.7][round % 5], long = [3.0, 6.0][round / 5 % 2], what = "\(["made", "opened", "opened and left at once", "imported"][round % 4]), still for \(long) s after \(after) s"
+            switch round % 4 {
+            case 0: tap("Add"); tap("Notebook"); let field = app.textFields["new-name"].firstMatch; if field.waitForExistence(timeout: 6) { field.tap(); field.typeText("Held \(round)") }; let go = app.buttons["Create"].firstMatch; _ = go.waitForExistence(timeout: 4); drive("stop=\(long)&after=\(after)"); go.tap()
+            case 3: app.terminate(); drive("stop=\(long)&after=\(after + 1.5)"); again(["-import", "/tmp/night/files/Homework 3.pdf"])
+            default: let one = button(from: "Held 0"); guard one.waitForExistence(timeout: 8) else { shot("no-notebook-\(round)"); again(); continue }; drive("stop=\(long)&after=\(after)"); one.tap()
+            }
+            Thread.sleep(forTimeInterval: after + long + (round % 4 == 2 ? 0.2 : 2.5)); if round % 4 == 3 { choose(); Thread.sleep(forTimeInterval: 2) }
+            guard app.buttons["Pages"].firstMatch.waitForExistence(timeout: 15) else { note("round \(round), \(what): no notebook came"); shot("none-\(round)"); again(); continue }
+            if round < 4 { shot("in-\(round)", wait: 0) }; way().tap(); Thread.sleep(forTimeInterval: 2.5); if !inside() { first += 1; continue }
+            shot("still-here-\(round)"); way().tap(); Thread.sleep(forTimeInterval: 2.5); if !inside() { second.append("\(round): \(what)"); continue }
+            shot("never-\(round)"); never.append("\(round): \(what)"); at(0.5, 0.6).tap(); tap("Pages"); shot("never-\(round)-pages", wait: 1); again()
+        }
+        note("out at the first tap \(first) times, at the second \(second), never \(never)"); XCTAssertEqual(never, [], "no way out of a notebook any more"); XCTAssertEqual(second, [], "only the second tap led out"); here("a notebook that came while the app stood still")
+    }
+    func testNewHeldUp() { heldUp(24) }
+    func testPhoneHeldUp() throws { try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "only on an iPhone"); heldUp(24) }
+
     /// A window is thrown down, and while it still closes a finger swipes back from the edge. After that the app has to hear fingers as before.
     func testPhoneSwipesBack() throws {
         try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "only on an iPhone")
