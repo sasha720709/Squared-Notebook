@@ -409,7 +409,7 @@ struct HeaderBar<Field: View, More: View>: View {
             HStack(spacing: 12) {
                 Image(systemName: symbol).font(.system(size: 24, weight: .medium)).foregroundStyle(Color.sign)
                 // A long name gets smaller, and goes on in a second line before it is cut off.
-                Text(title).font(.largeTitle.bold()).lineLimit(2).minimumScaleFactor(0.45)
+                Text(title).font(.largeTitle.bold()).lineLimit(3).minimumScaleFactor(0.33)
                 Spacer(minLength: 0)
             }
             .frame(height: 44)
