@@ -174,6 +174,7 @@ if os.path.exists('app/Remarks.swift'):
         for p,pairs in (('app/Remote.swift',[('        let (data, answer) = try await URLSession.own.data(for: request), status = ','        try Net.before(request)\n        let (data, answer) = try await URLSession.own.data(for: request), status = '),
                                              ('        guard (200..<300).contains(status) else { throw Refused(status: status, said: data) }\n','        try Net.after(request, data)\n        guard (200..<300).contains(status) else { throw Refused(status: status, said: data) }\n')]),
                         ('app/Account.swift',[('    private(set) var pass = ','    var pass = ')]),
+                        ('app/Vault.swift',[('    nonisolated private static let drawn = ','    nonisolated(unsafe) static var drawn = ')]),
                         ('app/Store.swift',[('var inUse: Set<UUID> { Set(','var inUse: Set<UUID> { Gadget.held ?? Set(')])):
             s=open(p).read()
             for a,b in pairs: assert s.count(a)==1, a; s=s.replace(a,b)
@@ -199,7 +200,7 @@ if 'func circles' in open('app/PageView.swift').read():
         assert s.count(a)==1 or 'func sweep' not in s, a; s=s.replace(a,b)
     open(p,'w').write(s)
     s=open(p).read(); a='        canvas.undo.registerUndo(withTarget: self) { page in'
-    assert s.count(a)>3; open(p,'w').write(s.replace(a,'        let apart = CommandLine.arguments.contains("ring")\n        if apart { canvas.undo.groupsByEvent = false; canvas.undo.beginUndoGrouping() }\n        defer { if apart { canvas.undo.endUndoGrouping() } }\n'+a))
+    assert s.count(a)>3; open(p,'w').write(s.replace(a,'        let apart = CommandLine.arguments.contains("ring") || CommandLine.arguments.contains("ownhand")\n        if apart { canvas.undo.groupsByEvent = false; canvas.undo.beginUndoGrouping() }\n        defer { if apart { canvas.undo.endUndoGrouping() } }\n'+a))
 
 # "saves": files from other apps (try/saves.swift).
 if os.path.exists('app/Choosing.swift'):

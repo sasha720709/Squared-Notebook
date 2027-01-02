@@ -75,6 +75,7 @@ without() { echo "extension Try { func $1() async {} }" > app/Try-$2.swift; }
 [ -f app/Drawer.swift ] || without drawer drawer
 [ -f app/Choosing.swift ] || without saves saves
 [ -f app/OwnHand.swift ] || without ownHand hand
+[ -f app/Nib.swift ] || without inks inks
 [ -f app/OnDrive.swift ] || { without drive drive; echo '@MainActor final class OnDrive { init(_ store: Store) {}; func stop() {} }' >> app/Try-drive.swift; sed -i 's/(Self.onDrive ? drive : icloud)/icloud/' app/Try-icloud.swift; }
 [ -f app/Upward.swift ] || without upward upward
 # The places where notebooks are kept, and our own cloud.
@@ -86,7 +87,7 @@ if [ -f app/Tone.swift ]; then cp more/soaks.swift app/Try-soaks.swift; else ech
 if [ -f app/Hands.swift ]; then cp more/deeds.swift app/Try-deeds.swift; else echo 'extension Try { func deeds() async {} }' > app/Try-deeds.swift; fi
 if grep -q "func circles" app/PageView.swift; then cp more/ring.swift app/Try-ring.swift; else printf 'enum Swallowed { static func listen() {} }\nextension Try { func ring() async {} }\n' > app/Try-ring.swift; fi
 if [ -f app/Remarks.swift ]; then cp more/marks.swift app/Try-marks.swift; else echo 'extension Try { func marks() async {} }' > app/Try-marks.swift; fi
-if [ -f app/Remote.swift ]; then cp more/claude.swift app/Try-claude.swift; rm -rf cloud; mkdir cloud; C=${C:-$R/../cloud}; cp -r "$C"/src "$C"/package.json "$C"/package-lock.json "$C"/wrangler.jsonc "$C"/tsconfig.json cloud/; else echo 'extension Try { func claude() async {} }' > app/Try-claude.swift; fi
+if [ -f app/Remote.swift ]; then cp more/claude.swift app/Try-claude.swift; rm -rf cloud; mkdir cloud; C=${C:-$R/../cloud}; cp -r "$C"/src "$C"/package.json "$C"/package-lock.json "$C"/wrangler.jsonc "$C"/tsconfig.json $(ls "$C"/apple.mjs 2>/dev/null) cloud/; else echo 'extension Try { func claude() async {} }' > app/Try-claude.swift; fi
 [ -f try/ways.py ] && { python3 try/ways.py || exit 1; }
 git add -A && git commit -qm "The pages of the app, moved by a small program
 

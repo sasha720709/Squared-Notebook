@@ -15,6 +15,7 @@ struct News: View {
     /// The lists of the App Store. Version 1.0 counted 22. New ones go to the end.
     private static let versions: [[Change]] = Array(repeating: [], count: 22) + [
         [
+            Change(sign: "cloud", title: "Your notebooks in your own AI", text: "Connect the Claude you already talk to. It runs on your own plan, without an API key."),
             Change(sign: "square.and.pencil", title: "The AI works on your page", text: "Ask for a table, a text, a comment or a circle around something. Undo takes it back."),
             Change(sign: "rectangle.on.rectangle", title: "Tabs", text: "Open notebooks stand in a row at the top, as soon as there is more than one."),
             Change(sign: "sidebar.left", title: "Your files over the page", text: "Swipe in from the left edge of the screen, and your files slide over the notebook."),

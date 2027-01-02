@@ -228,6 +228,11 @@ final class Holder: UIView {
     /// The corner and the bin stick out.
     override func point(inside point: CGPoint, with event: UIEvent?) -> Bool { bounds.insetBy(dx: -24, dy: -24).contains(point) || bin.frame.insetBy(dx: -6, dy: -6).contains(point) || !more.isHidden && more.frame.insetBy(dx: -2, dy: -6).contains(point) }
 
+    /// Whether its corner is there, or one of its buttons: while one writes in it, the field for the words may lie over them.
+    func sticks(out point: CGPoint) -> Bool {
+        hypot(point.x - bounds.maxX, point.y - bounds.maxY) < 20 || bin.frame.insetBy(dx: -4, dy: -4).contains(point) || !more.isHidden && more.frame.insetBy(dx: -2, dy: -4).contains(point)
+    }
+
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
         super.touchesBegan(touches, with: event)
         self.touches = self.touches.filter { $0.phase != .ended && $0.phase != .cancelled } + touches
