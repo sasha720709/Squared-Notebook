@@ -937,6 +937,7 @@ final class Desk {
     func changed(_ page: PageView) {
         guard !gone else { return }
         Steps.log("page changed")
+        Foresight.shared.wrote(page)
         Remote.shared.used()
         unsaved[page.id] = page
         pending?.cancel()
