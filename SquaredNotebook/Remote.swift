@@ -544,8 +544,12 @@ struct RemoteSettings: View {
                 Toggle("Claude can use Open Write", isOn: Binding(get: { remote.on }, set: { if $0, Subscription.shared.asks { offering = true } else { remote.turn($0) } }))
                 if remote.on, remote.linked { LabeledContent("Claude") { Text("Connected") } }
             } footer: {
-                // Without an account every device is somebody else to Claude.
-                if Account.shared.pass == nil { Text("For iPad and iPhone together, use the Open Write cloud on both.") }
+                VStack(alignment: .leading, spacing: 6) {
+                    // Apple wants it said before it happens: the switch is the permission.
+                    Text("What Claude looks at goes through our server to Anthropic.")
+                    // Without an account every device is somebody else to Claude.
+                    if Account.shared.pass == nil { Text("For iPad and iPhone together, use the Open Write cloud on both.") }
+                }
             }
             if connecting { connect } else if remote.on { Section { Button("Connect another Claude account") { more = true; fresh() } } }
         }
