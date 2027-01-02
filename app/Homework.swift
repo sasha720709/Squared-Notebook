@@ -19,6 +19,8 @@ struct HomeworkList: View {
     @State private var choice: Moodle.Choice?
     /// The one whose window is open, and what didn't work there.
     @State private var shown: Int?
+    /// Whether a window is still on the screen. It is there a moment longer than `shown`.
+    @State private var there = false
     @State private var problem: String?
 
     private static let few = 4
@@ -99,16 +101,18 @@ struct HomeworkList: View {
                 // A window from in here doesn't get it by itself, and the app would close.
                 .environment(store)
                 .presentationCompactAdaptation(.popover)
+                .onAppear { there = true }.onDisappear { there = false }
         }
         .accessibilityActions { Button("Hide") { hide(homework) } }
         .containerValue(\.homework, homework.id)
     }
 
+    /// The window goes first, and then what it points at: without that, the window would stay.
     private func hide(_ homework: Moodle.Homework) {
+        guard there else { return withAnimation(.glide) { moodle.hide(homework) } }
         shown = nil
         Task {
-            // The window goes first, and then what it points at.
-            try? await Task.sleep(for: .seconds(0.3))
+            for _ in 1...40 where there { try? await Task.sleep(for: .seconds(0.05)) }
             withAnimation(.glide) { moodle.hide(homework) }
         }
     }

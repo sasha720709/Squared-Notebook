@@ -515,14 +515,26 @@ extension Try {
         // "Hide" is in the window: it goes, and the homework with it.
         let moodle = Moodle.shared, count = moodle.row.count, hide = (presentedViewController ?? host.presentedViewController).flatMap { look($0.view, 0, "Hide") }
         say("WINDOW hide: \(hide?.accessibilityActivate() == true)")
-        for turn in 1...4 {
-            await wait(0.75)
-            say("WINDOW \(Double(turn) * 0.75) s later: \(moodle.row.count) of \(count), hidden \(moodle.kept.hidden), above \([presentedViewController, host.presentedViewController].compactMap { $0 }.map { "\(type(of: $0)) \($0.isBeingDismissed)" })")
+        for turn in 1...12 {
+            await wait(0.25)
+            say("WINDOW \(Double(turn) * 0.25) s later: \(moodle.row.count) of \(count), hidden \(moodle.kept.hidden), above \([presentedViewController, host.presentedViewController].compactMap { $0 }.map { "\(type(of: $0)) \($0.isBeingDismissed)" })")
         }
         check(moodle.row.count == count - 1 && !moodle.row.contains { $0.name == name } && presentedViewController == nil && host.presentedViewController == nil, "it isn't hidden, or the window is still there")
         moodle.showAll()
         presentedViewController?.dismiss(animated: false)
         await wait(0.5)
+        // For comparison: does a plain small window close here at all, when what opened it is set back?
+        do {
+            let plain = UIHostingController(rootView: Plain())
+            addChild(plain); plain.view.frame = CGRect(x: 0, y: 0, width: 400, height: 400); view.addSubview(plain.view); plain.didMove(toParent: self)
+            for turn in 1...8 {
+                await wait(0.5)
+                say("WINDOW plain \(turn): \([presentedViewController, plain.presentedViewController].compactMap { $0 }.count)")
+            }
+            plain.presentedViewController?.dismiss(animated: false)
+            await wait(0.3)
+            plain.willMove(toParent: nil); plain.view.removeFromSuperview(); plain.removeFromParent()
+        }
         host.willMove(toParent: nil)
         host.view.removeFromSuperview()
         host.removeFromParent()
@@ -999,5 +1011,13 @@ extension Try {
         // As it is for everybody else: nothing of it, and no gap where it would be.
         await shot("the main page, not signed in", NavigationStack { FolderView(id: nil, path: .constant([])) })
         say("moodle: \(wrong) things wrong")
+    }
+}
+
+private struct Plain: View {
+    @State private var open = false
+    var body: some View {
+        Text(verbatim: "plain").popover(isPresented: $open) { Text(verbatim: "window").padding().presentationCompactAdaptation(.popover) }
+            .task { try? await Task.sleep(for: .seconds(0.3)); open = true; try? await Task.sleep(for: .seconds(1.5)); open = false }
     }
 }
