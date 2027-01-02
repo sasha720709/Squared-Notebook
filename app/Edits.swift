@@ -159,7 +159,10 @@ extension Shelf {
             sight = Sight(page: new, area: now.area(new), size: sight.size)
             await settled()
         }
-        if OwnHand.offered, let desk, all("add").contains(where: { $0["kind"] as? String == Laid.handwriting.rawValue }) { await desk.meet() }
+        if OwnHand.offered, all("add").contains(where: { $0["kind"] as? String == Laid.handwriting.rawValue }) {
+            await OwnHand.shared.ready()
+            await desk?.meet()
+        }
         let page = sight.page, size = book.size(page), part = book.isBoard ? max(sight.area.width / Paper.size.width, 0.3) : 1
         let shade = desk?.shade ?? Ink.all[0], squared = !book.isBoard && !book.isCanvas && book.print(page) == nil && book.sheet(page) == .squares
         let tone = desk?.strip.view(page)?.tone

@@ -15,11 +15,11 @@ extension Try {
         // Somebody writes: letters of one of the styles, each time a little different.
         var writer = Hand()
         (writer.tall, writer.pen) = (9, 1.3)
-        func write(_ words: String, _ x: Double, _ y: Double) {
+        func write(_ words: String, _ x: Double, _ y: Double, climb: Double = 0) {
             writer.styles = [0]
             strip.page?.edit { old, _ in
                 (PKDrawing(strokes: old.strokes + writer.filled(words, OwnHand.general).ink(words, tall: 9, gap: 40, pen: 2, color: .black, seed: UInt64(y)).strokes.map { one in
-                    PKStroke(ink: one.ink, path: PKStrokePath(controlPoints: Array(one.path), creationDate: .now), transform: CGAffineTransform(translationX: x, y: y))
+                    PKStroke(ink: one.ink, path: PKStrokePath(controlPoints: Array(one.path), creationDate: .now), transform: CGAffineTransform(a: 1, b: climb, c: 0, d: 1, tx: x, ty: y))
                 }), nil)
             }
         }
@@ -137,6 +137,21 @@ extension Try {
             await wait(0.3)
         }
 
+        // A line that climbs goes on as it climbs, to the right and to the left.
+        desk.addPage(.after)
+        await wait(1.5)
+        for (words, x, y, climb, answer) in [("We meet at the station before the", 80.0, 300.0, -0.05, "lesson of today"), ("ניפגש בתחנה לפני השיעור", 400.0, 500.0, 0.05, "של היום")] {
+            stage.plain = "READ: \(words)\nNEXT: \(answer)"
+            write(words, x, y, climb: climb)
+            await wait(4)
+            shoot("a line that climbs, “\(words)”")
+            let knows = OwnHand.shared.hand(for: answer, in: desk.notebook) ?? Hand()
+            guard let ghost = strip.page?.ghost, let level = Learner.level(Hand.dots(ghost.strokes), answer, OwnHand.general, knows) else { check(false, "“\(words)”, which climbs: nothing appears"); continue }
+            let middle = Double(ghost.box.midX), wanted = y + climb * (middle - x), found = level.base + level.climb * middle
+            say("CLIMB \(words): stands at \(found), the line goes on at \(wanted), \(level.climb) and not \(climb)")
+            check(abs(found - wanted) < 4.5, "“\(words)”, which climbs: \(found - wanted) points beside the line")
+        }
+
         // The pages for it.
         func put(_ all: some View, _ name: String, _ language: String = "en") async {
             let host = UIHostingController(rootView: AnyView(all.environment(store).environment(reading).environment(\.locale, Locale(identifier: language)).environment(\.layoutDirection, language == "he" ? .rightToLeft : .leftToRight)))
@@ -151,6 +166,8 @@ extension Try {
         await put(NavigationStack { Sheeted { OwnHandRow() } }, "the page")
         await put(NavigationStack { Sheeted { OwnHandRow() } }, "the page in Hebrew", "he")
         OwnHand.shared.forget()
+        // The files go a moment later, beside the main thread.
+        await wait(0.5)
         check(!OwnHand.shared.knows && !FileManager.default.fileExists(atPath: URL.applicationSupportDirectory.appending(path: "hands").path), "it isn't forgotten")
         say("ownhand: \(wrong) wrong")
     }

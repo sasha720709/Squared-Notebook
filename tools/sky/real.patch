@@ -1,5 +1,6 @@
---- plain/base.swift	2027-01-02 02:27:57.141428702 +0000
-+++ apple/base.swift	2027-01-02 05:21:01.316664418 +0000
+diff -u -r a/base.swift b/base.swift
+--- a/base.swift	2027-01-02 19:15:17.346049797 +0000
++++ b/base.swift	2027-01-02 19:15:23.611383295 +0000
 @@ -4,6 +4,17 @@
  @_exported import Observation
  @_exported import Dispatch
@@ -99,7 +100,7 @@
  extension URLRequest { var allowsExpensiveNetworkAccess: Bool { get { no() } set {} }; var allowsConstrainedNetworkAccess: Bool { get { no() } set {} } }
  extension ProcessInfo { enum ThermalState: Int, Sendable { case nominal, fair, serious, critical }; var thermalState: ThermalState { no() }; var isLowPowerModeEnabled: Bool { no() } }
  extension NotificationCenter { func addObserver(_ o: Any, selector: Selector, name: Notification.Name?, object: Any?) {} }
-@@ -254,5 +260,64 @@
+@@ -254,7 +260,66 @@
  func autoreleasepool<T>(invoking body: () throws -> T) rethrows -> T { try body() }
  extension Notification.Name { static let NSUndoManagerDidUndoChange = Self(""), NSUndoManagerDidRedoChange = Self("") }
  enum FilterOperation { case compress, decompress }
@@ -135,7 +136,7 @@
 +    }
 +}
  struct Algorithm { static let zlib = Self(), lzfse = Self(), lz4 = Self(), lzma = Self() }
-+
+ 
 +/// What a try does when iCloud is asked to bring a file, or to forget its copy here.
 +enum Brought {
 +    nonisolated(unsafe) static var ask: ((URL) throws -> Void)?
@@ -165,8 +166,11 @@
 +    }
 +    static func drop(_ q: CFDictionary) -> OSStatus { lock.withLock { kept.removeValue(forKey: name(q)) == nil ? errSecItemNotFound : errSecSuccess } }
 +}
---- plain/kits.swift	2027-01-02 03:04:20.594619541 +0000
-+++ apple/kits.swift	2027-01-02 05:21:01.315188272 +0000
++
+ public let NSURLErrorNetworkUnavailableReasonKey = "NSURLErrorNetworkUnavailableReasonKey"
+diff -u -r a/kits.swift b/kits.swift
+--- a/kits.swift	2027-01-02 19:15:17.346646843 +0000
++++ b/kits.swift	2027-01-02 19:15:23.640488201 +0000
 @@ -1,23 +1,52 @@
  // MARK: PencilKit
  
@@ -234,8 +238,9 @@
  protocol PKTool {}
  struct PKInkingTool: PKTool, Equatable, Sendable { enum InkType: String, CaseIterable, Sendable { case pen, pencil, marker, monoline, fountainPen, watercolor, crayon, reed; var defaultWidth: CGFloat { 0 }; var validWidthRange: ClosedRange<CGFloat> { no() } }; init(_ t: InkType, color: UIColor = .black, width: CGFloat? = nil) {}; init(ink: PKInk, width: CGFloat) {}; var inkType: InkType { no() }; var color: UIColor { get { no() } set {} }; var width: CGFloat { get { no() } set {} }; var ink: PKInk { no() }; static func convertColor(_ c: UIColor, from: UIUserInterfaceStyle, to: UIUserInterfaceStyle) -> UIColor { no() } }
  struct PKEraserTool: PKTool, Equatable, Sendable { enum EraserType: Sendable { case vector, bitmap, fixedWidthBitmap; var validWidthRange: ClosedRange<CGFloat> { no() }; var defaultWidth: CGFloat { 0 } }; init(_ t: EraserType) {}; init(_ t: EraserType, width: CGFloat) {}; var eraserType: EraserType { no() }; var width: CGFloat { get { no() } set {} } }
---- plain/swiftui.swift	2027-01-01 22:59:21.955121747 +0000
-+++ apple/swiftui.swift	2027-01-02 05:21:01.315311170 +0000
+diff -u -r a/swiftui.swift b/swiftui.swift
+--- a/swiftui.swift	2027-01-02 19:15:17.347010930 +0000
++++ b/swiftui.swift	2027-01-02 19:15:23.664965385 +0000
 @@ -126,36 +126,36 @@
      init() {}
      init<A: CustomAnimation>(_ a: A) {}
@@ -297,8 +302,9 @@
  @discardableResult func withTransaction<R, V>(_ k: WritableKeyPath<Transaction, V>, _ v: V, _ b: () throws -> R) rethrows -> R { no() }
  protocol VectorArithmetic: AdditiveArithmetic { mutating func scale(by: Double); var magnitudeSquared: Double { get } }
  extension VectorArithmetic { func scaled(by: Double) -> Self { no() }; mutating func interpolate(towards: Self, amount: Double) {}; func interpolated(towards: Self, amount: Double) -> Self { no() } }
---- plain/uikit2.swift	2027-01-02 03:58:58.391170341 +0000
-+++ apple/uikit2.swift	2027-01-02 05:21:01.315412727 +0000
+diff -u -r a/uikit2.swift b/uikit2.swift
+--- a/uikit2.swift	2027-01-02 19:15:17.347562244 +0000
++++ b/uikit2.swift	2027-01-02 19:15:23.685038944 +0000
 @@ -233,11 +233,11 @@
      struct OpenExternalURLOptionsKey: Hashable { static let universalLinksOnly = Self() }
      struct LaunchOptionsKey: Hashable, Sendable { static let url = Self() }

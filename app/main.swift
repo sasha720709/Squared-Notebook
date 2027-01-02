@@ -194,6 +194,7 @@ final class Try: UIViewController {
         if CommandLine.arguments.contains("bubbles") { return await bubbles() }
         if CommandLine.arguments.contains("rereads") { return await rereads() }
         if CommandLine.arguments.contains("knobs") { return await knobs() }
+        if CommandLine.arguments.contains("names") { return await names() }
         if CommandLine.arguments.contains("inks") { return await inks() }
         if CommandLine.arguments.contains("moodle") { return await moodle() }
         if CommandLine.arguments.contains("stress") { return await stress() }
