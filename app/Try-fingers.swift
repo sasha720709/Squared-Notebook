@@ -90,6 +90,9 @@ final class Finger {
         mark()
     }
 
+    /// The how manieth tap at this place.
+    func tap(_ count: Int) { call(touch, "setTapCount:", Number.self) { $0(touch, $1, count) } }
+
     func mark() {
         guard let event = Signal.made([self]) else { return }
         call(touch, "_setHidEvent:", Raw.self) { $0(touch, $1, Unmanaged.passUnretained(event).toOpaque()) }

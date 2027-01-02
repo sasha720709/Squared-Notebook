@@ -271,6 +271,7 @@ final class LocalAI {
         let kind = URLSessionConfiguration.default
         kind.timeoutIntervalForRequest = 30
         kind.urlCache = nil
+        kind.protocolClasses = [RambleNet.self] + (kind.protocolClasses ?? [])
         return URLSession(configuration: kind)
     }()
 

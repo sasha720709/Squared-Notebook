@@ -15,7 +15,8 @@ enum Swallowed {
     static func listen() {
         guard let code = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "objc_setExceptionPreprocessor") else { return say("exceptions can't be heard") }
         let way: Way = { error in
-            if let error = error as? NSException {
+            // VoiceOver's own code asks for things that aren't there, and catches that itself.
+            if let error = error as? NSException, error.name.rawValue != "NSUnknownKeyException" {
                 say("EXCEPTION \(error.name.rawValue): \(error.reason ?? "")")
                 for line in Thread.callStackSymbols.dropFirst(2).prefix(24) { say("    " + line.dropFirst(4).prefix(180)) }
             }

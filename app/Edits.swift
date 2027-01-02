@@ -94,7 +94,7 @@ extension Shelf {
         ]
         return ["name": "edit", "description": "Changes the open page itself: adds texts, tables, comments, notes and shapes, changes or removes what lies there, and erases or moves handwriting. Everything for one wish in one call. Afterwards you see the page as it has become.", "input_schema": ["type": "object", "properties": [
             "add": list("New things. The app moves texts, tables and notes a little if something is written there already. Shapes, arrows and comments go exactly where you say.", [
-                "kind": ["type": "string", "enum": Laid.allCases.map(\.rawValue), "description": "text is words on the page; comment a small sign that opens when it is tapped; note a coloured sheet; circle, box and diamond are outlines, around something or with words in them"] as [String: Any],
+                "kind": ["type": "string", "enum": Laid.allCases.filter { $0 != .handwriting || !Edition.store }.map(\.rawValue), "description": "text is words on the page;\(Edition.store ? "" : " handwriting is the same in the user's own hand, as ink, only where they ask for their handwriting;") comment a small sign that opens when it is tapped; note a coloured sheet; circle, box and diamond are outlines, around something or with words in them"] as [String: Any],
             ].merging(place) { $1 }.merging(looks) { $1 }.merging(["left": number("The left edge, in pixels of the newest picture of the page. An arrow or a line begins at left and top, and ends at right and bottom")]) { $1 }, ["kind", "left", "top", "right", "bottom"]),
             "change": list("Things that are there already, by their tag. Say only what becomes different.", ["item": text("Its tag, such as t3f2a")].merging(place) { $1 }.merging(looks) { $1 }, ["item"]),
             "remove": ["type": "array", "items": ["type": "string"], "description": "The tags of things to take away"] as [String: Any],
@@ -104,7 +104,7 @@ extension Shelf {
         ] as [String: Any]] as [String: Any]]
     }()
 
-    enum Laid: String, CaseIterable { case text, table, comment, note, circle, box, diamond, arrow, line }
+    enum Laid: String, CaseIterable { case text, handwriting, table, comment, note, circle, box, diamond, arrow, line }
     enum Size: String, CaseIterable {
         case small, normal, large
         var letters: Double { switch self { case .small: 15; case .normal: 20; case .large: 30 } }
@@ -313,6 +313,35 @@ extension Shelf {
                 guard let box = spot(one) ?? (kind == .line || kind == .arrow ? CGRect.zero : nil) else { said.append("A \(kind.rawValue) wasn't added: its place is outside of the picture of \(sight.words) pixels."); continue }
                 var new: Thing, settles = false, printed = false
                 switch kind {
+                case .handwriting:
+                    guard !words.isEmpty else { said.append("Handwriting without words wasn't added."); continue }
+                    guard OwnHand.offered, let hand = OwnHand.shared.hand(for: words) else { said.append("Not written: the app doesn't know the user's handwriting yet. They write a sample in Settings, under “\(String(localized: "Handwriting"))”, “\(String(localized: "Write like me"))”. Tell them."); continue }
+                    let missing = hand.missing(words)
+                    guard missing.isEmpty else { said.append("Not written: the user's sample has no \(missing.joined(separator: " ")). Say it in other words, or tell them to write a sample in that language too."); continue }
+                    let tall = hand.usual * part * ((one["size"] as? String) == "small" ? 0.8 : (one["size"] as? String) == "large" ? 1.5 : 1), gap = Hand.gap(tall / part) * part
+                    let ink = hand.ink(words, within: min(max(box.width, 120 * part), size.width - 24), tall: tall, gap: gap, pen: Pen.width(.pen) * part, color: Ink.color(hex ?? shade))
+                    guard ink.lines > 0 else { continue }
+                    // Its place is looked for as that of a text.
+                    var thing = Thing(.text, from: box.origin, to: CGPoint(x: box.minX + ink.width, y: box.minY + Double(ink.lines) * gap + tall), color: shade)
+                    thing.box = CGRect(x: box.minX, y: box.minY, width: ink.width, height: Double(ink.lines) * gap + tall)
+                    if Hand.isRight(words) { thing.box.origin.x = box.maxX - ink.width }
+                    if squared { thing.box.origin.y = (thing.box.minY / 20).rounded() * 20 }
+                    let wanted = thing.box.origin
+                    guard settle(&thing, printed: true) else {
+                        let need = sight.pixels(thing.box)
+                        said.append("Not written: there is no free place of \(Int(need.width)) × \(Int(need.height)) pixels on this page. Use new_page, or make it smaller.")
+                        continue
+                    }
+                    let new = ink.strokes.map { stroke in
+                        var stroke = stroke
+                        stroke.transform = CGAffineTransform(translationX: thing.box.minX, y: thing.box.minY + gap)
+                        return stroke
+                    }
+                    edit.new += new
+                    strokes += new
+                    bounds += new.map(\.renderBounds)
+                    said.append("Written by hand, \(place(thing))." + (hypot(thing.box.minX - wanted.x, thing.box.minY - wanted.y) > 24 * part ? " It was moved to where nothing is written." : ""))
+                    continue
                 case .text:
                     guard !words.isEmpty else { said.append("A text without words wasn't added."); continue }
                     new = Thing(.text, from: box.origin, to: CGPoint(x: box.maxX, y: box.maxY), color: hex ?? shade)

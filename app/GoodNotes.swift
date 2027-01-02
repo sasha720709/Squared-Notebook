@@ -28,6 +28,7 @@ final class Mover {
             trouble = String(localized: "Notebooks are still coming in. Try again when they are here.")
             return then()
         }
+        Tally.did("goodnotes")
         work = Task {
             // The screen stays on, and there is a little time to finish when the user goes to another app.
             Awake.begin()

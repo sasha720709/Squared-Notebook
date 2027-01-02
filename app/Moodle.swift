@@ -105,11 +105,14 @@ final class Moodle {
     /// Whose sign-in that is. It lies beside it, so that a sign-in is never sent to another university.
     private static let place = Secret(name: "moodle school")
 
+    /// Not in the App Store yet: what the universities allow and the privacy policy come first.
+    static let offered = !Edition.store
+
     private init() {
         // At first there was only one.
         school = Self.place.saved.flatMap { try? JSONDecoder().decode(School.self, from: Data($0.utf8)) } ?? .first
-        signed = Campus.token != nil
-        kept = (try? Data(contentsOf: Self.file)).flatMap { try? JSONDecoder().decode(Kept.self, from: $0) } ?? Kept()
+        signed = Self.offered && Campus.token != nil
+        kept = !Self.offered ? Kept() : (try? Data(contentsOf: Self.file)).flatMap { try? JSONDecoder().decode(Kept.self, from: $0) } ?? Kept()
     }
 
     var person: String? { kept.person }
@@ -508,11 +511,48 @@ final class Moodle {
 
     static func numbers(_ text: String) -> Set<Int> { Set(text.matches(of: /[0-9]+/).compactMap { Int($0.output) }) }
 
-    /// Without the tags of a web page.
+    /// Without the tags of a web page. It goes through it once: patterns would begin anew at every sign of a long one.
     nonisolated static func plain(_ text: String) -> String {
-        var text = text.replacing(/(?is)<(style|script)\b.*?<\/\1>/, with: "").replacing(/(?i)<br\s*\/?>|<\/(p|div|li|h[1-6]|tr)>/, with: "\n").replacing(/<[^>]+>/, with: "")
-        for (code, sign) in [("&nbsp;", " "), ("&quot;", "\""), ("&#039;", "'"), ("&#39;", "'"), ("&lt;", "<"), ("&gt;", ">"), ("&amp;", "&")] { text = text.replacingOccurrences(of: code, with: sign) }
-        return text.replacing(/[ \t]+\n/, with: "\n").replacing(/\n{3,}/, with: "\n\n").trimmingCharacters(in: .whitespacesAndNewlines)
+        let all = Array(text.utf8), breaks: Set = ["br", "/p", "/div", "/li", "/tr", "/h1", "/h2", "/h3", "/h4", "/h5", "/h6"]
+        let codes = [("&nbsp;", " "), ("&quot;", "\""), ("&#039;", "'"), ("&#39;", "'"), ("&lt;", "<"), ("&gt;", ">"), ("&amp;", "&")].map { (Array($0.utf8), $1.utf8.first!) }
+        var out: [UInt8] = [], at = 0, gone: Set<String> = []
+        func stands(_ word: [UInt8], _ here: Int) -> Bool { here + word.count <= all.count && word.indices.allSatisfy { all[here + $0] | 32 == word[$0] } }
+        /// Where it goes on behind this. What isn't there any more isn't looked for again.
+        func behind(_ word: String) -> Int? {
+            let sign = Array(word.utf8)
+            if !gone.contains(word), let here = (at..<all.count).first(where: { stands(sign, $0) }) { return here + sign.count }
+            gone.insert(word)
+            return nil
+        }
+        /// The tag that begins here, and where it ends. In "a < b" nobody means one.
+        func tag() -> (name: String, end: Int)? {
+            if stands(Array("<!--".utf8), at) { return ("!--", at + 4) }
+            guard all[at] == 60, let end = all[(at + 1)...].firstIndex(where: { $0 == 60 || $0 == 62 }), all[end] == 62 else { return nil }
+            let words = String(decoding: all[(at + 1)..<end].prefix(12), as: UTF8.self).lowercased()
+            guard let first = words.first, first.isLetter || "/!?".contains(first) else { return nil }
+            let name = String(words.drop { $0 == "/" }.prefix { $0.isLetter || $0.isNumber })
+            return (first == "/" ? "/" + name : name, end + 1)
+        }
+        func add(_ sign: UInt8) {
+            guard sign == 10 else { return out.append(sign) }
+            // No spaces at the end of a line, and at most one empty line.
+            while let last = out.last, [9, 13, 32].contains(last) { out.removeLast() }
+            if out.count < 2 || out[out.count - 1] != 10 || out[out.count - 2] != 10 { out.append(10) }
+        }
+        while at < all.count {
+            if let (name, end) = tag() {
+                if breaks.contains(name) { add(10) }
+                // What is for the browser alone, and what Word puts into a remark.
+                at = ["style": "</style>", "script": "</script>", "!--": "-->"][name].flatMap(behind) ?? end
+            } else if all[at] == 38, let code = codes.first(where: { stands($0.0, at) }) {
+                add(code.1)
+                at += code.0.count
+            } else {
+                add(all[at])
+                at += 1
+            }
+        }
+        return String(decoding: out, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     /// Brings a file to this device. `ahead`: nobody waits for it yet, so only a small one may cost mobile data.
@@ -752,7 +792,7 @@ extension Moodle {
         }
         let sheets = if let jupyter { jupyter } else { try await Papers.read(came).pdf }
         guard let pages = PDFDocument(data: sheets), pages.pageCount > 0 else { return "It can't be opened." }
-        let text = await Studio.ask { withExtendedLifetime(pages) { Shelf.gather(pages.pageCount, from, to) { pages.page(at: $0)?.string } } }
+        let text = await Studio.ask { withExtendedLifetime(pages) { Shelf.gather(pages.pageCount, from, to) { pages.page($0)?.string } } }
         return "“\(file.name)”. To see a page as a picture, bring the file with fetch.\n" + text
     }
 

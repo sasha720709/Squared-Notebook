@@ -419,7 +419,7 @@ enum Organizer {
     nonisolated private static func words(_ notebook: Notebook) async -> String {
         await Studio.make {
             notebook.pages.prefix(3).compactMap { page in
-                notebook.print(page).flatMap { print in PDFDocument(url: Papers.file(notebook.id, print.file))?.page(at: print.page)?.string }
+                notebook.print(page).flatMap { print in PDFDocument(url: Papers.file(notebook.id, print.file))?.page(print.page)?.string }
             }.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
         }
     }
@@ -460,6 +460,7 @@ final class Organizing {
 
     func start(_ wish: String, _ store: Store, _ reading: Reading) {
         guard work == nil else { return }
+        Tally.did("organize")
         let home = Home.shared
         home.working("\(Job.organizing.name) is organizing your notebooks…") { self.stop() }
         work = Task {

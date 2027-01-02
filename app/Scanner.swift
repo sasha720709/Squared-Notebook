@@ -28,6 +28,7 @@ struct Scanner: UIViewControllerRepresentable {
             scanner.dismiss()
             let done = scanner.done
             Task { @MainActor in
+                Tally.did("scan")
                 let result = await Studio.make { Result { try Scanner.pdf(scan) } }
                 done(result)
             }

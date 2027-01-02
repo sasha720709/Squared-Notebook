@@ -88,7 +88,7 @@ extension Shelf {
     - New files go into the folder of the open notebook, unless the user says otherwise.
     - To set up the app, such as the toolbar, its buttons, tabs, colours, light or dark, gestures and how the pens write, use customize, and setup to see how it is now. A wish like “I need a ruler” or “get rid of the tabs” is enough. If they want it to look like another app, use its layout. If they want it as it was before, use customize with back. For keys, models, accounts, where notebooks are kept and what an AI may read, say where in the settings it is: setup tells you.
     - To delete notebooks, documents or folders, use trash, for exactly what they name and nothing else. Don't ask whether they are sure: it stays in the trash for 30 days, in Settings. But if it isn't clear which one they mean, delete nothing and ask in one short sentence.
-    - You can't delete single pages, and you can't write in the user's own handwriting. Say so if they ask for it.
+    \(Edition.store ? "- You can't delete single pages, and you can't write in the user's own handwriting. Say so if they ask for it." : "- You can't delete single pages. Say so if they ask for it.\n- In the user's own handwriting you write with edit, with the kind handwriting, and only if they ask for their handwriting. Never write what would pass for a signature or for another person's hand.")
     - Then say in one short sentence what you did. The app shows it too, so don't repeat what is in the file. If something didn't work, say that and never claim that it did.
     """
 
@@ -485,7 +485,8 @@ extension Shelf {
         let pages = Array(notebook.pages[first - 1...last - 1]), wishes = Self.words(input["remarks"])
         var typed = Typed(body: "", title: Self.words(input["title"]), lines: input["lines"] as? String ?? "", notebook: book, pages: pages, wishes: wishes, ink: input["handwriting"] as? Bool == true)
         typed.body = try await awake {
-            try await Typist(notebook: notebook, pages: pages, wishes: wishes, hints: Typist.hints(notebook, store, reading), progress: Self.calmly(doing)).type()
+            Tally.did("type")
+            return try await Typist(notebook: notebook, pages: pages, wishes: wishes, hints: Typist.hints(notebook, store, reading), progress: Self.calmly(doing)).type()
         }
         guard !typed.body.isEmpty else { return "There is nothing to type on these pages. No file was made." }
         return try await save(typed, input, doing) + " It has \(typed.body.split(whereSeparator: \.isWhitespace).count) words and begins:\n" + typed.body.prefix(600)
@@ -554,7 +555,7 @@ extension Shelf {
             guard let document = PDFDocument(url: file) else { return [] }
             return pages.compactMap { index -> (page: Int, data: Data)? in
                 autoreleasepool { () -> (page: Int, data: Data)? in
-                    guard let picture = document.page(at: index)?.thumbnail(of: CGSize(width: 850, height: 1200), for: .mediaBox) else { return nil }
+                    guard let page = document.page(index), let picture = withExtendedLifetime(document, { Papers.picture(page, within: CGSize(width: 850, height: 1200)) }) else { return nil }
                     return (index, Desk.render(picture.size) { _ in picture.draw(at: .zero) })
                 }
             }
@@ -693,7 +694,8 @@ extension Shelf {
 
     private static let unknown = "There is nothing with this tag now. Take one from the list, or use find."
     nonisolated static func words(_ value: Any?) -> String { (value as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines) }
-    private static func number(_ value: Any?) -> Int? { (value as? NSNumber)?.intValue }
+    /// A whole number of the AI. Nobody has a million pages, and with the largest number there is, one more would close the app.
+    static func number(_ value: Any?) -> Int? { (value as? NSNumber).map { max(-1_000_000, min($0.intValue, 1_000_000)) } }
     /// A name without the ending of a file made here.
     private static func bare(_ name: String) -> String { [".pdf", ".tex"].contains { name.lowercased().hasSuffix($0) } ? String(name.dropLast(4)) : name }
 }

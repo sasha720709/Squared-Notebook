@@ -191,6 +191,7 @@ final class Try: UIViewController {
         Swallowed.listen()
         if CommandLine.arguments.contains("moodle") { return await moodle() }
         if CommandLine.arguments.contains("stress") { return await stress() }
+        if CommandLine.arguments.contains("ownhand") { return await ownHand() }
         if CommandLine.arguments.contains("edits") { return await edits() }
         if CommandLine.arguments.contains("absurd") { return await absurd() }
         if CommandLine.arguments.contains("leaks") { return await leaks() }
