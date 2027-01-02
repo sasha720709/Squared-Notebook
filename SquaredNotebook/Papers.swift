@@ -159,6 +159,19 @@ enum Papers {
         }
     }
 
+    /// A piece of a page: these pixels of it, with so many of them for a point.
+    static func piece(_ page: Leaf, _ size: CGSize, _ pixels: CGRect, _ scale: Double, wanted: () -> Bool) -> CGImage? {
+        let format = UIGraphicsImageRendererFormat()
+        (format.scale, format.opaque, format.preferredRange) = (1, true, .standard)
+        return UIGraphicsImageRenderer(size: pixels.size, format: format).image { context in
+            UIColor.white.setFill()
+            context.fill(CGRect(origin: .zero, size: pixels.size))
+            context.cgContext.translateBy(x: -pixels.minX, y: -pixels.minY)
+            context.cgContext.scaleBy(x: scale, y: scale)
+            draw(page, filling: size, in: context.cgContext, wanted: wanted)
+        }.cgImage
+    }
+
     /// What a page of a document looks like, as large as fits into `room`. Not with `thumbnail`: on iPadOS 26 the system looks
     /// through every page that it draws with an AI of its own, and gives the memory for that never back. The page doesn't keep
     /// its document: whoever asks has to.
