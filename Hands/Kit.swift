@@ -39,7 +39,7 @@ class HandsCase: XCTestCase {
     var greeted: Bool { !name.contains("testWelcome") }
     func begin(_ key: String? = nil, _ more: [String] = []) {
         app.terminate()
-        app.launchArguments = (key.map { ["-withkey", $0] } ?? []) + more + ["-wipe"] + (greeted ? ["-welcomed", "YES"] : [])
+        app.launchArguments = (key.map { ["-withkey", $0] } ?? []) + more + ["-wipe"] + known
         app.launch()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 60))
         Thread.sleep(forTimeInterval: 1.5)
@@ -59,10 +59,14 @@ class HandsCase: XCTestCase {
     /// Closes the app and opens it with what is in it.
     func again(_ more: [String] = []) {
         app.terminate()
-        app.launchArguments = more + (greeted ? ["-welcomed", "YES"] : [])
+        app.launchArguments = more + known
         app.launch()
         Thread.sleep(forTimeInterval: 1.5)
     }
+
+    /// The welcome was seen, and on an iPhone the alert about counting too (it comes once, 1.5 s after the library).
+    var counting: Bool { false }
+    private var known: [String] { (greeted ? ["-welcomed", "YES"] : []) + (UIDevice.current.userInterfaceIdiom == .pad || counting ? [] : ["-tally.told", "YES"]) }
 
     func here(_ what: String, _ file: StaticString = #filePath, _ line: UInt = #line) {
         XCTAssertEqual(app.state, .runningForeground, "the app is not open any more: \(what)", file: file, line: line)

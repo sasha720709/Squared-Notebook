@@ -1015,6 +1015,38 @@ final class NewTests: HandsCase {
         XCUIDevice.shared.orientation = .portrait; tap("Close"); here("the AI's window")
     }
 
+    /// The corner of the window dragged slowly, in and out for some seconds: how long does the app stand still at most? It says so itself in steps.txt, from one second on.
+    func testWindowCornerDragged() {
+        executionTimeAllowance = 1500; begin("sk-ant-demo", ["-import", "/tmp/night/files/Heavy.pdf"]); for _ in 0..<60 where books.isEmpty && !any("home").exists { Thread.sleep(forTimeInterval: 1); if app.buttons["New notebook"].firstMatch.exists { choose() } }; choose(); Thread.sleep(forTimeInterval: 4); if !any("home").exists { open("Heavy") }; for n in 0..<14 { word(0.12, 0.2 + Double(n) * 0.05, 0.75) }; Thread.sleep(forTimeInterval: 2); shot("heavy")
+        let whole = board.frame, all = board.coordinate(withNormalizedOffset: .zero)
+        func steps() -> [Substring] { ((try? String(contentsOfFile: "/tmp/night/out/steps.txt", encoding: .utf8)) ?? "").split(separator: "\n") }
+        func drag(_ what: String) {
+            let before = steps().count; var far = [(0.7, 0.75), (0.95, 0.95), (0.55, 0.6), (0.9, 0.7), (0.45, 0.9), (0.97, 0.97)], slowest = 0.0
+            far.append((0.6, 0.6)); far.append((0.98, 0.98))
+            for (n, to) in far.enumerated() { let now = app.windows.firstMatch.frame; all.withOffset(CGVector(dx: now.maxX - 5, dy: now.maxY - 5)).press(forDuration: 0.3, thenDragTo: all.withOffset(CGVector(dx: whole.width * to.0, dy: whole.height * to.1)), withVelocity: XCUIGestureVelocity(90), thenHoldForDuration: 0.1); let since = Date.now; _ = app.windows.firstMatch.frame; slowest = max(slowest, -since.timeIntervalSinceNow); if n == 2 || n == 4 { shot("\(what)-\(n)", wait: 0) } }
+            Thread.sleep(forTimeInterval: 2); let still = steps().dropFirst(before).filter { $0.contains("still") }; note("\(what): stood still \(still.count) times: \(still.map { String($0.drop { $0 != " " }).trimmingCharacters(in: .whitespaces) }), the slowest answer \(String(format: "%.1f", slowest)) s"); here(what); full()
+        }
+        drag("heavy-notebook"); ask("Explain it at length", 4); if app.buttons["Beside the page"].firstMatch.exists { tap("Beside the page"); Thread.sleep(forTimeInterval: 1) }; shot("with-the-AI"); drag("with-the-AI"); tap("Close"); home()
+        again(); for n in 1...12 { make("Notebook", "Number \(n)"); word(0.2, 0.4, 0.5); home() }; again(); drag("library"); shot("library-after"); here("the corner dragged")
+    }
+
+    /// On an iPhone: the older app takes in two PDFs, and the newer one is put over it.
+    func testPhoneMakeLibrary() throws {
+        try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "only on an iPhone"); begin(); for file in ["Homework 3.pdf", "Notes.txt", "Locked.pdf"] { again(["-import", "/tmp/night/files/" + file]); choose(); shot("made-" + file.filter(\.isLetter), wait: 3) }; again(); shot("made", wait: 2); app.terminate(); Thread.sleep(forTimeInterval: 2)
+        try? books.map { "\($0.name)|\($0.pages.count)|\($0.bytes)" }.sorted().joined(separator: "\n").write(to: Self.folder.appending(path: "library.txt"), atomically: true, encoding: .utf8); note("made: \(books)")
+    }
+    func testPhoneLibraryOfBefore() throws {
+        try XCTSkipUnless(FileManager.default.fileExists(atPath: Self.folder.appending(path: "over").path), "only when one app is put over another"); let made = try XCTUnwrap(try? String(contentsOf: Self.folder.appending(path: "library.txt"), encoding: .utf8), "the older app made nothing")
+        // Exactly as it comes: without the word that the alert was seen.
+        func start(_ more: [String] = []) { app.terminate(); app.launchArguments = more; app.launch(); Thread.sleep(forTimeInterval: 1) }
+        func now() -> String { books.map { "\($0.name)|\($0.pages.count)|\($0.bytes)" }.sorted().joined(separator: "\n") }
+        start(); var alerts = 0; for n in 0..<6 { shot("first-\(n)", wait: 1.5); let alert = app.alerts.firstMatch; if alert.exists { alerts += 1; note("alert: \(alert.label), \(alert.staticTexts.allElementsBoundByIndex.map(\.label)), \(alert.buttons.allElementsBoundByIndex.map(\.label))"); alert.buttons.allElementsBoundByIndex.last?.tap(); continue }; for name in ["Continue", "Start", "Done", "Close"] where app.buttons[name].firstMatch.exists && app.buttons[name].firstMatch.isHittable { note("over the library: \(name)"); app.buttons[name].firstMatch.tap(); break } }
+        XCTAssertEqual(now(), made, "the library changed"); for n in 0..<2 { start(); Thread.sleep(forTimeInterval: 3.5); shot("start-\(n)"); if app.alerts.firstMatch.exists { alerts += 1; app.alerts.firstMatch.buttons.firstMatch.tap() }; XCTAssertEqual(now(), made, "the library changed at start \(n)") }; note("alerts about counting: \(alerts)"); XCTAssertEqual(alerts, 1, "the alert about counting comes \(alerts) times")
+        let round = any("talk"); note("round button without an AI: \(round.exists)"); XCTAssertFalse(says("Homework due", 1)); button(from: "Homework 3").tap(); shot("open", wait: 2); for _ in 0..<3 { touch([[(0.85, 0.5), (0.15, 0.5)]], seconds: 0.15); Thread.sleep(forTimeInterval: 0.8) }; shot("turned"); note("pages: \(overview.label) \(overview.value ?? "")"); let back = app.buttons["Back"].firstMatch; if back.exists { back.tap() }; Thread.sleep(forTimeInterval: 1.2); shot("home"); here("the library of before")
+        var rows = ""; tap("Settings"); for n in 0..<6 { rows += " | " + buttons; if n % 2 == 0 { shot("settings-\(n)") }; app.swipeUp(velocity: .slow) }; note("settings: \(rows)"); for word in ["Moodle", "Bump", "Try the subscription", "Write like me"] { XCTAssertFalse(rows.contains(word), "“\(word)” in the App Store edition") }; here("the settings")
+        start(["-withkey", "sk-ant-demo"]); shot("with-an-AI", wait: 2); note("round button with an AI: \(any("talk").exists)"); here("with an AI")
+    }
+
     func testPhoneNew() throws {
         try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "only on an iPhone")
         app.resetAuthorizationStatus(for: .microphone); begin("sk-ant-demo", ["-import", "/tmp/night/files/Homework 3.pdf"]); choose(); shot("home", wait: 2); note("phone: \(buttons)"); if app.buttons["Back"].firstMatch.exists { home() }
