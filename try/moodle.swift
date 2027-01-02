@@ -525,7 +525,7 @@ extension Try {
         await wait(0.5)
         // For comparison: does a plain small window close here at all, when what opened it is set back?
         do {
-            let plain = UIHostingController(rootView: Plain())
+            let plain = UIHostingController(rootView: SmallWindow())
             addChild(plain); plain.view.frame = CGRect(x: 0, y: 0, width: 400, height: 400); view.addSubview(plain.view); plain.didMove(toParent: self)
             for turn in 1...8 {
                 await wait(0.5)
@@ -1014,7 +1014,7 @@ extension Try {
     }
 }
 
-private struct Plain: View {
+private struct SmallWindow: View {
     @State private var open = false
     var body: some View {
         Text(verbatim: "plain").popover(isPresented: $open) { Text(verbatim: "window").padding().presentationCompactAdaptation(.popover) }
