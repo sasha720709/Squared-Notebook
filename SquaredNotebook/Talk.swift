@@ -97,7 +97,7 @@ struct TalkLayer: View {
     let busy: Bool
     /// There is room beside the card: it stands at the right then.
     var wide = false
-    let search: (String?) -> Void
+    let search: (String) -> Void
     let follow: (Goal) -> Void
     @Environment(Talk.self) private var talk
     @Environment(Store.self) private var store
@@ -113,6 +113,9 @@ struct TalkLayer: View {
 
     private var able: Bool { doer.ready && Talk.able }
     private var some: Bool { doer.ready || tidier.ready }
+    /// Without an AI there is only the search, and that has its own place at the top. What is still going on or waits to
+    /// be read keeps its button.
+    private var there: Bool { some || talk.chat.busy || talk.unread }
     /// The finger was moved away from the button: nothing is sent then.
     private var leaving: Bool { Self.far(way) }
     private static func far(_ way: CGSize) -> Bool { hypot(way.width, way.height) > 90 }
@@ -126,10 +129,10 @@ struct TalkLayer: View {
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
             // It stays while the finger is on it, or that would be lost.
-            if front, !busy, !talk.open || talk.held || press != .none { button.transition(.scale(scale: 0.6).combined(with: .opacity)) }
+            if front, there || press != .none, !busy, !talk.open || talk.held || press != .none { button.transition(.scale(scale: 0.6).combined(with: .opacity)) }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-        .animation(.glide, value: busy)
+        .animation(.glide, value: busy).animation(.glide, value: there)
         .onChange(of: talk.chat.goal) {
             guard front, let goal = talk.chat.goal else { return }
             talk.chat.goal = nil
@@ -154,8 +157,7 @@ struct TalkLayer: View {
         ZStack {
             if talk.held { Image(systemName: leaving ? "xmark" : "mic.fill").font(.system(size: 24, weight: .medium)) }
             else if talk.chat.busy { ProgressView() }
-            else if some { Mark(.answers, size: 32) }
-            else { Image(systemName: "magnifyingglass").font(.system(size: 23, weight: .medium)) }
+            else { Mark(.answers, size: 32) }
         }
         .foregroundStyle(Color.sign)
         .frame(width: 62, height: 62).contentShape(Circle())
@@ -170,7 +172,7 @@ struct TalkLayer: View {
         .padding(.trailing, 20).padding(.bottom, room)
         .animation(.glide, value: room)
         .accessibilityElement()
-        .accessibilityLabel(some ? Text("Ask the AI") : Text("Search"))
+        .accessibilityLabel("Ask the AI")
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { tap() }
         .accessibilityAction(named: Text("Say it")) {
@@ -215,7 +217,6 @@ struct TalkLayer: View {
     }
 
     private func tap() {
-        guard some || talk.chat.busy || talk.unread else { return search(nil) }
         talk.show()
         // Who only taps wants to type. An answer that waits is read first.
         if !talk.out { talk.writes = true }

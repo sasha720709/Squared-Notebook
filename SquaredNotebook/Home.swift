@@ -444,6 +444,49 @@ struct HeaderBar<Field: View, More: View>: View {
     }
 }
 
+/// Lies behind a line that is being typed in. A tap anywhere else ends that, and the keyboard goes. What was tapped does
+/// what it always does: a file opens at once.
+struct TapAway: UIViewRepresentable {
+    let on: Bool
+    let away: () -> Void
+
+    func makeUIView(context: Context) -> Spot { Spot() }
+    func updateUIView(_ spot: Spot, context: Context) { (spot.away, spot.tap.isEnabled) = (away, on) }
+    static func dismantleUIView(_ spot: Spot, coordinator: ()) { spot.tap.view?.removeGestureRecognizer(spot.tap) }
+
+    final class Spot: UIView, UIGestureRecognizerDelegate {
+        var away: () -> Void = {}
+        let tap = UITapGestureRecognizer()
+
+        init() {
+            super.init(frame: .zero)
+            tap.addTarget(self, action: #selector(tapped))
+            (tap.cancelsTouchesInView, tap.delaysTouchesEnded, tap.delegate) = (false, false, self)
+        }
+
+        required init?(coder: NSCoder) { nil }
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            guard tap.view !== window else { return }
+            tap.view?.removeGestureRecognizer(tap)
+            window?.addGestureRecognizer(tap)
+        }
+
+        @objc private func tapped() { away() }
+
+        func gestureRecognizer(_ one: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+            guard let window, !bounds.insetBy(dx: -6, dy: -6).contains(touch.location(in: self)) else { return false }
+            // What iOS lays over the app, such as the menu with Paste, belongs to the typing.
+            var page: UIView = self
+            while let next = page.superview, next !== window { page = next }
+            return touch.view?.isDescendant(of: page) == true
+        }
+
+        func gestureRecognizer(_ one: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
+    }
+}
+
 /// Without the bar of iOS at the top, iOS also takes away the swipe from the edge that goes back. This keeps it.
 struct SwipesBack: UIViewControllerRepresentable {
     /// The page has that bar. Then it only has to wait for windows that are closing.
