@@ -143,6 +143,16 @@ extension Try {
             await calm("\(name), put down")
         }
 
+        /// How many lines are on every page but this one. Whatever happens on that one, they stay as they are.
+        func inks(but page: UUID?) -> [UUID: Int] {
+            desk.flush()
+            var all: [UUID: Int] = [:]
+            for one in store[book]?.pages ?? [] where one != page {
+                all[one] = strip.view(one)?.drawing.strokes.count ?? Disk.queue.sync { Disk.drawing(book, one) }.strokes.count
+            }
+            return all
+        }
+
         let others: [StuckElse] = [
             StuckElse(name: "nothing else", touch: true, act: { _ in }),
             StuckElse(name: "another pen", act: { _ in self.desk.pick(self.desk.tool == .marker ? .pen : .marker) }),
@@ -296,6 +306,7 @@ extension Try {
                 await tool.ready?()
                 let name = "\(tool.name), then \(other.name)", from = tool.held ? printed() : tool.from, to = tool.held ? printed() : tool.to
                 guard let a = place(from), let b = place(to) else { check(false, "\(name): no page is open"); continue }
+                let mine = strip.page?.id, lines = inks(but: mine)
                 let (finger, began) = await touch(a, b, tool.kind, held: tool.held, tells: tool.tells)
                 if tool.tells { check(began, "\(name): the touch doesn't begin (after \(before))") }
                 before = name
@@ -312,6 +323,8 @@ extension Try {
                 if other.name == "a photo" { for _ in 0..<75 where strip.hands.isEmpty { await wait(0.02) } }
                 await putDown(name)
                 check(desk.count == store[book]?.pages.count, "\(name): \(desk.count) pages on the screen, \(store[book]?.pages.count ?? 0) kept")
+                let now = inks(but: mine), others = now.filter { lines[$0.key, default: 0] != $0.value }
+                check(others.isEmpty, "\(name): \(others.count) other pages have \(others.map { "\($0.value) instead of \(lines[$0.key, default: 0])" }.joined(separator: ", ")) lines")
                 strip.page?.leave()
                 other.back?()
                 // The same tool, or the one that was chosen meanwhile, goes on.

@@ -474,7 +474,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
     private func emptied() {
         calming?.cancel()
         let work = DispatchWorkItem { [weak self] in
-            guard let self, self.spotter.free else { return }
+            guard let self, self.spotter.free, !self.traced else { return }
             if self.gripped, !self.views.values.contains(where: \.grips), let view = self.views.values.first { self.holding(false, view) }
             let stuck = !self.gripped && self.grip == nil && !self.down && !self.board && !self.scroll.panGestureRecognizer.isEnabled
             if self.desk?.writing == true || stuck { self.hold(false) }
@@ -483,6 +483,8 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.7, execute: work)
     }
     private var calming: DispatchWorkItem?
+    /// The Pencil writes through the window for questions: that touch isn't one of these.
+    var traced = false
 
     /// Nothing slides under a resting hand while the pen is down on a page. What a second finger has ended was never meant
     /// to be written.
@@ -679,7 +681,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         view.putAway()
         view.removeFromSuperview()
         if down { ready[view.id] = view.canvas.drawing }
-        if spare.filter({ $0.inked == view.inked }).count < (down ? 4 : 2) { spare.append(view) }
+        if !view.worn, spare.filter({ $0.inked == view.inked }).count < (down ? 4 : 2) { spare.append(view) }
     }
 
     // MARK: Adding and removing
