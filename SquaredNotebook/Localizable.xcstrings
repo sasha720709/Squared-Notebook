@@ -48025,6 +48025,144 @@
         }
       }
     },
+    "Open notebooks stand in a row at the top, as soon as there is more than one." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открытые блокноты стоят в ряд вверху, как только их больше одного."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מחברות פתוחות עומדות בשורה למעלה, ברגע שיש יותר מאחת."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تصطف الدفاتر المفتوحة في الأعلى ما إن يكون هناك أكثر من واحد."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offene Notizbücher stehen oben in einer Reihe, sobald es mehr als eins ist."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les carnets ouverts sont alignés en haut dès qu'il y en a plusieurs."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los cuadernos abiertos están en una fila arriba en cuanto hay más de uno."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I quaderni aperti stanno in fila in alto, appena sono più di uno."
+          }
+        }
+      }
+    },
+    "Swipe in from the left edge of the screen, and your files slide over the notebook." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проведите пальцем от левого края экрана, и поверх блокнота выедут ваши файлы."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "החליקו מהקצה הימני של המסך, והקבצים שלכם ייכנסו מעל המחברת."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اسحب من الحافة اليمنى للشاشة، فتظهر ملفاتك فوق الدفتر."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Streiche vom linken Rand des Bildschirms nach innen, und deine Dateien schieben sich über das Notizbuch."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Balayez depuis le bord gauche de l’écran, et vos fichiers glissent par-dessus le carnet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desliza el dedo desde el borde izquierdo de la pantalla y tus archivos aparecen sobre el cuaderno."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scorri dal bordo sinistro dello schermo e i tuoi file scivolano sopra il quaderno."
+          }
+        }
+      }
+    },
+    "Draw a circle around something with the pen, then tap the circle." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Обведите что-нибудь ручкой, затем коснитесь обводки."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מקיפים משהו עם העט ונוגעים בהקפה."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أحِط شيئًا بدائرة بالقلم، ثم اضغط على الدائرة."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kreise etwas mit dem Stift ein und tippe dann auf den Kreis."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entourez quelque chose avec le stylo, puis touchez le cercle."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rodea algo con el bolígrafo y toca el círculo."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerchia qualcosa con la penna, poi tocca il cerchio."
+          }
+        }
+      }
+    },
     "Try for free" : {
       "localizations" : {
         "ru" : {

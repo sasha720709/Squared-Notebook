@@ -22,7 +22,7 @@ struct SettingsView: View {
                     }
                 }
                 KeepingRow()
-                if !Phone.here { MoodleRow() }
+                if !Phone.here, Moodle.offered { MoodleRow() }
                 Section {
                     Button { trash = true } label: {
                         let count = store.bin.count + store.thrownFiles.count

@@ -10,6 +10,8 @@ if [ "${CI_BRANCH:-}" = store ]; then
   echo "This is the version for the App Store."
   project=SquaredNotebook.xcodeproj/project.pbxproj
   sed -i '' -E "s/MARKETING_VERSION = [^;]+;/MARKETING_VERSION = $(cat ci_scripts/store-version);/" "$project"
+  # What isn't meant for everybody yet stays out (Edition.swift).
+  /usr/libexec/PlistBuddy -c "Set :AppStoreEdition true" Info.plist
 fi
 # Who the app is for Google. Every copy of the app contains it, so it isn't a secret. The variable GOOGLE_CLIENT_ID in
 # the workflow would win over it.
