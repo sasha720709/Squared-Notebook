@@ -158,7 +158,7 @@ final class PageTests: NightCase {
         let again = Date.now, made = Export.pdf(book)
         Night.note("300 pages: taken in in \(taken) s, written as a PDF in \(Date.now.timeIntervalSince(again)) s, \(made.count / 1000) KB")
         XCTAssertLessThan(taken, 10)
-        XCTAssertNotNil(store.twin(of: file), "the same file is known again")
+        let twin = await store.twin(of: file); XCTAssertNotNil(twin, "the same file is known again")
     }
 
     func testAFullPageIsSavedFast() throws {
