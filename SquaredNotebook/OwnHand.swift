@@ -196,6 +196,8 @@ struct SampleView: View {
     /// Rows in which the letters couldn't be told from each other.
     @State private var again: Set<[Int]> = []
     @State private var learning = false
+    /// The shorter side of the window.
+    @State private var side = 1000.0
     @State private var work: Task<Learner.Found, Never>?
     @State private var done: Hand?
 
@@ -246,10 +248,15 @@ struct SampleView: View {
                 }
             }
             .padding(24)
-            .frame(maxWidth: 1000)
+            // The same when the iPad is turned: a letter has to stay below its example.
+            .frame(maxWidth: min(side, 1000))
             .frame(maxWidth: .infinity)
         }
         .scrollBounceBehavior(.basedOnSize)
+        .onGeometryChange(for: Double.self) { box in
+            let more = box.safeAreaInsets
+            return min(box.size.width + more.leading + more.trailing, box.size.height + more.top + more.bottom)
+        } action: { side = $0 }
         .id(step)
     }
 
