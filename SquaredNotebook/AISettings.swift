@@ -86,7 +86,7 @@ struct AISettings: View {
             }
             SecureField(saved.isEmpty ? "Paste your key" : "Paste another key", text: $key).accessibilityIdentifier("key")
             if !typed.isEmpty {
-                if Provider.of(typed) == nil {
+                if Provider.of(typed) == nil, !Provider.alike.isEmpty {
                     Picker("This key is from", selection: $from) {
                         if from == nil { Text("Choose").tag(Provider?.none) }
                         ForEach(Provider.alike) { Text($0.name).tag(Provider?.some($0)) }
@@ -95,7 +95,7 @@ struct AISettings: View {
                 Button("Save") { asking = whose }.disabled(checking || whose == nil)
             }
         } header: { Text("API keys") } footer: {
-            Text("For \(Provider.allCases.map(\.name).formatted(.list(type: .or))). The key stays on this device and goes only to its company. You pay for questions there.")
+            Text("For \(Provider.offered.map(\.name).formatted(.list(type: .or))). The key stays on this device and goes only to its company. You pay for questions there.")
         }
     }
 

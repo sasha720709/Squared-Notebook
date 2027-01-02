@@ -60,49 +60,49 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "So that you can say a question instead of typing it."
+            "value" : "So that you can speak instead of typing: a question, or words for your page."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Чтобы вы могли произнести вопрос, а не печатать его."
+            "value" : "Чтобы вы могли говорить, а не печатать: вопрос или текст для страницы."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "כדי שתוכלו לומר שאלה במקום להקליד אותה."
+            "value" : "כדי שתוכלו לדבר במקום להקליד: שאלה, או מילים לדף שלכם."
           }
         },
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "لتتمكن من قول سؤالك بدلًا من كتابته."
+            "value" : "لتتمكن من التحدث بدلًا من الكتابة: سؤالًا، أو كلمات لصفحتك."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Damit du deine Frage sprechen kannst, statt sie zu schreiben."
+            "value" : "Damit du sprechen kannst, statt zu tippen: eine Frage oder Text für deine Seite."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pour dire votre question au lieu de l'écrire."
+            "value" : "Pour parler au lieu de taper : une question, ou du texte pour votre page."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Para que puedas decir tu pregunta en lugar de escribirla."
+            "value" : "Para que puedas hablar en lugar de escribir: una pregunta o texto para tu página."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Per dire la tua domanda invece di scriverla."
+            "value" : "Per poter parlare invece di scrivere: una domanda o del testo per la tua pagina."
           }
         }
       }
@@ -166,49 +166,49 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "What you say is written down, by Apple's speech recognition, and becomes your question."
+            "value" : "Apple's speech recognition writes down what you say, as a question or as words on your page."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Сказанное записывает распознавание речи Apple, и это становится вашим вопросом."
+            "value" : "Распознавание речи Apple записывает сказанное: как вопрос или как текст на странице."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "מה שאתם אומרים נכתב על ידי זיהוי הדיבור של Apple והופך לשאלה שלכם."
+            "value" : "זיהוי הדיבור של Apple כותב את מה שאתם אומרים, כשאלה או כמילים על הדף שלכם."
           }
         },
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "يدوّن التعرّف على الكلام من Apple ما تقوله ويصبح سؤالك."
+            "value" : "يدوّن التعرّف على الكلام من Apple ما تقوله، كسؤال أو ككلمات على صفحتك."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apples Spracherkennung schreibt mit, was du sagst, und daraus wird deine Frage."
+            "value" : "Apples Spracherkennung schreibt mit, was du sagst, als Frage oder als Text auf deiner Seite."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La reconnaissance vocale d'Apple transcrit ce que vous dites, et cela devient votre question."
+            "value" : "La reconnaissance vocale d'Apple transcrit ce que vous dites, en question ou en texte sur votre page."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El reconocimiento de voz de Apple transcribe lo que dices, y eso se convierte en tu pregunta."
+            "value" : "El reconocimiento de voz de Apple transcribe lo que dices, como pregunta o como texto en tu página."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il riconoscimento vocale di Apple trascrive ciò che dici, e diventa la tua domanda."
+            "value" : "Il riconoscimento vocale di Apple trascrive ciò che dici, come domanda o come testo sulla tua pagina."
           }
         }
       }
