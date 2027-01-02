@@ -59,6 +59,13 @@ final class Meanwhile {
         while !right(), Date.now < end { await pause(0.01) }
     }
 
+    /// Until nothing glides any more. While a page is turned, the one before it is the open one for half of the way, and then
+    /// undo is that of the next.
+    private func rests() async {
+        let all = desk.strip.subviews.flatMap { [$0] + $0.subviews } + (view.map { [$0.canvas] } ?? []), scrolls = all.compactMap { $0 as? UIScrollView }
+        await until(4) { !scrolls.contains { $0.isScrollAnimating || $0.isDecelerating } }
+    }
+
     // MARK: What is there
 
     private static let spot = CGRect(x: 120, y: 160, width: 260, height: 160)
@@ -196,15 +203,16 @@ final class Meanwhile {
 
     /// Takes everything back and brings it again: each step has to change something that is seen, and the end has to be the same.
     private func back(_ what: String) async {
+        await rests()
         guard let view, desk.strip.page === view else { return }
-        await until(0.5) { !view.canvas.isDecelerating }
         func seen() -> String { view.things.filter { $0.kind != .text || !$0.words.isEmpty }.map { "\($0.id)\($0.box)\($0.words)\($0.color)" }.joined(separator: "|") + "\(view.pictures.map(\.box))\(view.drawing.strokes.count)" }
         let all = things, before = seen()
         var steps = 0, idle = 0
         while view.canvas.undo.canUndo, steps < 40 {
             let now = seen()
             desk.undo()
-            // Usually at once, but not while something still moves.
+            // Usually at once, but not while something still moves: on a busy Mac that can take seconds.
+            await until(4) { view.canvas.undo.canRedo }
             await until(0.3) { seen() != now }
             steps += 1
             if seen() == now { idle += 1 }
@@ -215,6 +223,7 @@ final class Meanwhile {
         for _ in 0..<steps where view.canvas.undo.canRedo {
             let now = seen()
             desk.redo()
+            await until(4) { view.canvas.undo.canUndo }
             await until(0.3) { seen() != now }
         }
         check(seen() == before && Set(things) == Set(all), "\(what): after \(steps) steps back and again the page is another one")
@@ -399,7 +408,11 @@ final class Meanwhile {
             case "undo": desk.undo(); await pause(0.05)
             case "only blanks": _ = type("  "); await end()
             case "another page": desk.go(to: 1); await pause(0.3)
-            case "closed": desk.close()
+            case "closed":
+                // As in the app, where its view leaves the window together with it.
+                desk.close()
+                desk.strip.removeFromSuperview()
+                await pause(0.1)
             default: await end()
             }
             check(fields().isEmpty, "begun, \(way): the place for words stays")
