@@ -31,6 +31,7 @@ extension Try {
     /// the buttons have to be back, and the next touch has to write. Nothing of that is a freeze, but it feels like one.
     /// "stuck 1 4" tries the first quarter of all pairs, "stuck down 1 4" has the pages below each other, "stuck fingers
     /// 1 4" writes with a finger. Only there are the tools that PencilKit draws tried, as it doesn't hear a made-up Pencil.
+    /// "stuck fingers eraser" tries only PencilKit's own eraser. After every pair what is in sight has to be what is kept.
     /// "stuck hand": the same with a photo, a shape or words in the hand, and no ink gets lost when the eraser for whole
     /// strokes is interrupted.
     func stuck() async {
@@ -154,6 +155,24 @@ extension Try {
                 all[one] = strip.view(one)?.drawing.strokes.count ?? Disk.queue.sync { Disk.drawing(book, one) }.strokes.count
             }
             return all
+        }
+        /// What is in sight is what is kept. A line that only one of them has would be gone, or back, the next time.
+        func same(_ name: String) {
+            desk.flush()
+            for (index, id) in (store[book]?.pages ?? []).enumerated() {
+                guard let page = strip.view(id) else { continue }
+                let seen = page.drawing.strokes, there = Disk.queue.sync { Disk.drawing(book, id) }.strokes
+                guard seen.count != there.count else { continue }
+                func tell(_ one: PKStroke) -> String {
+                    let box = one.renderBounds, masks = one.maskedPathRanges
+                    return "\(one.ink.inkType.rawValue) at \(Int(box.minX.isFinite ? box.minX : -1)) \(Int(box.minY.isFinite ? box.minY : -1)), \(Int(box.width.isFinite ? box.width : -1)) x \(Int(box.height.isFinite ? box.height : -1)), \(one.path.count) points, seen \(masks.map { String(format: "%.1f-%.1f", $0.lowerBound, $0.upperBound) })"
+                }
+                let gone = seen.filter { one in !there.contains { $0.path.creationDate == one.path.creationDate && $0.path.count == one.path.count } }
+                let back = there.filter { one in !seen.contains { $0.path.creationDate == one.path.creationDate && $0.path.count == one.path.count } }
+                check(false, "\(name): page \(index + 1) shows \(seen.count) lines and keeps \(there.count). Only shown: \(gone.prefix(3).map(tell)). Only kept: \(back.prefix(3).map(tell))")
+                // Said once.
+                since = 1000
+            }
         }
 
         let others: [StuckElse] = [
@@ -303,6 +322,8 @@ extension Try {
 
             var pairs: [(StuckTool, StuckElse)] = []
             if !fingers { tools.removeAll(where: \.theirs) }
+            // "stuck fingers eraser": only this one, with everything that can happen.
+            if words.contains("eraser") { tools.removeAll { $0.name != "eraser" } }
             for (a, tool) in tools.enumerated() { for (b, other) in others.enumerated() where (a + b) % of == part - 1 { pairs.append((tool, other)) } }
             // First each tool alone, then the others, so that one that never begins here is known.
             pairs.sort { $0.1.name == "nothing else" && $1.1.name != "nothing else" }
@@ -330,6 +351,7 @@ extension Try {
                 if other.name == "a photo" { for _ in 0..<75 where strip.hands.isEmpty { await wait(0.02) } }
                 await putDown(name)
                 check(desk.count == store[book]?.pages.count, "\(name): \(desk.count) pages on the screen, \(store[book]?.pages.count ?? 0) kept")
+                same(name)
                 let now = inks(but: mine), others = now.filter { lines[$0.key, default: 0] != $0.value }
                 check(others.isEmpty, "\(name): \(others.count) other pages have \(others.map { "\($0.value) instead of \(lines[$0.key, default: 0])" }.joined(separator: ", ")) lines")
                 strip.page?.leave()
@@ -343,6 +365,7 @@ extension Try {
                 if !goes { since = 1000 }
                 lift(next)
                 await calm("\(name), and again")
+                same("\(name), and again")
                 strip.hands.forEach { $0.letGo() }
                 strip.page?.leave()
             }

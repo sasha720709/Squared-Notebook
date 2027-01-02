@@ -118,6 +118,8 @@ struct Shades {
     static var folderBack: Color { ColorTheme.now.shades.folderBack }
     static var veil: Color { ColorTheme.now.shades.veil }
     static var sign: Color { ColorTheme.now.shades.sign }
+    /// The same for a filled button. In a window of glass the system draws `.primary` so thin that the button looks switched off.
+    static var filled: Color { sign == .primary ? Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? .white : .black }) : sign }
     static var lit: Color { ColorTheme.now.shades.lit }
     /// In place of `accentColor`, which would stay blue. Xcode makes an `accent` of its own from the assets.
     static var vivid: Color { Color(uiColor: ColorTheme.now.shades.accent) }

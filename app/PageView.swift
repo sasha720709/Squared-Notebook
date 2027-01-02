@@ -1151,6 +1151,12 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
 
     // MARK: Size and zoom
 
+    /// PencilKit keeps what lies on its canvas from VoiceOver: the comments, and the buttons of what is in the hand.
+    override var accessibilityElements: [Any]? {
+        get { subviews.filter { !$0.isHidden } + pins.subviews + (holder.superview == nil ? [] : holder.subviews.filter { !$0.isHidden && $0.isUserInteractionEnabled }) }
+        set {}
+    }
+
     override func layoutSubviews() {
         super.layoutSubviews()
         canvas.frame = bounds

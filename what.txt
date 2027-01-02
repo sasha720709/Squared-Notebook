@@ -3,14 +3,16 @@ pieces apple
 pieces race
 pieces race strict
 pieces race viewer apple
-romp 3 strict
+stuck hand
 pieces race viewer
-pauses asking
+stuck fingers 4 4
 pieces
-stuck down 3 4
+romp 2
 reader
-stuck 3 4
-stuck 2 4
+pauses asking
+stuck fingers eraser
 pauses photos strict
-leaks apple
+stuck 2 4
 pieces race apple strict
+leaks apple
+stuck down 3 4

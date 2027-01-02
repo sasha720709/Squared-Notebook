@@ -256,7 +256,7 @@ struct HomeworkCard: View {
         Button(action: does) {
             text.font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7).foregroundStyle(first ? Color.card : .primary)
                 .padding(.horizontal, 16).frame(maxWidth: .infinity, minHeight: 44)
-                .background(first ? Color.sign : Color.primary.opacity(0.07), in: Capsule()).contentShape(Capsule())
+                .background(first ? Color.filled : Color.primary.opacity(0.07), in: Capsule()).contentShape(Capsule())
         }
         .buttonStyle(Springy())
     }
