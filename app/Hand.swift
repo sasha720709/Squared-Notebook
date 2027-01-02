@@ -382,7 +382,7 @@ enum Learner {
     final class Look {
         static let cell = 0.06, far = 0.55, step = 0.09
         let dots: [Hand.Dot], box: Box
-        private var away: [Float] = [], wide = 0, high = 0, left = 0.0, top = 0.0
+        private let away: [Float], wide: Int, high: Int, left: Double, top: Double
 
         init?(_ ink: Ink) {
             dots = ink.flatMap { Learner.even($0, Look.step) }
@@ -392,22 +392,33 @@ enum Learner {
             wide = Int((box.width + 2 * Look.far) / Look.cell) + 2
             high = Int((box.height + 2 * Look.far) / Look.cell) + 2
             guard wide * high < 60_000 else { return nil }
-            away = [Float](repeating: Float(Look.far), count: wide * high)
+            var all = [Float](repeating: Float(Look.far), count: wide * high)
             let reach = Int(Look.far / Look.cell) + 1
             for dot in dots {
                 let x = Int((dot.x - left) / Look.cell), y = Int((dot.y - top) / Look.cell)
                 for b in max(y - reach, 0)...min(y + reach, high - 1) {
                     for a in max(x - reach, 0)...min(x + reach, wide - 1) {
                         let long = Float(hypot(Double(a) * Look.cell + left - dot.x, Double(b) * Look.cell + top - dot.y))
-                        if long < away[b * wide + a] { away[b * wide + a] = long }
+                        if long < all[b * wide + a] { all[b * wide + a] = long }
                     }
                 }
             }
+            away = all
         }
 
-        @inline(__always) func away(_ x: Double, _ y: Double) -> Double {
-            let a = Int((x - left) / Look.cell + 0.5), b = Int((y - top) / Look.cell + 0.5)
-            return a < 0 || b < 0 || a >= wide || b >= high || x < left || y < top ? Look.far : Double(away[b * wide + a])
+        /// How far these places are from its ink, all together. It stops once that is more than `most`.
+        func away(_ dots: [Hand.Dot], _ by: Double, _ most: Double) -> Double {
+            away.withUnsafeBufferPointer { away in
+                dots.withUnsafeBufferPointer { dots in
+                    var sum = 0.0
+                    for dot in dots {
+                        let x = (dot.x + by - left) / Look.cell, y = (dot.y - top) / Look.cell
+                        if x < 0 || y < 0 || x + 0.5 >= Double(wide) || y + 0.5 >= Double(high) { sum += Look.far } else { sum += Double(away[Int(y + 0.5) * wide + Int(x + 0.5)]) }
+                        if sum >= most { break }
+                    }
+                    return sum
+                }
+            }
         }
     }
 
@@ -454,7 +465,7 @@ enum Learner {
                         for (line, over) in lates where over.middle > box.left - 0.15 && over.middle < box.right + 0.15 { dots += line }
                         let limit = best[k][i] - best[k - 1][j] - places[i].cost
                         if limit > 0 {
-                            let off = known.reduce(limit) { min($0, unlike(dots, $1, $0)) }
+                            let piece = Piece(dots), off = known.reduce(limit) { min($0, unlike(piece, $1, $0)) }
                             if off < limit { (best[k][i], from[k][i]) = (best[k - 1][j] + places[i].cost + off, j) }
                         }
                     }
@@ -484,8 +495,8 @@ enum Learner {
             if let k = cuts.indices.min(by: { way($0) < way($1) }) { cuts[k].ink.append(line) }
         }
         for k in cuts.indices {
-            let dots = cuts[k].ink.flatMap { $0 }
-            cuts[k].off = (looks[cuts[k].letter] ?? []).reduce(1e9) { min($0, unlike(dots, $1, 1e9)) } / Double(max(dots.count, 1))
+            let dots = cuts[k].ink.flatMap { $0 }, piece = Piece(dots)
+            cuts[k].off = (looks[cuts[k].letter] ?? []).reduce(1e9) { min($0, unlike(piece, $1, 1e9)) } / Double(max(dots.count, 1))
         }
         return cuts
     }
@@ -493,26 +504,39 @@ enum Learner {
     /// Letters with a dot, a bar or a second stroke that is often written later.
     static let marked = Set("ijtxfzTAEFHJIäöüéèêëïîôûàâçñáíóúìòùёйАТЕЁЙНÄÖÜÉÈבשקה".map(String.init)), barred = Set("tfzTFEZтТ".map(String.init)), dotted = Set("ijäöüёйïë".map(String.init))
 
+    /// A piece of a word, its places eight at a time: it is laid over hundreds of letters.
+    private struct Piece {
+        let dots: [Hand.Dot], box: Box
+        private(set) var xs: [SIMD8<Float>] = [], ys: [SIMD8<Float>] = []
+
+        init(_ dots: [Hand.Dot]) {
+            (self.dots, box) = (dots, Box([dots]))
+            for at in stride(from: 0, to: dots.count, by: 8) {
+                var x = SIMD8<Float>(repeating: 1000), y = x
+                for k in 0..<min(8, dots.count - at) { (x[k], y[k]) = (Float(dots[at + k].x), Float(dots[at + k].y)) }
+                xs.append(x)
+                ys.append(y)
+            }
+        }
+    }
+
     /// How much of both doesn't lie on the other, at the best of a few places beside each other.
-    private static func unlike(_ dots: [Hand.Dot], _ look: Look, _ limit: Double) -> Double {
-        let box = Box([dots]), slack = abs(box.width - look.box.width) / 2
+    private static func unlike(_ piece: Piece, _ look: Look, _ limit: Double) -> Double {
+        let box = piece.box, slack = abs(box.width - look.box.width) / 2
         var best = limit
         let shifts = slack > 0.12 ? [0, -slack, slack] : [0, -0.1, 0.1]
         for shift in shifts {
             let by = look.box.middle - box.middle + shift
-            var sum = 0.0
-            for dot in dots {
-                sum += look.away(dot.x + by, dot.y)
-                if sum >= best { break }
-            }
+            var sum = look.away(piece.dots, by, best)
             guard sum < best else { continue }
             for one in look.dots {
-                var near = Look.far * Look.far
-                for dot in dots {
-                    let x = dot.x + by - one.x, y = dot.y - one.y, long = x * x + y * y
-                    if long < near { near = long }
+                var near = SIMD8<Float>(repeating: Float(Look.far * Look.far))
+                let left = Float(one.x - by), top = Float(one.y)
+                for k in piece.xs.indices {
+                    let x = piece.xs[k] - left, y = piece.ys[k] - top
+                    near = pointwiseMin(near, x * x + y * y)
                 }
-                sum += near.squareRoot()
+                sum += Double(near.min().squareRoot())
                 if sum >= best { break }
             }
             if sum < best { best = sum }
@@ -584,8 +608,8 @@ enum Learner {
             // The same measure for all, as not every row was written equally large.
             let high = Box(cut.ink).height, wanted = small.contains(cut.letter) ? 1 : forms[cut.letter]?.first { $0.alone }.map { Box($0.ink).height }
             let k = high > 0.1 && cut.letter.first?.isLetter == true ? min(max(pow((wanted ?? high) / high, 0.8), 0.6), 1.3) : 1
-            let ink = cut.ink.map { $0.map { Hand.Dot($0.x * k, $0.y * k, $0.w) } }, dots = ink.flatMap { $0 }
-            let odd = (alones[cut.letter] ?? []).reduce(1e9) { min($0, unlike(dots, $1, 1e9)) } / Double(max(dots.count, 1))
+            let ink = cut.ink.map { $0.map { Hand.Dot($0.x * k, $0.y * k, $0.w) } }, dots = ink.flatMap { $0 }, piece = Piece(dots)
+            let odd = (alones[cut.letter] ?? []).reduce(1e9) { min($0, unlike(piece, $1, 1e9)) } / Double(max(dots.count, 1))
             // Hebrew letters stand apart, and the rows have enough of each.
             if right, forms[cut.letter]?.isEmpty == false { continue }
             let form = Hand.Form(ink: ink, joinsLeft: cut.left, joinsRight: cut.right, odd: odd < 9 ? odd : 0)
