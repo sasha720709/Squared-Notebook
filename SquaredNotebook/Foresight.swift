@@ -13,7 +13,7 @@ final class Foresight {
 
     @ObservationIgnored private var waits: Task<Void, Never>?
     /// As the page was when something was kept: nothing is to follow by itself.
-    @ObservationIgnored private var kept = 0
+    @ObservationIgnored private var kept = (count: 0, at: Date.distantPast)
     @ObservationIgnored private var fails = 0
     @ObservationIgnored private var quiet = Date.distantPast
 
@@ -26,7 +26,7 @@ final class Foresight {
         guard Self.on, quiet < .now, view.foresees, let last = view.drawing.strokes.last else { return }
         let count = view.drawing.strokes.count, page = view.id
         // Only what has just been written, and not what undo or the AI has brought.
-        guard count != kept, last.ink.inkType != .marker, abs(last.path.creationDate.addingTimeInterval(last.path.last?.timeOffset ?? 0).timeIntervalSinceNow) < 1.5 else { return }
+        guard count != kept.count || kept.at.timeIntervalSinceNow < -1, last.ink.inkType != .marker, abs(last.path.creationDate.addingTimeInterval(last.path.last?.timeOffset ?? 0).timeIntervalSinceNow) < 1.5 else { return }
         waits = Task { [weak self, weak view] in
             func same() -> Bool { !Task.isCancelled && view?.id == page && view?.foresees == true && view?.drawing.strokes.count == count }
             try? await Task.sleep(for: .seconds(1))
@@ -53,7 +53,7 @@ final class Foresight {
         }
     }
 
-    func keeps(_ count: Int) { kept = count }
+    func keeps(_ count: Int) { kept = (count, .now) }
     func stop() { waits?.cancel() }
 
     private static let rules = """
