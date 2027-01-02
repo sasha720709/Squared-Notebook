@@ -24,6 +24,14 @@ enum Papers {
         return book?.leaf(print.page)
     }
 
+    /// All pages of any file, to read them. What somebody wrote above its pages is drawn with them.
+    static func leaves(_ file: URL) -> [Leaf]? {
+        guard let data = try? Data(contentsOf: file, options: .mappedIfSafe) else { return nil }
+        // A very large one would have to be in memory as a whole for that.
+        guard let book = Book(data.count < 150_000_000 ? Burn.flat(data) ?? data : data) else { return nil }
+        return (0..<book.count).compactMap(book.leaf)
+    }
+
     /// Gives back what isn't looked at right now.
     static func slim() {
         open.removeAllObjects()
@@ -56,9 +64,14 @@ enum Papers {
         private static let most = 200
         private static let ages = OSAllocatedUnfairLock(initialState: 0)
 
-        init?(_ file: URL) {
-            guard let data = try? Data(contentsOf: file, options: .mappedIfSafe) as CFData, let document = Self.open(data) else { return nil }
-            (self.data, looked) = (data, document)
+        convenience init?(_ file: URL) {
+            guard let data = try? Data(contentsOf: file, options: .mappedIfSafe) else { return nil }
+            self.init(data)
+        }
+
+        init?(_ data: Data) {
+            guard let document = Self.open(data as CFData) else { return nil }
+            (self.data, looked) = (data as CFData, document)
         }
 
         private static func open(_ data: CFData) -> CGPDFDocument? {
@@ -68,6 +81,9 @@ enum Papers {
         }
 
         static func slim() { ages.withLock { $0 += 1 } }
+
+        /// How many pages it has. None as long as it wants a password.
+        var count: Int { looking.withLock { looked.isUnlocked ? looked.numberOfPages : 0 } }
 
         func leaf(_ index: Int) -> Leaf? {
             looking.withLock {

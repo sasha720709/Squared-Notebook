@@ -2773,7 +2773,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
 }
 
 /// A page of a PDF, drawn in tiles, so that it stays sharp however near it is.
-private final class PrintView: UIView {
+final class PrintView: UIView {
     private var tiles: Tiled?
 
     init() {
