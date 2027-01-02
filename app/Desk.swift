@@ -909,6 +909,9 @@ final class Desk {
         return Disk.queue.sync { Disk.drawing(book.id, page) }
     }
 
+    /// Learns how the user writes in this notebook, if that isn't known yet.
+    func meet() async { if let store { await OwnHand.shared.meet(self, store, current) } }
+
     /// Points at these places. What was pointed at on the same pages before goes away.
     func point(_ new: [Remark]) {
         let pages = Set(new.map(\.page))
