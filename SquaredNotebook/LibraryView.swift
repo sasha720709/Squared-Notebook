@@ -42,6 +42,7 @@ struct LibraryView: View {
         Group { if Self.pad { desktop } else { phone } }
             // Files that another app hands over go into the folder that is open.
             .modifier(Announcing())
+            .modifier(TellingTally())
             .modifier(Welcoming(away: (Self.pad ? open : path).contains { if case .notebook = $0 { true } else { false } }))
             .modifier(Moved())
             .modifier(Called(path: Self.pad ? way : $path))
@@ -54,6 +55,7 @@ struct LibraryView: View {
             // Classic leaves the switches green, as the system has them.
             .tint(ColorTheme.now == .classic ? nil : Color.vivid)
             .onOpenURL { if $0.isFileURL { if Asking.can { asked.append($0) } else { arrived.append($0) } } }
+            .background { Turning().ignoresSafeArea().accessibilityHidden(true) }
             // What was put down in the share menu of another app meanwhile.
             .onChange(of: phase, initial: true) { if phase == .active { arrived += Handed.take() } }
             .onReceive(NotificationCenter.default.publisher(for: Handed.came)) { _ in if phase == .active { arrived += Handed.take() } }
@@ -63,7 +65,7 @@ struct LibraryView: View {
     }
 
     private var desktop: some View {
-        NavigationStack(path: $open) {
+        Pile(path: $open) {
             // A folder that was deleted leads back to the first page.
             FolderView(id: store.folder(folder)?.id, path: way)
                 .navigationDestination(for: Route.self) { route in
@@ -86,7 +88,7 @@ struct LibraryView: View {
     private var book: UUID { if case .notebook(let id) = open.last { id } else { UUID() } }
 
     private var phone: some View {
-        NavigationStack(path: $path) {
+        Pile(path: $path) {
             FolderView(id: nil, path: $path)
                 .navigationDestination(for: Route.self) { route in
                     switch route {
@@ -98,16 +100,28 @@ struct LibraryView: View {
     }
 }
 
-/// Is there while slides become pages.
+/// Is there while a file becomes pages. Most are there at once, so it only comes when one takes longer.
 struct Preparing: View {
+    let file: URL
+    @State private var late = false
+
     var body: some View {
-        HStack(spacing: 11) {
-            ProgressView()
-            Text("Preparing the slides…").font(.subheadline.weight(.medium))
+        ZStack {
+            if late {
+                HStack(spacing: 11) {
+                    ProgressView()
+                    Text(Papers.slides(file) ? "Preparing the slides…" : "One moment…").font(.subheadline.weight(.medium))
+                }
+                .padding(.horizontal, 20).padding(.vertical, 14)
+                .modifier(Glass(shape: Capsule()))
+                .transition(.opacity)
+            }
         }
-        .padding(.horizontal, 20).padding(.vertical, 14)
-        .modifier(Glass(shape: Capsule()))
-        .transition(.opacity)
+        .allowsHitTesting(false)
+        .task {
+            try? await Task.sleep(for: .seconds(0.5))
+            if !Task.isCancelled { withAnimation { late = true } }
+        }
     }
 }
 
@@ -121,14 +135,14 @@ private struct Importing: ViewModifier {
     @Environment(Reading.self) private var reading
     @State private var twin: (file: URL, notebook: Notebook)?
     @State private var trouble: String?
-    @State private var preparing = false
+    @State private var preparing: URL?
     /// Whether one that was imported opens by itself.
     @AppStorage("import.opens") private var opening = true
 
     func body(content: Content) -> some View {
         content
             .onChange(of: files) { if !files.isEmpty { take() } }
-            .overlay { if preparing { Preparing() } }
+            .overlay { if let preparing { Preparing(file: preparing) } }
             .alert("“\(twin?.notebook.name ?? "")” is already here", isPresented: Binding(get: { twin != nil }, set: { if !$0 { twin = nil } }), presenting: twin) { twin in
                 Button("Open it") {
                     done(twin.file)
@@ -153,6 +167,9 @@ private struct Importing: ViewModifier {
             // Several files for one notebook come one behind the other.
             var last: [UUID: UUID] = [:]
             for file in all {
+                // Looking whether it is here already can take a while too, if it is large or still in iCloud.
+                preparing = file
+                defer { preparing = nil }
                 if await Mover.fits(file) {
                     zips.append(file)
                 } else if case .book(let id)? = Asking.wish(file)?.goal, store[id] != nil {
@@ -172,9 +189,9 @@ private struct Importing: ViewModifier {
     }
 
     private func add(_ file: URL, opens: Bool = true) async {
-        preparing = Papers.slides(file)
+        preparing = file
         defer {
-            preparing = false
+            preparing = nil
             done(file)
         }
         do {
@@ -187,6 +204,7 @@ private struct Importing: ViewModifier {
             }
             guard Papers.fits(file) else { return try await store.fetch(file, into: folder) }
             let new = try await store.importPages(file, in: folder, named: wish?.name)
+            Tally.did("pdf")
             if wish?.goal == .ai { Organizer.house(new.id, naming: wish?.name == nil, store) }
             // A scan has no name of its own yet.
             if file.lastPathComponent.hasPrefix(Scanner.name) { store.update(new.id, quietly: true) { $0.quick = true } }
@@ -198,9 +216,9 @@ private struct Importing: ViewModifier {
 
     /// The pages go into a notebook that is there. Returns the last of them.
     private func lay(_ file: URL, into id: UUID, behind last: UUID?, opens: Bool) async -> UUID? {
-        preparing = Papers.slides(file)
+        preparing = file
         defer {
-            preparing = false
+            preparing = nil
             done(file)
         }
         do {
@@ -406,12 +424,13 @@ struct FolderView: View {
     var body: some View {
         page
             .overlay(alignment: .bottom) { if chosen != nil { selection } else if !talk.open { taken } }
-            .sheet(isPresented: $settings) { SettingsView() }
+            .sheet(isPresented: $settings) { SettingsView().environment(store).environment(cloud).environment(reading) }
             .sheet(isPresented: $customizing, onDismiss: { Keeping.shared.sync() }) { Customize() }
             .sheet(isPresented: $teaching, onDismiss: { ask() }) {
                 NavigationStack {
                     Sheeted { HandwritingSection() }.navigationTitle("Handwriting").navigationBarTitleDisplayMode(.inline).toolbar { Button("Done") { teaching = false } }
                 }
+                .environment(reading)
             }
             .sheet(isPresented: $creating) {
                 NewNotebook(namer: tidies && namer.ready ? namer.name : nil, narrow: width == .compact) { name, cover in
@@ -421,13 +440,13 @@ struct FolderView: View {
                     path.append(.notebook(new.id))
                 }
             }
-            .sheet(item: $covering) { if case .notebook(let id) = $0 { ChangeCover(id: id, narrow: width == .compact) } }
-            .sheet(isPresented: $course) { if let id { CourseView(folder: id) } }
-            .sheet(item: $moving) { MoveView(items: $0.items) { withAnimation(.glide) { chosen = nil } } }
+            .sheet(item: $covering) { if case .notebook(let id) = $0 { ChangeCover(id: id, narrow: width == .compact).environment(store) } }
+            .sheet(isPresented: $course) { if let id { CourseView(folder: id).environment(store) } }
+            .sheet(item: $moving) { MoveView(items: $0.items) { withAnimation(.glide) { chosen = nil } }.environment(store) }
             .quickLookPreview($shown)
             .fullScreenCover(item: $paper) { DocumentView(url: $0.url) }
             .modifier(Importing(files: $picked, folder: id, path: $path))
-            .sheet(item: $copying) { if case .notebook(let id) = $0 { CopyView(id: id).presentationSizing(.page) } }
+            .sheet(item: $copying) { if case .notebook(let id) = $0 { CopyView(id: id).environment(store).environment(reading).presentationSizing(.page) } }
             .onChange(of: id) {
                 request = ""
                 home.top.low = ascent.low.contains(id)
@@ -678,7 +697,7 @@ struct FolderView: View {
     }
 
     /// Everything that lies in this place, side by side: folders, notebooks and other files.
-    private func storage(_ id: UUID?, _ most: Int = .max) -> some View {
+    private func storage(_ id: UUID?, _ most: Int) -> some View {
         // Over a notebook, more than can be seen comes once the finger has left.
         let most = drawer?.whole == false ? 12 : most, folders = store.folders(in: id).prefix(most)
         let notebooks = store.notebooks(in: id).prefix(most - folders.count), documents = store.documents(in: id).prefix(most - folders.count - notebooks.count)
@@ -1037,8 +1056,9 @@ struct FolderView: View {
                 .scrollClipDisabled()
             }
         }
-        storage(id)
-        if store.folders(in: id).isEmpty, store.notebooks(in: id).isEmpty, store.documents(in: id).isEmpty, id != nil || store.notebooks.isEmpty { empty }
+        let count = store.folders(in: id).count + store.notebooks(in: id).count + store.documents(in: id).count
+        Gradually(ascent: ascent, here: true, count: count) { storage(id, $0) }
+        if count == 0, id != nil || store.notebooks.isEmpty { empty }
     }
 
     /// On an iPhone, where everything comes from the iPad: why there is nothing.
@@ -1207,6 +1227,7 @@ struct FolderView: View {
     private func ask(opening: Bool = false, after pause: Double = 0) {
         let request = request.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !request.isEmpty else { return }
+        Tally.did("search")
         opens = opening
         if opening, let best { return open(best) }
         // It is on its way already, or nothing was clearly meant.
@@ -1252,6 +1273,7 @@ struct FolderView: View {
                     } else {
                         // The slides stay as they are, and the notebook lies beside them.
                         let new = try await store.importPages(file, in: document.folder)
+                        Tally.did("pdf")
                         store.update(new.id) { $0.name = (document.name as NSString).deletingPathExtension }
                         open(new.id)
                     }

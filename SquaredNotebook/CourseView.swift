@@ -22,7 +22,8 @@ struct CourseView: View {
 
     private var chain: [Folder] { store.path(notebook.flatMap { store[$0]?.folder } ?? folder) }
     private var name: String { store.folder(folder)?.name ?? notebook.flatMap { store[$0]?.name } ?? "" }
-    private var saved: String { store.folder(folder)?.course ?? (folder == nil ? notebook.flatMap { store[$0]?.course } : nil) ?? "" }
+    private var saved: String { kept(folder) }
+    private func kept(_ folder: UUID?) -> String { store.folder(folder)?.course ?? (folder == nil ? notebook.flatMap { store[$0]?.course } : nil) ?? "" }
 
     private var request: String {
         """
@@ -62,7 +63,9 @@ struct CourseView: View {
                         copied = true
                     }
                     Button("Open Claude", systemImage: "arrow.up.forward") { Self.openClaude() }
-                    Button("Paste the answer", systemImage: "clipboard") { if let new = UIPasteboard.general.string { text = Self.clean(new) } }
+                    Button("Paste the answer", systemImage: "clipboard") {
+                        Task { if let new = await Studio.system({ UIPasteboard.general.string }) { text = Self.clean(new) } }
+                    }
                 } header: { Text("Or let your Claude project write it") } footer: {
                     Text("Send the request to your project and paste its answer here.")
                 }
@@ -86,11 +89,13 @@ struct CourseView: View {
                 if notebook != nil { folder = (chain.first { $0.course != nil } ?? chain.dropFirst().first ?? chain.first)?.id }
                 text = saved
             }
-            .onChange(of: folder) {
-                text = saved
+            .onChange(of: folder) { old, _ in
+                // What was just written stays, unless this folder has instructions of its own.
+                if !saved.isEmpty || text == kept(old) { text = saved }
                 copied = false
             }
         }
+        .interactiveDismissDisabled(text != saved)
     }
 
     /// The Claude app, or the website if it isn't installed.

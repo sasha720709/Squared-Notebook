@@ -277,6 +277,9 @@ final class Chat {
         let before = turns.suffix(alone ? 0 : 6).filter { !$0.answer.isEmpty || $0.did != nil }.flatMap { old -> [[String: Any]] in
             [["role": "user", "content": Self.content(old, page: nil)], ["role": "assistant", "content": old.answer.isEmpty ? "Done: " + (old.did ?? "") : old.answer]]
         }
+        let model = Job.answers.model
+        Tally.did("ask")
+        Tally.did(model.here ? "local" : model.id.hasPrefix("claude") ? "key-claude" : model.id.contains("gemini") ? "key-gemini" : "key-other")
         turns.append(turn)
         (busy, deeds, goal, next, after) = (true, [], nil, nil, [])
         var shelf = shelf

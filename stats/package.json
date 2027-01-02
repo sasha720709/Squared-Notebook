@@ -1,0 +1,10 @@
+{
+  "name": "open-write-stats",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --port 8788",
+    "test": "node test.mjs"
+  },
+  "devDependencies": { "wrangler": "4.177.0" }
+}

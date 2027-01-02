@@ -234,7 +234,7 @@ class Keeper {
         keep()
         whole = problem == nil && coming == 0 && going == 0 && state.gone.isEmpty && isThere
         if came { fetched() }
-        tidy()
+        await tidy()
     }
 
     private var isThere: Bool {
@@ -345,10 +345,10 @@ class Keeper {
         if let known = state.marks[key]?.theirs, known == spot.date { return .same }
         if let known = state.marks[key]?.bytes, known == spot.sum { return .same }
         guard spot.here else {
-            try bring(spot)
+            try await bring(spot)
             return .waiting
         }
-        let data = try await read(spot.url), bytes = data.sum
+        let data = try await read(spot.url), bytes = try await Self.off { data.sum }
         if state.marks[key]?.bytes == bytes {
             state.marks[key]?.theirs = spot.date
             return .same
@@ -376,7 +376,7 @@ class Keeper {
         var there = ""
         if mark == nil {
             if let spot = list[key] {
-                guard spot.here else { return try bring(spot) }
+                guard spot.here else { return try await bring(spot) }
                 let all = Setup.unpack(try await read(spot.url))
                 there = Setup.print(all)
                 Setup.take(all)
@@ -420,7 +420,7 @@ class Keeper {
             guard let new = try? JSONDecoder().decode(Document.self, from: data), new.waiting, new.id == id else { return }
             if mine == nil {
                 guard let spot = list[body] else { return }
-                guard spot.here else { return try bring(spot) }
+                guard spot.here else { return try await bring(spot) }
                 let data = try await read(spot.url)
                 let file = Disk.outbox.appending(path: id).appending(path: new.name.replacingOccurrences(of: "/", with: "-"))
                 try await Self.off { try Disk.write(data, to: file) }
@@ -507,7 +507,10 @@ class Keeper {
         }
         var bare = Versions.bare(book)
         (bare.open, bare.seen, bare.writers) = (book.open, book.seen, versions.writers(of: book))
-        let data = try await Self.off { [bare] in try Export.pack(bare) }
+        let (data, bytes) = try await Self.off { [bare] in
+            let data = try Export.pack(bare)
+            return (data, data.sum)
+        }
         // While somebody moves to another place, both are on, and the other one may have put another version here meanwhile.
         // Then the ink in this would be of that one, and the rest not.
         func same() -> Bool { store[book.id]?.changed == book.changed || store.inUse.contains(book.id) }
@@ -519,7 +522,7 @@ class Keeper {
         try await write(data, key)
         saved[book.id] = .now
         if same() { versions.sign(book.id, bare.writers) }
-        agree(key, Mark(mine: print, bytes: data.sum, changed: book.changed))
+        agree(key, Mark(mine: print, bytes: bytes, changed: book.changed))
         keep()
         return false
     }
@@ -529,7 +532,7 @@ class Keeper {
         var all = true
         for paper in book.papers where !FileManager.default.fileExists(atPath: Papers.file(book.id, paper).path) {
             guard let spot = list["Papers/\(book.id.uuidString)/\(paper)"], spot.here else {
-                if let spot = list["Papers/\(book.id.uuidString)/\(paper)"] { try bring(spot) }
+                if let spot = list["Papers/\(book.id.uuidString)/\(paper)"] { try await bring(spot) }
                 all = false
                 continue
             }
@@ -581,7 +584,7 @@ class Keeper {
     /// Takes the list as it is there now.
     func look() async throws {}
     /// What isn't on this device yet is to come.
-    func bring(_ spot: Spot) throws {}
+    func bring(_ spot: Spot) async throws {}
     func read(_ url: URL) async throws -> Data { throw CocoaError(.fileReadUnknown) }
     func put(_ data: Data, _ key: String) async throws -> Spot { throw CocoaError(.fileWriteUnknown) }
     func drop(_ spot: Spot) async throws {}
@@ -590,7 +593,7 @@ class Keeper {
     /// None of them is needed any more.
     func settled(_ spot: Spot) async throws {}
     /// After everything was compared.
-    func tidy() {}
+    func tidy() async {}
     /// A round has ended with this.
     func failed(_ error: Error) { trouble = error.localizedDescription }
 

@@ -158,6 +158,8 @@ final class Remote {
         var request = URLRequest(url: place, timeoutInterval: 20)
         request.httpMethod = method
         if let secret = secret ?? pass { request.setValue("Bearer " + secret, forHTTPHeaderField: "Authorization") }
+        // Only whoever can subscribe here is asked for a subscription.
+        request.setValue(Subscription.sold ? "1" : "0", forHTTPHeaderField: "X-Sells")
         return request
     }
 
@@ -362,7 +364,7 @@ final class Remote {
         case "see": return await see()
         case "library": return ["said": shelf.list ?? "There is nothing in the app yet."]
         case "read", "look":
-            if tool == "look", case .notebook(let id)? = shelf.item(input["item"]), let book = store[id], let page = (input["page"] as? NSNumber)?.intValue, book.pages.indices.contains(page - 1) {
+            if tool == "look", case .notebook(let id)? = shelf.item(input["item"]), let book = store[id], let page = Shelf.number(input["page"]), book.pages.indices.contains(page - 1) {
                 for desk in Desk.opened where desk.notebook == id { desk.flush() }
                 return await show(store[id] ?? book, book.pages[page - 1], "Page \(page) of “\(book.name)”.")
             }
