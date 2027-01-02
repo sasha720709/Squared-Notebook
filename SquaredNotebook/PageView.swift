@@ -137,6 +137,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     private let loop = LoopGesture()
     /// The printed words that a finger has selected, and the gesture that pulls at their ends.
     private let chosen = Chosen()
+    /// Its printed words are being read.
+    private var reading: Task<Void, Never>?
     private let pull = LoopGesture()
     private var source: Print?
     private lazy var menu = UIEditMenuInteraction(delegate: self)
@@ -374,6 +376,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         self.printed = printed
         source = print
         chosen.forget()
+        reading = nil
         cut(to: size)
         dots.isHidden = !board
         canvas.alwaysBounceHorizontal = board
@@ -2042,6 +2045,22 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     }
 
     // MARK: Printed words
+
+    /// Reads the printed words beside the main thread: on a page with very many of them that takes a moment. Nil, if they
+    /// are known or nothing is printed here.
+    func readsWords(in book: UUID) -> Task<Void, Never>? {
+        guard let source, !chosen.looked else { return nil }
+        if let reading { return reading }
+        let id = id, size = size, file = Papers.file(book, source.file)
+        let new = Task { [weak self] in
+            let words = await Studio.ask { Wording(file, source.page, filling: size) }
+            // By now another page may be here.
+            guard let self, self.id == id, self.source == source, self.size == size, !self.chosen.looked else { return }
+            self.chosen.know(words)
+        }
+        reading = new
+        return new
+    }
 
     /// A finger is held on the page. False, if no printed word is under it.
     func selects(at point: CGPoint, in book: UUID) -> Bool {
