@@ -376,9 +376,10 @@ extension View {
     /// The ground of the bar, up to the edge of the screen.
     func barGround() -> some View { modifier(BarGround()) }
 
-    /// Beside the buttons of a window that doesn't fill the screen.
-    @ViewBuilder func besideWindowButtons() -> some View {
-        if #available(iOS 26, *) { containerCornerOffset(Tongue.backwards ? .all : .leading, sizeToFit: true) } else { self }
+    /// Beside the buttons of a window that doesn't fill the screen. Asked for a whole row: one button alone would only be
+    /// moved, and lie under the next one. What is read from the right has them on either side.
+    @ViewBuilder func besideWindowButtons(_ on: Bool = true) -> some View {
+        if #available(iOS 26, *), on { containerCornerOffset(Tongue.backwards ? .horizontal : .leading, sizeToFit: true) } else { self }
     }
 
     /// The same for a row whose buttons are as large as the room allows. The system looks at where something begins, and

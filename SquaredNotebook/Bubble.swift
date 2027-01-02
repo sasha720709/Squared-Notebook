@@ -27,6 +27,20 @@ struct Turning: UIViewControllerRepresentable {
     }
 }
 
+/// The small window that is open. There is never more than one.
+@MainActor enum Bubble {
+    fileprivate static weak var inside: UIViewController?
+
+    /// Closes it and comes back once it is gone. What it points at has to stay until then, or the window would stay too.
+    static func leaves(_ close: () -> Void) async {
+        let window = inside?.presentingViewController?.presentedViewController
+        close()
+        for _ in 1...40 where window?.presentingViewController != nil { try? await Task.sleep(for: .seconds(0.05)) }
+        // SwiftUI hears of it a moment later.
+        try? await Task.sleep(for: .seconds(0.05))
+    }
+}
+
 /// Where a small window is, to close it when nobody else does.
 private struct Found: UIViewControllerRepresentable {
     @MainActor final class Place { weak var controller: UIViewController? }
@@ -35,7 +49,7 @@ private struct Found: UIViewControllerRepresentable {
     func makeUIViewController(context: Context) -> UIViewController {
         let controller = UIViewController()
         controller.view.isUserInteractionEnabled = false
-        place.controller = controller
+        (place.controller, Bubble.inside) = (controller, controller)
         return controller
     }
     func updateUIViewController(_ controller: UIViewController, context: Context) {}

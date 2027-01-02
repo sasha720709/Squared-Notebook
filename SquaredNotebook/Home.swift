@@ -369,16 +369,18 @@ struct HeaderBar<Field: View, More: View>: View {
     let typing: FocusState<Bool>.Binding
     let field: Field
     let more: More
-    /// How wide all of it is, and the buttons behind the search. Only asked on an iPhone.
+    /// How wide the row is, and the buttons behind the search. Only asked where it is narrow.
     @State private var whole = 350.0
     @State private var last = 100.0
+    /// How much the buttons of a small window take before the row.
+    @State private var aside = 0.0
     /// How much the system takes above it. On an iPhone that is far more than on an iPad.
     @State private var above = 0.0
 
     var body: some View {
         let low = top.low, seeking = top.seeking || typing.wrappedValue || asked, short = low && !seeking, leading = phone ? back != nil : !home.isOpen(narrow) || narrow
         // What is left for the name between the buttons, where it is smaller.
-        let free = max(60, whole - (leading ? 58 : 6) - 44 - 12 - last - 12) / 0.6
+        let first = leading ? 58.0 : 6, free = max(60, whole - first - 44 - 12 - last - 12) / 0.6
         ZStack(alignment: .topLeading) {
             HStack(spacing: 12) {
                 if let back {
@@ -386,7 +388,7 @@ struct HeaderBar<Field: View, More: View>: View {
                         .labelStyle(.iconOnly).font(.system(size: 18, weight: .medium)).buttonStyle(Round())
                         .modifier(Glass(shape: Circle(), lively: true)).modifier(Near.round)
                 } else if leading {
-                    Lever(home: home, narrow: narrow, beside: true).modifier(Glass(shape: Circle(), lively: true)).modifier(Near.round).besideWindowButtons()
+                    Lever(home: home, narrow: narrow, beside: true).modifier(Glass(shape: Circle(), lively: true)).modifier(Near.round)
                         .transition(.scale(scale: 0.6).combined(with: .opacity))
                 }
                 search(short)
@@ -396,22 +398,28 @@ struct HeaderBar<Field: View, More: View>: View {
                     .modifier(short ? Near.round : Near(lift: typing.wrappedValue ? 1 : 1.025, most: 5))
                     .frame(maxWidth: .infinity, alignment: .trailing)
                 HStack(spacing: 12) { more }
-                    .onGeometryChange(for: Double.self) { $0.size.width } action: { if phone { last = $0 } }
+                    .onGeometryChange(for: Double.self) { $0.size.width } action: { if narrow { last = $0 } }
             }
+            .onGeometryChange(for: Double.self) { $0.size.width } action: { if narrow { whole = $0 } }
+            .onGeometryChange(for: Double.self) { box in
+                let all = box.bounds(of: .named("header")) ?? box.frame(in: .local)
+                return Tongue.backwards ? all.maxX - box.size.width : -all.minX
+            } action: { if abs($0 - aside) > 0.5 { aside = $0 } }
+            .besideWindowButtons(!phone)
             HStack(spacing: 12) {
                 Image(systemName: symbol).font(.system(size: 24, weight: .medium)).foregroundStyle(Color.sign)
-                Text(title).font(.largeTitle.bold()).lineLimit(1).minimumScaleFactor(phone ? 0.5 : 1)
+                Text(title).font(.largeTitle.bold()).lineLimit(1).minimumScaleFactor(narrow ? 0.5 : 1)
                 Spacer(minLength: 0)
             }
             .frame(height: 44)
-            .frame(maxWidth: phone && low ? CGFloat(free) : .infinity, alignment: .leading)
+            .frame(maxWidth: narrow && low ? CGFloat(free) : .infinity, alignment: .leading)
             .scaleEffect(low ? 0.6 : 1, anchor: .leading)
-            .offset(x: low && leading ? 58 : 6, y: low ? 0 : 56)
+            .offset(x: low ? first + aside : 6, y: low ? 0 : 56)
             .opacity(low && seeking ? 0 : 1)
             .allowsHitTesting(false)
             .accessibilityAddTraits(.isHeader)
         }
-        .onGeometryChange(for: Double.self) { $0.size.width } action: { if phone { whole = $0 } }
+        .coordinateSpace(.named("header"))
         .padding(.horizontal, 20).padding(.vertical, 8)
         .onGeometryChange(for: Double.self) { $0.safeAreaInsets.top } action: { above = $0 }
         .modifier(Beside())
