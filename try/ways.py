@@ -264,7 +264,8 @@ else: open('app/Try-talk.swift','w').write('extension Try { func talking() async
 p='app/Subscription.swift'
 if os.path.exists(p):
     s=open(p).read()
-    for a,b in (('static let sold = ','static var made: String?\n    static var sold = '),('private(set) var paid = false','var paid = false'),('private(set) var proof: String?','var proof: String?'),
+    if 'static let sold = ' not in s: s=s.replace('static var sold: Bool { open || shared.trying }','static var made: String?\n    static var sold: Bool { get { open || shared.trying } set { shared.trying = newValue } }')
+    for a,b in ((('static let sold = ','static var made: String?\n    static var sold = ') if 'static let sold = ' in s else ('static var made: String?','static var made: String?')),('private(set) var paid = false','var paid = false'),('private(set) var proof: String?','var proof: String?'),
                 ('        for await one in Transaction.currentEntitlements {','        found = Self.made\n        if CommandLine.arguments.contains("vault") { (paid, looked) = (found != nil, true); let new = found != nil && found != proof; proof = found; if new { Vault.shared.sync() }; return }\n        for await one in Transaction.currentEntitlements {')):
         assert s.count(a)==1, a; s=s.replace(a,b)
     open(p,'w').write(s)

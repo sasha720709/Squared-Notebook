@@ -2,10 +2,20 @@ import PencilKit
 import SwiftUI
 import UIKit
 
+/// A page of the library that can be sent somewhere else.
+private struct PausesHome: View {
+    @Bindable var spot: Spot
+    var body: some View { FolderView(id: spot.path.compactMap { if case .folder(let id) = $0 { id } else { nil } }.last, path: $spot.path) }
+    @Observable final class Spot { var path: [Route] = [] }
+}
+
 extension Try {
     /// What somebody does in a notebook whose pages are full, one thing after another: how long does the app stand still for each?
     func pauses() async {
         if CommandLine.arguments.contains("library") { return await pausesAtHome() }
+        if CommandLine.arguments.contains("photos") { return await pausesWithPhotos() }
+        if CommandLine.arguments.contains("asking") { return await pausesWhileAsking() }
+        if CommandLine.arguments.contains("held") { return await pausesWhileHeld() }
         let pulse = Pulse()
         defer { pulse.stop() }
         func took(_ name: String, rest: Double = 0.7, _ work: () async -> Void) async {
@@ -139,7 +149,55 @@ extension Try {
         UserDefaults.standard.set(true, forKey: "welcomed")
         UserDefaults.standard.set(News.updates.count, forKey: "news")
         let cloud = Cloud(store), icloud = ICloud(store), reading = Reading(store)
-        var books: [UUID] = []
+        var books: [UUID] = [], host: UIViewController?
+        func leave() {
+            host?.willMove(toParent: nil)
+            host?.view.removeFromSuperview()
+            host?.removeFromParent()
+            host = nil
+        }
+        func come(_ all: some View) {
+            let one = UIHostingController(rootView: AnyView(all.environment(store).environment(cloud).environment(icloud).environment(reading).environment(Tabs()).environment(Talk())))
+            one.traitOverrides.horizontalSizeClass = .regular
+            addChild(one)
+            one.view.frame = CGRect(x: 0, y: 0, width: 1180, height: 820)
+            view.addSubview(one.view)
+            one.didMove(toParent: self)
+            host = one
+        }
+        /// After a new install the notebooks come from iCloud one after another, while the home screen shows.
+        func arrive(_ many: Int, _ name: String, in folder: UUID?) async {
+            await wait(1)
+            _ = (pulse.take(), pulse.share())
+            for number in 0..<many {
+                var new = Notebook(name: "Arrived \(number)", folder: folder)
+                new.changed = .now - Double(number) * 1_000
+                store.adopt(new)
+                books.append(new.id)
+                await wait(0.05)
+            }
+            say("\(many) arrive \(name), one every 50 ms: \(pulse.take()); busy for \(pulse.share()) % of the time")
+        }
+        // The first time, SwiftUI itself has to come too.
+        let thick = store.addFolder("Everything", in: nil).id
+        for book in 0..<6 { books.append(store.add("First \(book)", in: nil).id) }
+        for name in ["the home screen comes, with 6 notebooks", "and once more"] {
+            await took(name, rest: 2) { come(LibraryView()) }
+            leave()
+        }
+        for book in 0..<300 { books.append(store.add("One of many \(book)", in: thick).id) }
+        let spot = PausesHome.Spot()
+        await took("the same by another way", rest: 2) { come(NavigationStack { PausesHome(spot: spot) }) }
+        await took("a folder with 300 notebooks opens", rest: 6) { spot.path = [.folder(thick)] }
+        await took("and back", rest: 2) { spot.path = [] }
+        leave()
+        for book in books { store.delete(.notebook(book)) }
+        books = []
+        await took("the home screen comes, and is empty", rest: 2) { come(LibraryView()) }
+        await arrive(60, "on an empty first page", in: nil)
+        await arrive(60, "in a folder", in: thick)
+        leave()
+        for book in 0..<300 { books.append(store.add("One of many \(book)", in: thick).id) }
         for term in 0..<12 {
             let folder = store.addFolder("Semester \(term)", in: nil).id
             for course in 0..<4 {
@@ -154,21 +212,14 @@ extension Try {
         for book in 0..<60 { books.append(store.add("Loose \(book)", in: nil).id) }
         for id in books.suffix(30) { store.touch(id) }
         say("\(store.notebooks.count) notebooks, \(store.folders.count) folders")
-        var host: UIViewController?
-        await took("the home screen comes", rest: 2) {
-            let one = UIHostingController(rootView: AnyView(LibraryView().environment(store).environment(cloud).environment(icloud).environment(reading)))
-            one.traitOverrides.horizontalSizeClass = .regular
-            addChild(one)
-            one.view.frame = CGRect(x: 0, y: 0, width: 1180, height: 820)
-            view.addSubview(one.view)
-            one.didMove(toParent: self)
-            host = one
-        }
+        await took("the home screen comes with all of them", rest: 2) { come(LibraryView()) }
         for turn in 0..<2 {
             await took("the menu goes \(turn == 0 ? "" : "again")") { Home.shared.toggle(false) }
             await took("and comes \(turn == 0 ? "" : "again")") { Home.shared.toggle(false) }
         }
-        await took("one notebook gets another name") { store.update(books[3]) { $0.name = "Another name" } }
+        await arrive(60, "on a first page with \(store.notebooks(in: nil).count) notebooks", in: nil)
+        await arrive(60, "in a folder of a large library", in: thick)
+        await took("one notebook gets another name") { store.update(books[320]) { $0.name = "Another name" } }
         await took("something was written in one") { store.touch(books[200]) }
         await took("forty go into the bin") { for id in books[100..<140] { store.delete(.notebook(id)) } }
         await took("and come back") { for id in books[100..<140] { store.putBack(id) } }
@@ -176,9 +227,7 @@ extension Try {
         for word in ["notebook", "course 3", "semester", "loose 41"] {
             await took("look for “\(word)”", rest: 0.2) { _ = store.notebooks.filter { $0.name.localizedCaseInsensitiveContains(word) } }
         }
-        host?.willMove(toParent: nil)
-        host?.view.removeFromSuperview()
-        host?.removeFromParent()
+        leave()
         say("pauses library: \(wrong) things wrong")
     }
 }

@@ -34,6 +34,9 @@ struct Secret {
 /// Who answers. It goes by the key that was pasted.
 enum Provider: String, CaseIterable, Identifiable {
     case claude, chatgpt, gemini, deepseek, kimi
+    /// Those one can have a key for. In the App Store only who has been asked something with a real key: nobody has done
+    /// that yet with the other three.
+    static let offered: [Provider] = Edition.store ? [.claude, .gemini] : allCases
     var id: String { rawValue }
     var name: String {
         switch self {
@@ -77,11 +80,11 @@ enum Provider: String, CaseIterable, Identifiable {
     /// a key that several companies make alike: then the user says whose it is, so that it never goes to another one.
     static func of(_ key: String) -> Provider? {
         if key.hasPrefix("sk-ant") { return .claude }
-        if key.hasPrefix("sk-proj-") || key.hasPrefix("sk-svcacct-") { return .chatgpt }
+        if key.hasPrefix("sk-proj-") || key.hasPrefix("sk-svcacct-") { return offered.contains(.chatgpt) ? .chatgpt : nil }
         return key.hasPrefix("sk-") ? nil : .gemini
     }
     /// Those whose keys look the same.
-    static let alike: [Provider] = [.chatgpt, .deepseek, .kimi]
+    static let alike = [Provider.chatgpt, .deepseek, .kimi].filter(offered.contains)
 }
 
 /// The API keys. They are typed into the app.
@@ -105,6 +108,8 @@ enum Key {
     static func kept(_ provider: Provider) -> String? {
         if CommandLine.arguments.contains("flow") { return "sk-none" }
         if CommandLine.arguments.contains("key") { return provider == .claude ? "sk-ant-none" : nil }
+        // One of a TestFlight build stays in the Keychain, also after the app was deleted.
+        guard Provider.offered.contains(provider) else { return nil }
         if let key = known.withLock({ $0[provider] }) { return key }
         let key = secret(provider).saved
         if let key { known.withLock { $0[provider] = key } }
@@ -281,6 +286,9 @@ final class Chat {
         let before = turns.suffix(alone ? 0 : 6).filter { !$0.answer.isEmpty || $0.did != nil }.flatMap { old -> [[String: Any]] in
             [["role": "user", "content": Self.content(old, page: nil)], ["role": "assistant", "content": old.answer.isEmpty ? "Done: " + (old.did ?? "") : old.answer]]
         }
+        let model = Job.answers.model
+        Tally.did("ask")
+        Tally.did(model.here ? "local" : model.id.hasPrefix("claude") ? "key-claude" : model.id.contains("gemini") ? "key-gemini" : "key-other")
         turns.append(turn)
         (busy, deeds, goal, next, after) = (true, [], nil, nil, [])
         var shelf = shelf

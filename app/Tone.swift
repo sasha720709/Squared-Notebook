@@ -36,7 +36,7 @@ struct Tone {
 
     /// Whether it is dark at a point of the page.
     func dark(_ point: CGPoint) -> Bool {
-        guard !light else { return false }
+        guard !light, point.x.isFinite, point.y.isFinite else { return false }
         let last = Double(Self.parts - 1)
         let column = min(max((point.x / size.width * Double(Self.parts)).rounded(.down), 0), last), row = min(max((point.y / size.height * Double(Self.parts)).rounded(.down), 0), last)
         return places[Int(row) * Self.parts + Int(column)] < Self.least
@@ -44,6 +44,7 @@ struct Tone {
 
     /// Whether nothing is to be seen in this part of the page: it is as light everywhere.
     func empty(_ box: CGRect) -> Bool {
+        guard !box.isNull, !box.isInfinite else { return false }
         func reach(_ from: CGFloat, _ to: CGFloat, of whole: CGFloat) -> ClosedRange<Int> {
             let first = min(max(Int((from / whole * CGFloat(Self.parts)).rounded(.down)), 0), Self.parts - 1)
             return first...min(max(Int((to / whole * CGFloat(Self.parts)).rounded(.down)), first), Self.parts - 1)

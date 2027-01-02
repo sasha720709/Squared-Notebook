@@ -78,6 +78,9 @@ struct Thing: Codable, Identifiable, Hashable {
 
     // MARK: Words
 
+    /// Words on the page without a letter: nothing is seen of them.
+    var blank: Bool { kind == .text && words.allSatisfy(\.isWhitespace) }
+
     /// A note is as light on dark paper as on white.
     func ink(_ dark: Bool) -> UIColor { kind == .note ? UIColor(white: 0.12, alpha: 1) : Ink.color(color, dark: dark) }
     /// Hebrew and Arabic begin on the right, whatever language the app is in.

@@ -26,10 +26,14 @@ final class Vault {
     /// Much at once waits for a connection that costs nothing.
     private(set) var waits = false
     private(set) var full = false
+    /// The cloud knows of no subscription for this account: what is there still comes, but nothing new goes there.
+    private(set) var unpaid = false
+    /// The subscription of this device is used with another account, that one comes into this way.
+    private(set) var elsewhere: Account.Way?
     /// Everything has been compared at least once since the app was opened.
     private(set) var compared = false
     /// Everything was there when it was compared last.
-    var whole: Bool { on && compared && trouble == nil && coming == 0 && !left && !waits && !full }
+    var whole: Bool { on && compared && trouble == nil && coming == 0 && !left && !waits && !full && !unpaid }
 
     /// Called when something has come.
     @ObservationIgnored var fetched: () -> Void = {}
@@ -47,6 +51,8 @@ final class Vault {
     /// Something was left for later, because it is open.
     @ObservationIgnored private var left = false
     @ObservationIgnored private var problem: (any Error)?
+    /// Apple's word that somebody has paid, as the cloud has heard it already.
+    @ObservationIgnored private var brought: String?
     /// Until it is tried once more, when it didn't work.
     @ObservationIgnored private var pause = 30.0
     @ObservationIgnored private var state = State.load()
@@ -130,6 +136,7 @@ final class Vault {
         run?.cancel()
         (soon, run, again, left) = (nil, nil, false, false)
         (busy, trouble, coming, going, waits, full, compared, linked) = (false, nil, 0, 0, false, false, false, false)
+        (unpaid, elsewhere, brought) = (false, nil, nil)
     }
 
     @discardableResult func sync() -> Task<Void, Never>? {
@@ -208,12 +215,13 @@ final class Vault {
         await reading.loaded()
         // What Claude asked for until now is done, and goes along.
         let time = await Remote.shared.quiet()
+        try await bring()
         try await hear()
         (waits, full) = (false, false)
         try await tellGone()
         let marks = await versions.prints()
         hearGone(marks)
-        try await each { try await self.setup() }
+        for place in Setup.places { try await each { try await self.setup(place) } }
         for id in Set(store.folders.map(\.id)).union(ids("Folders")) { try await each { try await self.folder(id) } }
         // The last used first: after a new start, that is what is looked for.
         let here = store.recent.map(\.id), missing = ids("Notebooks").subtracting(here), there = await missing.count > 1 ? byDate(missing) : Array(missing)
@@ -253,6 +261,7 @@ final class Vault {
                 // A piece that was there is gone. It is made anew.
                 lost((try? JSONSerialization.jsonObject(with: error.said) as? [String: Any])?["missing"] as? [String] ?? [])
                 again = true
+            case 402: unpaid = true
             case 507: full = true
             default: if problem == nil { problem = error }
             }
@@ -340,6 +349,7 @@ final class Vault {
         var rev: Int
         var more: Bool
         var linked: Bool
+        var paid: Bool?
         var things: [Thing]
     }
 
@@ -348,6 +358,22 @@ final class Vault {
         let parts = key.split(separator: "/", maxSplits: 1).map(String.init)
         return "/app/cloud/thing/\(kinds.first { $0.value == parts[0] }?.key ?? "")/\(parts[1])"
     }
+
+    /// After each start of the app, and whenever Apple has something new to say.
+    func bring() async throws {
+        // Without an account there is nobody it could count for: then it goes along after the sign-in.
+        guard Account.shared.pass != nil, let proof = await Subscription.shared.word(), proof != brought else { return }
+        do {
+            try await Remote.shared.ask("/app/cloud/paid", "POST", ["proof": proof])
+            elsewhere = nil
+        } catch let error as Remote.Refused where error.status == 409 {
+            // The same person signed in another way before.
+            elsewhere = ((try? JSONSerialization.jsonObject(with: error.said) as? [String: Any])?["ways"] as? [String])?.first.flatMap(Account.Way.init)
+        } catch let error as Remote.Refused where [403, 404].contains(error.status) {}
+        brought = proof
+    }
+
+    private func paid() throws { if unpaid { throw Remote.Refused(status: 402) } }
 
     private func hear() async throws {
         let lock = try lock()
@@ -366,7 +392,7 @@ final class Vault {
                 state.there[key] = one.rev
                 if one.gone { state.graves.insert(key) } else { state.graves.remove(key) }
             }
-            (state.rev, linked) = (news.rev, news.linked)
+            (state.rev, linked, unpaid) = (news.rev, news.linked, news.paid == false)
             state.keep()
             if !news.more || news.rev <= since { return }
         }
@@ -374,6 +400,7 @@ final class Vault {
 
     /// Sends one thing, and returns its new number. What is large has to be there already.
     private func put(_ key: String, _ value: Value, head: [String: Any], pages: [[String: Any]]? = nil) async throws -> Int {
+        try paid()
         let lock = try lock(), kept = Self.file(key)
         let (body, plain) = try await Self.off {
             let plain = try JSONEncoder().encode(value)
@@ -456,18 +483,19 @@ final class Vault {
     // MARK: Small things
 
     /// How the app is set up. It comes back once, to where that wasn't done yet. A device that has its own keeps it.
-    private func setup() async throws {
-        let key = Setup.place, mark = state.marks[key]
-        var before = ""
+    private func setup(_ key: String) async throws {
+        let mark = state.marks[key]
+        var before: [String: Any] = [:]
         if mark == nil, there(key) != nil, let data = try await value(key).setup {
-            let all = Setup.unpack(data)
-            before = Setup.print(all)
-            Setup.take(all)
+            before = Setup.unpack(data)
+            Setup.take(before, key)
         }
-        let mine = Setup.here, print = Setup.print(mine)
+        let mine = Setup.here(key), print = Setup.print(mine)
         guard mark?.mine != print || there(key) == nil, !mine.isEmpty || there(key) != nil else { return }
         var rev = there(key) ?? 0
-        if print != before || rev == 0 { rev = try await put(key, Value(setup: try Setup.pack(mine)), head: ["id": String(key.dropFirst(6))]) }
+        if mark != nil, rev != 0, let data = try? await value(key).setup { before = Setup.unpack(data) }
+        let all = Setup.strange(before, key).merging(mine) { $1 }
+        if Setup.print(all) != Setup.print(before) || rev == 0 { rev = try await put(key, Value(setup: try Setup.pack(all)), head: ["id": String(key.dropFirst(6))]) }
         state.marks[key] = Mark(mine: print, rev: rev)
         state.keep()
     }
@@ -722,7 +750,7 @@ final class Vault {
             // One that wasn't read yet.
             if known == nil, let print = book.print(page) {
                 if papers[print.file] == nil { papers[print.file] = PDFDocument(url: Papers.file(book.id, print.file)) }
-                text = papers[print.file]?.page(at: print.page)?.string ?? ""
+                text = papers[print.file]?.page(print.page)?.string ?? ""
             }
             one["text"] = String(text.prefix(most))
             return one
@@ -779,15 +807,12 @@ final class Vault {
         for index in 0..<count {
             try Task.checkCancellation()
             // What was typed here is there as LaTeX, with its formulas.
-            let text = if let typed { index == 0 ? String(typed.body.prefix(60_000)) : "(The whole text stands with page 1.)" } else { await Studio.make { String((pdf.page(at: index)?.string ?? "").prefix(most)) } }
+            let text = if let typed { index == 0 ? String(typed.body.prefix(60_000)) : "(The whole text stands with page 1.)" } else { await Studio.make { String((pdf.page(index)?.string ?? "").prefix(most)) } }
             pages.append(["id": "\(index + 1)", "text": text])
             // A thick book is read, and looked at only where most of them begin.
             guard pictures, index < 300 else { continue }
             let picture = await Studio.make { () -> Data? in
-                guard let one = pdf.page(at: index) else { return nil }
-                // It may lie on its side.
-                let box = one.bounds(for: .cropBox), scale = 1500 / max(box.width, box.height, 1), size = CGSize(width: box.width * scale, height: box.height * scale)
-                return Remote.fit(one.thumbnail(of: one.rotation % 180 == 0 ? size : CGSize(width: size.height, height: size.width), for: .cropBox)).data
+                pdf.page(index).flatMap { Papers.picture($0, within: CGSize(width: 1500, height: 1500)) }.map { Remote.fit($0).data }
             }
             if let picture { parts.append(("\(index + 1).jpg", picture)) }
             if parts.count >= 20 {
@@ -803,6 +828,7 @@ final class Vault {
 
     /// What was sent before, as far as it is still there.
     private func still(_ draft: Value?) async throws -> Value? {
+        try paid()
         guard var draft, !draft.blobs.isEmpty else { return nil }
         let gone = Set(try await Remote.shared.ask("/app/cloud/missing", "POST", ["blobs": draft.blobs])["missing"] as? [String] ?? [])
         draft.files = draft.files.filter { !$0.value.contains { gone.contains($0.blob) } }
@@ -824,6 +850,7 @@ final class Vault {
     /// Several small files in one piece. Returns where each of them lies.
     private func send(_ parts: [(name: String, data: Data)], large: Bool) async throws -> [String: [Spot]] {
         guard !parts.isEmpty else { return [:] }
+        try paid()
         let lock = try lock()
         let (id, body, files) = try await Self.off {
             let id = lock.name(parts.map { Data($0.name.utf8) + $0.data })
@@ -844,6 +871,7 @@ final class Vault {
 
     /// One file, in as many pieces as it needs.
     private func send(_ file: URL) async throws -> [Spot] {
+        try paid()
         let lock = try lock()
         let names = try await Self.off { () -> [(id: String, length: Int)] in
             let data = try Data(contentsOf: file, options: .mappedIfSafe)

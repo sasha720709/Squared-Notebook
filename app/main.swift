@@ -192,6 +192,15 @@ final class Try: UIViewController {
         if CommandLine.arguments.contains("moodle") { return await moodle() }
         if CommandLine.arguments.contains("stress") { return await stress() }
         if CommandLine.arguments.contains("edits") { return await edits() }
+        if CommandLine.arguments.contains("absurd") { return await absurd() }
+        if CommandLine.arguments.contains("leaks") { return await leaks() }
+        if CommandLine.arguments.contains("shell") { return await shell() }
+        if CommandLine.arguments.contains("reader") { return await reads() }
+        if CommandLine.arguments.contains("pieces") { return await pieces() }
+        if CommandLine.arguments.contains("romp") { return await romp() }
+        if CommandLine.arguments.contains("typing") { return await typing() }
+        if CommandLine.arguments.contains("ramble") { return await ramble() }
+        if CommandLine.arguments.contains("stuck") { return await stuck() }
         if CommandLine.arguments.contains("pauses") { return await pauses() }
         if CommandLine.arguments.contains("plain") { return plain() }
         if CommandLine.arguments.contains("merge") { return await merge() }
@@ -232,6 +241,7 @@ final class Try: UIViewController {
         if CommandLine.arguments.contains("ghosts") { return await ghosts() }
         if CommandLine.arguments.contains("leaf") { return await leaf() }
         if CommandLine.arguments.contains("focus") { return await focus() }
+        if CommandLine.arguments.contains("calm") { return await calm() }
         if CommandLine.arguments.contains("hello") { return await hello() }
         if CommandLine.arguments.contains("colours") { return await colours() }
         if CommandLine.arguments.contains("visit") { return await visit() }
@@ -704,12 +714,19 @@ final class Delegate: UIResponder, UIApplicationDelegate {
     }
 }
 
+// "strict": the system closes the program as soon as anything beside the main thread changes a layer.
+if CommandLine.arguments.contains("strict"), getenv("CA_ASSERT_MAIN_THREAD_TRANSACTIONS") == nil {
+    setenv("CA_ASSERT_MAIN_THREAD_TRANSACTIONS", "1", 1)
+    setenv("CA_DEBUG_TRANSACTIONS", "1", 1)
+    if let path = CommandLine.unsafeArgv[0] { execv(path, CommandLine.unsafeArgv) }
+}
 for one in [SIGTRAP, SIGABRT, SIGSEGV, SIGBUS, SIGILL] {
     signal(one) { which in
         print("Z S stopped by \(which)")
-        for line in Thread.callStackSymbols.dropFirst(14).prefix(200) where !line.contains("AttributeGraph") { print("Z L S " + line.dropFirst(4).prefix(200)) }
+        for line in Thread.callStackSymbols.dropFirst(["pieces", "strict", "ramble"].contains(where: CommandLine.arguments.contains) ? 0 : 14).prefix(200) where !line.contains("AttributeGraph") { print("Z L S " + line.dropFirst(4).prefix(200)) }
         fflush(stdout)
-        _exit(1)
+        // Somebody would open the app again: the workflow does that for "ramble", which goes on then.
+        _exit(CommandLine.arguments.contains("ramble") ? 77 : 1)
     }
 }
 NSSetUncaughtExceptionHandler { error in

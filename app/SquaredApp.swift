@@ -36,6 +36,7 @@ struct SquaredApp: App {
         Keeping.shared.begin([.icloud: icloud, .drive: drive, .cloud: vault])
         cloud.also = { Keeping.shared.sync() }
         Remote.shared.begin(store, cloud, reading)
+        Subscription.shared.begin()
         _store = State(initialValue: store)
         _cloud = State(initialValue: cloud)
         _icloud = State(initialValue: icloud)
@@ -52,6 +53,7 @@ struct SquaredApp: App {
                 Look.use()
                 cloud.sync()
                 Remote.shared.arrive()
+                Tally.opened()
                 Account.shared.check()
                 if !Phone.here { Task { await Moodle.shared.look() } }
                 Task {
@@ -62,6 +64,7 @@ struct SquaredApp: App {
             case .background:
                 Keeping.shared.finish()
                 Remote.shared.leave()
+                Tally.left()
             default:
                 break
             }
@@ -74,7 +77,7 @@ extension URLSession {
     static let own: URLSession = {
         let way = URLSessionConfiguration.ephemeral
         way.urlCache = nil
-        way.protocolClasses = [Campus.self, Cable.self] + (way.protocolClasses ?? [])
+        way.protocolClasses = [Campus.self, Cable.self, RambleNet.self] + (way.protocolClasses ?? [])
         way.requestCachePolicy = .reloadIgnoringLocalCacheData
         return URLSession(configuration: way)
     }()

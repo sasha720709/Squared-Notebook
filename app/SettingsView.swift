@@ -22,7 +22,7 @@ struct SettingsView: View {
                     }
                 }
                 KeepingRow()
-                if !Phone.here { MoodleRow() }
+                if !Phone.here, Moodle.offered { MoodleRow() }
                 Section {
                     Button { trash = true } label: {
                         let count = store.bin.count + store.thrownFiles.count
@@ -35,6 +35,7 @@ struct SettingsView: View {
                 }
                 ExportSection(everything: everything)
                 ReportSection()
+                TallySection()
                 Section {
                     if !Phone.here { NavigationLink("What's new") { News() } }
                     Button("Show the welcome again") {
@@ -50,12 +51,13 @@ struct SettingsView: View {
                     Link("Privacy policy", destination: Self.privacy)
                     LabeledContent("Build", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "")
                 }
+                Trying()
             }
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { Button("Done") { dismiss() } }
             .onAppear { First.shared.found(.settings) }
-            .fullScreenCover(isPresented: $trash) { TrashView() }
+            .fullScreenCover(isPresented: $trash) { TrashView().environment(store) }
             .modifier(Exporting(everything: everything))
         }
     }
