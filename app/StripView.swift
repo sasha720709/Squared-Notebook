@@ -180,6 +180,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         addGestureRecognizer(press)
         addInteraction(UIDropInteraction(delegate: self))
         Line.measure()
+        Task { await Nib.learn() }
         for name in [Notification.Name.NSUndoManagerDidCloseUndoGroup, .NSUndoManagerDidUndoChange, .NSUndoManagerDidRedoChange] {
             NotificationCenter.default.addObserver(self, selector: #selector(undoChanged), name: name, object: nil)
         }
@@ -673,12 +674,19 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
 
     /// An empty page gets a canvas that never had ink. Any other one could show what was written on it before.
     private func canvas(for ink: PKDrawing) -> PageView {
+        if Leaf.mode == 0 { return spare.popLast() ?? made() }
         let empty = ink.strokes.isEmpty
         // One that was put away this very moment can still have a step for undo that iOS closes only at the end of its turn.
         // Wiped before that, there would be nothing to close, and iOS can stop an app for it.
         let free = spare.indices.filter { spare[$0].canvas.undo.groupingLevel == 0 }
-        guard let index = free.last(where: { spare[$0].inked != empty }) ?? (empty ? nil : free.last) else { return PageView() }
+        guard let index = free.last(where: { spare[$0].inked != empty }) ?? (empty ? nil : free.last) else { return made() }
         return spare.remove(at: index)
+    }
+
+    private func made() -> PageView {
+        let begun = CACurrentMediaTime()
+        defer { (Leaf.made, Leaf.making) = (Leaf.made + 1, Leaf.making + CACurrentMediaTime() - begun) }
+        return PageView()
     }
 
     /// The next page needs no new canvas in the middle of a movement, also if it is empty.

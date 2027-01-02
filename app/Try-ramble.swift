@@ -567,7 +567,9 @@ extension Try {
             print("Z A \(number)")
             fflush(stdout)
             let what = await deed()
+            eventEnds()
             await wait(dice.one([0, 0, 0.05, 0.1, 0.3, 0.8]))
+            eventEnds()
             let told = pulse.take(), long = told.split(separator: " ").compactMap { Int($0) }.first ?? 0
             print("Z A \(number) \(what), \(long) ms")
             fflush(stdout)

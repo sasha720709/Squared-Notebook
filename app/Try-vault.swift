@@ -11,12 +11,18 @@ import UIKit
     static var bad = 0
     static var dice = Dice(state: 1)
     static var calls: [String] = [], sent = 0, got = 0, lost = 0
+    /// Something happens while the so manieth piece is on its way.
+    static var then: (piece: Int, deed: () -> Void)?
 
     static func before(_ request: URLRequest) throws {
         guard online else { throw URLError(.notConnectedToInternet) }
         if bad > 0, dice.one(in: bad) { lost += 1; throw URLError(.networkConnectionLost) }
         calls.append((request.httpMethod ?? "") + " " + (request.url?.path ?? ""))
         sent += request.httpBody?.count ?? 0
+        if let now = then, count("PUT /app/cloud/blob") == now.piece {
+            then = nil
+            now.deed()
+        }
     }
     static func after(_ request: URLRequest, _ data: Data) throws {
         got += data.count
@@ -307,7 +313,7 @@ extension Try {
         check(UserDefaults.standard.bool(forKey: "organize") && UserDefaults.standard.string(forKey: "provider") == "gemini", "the AI after installing it again: \(Setup.here(Setup.aiPlace))")
         say("installed again: \(Net.told)")
 
-        await claude(one, waves)
+        await claude(one, waves, small)
 
         // Signed out: it stays, and what is written then doesn't go anywhere. Signed in again, it does.
         one.take()
@@ -448,7 +454,7 @@ extension Try {
     }
 
     /// The app is closed, and Claude reads what is in the cloud.
-    private func claude(_ one: Gadget, _ waves: UUID) async {
+    private func claude(_ one: Gadget, _ waves: UUID, _ small: UUID) async {
         let vault = Vault.shared, remote = Remote.shared
         remote.turn(true)
         await remote.newCode()
@@ -457,10 +463,46 @@ extension Try {
         check(status == 200, "Claude can't connect: \(status ?? 0)")
         for _ in 0..<50 where !vault.linked { await wait(0.1) }
         check(vault.linked, "the app doesn't know that Claude is connected")
+        // Once Claude is connected the app makes the pictures by itself. Then there is nothing more to send.
+        await one.sync()
+        await one.sync()
         Net.fresh()
         await one.sync()
-        await one.sync()
-        say("the pictures for Claude: \(Net.told), \(vault.trouble ?? "no trouble")")
+        check(Net.count("PUT") == 0, "the pictures are sent again and again: \(Net.calls)")
+        // A version of the app that draws pages in another way makes their pictures once more, and nothing else.
+        func otherWay() async {
+            Vault.drawn += 1
+            one.take()
+            remote.arrive()
+            for _ in 0..<50 where !remote.linked { await wait(0.1) }
+            Net.fresh()
+        }
+        if Vault.drawn > 0 {
+            await otherWay()
+            await one.sync()
+            await one.sync()
+            let pictures = Net.sent, pieces = Net.count("PUT /app/cloud/blob")
+            say("the pictures for Claude: \(Net.told), \(pieces) pieces, \(vault.trouble ?? "no trouble")")
+            check(pieces > 3, "drawn in another way, and only \(pieces) pieces are sent")
+            Net.fresh()
+            await one.sync()
+            check(Net.count("PUT") == 0, "the pictures are sent again and again after the other way: \(Net.calls)")
+            // What is written while they are made goes before the rest of them.
+            await otherWay()
+            var begun = 0
+            Net.then = (3, {
+                begun = Net.calls.count
+                one.write(small, 444)
+                _ = vault.sync()
+            })
+            await one.sync()
+            await one.sync()
+            let after = Net.calls.dropFirst(begun).filter { $0.hasPrefix("PUT /app/cloud/thing") }
+            let place = after.firstIndex { $0.hasSuffix(small.uuidString) } ?? -1
+            say("once more, and written meanwhile: \(Net.told), it is number \(place + 1) of \(after.count) that went after it, \(vault.trouble ?? "no trouble")")
+            check(Net.then == nil && (0...1).contains(place) && place < after.count - 1, "what was written waits for the pictures: \(after)")
+            check(Net.sent > pictures * 6 / 10 && Net.sent < pictures * 13 / 10, "drawn in another way: \(Net.sent) bytes instead of about \(pictures)")
+        }
         // The app is closed. The iPad keeps what it has.
         Calls.away = true
         remote.leave()
@@ -656,14 +698,15 @@ extension Try {
 
     // MARK: Who pays
 
-    /// "vault pays": it was free until now, and from today on it is sold.
+    /// "vault pays": it was free until now, and from today on it is sold. "vault pays edition": the version in the App Store,
+    /// where it is sold from the beginning.
     private func pays() async {
         let vault = Vault.shared, subscription = Subscription.shared, until = "\(Int((Date.now.timeIntervalSince1970 + 3600) * 1000))"
-        let one = Gadget("one").take()
+        let free = !Subscription.sold, one = Gadget("one").take()
         let book = make(2, down: true, into: one.store)
         await one.signIn("payer")
         await one.settle()
-        check(vault.whole && !vault.unpaid, "before it is sold: \(vault.trouble ?? "not whole")")
+        check(free ? vault.whole && !vault.unpaid : vault.unpaid && !vault.whole, "at first: unpaid \(vault.unpaid), whole \(vault.whole), \(vault.trouble ?? "no trouble")")
         // The app in which one can subscribe. The cloud asks only that one.
         subscription.trying = true
         one.write(book, 444)
@@ -678,7 +721,7 @@ extension Try {
         let two = Gadget("two").take()
         await two.signIn("payer")
         await two.settle()
-        check(two.store[book] != nil && !two.marks(book).contains(444), "on another device: \(two.names), \(two.marks(book))")
+        check((two.store[book] != nil) == free && !two.marks(book).contains(444), "on another device: \(two.names), \(two.marks(book))")
         // Claude can't be connected now.
         Remote.shared.turn(true)
         await Remote.shared.newCode()
@@ -724,9 +767,11 @@ extension Try {
         check(vault.unpaid && two.store[book] != nil, "given back: unpaid \(vault.unpaid), \(two.names)")
         // It was only a try, and is over. Later everybody is asked, whatever the app says.
         subscription.trying = false
-        two.write(book, 555)
-        await two.settle()
-        check(vault.whole && !vault.unpaid, "after the try: unpaid \(vault.unpaid), \(vault.trouble ?? "no trouble")")
+        if free {
+            two.write(book, 555)
+            await two.settle()
+            check(vault.whole && !vault.unpaid, "after the try: unpaid \(vault.unpaid), \(vault.trouble ?? "no trouble")")
+        }
         _ = await Net.helper("/sold")
         two.write(book, 666)
         await two.sync()
