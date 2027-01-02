@@ -115,9 +115,10 @@ actor Qwen {
         }
     }
 
-    /// Memory is short, and nobody asks anything.
+    /// Memory is short, and nobody asks anything. Without a model there is nothing to give back: only asking for that would
+    /// start all of MLX, and take more.
     func leave() {
-        guard !busy else { return }
+        guard !busy, model != nil else { return }
         model = nil
         Memory.clearCache()
     }
