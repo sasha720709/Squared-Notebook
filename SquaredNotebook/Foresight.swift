@@ -162,16 +162,19 @@ final class Foresight {
                 guard place.maxY > top, view.free(CGRect(x: place.minX, y: top, width: place.width, height: place.maxY - top)) else { return nil }
                 return moved
             }
-            let one = hand.ink(words, tall: tall, gap: gap, pen: wide, color: color, seed: seed)
+            // As the line climbs, so do the words behind it. A short line says little about that.
+            let slope = climb * min(box.width / tall / 25, 1)
+            func start(_ x: Double, _ width: Double) -> Double { right ? base + climb * (x + width) - slope * width : base + climb * x }
+            let one = hand.ink(words, tall: tall, gap: gap, climb: slope, pen: wide, color: color, seed: seed)
             let room = right ? box.minX - space - 16 : size.width - 16 - box.maxX - space
             if one.width <= room {
                 let x = right ? box.minX - space - one.width : box.maxX + space
-                return laid(x, base + climb * x, one)
+                return laid(x, start(x, one.width), one)
             }
             guard whole else { return nil }
-            let left = right ? 20 : box.minX, most = right ? box.maxX - 20 : size.width - 20 - box.minX
-            let more = hand.ink(words, within: most, tall: tall, gap: gap, pen: wide, color: color, seed: seed)
-            return more.width > most + 1 || more.lines > 2 ? nil : laid(right ? box.maxX - more.width : left, base + climb * left + gap, below: true, more)
+            let most = right ? box.maxX - 20 : size.width - 20 - box.minX
+            let more = hand.ink(words, within: most, tall: tall, gap: gap, climb: slope, pen: wide, color: color, seed: seed), x = right ? box.maxX - more.width : box.minX
+            return more.width > most + 1 || more.lines > 2 ? nil : laid(x, start(x, more.width) + gap, below: true, more)
         }
     }
 }
