@@ -12,7 +12,7 @@ extension CALayer { var backgroundFilters: [Any]? { get { nil } set {} } }
 func NSSelectorFromString(_ s: String) -> Selector { no() }
 protocol _Speaks {}
 extension NSObject: _Speaks {}
-extension _Speaks { func accessibilityActivate() -> Bool { false }; func accessibilityElementCount() -> Int { 0 }; func accessibilityElement(at: Int) -> Any? { nil }; func responds(to: Selector!) -> Bool { false } }
+extension _Speaks { func accessibilityActivate() -> Bool { false }; func accessibilityIncrement() {}; func accessibilityDecrement() {}; func method(for: Selector!) -> OpaquePointer! { nil }; func accessibilityElementCount() -> Int { 0 }; func accessibilityElement(at: Int) -> Any? { nil }; func responds(to: Selector!) -> Bool { false } }
 extension UIApplication { func perform(_ s: Selector!) -> Unmanaged<AnyObject>? { nil }; func sendEvent(_ e: UIEvent) {} }
 func clock_gettime_nsec_np(_ c: Int32) -> UInt64 { 0 }
 let CLOCK_UPTIME_RAW: Int32 = 8

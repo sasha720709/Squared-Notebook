@@ -20,4 +20,9 @@ func task_threads(_ t: mach_port_t, _ l: UnsafeMutablePointer<thread_act_array_t
 func class_getInstanceMethod(_ one: AnyClass?, _ name: Selector) -> OpaquePointer? { no() }
 func method_exchangeImplementations(_ a: OpaquePointer, _ b: OpaquePointer) {}
 func class_getClassMethod(_ one: AnyClass?, _ name: Selector) -> OpaquePointer? { no() }
+func class_getInstanceVariable(_ one: AnyClass?, _ name: String) -> OpaquePointer? { no() }
+func class_getSuperclass(_ one: AnyClass?) -> AnyClass? { no() }
+func class_copyIvarList(_ one: AnyClass?, _ count: UnsafeMutablePointer<UInt32>?) -> UnsafeMutablePointer<OpaquePointer>? { no() }
+func ivar_getName(_ one: OpaquePointer) -> UnsafePointer<CChar>? { no() }
+func object_getIvar(_ one: Any?, _ spot: OpaquePointer) -> Any? { no() }
 func method_getImplementation(_ one: OpaquePointer) -> OpaquePointer { no() }
