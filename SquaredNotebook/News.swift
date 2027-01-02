@@ -203,8 +203,12 @@ struct News: View {
             Change(sign: "iphone.radiowaves.left.and.right", title: "Knock two devices together", text: "Open “Bump test” in Settings on both of them, and try whether they find each other."),
         ],
         [
-            Change(sign: "signature", title: "Write like me", text: "In Settings, under Handwriting, write a few lines. Then the AI can write in your own hand when you ask."),
-            Change(sign: "text.append", title: "Finish my lines", text: "Turn it on there, pause while you write, and the rest appears faintly. Tap it to keep it."),
+            Change(sign: "signature", title: "Write like me", text: "The AI can write in your own hand when you ask."),
+            Change(sign: "text.append", title: "Finish my lines", text: "Turn it on in Settings, under Handwriting. Pause while you write, and the rest appears faintly. Tap it to keep it."),
+        ],
+        [
+            Change(sign: "signature", title: "Your handwriting, without a sample", text: "The app learns it from what you write, in each notebook by itself."),
+            Change(sign: "equal", title: "Sums are finished too", text: "Write 2 + 2 = and pause. Turn on “Finish my lines” in Settings, under Handwriting."),
         ],
     ]
 
