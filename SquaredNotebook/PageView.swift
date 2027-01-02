@@ -1842,7 +1842,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
                 let new = Thing(kind, from: start, to: end, color: kind == .note ? desk.light : desk.shade, bare: desk.canvas)
                 set(things + [new])
                 hold(new.id)
-                if kind == .note { write(new) }
+                if kind == .note, held == new.id { write(new) }
             }
         default:
             strip?.hold(false, meant: !loop.parted)
@@ -1853,7 +1853,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     /// A tap where nothing is: a note, or a place to write.
     private func drop(at point: CGPoint) {
         if tool == .comment { return comment(at: point) }
-        guard let desk = strip?.desk, tool == .note || tool == .text else { return }
+        guard !turnedAway, let desk = strip?.desk, tool == .note || tool == .text else { return }
         var new = tool == .note ? Thing(.note, from: CGPoint(x: point.x - 100, y: point.y - 100), to: CGPoint(x: point.x + 100, y: point.y + 100), color: desk.light)
             : Thing(.text, from: point, to: CGPoint(x: point.x + 40, y: point.y + 32), color: desk.shade)
         if new.kind == .text { new.box.origin.y -= 16 }
@@ -1998,6 +1998,9 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
 
     /// Nothing is written while a picture or a shape is in the hand.
     private func hold(_ id: UUID) {
+        // The page was left while this was being drawn. It stays there, but in the hand it would hold the pages, and no tap
+        // could put it down.
+        guard !turnedAway else { return }
         deselect()
         held = id
         let thing = things.first { $0.id == id }
@@ -2012,6 +2015,9 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         canvas.isScrollEnabled = false
         strip?.holding(true, self)
     }
+
+    /// Another page is open by now.
+    private var turnedAway: Bool { strip.map { !$0.down && $0.page !== self } ?? false }
 
     func letGo() {
         guard held != nil else { return }
