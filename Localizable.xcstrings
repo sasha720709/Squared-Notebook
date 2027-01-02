@@ -38825,48 +38825,48 @@
         }
       }
     },
-    "Hold the round button at the lower right and say what to find, open, move or type up. Without an AI, it searches." : {
+    "Hold the round button at the lower right and say what to find, open, move or type up. It is there once an AI is set up." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Удерживайте круглую кнопку справа внизу и скажите, что найти, открыть, переместить или набрать. Без ИИ она ищет."
+            "value" : "Удерживайте круглую кнопку справа внизу и скажите, что найти, открыть, переместить или набрать. Она появляется, когда подключён ИИ."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "החזיקו את הכפתור העגול בפינה התחתונה ואמרו מה למצוא, לפתוח, להעביר או להקליד. בלי AI הוא מחפש."
+            "value" : "החזיקו את הכפתור העגול בפינה התחתונה ואמרו מה למצוא, לפתוח, להעביר או להקליד. הוא מופיע אחרי שמחברים AI."
           }
         },
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "اضغط مطولًا على الزر الدائري في الزاوية السفلية وقل ما تريد إيجاده أو فتحه أو نقله أو تحويله إلى نص مطبوع. من دون ذكاء اصطناعي، يقوم بالبحث."
+            "value" : "اضغط مطولًا على الزر الدائري في الزاوية السفلية وقل ما تريد إيجاده أو فتحه أو نقله أو تحويله إلى نص مطبوع. يظهر بعد إعداد ذكاء اصطناعي."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Halte den runden Knopf unten rechts gedrückt und sag, was gefunden, geöffnet, verschoben oder abgetippt werden soll. Ohne KI sucht er."
+            "value" : "Halte den runden Knopf unten rechts gedrückt und sag, was gefunden, geöffnet, verschoben oder abgetippt werden soll. Er ist da, sobald eine KI eingerichtet ist."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Maintenez le bouton rond en bas à droite et dites quoi trouver, ouvrir, déplacer ou taper à l’ordinateur. Sans IA, il fait une recherche."
+            "value" : "Maintenez le bouton rond en bas à droite et dites quoi trouver, ouvrir, déplacer ou taper à l’ordinateur. Il apparaît dès qu’une IA est configurée."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mantén pulsado el botón redondo de abajo a la derecha y di qué buscar, abrir, mover o pasar a máquina. Sin IA, busca."
+            "value" : "Mantén pulsado el botón redondo de abajo a la derecha y di qué buscar, abrir, mover o pasar a máquina. Aparece en cuanto hay una IA configurada."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tieni premuto il pulsante rotondo in basso a destra e di' cosa trovare, aprire, spostare o trascrivere. Senza IA, cerca."
+            "value" : "Tieni premuto il pulsante rotondo in basso a destra e di' cosa trovare, aprire, spostare o trascrivere. Compare non appena è configurata un'IA."
           }
         }
       }
@@ -48573,6 +48573,98 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "L’ultima riga delle Impostazioni. Non costa soldi veri."
+          }
+        }
+      }
+    },
+    "Knock two devices together" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Стукните два устройства друг о друга"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הקישו שני מכשירים זה בזה"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اطرق جهازين أحدهما بالآخر"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stoß zwei Geräte aneinander"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cognez deux appareils l’un contre l’autre"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choca dos dispositivos entre sí"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fai toccare due dispositivi con un colpetto"
+          }
+        }
+      }
+    },
+    "Open “Bump test” in Settings on both of them, and try whether they find each other." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Откройте «Bump test» в настройках на обоих и проверьте, найдут ли они друг друга."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "פתחו את ״Bump test״ בהגדרות בשניהם, ובדקו אם הם מוצאים זה את זה."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "افتح «Bump test» في الإعدادات على كليهما، وجرّب هل يجد أحدهما الآخر."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffne auf beiden „Bump test“ in den Einstellungen und probier, ob sie sich finden."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrez « Bump test » dans les réglages des deux, et voyez s’ils se trouvent."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre «Bump test» en los ajustes de los dos y prueba si se encuentran."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri «Bump test» nelle impostazioni di entrambi e prova se si trovano."
           }
         }
       }

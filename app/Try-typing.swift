@@ -50,12 +50,16 @@ final class Meanwhile {
     }
 
     private func pause(_ seconds: Double) async {
-        Self.turn()
+        ended()
         try? await Task.sleep(for: .seconds(seconds))
-        Self.turn()
+        ended()
     }
-    /// The end of an event of the system: only then an undo manager closes its step, and in the program for the Mac none ever comes.
-    static func turn() { RunLoop.main.run(mode: .default, before: .now) }
+    /// An event of the system is over: only then an undo manager closes its step. Inside the app that comes by itself. In the
+    /// program for the Mac no event ever comes, and the program says here how to close a step.
+    static var ends: (UndoManager) -> Void = { _ in }
+    private func ended() {
+        for one in store[book]?.pages ?? [] { if let view = desk.strip.view(one) { Self.ends(view.canvas.undo) } }
+    }
     private func until(_ most: Double = 2, _ right: () -> Bool) async {
         let end = Date.now + most
         while !right(), Date.now < end { await pause(0.01) }
@@ -158,11 +162,13 @@ final class Meanwhile {
                 tap.at = CGPoint(x: (new ? box.minX + 20 : box.midX) * zoom, y: (new ? box.minY + 20 : box.midY) * zoom)
                 let before = Set(view.things.map(\.id))
                 view.perform(NSSelectorFromString("tapped:"), with: tap)
+                ended()
                 if new, let laid = view.things.first(where: { !before.contains($0.id) }) { thing = laid.id }
             }
             var part = CGPoint(x: 0.05, y: 0.05)
             if place == .last { part = CGPoint(x: 0.95, y: 0.95) } // 1.1
             if fields().isEmpty { press(part) }
+            ended()
         }
         guard let field = fields().first else { return false }
         return field.isFirstResponder
@@ -208,7 +214,7 @@ final class Meanwhile {
     private func back(_ what: String) async {
         await rests()
         guard let view, desk.strip.page === view else { return }
-        func seen() -> String { view.things.filter { $0.kind != .text || !$0.words.isEmpty }.map { "\($0.id)\($0.box)\($0.words)\($0.color)" }.joined(separator: "|") + "\(view.pictures.map(\.box))\(view.drawing.strokes.count)" }
+        func seen() -> String { view.things.filter { $0.kind != .text || !$0.words.isEmpty }.map { "\($0.id)\($0.box)\($0.words)\($0.color)" }.joined(separator: "|") + "\(view.pictures.map(\.box))\(view.drawing.strokes.count)\(store[book]?.wide(page) == true)" }
         let all = things, before = seen()
         var steps = 0, idle = 0
         while view.canvas.undo.canUndo, steps < 40 {
@@ -457,6 +463,7 @@ final class Meanwhile {
                 names.append(deed.name)
                 trying("round \(round), \(place.rawValue): \(names.joined(separator: ", "))")
                 await deed.work(self)
+                ended()
                 count += 1
                 if up(3) == 0 { await pause(0.06) }
                 whole("round \(round), \(place.rawValue), \(names.joined(separator: ", "))")
@@ -475,6 +482,7 @@ extension Try {
     /// "typing": everything else while somebody types. "typing cell last" only in tables, "typing chance 7" only by chance, with this seed.
     func typing() async {
         let words = CommandLine.arguments, one = Meanwhile(store, in: view, say: { say($0) }, check: { check($0, $1) }, trying: { print("Z A \($0)"); fflush(stdout) })
+        Meanwhile.ends = { $0.ends() }
         let places = Meanwhile.Place.allCases.filter { words.contains($0.rawValue) }, seed = words.compactMap { Int($0) }.first ?? 1
         if !words.contains("chance") {
             for place in places.isEmpty ? Meanwhile.Place.allCases : places {

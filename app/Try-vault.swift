@@ -295,12 +295,16 @@ extension Try {
         check(one.store.document(file) != nil, "a file that was put back is gone again")
 
         // The app is deleted and installed again. Nobody has to sign in.
+        UserDefaults.standard.set(true, forKey: "organize")
+        UserDefaults.standard.set("gemini", forKey: "provider")
+        await one.sync()
         let before = one.all
         one.wipe()
         check(vault.on && one.store.notebooks.isEmpty, "after installing it again: signed in \(vault.on), \(one.names)")
         Net.fresh()
         await one.settle()
         check(before == one.all, "after installing it again: \(differ(before, one.all))")
+        check(UserDefaults.standard.bool(forKey: "organize") && UserDefaults.standard.string(forKey: "provider") == "gemini", "the AI after installing it again: \(Setup.here(Setup.aiPlace))")
         say("installed again: \(Net.told)")
 
         await claude(one, waves)

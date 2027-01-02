@@ -233,9 +233,11 @@ extension Try {
             number += 1
             _ = pulse.take()
             let what = await deed()
+            eventEnds()
             print("Z A \(number) \(what), page \(desk.at) of \(desk.count)")
             fflush(stdout)
             await wait(dice.one([0, 0, 0, 0.02, 0.1, 0.4]))
+            eventEnds()
             whole(what)
             if let trouble = desk.trouble { troubles[trouble, default: 0] += 1; desk.trouble = nil }
             let told = pulse.take(), long = told.split(separator: " ").compactMap { Int($0) }.first ?? 0

@@ -424,3 +424,9 @@ extension PrintView {
     for p,a,b in (('app/PageView.swift','    private let print = PrintView()','    private let print = PrintView.made()'),('app/DocumentView.swift','tiles = PrintView()','tiles = PrintView.made()')):
         s=open(p).read(); assert s.count(a)==1,a; open(p,'w').write(s.replace(a,b))
     p='app/PageView.swift'; s=open(p).read(); open(p,'w').write(s+'\nextension PageView { var leaf: PrintView { print } }\n')
+
+# What was chosen for the AI has a file of its own only after build 241 (try/icloud.swift). Older apps keep nothing of it.
+p='app/Setup.swift'
+if os.path.exists(p):
+    s=open(p).read()
+    if 'aiPlace' not in s: open(p,'w').write(s+'\nextension Setup {\n    static let aiPlace = place + "-AI"\n    static func here(_ place: String) -> [String: Any] { place == Self.place ? here : [:] }\n}\n')

@@ -14,6 +14,7 @@ extension NSObject: _Speaks {}
 extension _Speaks { func accessibilityActivate() -> Bool { false }; static func instancesRespond(to: Selector!) -> Bool { false }; func accessibilityIncrement() {}; func accessibilityDecrement() {}; func method(for: Selector!) -> OpaquePointer! { nil }; func accessibilityElementCount() -> Int { 0 }; func accessibilityElement(at: Int) -> Any? { nil }; func responds(to: Selector!) -> Bool { false } }
 extension UIView { @discardableResult func perform(_ s: Selector!, with object: Any!) -> Unmanaged<AnyObject>! { nil } }
 extension UIApplication { func perform(_ s: Selector!) -> Unmanaged<AnyObject>? { nil }; func sendEvent(_ e: UIEvent) {} }
+extension UndoManager { @discardableResult func perform(_ s: Selector!) -> Unmanaged<AnyObject>! { nil } }
 func clock_gettime_nsec_np(_ c: Int32) -> UInt64 { 0 }
 let CLOCK_UPTIME_RAW: Int32 = 8
 func mach_absolute_time() -> UInt64 { 0 }
