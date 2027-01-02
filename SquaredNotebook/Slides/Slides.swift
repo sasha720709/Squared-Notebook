@@ -38,11 +38,10 @@ final class Slides {
         static let page = Spot(x: 0, y: 0, wide: 1 / 12_700, high: 1 / 12_700)
     }
 
-    /// `most`: how many slides, from the first one on.
-    static func pdf(_ data: Data, most: Int = .max) throws -> Data {
+    static func pdf(_ data: Data) throws -> Data {
         guard !data.starts(with: [0xD0, 0xCF, 0x11, 0xE0]) else { throw Trouble(text: "It has a password, or it is in the old .ppt format. Save it as .pptx without a password and import it again.") }
         let out = NSMutableData()
-        try Slides(data, into: out).draw(most)
+        try Slides(data, into: out).drawAll()
         return out as Data
     }
 
@@ -57,11 +56,11 @@ final class Slides {
         self.context = context
     }
 
-    private func draw(_ most: Int) throws {
+    private func drawAll() throws {
         let links = package.links(main), slides = (package.xml(main)?["sldIdLst"]?.all("sldId") ?? []).compactMap { $0.link("id").flatMap { links[$0]?.target } }
         guard !slides.isEmpty else { throw Trouble(text: "There are no slides in it.") }
         let from = package.xml(main)?.whole("firstSlideNum") ?? 1
-        for (index, slide) in slides.prefix(most).enumerated() {
+        for (index, slide) in slides.enumerated() {
             autoreleasepool {
                 context.beginPDFPage(nil)
                 context.saveGState()

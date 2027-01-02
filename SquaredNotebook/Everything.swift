@@ -120,7 +120,7 @@ struct ExportSection: View {
             if !everything.busy, !everything.missing.isEmpty {
                 Text("Not in the zip: \(everything.missing.joined(separator: ", "))").font(.footnote).foregroundStyle(.red)
             }
-        } footer: { Text("A zip with your notebooks as PDFs and your documents.") }
+        } footer: { Text("A zip with every notebook as a PDF and your documents, in the same folders as here.") }
     }
 }
 
