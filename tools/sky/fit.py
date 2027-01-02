@@ -11,6 +11,8 @@ sub('Store.swift',[('        if new.changed < last { new.changed = Self.later(ne
   ('book.changed = Self.later(.now, than: max(book.changed, touched[id] ?? .distantPast))','book.changed = Sky.naive ? .now + Sky.clock : Self.later(.now + Sky.clock, than: max(book.changed, touched[id] ?? .distantPast))'),
   ('var inUse: Set<UUID> { Set(','var inUse: Set<UUID> { Gadget.held ?? Set(')])
 sub('ICloud.swift',[('here: true, up: true, clash:','here: Lazy.isHere(Sky.place.appending(path: name)), up: true, clash:')])
+import os
+if os.path.exists(A+'Subscription.swift'): sub('Subscription.swift',[('DateComponentsFormatter.localizedString(from: time, unitsStyle: .full)','"\\(time)"')])
 s=open(sys.argv[2]+'/try/icloud.swift').read()
 s=re.sub(r'^import (PencilKit|SwiftUI|UIKit)\n','',s,flags=re.M)
 s='@testable import Apple; import Foundation; import Observation\n'+s
