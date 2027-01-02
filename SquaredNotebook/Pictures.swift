@@ -183,12 +183,14 @@ final class Holder: UIView {
         corner.layer.borderColor = UIColor.white.cgColor
         corner.layer.borderWidth = 2.5
         corner.isAccessibilityElement = true
-        corner.accessibilityLabel = String(localized: "Size of the picture")
+        corner.accessibilityLabel = String(localized: "Size")
+        corner.accessibilityIdentifier = "holder.size"
         bin.setImage(UIImage(systemName: "trash", withConfiguration: UIImage.SymbolConfiguration(pointSize: 14, weight: .semibold)), for: .normal)
         bin.tintColor = .white
         bin.backgroundColor = .systemRed
         bin.layer.cornerRadius = 17
-        bin.accessibilityLabel = String(localized: "Delete the picture")
+        bin.accessibilityLabel = String(localized: "Delete")
+        bin.accessibilityIdentifier = "holder.bin"
         bin.addAction(UIAction { [weak self] _ in self?.thrown() }, for: .touchUpInside)
         // A view of its own: a border lies over everything inside, also over the bin.
         edge.layer.borderColor = UIColor(red: 0.137, green: 0.22, blue: 0.722, alpha: 1).cgColor
