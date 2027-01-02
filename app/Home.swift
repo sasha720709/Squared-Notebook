@@ -474,7 +474,13 @@ struct TapAway: UIViewRepresentable {
             window?.addGestureRecognizer(tap)
         }
 
-        @objc private func tapped() { away() }
+        /// A moment later: some of what can be tapped is only there while somebody types, and has to hear the tap first.
+        @objc private func tapped() {
+            Task { [weak self] in
+                try? await Task.sleep(for: .milliseconds(50))
+                self?.away()
+            }
+        }
 
         func gestureRecognizer(_ one: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
             guard let window, !bounds.insetBy(dx: -6, dy: -6).contains(touch.location(in: self)) else { return false }

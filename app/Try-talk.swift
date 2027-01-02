@@ -125,13 +125,14 @@ extension Try {
                 await play([Glide(from: at, to: at, start: 0.05, long: 0.02, lift: 0)])
                 await wait(0.8)
             }
-            for (name, at) in [("between the files", CGPoint(x: size.width - 12, y: 560)), ("on a file", CGPoint(x: pad ? 430 : 90, y: 300)), ("beside the title", CGPoint(x: size.width - 60, y: 150))] {
+            for (name, at) in [("first", CGPoint(x: size.width - 12, y: 560)), ("between the files", CGPoint(x: size.width - 12, y: 560)), ("on a file", CGPoint(x: pad ? 430 : 90, y: 300)), ("beside the title", CGPoint(x: size.width - 60, y: 150))] {
                 field()?.becomeFirstResponder()
                 await wait(0.9)
                 check(field()?.isFirstResponder == true, "\(name): it can't be typed in")
                 if let one = field() { await tap(one.convert(CGPoint(x: 30, y: one.bounds.midY), to: nil)) }
                 check(field()?.isFirstResponder == true, "\(name): a tap in the field takes the keyboard away")
-                if name == "between the files" { shot() }
+                // A picture keeps the app busy for a moment; the same place is then tapped without one.
+                if name == "between the files" { shot(); await wait(0.6) }
                 await tap(at)
                 check(field()?.isFirstResponder != true, "\(name): the keyboard stays")
             }
