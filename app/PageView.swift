@@ -752,7 +752,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
 
     /// Undo brings this ink back, and redo what is there by then.
     private func back(to old: PKDrawing) {
-        let apart = CommandLine.arguments.contains("ring")
+        let apart = CommandLine.arguments.contains("ring") || CommandLine.arguments.contains("ownhand")
         if apart { canvas.undo.groupsByEvent = false; canvas.undo.beginUndoGrouping() }
         defer { if apart { canvas.undo.endUndoGrouping() } }
         canvas.undo.registerUndo(withTarget: self) { page in
@@ -764,7 +764,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
 
     /// Undo takes the last strokes off again.
     private func written(_ count: Int) {
-        let apart = CommandLine.arguments.contains("ring")
+        let apart = CommandLine.arguments.contains("ring") || CommandLine.arguments.contains("ownhand")
         if apart { canvas.undo.groupsByEvent = false; canvas.undo.beginUndoGrouping() }
         defer { if apart { canvas.undo.endUndoGrouping() } }
         canvas.undo.registerUndo(withTarget: self) { page in
@@ -1518,7 +1518,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     private func turn(_ wide: Bool, _ ink: PKDrawing, _ pictures: [Picture], _ things: [Thing]) {
         guard let strip, let desk = strip.desk else { return }
         let old = (wide: size == Paper.wide, ink: canvas.drawing, pictures: self.pictures, things: self.things)
-        let apart = CommandLine.arguments.contains("ring")
+        let apart = CommandLine.arguments.contains("ring") || CommandLine.arguments.contains("ownhand")
         if apart { canvas.undo.groupsByEvent = false; canvas.undo.beginUndoGrouping() }
         defer { if apart { canvas.undo.endUndoGrouping() } }
         canvas.undo.registerUndo(withTarget: self) { page in
@@ -1596,7 +1596,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     private func set(_ new: [Picture]) {
         let old = pictures
         guard new != old else { return }
-        let apart = CommandLine.arguments.contains("ring")
+        let apart = CommandLine.arguments.contains("ring") || CommandLine.arguments.contains("ownhand")
         if apart { canvas.undo.groupsByEvent = false; canvas.undo.beginUndoGrouping() }
         defer { if apart { canvas.undo.endUndoGrouping() } }
         canvas.undo.registerUndo(withTarget: self) { page in

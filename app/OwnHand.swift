@@ -91,21 +91,21 @@ struct Sample: Identifiable {
     /// Shows how it came out.
     let trial: String
 
-    private init(_ language: String, _ letters: [[String]], _ sentences: [String], _ trial: String) {
+    private init(_ language: String, _ letters: [[String]], more: [String] = [], _ sentences: [String], _ trial: String) {
         (self.language, self.trial) = (language, trial)
-        steps = (letters + [["0123456789", ".,?!:;()+-=/%'\""]]).map { $0.map { Row(text: $0, single: true) } } + [sentences.map { Row(text: $0) }]
+        steps = (letters + [["0123456789", ".,?!:;()+-=/%'\""] + more]).map { $0.map { Row(text: $0, single: true) } } + [sentences.map { Row(text: $0) }]
     }
 
-    private static let latin = [["abcdefghijklm", "nopqrstuvwxyz"], ["ABCDEFGHIJKLM", "NOPQRSTUVWXYZ"]]
+    private static let latin = [["abcdefghijklm", "nopqrstuvwxyz", "ABCDEFGHIJKLM", "NOPQRSTUVWXYZ"]]
 
     static let all = [
         Sample("en", latin, ["The quick brown fox jumps over a lazy dog", "I write my notes by hand every morning", "We meet at the station before the lesson", "What is the fastest way to solve this?"], "This is how I write."),
         Sample("ru", [["абвгдеёжзий", "клмнопрстуф", "хцчшщъыьэюя"], ["АБВГДЕЖЗИК", "ЛМНОПРСТУФ", "ХЦЧШЩЭЮЯ"]], ["Съешь ещё этих мягких булок и выпей чаю", "Я пишу конспект от руки каждое утро", "Мы встретимся на вокзале перед уроком", "Как быстрее всего решить эту задачу?"], "Вот так я пишу."),
         Sample("he", [["אבגדהוזחטיכ", "למנסעפצקרשת", "ךםןףץ"], ["אבגדהוזחטיכ", "למנסעפצקרשת", "ךםןףץ"]], ["כתבתי את הסיכום ביד הבוקר", "ניפגש בתחנה לפני השיעור", "מה הדרך המהירה לפתור את זה?"], "ככה נראה כתב היד שלי."),
-        Sample("de", latin + [["äöüßÄÖÜ"]], ["Zwölf Boxkämpfer jagen Viktor quer", "Ich schreibe jeden Morgen mit der Hand", "Wir treffen uns vor der Übung am Bahnhof", "Wie löst man diese Aufgabe am schnellsten?"], "So schreibe ich."),
-        Sample("fr", latin + [["éèêëàâçîïôùûœ"]], ["Portez ce vieux whisky au juge blond", "Le matin, je prends mes notes à la main", "On se retrouve à la gare avant le cours", "Comment résoudre ça le plus vite ?"], "Voilà comment j'écris."),
-        Sample("es", latin + [["ñáéíóúü¿¡"]], ["El pingüino comió kiwis en la playa", "Cada mañana tomo mis apuntes a mano", "Nos vemos en la estación antes de clase", "¿Cómo se resuelve esto más rápido?"], "Así escribo yo."),
-        Sample("it", latin + [["àèéìòù"]], ["Ma la volpe col suo balzo è quieta", "Ogni mattina prendo appunti a mano", "Ci vediamo in stazione prima di lezione", "Come si risolve più in fretta?"], "Ecco come scrivo."),
+        Sample("de", latin, more: ["äöüßÄÖÜ"], ["Zwölf Boxkämpfer jagen Viktor quer", "Ich schreibe jeden Morgen mit der Hand", "Wir treffen uns vor der Übung am Bahnhof", "Wie löst man diese Aufgabe am schnellsten?"], "So schreibe ich."),
+        Sample("fr", latin, more: ["éèêëàâçîïôùûœ"], ["Portez ce vieux whisky au juge blond", "Le matin, je prends mes notes à la main", "On se retrouve à la gare avant le cours", "Comment résoudre ça le plus vite ?"], "Voilà comment j'écris."),
+        Sample("es", latin, more: ["ñáéíóúü¿¡"], ["El pingüino comió kiwis en la playa", "Cada mañana tomo mis apuntes a mano", "Nos vemos en la estación antes de clase", "¿Cómo se resuelve esto más rápido?"], "Así escribo yo."),
+        Sample("it", latin, more: ["àèéìòù"], ["Ma la volpe col suo balzo è quieta", "Ogni mattina prendo appunti a mano", "Ci vediamo in stazione prima di lezione", "Come si risolve più in fretta?"], "Ecco come scrivo."),
     ]
 }
 
@@ -138,7 +138,7 @@ struct OwnHandPage: View {
                     Button { writing = one } label: {
                         HStack {
                             VStack(alignment: .leading, spacing: 8) {
-                                Text(one.name).foregroundStyle(.primary)
+                                Text(one.name).foregroundStyle(Color.primary)
                                 if let hand = own.all[one.language] { Specimen(hand: hand, text: one.trial) }
                             }
                             Spacer(minLength: 8)
@@ -176,7 +176,7 @@ private struct Specimen: View {
 
     var body: some View {
         Group {
-            if let image { Image(uiImage: image).renderingMode(.template).foregroundStyle(.primary).accessibilityLabel(text) } else { Color.clear.frame(height: 40) }
+            if let image { Image(uiImage: image).renderingMode(.template).foregroundStyle(Color.primary).accessibilityLabel(text) } else { Color.clear.frame(height: 40) }
         }
         .task(id: hand) {
             let part = PKDrawing(strokes: hand.ink(text, within: 420, tall: 13, gap: 40, pen: 2.2, color: .black, seed: 4).strokes)

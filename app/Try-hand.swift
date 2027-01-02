@@ -135,7 +135,7 @@ extension Try {
             await wait(0.4)
         }
         desk.pick(.pen)
-        for (words, y, answer) in [("Meeting with Dana about", 200.0, "the new offer"), ("We meet at the station before the lesson and then we go", 400.0, "to the library to study")] {
+        for (words, y, answer) in [("Meeting with Dana about", 200.0, "the new offer"), ("We meet at the station before the lesson and then we go", 440.0, "to the library to study")] {
             stage.plain = answer
             line(words, 80, y)
             let was = count()
