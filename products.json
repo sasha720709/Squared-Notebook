@@ -1,0 +1,138 @@
+{
+ "group": {
+  "reference": "Open Write cloud",
+  "texts": {
+   "en-US": {
+    "name": "Open Write cloud"
+   },
+   "ru": {
+    "name": "Облако Open Write"
+   },
+   "he": {
+    "name": "הענן של Open Write"
+   },
+   "ar-SA": {
+    "name": "سحابة Open Write"
+   },
+   "de-DE": {
+    "name": "Open-Write-Cloud"
+   },
+   "fr-FR": {
+    "name": "Cloud Open Write"
+   },
+   "fr-CA": {
+    "name": "Nuage Open Write"
+   },
+   "es-ES": {
+    "name": "Nube de Open Write"
+   },
+   "es-MX": {
+    "name": "Nube de Open Write"
+   },
+   "it": {
+    "name": "Cloud di Open Write"
+   }
+  }
+ },
+ "note": "In the app: Settings, Your notebooks, tap Open Write cloud. The page with both plans opens. After paying, one signs in with Apple or Google, and notebooks are saved in the Open Write cloud (up to 5 GB) and can be used in the person's own Claude.",
+ "notify": "https://mcp.open-write.app/apple",
+ "products": [
+  {
+   "id": "openwrite.cloud.year",
+   "reference": "Cloud, yearly",
+   "period": "ONE_YEAR",
+   "usd": 19.99,
+   "free": "ONE_WEEK",
+   "texts": {
+    "en-US": {
+     "name": "Open Write cloud, yearly",
+     "description": "Your notebooks in your own AI, 5 GB of space"
+    },
+    "ru": {
+     "name": "Облако Open Write, на год",
+     "description": "Ваши блокноты в вашем ИИ, 5 ГБ места"
+    },
+    "he": {
+     "name": "הענן של Open Write, שנתי",
+     "description": "המחברות שלכם ב-AI שלכם, 5 GB מקום"
+    },
+    "ar-SA": {
+     "name": "سحابة Open Write، سنوي",
+     "description": "دفاترك في الذكاء الاصطناعي الخاص بك، 5 غ.ب"
+    },
+    "de-DE": {
+     "name": "Open-Write-Cloud, jährlich",
+     "description": "Notizbücher in deiner eigenen KI, 5 GB Platz"
+    },
+    "fr-FR": {
+     "name": "Cloud Open Write, annuel",
+     "description": "Vos carnets dans votre propre IA, 5 Go"
+    },
+    "fr-CA": {
+     "name": "Nuage Open Write, annuel",
+     "description": "Vos carnets dans votre propre IA, 5 Go"
+    },
+    "es-ES": {
+     "name": "Nube de Open Write, anual",
+     "description": "Tus cuadernos en tu propia IA, 5 GB"
+    },
+    "es-MX": {
+     "name": "Nube de Open Write, anual",
+     "description": "Tus cuadernos en tu propia IA, 5 GB"
+    },
+    "it": {
+     "name": "Cloud di Open Write, annuale",
+     "description": "I tuoi quaderni nella tua IA, 5 GB"
+    }
+   }
+  },
+  {
+   "id": "openwrite.cloud.month",
+   "reference": "Cloud, monthly",
+   "period": "ONE_MONTH",
+   "usd": 2.99,
+   "texts": {
+    "en-US": {
+     "name": "Open Write cloud, monthly",
+     "description": "Your notebooks in your own AI, 5 GB of space"
+    },
+    "ru": {
+     "name": "Облако Open Write, на месяц",
+     "description": "Ваши блокноты в вашем ИИ, 5 ГБ места"
+    },
+    "he": {
+     "name": "הענן של Open Write, חודשי",
+     "description": "המחברות שלכם ב-AI שלכם, 5 GB מקום"
+    },
+    "ar-SA": {
+     "name": "سحابة Open Write، شهري",
+     "description": "دفاترك في الذكاء الاصطناعي الخاص بك، 5 غ.ب"
+    },
+    "de-DE": {
+     "name": "Open-Write-Cloud, monatlich",
+     "description": "Notizbücher in deiner eigenen KI, 5 GB Platz"
+    },
+    "fr-FR": {
+     "name": "Cloud Open Write, mensuel",
+     "description": "Vos carnets dans votre propre IA, 5 Go"
+    },
+    "fr-CA": {
+     "name": "Nuage Open Write, mensuel",
+     "description": "Vos carnets dans votre propre IA, 5 Go"
+    },
+    "es-ES": {
+     "name": "Nube de Open Write, mensual",
+     "description": "Tus cuadernos en tu propia IA, 5 GB"
+    },
+    "es-MX": {
+     "name": "Nube de Open Write, mensual",
+     "description": "Tus cuadernos en tu propia IA, 5 GB"
+    },
+    "it": {
+     "name": "Cloud di Open Write, mensile",
+     "description": "I tuoi quaderni nella tua IA, 5 GB"
+    }
+   }
+  }
+ ]
+}
