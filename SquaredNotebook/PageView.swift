@@ -93,6 +93,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         early?.withLock { $0 = true }
         early = nil
     }
+    deinit { early?.withLock { $0 = true } }
     /// It was put away. The next page that is shown here brings its own print.
     func putAway() {
         forgoPrint()
@@ -393,12 +394,13 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         if let printed {
             let size = size, gone = OSAllocatedUnfairLock(initialState: false)
             early = gone
-            Self.printing.async {
+            // A view must never go away beside the main thread, as it would if this had it last.
+            Self.printing.async { [weak self] in
                 let wanted = { !gone.withLock { $0 } }
                 guard wanted() else { return }
                 let image = autoreleasepool { Papers.image(printed, size, wanted: wanted) }
                 DispatchQueue.main.async {
-                    guard self.id == id, self.printed === printed else { return }
+                    guard let self, self.id == id, self.printed === printed else { return }
                     self.under.image = image
                     self.tint()
                 }
@@ -604,10 +606,10 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         guard source == nil || under.image != nil, !pictures.contains(where: { coming.contains($0.id) }) else { return }
         let mine = tints, size = size
         let all = (source == nil ? [] : [(under.image, CGRect(origin: .zero, size: size))]) + pictures.map { (shown[$0.id]?.image, $0.box) }
-        DispatchQueue.global(qos: .userInitiated).async {
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             let tone = Tone(size, all.compactMap { image, box in image.map { ($0, box) } })
             DispatchQueue.main.async {
-                guard self.tints == mine else { return }
+                guard let self, self.tints == mine else { return }
                 self.tone = tone
                 self.soak()
                 self.sift(0)
@@ -634,13 +636,13 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             sifting = false
             guard let tone else { return }
             let page = tints, drawing = canvas.drawing, marker = tool == .marker
-            DispatchQueue.global(qos: .userInitiated).async {
+            DispatchQueue.global(qos: .userInitiated).async { [weak self] in
                 let strokes = drawing.strokes, lights = strokes.contains { $0.ink.inkType == .marker }
                 // Without a highlighter it doesn't matter.
                 let sunk = !lights && !marker || strokes.contains(where: tone.sinks)
                 DispatchQueue.main.async {
                     // The next look is on its way if something has changed meanwhile.
-                    guard self.tints == page, self.sifts == mine else { return }
+                    guard let self, self.tints == page, self.sifts == mine else { return }
                     (self.lights, self.sunk) = (lights, sunk)
                     if !self.using { self.sinking = false }
                     self.soak()
@@ -2317,15 +2319,10 @@ private final class PrintView: UIView {
 
         required init?(coder: NSCoder) { fatalError("not from a storyboard") }
 
-        /// It goes as soon as nothing of it is being drawn.
+        /// It goes a moment after the last of its tiles was drawn. The system may just be about to ask it for one more.
         nonisolated static func leave(_ one: Tiled) {
-            let busy = one.state.withLockUnchecked { state in
-                state.page = nil
-                return state.busy > 0
-            }
-            guard busy else { return }
+            one.state.withLockUnchecked { $0.page = nil }
             leaving.withLockUnchecked { $0[ObjectIdentifier(one)] = one }
-            // The last tile may have been done just before.
             one.done(0)
         }
 
