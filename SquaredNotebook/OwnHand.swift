@@ -248,8 +248,9 @@ struct SampleView: View {
                 }
             }
             .padding(24)
-            // The same when the iPad is turned: a letter has to stay below its example.
-            .frame(maxWidth: min(side, 1000))
+            // The same when the iPad is turned: a letter has to stay below its example. Every iPad is at least 744 wide, so a
+            // smaller side is a window's, and there the rows take what they can get.
+            .frame(maxWidth: side < 700 ? 1000 : min(side, 1000))
             .frame(maxWidth: .infinity)
         }
         .scrollBounceBehavior(.basedOnSize)
