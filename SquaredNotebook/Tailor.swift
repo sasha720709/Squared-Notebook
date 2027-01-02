@@ -451,7 +451,7 @@ enum Tailor {
         - keys, models, and what the AI may read or organize by itself: \(menu) › \(mind) › \(Phone.here ? String(localized: "In Open Write") : String(localized: "In your notebook"))
         - where notebooks are kept, and the account: \(menu) › \(String(localized: "Your notebooks"))
         - the connection to Claude: \(menu) › \(mind) › \(String(localized: "In your Claude app"))
-        - the languages of the handwriting\(OwnHand.offered ? ", and the sample from which the app learns to write like the user" : ""): \(menu) › \(String(localized: "Handwriting"))
+        - the languages of the handwriting\(OwnHand.offered ? ", and “\(String(localized: "Finish my lines"))”, which goes on with a line in the user's own handwriting" : ""): \(menu) › \(String(localized: "Handwriting"))
         """)
         return parts.joined(separator: "\n\n")
     }

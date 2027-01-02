@@ -1347,7 +1347,8 @@ private struct SideRow: View {
             Button { if !Upward.busy { go() } } label: {
                 HStack(spacing: 12) {
                     Image(systemName: symbol).font(.system(size: 18)).foregroundStyle(Color.sign).frame(width: 26).modifier(Hopping(clues: clue.map { [$0] } ?? []))
-                    Text(name).font(.body.weight(depth == 0 ? .medium : .regular)).lineLimit(1).truncationMode(.tail)
+                    // The menu is as wide as its names, up to a limit. A longer one goes on in a second line.
+                    Text(name).font(.body.weight(depth == 0 ? .medium : .regular)).lineLimit(2).minimumScaleFactor(0.7).multilineTextAlignment(.leading)
                     Spacer(minLength: 0)
                     if count > 0 { Text("\(count)").font(.subheadline).monospacedDigit().foregroundStyle(.secondary).padding(.trailing, 6) }
                 }

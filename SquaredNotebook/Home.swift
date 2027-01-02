@@ -408,7 +408,8 @@ struct HeaderBar<Field: View, More: View>: View {
             .besideWindowButtons(!phone)
             HStack(spacing: 12) {
                 Image(systemName: symbol).font(.system(size: 24, weight: .medium)).foregroundStyle(Color.sign)
-                Text(title).font(.largeTitle.bold()).lineLimit(1).minimumScaleFactor(narrow ? 0.5 : 1)
+                // A long name gets smaller, and goes on in a second line before it is cut off.
+                Text(title).font(.largeTitle.bold()).lineLimit(3).minimumScaleFactor(0.33)
                 Spacer(minLength: 0)
             }
             .frame(height: 44)
