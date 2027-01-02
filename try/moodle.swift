@@ -410,7 +410,12 @@ extension Try {
         check(moodle.open.map(\.id) == [34] && moodle.row.count == 11 && moodle.row.first?.id == 34, "with time left it isn't something to do")
         moodle.kept.checked?[34] = nil
         // A tap opens the window and brings nothing.
-        await tapped("Homework 5", cloud)
+        for way in [0, 1, 2, 3, 4, 0] {
+            say("WINDOW ======== way \(way)")
+            Traced.way = way; Traced.lines = []
+            moodle.kept.seen.remove(34)
+            await tapped("Homework 5", cloud)
+        }
         // The AI finds a place for one, leaves out another, and changes the words of the third.
         stage.plain = """
         ```json
@@ -516,17 +521,17 @@ extension Try {
         if CommandLine.arguments.contains("late") { await wait(4) }
         let moodle = Moodle.shared, count = moodle.row.count, hide = (presentedViewController ?? host.presentedViewController).flatMap { look($0.view, 0, "Hide") }
         say("WINDOW hide: \(hide?.accessibilityActivate() == true)")
-        for turn in 1...12 {
-            await wait(0.25)
-            say("WINDOW \(Double(turn) * 0.25) s later: \(moodle.row.count) of \(count), hidden \(moodle.kept.hidden), above \([presentedViewController, host.presentedViewController].compactMap { $0 }.map { "\($0.isBeingDismissed) \($0.isBeingPresented) \($0.transitionCoordinator != nil)" })")
+        for turn in [1, 2, 4, 8, 12] {
+            await wait(0.6)
+            say("WINDOW \(turn) later: \(moodle.row.count) of \(count), hidden \(moodle.kept.hidden), above \([presentedViewController, host.presentedViewController].compactMap { $0 }.map { "\($0.isBeingDismissed) \($0.isBeingPresented) \($0.transitionCoordinator != nil)" })")
         }
         check(moodle.row.count == count - 1 && !moodle.row.contains { $0.name == name } && presentedViewController == nil && host.presentedViewController == nil, "it isn't hidden, or the window is still there")
         moodle.showAll()
         presentedViewController?.dismiss(animated: false)
         await wait(0.5)
-        for line in Traced.lines.suffix(60) { say("WINDOW trace \(line)") }
+        for line in Traced.lines.filter { !$0.contains("asked") } { say("WINDOW trace \(line)") }
         // For comparison: does a plain small window close here at all, when what opened it is set back?
-        for inside in [false, true] {
+        for inside in [Bool]() {
             let plain = UIHostingController(rootView: PlainBubbleCheck(inside: inside))
             addChild(plain); plain.view.frame = CGRect(x: 0, y: 0, width: 400, height: 400); view.addSubview(plain.view); plain.didMove(toParent: self)
             for turn in 1...8 {

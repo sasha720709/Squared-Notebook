@@ -21,6 +21,7 @@ struct HomeworkList: View {
     @State private var shown: Int?
     /// Whether a window is still on the screen. It is there a moment longer than `shown`.
     @State private var there = false
+    @State private var later: Int?
     @State private var problem: String?
 
     private static let few = 4
@@ -72,7 +73,7 @@ struct HomeworkList: View {
                 Traced.say("HW shown \(old ?? -1) to \(shown ?? -1)")
                 problem = nil
                 // Not while it is open: it would go to another place.
-                if let old, let one = moodle.homework(old) { withAnimation(.glide) { moodle.opened(one) } }
+                if Traced.way == 1 { later = old } else if Traced.way != 4, let old, let one = moodle.homework(old) { withAnimation(.glide) { moodle.opened(one) } }
             }
         }
     }
@@ -102,7 +103,7 @@ struct HomeworkList: View {
                 // A window from in here doesn't get it by itself, and the app would close.
                 .environment(store)
                 .presentationCompactAdaptation(.popover)
-                .onAppear { there = true; Traced.say("HW there") }.onDisappear { there = false; Traced.say("HW gone") }
+                .onAppear { there = true; Traced.say("HW there") }.onDisappear { there = false; Traced.say("HW gone"); if let old = later, let one = moodle.homework(old) { later = nil; withAnimation(.glide) { moodle.opened(one) } } }
         }
         .accessibilityActions { Button("Hide") { hide(homework) } }
         .containerValue(\.homework, homework.id)
@@ -112,7 +113,11 @@ struct HomeworkList: View {
     private func hide(_ homework: Moodle.Homework) {
         Traced.say("HW hide, there \(there), shown \(shown ?? -1)")
         guard there else { return withAnimation(.glide) { moodle.hide(homework) } }
-        if !CommandLine.arguments.contains("itself") { shown = nil }
+        switch Traced.way {
+        case 2: var quick = Transaction(); quick.disablesAnimations = true; withTransaction(quick) { shown = nil }
+        case 3: Task { shown = nil }
+        default: shown = nil
+        }
         Traced.say("HW set, shown \(shown ?? -1)")
         Task {
             for _ in 1...40 where there { try? await Task.sleep(for: .seconds(0.05)) }
@@ -715,4 +720,4 @@ private struct WaysIn: ViewModifier {
     }
 }
 
-@MainActor enum Traced { static var lines: [String] = []; static func say(_ line: String) { lines.append("\(Int(CACurrentMediaTime() * 1000) % 1_000_000) " + line) } }
+@MainActor enum Traced { static var way = 0; static var lines: [String] = []; static func say(_ line: String) { lines.append("\(Int(CACurrentMediaTime() * 1000) % 1_000_000) " + line) } }
