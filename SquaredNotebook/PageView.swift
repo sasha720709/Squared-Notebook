@@ -1112,14 +1112,18 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         deselect()
     }
 
+    /// A touch was cut off on it. PencilKit may only tell later what came of that, so this view shows no other page.
+    private(set) var worn = false
+
     /// This page is put away: nothing is left that isn't on the canvas.
     func finish() {
         letGo()
+        worn = worn || now != nil || grip != nil || using || works
         if now != nil || grip != nil {
             pen.isEnabled = false
             lend(lent || tool == .lasso)
         }
-        // A touch that is still on it ends here. Later this view shows another page, and that must not hear of it.
+        // A touch that is still on it ends here, or it would go on for a page that is put away.
         if using || works {
             quit(loop)
             quit(canvas.drawingGestureRecognizer)
@@ -2317,10 +2321,12 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
 
     /// What a touch does was decided when it came down, whatever tool is chosen meanwhile.
     private enum Work { case rub, tape, comment, lay, loop }
-    private var work = Work.loop
+    private var work: Work?
 
     @objc private func looped() {
-        if loop.state == .began { work = rubs ? .rub : tool == .tape ? .tape : tool == .comment ? .comment : lays ? .lay : .loop }
+        let meant: Work = rubs ? .rub : tool == .tape ? .tape : tool == .comment ? .comment : lays ? .lay : .loop
+        let work = loop.state == .began ? meant : self.work ?? meant
+        self.work = works ? work : nil
         if work == .rub { return rub() }
         guard let first = loop.points.first, let last = loop.points.last else { return }
         let start = spot(first), end = spot(last)
