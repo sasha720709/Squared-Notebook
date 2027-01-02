@@ -250,11 +250,12 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
 
     /// Two fingers go sideways together, and the page under them can't go any further that way: they turn it. Often the
     /// second lands when the first is on its way already, and for a moment only that one moves on. It is no zoom as long as
-    /// they don't go against each other.
+    /// they don't go against each other. When one of them rests, they come apart by twice as much as their middle moves: that
+    /// is one. Less than that is two fingers that aren't equally fast yet, and iPadOS asks only once.
     private var turns: Bool {
         guard fingers, !down, !board, !gripped, spotter.twins, let way = spotter.way else { return false }
         let lead = spotter.lead, late = abs(lead.dx) > 12 && abs(lead.dx) > 2 * abs(lead.dy) && lead.dx * way.x > 0
-        return abs(way.x) > abs(way.y) && abs(way.apart) < abs(way.x) * (late ? 2.2 : 0.5) && page?.ends(way.x) != false
+        return abs(way.x) > abs(way.y) && abs(way.apart) < abs(way.x) * (late ? 2.2 : 1.2) && page?.ends(way.x) != false
     }
 
     /// Whether fingers can move or zoom a page now. Not while one of them is at work with a tool, nor when they turn it.
