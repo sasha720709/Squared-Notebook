@@ -41,7 +41,7 @@ struct Customize: View {
             }
             .navigationTitle("Appearance").navigationBarTitleDisplayMode(.inline)
             .toolbar { Button("Done") { dismiss() } }
-            .onAppear { First.shared.found(.customize) }
+            .onAppear { First.shared.found(.customize); Tally.did("look") }
             .fullScreenCover(isPresented: $arranging) { BarEditor() }
         }
     }

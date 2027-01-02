@@ -210,7 +210,8 @@ struct CopyView: View {
 
     /// The pages, and what helps to read them: the course, its instructions, and the terms on the pages.
     private func typist(_ notebook: Notebook) -> Typist {
-        Typist(notebook: notebook, pages: pages, wishes: copy.wishes, hints: Typist.hints(notebook, store, reading)) { progress = $0 }
+        Tally.did("type")
+        return Typist(notebook: notebook, pages: pages, wishes: copy.wishes, hints: Typist.hints(notebook, store, reading)) { progress = $0 }
     }
 
     private func make(again: Bool? = nil) {

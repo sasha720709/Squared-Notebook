@@ -53,6 +53,7 @@ struct SquaredApp: App {
                 Look.use()
                 cloud.sync()
                 Remote.shared.arrive()
+                Tally.opened()
                 Account.shared.check()
                 if !Phone.here { Task { await Moodle.shared.look() } }
                 Task {
@@ -63,6 +64,7 @@ struct SquaredApp: App {
             case .background:
                 Keeping.shared.finish()
                 Remote.shared.leave()
+                Tally.left()
             default:
                 break
             }

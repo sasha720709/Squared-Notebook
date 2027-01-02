@@ -78,6 +78,7 @@ final class Talk {
         guard !chat.busy, !words.isEmpty else { return }
         var shelf = Shelf(store: store, cloud: cloud, reading: reading, id: nil)
         (shelf.spot, shelf.dated, shelf.tidies) = (folder, true, tidy)
+        Tally.did("talk")
         // What was said a while ago has nothing to do with it any more.
         let alone = Date.now.timeIntervalSince(last) > 600
         last = .now

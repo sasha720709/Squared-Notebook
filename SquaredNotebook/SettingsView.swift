@@ -35,6 +35,7 @@ struct SettingsView: View {
                 }
                 ExportSection(everything: everything)
                 ReportSection()
+                TallySection()
                 Section {
                     if !Phone.here { NavigationLink("What's new") { News() } }
                     Button("Show the welcome again") {
