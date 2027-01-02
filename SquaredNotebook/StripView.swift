@@ -710,7 +710,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
     func go(to index: Int) {
         wanted = nil
         guard pages.indices.contains(index), index != at else { return }
-        page?.deselect()
+        page?.leave()
         if abs(index - at) == 1 { return glide(to: index) }
         halt()
         UIView.transition(with: self, duration: 0.22, options: .transitionCrossDissolve) {
@@ -744,7 +744,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         guard !arranging, !down, laid != .zero else { return }
         let index = min(max(Int((scroll.contentOffset.x / step).rounded()), 0), pages.count - 1)
         if index != at {
-            page?.deselect()
+            page?.leave()
             at = index
             if page == nil { tile() }
             desk?.turned(to: index)
@@ -862,7 +862,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
 
     private func choose(_ index: Int) {
         guard index != at else { return }
-        page?.deselect()
+        page?.leave()
         at = index
         if page == nil { tile() }
         // The ruler lies on the open page.

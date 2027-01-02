@@ -992,8 +992,15 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         drying = []
     }
 
+    /// Somebody goes to another page. While something is in the hand, or circled, the pages don't turn: it is put down.
+    func leave() {
+        letGo()
+        deselect()
+    }
+
     /// This page is put away: nothing is left that isn't on the canvas.
     func finish() {
+        letGo()
         if now != nil {
             pen.isEnabled = false
             lend(lent || tool == .lasso)
