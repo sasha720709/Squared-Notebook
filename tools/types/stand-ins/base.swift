@@ -256,3 +256,5 @@ extension Notification.Name { static let NSUndoManagerDidUndoChange = Self(""), 
 enum FilterOperation { case compress, decompress }
 final class InputFilter<D: DataProtocol> { init(_ o: FilterOperation, using: Algorithm, bufferCapacity: Int = 65536, readingFrom: @escaping (Int) throws -> D?) throws {}; func readData(ofLength: Int) throws -> Data? { nil } }
 struct Algorithm { static let zlib = Self(), lzfse = Self(), lz4 = Self(), lzma = Self() }
+
+public let NSURLErrorNetworkUnavailableReasonKey = "NSURLErrorNetworkUnavailableReasonKey"

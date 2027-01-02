@@ -11,6 +11,7 @@ extension Try {
         UserDefaults.standard.set(true, forKey: "reading")
         let book = make(3, down: false), pages = store[book]!.pages, file = Disk.folder(book).appending(path: "pages.json")
         try! Disk.write(PKDrawing().dataRepresentation(), to: Disk.ink(book, pages[1]))
+        Key.allow(.claude, true)
         check(Job.reading.ready, "there is no AI: put \"key\" on the line")
         func kept() -> [String: [String: Any]] {
             Disk.queue.sync {}

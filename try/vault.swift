@@ -7,6 +7,8 @@ import UIKit
 /// The way to the cloud: it can be gone, or lose what is sent or what comes back. ways.py puts it into Remote.
 @MainActor enum Net {
     static var online = true
+    /// Every byte costs something, as over the hotspot of a phone: what may not go over such a connection doesn't.
+    static var dear = false
     /// One of so many requests is lost, on the way there or on the way back.
     static var bad = 0
     static var dice = Dice(state: 1)
@@ -16,6 +18,10 @@ import UIKit
 
     static func before(_ request: URLRequest) throws {
         guard online else { throw URLError(.notConnectedToInternet) }
+        if dear, !request.allowsExpensiveNetworkAccess {
+            let why: Int = URLError.NetworkUnavailableReason.expensive.rawValue
+            throw URLError(.notConnectedToInternet, userInfo: [NSURLErrorNetworkUnavailableReasonKey: why])
+        }
         if bad > 0, dice.one(in: bad) { lost += 1; throw URLError(.networkConnectionLost) }
         calls.append((request.httpMethod ?? "") + " " + (request.url?.path ?? ""))
         sent += request.httpBody?.count ?? 0
@@ -453,6 +459,50 @@ extension Try {
         return book
     }
 
+    /// Over the hotspot of a phone, while the pictures of all pages are missing: what is written in a long notebook goes at once
+    /// and by itself, nothing says that it waits, and with Wi-Fi the pictures follow.
+    private func dear(_ one: Gadget, _ waves: UUID, _ pictures: Int, _ otherWay: () async -> Void) async {
+        let vault = Vault.shared
+        Net.dear = true
+        await otherWay()
+        one.write(waves, 555)
+        await one.sync()
+        func went() -> Int { Net.calls.count { $0.hasPrefix("PUT /app/cloud/thing") && $0.hasSuffix(waves.uuidString) } }
+        let state = "waits \(vault.waits), whole \(vault.whole), \(vault.trouble ?? "no trouble")"
+        say("over a hotspot: \(Net.told), sent \(went()) times, \(state)")
+        check(went() == 1 && Net.count("PUT /app/cloud/blob") == 1, "written over a hotspot: \(Net.calls)")
+        check(Net.sent < pictures / 4, "written over a hotspot: \(Net.sent) bytes")
+        check(!vault.waits && vault.whole && vault.trouble == nil, "all that was written is there, and it says: \(state)")
+        // So does a long PDF, without a look at its pages.
+        let long = URL.temporaryDirectory.appending(path: "Long.pdf")
+        let made: Data = UIGraphicsPDFRenderer(bounds: CGRect(x: 0, y: 0, width: 500, height: 700)).pdfData { (context: UIGraphicsPDFRendererContext) in
+            for leaf in 1...26 {
+                context.beginPage()
+                let words = NSString(string: "Leaf \(leaf)")
+                words.draw(at: CGPoint(x: 60, y: 80), withAttributes: [.font: UIFont.systemFont(ofSize: 30)])
+            }
+        }
+        try! made.write(to: long)
+        do { try one.store.take([long], into: nil) } catch { check(false, "it can't be brought in: \(error)") }
+        await wait(0.5)
+        Net.fresh()
+        await one.sync()
+        let after = "waits \(vault.waits), whole \(vault.whole), \(vault.trouble ?? "no trouble")"
+        say("a long PDF over a hotspot: \(Net.told), \(after)")
+        check(Net.count("PUT /app/cloud/thing") == 1 && Net.count("PUT /app/cloud/blob") == 1, "a long PDF over a hotspot: \(Net.calls)")
+        check(!vault.waits && vault.whole && vault.trouble == nil, "the long PDF is there, and it says: \(after)")
+        Net.fresh()
+        await one.sync()
+        check(Net.count("PUT") == 0, "pictures go over a hotspot: \(Net.calls)")
+        Net.dear = false
+        await one.sync()
+        say("with Wi-Fi again: \(Net.told)")
+        check(Net.sent > pictures * 6 / 10 && Net.sent < pictures * 2, "with Wi-Fi again: \(Net.sent) bytes instead of about \(pictures) and a little more")
+        Net.fresh()
+        await one.sync()
+        check(Net.count("PUT") == 0, "the pictures are sent again and again after the hotspot: \(Net.calls)")
+    }
+
     /// The app is closed, and Claude reads what is in the cloud.
     private func claude(_ one: Gadget, _ waves: UUID, _ small: UUID) async {
         let vault = Vault.shared, remote = Remote.shared
@@ -502,6 +552,7 @@ extension Try {
             say("once more, and written meanwhile: \(Net.told), it is number \(place + 1) of \(after.count) that went after it, \(vault.trouble ?? "no trouble")")
             check(Net.then == nil && (0...1).contains(place) && place < after.count - 1, "what was written waits for the pictures: \(after)")
             check(Net.sent > pictures * 6 / 10 && Net.sent < pictures * 13 / 10, "drawn in another way: \(Net.sent) bytes instead of about \(pictures)")
+            await dear(one, waves, pictures, otherWay)
         }
         // The app is closed. The iPad keeps what it has.
         Calls.away = true
