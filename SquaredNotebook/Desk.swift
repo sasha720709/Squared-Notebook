@@ -837,6 +837,7 @@ final class Desk {
     func flush() {
         pending?.cancel()
         quiet?.cancel()
+        if id != nil { strip.note() }
         save()
         store?.settle()
         Disk.queue.sync {}

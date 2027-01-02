@@ -125,6 +125,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     /// The one that is being drawn, and the one whose words are being written.
     private let sketch = ThingView()
     private var writing: (thing: Thing, field: UITextView)?
+    private var noting: DispatchWorkItem?
     /// How much further the page can be moved up while words are typed near its end, which the keyboard would hide.
     private var lifts = 0.0
     private let holder = Holder()
@@ -720,6 +721,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         let all = steps
         steps = []
         guard !busy else { return }
+        // What is being typed is a step of its own.
+        if let thing = writing?.thing, thing.words != things.first(where: { $0.id == thing.id })?.words { written() }
         merge()
         for back in all {
             if back, canvas.undo.canUndo { canvas.undo.undo() } else if !back, canvas.undo.canRedo { canvas.undo.redo() }
@@ -1453,6 +1456,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         if writing?.thing.id == id {
             writing?.thing.color = new[index].color
             writing?.field.textColor = new[index].ink(dark)
+            note()
         }
         placeHolder()
         choices()
@@ -1544,14 +1548,33 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         field.contentInset.top = max(0, (place.height - high) / 2)
     }
 
+    /// A moment after the last letter.
+    private func noteSoon() {
+        noting?.cancel()
+        let work = DispatchWorkItem { [weak self] in self?.note() }
+        noting = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1, execute: work)
+    }
+
+    /// Keeps what was typed so far, while one goes on typing: the app may be left with the keyboard still up, and the
+    /// system may close it then. For undo all of it is one step, once the keyboard goes.
+    func note() {
+        guard let thing = writing?.thing, let index = things.firstIndex(where: { $0.id == thing.id }) else { return }
+        var all = things
+        (all[index].words, all[index].letters, all[index].box) = (thing.words, thing.letters, thing.box)
+        if let desk = strip?.desk, desk.things(id) != all { desk.setThings(all, on: id) }
+    }
+
     func textViewDidChange(_ field: UITextView) {
         writing?.thing.words = field.text
         writing?.thing.grow()
         placeHolder()
         layField()
+        noteSoon()
     }
 
     func textViewDidEndEditing(_ field: UITextView) {
+        note()
         guard let (thing, _) = writing else { return }
         writing = nil
         field.removeFromSuperview()
@@ -1590,9 +1613,11 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         holder.choices = UIMenu(children: [palette] + rest)
     }
 
+    /// The words that are being written are done: what comes next changes the same shape.
+    private func written() { writing?.field.resignFirstResponder() }
+
     private func double(_ id: UUID) {
-        // With the words that were just typed.
-        writing?.field.resignFirstResponder()
+        written()
         guard var new = things.first(where: { $0.id == id }) else { return }
         new.id = UUID()
         new.box = new.box.offsetBy(dx: 30, dy: 30)
