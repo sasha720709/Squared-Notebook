@@ -530,14 +530,11 @@ final class ICloud {
             let new = try await Self.off { try Export.notebook(in: data) }
             guard new.id == id, try await papers(of: new) else { return false }
             let mark = state.marks[key], mine = store[id]
-            // Another device has sent an older version once more.
-            if let mine, mine.changed > new.changed, knew(key, new.changed) {
-                try await Self.off { try Export.takeChat(data) }
-                return try await up(mine, print)
-            }
             if let mine {
                 // Something was written here that isn't in the other: then there are two notebooks.
                 var apart = false
+                // By who has written in them, all devices decide the same. That comes first: a device that has taken over another
+                // version since also knows the older one, and two of them would go on replacing each other's forever.
                 if let all = signed(mine), new.writers != nil, mine.changed != new.changed {
                     // One that has become a notebook of its own already counts as older too. If both have, the newer wins.
                     let own = doubled(new) && (mine.changed > new.changed || !doubled(mine))
@@ -546,6 +543,10 @@ final class ICloud {
                         return try await up(mine, print)
                     }
                     apart = !holds(key, new, all)
+                } else if mine.changed > new.changed, knew(key, new.changed) {
+                    // Another device has sent an older version once more.
+                    try await Self.off { try Export.takeChat(data) }
+                    return try await up(mine, print)
                 } else if mark?.mine != print || print == nil {
                     // Changed on both sides. Only a name or a place is no reason for two notebooks, what was written is.
                     // Every device makes the same welcome notebook by itself, so there both sides know how it was at first.
