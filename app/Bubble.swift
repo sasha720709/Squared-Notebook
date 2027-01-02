@@ -27,6 +27,8 @@ struct Turning: UIViewControllerRepresentable {
     }
 }
 
+func flagged(_ name: String) -> Bool { CommandLine.arguments.contains(name) }
+
 /// The small window that is open. There is never more than one.
 @MainActor enum Bubble {
     fileprivate static weak var inside: UIViewController?
@@ -49,7 +51,8 @@ private struct Found: UIViewControllerRepresentable {
     func makeUIViewController(context: Context) -> UIViewController {
         let controller = UIViewController()
         controller.view.isUserInteractionEnabled = false
-        (place.controller, Bubble.inside) = (controller, controller)
+        place.controller = controller
+        if !flagged("alone") { Bubble.inside = controller }
         return controller
     }
     func updateUIViewController(_ controller: UIViewController, context: Context) {}
@@ -68,6 +71,7 @@ private struct Closing<Inside: View>: ViewModifier {
                 Task {
                     try? await Task.sleep(for: .seconds(0.1))
                     guard !open, let there = place.controller, there.viewIfLoaded?.window != nil, let under = there.presentingViewController, let window = under.presentedViewController, !window.isBeingDismissed else { return }
+                    print("Z W   closed by hand, under it \(type(of: under))")
                     under.dismiss(animated: true)
                 }
             }
@@ -80,7 +84,7 @@ extension View {
         modifier(Closing(open: open, inside: inside)).onReceive(Turning.soon) { _ in
             guard open.wrappedValue else { return }
             var quick = Transaction()
-            quick.disablesAnimations = true
+            quick.disablesAnimations = !flagged("gentle")
             withTransaction(quick) { open.wrappedValue = false }
         }
     }

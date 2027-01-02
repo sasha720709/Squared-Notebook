@@ -515,7 +515,7 @@ extension Try {
         // Closed from outside, as when the iPad is turned, it opens again each time.
         for turn in 1...3 {
             NotificationCenter.default.post(name: Notification.Name("Turning"), object: nil)
-            await wait(0.9)
+            await wait(CommandLine.arguments.contains("late") ? 3 : 0.9)
             check(presentedViewController == nil && host.presentedViewController == nil, "closed from outside it is still there, \(turn)")
             let again = look(host.view, 0, name), pressed = again?.accessibilityActivate()
             await wait(1)

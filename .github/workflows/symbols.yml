@@ -55,7 +55,7 @@ jobs:
             [ -n "$heavy" ] && { wait $heavy || true; heavy=; }
             grep -E "^Z " out.txt || true
             grep -E "^P:" out.txt >> pictures.txt || true
-            grep -vE "^Z |^P:" out.txt | tail -5 | cut -c1-280 | sed 's/^/Z L /'
+            grep -vE "^Z |^P:" out.txt | tail -$(case "$what" in *loud*) echo 80;; *) echo 5;; esac) | cut -c1-280 | sed 's/^/Z L /'
             # "strict": what the system says about layers that were changed beside the main thread.
             case "$what" in *strict*) grep -aE "CoreAnimation|CATransaction|layout engine" out.txt | cut -c1-220 | sort | uniq -c | sort -rn | head -12 | sed 's/^/Z L /' || true;; esac
           done < <(awk 'NR % 2 == ${{ matrix.line }} % 2' what.txt)

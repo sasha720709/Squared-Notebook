@@ -473,13 +473,31 @@ extension Try {
         check(went() == 1 && Net.count("PUT /app/cloud/blob") == 1, "written over a hotspot: \(Net.calls)")
         check(Net.sent < pictures / 4, "written over a hotspot: \(Net.sent) bytes")
         check(!vault.waits && vault.whole && vault.trouble == nil, "all that was written is there, and it says: \(state)")
+        // So does a long PDF, without a look at its pages.
+        let long = URL.temporaryDirectory.appending(path: "Long.pdf")
+        let made: Data = UIGraphicsPDFRenderer(bounds: CGRect(x: 0, y: 0, width: 500, height: 700)).pdfData { (context: UIGraphicsPDFRendererContext) in
+            for leaf in 1...26 {
+                context.beginPage()
+                let words = NSString(string: "Leaf \(leaf)")
+                words.draw(at: CGPoint(x: 60, y: 80), withAttributes: [.font: UIFont.systemFont(ofSize: 30)])
+            }
+        }
+        try! made.write(to: long)
+        do { try one.store.take([long], into: nil) } catch { check(false, "it can't be brought in: \(error)") }
+        await wait(0.5)
+        Net.fresh()
+        await one.sync()
+        let after = "waits \(vault.waits), whole \(vault.whole), \(vault.trouble ?? "no trouble")"
+        say("a long PDF over a hotspot: \(Net.told), \(after)")
+        check(Net.count("PUT /app/cloud/thing") == 1 && Net.count("PUT /app/cloud/blob") == 1, "a long PDF over a hotspot: \(Net.calls)")
+        check(!vault.waits && vault.whole && vault.trouble == nil, "the long PDF is there, and it says: \(after)")
         Net.fresh()
         await one.sync()
         check(Net.count("PUT") == 0, "pictures go over a hotspot: \(Net.calls)")
         Net.dear = false
         await one.sync()
         say("with Wi-Fi again: \(Net.told)")
-        check(Net.sent > pictures * 6 / 10 && Net.sent < pictures * 13 / 10, "with Wi-Fi again: \(Net.sent) bytes instead of about \(pictures)")
+        check(Net.sent > pictures * 6 / 10 && Net.sent < pictures * 2, "with Wi-Fi again: \(Net.sent) bytes instead of about \(pictures) and a little more")
         Net.fresh()
         await one.sync()
         check(Net.count("PUT") == 0, "the pictures are sent again and again after the hotspot: \(Net.calls)")

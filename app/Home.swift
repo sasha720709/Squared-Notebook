@@ -405,8 +405,11 @@ struct HeaderBar<Field: View, More: View>: View {
             .onGeometryChange(for: Double.self) { box in
                 let all = box.bounds(of: .named("header")) ?? box.frame(in: .local)
                 return Tongue.backwards ? all.maxX - box.size.width : -all.minX
-            } action: { if abs($0 - aside) > 0.5 { aside = $0 } }
-            .besideWindowButtons(!phone)
+            } action: { now in
+                print("Z W   the row stands at \(now), before at \(aside)")
+                if !flagged("still"), abs(now - aside) > 0.5 { aside = now }
+            }
+            .besideWindowButtons(!phone && !flagged("flat"))
             HStack(spacing: 12) {
                 Image(systemName: symbol).font(.system(size: 24, weight: .medium)).foregroundStyle(Color.sign)
                 Text(title).font(.largeTitle.bold()).lineLimit(1).minimumScaleFactor(narrow ? 0.5 : 1)
