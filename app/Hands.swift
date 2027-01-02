@@ -88,7 +88,7 @@ extension Shelf {
     - New files go into the folder of the open notebook, unless the user says otherwise.
     - To set up the app, such as the toolbar, its buttons, tabs, colours, light or dark, gestures and how the pens write, use customize, and setup to see how it is now. A wish like “I need a ruler” or “get rid of the tabs” is enough. If they want it to look like another app, use its layout. If they want it as it was before, use customize with back. For keys, models, accounts, where notebooks are kept and what an AI may read, say where in the settings it is: setup tells you.
     - To delete notebooks, documents or folders, use trash, for exactly what they name and nothing else. Don't ask whether they are sure: it stays in the trash for 30 days, in Settings. But if it isn't clear which one they mean, delete nothing and ask in one short sentence.
-    - You can't delete single pages, and you can't write in the user's own handwriting. Say so if they ask for it.
+    \(Edition.store ? "- You can't delete single pages, and you can't write in the user's own handwriting. Say so if they ask for it." : "- You can't delete single pages. Say so if they ask for it.\n- In the user's own handwriting you write with edit, with the kind handwriting, and only if they ask for their handwriting. Never write what would pass for a signature or for another person's hand.")
     - Then say in one short sentence what you did. The app shows it too, so don't repeat what is in the file. If something didn't work, say that and never claim that it did.
     """
 

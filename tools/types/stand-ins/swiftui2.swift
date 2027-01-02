@@ -519,6 +519,7 @@ extension View {
     nonisolated func dynamicTypeSize(_ s: DynamicTypeSize) -> some View { self }
     nonisolated func dynamicTypeSize<R: RangeExpression>(_ s: R) -> some View where R.Bound == DynamicTypeSize { self }
     nonisolated func disabled(_ b: Bool) -> some View { self }
+    nonisolated func buttonRepeatBehavior(_ b: ButtonRepeatBehavior) -> some View { self }
     nonisolated func allowsHitTesting(_ b: Bool) -> some View { self }
     nonisolated func id<I: Hashable>(_ i: I) -> some View { self }
     nonisolated func tag<V: Hashable>(_ v: V, includeOptional: Bool = true) -> some View { self }
@@ -751,3 +752,4 @@ extension Slider {
 }
 struct ScrollAnchorRole: Hashable, Sendable { static let initialOffset = Self(), sizeChanges = Self(), alignment = Self() }
 extension Picker { init<W: View>(selection: Binding<S>, @ViewBuilder content: () -> C, @ViewBuilder label: () -> L, @ViewBuilder currentValueLabel: () -> W) {} }
+struct ButtonRepeatBehavior: Hashable, Sendable { static let automatic = Self(), enabled = Self(), disabled = Self() }

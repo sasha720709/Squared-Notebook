@@ -195,8 +195,8 @@ struct AskPanel: View {
     /// an empty one needs little room.
     private var fixed: Bool { desk.panelSize.height > 0 && (pulled || !chat.turns.isEmpty) }
 
-    /// Where its upper left corner is. Wherever it was moved, a part of its top stays in reach,
-    /// and while something is typed all of it is there.
+    /// Where its upper left corner is. Wherever it was moved, a part of its top stays in reach, and while something is
+    /// typed all of it is there. Once the iPad is turned it stays at its side, with nothing of it cut off.
     private var spot: CGPoint {
         let wide = min(desk.panelSize.width, area.width - 24)
         guard let at = desk.panelAt else {
@@ -204,9 +204,16 @@ struct AskPanel: View {
             let side: Dock = desk.panelLeft ? .left : .right, edge = 12 + (desk.dock == side ? desk.bar + 4 : 0)
             return CGPoint(x: desk.panelLeft ? edge : area.width - wide - edge, y: 12 + (under[side] ?? 0))
         }
-        let low = typing ? area.height - size.height - 8 : area.height - 64
-        return CGPoint(x: min(max(at.x, 120 - wide), area.width - 120), y: max(min(at.y, low), 4))
+        let was = desk.panelIn, turned = abs(was - area.width) > 1
+        // Who had pushed most of it out of sight finds it so.
+        let whole = turned && (was == 0 || min(at.x + wide, was) - max(at.x, 0) > wide * 0.6), part = whole ? wide + 8 : 120
+        let x = turned && was > 0 && at.x + wide / 2 > was / 2 ? at.x + area.width - was : at.x
+        let high = !whole ? 52 : fixed ? min(desk.panelSize.height, area.height - 24) : 260
+        let low = typing ? area.height - size.height - 8 : area.height - high - 12
+        return CGPoint(x: min(max(x, part - wide), area.width - part), y: max(min(at.y, low), 4))
     }
+
+    private func put(_ at: CGPoint) { (desk.panelAt, desk.panelIn) = (at, area.width) }
 
     /// Whether it is resized at the lower left: the corner that is further from the edge of the screen.
     private var left: Bool {
@@ -221,10 +228,10 @@ struct AskPanel: View {
             .onChanged { drag in
                 let first = start ?? CGRect(origin: spot, size: size)
                 start = first
-                desk.panelAt = CGPoint(x: first.minX + drag.translation.width, y: first.minY + drag.translation.height)
+                put(CGPoint(x: first.minX + drag.translation.width, y: first.minY + drag.translation.height))
             }
             .onEnded { _ in
-                desk.panelAt = spot
+                put(spot)
                 start = nil
                 desk.keepPanel()
             }
@@ -247,7 +254,7 @@ struct AskPanel: View {
                         let wide = min(max(first.width + (left ? -1 : 1) * drag.translation.width, 300), area.width - 24)
                         desk.panelSize = CGSize(width: wide, height: min(max(first.height + drag.translation.height, 220), area.height - 24))
                         // The other side stays where it is.
-                        if desk.panelAt != nil { desk.panelAt = CGPoint(x: left ? first.maxX - wide : first.minX, y: first.minY) }
+                        if desk.panelAt != nil { put(CGPoint(x: left ? first.maxX - wide : first.minX, y: first.minY)) }
                     }
                     .onEnded { _ in
                         start = nil

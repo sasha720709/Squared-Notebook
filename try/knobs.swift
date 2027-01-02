@@ -58,7 +58,7 @@ extension Try {
                     let kept = store[book]?.things(page.id).first
                     check(words(kept) == typed && kept?.box.size == page.things.first?.box.size, "\(name): kept is “\(words(kept))”, \(kept?.box.size ?? .zero)")
                 case "the bin":
-                    guard let bin = holder()?.subviews.compactMap({ $0 as? UIButton }).first(where: { $0.accessibilityLabel == String(localized: "Delete the picture") }) else { check(false, "\(name): no bin"); break }
+                    guard let bin = holder()?.subviews.compactMap({ $0 as? UIButton }).first(where: { $0.accessibilityIdentifier == "holder.bin" || $0.accessibilityLabel == String(localized: "Delete the picture") }) else { check(false, "\(name): no bin"); break }
                     for button in holder()?.subviews.compactMap({ $0 as? UIButton }).filter({ !$0.isHidden }) ?? [] {
                         let at = button.convert(CGPoint(x: button.bounds.midX, y: button.bounds.midY), to: nil), view = under(at)
                         check(view.1, "\(name): a finger on “\(button.accessibilityLabel ?? "?")” at \(Int(at.x)) \(Int(at.y)) touches \(view.0)")

@@ -212,7 +212,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     /// The pen of the app itself. What it writes lies over the ink, and is laid on the canvas when the pen rests.
     private let pen = PenGesture()
     private let ground = CALayer()
-    private var color = UIColor.black
+    private(set) var color = UIColor.black
     /// The line that is being written, those that aren't on the canvas yet, and those it may not show yet.
     private var now: Wet?
     private var fresh: [Wet] = []
@@ -290,6 +290,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     }
 
     private(set) var picked: Picked?
+    private(set) var ghost: Ghost?
     private var lifted: Lifted?
     private var carrying = false
     /// The drawing before the eraser went over it, where the eraser was last, whether it took something, and what is
@@ -528,6 +529,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         let other = tool != self.tool
         // Who takes another tool is done with what is in the hand. The next stroke would carry it otherwise, or be lost.
         if other { letGo() }
+        if other { forget() }
         // What a touch was doing with the last one ends here.
         if other, works { quit(loop) }
         if other { merge() }
@@ -832,6 +834,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         let moments = touches.map(moment)
         if let figure { return now.become(figure.moved(to: moments[moments.count - 1].at).line(now.line)) }
         now.add(moments, next: next.map { spot(canvas.convert($0, from: nil)) })
+        if let ghost, let first = now.line.nodes.first?.at, let last = moments.last?.at, hypot(last.x - first.x, last.y - first.y) * canvas.zoomScale > 8 || !ghost.box.contains(first) { forget() }
         for one in moments where hypot(one.at.x - still.at.x, one.at.y - still.at.y) * canvas.zoomScale > 3 { still = (one.at, one.time) }
     }
 
@@ -1136,6 +1139,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     func finish() {
         Leaf.note(self, "away")
         letGo()
+        forget()
         worn = worn || now != nil || grip != nil || using || works
         if now != nil || grip != nil {
             pen.isEnabled = false
@@ -1324,6 +1328,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             DispatchQueue.main.async { self.quiet = false }
             (Leaf.times, Leaf.spent) = (Leaf.times + 1, Leaf.spent + CACurrentMediaTime() - begun)
         }
+        forget()
         if stained, known == 0, !pending { redraw() }
         settle()
         // On the way there, so that the page takes one way and not two.
@@ -1615,6 +1620,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     @objc private func tapped(_ tap: UITapGestureRecognizer) {
         guard held == nil, writing == nil, chosen.range == nil, strip?.fingers == false, tool != nil else { return }
         let point = spot(tap.location(in: canvas))
+        if let ghost, ghost.box.contains(point) { return keepGhost() }
         if !putAway(at: point), !peel(at: point), !take(at: point) { drop(at: point) }
     }
 
@@ -2234,6 +2240,44 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         if both { canvas.undo.endUndoGrouping() }
     }
 
+    // MARK: What may come next
+
+    /// Whether lines are finished here: where somebody writes, and nothing else is going on.
+    var foresees: Bool { tool?.writes == true && tool != .marker && !board && strip?.desk?.canvas != true && held == nil && picked == nil && writing == nil && strip?.page === self }
+
+    /// Whether nothing is written or lies there.
+    func free(_ box: CGRect) -> Bool {
+        !drawing.strokes.contains { $0.renderBounds.intersects(box) } && !things.contains { $0.comment == nil && $0.box.intersects(box) } && !pictures.contains { $0.box.intersects(box) } && tone?.empty(box) != false
+    }
+
+    func foresee(_ strokes: [PKStroke]) {
+        forget()
+        let part = PKDrawing(strokes: strokes), box = part.bounds.insetBy(dx: -4, dy: -4), zoom = canvas.zoomScale
+        let image = UIImageView(image: Export.ink(part, box, min(zoom * traitCollection.displayScale, 4000 / max(box.width, box.height)), dark: dark))
+        image.frame = CGRect(x: box.minX * zoom, y: box.minY * zoom, width: box.width * zoom, height: box.height * zoom)
+        image.alpha = 0
+        canvas.addSubview(image)
+        // A hand slips, and letters are thin.
+        ghost = Ghost(strokes: strokes, box: box.insetBy(dx: -4, dy: -8), view: image)
+        UIView.animate(withDuration: 0.25, delay: 0, options: .allowUserInteraction) { image.alpha = 0.34 }
+    }
+
+    func forget() {
+        guard let old = ghost?.view else { return }
+        ghost = nil
+        UIView.animate(withDuration: 0.12, delay: 0, options: .allowUserInteraction) { old.alpha = 0 } completion: { _ in old.removeFromSuperview() }
+    }
+
+    /// It becomes ink like any other. One step of undo takes it back.
+    private func keepGhost() {
+        guard let strokes = ghost?.strokes else { return }
+        merge()
+        let old = canvas.drawing
+        Foresight.shared.keeps(old.strokes.count + strokes.count)
+        put(PKDrawing(strokes: old.strokes + strokes), over: old)
+        forget()
+    }
+
     // MARK: Writing
 
     /// Takes all ink off the page. Undo brings it back.
@@ -2571,6 +2615,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     /// A tap on a circle that was just drawn turns it into a lasso, and scratching over something deletes it. A tap
     /// anywhere puts the answers away. Nil for ordinary writing. The new stroke isn't among the others.
     private func meaning(of new: PKStroke, among old: @autoclosure () -> [PKStroke], after pause: TimeInterval) -> ((PageView) -> Void)? {
+        if let ghost, Stroke.isTap(new, zoom: canvas.zoomScale), ghost.box.contains(CGPoint(x: new.renderBounds.midX, y: new.renderBounds.midY)) { return { $0.keepGhost() } }
         if putsAway(new, pause) { return { _ in } }
         // A dot on a comment opens it.
         if Stroke.isTap(new, zoom: canvas.zoomScale), case let spot = CGPoint(x: new.renderBounds.midX, y: new.renderBounds.midY), pin(at: spot) != nil { return { _ = $0.peel(at: spot) } }

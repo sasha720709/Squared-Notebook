@@ -27,6 +27,7 @@ private struct BubbleHome: View {
 extension Try {
     /// "bubbles": a small window with an arrow closes when its `open` is set back, by a button in it, from outside and when the
     /// iPad is turned, opens again each time, and in a hurry the last word counts. Nothing above or under it goes along.
+    /// `Bubble.leaves` comes back once it is gone.
     func bubbles() async {
         let state = BubbleState(), host = UIHostingController(rootView: BubbleHome(state: state))
         host.traitOverrides.horizontalSizeClass = .regular
@@ -93,6 +94,23 @@ extension Try {
             await expect(true, "closed and opened within \(Int(pause * 1000)) ms")
             if index % 2 == 0 { state.open = false } else { NotificationCenter.default.post(name: Notification.Name("Turning"), object: nil) }
             await expect(false, "closed after that")
+        }
+        // Who wants to go on once it is gone: nothing is left of it then, and the next window comes at once.
+        for turn in 1...3 {
+            state.open = true
+            await expect(true, "opened to be left, \(turn)")
+            let from = CACurrentMediaTime()
+            await Bubble.leaves { state.open = false }
+            let long = Int((CACurrentMediaTime() - from) * 1000)
+            say("  left, \(turn): after \(long) ms")
+            check(window() == nil, "left, \(turn): said to be gone, and still there")
+            check(long < 1200, "left, \(turn): that took \(long) ms")
+            state.other = true
+            await expect(true, "the next one, \(turn)")
+            await Bubble.leaves { state.other = false }
+            check(window() == nil, "the next one, \(turn): said to be gone, and still there")
+            await Bubble.leaves {}
+            await wait(0.3)
         }
         check(host.view.window != nil && host.parent === self, "the page under it is gone")
         host.willMove(toParent: nil)

@@ -321,7 +321,9 @@ func CTFontCreateWithName(_ n: CFString, _ s: CGFloat, _ m: UnsafePointer<CGAffi
 func CTFontCreateUIFontForLanguage(_ t: CTFontUIFontType, _ s: CGFloat, _ l: CFString?) -> CTFont? { nil }
 func CTFontCreateCopyWithSymbolicTraits(_ f: CTFont, _ s: CGFloat, _ m: UnsafePointer<CGAffineTransform>?, _ v: CTFontSymbolicTraits, _ k: CTFontSymbolicTraits) -> CTFont? { nil }
 func CTFontCreateCopyWithAttributes(_ f: CTFont, _ s: CGFloat, _ m: UnsafePointer<CGAffineTransform>?, _ d: CTFontDescriptor?) -> CTFont { no() }
+typealias CGGlyph = UInt16
 func CTFontCreatePathForGlyph(_ f: CTFont, _ g: UInt16, _ m: UnsafePointer<CGAffineTransform>?) -> CGPath? { nil }
+func CTRunGetGlyphs(_ r: CTRun, _ o: CFRange, _ b: UnsafeMutablePointer<CGGlyph>) {}
 func CTFontGetSymbolicTraits(_ f: CTFont) -> CTFontSymbolicTraits { no() }
 func CTFontCopyPostScriptName(_ f: CTFont) -> CFString { no() }
 func CTFontCopyFamilyName(_ f: CTFont) -> CFString { no() }

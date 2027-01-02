@@ -192,11 +192,13 @@ final class Try: UIViewController {
         StepsEnd.begin()
         if CommandLine.arguments.contains("spares") { return await spares() }
         if CommandLine.arguments.contains("bubbles") { return await bubbles() }
+        if CommandLine.arguments.contains("rereads") { return await rereads() }
         if CommandLine.arguments.contains("knobs") { return await knobs() }
         if CommandLine.arguments.contains("inks") { return await inks() }
         if CommandLine.arguments.contains("moodle") { return await moodle() }
         if CommandLine.arguments.contains("stress") { return await stress() }
         if CommandLine.arguments.contains("ownhand") { return await ownHand() }
+        if CommandLine.arguments.contains("handpage") { return await handPage() }
         if CommandLine.arguments.contains("edits") { return await edits() }
         if CommandLine.arguments.contains("absurd") { return await absurd() }
         if CommandLine.arguments.contains("leaks") { return await leaks() }

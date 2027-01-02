@@ -101,8 +101,9 @@ final class Desk {
     var points: Bool { still && !reading && has(.laser) }
     /// The answers are at the side away from what is asked about, until they are moved.
     private(set) var panelLeft = false
-    /// Where the answers were moved to: their upper left corner.
+    /// Where the answers were moved to: their upper left corner, and how wide the window of the app was then.
     var panelAt = UserDefaults.standard.string(forKey: "panel.at").map { NSCoder.cgPoint(for: $0) }
+    var panelIn = UserDefaults.standard.double(forKey: "panel.in")
     /// Only the page is there, to be read. A tap ends it.
     private(set) var still = false
     /// How much of the top what lies above the pages takes, and how much of that are glasses with the page behind them.
@@ -937,6 +938,7 @@ final class Desk {
     func changed(_ page: PageView) {
         guard !gone else { return }
         Steps.log("page changed")
+        Foresight.shared.wrote(page)
         Remote.shared.used()
         unsaved[page.id] = page
         pending?.cancel()
@@ -1042,6 +1044,7 @@ final class Desk {
         UserDefaults.standard.set(panelSize.width, forKey: "panel.width")
         UserDefaults.standard.set(panelSize.height, forKey: "panel.height")
         UserDefaults.standard.set(panelAt.map { NSCoder.string(for: $0) }, forKey: "panel.at")
+        UserDefaults.standard.set(panelIn, forKey: "panel.in")
     }
 
     /// Everything but the pages goes away, or comes back.
