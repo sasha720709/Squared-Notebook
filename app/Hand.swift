@@ -28,6 +28,8 @@ struct Hand: Codable, Equatable {
         var alone = false
         /// How far it is from the letter written by itself: a hasty “a” can look like a “c”.
         var odd = 0.0
+        /// The line it comes from, by the time that was begun. A line that has grown is learned anew.
+        var line: Double?
     }
 
     var forms: [String: [Form]] = [:]
@@ -36,16 +38,8 @@ struct Hand: Codable, Equatable {
     /// The distance between words.
     var space = 1.6
     var right = false
-}
-
-/// What is to be written for it: a row of single letters with air between them, or a sentence.
-struct Row: Codable {
-    let text: String
-    var single = false
-    /// How wide the row was that the letters were written into, each below its example.
-    var wide: Double?
-
-    var letters: [String] { text.filter { $0 != " " }.map(String.init) }
+    /// Those of the styles in `Learner.General` that are most like it, the nearest first.
+    var styles: [Int]?
 }
 
 // MARK: Writing
@@ -80,6 +74,18 @@ extension Hand {
         let plain = one.folding(options: .diacriticInsensitive, locale: nil)
         if plain != one, forms[plain] != nil { return plain }
         return nil
+    }
+
+    /// With letters as people write in general, for those of this text that nobody has seen from this person yet.
+    func filled(_ text: String, _ general: Learner.General) -> Hand {
+        var hand = self
+        for letter in missing(text) {
+            // In the style that this hand is nearest to; any other is still better than a gap.
+            let inks = general.inks(letter)
+            guard let one = (styles ?? []).lazy.compactMap({ style in inks.first { $0.style == style } }).first ?? inks.first else { continue }
+            hand.forms[letter] = [Form(ink: one.ink.map { Learner.even($0, 0.06).map { Dot($0.x, $0.y, pen / tall) } })]
+        }
+        return hand
     }
 
     /// The signs in it that this person hasn't written yet.
@@ -303,17 +309,6 @@ enum Learner {
         return zip(at, at.dropFirst()).map { a, b in all[a..<b].map(\.1) }
     }
 
-    /// Each letter below its example. Who wrote without looking at the examples has left air between them, or writes it again.
-    private static func celled(_ ink: Ink, _ row: Row) -> [Ink]? {
-        let count = row.letters.count, free = parted(ink, into: count)
-        guard let wide = row.wide, wide > 0, count > 0 else { return free }
-        func cell(_ one: Ink) -> Int { min(max(Int(Box(one).middle / wide * Double(count)), 0), count - 1) }
-        if let free, free.enumerated().allSatisfy({ cell($1) == $0 }) { return free }
-        var cells = [Ink](repeating: [], count: count)
-        for line in ink where !line.isEmpty { cells[cell([line])].append(line) }
-        return cells.allSatisfy { !$0.isEmpty } ? cells : free
-    }
-
     // MARK: Where the line is
 
     static func median(_ all: [Double]) -> Double { all.isEmpty ? 0 : all.sorted()[all.count / 2] }
@@ -325,7 +320,9 @@ enum Learner {
         var lows: [(x: Double, y: Double)] = [], highs: [(x: Double, y: Double)] = [], rows = [Double](repeating: 0, count: 60)
         // Lines that are drawn with the ruler have hardly any height: they would have millions of places.
         let fine = ink.map { even($0, max(box.height / 60, box.width / 8000)) }
-        for line in fine where line.count > 2 {
+        // A minus or a dot says nothing about the height of letters: every place of it is a turn.
+        let high = ink.map { Box([$0]).height > box.height * 0.25 }, some = high.contains(true)
+        for (number, line) in fine.enumerated() where line.count > 2 && (high[number] || !some) {
             for (at, dot) in line.enumerated() {
                 rows[min(Int((dot.y - box.top) / box.height * 60), 59)] += 1
                 let near = line[max(at - 3, 0)...min(at + 3, line.count - 1)]
@@ -353,6 +350,25 @@ enum Learner {
             top = median(highs.filter { abs($0.y - climb * $0.x - top) < tall * 0.45 }.map { $0.y - climb * $0.x }.nonempty ?? [top])
         }
         return Level(base: base, tall: max(base - top, box.height * 0.1), climb: climb)
+    }
+
+    /// The same by what the line says: one of digits alone is higher than one of small letters, and it isn't to be taken for them.
+    static func level(_ ink: Ink, _ text: String, _ general: General, _ hand: Hand) -> Level? {
+        let hand = hand.filled(text, general)
+        if !text.contains(where: \.isLetter) {
+            // Too few turns to go by: the digits themselves, each as high as this person, or people in general, write it.
+            let boxes = ink.map { Box([$0]) }, most = boxes.map(\.height).max() ?? 0, high = boxes.filter { $0.height > most * 0.5 }
+            let digits = text.filter(\.isNumber).compactMap { hand.forms[String($0)]?.first }.map { Box($0.ink) }
+            guard most > 0, !high.isEmpty, !digits.isEmpty else { return nil }
+            let tall = median(high.map(\.height)) / max(median(digits.map(\.height)), 0.5)
+            return Level(base: median(high.map(\.bottom)) - median(digits.map(\.bottom)) * tall, tall: tall, climb: 0)
+        }
+        guard var level = level(ink) else { return nil }
+        let usual = hand.write(text).first.flatMap { Self.level($0.ink) }
+        guard let usual, usual.tall > 0.4, usual.tall < 3 else { return level }
+        level.tall /= usual.tall
+        level.base -= usual.base * level.tall
+        return level
     }
 
     /// Points at even distances along the line.
@@ -569,100 +585,156 @@ enum Learner {
 
     // MARK: All of it
 
-    struct Found {
-        var hand = Hand()
-        /// Rows in which the letters couldn't be told from each other.
-        var unclear: [Int] = []
-        var cuts: [(row: Int, cut: Cut)] = []
+    /// A line of a notebook, in points, and what it says.
+    struct Line {
+        var text: String
+        var ink: Ink
+        /// When it was begun.
+        var began = 0.0
     }
+
+    /// How people write in general, in a few styles: the first letters are found with it.
+    struct General: Codable {
+        struct Letter: Codable { let style: Int; let lines: [[Int]] }
+        let letters: [String: [Letter]]
+
+        func inks(_ letter: String) -> [(style: Int, ink: Ink)] {
+            (letters[letter] ?? []).map { one in (one.style, one.lines.map { line in stride(from: 0, to: line.count - 1, by: 2).map { Hand.Dot(Double(line[$0]) / 50, Double(line[$0 + 1]) / 50, 0.14) } }) }
+        }
+    }
+
+    private struct Word { var line: Int, text: [String], ink: Ink }
 
     /// Nobody writes smaller than this, in points. Dots and dashes instead of letters have no height, and measured by it
     /// everything would become endlessly large.
     private static let least = 3.0
+    /// So many forms of a letter are kept, the newest first: nobody writes alike on every day.
+    static let most = 8
 
-    static func learn(_ rows: [(row: Row, ink: Ink)], right: Bool = false) -> Found {
-        var found = Found()
-        found.hand.right = right
-        // Hebrew is turned over, so that it also runs to the right while the letters are looked for.
-        let rows = right ? rows.map { one in (one.row, one.ink.map { $0.map { Hand.Dot((one.row.wide ?? 0) - $0.x, $0.y, $0.w) } }) } : rows.map { ($0.row, $0.ink) }
-        var single: [(letter: String, ink: Ink)] = [], levels: [Double] = []
-        for (at, one) in rows.enumerated() where one.0.single {
-            guard let parts = celled(one.1, one.0), let level = level(one.1) else { found.unclear.append(at); continue }
-            let small = zip(one.0.letters, parts).filter { Self.small.contains($0.0) }.map { Box($0.1).height }
-            if small.count > 2 { levels += small } else if right, one.0.text.contains(where: { $0.isLetter }) { levels.append(level.tall) }
-            let base = stands(one.0.letters, parts) ?? level.base
-            single += zip(one.0.letters, parts).map { letter, part in
-                // Each of them stands on the line by itself, if it doesn't reach below it.
-                let low = Box(part).bottom, near = abs(low - base) < level.tall * 0.7 && !Self.low.contains(letter)
-                return (letter, placed(part, Level(base: near ? low : base, tall: 1, climb: 0)))
+    /// What these lines teach, added to what is known of this hand. The newest line comes last.
+    static func learn(_ lines: [Line], _ general: General, _ hand: Hand = Hand()) -> (hand: Hand, cuts: [(line: Int, cut: Cut)]) {
+        var hand = hand, cuts: [(line: Int, cut: Cut)] = [], talls: [Double] = [], pens: [Double] = [], gaps: [Double] = []
+        let patience = Patience(), again = Set(lines.map(\.began))
+        hand.forms = hand.forms.compactMapValues { $0.filter { $0.line.map { !again.contains($0) } ?? true }.nonempty }
+        for right in [false, true] {
+            // Hebrew is turned over, so that it also runs to the right while the letters are looked for.
+            func turned(_ ink: Ink) -> Ink { right ? ink.map { $0.map { Hand.Dot(-$0.x, $0.y, $0.w) } } : ink }
+            var words: [Word] = []
+            for (at, line) in lines.enumerated() where Hand.isRight(line.text) == right {
+                let ink = turned(line.ink), texts = ordered(line.text, right)
+                guard !texts.isEmpty, let level = level(ink, line.text, general, hand), level.tall > least, let parts = parted(ink, into: texts.count) else { continue }
+                talls.append(level.tall)
+                pens += ink.flatMap { $0.map(\.w) }
+                let boxes = parts.map { Box($0) }
+                gaps += zip(boxes, boxes.dropFirst()).map { ($1.left - $0.right) / level.tall }
+                for (text, part) in zip(texts, parts) {
+                    let placed = placed(part, level)
+                    words.append(Word(line: at, text: text.letters, ink: text.turned ? placed.sorted { Box([$0]).left < Box([$1]).left } : inOrder(placed, ink, level)))
+                }
             }
+            guard !words.isEmpty else { continue }
+            let found = letters(words, general, hand, right, patience)
+            for (letter, form) in found.forms { hand.forms[letter] = Array((form + (hand.forms[letter] ?? [])).prefix(most)) }
+            cuts += found.cuts
+            hand.right = right
+            if !right, !found.styles.isEmpty { hand.styles = found.styles }
         }
-        let alone = max(median(levels), least)
-        // The sentences: how high the small letters are there is the measure for all.
-        var words: [(row: Int, text: [String], ink: Ink)] = [], gaps: [Double] = [], talls: [Double] = [], pens: [Double] = []
-        for (at, one) in rows.enumerated() where !one.0.single {
-            let texts = one.0.text.split(separator: " ").map { $0.map(String.init) }
-            guard let level = level(one.1), level.tall > least, let parts = parted(one.1, into: texts.count) else { found.unclear.append(at); continue }
-            talls.append(level.tall)
-            pens += one.1.flatMap { $0.map(\.w) }
-            let boxes = parts.map { Box($0) }
-            gaps += zip(boxes, boxes.dropFirst()).map { ($1.left - $0.right) / level.tall }
-            for (text, part) in zip(texts, parts) { words.append((at, text, inOrder(placed(part, level), one.1, level))) }
+        if !talls.isEmpty { (hand.tall, hand.pen) = (median(talls), median(pens)) }
+        if gaps.count > 2 { hand.space = min(max(median(gaps), 0.8), 3) }
+        return (hand, cuts)
+    }
+
+    /// The words as they stand on the paper, from where the line begins. In a Hebrew line numbers run the other way.
+    private static func ordered(_ text: String, _ right: Bool) -> [(letters: [String], turned: Bool)] {
+        var all: [(letters: [String], turned: Bool)] = [], other: [(letters: [String], turned: Bool)] = []
+        for word in text.split(whereSeparator: \.isWhitespace) {
+            let turned = right && !Hand.isRight(word) && word.contains { $0.isLetter || $0.isNumber }
+            if turned { other.insert((word.reversed().map(String.init), true), at: 0) } else { all += other + [(word.map(String.init), false)]; other = [] }
         }
-        found.hand.tall = talls.isEmpty ? alone : median(talls)
-        found.hand.pen = median(pens.nonempty ?? single.flatMap { $0.ink.flatMap { $0.map(\.w) } })
-        if !gaps.isEmpty { found.hand.space = min(max(median(gaps), 0.8), 3) }
-        // Letters by themselves come out larger than in a sentence. Here they get the same measure.
-        var looks: [String: [Look]] = [:], forms: [String: [Hand.Form]] = [:]
-        for (letter, ink) in single {
-            let high = Box(ink).height / alone, k = (Self.small.contains(letter) && high > 0 ? (1 + 0.6 * (1 / high - 1)) : 1) / alone
-            let ink = ink.map { $0.map { Hand.Dot($0.x * k, $0.y * k, $0.w / found.hand.tall) } }, left = Box(ink).left
-            let form = ink.map { $0.map { Hand.Dot($0.x - left, $0.y, $0.w) } }
-            if let look = Look(form) { looks[letter, default: []].append(look) }
-            forms[letter, default: []].append(Hand.Form(ink: form, alone: true))
+        return all + other
+    }
+
+    private static func letters(_ words: [Word], _ general: General, _ hand: Hand, _ right: Bool, _ patience: Patience) -> (forms: [String: [Hand.Form]], cuts: [(line: Int, cut: Cut)], styles: [Int]) {
+        func turned(_ ink: Ink) -> Ink {
+            guard right else { return ink }
+            let wide = Box(ink).right
+            return ink.map { $0.map { Hand.Dot(wide - $0.x, $0.y, $0.w) } }
         }
-        let alones = looks
-        let patience = Patience()
-        // The second time it also knows how the letters look within words.
-        var cuts: [(row: Int, cut: Cut)] = []
-        for round in 0..<2 {
-            let known = looks
+        let wanted = Set(words.flatMap(\.text))
+        var common: [String: [(style: Int, look: Look)]] = [:], own: [String: [Look]] = [:]
+        for letter in wanted {
+            common[letter] = general.inks(letter).compactMap { one in Look(turned(one.ink)).map { (one.style, $0) } }
+            own[letter] = (hand.forms[letter] ?? []).compactMap { Look(turned($0.ink)) }
+        }
+        func part(_ words: [Word], _ looks: [String: [Look]]) -> [[Cut]] {
             var parts = [[Cut]](repeating: [], count: words.count)
             // No word needs another one, so all of the processor can work at them.
             parts.withUnsafeMutableBufferPointer { parts in
-                DispatchQueue.concurrentPerform(iterations: words.count) { parts[$0] = letters(words[$0].ink, words[$0].text, known, patience) ?? [] }
+                DispatchQueue.concurrentPerform(iterations: words.count) { parts[$0] = letters(words[$0].ink, words[$0].text, looks, patience) ?? [] }
             }
-            cuts = zip(words, parts).flatMap { word, parts in parts.map { (word.row, $0) } }
-            guard patience.still() else {
-                found.unclear = rows.indices.filter { !rows[$0].0.single }
-                return found
+            return parts
+        }
+        // Which of the styles are like this hand: a few words tell it.
+        let known = right ? [] : hand.styles ?? []
+        let trial = !known.isEmpty ? [] : part(Array(words.filter { (3...8).contains($0.text.count) }.suffix(6)), common.mapValues { $0.map(\.look) }).flatMap { $0 }
+        var far: [Int: [Double]] = [:]
+        for cut in trial {
+            let dots = cut.ink.flatMap { $0 }, piece = Piece(dots)
+            for (style, look) in common[cut.letter] ?? [] { far[style, default: []].append(min(unlike(piece, look, 1e9) / Double(max(dots.count, 1)), 1)) }
+        }
+        let order = far.filter { $0.value.count * 2 > trial.count }.mapValues(median).sorted { $0.value < $1.value }.map(\.key).prefix(4) + known.prefix(4)
+        let near = common.mapValues { all in all.filter { order.contains($0.style) }.nonempty.map { Array($0) } ?? Array(all.prefix(3)) }.mapValues { $0.map(\.look) }
+        var looks = near.merging(own) { $0 + $1 }, parts: [[Cut]] = []
+        for round in 0..<3 {
+            parts = part(words, looks)
+            guard patience.still(), round < 2 else { break }
+            // Next time it also knows how this hand writes them.
+            let good = kept(parts, own, near)
+            looks = near.merging(own) { $0 + $1 }
+            for (letter, ways) in good { looks[letter, default: []] += ways.prefix(4).compactMap { Look($0.cut.ink) } }
+        }
+        guard patience.still() else { return ([:], [], []) }
+        var forms: [String: [Hand.Form]] = [:]
+        for (letter, ways) in kept(parts, own, near) where !ways.isEmpty {
+            let best = ways[0].off, heights = ways.map { Box($0.cut.ink).height } + (near[letter] ?? []).map(\.box.height)
+            // All with the same measure, as not every word was written equally large.
+            let wanted = small.contains(letter) ? 1 : median(heights), plain = letter.first?.isLetter == true
+            forms[letter] = ways.filter { $0.off < max(best * 1.5, 0.2) }.prefix(most).map { one in
+                var one = one
+                let high = Box(one.cut.ink).height, k = plain && high > 0.1 ? min(max(pow(wanted / high, 0.8), 0.6), 1.3) : 1
+                one.cut.ink = one.cut.ink.map { $0.map { Hand.Dot($0.x * k, $0.y * k, $0.w) } }
+                // Where the pen only touched the paper.
+                if plain, !marked.contains(letter) || letter == "x", let whole = one.cut.ink.filter({ Box([$0]).width + Box([$0]).height > 0.3 }).nonempty { one.cut.ink = whole }
+                let left = Box(one.cut.ink).left
+                let form = Hand.Form(ink: one.cut.ink.map { $0.map { Hand.Dot($0.x - left, $0.y, $0.w) } }, joinsLeft: one.cut.left, joinsRight: one.cut.right, odd: one.off, line: Double(words[one.word].line))
+                // The bar of a “t” isn't such a line.
+                let whole = barred.contains(letter) ? form : form.trimmed
+                return right ? Hand.Form(ink: turned(whole.ink), joinsLeft: whole.joinsRight, joinsRight: whole.joinsLeft, odd: whole.odd, line: whole.line) : whole
             }
-            guard round == 0 else { break }
-            let usual = median(cuts.map(\.cut.off))
-            for (_, cut) in cuts where cut.off < usual { if let look = Look(cut.ink) { looks[cut.letter, default: []].append(look) } }
         }
-        let usual = median(cuts.map(\.cut.off))
-        for (_, cut) in cuts where cut.off < min(usual * 1.7, 0.6) {
-            // The same measure for all, as not every row was written equally large.
-            let high = Box(cut.ink).height, wanted = small.contains(cut.letter) ? 1 : forms[cut.letter]?.first { $0.alone }.map { Box($0.ink).height }
-            let k = high > 0.1 && cut.letter.first?.isLetter == true ? min(max(pow((wanted ?? high) / high, 0.8), 0.6), 1.3) : 1
-            let ink = cut.ink.map { $0.map { Hand.Dot($0.x * k, $0.y * k, $0.w) } }, dots = ink.flatMap { $0 }, piece = Piece(dots)
-            let odd = (alones[cut.letter] ?? []).reduce(1e9) { min($0, unlike(piece, $1, 1e9)) } / Double(max(dots.count, 1))
-            // Hebrew letters stand apart, and the rows have enough of each.
-            if right, forms[cut.letter]?.isEmpty == false { continue }
-            let form = Hand.Form(ink: ink, joinsLeft: cut.left, joinsRight: cut.right, odd: odd < 9 ? odd : 0)
-            // The bar of a “t” isn't such a line.
-            forms[cut.letter, default: []].append(barred.contains(cut.letter) ? form : form.trimmed)
+        return (forms, zip(words, parts).flatMap { word, parts in parts.map { (word.line, $0) } }, Array(order))
+    }
+
+    /// Of every letter those cuts that are most like the others of it, the best first. Words that fit badly are left out:
+    /// they were misread, or parted in the wrong place.
+    private static func kept(_ parts: [[Cut]], _ own: [String: [Look]], _ near: [String: [Look]]) -> [String: [(cut: Cut, off: Double, word: Int)]] {
+        let worth = parts.map { $0.isEmpty ? 1 : $0.reduce(0) { $0 + $1.off } / Double($0.count) }, usual = median(worth.filter { $0 < 1 })
+        var all: [String: [(cut: Cut, word: Int)]] = [:]
+        for (at, cuts) in parts.enumerated() where worth[at] < min(usual * 1.4, 0.5) {
+            for cut in cuts where cut.off < min(usual * 1.7, 0.6) { all[cut.letter, default: []].append((cut, at)) }
         }
-        found.cuts = cuts
-        if right {
-            forms = forms.mapValues { $0.map { form in
-                let wide = Box(form.ink).right
-                return Hand.Form(ink: form.ink.map { $0.map { Hand.Dot(wide - $0.x, $0.y, $0.w) } }, joinsLeft: form.joinsRight, joinsRight: form.joinsLeft, alone: form.alone, odd: form.odd)
-            } }
+        return all.reduce(into: [:]) { done, one in
+            let pieces = one.value.map { Piece($0.cut.ink.flatMap { $0 }) }, looks = one.value.map { Look($0.cut.ink) }
+            done[one.key] = one.value.indices.map { at in
+                let count = Double(max(pieces[at].dots.count, 1))
+                let others = ((own[one.key] ?? []) + looks.indices.filter { $0 != at }.compactMap { looks[$0] }).map { unlike(pieces[at], $0, 1e9) / count }.sorted()
+                let model = (near[one.key] ?? []).map { unlike(pieces[at], $0, 1e9) / count }.min() ?? 0.4
+                // The nearest others, and the more there are, the less counts how people write in general.
+                let some = others.prefix(3), mine = some.reduce(0, +) / Double(max(some.count, 1))
+                let trust = min(Double(others.count) / 4, 0.8)
+                return (one.value[at].cut, mine * trust + model * (1 - trust), one.value[at].word)
+            }.filter { $0.1 < 0.5 }.sorted { $0.1 < $1.1 }
         }
-        found.hand.forms = forms
-        return found
     }
 
     /// Parting sorted the strokes by where they are. Here they are again as they were written.
@@ -673,11 +745,6 @@ enum Learner {
 
     /// Letters that reach below the line, or signs that don't stand on it; and letters that are as high as an “a”.
     static let low = Set("gjpqyfQ,;ЩЦДщцдруфзçןףץךקJ-+=–·'\"".map(String.init)), small = Set("acemnorsuvwxzагеиклмнопстхчшъьэюяı".map(String.init))
-
-    /// Where single letters stand, by those of them that don't reach below the line.
-    private static func stands(_ letters: [String], _ parts: [Ink]) -> Double? {
-        return zip(letters, parts).filter { !low.contains($0.0) }.map { Box($0.1).bottom }.nonempty.map(median)
-    }
 }
 
 private extension Array {
