@@ -22,6 +22,8 @@ final class OwnHand {
     @ObservationIgnored private var busy: Task<Void, Never>?
     @ObservationIgnored private var tried: [UUID: Date] = [:]
     @ObservationIgnored private var loading: Task<Void, Never>?
+    /// How often everything was forgotten. What was being learned at that moment isn't kept any more.
+    @ObservationIgnored private var forgotten = 0
     /// Everything that is kept is written and taken away here, one after the other.
     private static let disk = DispatchQueue(label: "own handwriting", qos: .utility)
 
@@ -74,6 +76,7 @@ final class OwnHand {
     }
 
     func forget() {
+        forgotten += 1
         busy?.cancel()
         loading?.cancel()
         (all, samples, tried) = ([:], [:], [:])
@@ -93,15 +96,15 @@ final class OwnHand {
 
     /// Takes in what these lines show. One after the other, as each goes on from the last.
     func learn(_ lines: [Learner.Line], in notebook: UUID) async {
-        let before = busy
+        let before = busy, then = forgotten
         let now = Task {
             await before?.value
             await ready()
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, then == forgotten else { return }
             let hand = all[notebook]?.hand ?? Hand()
             let work = Task.detached(priority: .utility) { Learner.learn(lines, Self.general, hand).hand }
             let new = await withTaskCancellationHandler { await work.value } onCancel: { work.cancel() }
-            guard !Task.isCancelled, new != hand else { return }
+            guard !Task.isCancelled, then == forgotten, new != hand else { return }
             var one = all[notebook] ?? Kept()
             (one.hand, one.at) = (new, .now)
             keep(one, notebook)
@@ -117,6 +120,7 @@ final class OwnHand {
         await ready()
         guard let id = desk.notebook, let book = store[id], all[id]?.met != true, tried[id].map({ $0.timeIntervalSinceNow < -120 }) ?? true else { return }
         tried[id] = .now
+        let then = forgotten
         // The open page first, and then the others from the last one on.
         let near = open.flatMap { desk.drawing($0) }, others = Array(book.pages.reversed().filter { $0 != open }.prefix(11)), made = Line.made
         desk.flush()
@@ -132,8 +136,9 @@ final class OwnHand {
         do {
             let said = try await Self.read(lines)
             let known = await Studio.make { said.compactMap { at, text in lines.indices.contains(at) ? Hand.line(lines[at], text, made) : nil }.sorted { $0.began < $1.began } }
-            guard desk.notebook == id, !Task.isCancelled else { return }
+            guard desk.notebook == id, !Task.isCancelled, then == forgotten else { return }
             if !known.isEmpty { await learn(known, in: id) }
+            guard then == forgotten else { return }
             var one = all[id] ?? Kept()
             one.met = true
             keep(one, id)
