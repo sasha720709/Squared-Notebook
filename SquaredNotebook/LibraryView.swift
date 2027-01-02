@@ -46,6 +46,7 @@ struct LibraryView: View {
             // Classic leaves the switches green, as the system has them.
             .tint(ColorTheme.now == .classic ? nil : Color.vivid)
             .onOpenURL { if $0.isFileURL { arrived.append($0) } }
+            .background { Turning().ignoresSafeArea().accessibilityHidden(true) }
             // What was put down in the share menu of another app meanwhile.
             .onChange(of: phase, initial: true) { if phase == .active { arrived += Handed.take() } }
             .onReceive(NotificationCenter.default.publisher(for: Handed.came)) { _ in if phase == .active { arrived += Handed.take() } }
