@@ -154,7 +154,7 @@ struct NoteView: View {
                 if name.isEmpty { book.quick = true } else if book.name != name { book.name = name }
             }
             if book.quick == true { book.name = Note.name(words) }
-            if words != book.typed { book.type(words) { Disk.bare(book.id, $0) } }
+            if words != book.typed { book.type(words) { Disk.bare(id, $0) } }
             book.changed = .now
         }
         stored = store[id].map(Self.whole)
@@ -165,11 +165,15 @@ struct NoteView: View {
         store.writing.remove(id)
         guard let book = store[id] else { return }
         // Everything was taken out of it again.
-        if !more, Note.empty(pad.text), book.pages.allSatisfy({ Disk.bare(id, $0) }) { return _ = store.delete(.notebook(id)) }
+        let bare = book.pages.allSatisfy { Disk.bare(book.id, $0) }
+        if !more, bare, Note.empty(pad.text) {
+            store.delete(.notebook(id))
+            return
+        }
         // While it was open, other devices had to wait.
         store.changed()
-        let store = store, id = id
-        Task { await Organizer.name(note: id, store) }
+        let all = store, note = id
+        Task { await Organizer.name(note: note, all) }
     }
 }
 
