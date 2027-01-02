@@ -744,6 +744,22 @@ final class NewTests: HandsCase {
 
     // MARK: On an iPhone
 
+    /// While the keyboard is up a note gets another size, and the iPad is turned. The note keeps its size and its words, and the words stay in it.
+    func testNewWhileWriting() {
+        begin(); make("Notebook", "Notes"); let corner = any("Size of the picture"), field = app.textViews["words"].firstMatch
+        func note() -> (box: CGRect, words: String) { laid("Notes").first { $0["kind"] as? String == "note" }.map { (box($0), $0["words"] as? String ?? "") } ?? (.zero, "") }
+        func beside() { at(0.9, 0.16).tap(); Thread.sleep(forTimeInterval: 1.2) }
+        func inside(_ what: String) { guard field.exists, corner.exists else { shot("lost-" + what.filter(\.isLetter)); return XCTFail("\(what): field \(field.exists), corner \(corner.exists)") }; let words = field.frame, end = corner.frame; self.note("\(what): words \(words), corner \(end)"); XCTAssertLessThan(words.maxX, end.maxX + 6, "\(what): the words stand beside the note"); XCTAssertGreaterThan(words.maxX, end.minX - 80, "\(what): the words keep their old width"); XCTAssertLessThan(words.minY, end.midY, "\(what): the words stand below the note") }
+        any("tool-note").tap(); line((0.2, 0.25), (0.45, 0.35), .slow); guard app.keyboards.firstMatch.waitForExistence(timeout: 5) else { shot("no-keyboard"); return XCTFail("no keyboard for a new note") }
+        app.typeText("Hello"); shot("typed"); beside(); let first = note(); self.note("first \(first)"); XCTAssertEqual(first.words, "Hello")
+        at(0.32, 0.3).tap(); Thread.sleep(forTimeInterval: 1); if !app.keyboards.firstMatch.exists { at(0.32, 0.3).tap(); Thread.sleep(forTimeInterval: 1.2) }; guard app.keyboards.firstMatch.exists, corner.exists else { shot("not-in-it"); return XCTFail("a tap doesn't lead into the note, corner \(corner.exists)") }
+        inside("before"); let from = share(corner); line2(from, (from.0 + 0.2, from.1 + 0.08)); shot("larger"); inside("larger"); if app.keyboards.firstMatch.exists { app.typeText(" again") }; shot("typed-again"); beside(); let second = note(); self.note("second \(second)"); shot("beside")
+        XCTAssertGreaterThan(second.box.width, first.box.width + 60, "the note jumped back to its old size"); XCTAssertTrue(second.words.contains("again") && second.words.contains("Hello"), "words are lost: \(second.words)")
+        at(0.32, 0.3).tap(); Thread.sleep(forTimeInterval: 1); if !app.keyboards.firstMatch.exists { at(0.32, 0.3).tap(); Thread.sleep(forTimeInterval: 1.2) }
+        XCUIDevice.shared.orientation = .landscapeLeft; Thread.sleep(forTimeInterval: 2); shot("lying"); inside("lying"); if app.keyboards.firstMatch.exists { app.typeText(" turned") }; shot("lying-typed"); inside("lying, typed"); XCUIDevice.shared.orientation = .portrait; Thread.sleep(forTimeInterval: 2); shot("upright"); inside("upright"); beside(); let third = note(); self.note("third \(third)")
+        XCTAssertTrue(third.words.contains("turned"), "what was typed on the turned iPad is lost: \(third.words)"); XCTAssertEqual(third.box.width, second.box.width, accuracy: 2); here("writing in a note")
+    }
+
     /// The app stands still while a notebook slides in. Afterwards one tap has to lead out of it.
     private func heldUp(_ rounds: Int) {
         executionTimeAllowance = 2400; begin("sk-ant-demo"); let phone = UIDevice.current.userInterfaceIdiom == .phone, file = ["-import", "/tmp/night/files/Homework 3.pdf"]
