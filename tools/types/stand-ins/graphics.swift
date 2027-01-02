@@ -198,7 +198,7 @@ func CGImageSourceCreateImageAtIndex(_ s: CGImageSource, _ i: Int, _ o: CFDictio
 func CGImageDestinationCreateWithData(_ d: NSMutableData, _ t: CFString, _ n: Int, _ o: CFDictionary?) -> CGImageDestination? { nil }
 func CGImageDestinationAddImage(_ d: CGImageDestination, _ i: CGImage, _ o: CFDictionary?) {}
 @discardableResult func CGImageDestinationFinalize(_ d: CGImageDestination) -> Bool { false }
-let kCGImageSourceCreateThumbnailFromImageAlways = "" as NSString, kCGImageSourceThumbnailMaxPixelSize = "" as NSString, kCGImageSourceCreateThumbnailWithTransform = "" as NSString, kCGImageSourceShouldCacheImmediately = "" as NSString, kCGImagePropertyPixelWidth = "" as NSString, kCGImagePropertyPixelHeight = "" as NSString, kCGImageDestinationLossyCompressionQuality = "" as NSString, kCGImagePropertyOrientation = "" as NSString, kCGImageSourceShouldCache = "" as NSString, kCGPDFContextTitle = "" as NSString, kCGPDFContextCreator = "" as NSString, kCGPDFContextMediaBox = "" as NSString
+let kCGImageSourceCreateThumbnailFromImageAlways = "" as NSString, kCGImageSourceThumbnailMaxPixelSize = "" as NSString, kCGImageSourceCreateThumbnailWithTransform = "" as NSString, kCGImageSourceShouldCacheImmediately = "" as NSString, kCGImagePropertyPixelWidth = "" as NSString, kCGImagePropertyPixelHeight = "" as NSString, kCGImageDestinationLossyCompressionQuality = "" as NSString, kCGImagePropertyOrientation = "" as NSString, kCGImageSourceShouldCache = "" as NSString, kCGPDFContextTitle = "" as NSString, kCGPDFContextUserPassword = "" as NSString, kCGPDFContextOwnerPassword = "" as NSString, kCGPDFContextCreator = "" as NSString, kCGPDFContextMediaBox = "" as NSString
 
 // MARK: Layers
 

@@ -231,6 +231,7 @@ struct UITraitOverrides { var userInterfaceStyle = UIUserInterfaceStyle.light, l
 enum UITraitEnvironmentLayoutDirection: Int, Sendable { case unspecified = -1, leftToRight, rightToLeft }
 
 @preconcurrency @MainActor class UIResponder: NSObject {
+    var accessibilityElements: [Any]? { get { no() } set {} }
     var next: UIResponder? { nil }
     var canBecomeFirstResponder: Bool { false }
     @discardableResult func becomeFirstResponder() -> Bool { false }
@@ -428,7 +429,6 @@ extension NSObject {
     nonisolated var accessibilityIdentifier: String? { get { no() } set {} }
     nonisolated var accessibilityFrame: CGRect { get { no() } set {} }
     nonisolated var accessibilityTraits: UIAccessibilityTraits { get { no() } set {} }
-    nonisolated var accessibilityElements: [Any]? { get { no() } set {} }
     nonisolated var accessibilityElementsHidden: Bool { get { no() } set {} }
     nonisolated var accessibilityViewIsModal: Bool { get { no() } set {} }
     nonisolated var shouldGroupAccessibilityChildren: Bool { get { no() } set {} }

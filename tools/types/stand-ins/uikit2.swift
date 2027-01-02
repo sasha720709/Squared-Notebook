@@ -138,7 +138,9 @@ class UIControl: UIView {
     func sendActions(for: Event) {}
     var contextMenuInteraction: UIContextMenuInteraction? { nil }
 }
-class UIContextMenuInteraction: NSObject, UIInteraction {}
+class UIContextMenuConfiguration: NSObject {}
+@MainActor protocol UIContextMenuInteractionDelegate: AnyObject { func contextMenuInteraction(_ interaction: UIContextMenuInteraction, configurationForMenuAtLocation location: CGPoint) -> UIContextMenuConfiguration? }
+class UIContextMenuInteraction: NSObject, UIInteraction { weak var delegate: UIContextMenuInteractionDelegate? { nil } }
 class UIButton: UIControl {
     enum ButtonType: Int { case custom, system, close }
     struct Configuration { static func plain() -> Self { no() }; static func filled() -> Self { no() }; static func tinted() -> Self { no() }; static func gray() -> Self { no() }; static func glass() -> Self { no() }; static func borderless() -> Self { no() }; var title: String?, image: UIImage?, baseBackgroundColor: UIColor?, baseForegroundColor: UIColor?, contentInsets = NSDirectionalEdgeInsets.zero, cornerStyle = CornerStyle.capsule, preferredSymbolConfigurationForImage: UIImage.SymbolConfiguration?; enum CornerStyle { case capsule, fixed, dynamic, small, medium, large } }
@@ -157,6 +159,7 @@ class UIButton: UIControl {
 }
 @preconcurrency @MainActor class UIMenuElement: NSObject { struct Attributes: OptionSet, Sendable { let rawValue: UInt; static let destructive = Self(rawValue: 1), disabled = Self(rawValue: 2), hidden = Self(rawValue: 4), keepsMenuPresented = Self(rawValue: 8) }; enum State: Int { case off, on, mixed } }
 class UIAction: UIMenuElement { struct Identifier: Hashable, Sendable { init(_ s: String) {} }; init(title: String = "", subtitle: String? = nil, image: UIImage? = nil, selectedImage: UIImage? = nil, identifier: Identifier? = nil, discoverabilityTitle: String? = nil, attributes: Attributes = [], state: State = .off, handler: @escaping (UIAction) -> Void) {}; var attributes: Attributes = [], state = State.off, title = "", image: UIImage? }
+extension UIAction { func performWithSender(_ sender: Any?, target: Any?) {} }
 class UIMenu: UIMenuElement { struct Options: OptionSet, Sendable { let rawValue: UInt; static let displayInline = Self(rawValue: 1), destructive = Self(rawValue: 2), singleSelection = Self(rawValue: 4), displayAsPalette = Self(rawValue: 8) }; struct Identifier: Hashable, Sendable { init(_ s: String) {}; static let edit = Self(""), lookup = Self(""), share = Self(""), format = Self(""), file = Self(""), undoRedo = Self(""), standardEdit = Self("") }; enum ElementSize { case small, medium, large, automatic }; init(title: String = "", subtitle: String? = nil, image: UIImage? = nil, identifier: Identifier? = nil, options: Options = [], preferredElementSize: ElementSize = .large, children: [UIMenuElement] = []) {}; var children: [UIMenuElement] { no() }; var preferredElementSize = ElementSize.large }
 class UICommand: UIMenuElement {}
 @preconcurrency @MainActor class UIEditMenuConfiguration: NSObject { init(identifier: AnyHashable?, sourcePoint: CGPoint) {}; var identifier: AnyHashable { no() }; var sourcePoint: CGPoint { no() }; var preferredArrowDirection = 0 }
@@ -326,7 +329,8 @@ class UINavigationController: UIViewController { var interactiveContentPopGestur
 class UIImagePickerController: UINavigationController { struct InfoKey: Hashable, Sendable { static let originalImage = Self(), editedImage = Self(), imageURL = Self() }; enum SourceType: Int { case photoLibrary, camera, savedPhotosAlbum }; convenience init() { self.init(rootViewController: UIViewController()) }; var sourceType = SourceType.camera; override weak var delegate: (any UINavigationControllerDelegate)? { get { nil } set {} }; class func isSourceTypeAvailable(_ s: SourceType) -> Bool { no() }; var allowsEditing = false }
 class UIActivityViewController: UIViewController { struct ActivityType: Hashable, Sendable { static let print = Self() }; init(activityItems: [Any], applicationActivities: [Any]?) { super.init(nibName: nil, bundle: nil) }; required init?(coder: NSCoder) { nil }; var excludedActivityTypes: [ActivityType]?; var completionWithItemsHandler: ((ActivityType?, Bool, [Any]?, Error?) -> Void)? }
 class UIDocumentPickerViewController: UIViewController {}
-class UIAlertController: UIViewController {}
+class UIAlertAction: NSObject { var title: String? { nil } }
+class UIAlertController: UIViewController { var textFields: [UITextField]? { nil }; var actions: [UIAlertAction] { no() }; var message: String? }
 @preconcurrency @MainActor protocol UIColorPickerViewControllerDelegate: NSObjectProtocol { func colorPickerViewController(_ v: UIColorPickerViewController, didSelect: UIColor, continuously: Bool); func colorPickerViewControllerDidFinish(_ v: UIColorPickerViewController) }
 class UIColorPickerViewController: UIViewController { var selectedColor = UIColor.black, supportsAlpha = true; weak var delegate: (any UIColorPickerViewControllerDelegate)? }
 class UIPrintFormatter: NSObject {}

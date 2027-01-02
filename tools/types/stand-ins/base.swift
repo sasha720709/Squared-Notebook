@@ -22,6 +22,16 @@ typealias CFIndex = Int
 typealias CFStringEncoding = UInt32
 enum CFStringEncodings: UInt32 { case windowsHebrew, isoLatinHebrew, dosRussian, windowsCyrillic }
 func CFStringConvertEncodingToNSStringEncoding(_ some: CFStringEncoding) -> UInt { 0 }
+typealias CFOptionFlags = UInt
+class CFRunLoop {}
+class CFRunLoopObserver {}
+struct CFRunLoopMode { static let commonModes = CFRunLoopMode(), defaultMode = CFRunLoopMode() }
+struct CFRunLoopActivity: OptionSet, Sendable { let rawValue: CFOptionFlags; static let entry = Self(rawValue: 1), beforeTimers = Self(rawValue: 2), beforeSources = Self(rawValue: 4), beforeWaiting = Self(rawValue: 32), afterWaiting = Self(rawValue: 64), exit = Self(rawValue: 128) }
+func CFRunLoopGetMain() -> CFRunLoop! { no() }
+func CFRunLoopGetCurrent() -> CFRunLoop! { no() }
+func CFRunLoopObserverCreateWithHandler(_ a: AnyObject?, _ activities: CFOptionFlags, _ repeats: Bool, _ order: CFIndex, _ block: ((CFRunLoopObserver?, CFRunLoopActivity) -> Void)!) -> CFRunLoopObserver! { no() }
+func CFRunLoopAddObserver(_ loop: CFRunLoop!, _ one: CFRunLoopObserver!, _ mode: CFRunLoopMode!) {}
+func CFRunLoopRemoveObserver(_ loop: CFRunLoop!, _ one: CFRunLoopObserver!, _ mode: CFRunLoopMode!) {}
 struct CFRange { var location = 0, length = 0; init() {}; init(location: Int, length: Int) {} }
 
 // MARK: Words

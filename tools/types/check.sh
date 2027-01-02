@@ -16,4 +16,6 @@ ONE=$(echo "$1" | md5sum | cut -c1-8)
 python3 "$HERE/prepare.py" "$1" $W/$ONE > /dev/null || exit 1
 [ "${2:-}" = strict ] && HOW="-strict-concurrency=complete" || HOW="-suppress-warnings"
 $SWIFT sh -c "swiftc -typecheck -swift-version 5 $HOW -enable-bare-slash-regex -continue-building-after-errors -diagnostic-style llvm -j$(nproc) -module-name SquaredNotebook -I module $ONE/*.swift" > $W/$ONE.txt 2>&1
+# All of Apple's names are one module here, so a missing line `import` has to be looked for. Only the checks: the app is compiled often enough.
+ls "$1"/Try-*.swift > /dev/null 2>&1 && python3 "$HERE/imports.py" "$1"/Try-*.swift | grep needs
 python3 "$HERE/report.py" $W/$ONE.txt $W/$ONE "$HERE/known.txt" ${2:-}
