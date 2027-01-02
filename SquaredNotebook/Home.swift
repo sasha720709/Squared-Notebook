@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit.UIGestureRecognizerSubclass
 
 /// How the home screen is laid out right now. It is held here and only copied to the settings of the app:
 /// what is read from those directly changes without moving.
@@ -304,16 +305,61 @@ struct HeaderBar<Field: View, More: View>: View {
 
 /// Without the bar of iOS at the top, iOS also takes away the swipe from the edge that goes back. This keeps it.
 struct SwipesBack: UIViewControllerRepresentable {
-    func makeUIViewController(context: Context) -> UIViewController { Finder() }
+    /// The page has that bar. Then it only has to wait for windows that are closing.
+    var bar = false
+
+    func makeUIViewController(context: Context) -> UIViewController { Finder(bar: bar) }
     func updateUIViewController(_ controller: UIViewController, context: Context) {}
 
     private final class Finder: UIViewController {
+        private let bar: Bool
+
+        init(bar: Bool) {
+            self.bar = bar
+            super.init(nibName: nil, bundle: nil)
+        }
+
+        required init?(coder: NSCoder) { fatalError("not from a storyboard") }
+
+        override func viewDidLoad() {
+            super.viewDidLoad()
+            view.isUserInteractionEnabled = false
+        }
+
         override func viewWillAppear(_ animated: Bool) {
             super.viewWillAppear(animated)
             guard let stack = navigationController else { return }
+            Calm.put(on: stack)
+            if bar { return }
             Gate.shared.stack = stack
             stack.interactivePopGestureRecognizer?.delegate = Gate.shared
         }
+    }
+
+    /// No page is swiped away while a window above it is still closing: the app would hear no finger any more until it was
+    /// left (https://developer.apple.com/forums/thread/703791). The swipes back wait for this one, and it fails with the
+    /// first touch unless there is such a window.
+    private final class Calm: UIGestureRecognizer {
+        private weak var stack: UINavigationController?
+
+        static func put(on stack: UINavigationController) {
+            guard stack.view.gestureRecognizers?.contains(where: { $0 is Calm }) != true else { return }
+            let calm = Calm(target: nil, action: nil)
+            (calm.stack, calm.cancelsTouchesInView, calm.delaysTouchesEnded) = (stack, false, false)
+            stack.view.addGestureRecognizer(calm)
+            stack.interactivePopGestureRecognizer?.require(toFail: calm)
+            if #available(iOS 26, *) { stack.interactiveContentPopGestureRecognizer?.require(toFail: calm) }
+        }
+
+        override func canPrevent(_ other: UIGestureRecognizer) -> Bool { false }
+        override func canBePrevented(by other: UIGestureRecognizer) -> Bool { false }
+
+        override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+            if state == .possible { state = stack?.presentedViewController == nil ? .failed : .began }
+        }
+
+        override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) { state = .ended }
+        override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) { state = .cancelled }
     }
 
     private final class Gate: NSObject, UIGestureRecognizerDelegate {
