@@ -45,6 +45,13 @@ one('            shelves.append(shelf)\n','''            shelves.append(shelf)
             if weather != .old, weather != .back { faults += Behind.wrong(gadget).map { "device \\(index): \\($0)" } }
 ''')
 open(A+'Check.swift','w').write(s)
+# The same with a pretend Google Drive. Its pictures are left out.
+s=open(sys.argv[2]+'/try/drive.swift').read()
+s=re.sub(r'^import (PencilKit|SwiftUI|UIKit)\n','',s,flags=re.M)
+s='@testable import Apple; import Foundation; import FoundationNetworking; import Observation\n'+s
+one('        if CommandLine.arguments.contains("look") { return await looks() }\n','')
+a=s.index('    /// The page in the settings: in iCloud, on the way to Drive'); b=s.index('    /// From iCloud to Drive, and back.'); s=s[:a]+s[b:]
+open(A+'CheckDrive.swift','w').write(s)
 open(A+'Harness.swift','w').write(open(sys.argv[2]+'/tools/sky/Harness.swift').read())
 # A file that is written here is here, and one that is read before it has come is noted.
 p=A+'ICloud.swift'; s=open(p).read()

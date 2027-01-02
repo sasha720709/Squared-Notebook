@@ -1,6 +1,5 @@
-diff -ruN plain/base.swift apple/base.swift
---- plain/base.swift	2027-01-02 04:54:01.660307458 +0000
-+++ apple/base.swift	2027-01-02 04:33:56.773179121 +0000
+--- plain/base.swift	2027-01-02 02:27:57.141428702 +0000
++++ apple/base.swift	2027-01-02 05:21:01.316664418 +0000
 @@ -4,6 +4,17 @@
  @_exported import Observation
  @_exported import Dispatch
@@ -74,6 +73,23 @@ diff -ruN plain/base.swift apple/base.swift
  struct SHA256 { static func hash<D: DataProtocol>(data: D) -> Digest { no() }; init() {}; mutating func update<D: DataProtocol>(data: D) {}; mutating func update(bufferPointer: UnsafeRawBufferPointer) {}; func finalize() -> Digest { no() } }
  struct SymmetricKey: ContiguousBytes, Sendable, Equatable { struct Size { static let bits256 = Size(), bits128 = Size() }; init(size: Size) {}; init<D: ContiguousBytes>(data: D) {}; func withUnsafeBytes<R>(_ body: (UnsafeRawBufferPointer) throws -> R) rethrows -> R { no() } }
  enum AES { enum GCM { struct Nonce { init() {}; init<D: DataProtocol>(data: D) throws {} }; struct SealedBox { var combined: Data?; init<D: DataProtocol>(combined: D) throws {} }
+@@ -199,12 +205,12 @@
+ struct HMAC<H> { init(key: SymmetricKey) {}; mutating func update<D: DataProtocol>(data: D) {}; func finalize() -> Digest { no() }; static func authenticationCode<D: DataProtocol>(for data: D, using key: SymmetricKey) -> Digest { no() } }
+ struct HKDF<H> { static func deriveKey(inputKeyMaterial: SymmetricKey, salt: Data = Data(), info: Data = Data(), outputByteCount: Int) -> SymmetricKey { no() } }
+ enum CryptoKitError: Error { case authenticationFailure, incorrectKeySize, incorrectParameterSize }
+-let kSecClass = "" as NSString, kSecClassGenericPassword = "" as NSString, kSecAttrService = "" as NSString, kSecAttrAccount = "" as NSString, kSecValueData = "" as NSString, kSecReturnData = "" as NSString, kSecMatchLimit = "" as NSString, kSecMatchLimitOne = "" as NSString, kSecAttrAccessible = "" as NSString, kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly = "" as NSString, kSecAttrAccessibleWhenUnlockedThisDeviceOnly = "" as NSString, kSecAttrAccessibleAfterFirstUnlock = "" as NSString, kSecAttrSynchronizable = "" as NSString, kSecReturnAttributes = "" as NSString, kSecAttrSynchronizableAny = "" as NSString, kSecMatchLimitAll = "" as NSString
++let kSecClass = "kSecClass" as NSString, kSecClassGenericPassword = "kSecClassGenericPassword" as NSString, kSecAttrService = "kSecAttrService" as NSString, kSecAttrAccount = "kSecAttrAccount" as NSString, kSecValueData = "kSecValueData" as NSString, kSecReturnData = "kSecReturnData" as NSString, kSecMatchLimit = "kSecMatchLimit" as NSString, kSecMatchLimitOne = "kSecMatchLimitOne" as NSString, kSecAttrAccessible = "kSecAttrAccessible" as NSString, kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly = "kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly" as NSString, kSecAttrAccessibleWhenUnlockedThisDeviceOnly = "kSecAttrAccessibleWhenUnlockedThisDeviceOnly" as NSString, kSecAttrAccessibleAfterFirstUnlock = "kSecAttrAccessibleAfterFirstUnlock" as NSString, kSecAttrSynchronizable = "kSecAttrSynchronizable" as NSString, kSecReturnAttributes = "kSecReturnAttributes" as NSString, kSecAttrSynchronizableAny = "kSecAttrSynchronizableAny" as NSString, kSecMatchLimitAll = "kSecMatchLimitAll" as NSString
+ typealias OSStatus = Int32
+ let errSecSuccess: OSStatus = 0, errSecItemNotFound: OSStatus = 1, errSecDuplicateItem: OSStatus = 2, errSecInteractionNotAllowed: OSStatus = 3
+-@discardableResult func SecItemCopyMatching(_ q: CFDictionary, _ r: UnsafeMutablePointer<CFTypeRef?>?) -> OSStatus { 0 }
+-@discardableResult func SecItemAdd(_ q: CFDictionary, _ r: UnsafeMutablePointer<CFTypeRef?>?) -> OSStatus { 0 }
+-@discardableResult func SecItemDelete(_ q: CFDictionary) -> OSStatus { 0 }
++@discardableResult func SecItemCopyMatching(_ q: CFDictionary, _ r: UnsafeMutablePointer<CFTypeRef?>?) -> OSStatus { Chain.find(q, r) }
++@discardableResult func SecItemAdd(_ q: CFDictionary, _ r: UnsafeMutablePointer<CFTypeRef?>?) -> OSStatus { Chain.add(q) }
++@discardableResult func SecItemDelete(_ q: CFDictionary) -> OSStatus { Chain.drop(q) }
+ @discardableResult func SecItemUpdate(_ q: CFDictionary, _ r: CFDictionary) -> OSStatus { 0 }
+ final class SecRandom {}
+ let kSecRandomDefault: SecRandom? = nil
 @@ -231,7 +237,7 @@
  func compression_decode_buffer(_ a: UnsafeMutablePointer<UInt8>, _ b: Int, _ c: UnsafePointer<UInt8>, _ d: Int, _ e: UnsafeMutableRawPointer?, _ f: compression_algorithm) -> Int { 0 }
  func compression_encode_buffer(_ a: UnsafeMutablePointer<UInt8>, _ b: Int, _ c: UnsafePointer<UInt8>, _ d: Int, _ e: UnsafeMutableRawPointer?, _ f: compression_algorithm) -> Int { 0 }
@@ -83,7 +99,7 @@ diff -ruN plain/base.swift apple/base.swift
  extension URLRequest { var allowsExpensiveNetworkAccess: Bool { get { no() } set {} }; var allowsConstrainedNetworkAccess: Bool { get { no() } set {} } }
  extension ProcessInfo { enum ThermalState: Int, Sendable { case nominal, fair, serious, critical }; var thermalState: ThermalState { no() }; var isLowPowerModeEnabled: Bool { no() } }
  extension NotificationCenter { func addObserver(_ o: Any, selector: Selector, name: Notification.Name?, object: Any?) {} }
-@@ -254,5 +260,42 @@
+@@ -254,5 +260,64 @@
  func autoreleasepool<T>(invoking body: () throws -> T) rethrows -> T { try body() }
  extension Notification.Name { static let NSUndoManagerDidUndoChange = Self(""), NSUndoManagerDidRedoChange = Self("") }
  enum FilterOperation { case compress, decompress }
@@ -127,9 +143,30 @@ diff -ruN plain/base.swift apple/base.swift
 +    static func now(_ url: URL) throws { if let ask { try ask(url) } }
 +    static func evict(_ url: URL) { if let forget { forget(url) } }
 +}
-diff -ruN plain/kits.swift apple/kits.swift
---- plain/kits.swift	2027-01-02 04:54:01.661467078 +0000
-+++ apple/kits.swift	2027-01-02 04:33:41.081060413 +0000
++
++/// A Keychain that forgets everything when the program ends.
++enum Chain {
++    private static let lock = NSLock()
++    private nonisolated(unsafe) static var kept: [String: Data] = [:]
++    private static func name(_ q: CFDictionary) -> String { "\(q[kSecAttrService] ?? "")/\(q[kSecAttrAccount] ?? "")" }
++    static func find(_ q: CFDictionary, _ r: UnsafeMutablePointer<CFTypeRef?>?) -> OSStatus {
++        lock.withLock {
++            guard let data = kept[name(q)] else { return errSecItemNotFound }
++            r?.pointee = NSData(data: data)
++            return errSecSuccess
++        }
++    }
++    static func add(_ q: CFDictionary) -> OSStatus {
++        lock.withLock {
++            guard kept[name(q)] == nil else { return errSecDuplicateItem }
++            kept[name(q)] = (q[kSecValueData] as? Data) ?? (q[kSecValueData] as? NSData).map { Data(referencing: $0) } ?? Data()
++            return errSecSuccess
++        }
++    }
++    static func drop(_ q: CFDictionary) -> OSStatus { lock.withLock { kept.removeValue(forKey: name(q)) == nil ? errSecItemNotFound : errSecSuccess } }
++}
+--- plain/kits.swift	2027-01-02 03:04:20.594619541 +0000
++++ apple/kits.swift	2027-01-02 05:21:01.315188272 +0000
 @@ -1,23 +1,52 @@
  // MARK: PencilKit
  
@@ -197,9 +234,8 @@ diff -ruN plain/kits.swift apple/kits.swift
  protocol PKTool {}
  struct PKInkingTool: PKTool, Equatable, Sendable { enum InkType: String, CaseIterable, Sendable { case pen, pencil, marker, monoline, fountainPen, watercolor, crayon, reed; var defaultWidth: CGFloat { 0 }; var validWidthRange: ClosedRange<CGFloat> { no() } }; init(_ t: InkType, color: UIColor = .black, width: CGFloat? = nil) {}; init(ink: PKInk, width: CGFloat) {}; var inkType: InkType { no() }; var color: UIColor { get { no() } set {} }; var width: CGFloat { get { no() } set {} }; var ink: PKInk { no() }; static func convertColor(_ c: UIColor, from: UIUserInterfaceStyle, to: UIUserInterfaceStyle) -> UIColor { no() } }
  struct PKEraserTool: PKTool, Equatable, Sendable { enum EraserType: Sendable { case vector, bitmap, fixedWidthBitmap; var validWidthRange: ClosedRange<CGFloat> { no() }; var defaultWidth: CGFloat { 0 } }; init(_ t: EraserType) {}; init(_ t: EraserType, width: CGFloat) {}; var eraserType: EraserType { no() }; var width: CGFloat { get { no() } set {} } }
-diff -ruN plain/swiftui.swift apple/swiftui.swift
---- plain/swiftui.swift	2027-01-02 04:54:01.660846773 +0000
-+++ apple/swiftui.swift	2027-01-02 04:43:42.042682736 +0000
+--- plain/swiftui.swift	2027-01-01 22:59:21.955121747 +0000
++++ apple/swiftui.swift	2027-01-02 05:21:01.315311170 +0000
 @@ -126,36 +126,36 @@
      init() {}
      init<A: CustomAnimation>(_ a: A) {}
@@ -261,9 +297,8 @@ diff -ruN plain/swiftui.swift apple/swiftui.swift
  @discardableResult func withTransaction<R, V>(_ k: WritableKeyPath<Transaction, V>, _ v: V, _ b: () throws -> R) rethrows -> R { no() }
  protocol VectorArithmetic: AdditiveArithmetic { mutating func scale(by: Double); var magnitudeSquared: Double { get } }
  extension VectorArithmetic { func scaled(by: Double) -> Self { no() }; mutating func interpolate(towards: Self, amount: Double) {}; func interpolated(towards: Self, amount: Double) -> Self { no() } }
-diff -ruN plain/uikit2.swift apple/uikit2.swift
---- plain/uikit2.swift	2027-01-02 04:54:01.661378060 +0000
-+++ apple/uikit2.swift	2027-01-02 04:37:06.888010173 +0000
+--- plain/uikit2.swift	2027-01-02 03:58:58.391170341 +0000
++++ apple/uikit2.swift	2027-01-02 05:21:01.315412727 +0000
 @@ -233,11 +233,11 @@
      struct OpenExternalURLOptionsKey: Hashable { static let universalLinksOnly = Self() }
      struct LaunchOptionsKey: Hashable, Sendable { static let url = Self() }

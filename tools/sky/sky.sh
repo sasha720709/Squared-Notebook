@@ -1,5 +1,5 @@
 #!/bin/bash
-# bash tools/sky/sky.sh <worktree of the app> [seconds]: the check "icloud" without a Mac, in a container with Swift (Docker).
+# bash tools/sky/sky.sh <worktree of the app> [seconds]: the checks "icloud" and "drive" without a Mac, in a container with Swift (Docker).
 # Pretend devices share a pretend iCloud; the app's own code does all the rest. About two minutes, results in $W/out_*.txt.
 # Right is: "0 things wrong" everywhere except "with the old rules" and "as it was before", and "0 questions on the main thread".
 # Once it is built, "AGAIN=1" runs it again without building.
@@ -14,6 +14,7 @@ if [ -z "$AGAIN" ]; then
   docker run --rm --network none -v "$W:/w" -w /w $I sh -c "swiftc -swift-version 5 -enable-testing -suppress-warnings -Onone -j4 -emit-library -emit-module -module-name Apple -I cz -emit-module-path Apple.swiftmodule -o libApple.so apple/*.swift -lz && cd obj && swiftc -swift-version 5 -enable-bare-slash-regex -suppress-warnings -Onone -enable-testing -parse-as-library -enable-batch-mode -j4 -module-name SquaredNotebook -I /w -I /w/cz -emit-module -emit-module-path ../SquaredNotebook.swiftmodule -c ../app/*.swift && cd .. && swiftc -swift-version 5 -Onone -I . -I cz -o sky m/main.swift obj/*.o -L . -lApple -lz -Xlinker -rpath -Xlinker /w" > "$W/compile.txt" 2>&1 || { grep -E "error|undefined" "$W/compile.txt" | cut -c1-240 | sort -u | head -20; exit 1; }
 fi
 one() { O=$1; shift; docker run --rm --network none -v "$W:/w" -w /w $I sh -c "HOME=/tmp/h; export HOME; mkdir -p /tmp/h/documentsDirectory /tmp/h/applicationSupportDirectory; cp sky Guide.json /tmp/; timeout $((S+110)) /tmp/sky icloud $*; echo \"ended with \$?\"" > "$W/out_$O.txt" 2>&1; }
-# Everything; storms where files come only when they are asked for; the same while the app is closed in the middle of it.
-one all quick & one lazy quick lazy many for=$S $((RANDOM)) & one cut quick lazy cut many for=$S $((RANDOM)) & wait
-for o in all lazy cut; do echo "== $o"; grep "WRONG\|wrong\|iCloud was\|ended\|Fatal\|crashed" "$W/out_$o.txt" | cut -c1-230 | head -30; done
+# Everything; storms where files come only when they are asked for; the same while the app is closed in the middle of it;
+# and everything with Google Drive, which shares the rules.
+one all quick & one lazy quick lazy many for=$S $((RANDOM)) & one cut quick lazy cut many for=$S $((RANDOM)) & one drive drive quick & wait
+for o in all lazy cut drive; do echo "== $o"; grep "WRONG\|wrong\|iCloud was\|ended\|Fatal\|crashed" "$W/out_$o.txt" | cut -c1-230 | head -30; done

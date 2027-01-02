@@ -12,7 +12,8 @@ func check(_ right: Bool, _ what: @autoclosure () -> String) { if !right { wrong
     func run() async {
         for old in ["/tmp/sky", "/tmp/sky-versions", "/tmp/devices"] { try? FileManager.default.removeItem(atPath: old) }
         Lazy.begin()
-        if CommandLine.arguments.contains("many") { await icloud() } else { await icloud() }
+        if CommandLine.arguments.contains("drive") { return await drive() }
+        await icloud()
         Lazy.tell()
         say("main thread: held up for \(Lazy.longest) ms at most while iCloud was asked")
     }
@@ -84,9 +85,6 @@ enum Lazy {
     static func waits(_ place: String) -> Bool { lock.withLock { away[place]?.values.contains { $0 != nil } ?? false } }
     static func tell() { say("iCloud was asked \(asked) times for a file, \(again) of them again, \(came) came, \(early) were read before they were here, \(forgot) copies were given back; \(onMain) questions on the main thread") }
 }
-
-/// Only for the program on the Mac: Google Drive that is made up.
-enum Heaven { static func answer(_ request: URLRequest) async throws -> (Data, URLResponse) { throw URLError(.notConnectedToInternet) } }
 
 /// A PDF behind the first page of a notebook. Nobody looks into it here, but it has to be there, whole, on every device.
 enum Behind {
