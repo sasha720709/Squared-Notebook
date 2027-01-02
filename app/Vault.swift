@@ -221,7 +221,7 @@ final class Vault {
         try await tellGone()
         let marks = await versions.prints()
         hearGone(marks)
-        try await each { try await self.setup() }
+        for place in Setup.places { try await each { try await self.setup(place) } }
         for id in Set(store.folders.map(\.id)).union(ids("Folders")) { try await each { try await self.folder(id) } }
         // The last used first: after a new start, that is what is looked for.
         let here = store.recent.map(\.id), missing = ids("Notebooks").subtracting(here), there = await missing.count > 1 ? byDate(missing) : Array(missing)
@@ -483,18 +483,19 @@ final class Vault {
     // MARK: Small things
 
     /// How the app is set up. It comes back once, to where that wasn't done yet. A device that has its own keeps it.
-    private func setup() async throws {
-        let key = Setup.place, mark = state.marks[key]
-        var before = ""
+    private func setup(_ key: String) async throws {
+        let mark = state.marks[key]
+        var before: [String: Any] = [:]
         if mark == nil, there(key) != nil, let data = try await value(key).setup {
-            let all = Setup.unpack(data)
-            before = Setup.print(all)
-            Setup.take(all)
+            before = Setup.unpack(data)
+            Setup.take(before, key)
         }
-        let mine = Setup.here, print = Setup.print(mine)
+        let mine = Setup.here(key), print = Setup.print(mine)
         guard mark?.mine != print || there(key) == nil, !mine.isEmpty || there(key) != nil else { return }
         var rev = there(key) ?? 0
-        if print != before || rev == 0 { rev = try await put(key, Value(setup: try Setup.pack(mine)), head: ["id": String(key.dropFirst(6))]) }
+        if mark != nil, rev != 0, let data = try? await value(key).setup { before = Setup.unpack(data) }
+        let all = Setup.strange(before, key).merging(mine) { $1 }
+        if Setup.print(all) != Setup.print(before) || rev == 0 { rev = try await put(key, Value(setup: try Setup.pack(all)), head: ["id": String(key.dropFirst(6))]) }
         state.marks[key] = Mark(mine: print, rev: rev)
         state.keep()
     }

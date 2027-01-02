@@ -7,6 +7,13 @@ enum Setup {
     /// Where it is in iCloud. An iPhone has other things to set up than an iPad.
     static let place = "Setup/" + (Phone.here ? "iPhone" : "iPad")
 
+    /// What was chosen for the AI lies beside it: version 1.0 writes only what it knows itself, and would throw it away.
+    /// Keys, and who may be sent the notes, aren't in it.
+    static let aiPlace = place + "-AI"
+    static let places = [place, aiPlace]
+
+    private static let ai: [String] = [Organizer.key, "reading", Desk.besideKey, "handwriting", Job.rest, "provider"] + Job.allCases.map(\.key) + Provider.allCases.map(\.chosen)
+
     /// What belongs to it. Whatever else the app remembers is about this device, or is only what was used last.
     private static let keys: [String] = {
         let buttons = [TopBar.key, TopBar.boardKey, TopBar.canvasKey, TopBar.solidKey, TopBar.glassKey, TopBar.staysKey, Dock.key, Tabs.key, Tabs.lowKey, Tabs.sizeKey, Tabs.homeKey, Familiar.ownKey]
@@ -16,11 +23,20 @@ enum Setup {
     }()
 
     /// What was set up on this device. What is as it is from the start isn't there.
-    static var here: [String: Any] {
-        keys.reduce(into: [:]) { all, key in
+    static var here: [String: Any] { here(place) }
+    static func here(_ place: String) -> [String: Any] {
+        known(place).reduce(into: [:]) { all, key in
             guard let value = UserDefaults.standard.object(forKey: key), (value as? Data)?.isEmpty != true else { return }
             all[key] = value
         }
+    }
+
+    private static func known(_ place: String) -> [String] { place == aiPlace ? ai : keys }
+
+    /// What a newer version has put there and this one doesn't know. It stays there.
+    static func strange(_ all: [String: Any], _ place: String) -> [String: Any] {
+        let known = Set(known(place))
+        return all.filter { !known.contains($0.key) }
     }
 
     /// The same words for the same setup, to see whether something has changed.
@@ -36,16 +52,11 @@ enum Setup {
     static func unpack(_ data: Data) -> [String: Any] { (try? PropertyListSerialization.propertyList(from: data, format: nil)) as? [String: Any] ?? [:] }
 
     /// Sets up what wasn't set up here yet. Nothing that was changes.
-    static func take(_ all: [String: Any]) {
-        let here = here, new = keys.filter { here[$0] == nil && all[$0] != nil }
+    static func take(_ all: [String: Any], _ place: String = place) {
+        let here = here(place), new = known(place).filter { here[$0] == nil && all[$0] != nil }
         guard !new.isEmpty else { return }
         for key in new { UserDefaults.standard.set(all[key], forKey: key) }
         Themes.shared.read()
         Look.use()
     }
-}
-
-extension Setup {
-    static let aiPlace = place + "-AI"
-    static func here(_ place: String) -> [String: Any] { place == Self.place ? here : [:] }
 }
