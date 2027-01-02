@@ -347,13 +347,13 @@ struct NotebookView: View {
         case .pen, .fountain, .liner, .brush, .pencil, .marker, .eraser, .lasso, .shape, .note, .text, .laser:
             if let tool = Tool(rawValue: item.rawValue) { ToolButton(desk: desk, tool: tool, size: size) }
         case .all: button(item, size) { desk.showAll() }
-        case .page: menu(item, size) { pageMenu }.popover(isPresented: Binding { laying && !papered } set: { laying = $0 }) { SheetPicker(desk: desk) }
+        case .page: menu(item, size) { pageMenu }.bubble(Binding { laying && !papered } set: { laying = $0 }) { SheetPicker(desk: desk) }
         case .share: menu(item, size) { shareMenu }
         case .ai: button(item, size, lit: desk.panel) { desk.togglePanel() }
         case .undo, .redo: Step(desk: desk, item: item, size: size)
         case .photo: menu(item, size) { insertMenu }.menuOrder(.fixed)
         case .paste: button(item, size) { desk.paste() }
-        case .template: button(item, size, lit: laying) { laying = true }.popover(isPresented: Binding { laying && papered } set: { laying = $0 }) { SheetPicker(desk: desk) }
+        case .template: button(item, size, lit: laying) { laying = true }.bubble(Binding { laying && papered } set: { laying = $0 }) { SheetPicker(desk: desk) }
         case .bookmark: Ribbon(id: id, desk: desk, size: size)
         case .number, .zoom: Count(desk: desk, item: item, size: size)
         case .closer: button(item, size) { desk.zoom(closer: true) }
