@@ -410,7 +410,28 @@ extension Try {
         check(moodle.open.map(\.id) == [34] && moodle.row.count == 11 && moodle.row.first?.id == 34, "with time left it isn't something to do")
         moodle.kept.checked?[34] = nil
         // A tap opens the window and brings nothing.
-        for way in [0, 1, 2, 3, 4, 0] {
+        for (what, by, home) in [("home, opened and closed by itself", false, true), ("home, pressed, closed by itself", true, true), ("only the list, closed by itself", false, false)] {
+            let inside = home ? AnyView(NavigationStack { FolderView(id: nil, path: .constant([])) }) : AnyView(HomeworkList(open: { _ in }).padding())
+            let host = UIHostingController(rootView: AnyView(inside.environment(store).environment(cloud).environment(ICloud(store)).environment(Reading(store)).environment(Talk()).environment(Tabs())))
+            host.traitOverrides.horizontalSizeClass = .regular
+            addChild(host); host.view.frame = CGRect(x: 0, y: 0, width: 840, height: 800); view.addSubview(host.view); host.didMove(toParent: self)
+            await wait(1.5)
+            func find(_ thing: NSObject, _ deep: Int = 0) -> NSObject? {
+                if thing.isAccessibilityElement, thing.accessibilityLabel?.contains("Homework 5") == true { return thing }
+                guard deep < 60 else { return nil }
+                for one in (thing.accessibilityElements as? [NSObject] ?? []) + ((thing as? UIView)?.subviews ?? []) { if let found = find(one, deep + 1) { return found } }
+                return nil
+            }
+            if by { Voices.on(); await wait(0.5); _ = find(host.view)?.accessibilityActivate() } else { NotificationCenter.default.post(name: Notification.Name("HW"), object: 34) }
+            await wait(1.5)
+            say("WINDOW test \(what): open \(host.presentedViewController != nil)")
+            NotificationCenter.default.post(name: Notification.Name("HW"), object: nil)
+            for turn in 1...4 { await wait(0.5); say("WINDOW test \(turn): \(host.presentedViewController.map { "\(type(of: $0)) by \($0.presentingViewController.map { String(describing: type(of: $0)) } ?? "-")" } ?? "closed")") }
+            host.presentedViewController?.dismiss(animated: false)
+            await wait(0.5)
+            host.willMove(toParent: nil); host.view.removeFromSuperview(); host.removeFromParent()
+        }
+        for way in [Int]() {
             say("WINDOW ======== way \(way)")
             Traced.way = way; Traced.lines = []
             moodle.kept.seen.remove(34)

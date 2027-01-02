@@ -69,6 +69,7 @@ struct HomeworkList: View {
                     next = nil
                 }
             } message: { Text(trouble ?? "") }
+            .onReceive(NotificationCenter.default.publisher(for: Notification.Name("HW"))) { shown = $0.object as? Int }
             .onChange(of: shown) { old, _ in
                 Traced.say("HW shown \(old ?? -1) to \(shown ?? -1)")
                 problem = nil
