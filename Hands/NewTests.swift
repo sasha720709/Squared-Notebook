@@ -799,9 +799,11 @@ final class NewTests: HandsCase {
     func testNewUndoWhileTyping() {
         begin(); make("Notebook", "Undo"); any("tool-note").tap(); line((0.2, 0.25), (0.5, 0.35), .slow); guard app.keyboards.firstMatch.waitForExistence(timeout: 5) else { shot("no-keyboard"); return XCTFail("no keyboard for a new note") }
         app.typeText("First"); at(0.9, 0.6).tap(); Thread.sleep(forTimeInterval: 1.5); XCTAssertEqual(noted("Undo"), "First"); guard into(0.35, 0.3) else { shot("not-in-it"); return XCTFail("no way into the note") }
+        // Apple's keyboard has buttons of the same names, and its first one brings a page of hints that covers everything.
+        func ours(_ name: String) { let one = app.buttons.matching(NSPredicate(format: "label == %@ AND NOT (identifier BEGINSWITH 'assistant')", name)).firstMatch; if one.waitForExistence(timeout: 5) { one.tap() } else { shot("no-\(name)"); XCTFail("no button \(name) in the bar") } }
         app.typeText(" more"); let typed = (app.textViews["words"].value as? String) ?? ""; note("typed: \(typed)"); for wait in [0.2, 2.5] { Thread.sleep(forTimeInterval: wait)
-            tap("Undo"); shot("undone-\(wait)", wait: 1); XCTAssertEqual(noted("Undo"), "First", "undo took back something else, after \(wait) s"); tap("Redo"); shot("redone-\(wait)", wait: 1); let back = noted("Undo"); XCTAssertEqual(back, typed, "redo doesn't bring the words back, after \(wait) s")
-            at(0.9, 0.6).tap(); Thread.sleep(forTimeInterval: 1); tap("Undo"); Thread.sleep(forTimeInterval: 1); guard noted("Undo") == "First", into(0.35, 0.3) else { note("not back at the beginning: \(noted("Undo"))"); break }; app.typeText(" more") }
+            ours("Undo"); shot("undone-\(wait)", wait: 1); XCTAssertEqual(noted("Undo"), "First", "undo took back something else, after \(wait) s"); ours("Redo"); shot("redone-\(wait)", wait: 1); let back = noted("Undo"); XCTAssertEqual(back, typed, "redo doesn't bring the words back, after \(wait) s")
+            at(0.9, 0.6).tap(); Thread.sleep(forTimeInterval: 1); ours("Undo"); Thread.sleep(forTimeInterval: 1); guard noted("Undo") == "First", into(0.35, 0.3) else { note("not back at the beginning: \(noted("Undo"))"); break }; app.typeText(" more") }
         here("undo while typing")
     }
 
