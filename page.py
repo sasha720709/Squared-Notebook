@@ -217,7 +217,7 @@ def pictures(folder, stay):
 
 def builds(number):
     """Lists the builds of this version. With a number it puts that one on the page."""
-    want = versions[0]["attributes"]["versionString"]
+    want = next((v["attributes"]["versionString"] for v in versions if v["attributes"].get("appStoreState") == "PREPARE_FOR_SUBMISSION"), versions[0]["attributes"]["versionString"])
     answer = get(f'/v1/builds?filter[app]={app["id"]}&include=preReleaseVersion&sort=-uploadedDate&limit=12')
     trains = {t["id"]: t["attributes"]["version"] for t in answer.get("included", []) if t["type"] == "preReleaseVersions"}
     for b in answer["data"]:
@@ -298,6 +298,37 @@ def release(how):
     print("release now:", get(f"/v1/appStoreVersions/{draft()}")["data"]["attributes"]["releaseType"])
 
 
+def prepare(number):
+    """Makes the page for the next version, as a draft, and says in every language what is new (whats-new.json). Nothing is submitted."""
+    global versions, infos
+    texts = json.load(open("whats-new.json"))
+    if texts["version"] != number: sys.exit("whats-new.json is for another version")
+    open_ones = [v for v in versions if v["attributes"].get("appStoreState") == "PREPARE_FOR_SUBMISSION"]
+    if open_ones and open_ones[0]["attributes"]["versionString"] != number: sys.exit("another version is being prepared")
+    if not open_ones:
+        made = call("POST", "/v1/appStoreVersions", {"data": {"type": "appStoreVersions", "attributes": {"platform": "IOS", "versionString": number, "releaseType": "MANUAL"},
+                    "relationships": {"app": {"data": {"type": "apps", "id": app["id"]}}}}})
+        if not made: sys.exit("no new version")
+        print("made version", number)
+        versions = get(f'/v1/apps/{app["id"]}/appStoreVersions?limit=5')["data"]
+        infos = get(f'/v1/apps/{app["id"]}/appInfos?include=primaryCategory,secondaryCategory&limit=5')["data"]
+    path = f"/v1/appStoreVersions/{draft()}/appStoreVersionLocalizations"
+    there = languages(path)
+    print("languages taken over:", len(there), sorted(there))
+    for locale, text in texts["locales"].items():
+        if locale not in there:
+            print("no such language on the page:", locale)
+            continue
+        one = there[locale]
+        if one["attributes"].get("whatsNew") == text: continue
+        call("PATCH", f'/v1/appStoreVersionLocalizations/{one["id"]}', {"data": {"type": "appStoreVersionLocalizations", "id": one["id"], "attributes": {"whatsNew": text}}})
+    now = languages(path)
+    print("what is new, languages:", len(texts["locales"]), "differences:", sum((now.get(l) or {"attributes": {}})["attributes"].get("whatsNew") != t for l, t in texts["locales"].items()), "without a text:", sorted(set(now) - set(texts["locales"])))
+
+
+if MODE.split()[0] == "prepare":
+    prepare(MODE.split()[1])
+    key()
 if MODE.split()[0] == "release": release(MODE.split()[1])
 if MODE.split()[0] == "testers": testers(MODE.split()[1:])
 if MODE == "key": key()
