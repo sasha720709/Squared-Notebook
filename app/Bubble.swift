@@ -27,10 +27,43 @@ struct Turning: UIViewControllerRepresentable {
     }
 }
 
+/// Where a small window is, to close it when nobody else does.
+private struct Found: UIViewControllerRepresentable {
+    @MainActor final class Place { weak var controller: UIViewController? }
+    let place: Place
+
+    func makeUIViewController(context: Context) -> UIViewController {
+        let controller = UIViewController()
+        controller.view.isUserInteractionEnabled = false
+        place.controller = controller
+        return controller
+    }
+    func updateUIViewController(_ controller: UIViewController, context: Context) {}
+}
+
+/// On some pages SwiftUI leaves the window standing when `open` is set back. Then it is closed here.
+private struct Closing<Inside: View>: ViewModifier {
+    @Binding var open: Bool
+    let inside: () -> Inside
+    @State private var place = Found.Place()
+
+    func body(content: Content) -> some View {
+        content.popover(isPresented: $open) { inside().background { Found(place: place).accessibilityHidden(true) } }
+            .onChange(of: open) {
+                guard !open, Traced.way >= 100 else { return }
+                Task {
+                    try? await Task.sleep(for: .seconds(0.1))
+                    guard !open, let there = place.controller, there.viewIfLoaded?.window != nil, let under = there.presentingViewController, let window = under.presentedViewController, !window.isBeingDismissed else { return }
+                    under.dismiss(animated: true)
+                }
+            }
+    }
+}
+
 extension View {
     /// A small window with an arrow. It is gone before the window under it changes.
     func bubble<Inside: View>(_ open: Binding<Bool>, @ViewBuilder inside: @escaping () -> Inside) -> some View {
-        popover(isPresented: open, content: inside).onReceive(Turning.soon) { _ in
+        modifier(Closing(open: open, inside: inside)).onReceive(Turning.soon) { _ in
             guard open.wrappedValue else { return }
             var quick = Transaction()
             quick.disablesAnimations = true

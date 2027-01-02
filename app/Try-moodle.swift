@@ -410,12 +410,14 @@ extension Try {
         check(moodle.open.map(\.id) == [34] && moodle.row.count == 11 && moodle.row.first?.id == 34, "with time left it isn't something to do")
         moodle.kept.checked?[34] = nil
         // A tap opens the window and brings nothing.
-        for (what, by, home, way) in [("all", false, true, 0), ("all, closed directly", false, true, 10), ("without the sheets", false, true, 1), ("without the alerts", false, true, 2), ("only what is beside the menu", false, true, 3), ("only the scrolling", false, true, 4), ("only the top of the page", false, true, 5), ("only the homework", false, true, 6)] {
+        for (what, by, home, way) in [("the list in a NavigationStack", false, false, 20), ("the list and the slides, without one", false, false, 21), ("a plain window in a NavigationStack", false, false, 22), ("all, over the whole window", false, true, 30), ("all, with the net", false, true, 100), ("the list with the net", false, false, 101)] {
             Traced.way = way
-            let inside = home ? AnyView(NavigationStack { FolderView(id: nil, path: .constant([])) }) : AnyView(HomeworkList(open: { _ in }).padding())
+            let inside = home ? AnyView(NavigationStack { FolderView(id: nil, path: .constant([])) }) : way == 20 ? AnyView(NavigationStack { HomeworkList(open: { _ in }).padding() }) : way == 21 ? AnyView(VStack { HomeworkList(open: { _ in }); LectureList(open: { _ in }) }) : way == 22 ? AnyView(NavigationStack { HWPlain() }) : AnyView(HomeworkList(open: { _ in }).padding())
             let host = UIHostingController(rootView: AnyView(inside.environment(store).environment(cloud).environment(ICloud(store)).environment(Reading(store)).environment(Talk()).environment(Tabs())))
             host.traitOverrides.horizontalSizeClass = .regular
-            addChild(host); host.view.frame = CGRect(x: 0, y: 0, width: 840, height: 800); view.addSubview(host.view); host.didMove(toParent: self)
+            let root = view.window?.rootViewController
+            if way == 30 { view.window?.rootViewController = host } else { addChild(host) }
+            if way != 30 { host.view.frame = CGRect(x: 0, y: 0, width: 840, height: 800); view.addSubview(host.view); host.didMove(toParent: self) }
             await wait(1.5)
             func find(_ thing: NSObject, _ deep: Int = 0) -> NSObject? {
                 if thing.isAccessibilityElement, thing.accessibilityLabel?.contains("Homework 5") == true { return thing }
@@ -431,7 +433,9 @@ extension Try {
             for turn in 1...4 { await wait(0.5); say("WINDOW test \(turn): \(host.presentedViewController.map { "\(type(of: $0)) by \($0.presentingViewController.map { String(describing: type(of: $0)) } ?? "-")" } ?? "closed")") }
             host.presentedViewController?.dismiss(animated: false)
             await wait(0.5)
-            host.willMove(toParent: nil); host.view.removeFromSuperview(); host.removeFromParent()
+            if way == 30 { host.view.window?.rootViewController = root; await wait(0.5) } else {
+                host.willMove(toParent: nil); host.view.removeFromSuperview(); host.removeFromParent()
+            }
         }
         for way in [Int]() {
             say("WINDOW ======== way \(way)")
@@ -1053,5 +1057,13 @@ private struct PlainBubbleCheck: View {
     }
     private var text: some View {
         Text(verbatim: "plain").popover(isPresented: $open) { Text(verbatim: "window").padding().presentationCompactAdaptation(.popover) }
+    }
+}
+
+private struct HWPlain: View {
+    @State private var open = false
+    var body: some View {
+        Text(verbatim: "plain").popover(isPresented: $open) { Text(verbatim: "window").padding().presentationCompactAdaptation(.popover) }
+            .onReceive(NotificationCenter.default.publisher(for: Notification.Name("HW"))) { open = $0.object != nil }
     }
 }
