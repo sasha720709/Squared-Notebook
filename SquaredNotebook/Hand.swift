@@ -390,7 +390,7 @@ enum Learner {
             dots = ink.flatMap { Learner.even($0, Look.step) }
             box = Box([dots])
             // No letter is so long: that is a scribble.
-            guard !dots.isEmpty, dots.count < 400 else { return nil }
+            guard !dots.isEmpty, dots.count < 300 else { return nil }
             (left, top) = (box.left - Look.far, box.top - Look.far)
             wide = Int((box.width + 2 * Look.far) / Look.cell) + 2
             high = Int((box.height + 2 * Look.far) / Look.cell) + 2
@@ -425,10 +425,14 @@ enum Learner {
         }
     }
 
+    /// Scribbles instead of letters can be parted in endless ways. This is about ten times what the sample of an ordinary
+    /// hand needs, counted by work and not by the clock: an older iPad may take its time.
+    final class Patience { var left = 12_000_000_000 }
+
     struct Cut: Codable { var letter: String; var ink: Ink; var left: Bool; var right: Bool; var off: Double }
 
     /// Parts one word, whose letters are known, where the pieces look most like these letters.
-    static func letters(_ word: Ink, _ text: [String], _ looks: [String: [Look]], until end: Date = .distantFuture) -> [Cut]? {
+    static func letters(_ word: Ink, _ text: [String], _ looks: [String: [Look]], _ patience: Patience = Patience()) -> [Cut]? {
         // In the order of writing. Dots and bars that come later belong to what is below them.
         var main: [(dot: Hand.Dot, line: Int)] = [], late: [[Hand.Dot]] = [], far = -Double.infinity, count = 0
         for line in word {
@@ -439,7 +443,8 @@ enum Learner {
             far = max(far, box.right)
         }
         let n = main.count, m = text.count
-        guard m > 0, n > 0 else { return nil }
+        // A letter has about fifty of these dots. What has far more isn't this word.
+        guard m > 0, n > 0, n < 200 * (m + 1) else { return nil }
         // Where it may be parted, and how unlikely that is: between strokes, or where the pen goes on to the right.
         var places: [(at: Int, cost: Double)] = [(0, 0)]
         for at in 1..<max(n, 1) where at < n {
@@ -456,9 +461,9 @@ enum Learner {
         guard count2 > m else { return nil }
         for k in 1...m {
             guard let known = looks[text[k - 1]], !known.isEmpty else { return nil }
-            let widest = known.map(\.box.width).max() ?? 1, longest = known.map(\.dots.count).max() ?? 20
+            let widest = known.map(\.box.width).max() ?? 1, longest = known.map(\.dots.count).max() ?? 20, all = known.reduce(0) { $0 + $1.dots.count }
             for i in k..<count2 where count2 - 1 - i >= m - k && (k < m || i == count2 - 1) {
-                guard Date.now < end else { return nil }
+                guard patience.left > 0, !Task.isCancelled else { return nil }
                 var box = Box(), j = i - 1, filled = places[i].at
                 while j >= k - 1 {
                     while filled > places[j].at { filled -= 1; box.add(main[filled].dot) }
@@ -469,6 +474,7 @@ enum Learner {
                         for (line, over) in lates where over.middle > box.left - 0.15 && over.middle < box.right + 0.15 { dots += line }
                         let limit = best[k][i] - best[k - 1][j] - places[i].cost
                         if limit > 0 {
+                            patience.left -= (dots.count / 8 + 1) * all
                             let piece = Piece(dots), off = known.reduce(limit) { min($0, unlike(piece, $1, $0)) }
                             if off < limit { (best[k][i], from[k][i]) = (best[k - 1][j] + places[i].cost + off, j) }
                         }
@@ -603,13 +609,12 @@ enum Learner {
             forms[letter, default: []].append(Hand.Form(ink: form, alone: true))
         }
         let alones = looks
-        // A word takes a moment. Scribbles instead of it can be parted in endless ways: then it is written once more.
-        let end = Date.now + 30
+        let patience = Patience()
         // The second time it also knows how the letters look within words.
         var cuts: [(row: Int, cut: Cut)] = []
         for round in 0..<2 {
-            cuts = words.flatMap { word in (letters(word.ink, word.text, looks, until: end) ?? []).map { (word.row, $0) } }
-            guard Date.now < end else {
+            cuts = words.flatMap { word in (letters(word.ink, word.text, looks, patience) ?? []).map { (word.row, $0) } }
+            guard patience.left > 0, !Task.isCancelled else {
                 found.unclear = rows.indices.filter { !rows[$0].0.single }
                 return found
             }
