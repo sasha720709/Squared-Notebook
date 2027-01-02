@@ -6,11 +6,20 @@ import { deflateRawSync, inflateRawSync } from 'node:zlib';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import assert from 'node:assert/strict';
+import { Apple } from './apple.mjs';
 
 const here = process.env.THERE ?? 'http://localhost:8787', folder = mkdtempSync(tmpdir() + '/cloud-');
-const server = process.env.THERE ? null : spawn('npx', ['wrangler', 'dev', '--port', '8787', '--persist-to', folder, '--var', 'ORIGIN:' + here, '--var', 'BEFORE:' + here.replace('localhost', '127.0.0.1'), '--var', 'PLACE:', '--var', 'APPLE_KEYS:http://localhost:8799', '--var', 'GOOGLE_KEYS:http://localhost:8799', '--var', 'GOOGLE_APPS:somebody.else ours.apps.googleusercontent.com', '--var', 'ROOM:120000000', '--var', 'MASTER:' + randomBytes(32).toString('hex')], { cwd: import.meta.dirname, detached: true, env: { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' } });
+const apple = process.env.THERE ? null : new Apple(), bought = (...more) => apple.bought(...more);
+
 let log = '';
-for (const out of server ? [server.stdout, server.stderr] : []) out.on('data', (data) => (log += data));
+const start = (...more) => {
+  const server = spawn('npx', ['wrangler', 'dev', '--port', '8787', '--persist-to', folder, '--var', 'ORIGIN:' + here, '--var', 'BEFORE:' + here.replace('localhost', '127.0.0.1'), '--var', 'PLACE:', '--var', 'APPLE_KEYS:http://localhost:8799', '--var', 'GOOGLE_KEYS:http://localhost:8799', '--var', 'GOOGLE_APPS:somebody.else ours.apps.googleusercontent.com', '--var', 'ROOM:120000000', '--var', 'MASTER:' + master, '--var', 'APPLE_ROOT:' + apple.root, ...more], { cwd: import.meta.dirname, detached: true, env: { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' } });
+  for (const out of [server.stdout, server.stderr]) out.on('data', (data) => (log += data));
+  return server;
+};
+const up = async () => { for (let i = 0; ; i++) { try { await fetch(here); break; } catch { assert(i < 120, 'It does not start:\n' + log); await wait(500); } } };
+const master = randomBytes(32).toString('hex');
+let server = process.env.THERE ? null : start();
 const wait = (time) => new Promise((done) => setTimeout(done, time));
 const passed = (what) => console.log('✓', what);
 
@@ -40,7 +49,7 @@ class App {
   jobs = []; linked = undefined; does = () => ({ said: 'Done.' }); hears = true;
   ask(path, method = 'GET', body) { return fetch(here + path, { method, headers: { Authorization: 'Bearer ' + this.secret, 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) }); }
   open() {
-    this.line = new WebSocket(here.replace('http', 'ws') + '/app/socket', { headers: { Authorization: 'Bearer ' + this.secret } });
+    this.line = new WebSocket(here.replace('http', 'ws') + '/app/socket' + (this.phone ? '?phone' : ''), { headers: { Authorization: 'Bearer ' + this.secret } });
     this.line.onmessage = async ({ data }) => {
       const message = JSON.parse(data);
       if ('linked' in message) return (this.linked = message.linked);
@@ -109,7 +118,7 @@ class Claude {
 }
 
 try {
-  for (let i = 0; ; i++) { try { await fetch(here); break; } catch { assert(i < 120, 'It does not start:\n' + log); await wait(500); } }
+  await up();
   /** Claude's key opens nothing any more. */
   const out = async () => {
     if (server) return assert.equal((await claude.raw('tools/list')).status, 401);
@@ -177,7 +186,7 @@ try {
   assert.deepEqual(tools.filter((tool) => tool.annotations.destructiveHint).map((tool) => tool.name), ['organize_library', 'edit_pages', 'move_to_trash', 'change_settings', 'cancel_waiting']);
   for (const [name, input, says] of [
     ['read_pages', {}, 'Missing: item.'], ['read_pages', { item: 'n1', pages: 3 }, '“pages” is not known here. read_pages takes item, from, to.'], ['look_at_page', { item: 'n1', page: 'last' }, 'page has to be a number.'],
-    ['edit_pages', { do: 'burn' }, 'do can\'t be “burn”.'], ['organize_library', { changes: [{ item: 'n1' }] }, 'Missing: changes[0].title.'], ['create_notebook', { name: 'A', folder: 'B' }, 'folder has to be a list.'],
+    ['edit_pages', { do: 'burn' }, 'do can\'t be “burn”.'], ['organize_library', { changes: [{ item: 'n1' }] }, 'Missing: changes[0].title.'], ['create_notebook', { name: 'A', folder: 'B' }, 'folder has to be a list.'], ['create_notebook', { name: 'A', cover: 'fur' }, 'cover can\'t be “fur”.'],
   ]) { const { content, isError } = await claude.call(name, input); assert(isError && content[0].text.startsWith(says), content[0].text); }
   passed(`${tools.length} tools`);
 
@@ -251,7 +260,7 @@ try {
     await app.signIn('ann');
     assert.equal((await fetch(here + '/app/state', { headers: { Authorization: 'Bearer ' + before } })).status, 200);
     assert.equal((await fetch(here + '/app/code', { method: 'POST', headers: { Authorization: 'Bearer ' + before } })).status, 401, 'the old key opens nothing any more');
-    assert.deepEqual(await (await app.ask('/app/state')).json(), { linked: true, account: true, ways: ['apple'] });
+    assert.deepEqual(await (await app.ask('/app/state')).json(), { linked: true, account: true, ways: ['apple'], paid: true });
     assert.equal((await fetch(here + '/app/cloud', { headers: { Authorization: 'Bearer ' + app.secret.replace(/.$/, (sign) => sign === 'A' ? 'E' : 'A') } })).status, 401);
     const second = new App(), somebody = new App();
     await second.signIn('ann');
@@ -270,7 +279,7 @@ try {
     const sight = { page: 'P2', area: [[0, 0], [840, 1188]], size: [1344, 1901] };
     const [ink, picture] = await app.piece('ink two', 'page two');
     const pages = [{ id: 'P1', about: 'Groups', text: 'A group has an inverse for each element.' }, { id: 'P2', about: 'Кольца | rings', text: 'Каждое кольцо — это группа. הטבעת' }];
-    const book = { head: { name: 'Algebra', folder: lectures, pages: 2, used: 9, open: 2, about: '1 Groups; 2 Rings' }, value: { files: { 'P2.ink': ink, 'P2.jpg': picture }, sights: { P2: sight } }, blobs: [ink[0][0]], pages };
+    const book = { head: { name: 'Algebra', folder: lectures, pages: 2, used: 9, open: 2, cover: 'waves.sky', about: '1 Groups; 2 Rings' }, value: { files: { 'P2.ink': ink, 'P2.jpg': picture }, sights: { P2: sight } }, blobs: [ink[0][0]], pages };
     assert.deepEqual(await app.put('notebook', algebra, 0, { ...book, blobs: ['0'.repeat(32), ink[0][0]] }), { status: 422, missing: ['0'.repeat(32)] });
     assert.deepEqual(await (await app.ask('/app/cloud/missing', 'POST', { blobs: ['0'.repeat(32), ink[0][0]] })).json(), { missing: ['0'.repeat(32)] });
     assert.equal((await app.ask(`/app/cloud/thing/notebook/${encodeURIComponent('../x')}`, 'PUT', {})).status, 400);
@@ -302,6 +311,56 @@ try {
     assert.equal((await app.put('notebook', note, 6, { head: { name: 'Quick note', pages: 1, used: 5 }, pages: [{ id: 'Q1', text: 'Milk, bread' }] })).rev, 7);
     passed('two iPads at once: nothing is written over, and older and deleted ones stay');
 
+    // An iPad on the table, and an iPhone in the hand.
+    const phone = second, jobs = () => [app, phone].map((one) => one.jobs.splice(0).map((job) => job.tool).join()).join(' | ');
+    phone.phone = true;
+    [app.does, phone.does] = ['the iPad', 'the iPhone'].map((name) => () => ({ said: name }));
+    await app.open();
+    await wait(300);
+    await says('list_library');
+    await phone.open();
+    await wait(300);
+    assert.equal(app.line.readyState, 1, 'the iPad keeps its line');
+    jobs();
+    assert.equal(await says('see_open_page'), 'the iPhone', 'the one that was opened last');
+    app.line.send('here');
+    await wait(100);
+    assert.equal(await says('see_open_page'), 'the iPad', 'the one that was written on last');
+    phone.line.send('here');
+    await wait(100);
+    assert.equal(await says('organize_library', { folders: [['Tuesday']] }), 'the iPhone');
+    assert.equal(await says('change_settings', { settings: { theme: 'mint' } }), 'the iPhone');
+    assert.equal(await says('change_settings', { settings: { theme: 'mint', tabs: false } }), 'the iPad', 'tabs are only there');
+    assert.equal(await says('see_settings'), 'the iPad');
+    assert.equal(jobs(), 'see,customize,setup | see,arrange,customize', 'each thing on one of them');
+    // The iPhone falls asleep without a word: then it is the turn of the iPad, and only there.
+    phone.hears = false;
+    assert.equal(await says('create_notebook', { name: 'Once' }), 'the iPad');
+    phone.hears = true;
+    await phone.open();
+    await wait(300);
+    assert.equal(jobs(), 'new | ');
+    // Only the iPhone is there.
+    await app.close();
+    await wait(200);
+    assert.match(await says('change_settings', { buttons: [{ button: 'ruler', do: 'put' }] }), /^Taken on[^]*the screen of the iPad now/);
+    assert.equal(await says('see_open_page'), 'the iPhone');
+    await phone.close();
+    assert.match(await says('type_up_notebook', { item: 'n1', name: 'Typed' }), /^Taken on/);
+    jobs();
+    await phone.open();
+    await wait(300);
+    await app.open();
+    await wait(300);
+    assert.equal(jobs(), 'customize | transcribe', 'what waited is done once, and the ruler comes to the iPad');
+    await says('list_library');
+    await Promise.all([app.close(), phone.close()]);
+    await wait(200);
+    assert.match(await says('list_library'), /“Algebra”/);
+    [app.does, phone.does, phone.phone] = [() => ({ said: 'Done.' }), () => ({ said: 'Done.' }), false];
+    await app.open();
+    passed('an iPad and an iPhone at once: Claude asks the one used last, and nothing is done twice');
+
     await app.ask('/app/cloud/even?since=' + Date.now(), 'POST');
     await wait(5);
     app.does = () => ({ said: 'Done.' });
@@ -309,7 +368,7 @@ try {
     await app.close();
     await wait(200);
     await says('list_library');
-    assert.match(await says('list_library'), new RegExp(`cloud[^]*\\[${own('folder', lectures)}\\] folder “Lectures”[^]*${own('notebook', algebra)}\\] notebook “Algebra”, 2 pages in “Lectures”: 1 Groups[^]*${own('notebook', note)}[^]*Sheet 1`));
+    assert.match(await says('list_library'), new RegExp(`cloud[^]*\\[${own('folder', lectures)}\\] folder “Lectures”[^]*${own('notebook', algebra)}\\] notebook “Algebra”, 2 pages in “Lectures”, cover waves sky: 1 Groups[^]*${own('notebook', note)}[^]*Sheet 1`));
     assert.match(await says('find_in_notebooks', { words: 'inverse' }), new RegExp(`${own('notebook', algebra)}\\] page 1 of “Algebra”: Groups[^]*page 1 of “Sheet 1.pdf”|page 1 of “Sheet 1.pdf”[^]*page 1 of “Algebra”`));
     assert.match(await says('find_in_notebooks', { words: 'кольца' }), /page 2 of “Algebra”/);
     assert.match(await says('find_in_notebooks', { words: 'טבעת' }), /page 2 of “Algebra”/);
@@ -327,23 +386,26 @@ try {
     assert.match(await says('point_at_page', { picture: looked.content[1].text.match(/“(p\w+)”/)[1], places: [] }), /^Taken on/);
     passed('with the app closed: list, find in three languages, read and look');
 
-    assert.match(await says('create_notebook', { name: 'Week 1', folder: ['Lectures', 'Monday'] }), /“Week 1” is made, in “Lectures \/ Monday”/);
+    assert.match(await says('create_notebook', { name: 'Week 1', folder: ['Lectures', 'Monday'] }), /“Week 1” is made, in “Lectures \/ Monday”.* It has the cover waves sky, the one the user has most/);
     let list = await says('list_library');
-    const week = list.match(/\[(n\w+)\] notebook “Week 1”, 1 pages in “Lectures › Monday”, not on the iPad yet/)[1], monday = list.match(/\[(f\w+)\] folder “Monday”/)[1];
-    assert.match(await says('organize_library', { changes: [{ item: week, title: 'Week 1', name: 'Week one', folder: ['monday'], pin: true }, { item: own('notebook', note), title: 'Quick note', folder: ['Lectures', 'Monday'] }, { item: own('notebook', algebra), title: 'Wrong', name: 'X' }], folders: [['Tuesday']] }), /“Week 1”: now “Week one” in “monday”, pinned[^]*“Quick note”: now[^]*Lectures \/ Monday|“Wrong”: not done/);
+    const week = list.match(/\[(n\w+)\] notebook “Week 1”, 1 pages in “Lectures › Monday”, not in the app yet/)[1], monday = list.match(/\[(f\w+)\] folder “Monday”/)[1];
+    assert.match(await says('organize_library', { changes: [{ item: week, title: 'Week 1', name: 'Week one', folder: ['monday'], pin: true, colour: 'rose' }, { item: own('notebook', note), title: 'Quick note', folder: ['Lectures', 'Monday'] }, { item: own('notebook', algebra), title: 'Wrong', name: 'X' }], folders: [['Tuesday']] }), /“Week 1”: now “Week one” in “monday”, pinned, with the cover waves rose[^]*“Quick note”: now[^]*Lectures \/ Monday|“Wrong”: not done/);
     assert.match(await says('save_document', { name: 'Summary', text: 'Rings are \\textbf{groups}.', folder: ['Lectures'] }), /“Summary.pdf” is saved/);
     assert.match(await says('find_in_notebooks', { words: 'textbf' }), /Summary.pdf/);
     assert.match(await says('move_to_trash', { items: [{ item: own('notebook', algebra), title: 'Algebra' }] }), /goes to the trash/);
     assert.match(await says('move_to_trash', { items: [{ item: own('notebook', algebra), title: 'Algebra' }] }), /^No: “Algebra”: not done/);
+    const tuesday = (await says('list_library')).match(/\[(f\w+)\] folder “Tuesday”/)[1];
+    assert.match(await says('move_to_trash', { items: [{ item: tuesday, title: 'Tuesday' }] }), /goes to the trash, with everything in it/);
     list = await says('list_library');
-    assert(!list.includes('“Algebra”') && list.includes('folder “Tuesday”') && list.includes('“Week one”') && list.includes('Summary.pdf') && list.includes(monday), list);
+    assert(!list.includes('“Algebra”') && !list.includes('“Tuesday”') && /“Week one”.*, cover waves rose/.test(list) && list.includes('Summary.pdf') && list.includes(monday), list);
     app.jobs = [];
     await app.open();
     await wait(500);
-    assert.deepEqual(app.jobs.map((job) => job.tool), ['point', 'new', 'arrange', 'write', 'trash']);
+    assert.deepEqual(app.jobs.map((job) => job.tool), ['point', 'new', 'arrange', 'write', 'trash', 'trash']);
     const [, made, moved, saved] = app.jobs.map((job) => job.input), first = made.made.at(-1).id;
     assert.equal(own('notebook', made.id), week);
     assert.equal(own('folder', first), monday);
+    assert.deepEqual([made.cover, made.colour, moved.changes[0].colour], ['waves', 'sky', 'rose']);
     assert.deepEqual(moved.changes[1].from, []);
     assert(moved.made.some((one) => one.way[0] === 'Tuesday') && saved.id);
     assert.deepEqual(app.jobs[0].sight, sight);
@@ -358,7 +420,7 @@ try {
     await app.ask(`/app/cloud/thing/notebook/${algebra}?base=2`, 'DELETE');
     await app.ask('/app/cloud/even?since=' + Date.now(), 'POST');
     list = await says('list_library');
-    assert(list.includes(week) && !list.includes('not on the iPad yet') && !list.includes('Summary.pdf') && !list.includes('Tuesday'), 'now only what the app sent counts: ' + list);
+    assert(list.includes(week) && !list.includes('not in the app yet') && !list.includes('Summary.pdf') && !list.includes('Tuesday'), 'now only what the app sent counts: ' + list);
     assert.match(await says('find_in_notebooks', { words: 'inverse' }), /^(?![^]*Algebra)[^]*Sheet 1/);
     passed('with the app closed: Claude goes on with what it made, and the app gets the same ids');
 
@@ -409,6 +471,103 @@ try {
   assert.equal((await app.ask('/app/page', 'PUT', { said: 'secret' })).status, 409);
   passed('switched off: nothing is left, and Claude is out');
 
+  if (server) {
+    const news = (what, more = {}) => fetch(here + '/apple', { method: 'POST', body: JSON.stringify({ signedPayload: apple.sign({ data: { signedTransactionInfo: what, ...more } }) }) }).then((answer) => answer.status);
+    const free = new App(), other = new App(), claude = new Claude(), before = new App();
+    const pay = (app, proof) => app.ask('/app/cloud/paid', 'POST', { proof }), may = async (app) => (await (await app.ask('/app/state')).json()).paid;
+    const write = async (app, id = randomBytes(16).toString('hex')) => (await app.blob(id, 'PUT', randomBytes(100))).status;
+    // The others go, or there is no room.
+    for (const secret of entered) await fetch(here + '/app/cloud', { method: 'DELETE', headers: { Authorization: 'Bearer ' + secret } });
+    const old = randomBytes(16).toString('hex');
+    await free.signIn('dan');
+    await other.signIn('eve');
+    assert.equal(await write(free, old), 204);
+    await free.put('folder', 'f1', 0, { head: { name: 'Early' } });
+    await claude.begin();
+    const { code } = await (await free.ask('/app/code', 'POST')).json(), back = new URL((await claude.send(code)).headers.get('Location'));
+    await claude.keys({ grant_type: 'authorization_code', code: back.searchParams.get('code'), redirect_uri: claude.back, code_verifier: claude.proof, resource: here + '/mcp' });
+    assert(await may(free) && (await claude.call('list_library')).content[0].text.includes('Early'));
+    // Whoever connected Claude without an account.
+    const early = new Claude();
+    await before.open();
+    await early.begin();
+    const second = await (await before.ask('/app/code', 'POST')).json(), again = new URL((await early.send(second.code)).headers.get('Location'));
+    await early.keys({ grant_type: 'authorization_code', code: again.searchParams.get('code'), redirect_uri: early.back, code_verifier: early.proof, resource: here + '/mcp' });
+    assert.equal((await pay(free, 'nonsense')).status, 403);
+    passed('nothing is sold yet: everybody with an account has everything');
+
+    // From today on it is.
+    await before.close();
+    process.kill(-server.pid);
+    await wait(1500);
+    server = start('--var', 'SOLD:yes');
+    await up();
+    assert.equal(await may(free), false);
+    assert.equal(await write(free), 402);
+    assert.equal((await free.ask('/app/cloud/thing/folder/f2?base=0', 'PUT', { head: shut(free.lock, {}), value: shut(free.lock, {}), blobs: [] })).status, 402);
+    assert.equal((await free.ask('/app/code', 'POST')).status, 402);
+    assert.equal((await new App().ask('/app/code', 'POST')).status, 402);
+    let said = await claude.call('list_library');
+    assert(said.isError && said.content[0].text.includes('subscription') && !said.content[0].text.includes('Early'));
+    assert.equal((await free.blob(old)).status, 200);
+    assert.equal((await free.changes()).things.length, 1);
+    await before.open();
+    assert.equal((await early.call('list_library')).isError, false);
+    passed('without a subscription: everything can still be read and taken along, and nothing new comes');
+
+    const day = 24 * 3600_000, now = Date.now(), until = now + 3600_000;
+    for (const [what, proof] of Object.entries({
+      'another app': bought({ bundleId: 'com.somebody.else' }), 'something else of ours': bought({ productId: 'openwrite.stickers' }), 'without an end': bought({ expiresDate: undefined }),
+      'signed by a developer': bought({}, { by: 'other' }), 'signed by itself': bought({}, { by: 'root', chain: ['leaf', 'middle', 'root'] }), 'without Apple': bought({}, { chain: ['leaf', 'middle'] }), 'the wrong way round': bought({}, { chain: ['leaf', 'root', 'middle'] }),
+      'signed before the certificate': bought({ signedDate: now - 90 * day }), 'signed tomorrow': bought({ signedDate: now + day }), changed: bought().replace(/\.[^.]+\./, `.${Buffer.from(JSON.stringify({ bundleId: 'com.sasha.squarednotebook', productId: 'openwrite.cloud.year', originalTransactionId: '1', transactionId: '1', expiresDate: now + 1e10, signedDate: now })).toString('base64url')}.`),
+      nothing: undefined, 'a number': 7,
+    })) assert.equal((await pay(free, proof)).status, 403, what);
+    assert.equal((await pay(free, bought({ expiresDate: now - 4 * day }))).status, 200);
+    assert.equal(await may(free), false, 'over for four days');
+    assert.equal((await pay(new App(), bought())).status, 403, 'without an account');
+    passed('only what Apple has signed for this app counts');
+
+    assert.deepEqual(await (await pay(free, bought({ transactionId: '101', expiresDate: until }))).json(), { paid: true });
+    assert.equal(await write(free), 204);
+    said = await claude.call('list_library');
+    assert(!said.isError && said.content[0].text.includes('Early'));
+    assert.equal((await free.ask('/app/code', 'POST')).status, 200);
+    const taken = await pay(other, bought({ transactionId: '101', expiresDate: until }));
+    assert.equal(taken.status, 409);
+    assert.deepEqual(await taken.json(), { ways: ['apple'] });
+    assert.equal(await write(other), 402);
+    passed('paid: it goes on at once, for one account');
+
+    // The money was given back, and an old paper doesn't bring it back.
+    const gone = { transactionId: '101', expiresDate: until, revocationDate: now - 5 * day };
+    assert.equal(await news(bought({ ...gone, transactionId: '100', expiresDate: now - 4 * day })), 200);
+    assert(await may(free), 'an earlier month was given back');
+    assert.equal(await news(bought(gone)), 200);
+    assert.equal(await may(free), false);
+    await pay(free, bought({ transactionId: '101', expiresDate: until }));
+    assert.equal(await may(free), false, 'an old paper');
+    // Bought again. Then Apple renews it, and nobody has opened the app.
+    await pay(free, bought({ transactionId: '102', expiresDate: now - 2 * day }));
+    assert(await may(free), 'a few days late');
+    assert.equal(await news(bought({ transactionId: '103', expiresDate: now + 30 * day })), 200);
+    await pay(free, bought({ originalTransactionId: '7', transactionId: '7', expiresDate: now - 9 * day }));
+    assert(await may(free), 'another one from long ago');
+    // The card doesn't work, and Apple tries it for two weeks more.
+    await pay(other, bought({ originalTransactionId: '200', transactionId: '200', expiresDate: now - 4 * day }));
+    assert.equal(await may(other), false);
+    await news(bought({ originalTransactionId: '200', transactionId: '200', expiresDate: now - 4 * day }), { signedRenewalInfo: apple.sign({ gracePeriodExpiresDate: now + 12 * day }) });
+    assert(await may(other));
+    assert.equal(await news(bought({ originalTransactionId: '999' })), 200, 'nobody has brought it yet');
+    assert.equal(await news(undefined), 200, 'a try from Apple');
+    assert.equal((await fetch(here + '/apple', { method: 'POST', body: JSON.stringify({ signedPayload: apple.sign({ data: { signedTransactionInfo: bought() } }, { by: 'other' }) }) })).status, 403);
+    passed('Apple says it by itself: renewed, given back, or a card that doesn’t work');
+
+    // The account is deleted: the subscription is free for another one.
+    assert.equal((await free.ask('/app/cloud', 'DELETE')).status, 204);
+    assert.equal((await pay(other, bought({ transactionId: '103', expiresDate: now + 30 * day }))).status, 200);
+    passed('after deleting the account, the subscription counts for another one');
+  }
+
   const guesser = new Claude();
   await guesser.begin();
   // There, this computer may come from many addresses, and each one has its ten tries.
@@ -423,5 +582,6 @@ try {
   if (server) process.kill(-server.pid);
   await wait(500);
   rmSync(folder, { recursive: true, force: true });
+  apple?.close();
   process.exit();
 }

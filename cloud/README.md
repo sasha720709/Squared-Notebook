@@ -4,7 +4,7 @@ One Cloudflare Worker with two jobs: it keeps the notebooks of people who want t
 
 ## Claude
 
-- **The app** (`SquaredNotebook/Remote.swift`) keeps a line open while it is on the screen, does what Claude asks for and answers. When it is left, it sends the open page along.
+- **The app** (`SquaredNotebook/Remote.swift`) keeps a line open while it is on the screen, does what Claude asks for and answers. When it is left, it sends the open page along. With an account an iPad and an iPhone may both have a line: Claude asks the one that was used last (the app says `here` while something is written or read on it), and what only an iPad has, such as the toolbar, goes to that one.
 - **Claude** gets the tools in `src/tools.ts` under `/mcp`. They are done by the app itself, with the same code as for the AI inside it (`Hands.swift`). With the app closed, Claude reads the notebooks that are kept here, and what it changes waits for the app; until then it is laid over what is kept (`library` in `src/person.ts`).
 - **Without an account** each device has a secret. When Claude is connected, the user types in a short code that the app shows. Kept are, for each person apart: the last page for a day, the list of the notebooks and what waits for the app for a week, and hashes of Claude's keys. Switching it off in the app deletes all of it.
 

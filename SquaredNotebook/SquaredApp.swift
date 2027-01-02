@@ -37,6 +37,7 @@ struct SquaredApp: App {
         Keeping.shared.begin([.icloud: icloud, .drive: drive, .cloud: vault])
         cloud.also = { Keeping.shared.sync() }
         Remote.shared.begin(store, cloud, reading)
+        Subscription.shared.begin()
         _store = State(initialValue: store)
         _cloud = State(initialValue: cloud)
         _icloud = State(initialValue: icloud)
