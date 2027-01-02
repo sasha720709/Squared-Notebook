@@ -292,6 +292,21 @@ def amend():
     print("paragraph added, the rest unchanged:", get(f"/v1/appStoreVersions/{draft()}/appStoreReviewDetail")["data"]["attributes"].get("notes") == new)
 
 
+def swap():
+    """Changes single places in the notes for the reviewer (swap.json, pairs of old and new). The rest, with the key, stays as it is and is never printed."""
+    pairs, review = json.load(open("swap.json")), get(f"/v1/appStoreVersions/{draft()}/appStoreReviewDetail")["data"]
+    new = review["attributes"].get("notes") or ""
+    for number, (was, now) in enumerate(pairs, 1):
+        if now in new: print("place", number, "is changed already"); continue
+        if "[LINK]" in now: sys.exit("a link is missing, nothing changed")
+        if new.count(was) != 1: sys.exit(f"place {number} isn't there once, nothing changed")
+        new = new.replace(was, now)
+    if len(new.encode()) > 4000: sys.exit(f"too long by {len(new.encode()) - 4000}, nothing changed")
+    call("PATCH", f'/v1/appStoreReviewDetails/{review["id"]}', {"data": {"type": "appStoreReviewDetails", "id": review["id"], "attributes": {"notes": new}}})
+    now = get(f"/v1/appStoreVersions/{draft()}/appStoreReviewDetail")["data"]["attributes"].get("notes") or ""
+    print("notes changed and read back the same:", now == new, "| a Claude key is there:", "sk-ant-" in now, "| bytes:", len(now.encode()))
+
+
 def release(how):
     """MANUAL: an approved version waits until somebody releases it. AFTER_APPROVAL: it goes out by itself."""
     call("PATCH", f"/v1/appStoreVersions/{draft()}", {"data": {"type": "appStoreVersions", "id": draft(), "attributes": {"releaseType": how}}})
@@ -365,6 +380,7 @@ if MODE.split()[0] == "submit":
     versions = get(f'/v1/apps/{app["id"]}/appStoreVersions?limit=5')["data"]
 if MODE.split()[0] == "testers": testers(MODE.split()[1:])
 if MODE == "key": key()
+if MODE == "swap": swap()
 if MODE == "amend":
     live = [v for v in versions if v["attributes"].get("appStoreState") == "READY_FOR_SALE"]
     told = lambda v: get(f'/v1/appStoreVersions/{v}/appStoreReviewDetail')["data"]["attributes"].get("notes")
