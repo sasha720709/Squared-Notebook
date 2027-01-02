@@ -230,10 +230,13 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         hold(false, meant: false)
     }
 
-    /// Two fingers go sideways together, and the page under them can't go any further that way: they turn it.
+    /// Two fingers go sideways together, and the page under them can't go any further that way: they turn it. Often the
+    /// second lands when the first is on its way already, and for a moment only that one moves on. It is no zoom as long as
+    /// they don't go against each other.
     private var turns: Bool {
         guard fingers, !down, !board, !gripped, spotter.twins, let way = spotter.way else { return false }
-        return abs(way.x) > abs(way.y) && abs(way.apart) < abs(way.x) / 2 && page?.ends(way.x) != false
+        let lead = spotter.lead, late = abs(lead.dx) > 12 && abs(lead.dx) > 2 * abs(lead.dy) && lead.dx * way.x > 0
+        return abs(way.x) > abs(way.y) && abs(way.apart) < abs(way.x) * (late ? 2.2 : 0.5) && page?.ends(way.x) != false
     }
 
     /// Whether fingers can move or zoom a page now. Not while one of them is at work with a tool, nor when they turn it.
@@ -1166,13 +1169,15 @@ private final class Spotter: UIGestureRecognizer {
     var paired: () -> Void = {}
     /// The fingers on the screen, in their order, and what each of them landed on. A touch that a gesture has taken
     /// doesn't say that any more.
-    private var fingers: [(touch: UITouch, on: UIView?, since: TimeInterval)] = []
+    private var fingers: [(touch: UITouch, on: UIView?, since: TimeInterval, from: CGPoint)] = []
     private var pencils: Set<UITouch> = []
     private var wide = false
     /// The first two landed together. They belong together until all have left the screen.
     private(set) var twins = false
     /// Where the first two were when they came together.
     private var starts: [CGPoint] = []
+    /// How far the first had gone by then.
+    private(set) var lead = CGVector.zero
     /// What the first of them touched.
     var first: UIView? { fingers.first?.on }
     var pencil: Bool { !pencils.isEmpty }
@@ -1202,13 +1207,15 @@ private final class Spotter: UIGestureRecognizer {
         for touch in touches {
             let pencil = touch.type == .pencil
             landed(touch.view, pencil)
-            if pencil { pencils.insert(touch) } else { fingers.append((touch, touch.view, touch.timestamp)) }
+            if pencil { pencils.insert(touch) } else { fingers.append((touch, touch.view, touch.timestamp, touch.location(in: view))) }
             // The Pencil writes, whatever the hand does.
             if pencil, wide { end() }
         }
         if pencils.isEmpty, fingers.count > 1 {
-            if fingers[1].since - fingers[0].since < StripView.together { twins = true }
+            let soon = fingers[1].since - fingers[0].since < StripView.together
+            if soon { twins = true }
             starts = places
+            if fingers.count == 2 { lead = soon ? CGVector(dx: starts[0].x - fingers[0].from.x, dy: starts[0].y - fingers[0].from.y) : .zero }
             if twins { paired() }
         }
         if !wide, pencils.isEmpty, fingers.count == 2, apart(fingers[0].on, fingers[1].on) {
@@ -1233,7 +1240,7 @@ private final class Spotter: UIGestureRecognizer {
         if wide, fingers.prefix(2).contains(where: { touches.contains($0.touch) }) { end() }
         fingers.removeAll { touches.contains($0.touch) }
         starts = places
-        if fingers.isEmpty { twins = false }
+        if fingers.isEmpty { (twins, lead) = (false, .zero) }
         if !pencils.isDisjoint(with: touches) { lifted() }
         pencils.subtract(touches)
         guard free else { return }
@@ -1250,7 +1257,7 @@ private final class Spotter: UIGestureRecognizer {
         super.reset()
         if wide { end() }
         let some = !free
-        (fingers, pencils, twins, starts) = ([], [], false, [])
+        (fingers, pencils, twins, starts, lead) = ([], [], false, [], .zero)
         if some { emptied() }
     }
 }
