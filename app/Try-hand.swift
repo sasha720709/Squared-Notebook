@@ -141,7 +141,9 @@ extension Try {
             let was = count()
             await wait(2.4)
             shoot("faint after “\(words)”")
-            guard let ghost = strip.page?.ghost else { check(false, "“\(words)”: nothing appears, \(Foresight.shared.trouble ?? "no trouble")"); continue }
+            guard let ghost = strip.page?.ghost else {
+                if let page = strip.page, let spot = Foresight.Spot(page.drawing, page.size) { say("SPOT \(spot.box) base \(spot.base) tall \(spot.tall) climb \(spot.climb) last \(spot.last) gap \(Hand.gap(spot.tall)) page \(page.size) free \(page.free(CGRect(x: spot.box.minX, y: spot.box.maxY + 1, width: 300, height: 30))) writes \(spot.write(answer, true, page)?.count ?? -1)") } else { say("SPOT none") }
+                check(false, "“\(words)”: nothing appears, \(Foresight.shared.trouble ?? "no trouble")"); continue }
             check(count() == was, "it was ink before anybody wanted it")
             let middle = spot(CGRect(x: ghost.box.midX, y: ghost.box.midY, width: 0, height: 0))
             await pen(middle, middle)
