@@ -4,7 +4,7 @@ import UIKit
 /// Asks the main thread the whole time whether it still answers, and keeps the longest time it didn't.
 final class Pulse: @unchecked Sendable {
     private let lock = NSLock()
-    private var longest = 0.0, runs = true, slow = 0
+    private var longest = 0.0, runs = true, slow = 0, busy = 0.0, free = 0.0
     init() {
         Thread.detachNewThread { [self] in
             while lock.withLock({ runs }) {
@@ -15,12 +15,16 @@ final class Pulse: @unchecked Sendable {
                 lock.withLock {
                     longest = max(longest, took)
                     if took > 0.25 { slow += 1 }
+                    busy += took
+                    free += 0.004
                 }
                 usleep(4000)
             }
         }
     }
     func take() -> String { lock.withLock { defer { (longest, slow) = (0, 0) }; return "the longest pause was \(Int(longest * 1000)) ms, \(slow) above 250 ms" } }
+    /// For how much of the time since the last question the main thread had something to do, in percent.
+    func share() -> Int { lock.withLock { defer { (busy, free) = (0, 0) }; return Int((busy / max(busy + free, 0.001) * 100).rounded()) } }
     func stop() { lock.withLock { runs = false } }
 }
 

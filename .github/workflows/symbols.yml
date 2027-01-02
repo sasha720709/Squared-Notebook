@@ -46,7 +46,10 @@ jobs:
             echo "Z W ===== $what"
             case "$what" in claude*) node more/claude.mjs cloud > /tmp/claude.txt 2>&1 & sleep 2;; vault*before) node more/vault.mjs before > /tmp/claude.txt 2>&1 & sleep 2;; vault*) node more/vault.mjs cloud > /tmp/claude.txt 2>&1 & sleep 2;; esac
             case "$what" in *sampled*) (for i in $(seq 100); do grep -q "SAMPLE now" out.txt 2>/dev/null && break; sleep 0.3; done; sample Sheet 8 -file where.txt > /dev/null 2>&1; python3 tools/heavy.py where.txt | sed 's/^/Z S /') & heavy=$!;; esac
-            ./Sheet.app/Contents/MacOS/Sheet $what > out.txt 2>&1 || echo "Z W ended with $?"
+            # "ramble" ends with 77 when the app has closed. Then it is opened again, as somebody would, and goes on.
+            export RAMBLE_BEGUN=$(date +%s) RAMBLE_ROUND=0; code=77; : > out.txt
+            while [ $code = 77 ] && [ $RAMBLE_ROUND -lt 15 ]; do ./Sheet.app/Contents/MacOS/Sheet $what >> out.txt 2>&1 && code=0 || code=$?; RAMBLE_ROUND=$((RAMBLE_ROUND + 1)); done
+            [ $code = 0 ] || echo "Z W ended with $code"
             case "$what" in claude*|vault*) sleep 2; sed 's/^/Z W /' /tmp/claude.txt | cut -c1-420;; esac
             kill $dog 2> /dev/null || true
             [ -n "$heavy" ] && { wait $heavy || true; heavy=; }

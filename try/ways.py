@@ -124,7 +124,7 @@ for a,b in (('        if new.changed < last { new.changed = Self.later(new.chang
 open(p,'w').write(s)
 
 # "arrange over": the sheet "Appearance" opens the editor by itself, and behind every sign is a view that knows where it is.
-p='app/Customize.swift'; s=open(p).read(); a='            .onAppear { First.shared.found(.customize) }\n'
+p='app/Customize.swift'; s=open(p).read(); a=next(x for x in s.splitlines(True) if x.startswith('            .onAppear { First.shared.found(.customize)'))
 assert s.count(a)==1; open(p,'w').write(s.replace(a,a+'            .task { if CommandLine.arguments.contains("over") { try? await Task.sleep(for: .seconds(1.5)); arranging = true } }\n'))
 p='app/TopBar.swift'; s=open(p).read(); a='        BarSign(item: item, size: size)\n            .background { if picked == item'
 f=', folded: folded && item.spreads' if 'folded && item.spreads' in s else ''
@@ -304,7 +304,10 @@ p='app/Moodle.swift'; s=open(p).read(); s=s.replace('Self.ticket.saved','Campus.
 a='    func signOut() {'; assert s.count(a)==1
 open(p,'w').write(s.replace(a,'    func pretend() { signed = true }\n    static func trial(_ place: School) async throws -> (School, Site, [Door]) { let site = try await site(place); return (place, site, doors(site, place)) }\n\n'+a))
 p='app/SquaredApp.swift'; s=open(p).read(); a='        way.urlCache = nil\n'; assert s.count(a)==1
-open(p,'w').write(s.replace(a,a+'        way.protocolClasses = [Campus.self, Cable.self] + (way.protocolClasses ?? [])\n'))
+open(p,'w').write(s.replace(a,a+'        way.protocolClasses = [Campus.self, Cable.self, RambleNet.self] + (way.protocolClasses ?? [])\n'))
+# "ramble": a download of a private AI meets a bad network too.
+p='app/Qwen.swift'; s=open(p).read(); a='        kind.urlCache = nil\n'; assert s.count(a)==1
+open(p,'w').write(s.replace(a,a+'        kind.protocolClasses = [RambleNet.self] + (kind.protocolClasses ?? [])\n'))
 # Coming back from another app is played: the system's own notification upsets the system when it was never away.
 p='app/Hands.swift'; s=open(p).read(); a='forName: UIApplication.willEnterForegroundNotification'
 if a in s: assert s.count(a)==1; open(p,'w').write(s.replace(a,'forName: Notification.Name("came back")'))
@@ -324,3 +327,86 @@ if 'private func copyPicked()' in s: open(p,'w').write(s.replace('private func c
 # A page that goes away beside the main thread may close the app.
 p='app/PageView.swift'; s=open(p).read(); a='deinit { early?.withLock { $0 = true } }'
 if a in s: assert s.count(a)==1; open(p,'w').write(s.replace(a,'deinit { early?.withLock { $0 = true }; if !Thread.isMainThread { wrong += 1; say("WRONG a page went away beside the main thread") } }'))
+
+# "stuck": what keeps the pages from being turned, the buttons from coming back, or the next touch from writing.
+p='app/PageView.swift'; s=open(p).read()
+open(p,'w').write(s+'''
+extension PageView {
+    var clasps: Bool { held != nil }
+    /// - Parameter gripped: something is in the hand, maybe on another page. Then none of them moves, as it should be.
+    func leftovers(_ gripped: Bool) -> [String] {
+        var all: [String] = []
+        if using { all.append("a line still isn't over") }
+        if works { all.append("a touch still isn't over") }
+        if sketch.superview != nil { all.append("the outline of a shape is still there") }
+        if ring.path != nil { all.append("the circle of the eraser is still there") }
+        if rubbed != nil { all.append("the eraser still remembers its ink") }
+        guard held == nil else { return all }
+        if writing != nil { all.append("words are still being written") }
+        if holder.superview != nil { all.append("the frame is still there") }
+        guard !gripped else { return all }
+        if !canvas.isScrollEnabled { all.append("the page can't be moved") }
+        if !canvas.panGestureRecognizer.isEnabled { all.append("no finger moves the page") }
+        if canvas.pinchGestureRecognizer?.isEnabled == false { all.append("no fingers zoom the page") }
+        return all
+    }
+}
+''')
+p='app/StripView.swift'; s=open(p).read()
+open(p,'w').write(s+'''
+extension StripView {
+    var hands: [PageView] { views.values.filter(\\.clasps) }
+    var locks: [String] {
+        var all: [String] = []
+        if desk?.writing == true { all.append("the buttons stay away") }
+        if gripped, hands.isEmpty { all.append("something seems to be in the hand") }
+        if !gripped, !hands.isEmpty { all.append("what is in the hand doesn't hold the pages") }
+        if hands.count > 1 { all.append("two pages have something in the hand") }
+        if let one = hands.first, one !== page { all.append("the page with something in the hand isn't the open one") }
+        if !gripped, !down, !board {
+            if !scroll.isScrollEnabled { all.append("the pages can't be turned") }
+            if !scroll.panGestureRecognizer.isEnabled { all.append("no swipe turns the pages") }
+        }
+        return all + Set(views.values.flatMap { $0.leftovers(gripped) }).sorted()
+    }
+}
+''')
+
+# The pages of a PDF in the library (try/reader.swift).
+p='app/DocumentView.swift'; s=open(p).read() if os.path.exists(p) else ''
+if 'final class ReaderView' in s:
+    for a,b in (('    private let sheet = UIView()\n    private var pages: [Papers.Leaf]','    let sheet = UIView()\n    private var pages: [Papers.Leaf]'),
+                ('    private var places: [CGRect] = []\n','    private(set) var places: [CGRect] = []\n'),
+                ('    private var near: [Int: Side] = [:]\n','    private(set) var near: [Int: Side] = [:]\n'),
+                ('    private weak var marked: Side?\n','    private(set) weak var marked: Side?\n'),
+                ('    private var reading: (page','    var reading: (page'),
+                ('    private func go(to page: Int, _ part','    func go(to page: Int, _ part'),
+                ('    private var fit = 1.0, room','    private(set) var fit = 1.0, room'),
+                ('    private func drop() {','    func drop() {'),
+                ('    private final class Words:','    final class Words:'),
+                ('    private enum Goal {','    enum Goal {'),
+                ('    private final class Side: UIView {','    final class Side: UIView {')):
+        assert s.count(a)==1, a
+        s=s.replace(a,b)
+    open(p,'w').write(s)
+
+# "pieces": what is there of a page, and with "apple" the tiles that it had until build 238 (try/pieces.swift).
+p='app/PrintView.swift'
+if os.path.exists(p):
+    s=open(p).read(); a='final class PrintView: UIView {'
+    assert s.count(a)==1
+    open(p,'w').write(s.replace(a,'class PrintView: UIView {')+'''
+extension PrintView {
+    static func made() -> PrintView { CommandLine.arguments.contains("apple") ? OldPrint() : PrintView() }
+    static var living: Int { all.filter { $0.view != nil }.count }
+    /// Whether everything that is seen is there, as sharp as it has to be.
+    var sharp: Bool {
+        guard let net, !seen.isNull else { return false }
+        return abs(near / net.scale - 1) < 0.003 && old.isEmpty && net.spots(seen).allSatisfy { pieces[$0] != nil }
+    }
+    var parts: Int { pieces.count + old.count }
+}
+''')
+    for p,a,b in (('app/PageView.swift','    private let print = PrintView()','    private let print = PrintView.made()'),('app/DocumentView.swift','tiles = PrintView()','tiles = PrintView.made()')):
+        s=open(p).read(); assert s.count(a)==1,a; open(p,'w').write(s.replace(a,b))
+    p='app/PageView.swift'; s=open(p).read(); open(p,'w').write(s+'\nextension PageView { var leaf: PrintView { print } }\n')
