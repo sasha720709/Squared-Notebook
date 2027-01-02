@@ -88,8 +88,9 @@ struct CopyView: View {
             Section {
                 TextField("Instructions, if you have any", text: $copy.wishes, axis: .vertical).lineLimit(3...8).accessibilityIdentifier("wishes")
                 if let count = store[id]?.pages.count, count > 1 {
-                    Stepper("From page \(first)", value: $first, in: 1...last)
-                    Stepper("To page \(last)", value: $last, in: first...count)
+                    // Another device may take pages away while this is open.
+                    Stepper("From page \(first)", value: $first, in: 1...max(last, 1))
+                    Stepper("To page \(last)", value: $last, in: first...max(count, first))
                 }
                 if !copy.body.isEmpty { Button("Type it again", systemImage: "arrow.clockwise") { make(again: true) } }
             }

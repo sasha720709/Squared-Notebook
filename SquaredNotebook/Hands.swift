@@ -554,7 +554,7 @@ extension Shelf {
             guard let document = PDFDocument(url: file) else { return [] }
             return pages.compactMap { index -> (page: Int, data: Data)? in
                 autoreleasepool { () -> (page: Int, data: Data)? in
-                    guard let picture = document.page(at: index)?.thumbnail(of: CGSize(width: 850, height: 1200), for: .mediaBox) else { return nil }
+                    guard let page = document.page(index), let picture = withExtendedLifetime(document, { Papers.picture(page, within: CGSize(width: 850, height: 1200)) }) else { return nil }
                     return (index, Desk.render(picture.size) { _ in picture.draw(at: .zero) })
                 }
             }

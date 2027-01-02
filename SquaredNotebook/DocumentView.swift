@@ -37,6 +37,6 @@ struct Sheets: UIViewRepresentable {
         // It stays open at the page that was being read.
         let at = view.currentPage.flatMap { view.document?.index(for: $0) } ?? 0
         view.document = document
-        if let document, at > 0, let page = document.page(at: min(at, document.pageCount - 1)) { view.go(to: page) }
+        if let document, at > 0, let page = document.page(min(at, document.pageCount - 1)) { view.go(to: page) }
     }
 }
