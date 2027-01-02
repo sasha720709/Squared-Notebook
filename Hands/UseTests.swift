@@ -392,7 +392,7 @@ final class UseTests: HandsCase {
     func testLibraryOfBefore() throws {
         try XCTSkipUnless(FileManager.default.fileExists(atPath: Self.folder.appending(path: "over").path), "only when one app is put over another")
         let made = try XCTUnwrap(try? String(contentsOf: Self.folder.appending(path: "library.txt"), encoding: .utf8), "the older app made nothing")
-        let chosen = (try? String(contentsOf: Self.folder.appending(path: "choices.txt"), encoding: .utf8)) ?? ""; again(); button(from: "Waves").tap(); shot("page-after", wait: 2); app.terminate(); Thread.sleep(forTimeInterval: 2); let then = choices; note("choices before: \(chosen)"); note("choices after: \(then)")
+        let chosen = (try? String(contentsOf: Self.folder.appending(path: "choices.txt"), encoding: .utf8)) ?? ""; again(); shot("first-start", wait: 3); clear(); Thread.sleep(forTimeInterval: 1); button(from: "Waves").tap(); shot("page-after", wait: 2); app.terminate(); Thread.sleep(forTimeInterval: 2); let then = choices; note("choices before: \(chosen)"); note("choices after: \(then)")
         for line in chosen.split(separator: "\n") where line.hasPrefix("theme") || line.hasPrefix("bar") || line.hasPrefix("tool") || line.hasPrefix("pen") { XCTAssertTrue(then.contains(line), "the newer app has changed a choice: \(line)") }
         func now() -> String { books.map { "\($0.name)|\($0.pages.count)|\($0.bytes)" }.sorted().joined(separator: "\n") }
         for round in 1...3 { again(); shot("start\(round)", wait: 3); clear(); here("start \(round)"); XCTAssertEqual(now(), made, "the library changed at start \(round)") }
