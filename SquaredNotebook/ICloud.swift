@@ -262,7 +262,7 @@ final class ICloud {
         going = list.values.filter { !$0.up }.count
         state.keep()
         if came { fetched() }
-        thin()
+        await thin()
     }
 
     /// One thing that fails doesn't hold up the others.
@@ -417,7 +417,7 @@ final class ICloud {
         guard let spot = list[key] else { return .none }
         if let known = state.marks[key]?.theirs, known == spot.date { return .same }
         guard spot.here else {
-            try FileManager.default.startDownloadingUbiquitousItem(at: spot.url)
+            try await bring(spot)
             return .waiting
         }
         let data = try await read(spot.url), bytes = try await Self.off { data.sum }
@@ -448,7 +448,7 @@ final class ICloud {
         var there = ""
         if mark == nil {
             if let spot = list[key] {
-                guard spot.here else { return try FileManager.default.startDownloadingUbiquitousItem(at: spot.url) }
+                guard spot.here else { return try await bring(spot) }
                 let all = Setup.unpack(try await read(spot.url))
                 there = Setup.print(all)
                 Setup.take(all)
@@ -492,7 +492,7 @@ final class ICloud {
             guard let new = try? JSONDecoder().decode(Document.self, from: data), new.waiting, new.id == id else { return }
             if mine == nil {
                 guard let spot = list[body] else { return }
-                guard spot.here else { return try FileManager.default.startDownloadingUbiquitousItem(at: spot.url) }
+                guard spot.here else { return try await bring(spot) }
                 let data = try await read(spot.url)
                 let file = Disk.outbox.appending(path: id).appending(path: new.name.replacingOccurrences(of: "/", with: "-"))
                 try await Self.off { try Disk.write(data, to: file) }
@@ -620,7 +620,7 @@ final class ICloud {
         var all = true
         for paper in book.papers where !FileManager.default.fileExists(atPath: Papers.file(book.id, paper).path) {
             guard let spot = list["Papers/\(book.id.uuidString)/\(paper)"], spot.here else {
-                if let spot = list["Papers/\(book.id.uuidString)/\(paper)"] { try FileManager.default.startDownloadingUbiquitousItem(at: spot.url) }
+                if let spot = list["Papers/\(book.id.uuidString)/\(paper)"] { try await bring(spot) }
                 all = false
                 continue
             }
@@ -635,7 +635,7 @@ final class ICloud {
     /// was written in both. Where one is just older, the newer one stays.
     private func untangle(_ url: URL, _ id: UUID) async throws {
         let key = "Notebooks/" + id.uuidString
-        for version in NSFileVersion.unresolvedConflictVersionsOfItem(at: url) ?? [] {
+        for version in try await Self.off({ NSFileVersion.unresolvedConflictVersionsOfItem(at: url) ?? [] }) {
             let data = try await read(version.url)
             let now = try await read(url)
             let (other, chosen) = try await Self.off { (try Export.notebook(in: data), try Export.notebook(in: now)) }
@@ -649,7 +649,7 @@ final class ICloud {
                 guard try await papers(of: other) else { return }
                 try await double(data)
             }
-            version.isResolved = true
+            try await Self.off { version.isResolved = true }
         }
         try await Self.off { try NSFileVersion.removeOtherVersionsOfItem(at: url) }
     }
@@ -677,12 +677,15 @@ final class ICloud {
     }
 
     /// The PDFs lie here twice: once beside the notebook, and once for iCloud. The second goes once it has arrived there.
-    private func thin() {
-        for (key, spot) in list where key.hasPrefix("Papers/") && spot.here && spot.up {
+    private func thin() async {
+        let twice = list.compactMap { key, spot -> URL? in
+            guard key.hasPrefix("Papers/"), spot.here, spot.up else { return nil }
             let parts = key.split(separator: "/").map(String.init)
-            guard parts.count == 3, let id = UUID(uuidString: parts[1]), store[id] != nil, FileManager.default.fileExists(atPath: Papers.file(id, parts[2]).path) else { continue }
-            try? FileManager.default.evictUbiquitousItem(at: spot.url)
+            guard parts.count == 3, let id = UUID(uuidString: parts[1]), store[id] != nil, FileManager.default.fileExists(atPath: Papers.file(id, parts[2]).path) else { return nil }
+            return spot.url
         }
+        guard !twice.isEmpty else { return }
+        try? await Self.off { for url in twice { try? FileManager.default.evictUbiquitousItem(at: url) } }
     }
 
     // MARK: What it is like
@@ -737,6 +740,14 @@ final class ICloud {
     /// Files in iCloud may be locked for a moment, so whoever waits for them does it on a thread of its own.
     nonisolated private static func off<Result>(_ work: @escaping () throws -> Result) async throws -> Result {
         try await withCheckedThrowingContinuation { next in queue.async { next.resume(with: Swift.Result { try autoreleasepool(invoking: work) }) } }
+    }
+
+    /// iCloud is a process of its own, and whoever asks it waits for its answer. Where much is on its way, after the app was
+    /// installed again, that is long, and there is a lot to ask for. So it never happens on the main thread.
+    private func bring(_ spot: Spot) async throws {
+        let url = spot.url
+        try await Self.off { try FileManager.default.startDownloadingUbiquitousItem(at: url) }
+        try Task.checkCancellation()
     }
 
     private func read(_ url: URL) async throws -> Data {
