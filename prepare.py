@@ -16,6 +16,9 @@ def change(name, old, new, need=True, count=0):
         return
     file.write_text(text.replace(old, new, count or -1))
 
+# In the sample of one's handwriting only an Apple Pencil writes (build 244), and a simulator has none.
+change('OwnHand.swift', 'canvas.drawingPolicy = .default', 'canvas.drawingPolicy = .anyInput', need=False)
+
 # 0. What became of a tap on a page, for tests that ask.
 if '-taps' in sys.argv:
     say = lambda what: '_ = { () -> Void in let file = "/tmp/night/notes.txt"; if let h = FileHandle(forWritingAtPath: file) { h.seekToEndOfFile(); h.write(Data(("  app: " + ' + what + ' + "\\n").utf8)); try? h.close() } }()\n'
