@@ -46,7 +46,8 @@ final class ICloud: Keeper {
     /// Finds the app's place in iCloud and starts to list what is in it. False as long as there is no list.
     override func ready() async throws -> Bool {
         if query != nil { return since != .distantFuture }
-        guard let token = FileManager.default.ubiquityIdentityToken,
+        // It asks another process, and waits as long as that one is busy.
+        guard let token = try await Self.off({ FileManager.default.ubiquityIdentityToken }),
               let account = try? NSKeyedArchiver.archivedData(withRootObject: token, requiringSecureCoding: false),
               // This can take a while the first time.
               let root = await Task.detached(operation: { FileManager.default.url(forUbiquityContainerIdentifier: nil) }).value
