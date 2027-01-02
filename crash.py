@@ -8,7 +8,7 @@ token = jwt.encode({"iss": os.environ["ISSUER_ID"], "iat": int(time.time()), "ex
 
 
 def get(path):
-    request = urllib.request.Request("https://api.appstoreconnect.apple.com" + path, headers={"Authorization": "Bearer " + token})
+    request = urllib.request.Request("https://api.appstoreconnect.apple.com" + path, headers={"Authorization": "Bearer " + token, "Accept": "application/vnd.apple.diagnostic-logs+json, application/json"} if path.endswith("limit=2") else {"Authorization": "Bearer " + token})
     try:
         return json.load(urllib.request.urlopen(request, timeout=30))
     except urllib.error.HTTPError as error:
@@ -77,3 +77,39 @@ for app in apps["data"]:
             elif keep and shown < 50:
                 print("  ", line[:260])
                 shown += 1
+
+
+def deepest(frames, depth=0):
+    """Where most of a tree of calls ends: one line for each call."""
+    while frames and depth < 60:
+        one = max(frames, key=lambda f: f.get("sampleCount") or 0)
+        image, name = one.get("binaryName", "?"), one.get("symbolName") or ""
+        place = f'  {one["fileName"]}:{one.get("lineNumber")}' if one.get("fileName") else ""
+        yield f'{image}  {name}{place}' + ("" if name else f'  [offset {one.get("offsetIntoBinaryTextSegment")}]')
+        frames, depth = one.get("subFrames") or [], depth + 1
+
+
+# What the system itself writes down on devices that share it with developers: where the app stood still.
+for app in apps["data"]:
+    builds = get(f'/v1/builds?filter[app]={app["id"]}&sort=-uploadedDate&limit=40&fields[builds]=version,uploadedDate') or {"data": []}
+    print("\nBUILDS", len(builds["data"]))
+    refused = 0
+    for build in builds["data"]:
+        number = build["attributes"].get("version")
+        found = get(f'/v1/builds/{build["id"]}/diagnosticSignatures?limit=10&fields[diagnosticSignatures]=diagnosticType,signature,weight')
+        if found is None:
+            refused += 1
+            if refused > 2: break
+            continue
+        for one in found.get("data", []):
+            about = one["attributes"]
+            print("\n=== ", about.get("diagnosticType"), "build", number, "weight", about.get("weight"), (about.get("signature") or "")[:200])
+            logs = get(f'/v1/diagnosticSignatures/{one["id"]}/logs?limit=2')
+            for product in (logs or {}).get("productData", [])[:1]:
+                for log in product.get("diagnosticLogs", [])[:2]:
+                    meta = log.get("diagnosticMetaData", {})
+                    print("  ", meta.get("event"), meta.get("eventDetail"), meta.get("osVersion"), "build", meta.get("buildVersion"))
+                    for tree in log.get("callStackTree", [])[:1]:
+                        for stack in tree.get("callStacks", [])[:1]:
+                            for line in deepest(stack.get("callStackRootFrames") or []): print("    ", line[:220])
+    print("LOOKED", len(builds["data"]), "refused", refused)
