@@ -202,6 +202,10 @@ struct News: View {
         [
             Change(sign: "iphone.radiowaves.left.and.right", title: "Knock two devices together", text: "Open “Bump test” in Settings on both of them, and try whether they find each other."),
         ],
+        [
+            Change(sign: "signature", title: "Write like me", text: "In Settings, under Handwriting, write a few lines. Then the AI can write in your own hand when you ask."),
+            Change(sign: "text.append", title: "Finish my lines", text: "Turn it on there, pause while you write, and the rest appears faintly. Tap it to keep it."),
+        ],
     ]
 
     /// How many of the updates are known already.
