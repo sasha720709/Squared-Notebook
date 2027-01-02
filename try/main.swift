@@ -197,6 +197,7 @@ final class Try: UIViewController {
         if CommandLine.arguments.contains("reader") { return await reads() }
         if CommandLine.arguments.contains("pieces") { return await pieces() }
         if CommandLine.arguments.contains("romp") { return await romp() }
+        if CommandLine.arguments.contains("ramble") { return await ramble() }
         if CommandLine.arguments.contains("stuck") { return await stuck() }
         if CommandLine.arguments.contains("pauses") { return await pauses() }
         if CommandLine.arguments.contains("plain") { return plain() }

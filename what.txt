@@ -1,18 +1,6 @@
-pieces race apple
-pieces apple
-pieces race
-pieces race strict
-pieces race viewer apple
-stuck hand
-pieces race viewer
-stuck fingers 4 4
-pieces
-romp 2
-reader
-pauses asking
-stuck fingers eraser
-pauses photos strict
-stuck 2 4
-pieces race apple strict
-leaks apple
-stuck down 3 4
+ramble 1
+skip
+ramble 2 key
+skip
+ramble 3 narrow
+skip
