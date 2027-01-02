@@ -77,7 +77,9 @@ class HandsCase: XCTestCase {
     }
     func open(_ start: String, _ file: StaticString = #filePath, _ line: UInt = #line) {
         let one = button(from: start)
-        guard one.waitForExistence(timeout: 8) else { shot("missing-" + start.filter(\.isLetter)); return XCTFail("nothing here begins with “\(start)”", file: file, line: line) }
+        // A row further down in a window is only there once it is near.
+        if !one.waitForExistence(timeout: 5) { for _ in 0..<4 where !one.exists { app.swipeUp(velocity: .slow); Thread.sleep(forTimeInterval: 0.6) } }
+        guard one.waitForExistence(timeout: 3) else { shot("missing-" + start.filter(\.isLetter)); return XCTFail("nothing here begins with “\(start)”", file: file, line: line) }
         one.tap()
         Thread.sleep(forTimeInterval: 1)
     }
