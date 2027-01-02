@@ -14,20 +14,22 @@ struct SettingsView: View {
                 if Phone.here { ThemeSettings() }
                 LanguageSection()
                 Section {
-                    // On an iPad the AI has a place of its own in the menu.
-                    if Phone.here { NavigationLink { AISettings().onAppear { First.shared.found(.ai) } } label: { AIRow() } } else {
+                    NavigationLink { YourAI() } label: { AIRow() }
+                    if !Phone.here {
                         NavigationLink { Sheeted { HandwritingSection() }.navigationTitle("Handwriting").navigationBarTitleDisplayMode(.inline) } label: {
                             LabeledContent { Text(Handwriting.names(languages)).lineLimit(1) } label: { Label("Handwriting", systemImage: "text.magnifyingglass") }
                         }
                     }
-                } footer: { if !Phone.here { Text("The languages you write in, so that your words are found. The AI, the colours, the pen and the buttons are in the menu, under “Your AI” and “Appearance”.") } }
+                }
                 KeepingRow()
+                if !Phone.here { MoodleRow() }
                 Section {
                     Button { trash = true } label: {
-                        LabeledContent { Text("\(store.bin.count)") } label: { Label("Trash", systemImage: store.bin.isEmpty ? "trash" : "trash.fill") }
+                        let count = store.bin.count + store.thrownFiles.count
+                        LabeledContent { Text("\(count)") } label: { Label("Trash", systemImage: count == 0 ? "trash" : "trash.fill") }
                     }
                     .foregroundStyle(.primary)
-                } footer: { Text("Deleted notebooks stay here for 30 days.") }
+                } footer: { Text("What you delete stays here for 30 days.") }
                 if !Phone.here {
                     Section { NavigationLink { MovePage { dismiss() } } label: { Label("Move from GoodNotes or Notability", systemImage: "square.and.arrow.down") } }
                 }

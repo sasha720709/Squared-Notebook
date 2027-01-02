@@ -1,11 +1,11 @@
 import SwiftUI
 
-/// On an iPhone, the way to everything about the AI, with the sign and the name of the one that answers.
+/// The way to everything about AI, with the sign and the name of the one that answers.
 struct AIRow: View {
     @Doer(.answers) private var doer
 
     var body: some View {
-        LabeledContent { Text(doer.ready ? doer.name : String(localized: "Not set up")) } label: { Label { Text("Your AI") } icon: { Mark(.answers, size: 22).modifier(Hopping(clues: [.ai])) } }
+        LabeledContent { Text(doer.ready ? doer.name : Remote.shared.on && Remote.shared.linked ? "Claude" : String(localized: "Not set up")) } label: { Label { Text("Your AI") } icon: { Mark(.answers, size: 22).modifier(Hopping(clues: [.ai])) } }
     }
 }
 
@@ -45,20 +45,18 @@ struct AISettings: View {
                         Text("Over the page").tag(false)
                     }
                     .pickerStyle(.segmented)
-                } header: { Text("In a notebook it opens") } footer: {
-                    Text(beside ? "It comes in from the right, and the page makes room for it." : "It is a window that you can move and resize. The page stays as it is.")
-                }
+                } header: { Text("In a notebook it opens") }
                 Section {
                     Toggle("Let the AI read my pages", isOn: $reads)
                     if reading.busy { LabeledContent("Reading your pages") { ProgressView() } }
                 } footer: {
-                    Text("After you close a notebook, \(Job.reading.ready ? Job.reading.name : String(localized: "the AI", comment: "In the middle of a sentence: After you close a notebook, the AI reads…")) reads the pages that have changed, formulas and drawings too, so that you can find them in your own words. With a small model such as Haiku that costs far less than a cent a page, with the one on this \(LocalAI.device) nothing.")
+                    Text(Job.reading.ready ? "Helps \(Job.reading.name) find your files." : "Helps the AI find your files.")
                 }
                 .onChange(of: reads) { if reads { Task { await reading.read() } } }
                 OrganizeSwitch()
             }
         }
-        .navigationTitle(Phone.here ? "Your AI" : "In your notebook").navigationBarTitleDisplayMode(.inline)
+        .navigationTitle(Phone.here ? "In Open Write" : "In your notebook").navigationBarTitleDisplayMode(.inline)
         .alert("That didn't work", isPresented: Binding(get: { trouble != nil }, set: { if !$0 { trouble = nil } })) { Button("OK") {} } message: { Text(trouble ?? "") }
         // Nothing goes to a company before the user has allowed it. Without a key nothing can.
         .alert("Send your notes to \(asking?.company ?? "")?", isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } }), presenting: asking) { one in
@@ -96,14 +94,8 @@ struct AISettings: View {
                 }
                 Button("Save") { asking = whose }.disabled(checking || whose == nil)
             }
-            if saved.isEmpty {
-                Link("Get a key from Claude", destination: URL(string: "https://platform.claude.com/settings/keys")!)
-                Link("Get a key from Gemini", destination: URL(string: "https://aistudio.google.com/apikey")!)
-                Link("Get a key from DeepSeek", destination: URL(string: "https://platform.deepseek.com/api_keys")!)
-                Link("Get a key from Kimi", destination: URL(string: "https://platform.kimi.ai/console/api-keys")!)
-            }
         } header: { Text("API keys") } footer: {
-            Text("A key stays in this device's Keychain and is sent only to its own company. Questions are paid from your account there.")
+            Text("For \(Provider.allCases.map(\.name).formatted(.list(type: .or))). The key stays on this device and goes only to its company. You pay for questions there.")
         }
     }
 
@@ -123,14 +115,18 @@ struct AISettings: View {
         AppSign.follow()
     }
 
-    /// Google is asked for its models, which also shows whether the key works. DeepSeek and Kimi are asked for that alone.
+    /// Google is asked for its models, which also shows whether the key works. ChatGPT, DeepSeek and Kimi are asked for that alone.
     private func save(for whose: Provider) {
         let new = typed
         checking = true
         Task {
             do {
-                if whose == .gemini { try await Gemini.list(new) }
-                if Provider.alike.contains(whose) { try await Claude.check(new, whose) }
+                switch whose {
+                case .claude: break
+                case .chatgpt: try await ChatGPT.check(new)
+                case .gemini: try await Gemini.list(new)
+                case .deepseek, .kimi: try await Claude.check(new, whose)
+                }
                 guard Key.save(new, for: whose) else { throw Trouble(text: "The key wasn't saved. Try again.") }
                 Key.allow(whose, true)
                 (key, from) = ("", nil)
@@ -148,9 +144,7 @@ struct AISettings: View {
             ModelPicker(title: String(localized: "Answering my questions"), shown: doer.model.short, usual: nil, choice: Binding { doer.model.id } set: { Helper.answer(with: $0) })
             ModelPicker(title: String(localized: "Everything else"), shown: Model.able.first { $0.id == rest }?.short ?? String(localized: "Automatic"), usual: String(localized: "Automatic"), choice: $rest)
             NavigationLink("Choose for each job") { JobSettings() }
-        } header: { Text("Who does what") } footer: {
-            Text("Automatic takes a cheap model for reading and finding, and a better one for organizing and typing.")
-        }
+        } header: { Text("Who does what") }
     }
 
     private var device: some View {
@@ -158,7 +152,7 @@ struct AISettings: View {
             NavigationLink { LocalSettings() } label: {
                 LabeledContent { Text(state).monospacedDigit() } label: { Label { Text("AI on this \(LocalAI.device)") } icon: { Image("Own").resizable().scaledToFit().frame(width: 22, height: 22) } }
             }
-        } footer: { Text("Small AIs such as Qwen and Gemma are free and work offline. Download one, and choose above what it does.") }
+        } footer: { Text("Small AIs such as Qwen and Gemma are free and work offline.") }
     }
 
     private var state: String {
@@ -194,9 +188,7 @@ private struct ModelPicker: View {
 private struct JobSettings: View {
     var body: some View {
         Sheeted {
-            Section { ForEach(Job.allCases.filter { $0 != .answers }) { JobRow($0) } } footer: {
-                Text("A job without a choice of its own is done by the model for everything else.")
-            }
+            Section { ForEach(Job.allCases.filter { $0 != .answers }) { JobRow($0) } }
         }
         .navigationTitle("Each job").navigationBarTitleDisplayMode(.inline)
     }
@@ -216,7 +208,7 @@ private struct JobRow: View {
                 // Whoever chooses who names quick notes wants them named.
                 if job == .naming, !new.isEmpty { (names, reads) = (true, true) }
             })
-            if job == .naming, !names { Text("Quick notes are not named right now. Turn on “Organize quick notes by itself” under “Your AI”.").font(.footnote).foregroundStyle(.red) }
+            if job == .naming, !names { Text("“Organize quick notes by itself” is off.").font(.footnote).foregroundStyle(.red) }
             if job.local { Text(job.fit).font(.footnote).foregroundStyle(.secondary) }
         }
     }

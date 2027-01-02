@@ -70,7 +70,7 @@ struct CopyView: View {
                     Button("Type them again") { make(again: true) }
                     Button("Keep the typed text") { make(again: false) }
                     Button("Cancel", role: .cancel) {}
-                } message: { Text("Or your instructions have, since \(Job.typing.name) typed them. Typing again replaces the typed text and what was changed in it.") }
+                } message: { Text("Or your instructions. Typing again also replaces your changes in the text.") }
         }
         .alert("That didn't work", isPresented: Binding(get: { trouble != nil }, set: { if !$0 { trouble = nil } })) {
             Button("OK") {}
@@ -86,7 +86,7 @@ struct CopyView: View {
     private var form: some View {
         Sheeted {
             Section {
-                TextField("Your instructions. Without any, everything is typed as you wrote it.", text: $copy.wishes, axis: .vertical).lineLimit(3...8).accessibilityIdentifier("wishes")
+                TextField("Instructions, if you have any", text: $copy.wishes, axis: .vertical).lineLimit(3...8).accessibilityIdentifier("wishes")
                 if let count = store[id]?.pages.count, count > 1 {
                     Stepper("From page \(first)", value: $first, in: 1...last)
                     Stepper("To page \(last)", value: $last, in: first...count)
@@ -201,6 +201,8 @@ struct CopyView: View {
 
     private func run(_ doing: @escaping @MainActor () async throws -> Void) {
         work = Task {
+            Awake.begin()
+            defer { Awake.end() }
             do { try await doing() } catch { if !Task.isCancelled { trouble = error.localizedDescription } }
             if !Task.isCancelled { work = nil }
         }
@@ -258,7 +260,7 @@ struct CopyView: View {
     /// Into the notebook's folder, instead of one with the same name that is there already.
     private func save(_ url: URL) {
         let folder = store[id]?.folder
-        for old in store.documents(in: folder) where old.name == url.lastPathComponent { store.delete(.document(old.id)) }
+        for old in store.documents(in: folder) where old.name == url.lastPathComponent { store.replaced(document: old.id) }
         do {
             try store.take([url], into: folder)
             dismiss()
