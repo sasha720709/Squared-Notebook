@@ -2312,7 +2312,7 @@ private final class PrintView: UIView {
         init(_ page: Papers.Leaf, _ size: CGSize) {
             (state, self.size) = (OSAllocatedUnfairLock(uncheckedState: State(page: page)), size)
             super.init(frame: CGRect(origin: .zero, size: size))
-            backgroundColor = .clear
+            // No background colour, not even a clear one: from iPadOS 26 on that damages memory in a view with tiles.
             isOpaque = false
             isUserInteractionEnabled = false
             guard let tiles = layer as? CATiledLayer else { return }
