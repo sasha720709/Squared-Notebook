@@ -44,6 +44,7 @@ A run by day needs the words `by day` in the commit message: then only two Macs 
 - `night-e` builds as usual and runs on the newest system (27), only the part `random`.
 - Words in the commit message: `one part` runs only `random`, `two parts` runs `inside` and `random`, `[skip ci]` nothing.
 - `old.txt` with `random 18.6` uses an older system for that part. `phones.txt` with lines like `random iPad mini (A17 Pro)` or `random iPhone SE (3rd generation)` runs the tests on each of those devices. Remove both afterwards, like `which.txt` and `before.txt`.
+- `still-*.txt` in the results: where the app was when it said itself that it stands still (2 seconds without an answer from the main thread).
 - `busy-*.txt` in the results: where the app was when it used a whole processor for 40 seconds. `asked-*.txt`: where it was when a window test had no answer after 3 seconds. `asked-load.txt`: how busy the Mac was.
 
 ## When the picture stands still on 26.5

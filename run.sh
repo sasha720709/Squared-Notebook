@@ -67,6 +67,11 @@ one() { # name, device, what to run
 (while sleep 1; do [ -f $N/asking ] && [ $(($(date +%s) - $(stat -f %m $N/asking))) -ge 3 ] && [ $(ls $N/out/asked-* 2>/dev/null | wc -l) -lt 12 ] || continue
   at=$(date +%H%M%S); for one in SquaredNotebook SpringBoard backboardd; do p=$(pgrep -x $one | tail -1); [ -z "$p" ] || { ps -o pcpu= -p $p > $N/out/asked-$at-$one.cpu; sample $p 2 -file $N/out/asked-$at-$one.txt; }; done; uptime >> $N/out/asked-load.txt
 done) > /dev/null 2>&1 &
+# While the app says itself that it stands still (the last line of its steps, once for each).
+(while sleep 1; do last=$(tail -1 $N/out/steps.txt 2>/dev/null); case "$last" in *"stands still") ;; *) continue ;; esac
+  [ "$last" != "$seen" ] && [ $(ls $N/out/still-* 2>/dev/null | wc -l) -lt 15 ] || continue
+  seen=$last; p=$(pgrep -x SquaredNotebook | tail -1); [ -z "$p" ] || { at=$(date +%H%M%S); ps -o state=,pcpu= -p $p > $N/out/still-$at.cpu; sample $p 1 -file $N/out/still-$at.txt; }
+done) > /dev/null 2>&1 &
 # Once a second: a gap means that the whole Mac stood still, and not only the app.
 (last=$(date +%s); while sleep 1; do now=$(date +%s); [ $((now - last)) -le 3 ] || echo "$(date -u +%H:%M:%S) after a gap of $((now - last)) s, load $(sysctl -n vm.loadavg)" >> $N/out/gaps.txt; last=$now; done) > /dev/null 2>&1 &
 # Once a second: memory (KB) and processor of those that draw, and what the Mac has left.
