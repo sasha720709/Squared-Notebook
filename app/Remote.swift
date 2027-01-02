@@ -546,7 +546,7 @@ struct RemoteSettings: View {
                 if Phone.here { Label("Finds and reads your pages", systemImage: "text.magnifyingglass") } else { Label("Checks what you write", systemImage: "checkmark.circle") }
             }
             Section {
-                Toggle("Claude can use Open Write", isOn: Binding(get: { remote.on }, set: { if $0, Subscription.shared.asks { offering = true } else { remote.turn($0) } }))
+                Toggle("Claude can use Open Write", isOn: Binding(get: { remote.on }, set: { if $0, Subscription.shared.asks || Subscription.shared.waits { offering = true } else { remote.turn($0) } }))
                 if remote.on, remote.linked { LabeledContent("Claude") { Text("Connected") } }
             } footer: {
                 VStack(alignment: .leading, spacing: 6) {
