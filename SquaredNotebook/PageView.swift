@@ -1211,6 +1211,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         (slack, whole) = (below < 0 ? lap : 0, below >= 0)
         laySigns()
         layPins()
+        layField()
     }
 
     /// The nearest place where the page may rest.
@@ -1310,6 +1311,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     func scrollViewDidScroll(_ scrollView: UIScrollView) {
         stayCentered()
         strip?.moved(self)
+        // The field tells of its own scrolling too.
+        if scrollView === canvas { layField() }
         if board { dots.follow(canvas.contentOffset, canvas.zoomScale) }
     }
 
@@ -1817,6 +1820,10 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         var new = things
         change(&new[index])
         set(new)
+        if writing?.thing.id == id {
+            writing?.thing.color = new[index].color
+            writing?.field.textColor = new[index].ink(dark)
+        }
         placeHolder()
         choices()
     }
@@ -1893,6 +1900,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         field.becomeFirstResponder()
     }
 
+    /// Puts the field where the words of its shape stand.
     private func layField() {
         guard let (thing, field) = writing else { return }
         let zoom = canvas.zoomScale
@@ -1927,10 +1935,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             writing?.thing.words = field.text
             writing?.thing.grow()
         }
-        if let thing = writing?.thing {
-            let zoom = canvas.zoomScale
-            holder.frame = CGRect(x: thing.box.minX * zoom, y: thing.box.minY * zoom, width: thing.box.width * zoom, height: thing.box.height * zoom)
-        }
+        placeHolder()
         layField()
     }
 
@@ -1964,7 +1969,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             if held == thing.id { letGo() }
             return set(things.filter { $0.id != thing.id })
         }
-        change(thing.id) { ($0.words, $0.box, $0.table) = (thing.words, thing.box, thing.table) }
+        change(thing.id) { ($0.words, $0.letters, $0.box, $0.table) = (thing.words, thing.letters, thing.box, thing.table) }
     }
 
     /// What can be done with the shape in the hand.
@@ -2057,8 +2062,11 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { self.letGo() }
     }
 
+    /// The shape in the hand, with the words that are being written in it.
+    private var inHand: Thing? { writing.flatMap { $0.thing.id == held ? $0.thing : nil } ?? things.first { $0.id == held } }
+
     private func placeHolder() {
-        guard let box = pictures.first(where: { $0.id == held })?.box ?? things.first(where: { $0.id == held })?.box else { return }
+        guard let box = pictures.first(where: { $0.id == held })?.box ?? inHand?.box else { return }
         let zoom = canvas.zoomScale
         holder.frame = CGRect(x: box.minX * zoom, y: box.minY * zoom, width: box.width * zoom, height: box.height * zoom)
     }
@@ -2077,7 +2085,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             var new = pictures
             new[index].box = box
             set(new)
-        } else if var thing = things.first(where: { $0.id == held }) {
+        } else if var thing = inHand {
             // Words alone grow as a whole.
             if thing.kind == .text { thing.letters *= box.width / thing.box.width }
             let other = box.size != thing.box.size
@@ -2087,7 +2095,12 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
                 thing.arrange()
             }
             thingViews[thing.id]?.show(thing, dark: dark, lifted: raised.contains(thing.id))
-            if last { change(thing.id) { $0 = thing } }
+            // What is being written goes along.
+            if writing != nil {
+                writing?.thing = thing
+                layField()
+            }
+            if last { change(thing.id) { ($0.words, $0.letters, $0.box, $0.table) = (thing.words, thing.letters, thing.box, thing.table) } }
         }
     }
 

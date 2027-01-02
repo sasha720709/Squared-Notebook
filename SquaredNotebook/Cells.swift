@@ -50,8 +50,9 @@ extension Cells {
     /// From a file. In a damaged one the widths and heights may not fit to the cells.
     init(from decoder: Decoder) throws {
         let kept = try decoder.container(keyedBy: CodingKeys.self)
-        let rows = try kept.decode([[String]].self, forKey: .cells)
-        guard var table = Cells(rows, head: try kept.decode(Bool.self, forKey: .head)) else {
+        let rows = try kept.decode([[String]].self, forKey: .cells), head = try kept.decode(Bool.self, forKey: .head)
+        // Without any cell it gets an empty one: the notebook isn't lost because of that.
+        guard var table = Cells(rows, head: head) ?? Cells([[""]], head: head) else {
             throw DecodingError.dataCorruptedError(forKey: .cells, in: kept, debugDescription: "no cell")
         }
         let widths = try kept.decode([Double].self, forKey: .widths), heights = try kept.decode([Double].self, forKey: .heights)
