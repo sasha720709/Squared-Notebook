@@ -709,6 +709,25 @@ final class NewTests: HandsCase {
         for _ in 0..<12 { home(); button(from: "One").tap(); Thread.sleep(forTimeInterval: Double.random(in: 0.2...2.4)) }; Thread.sleep(forTimeInterval: 3); shot("many-times"); writes("One", "after twelve times"); note("books: \(books.map { "\($0.name): \($0.pages.count) pages, \($0.bytes)" })"); again(); open("One"); shot("started-again", wait: 1.5); here("there and back")
     }
 
+    /// A small window is open while the iPad is turned, the app is left or its window gets another size. Since iPadOS 18.1 that closes apps.
+    func testNewOpenWindows() {
+        executionTimeAllowance = 1500; drive("do=campus&valid=1&down=0&many=0&slow=0&graded=0&slides=0"); begin("sk-ant-demo", Self.campus); XCTAssertTrue(says("Homework", 12)); var closed: [String] = []
+        func live(_ what: String, _ n: Int) { Thread.sleep(forTimeInterval: 1); if app.state != .runningForeground { closed.append("\(what), \(n)"); again() } }
+        func shake(_ what: String, _ opens: () -> Void) {
+            for n in 0..<2 {
+                opens(); if n == 0 { shot(what + "-open", wait: 0.6) }; XCUIDevice.shared.orientation = .landscapeLeft; Thread.sleep(forTimeInterval: 1.5); if n == 0 { shot(what + "-lying", wait: 0.3) }; live(what, 1); XCUIDevice.shared.orientation = .portrait; live(what, 2); opens()
+                XCUIDevice.shared.press(.home); Thread.sleep(forTimeInterval: 2); app.activate(); live(what, 3); if n == 0 { shot(what + "-came-back", wait: 0.3) }; opens(); XCUIDevice.shared.orientation = .landscapeRight; Thread.sleep(forTimeInterval: 0.3); XCUIDevice.shared.press(.home); Thread.sleep(forTimeInterval: 1.5); XCUIDevice.shared.orientation = .portrait; app.activate(); live(what, 4)
+                at(0.5, 0.93).tap(); Thread.sleep(forTimeInterval: 0.8)
+            }
+            note("\(what): closed so far \(closed)")
+        }
+        let work = row("Homework 5"); shake("homework") { if !app.buttons["Open as notebook"].firstMatch.exists, work.exists, work.isHittable { work.tap(); Thread.sleep(forTimeInterval: 1) } }
+        make("Notebook", "Small"); ask("Put the tape, stickers, timer, speech to text, colours and widths in the bar"); home(); open("Small"); note("bar: \(buttons)")
+        for name in ["Stickers", "Timer"] { let one = app.buttons[name].firstMatch; guard one.waitForExistence(timeout: 3) else { XCTFail("no “\(name)” in the bar"); continue }; shake(name.lowercased()) { if app.popovers.count == 0, one.exists, one.isHittable { one.tap(); Thread.sleep(forTimeInterval: 1) } } }
+        shake("paper") { if app.popovers.count == 0, app.buttons["Page"].firstMatch.exists, app.buttons["Page"].firstMatch.isHittable { tap("Page"); let paper = app.buttons["Paper"].firstMatch; if paper.waitForExistence(timeout: 2) { paper.tap(); Thread.sleep(forTimeInterval: 1) } else { note("no “Paper”: \(buttons)"); at(0.5, 0.93).tap() } } }
+        word(0.3, 0.7, 0.3); shot("end", wait: 1); XCTAssertEqual(closed, [], "the app closed"); here("small windows")
+    }
+
     /// The instructions of a course take letters, also with the Tab key, and stay.
     func testNewSyllabus() {
         begin("sk-ant-demo"); make("Folder", "Physics"); open("Physics"); let one = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Instructions'")).firstMatch; guard one.waitForExistence(timeout: 4) else { shot("menu"); return XCTFail("no way to the instructions") }
