@@ -18,8 +18,9 @@ final class Subscription {
             begin()
         }
     }
-    /// From TestFlight, where everything is paid with play money, and nothing is sold yet.
-    private(set) var tryable = false
+    /// In TestFlight, where everything is paid with play money, as long as nothing is sold. Apple isn't asked whether this
+    /// is TestFlight, because it doesn't always answer there.
+    static var tryable: Bool { !Edition.store && !open }
     static let terms = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!
 
     enum Term: String, CaseIterable, Identifiable {
@@ -119,14 +120,20 @@ final class Subscription {
     func load() async {
         guard offers.isEmpty else { return }
         trouble = nil
-        let products = (try? await Product.products(for: Term.allCases.map(\.rawValue))) ?? []
+        var products: [Product] = [], why = "Apple doesn't know the subscriptions yet."
+        do { products = try await Product.products(for: Term.allCases.map(\.rawValue)) } catch { why = "\(error)" }
         var all: [Offer] = []
         for term in Term.allCases {
             guard let one = products.first(where: { $0.id == term.rawValue }) else { continue }
             all.append(Offer(term: term, price: one.displayPrice, monthly: term == .year ? (one.price / 12).formatted(one.priceFormatStyle) : nil, free: await free(one), product: one))
         }
         offers = all
-        if offers.isEmpty { trouble = String(localized: "The App Store doesn’t answer. Try again later.") }
+        if offers.isEmpty { fail(String(localized: "The App Store doesn’t answer. Try again later."), why) }
+    }
+
+    /// Who tries it sees the exact reason as well: it says whether Apple or the connection is at fault.
+    private func fail(_ words: String, _ why: String) {
+        trouble = Self.tryable ? "\(words)\n\(why.prefix(300))" : words
     }
 
     private func free(_ product: Product) async -> String? {
@@ -140,11 +147,6 @@ final class Subscription {
         @unknown default: DateComponents(day: count)
         }
         return DateComponentsFormatter.localizedString(from: time, unitsStyle: .full)
-    }
-
-    func check() async {
-        guard !Self.open, case .verified(let app) = try? await AppTransaction.shared else { return }
-        tryable = app.environment == .sandbox
     }
 
     func buy(_ offer: Offer, _ purchase: PurchaseAction) async {
@@ -162,7 +164,7 @@ final class Subscription {
             case .userCancelled: break
             @unknown default: break
             }
-        } catch StoreKitError.userCancelled {} catch { trouble = error.localizedDescription }
+        } catch StoreKitError.userCancelled {} catch { fail(error.localizedDescription, "\(error)") }
     }
 
     /// Bought before, on another device or before the app was deleted.
@@ -177,7 +179,7 @@ final class Subscription {
             try await AppStore.sync()
             await look()
             if !paid { trouble = String(localized: "This Apple Account has no subscription to Open Write.") }
-        } catch StoreKitError.userCancelled {} catch { trouble = error.localizedDescription }
+        } catch StoreKitError.userCancelled {} catch { fail(error.localizedDescription, "\(error)") }
     }
 }
 
@@ -384,14 +386,14 @@ struct Trying: View {
     private var subscription: Subscription { .shared }
 
     var body: some View {
-        // Apple is asked about the app once, whatever is shown.
-        Color.clear.frame(height: 0).listRowBackground(Color.clear).listRowInsets(EdgeInsets()).listRowSeparator(.hidden).task { await subscription.check() }
-        if !Edition.store, subscription.tryable {
-            Button { start() } label: { Text(verbatim: "Try the subscription (no real money)") }
-                .sheet(isPresented: $page) { if !subscription.paid { subscription.trying = false } } content: { SubscriptionPage() }
-            if subscription.trying {
-                LabeledContent { Text(verbatim: subscription.paid ? "Active" : "None") } label: { Text(verbatim: "Subscription") }
-                Button { subscription.trying = false } label: { Text(verbatim: "End the try") }
+        if Subscription.tryable {
+            Section {
+                Button { start() } label: { Text(verbatim: "Try the subscription (no real money)") }
+                    .sheet(isPresented: $page) { if !subscription.paid { subscription.trying = false } } content: { SubscriptionPage() }
+                if subscription.trying {
+                    LabeledContent { Text(verbatim: subscription.paid ? "Active" : "None") } label: { Text(verbatim: "Subscription") }
+                    Button { subscription.trying = false } label: { Text(verbatim: "End the try") }
+                }
             }
         }
     }

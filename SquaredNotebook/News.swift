@@ -196,6 +196,7 @@ struct News: View {
             Change(sign: "pencil.and.list.clipboard", title: "Worksheets to write on", text: "Ask for exercises, and they come as new pages."),
         ],
         [
+            Change(sign: "creditcard", title: "Try the subscription", text: "The last row in Settings. It costs no real money."),
             Change(sign: "chart.bar", title: "What is used is counted", text: Tally.words),
         ],
     ]
