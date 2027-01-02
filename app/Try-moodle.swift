@@ -515,7 +515,10 @@ extension Try {
         // "Hide" is in the window: it goes, and the homework with it.
         let moodle = Moodle.shared, count = moodle.row.count, hide = (presentedViewController ?? host.presentedViewController).flatMap { look($0.view, 0, "Hide") }
         say("WINDOW hide: \(hide?.accessibilityActivate() == true)")
-        await wait(1.5)
+        for turn in 1...4 {
+            await wait(0.75)
+            say("WINDOW \(Double(turn) * 0.75) s later: \(moodle.row.count) of \(count), hidden \(moodle.kept.hidden), above \([presentedViewController, host.presentedViewController].compactMap { $0 }.map { "\(type(of: $0)) \($0.isBeingDismissed)" })")
+        }
         check(moodle.row.count == count - 1 && !moodle.row.contains { $0.name == name } && presentedViewController == nil && host.presentedViewController == nil, "it isn't hidden, or the window is still there")
         moodle.showAll()
         presentedViewController?.dismiss(animated: false)
@@ -707,15 +710,15 @@ extension Try {
                     if done { check(moodle.open.map(\.id) == wanted && early == wanted && most <= 4 && far < 40, "it isn't carried well") } else { check(moodle.open.map(\.id) == before, "a swipe carries it") }
                     check(!asked && !Upward.busy, "something is left: asked \(asked), busy \(Upward.busy)")
                 }
-                // Held, and let go where it is: what can be done with it.
+                // Held, and let go where it is: nothing happens.
                 let order = moodle.open.map(\.id)
                 if let box = leaves().first?.box {
                     let spot = CGPoint(x: box.midX + (right ? -60 : 60), y: box.midY)
                     await play([Glide(from: spot, to: spot, start: 0.06, long: 0.5, lift: 0.1)])
                     await wait(1)
-                    check(presented() != nil && moodle.open.map(\.id) == order, "nothing is asked")
+                    check(presented() == nil && moodle.open.map(\.id) == order, "holding one without moving it does something")
                     shot("\(Int(size.width)), held and let go")
-                    if let top = presented() { shots.append(("what is asked", UIGraphicsImageRenderer(size: top.view.window?.bounds.size ?? size).image { _ in top.view.window?.drawHierarchy(in: top.view.window?.bounds ?? .zero, afterScreenUpdates: false) })) }
+                    if let top = presented() { shots.append(("what came up", UIGraphicsImageRenderer(size: top.view.window?.bounds.size ?? size).image { _ in top.view.window?.drawHierarchy(in: top.view.window?.bounds ?? .zero, afterScreenUpdates: false) })) }
                     presented()?.dismiss(animated: false)
                     await wait(0.5)
                 }
