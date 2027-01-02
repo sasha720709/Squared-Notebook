@@ -201,8 +201,7 @@ struct Line {
     /// The outline of some parts of the curve, with round ends. Beyond the last point it can go on to where the pen is
     /// now and where it will be next.
     func outline(_ parts: Range<Int>, beyond: [CGPoint] = []) -> CGPath {
-        let path = CGMutablePath()
-        guard let last = nodes.last else { return path }
+        guard let last = nodes.last else { return CGMutablePath() }
         let count = nodes.count + beyond.count
         func at(_ index: Int) -> CGPoint { index < nodes.count ? nodes[index].at : beyond[index - nodes.count] }
         func wide(_ index: Int) -> Double { index < nodes.count ? nodes[index].wide : last.wide }
@@ -224,6 +223,13 @@ struct Line {
             }
         }
         if spots.isEmpty { spots = [(at(min(parts.lowerBound, count - 1)), wide(min(parts.lowerBound, count - 1)) / 2)] }
+        return Self.outline(spots)
+    }
+
+    /// The same for any line that goes through these places and is half so thick at each of them.
+    static func outline(_ spots: [(at: CGPoint, half: Double)]) -> CGPath {
+        let path = CGMutablePath()
+        guard !spots.isEmpty else { return path }
         func circle(_ spot: (at: CGPoint, half: Double)) {
             path.move(to: CGPoint(x: spot.at.x + spot.half, y: spot.at.y))
             path.addArc(center: spot.at, radius: spot.half, startAngle: 0, endAngle: 2 * .pi, clockwise: false)

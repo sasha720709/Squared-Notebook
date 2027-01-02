@@ -16,7 +16,10 @@ struct SettingsView: View {
                 Section {
                     NavigationLink { YourAI() } label: { AIRow() }
                     if !Phone.here {
-                        NavigationLink { Sheeted { HandwritingSection() }.navigationTitle("Handwriting").navigationBarTitleDisplayMode(.inline) } label: {
+                        NavigationLink { Sheeted {
+                            HandwritingSection()
+                            OwnHandRow()
+                        }.navigationTitle("Handwriting").navigationBarTitleDisplayMode(.inline) } label: {
                             LabeledContent { Text(Handwriting.names(languages)).lineLimit(1) } label: { Label("Handwriting", systemImage: "text.magnifyingglass") }
                         }
                     }
@@ -51,6 +54,7 @@ struct SettingsView: View {
                     Link("Privacy policy", destination: Self.privacy)
                     LabeledContent("Build", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "")
                 }
+                BumpRow()
                 Trying()
             }
             .navigationTitle("Settings")

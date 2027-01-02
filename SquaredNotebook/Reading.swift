@@ -13,7 +13,11 @@ struct PageText: Codable, Hashable {
     var text: String
     /// All that the handwriting could say, as it is read on the device: only to be searched.
     var found: String?
+    /// There is nothing to read on it, and it was seen with all its ink.
+    var bare: Bool?
 
+    /// An AI saw nothing on it. Until build 242 its picture could have been without the ink, see `Nib`.
+    var doubtful: Bool { bare == nil && text.isEmpty && !about.isEmpty && !ink.hasPrefix("own ") }
     var searched: String { about + "\n" + text + "\n" + (found ?? "") }
 }
 
@@ -111,7 +115,7 @@ final class Reading {
         var fine = true, changed = 0
         // Without an AI the words are still found.
         let smart = Self.on && Job.reading.ready && (notebook.moved != true || notebook.seen != nil) && !Guide.fresh(notebook)
-        let known = (texts[id] ?? [:]).mapValues(\.ink)
+        let known = (texts[id] ?? [:]).mapValues { smart && $0.doubtful ? "" : $0.ink }
         await withTaskGroup(of: (page: UUID, text: PageText?, fine: Bool).self) { group in
             var rest = notebook.pages[...], aside = false
             // A few at a time: a book has hundreds.
@@ -128,7 +132,8 @@ final class Reading {
             // On this device one after the other.
             for _ in 0..<(smart && Job.reading.local ? 1 : 4) { next() }
             for await result in group {
-                if let text = result.text {
+                if var text = result.text {
+                    if text.text.isEmpty { text.bare = true }
                     texts[id, default: [:]][result.page.uuidString] = text
                     changed += 1
                     if changed % 12 == 0 { keep(id) }

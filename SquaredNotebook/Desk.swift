@@ -261,10 +261,15 @@ final class Desk {
         remember()
         Self.all = Self.opened.filter { $0 !== self }.map(Open.init)
         Kit.canvas = Self.opened.last?.canvas ?? false
+        // With tabs, another one is open already.
+        let open = !Self.opened.isEmpty
+        Qwen.around.withLock { $0.open = open }
         // iPadOS can keep what belongs to a closed notebook for good, where a menu or the keyboard was open in it. Then only
         // an empty shell stays, or the memory would end at some point.
         DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
-            guard let self, self.strip.window == nil, !Self.opened.contains(where: { $0 === self }) else { return }
+            guard let self, !Self.opened.contains(where: { $0 === self }) else { return }
+            // A window that was closed can keep its pages too.
+            if let there = self.strip.window, there.windowScene.map({ $0.activationState != .unattached }) ?? true { return }
             Steps.log("closed, but something keeps it")
             self.strip.empty()
         }
@@ -932,6 +937,7 @@ final class Desk {
     func changed(_ page: PageView) {
         guard !gone else { return }
         Steps.log("page changed")
+        Foresight.shared.wrote(page)
         Remote.shared.used()
         unsaved[page.id] = page
         pending?.cancel()

@@ -83,6 +83,8 @@ final class Vault {
         var marks: [String: Mark] = [:]
         /// Deleted here, and the cloud doesn't know yet.
         var gone: Set<String> = []
+        /// How the pictures of pages were made that are there.
+        var drawn: Int? = Vault.drawn
 
         static func load() -> State { (try? Data(contentsOf: Vault.place.appending(path: "state"))).flatMap { try? JSONDecoder().decode(State.self, from: $0) } ?? State() }
         func keep() {
@@ -91,11 +93,19 @@ final class Vault {
         }
     }
 
+    /// A new number makes the pictures of all written pages once more. Until build 242 those that were made just after the
+    /// app was left may be without the ink, see `Nib`.
+    nonisolated private static let drawn = 2
+
     /// What there is of everything, as the cloud has it: so only what is different has to be sent and fetched.
     nonisolated private static let place = URL.applicationSupportDirectory.appending(path: "Vault")
 
     func begin(_ store: Store, _ cloud: Cloud, _ reading: Reading) {
         (self.store, self.cloud, self.reading, state) = (store, cloud, reading, State.load())
+        if state.drawn != Self.drawn {
+            for key in state.marks.keys where key.hasPrefix("Notebooks/") { state.marks[key]?.seen = false }
+            state.drawn = Self.drawn
+        }
         versions.ask { [weak self] in self?.on == true && self?.state.graves.contains("Notebooks/" + $0.uuidString) == true }
         let changed = store.changed, removed = store.removed
         store.changed = { [weak self] in
@@ -221,7 +231,7 @@ final class Vault {
         try await tellGone()
         let marks = await versions.prints()
         hearGone(marks)
-        try await each { try await self.setup() }
+        for place in Setup.places { try await each { try await self.setup(place) } }
         for id in Set(store.folders.map(\.id)).union(ids("Folders")) { try await each { try await self.folder(id) } }
         // The last used first: after a new start, that is what is looked for.
         let here = store.recent.map(\.id), missing = ids("Notebooks").subtracting(here), there = await missing.count > 1 ? byDate(missing) : Array(missing)
@@ -242,6 +252,14 @@ final class Vault {
             try await each { try await self.file(id) }
             if new, store.document(id) != nil { coming -= 1 }
             if sends.contains(id) { going -= 1 }
+        }
+        // What is missing only for Claude comes last, and what is written meanwhile goes before it.
+        for id in here where linked && state.marks["Notebooks/" + id.uuidString]?.seen == false {
+            guard !again, !waits, !full, !unpaid else {
+                left = true
+                break
+            }
+            try await each { if try await self.notebook(id, looks: true) { came = true } }
         }
         keep()
         if came { fetched() }
@@ -483,18 +501,19 @@ final class Vault {
     // MARK: Small things
 
     /// How the app is set up. It comes back once, to where that wasn't done yet. A device that has its own keeps it.
-    private func setup() async throws {
-        let key = Setup.place, mark = state.marks[key]
-        var before = ""
+    private func setup(_ key: String) async throws {
+        let mark = state.marks[key]
+        var before: [String: Any] = [:]
         if mark == nil, there(key) != nil, let data = try await value(key).setup {
-            let all = Setup.unpack(data)
-            before = Setup.print(all)
-            Setup.take(all)
+            before = Setup.unpack(data)
+            Setup.take(before, key)
         }
-        let mine = Setup.here, print = Setup.print(mine)
+        let mine = Setup.here(key), print = Setup.print(mine)
         guard mark?.mine != print || there(key) == nil, !mine.isEmpty || there(key) != nil else { return }
         var rev = there(key) ?? 0
-        if print != before || rev == 0 { rev = try await put(key, Value(setup: try Setup.pack(mine)), head: ["id": String(key.dropFirst(6))]) }
+        if mark != nil, rev != 0, let data = try? await value(key).setup { before = Setup.unpack(data) }
+        let all = Setup.strange(before, key).merging(mine) { $1 }
+        if Setup.print(all) != Setup.print(before) || rev == 0 { rev = try await put(key, Value(setup: try Setup.pack(all)), head: ["id": String(key.dropFirst(6))]) }
         state.marks[key] = Mark(mine: print, rev: rev)
         state.keep()
     }
@@ -517,14 +536,15 @@ final class Vault {
 
     // MARK: Notebooks
 
-    /// Returns whether it has come from there.
-    private func notebook(_ id: UUID) async throws -> Bool {
+    /// Returns whether it has come from there. Where nothing has changed but its pictures are missing, it waits until it is
+    /// asked for its `looks`.
+    private func notebook(_ id: UUID, looks: Bool = false) async throws -> Bool {
         let key = "Notebooks/" + id.uuidString, book = store[id], print = try await Self.off { book.map { Versions.print($0) } }
         guard ask(key, store[id] != nil) else { return false }
         // Taken out of the bin on another device, or written in there after it was deleted here.
         if store[id] == nil, there(key) != nil, store.bin.contains(where: { $0.id == id }) { store.putBack(id) }
         guard let rev = there(key), state.marks[key]?.rev != rev else {
-            guard let mine = store[id], let print, lacks(key, print) || linked && state.marks[key]?.seen == false else { return false }
+            guard let mine = store[id], let print, lacks(key, print) || looks && linked && state.marks[key]?.seen == false else { return false }
             return try await up(mine, print)
         }
         guard !store.inUse.contains(id) else {
@@ -633,7 +653,12 @@ final class Vault {
         }
         // The questions and texts first, then the ink, and what only others need last: so the first part of a piece is
         // enough to bring a notebook back.
-        let large = todo.count > Self.few
+        // So does what is only missing for Claude, where nothing was changed.
+        let extra = state.marks[key]?.mine == print, large = extra || todo.count > Self.few
+        if extra, let there, there.looks == new.looks, there.files == new.files {
+            state.marks[key]?.seen = pictures
+            return false
+        }
         var back: [(name: String, data: Data)] = [], size = parts.reduce(0) { $0 + $1.data.count }, count = 0
         for (index, one) in todo.enumerated() {
             try Task.checkCancellation()
@@ -649,7 +674,12 @@ final class Vault {
             guard index == todo.count - 1 || count == Self.many || size > Self.room else { continue }
             for (name, spots) in try await send(parts + back.filter { $0.name.hasSuffix(".strokes") } + back.filter { $0.name.hasSuffix(".jpg") }, large: large) { new.files[name] = spots }
             (parts, back, size, count) = ([], [], 0, 0)
-            if index < todo.count - 1 { try await Self.off { [new] in try Disk.write(JSONEncoder().encode(new), to: Self.file(key, "draft")) } }
+            guard index < todo.count - 1 else { continue }
+            try await Self.off { [new] in try Disk.write(JSONEncoder().encode(new), to: Self.file(key, "draft")) }
+            if extra, again {
+                left = true
+                return false
+            }
         }
         if !parts.isEmpty { for (name, spots) in try await send(parts, large: false) { new.files[name] = spots } }
         // Another cloud may have brought another version in the meantime. What is written here meanwhile goes along next time.
@@ -702,10 +732,11 @@ final class Vault {
             var things: [Thing]
             var sheet: Sheet
             var wide: Bool
+            var drawn: Int?
         }
         return Dictionary(book.pages.map { page in
             let ink = Disk.queue.sync { try? Data(contentsOf: Disk.ink(book.id, page), options: .mappedIfSafe) }.map(sum) ?? "0"
-            let rest = (try? Versions.plain(Look(print: book.print(page), pictures: book.pictures(page), things: book.things(page), sheet: book.sheet(page), wide: book.wide(page)))) ?? Data()
+            let rest = (try? Versions.plain(Look(print: book.print(page), pictures: book.pictures(page), things: book.things(page), sheet: book.sheet(page), wide: book.wide(page), drawn: ink == "0" ? nil : drawn))) ?? Data()
             return (page.uuidString, ink + " " + sum(Data(ink.utf8) + rest))
         }) { one, _ in one }
     }

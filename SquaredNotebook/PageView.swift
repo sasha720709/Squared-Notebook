@@ -212,7 +212,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     /// The pen of the app itself. What it writes lies over the ink, and is laid on the canvas when the pen rests.
     private let pen = PenGesture()
     private let ground = CALayer()
-    private var color = UIColor.black
+    private(set) var color = UIColor.black
     /// The line that is being written, those that aren't on the canvas yet, and those it may not show yet.
     private var now: Wet?
     private var fresh: [Wet] = []
@@ -290,6 +290,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     }
 
     private var picked: Picked?
+    private(set) var ghost: Ghost?
     private var lifted: Lifted?
     private var carrying = false
     /// The drawing before the eraser went over it, where the eraser was last, whether it took something, and what is
@@ -381,7 +382,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             guard thing.table != nil else { return self.write(thing) }
             // From one cell of a table to the next.
             let cell = thing.cell(at: CGPoint(x: thing.box.minX + part.x * thing.box.width, y: thing.box.minY + part.y * thing.box.height))
-            if let field = self.writing?.field { field.resignFirstResponder() }
+            self.written()
             if let thing = self.things.first(where: { $0.id == self.held }) { self.write(thing, cell) }
         }
         addGestureRecognizer(UIHoverGestureRecognizer(target: self, action: #selector(hovered)))
@@ -527,6 +528,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         let other = tool != self.tool
         // Who takes another tool is done with what is in the hand. The next stroke would carry it otherwise, or be lost.
         if other { letGo() }
+        if other { forget() }
         // What a touch was doing with the last one ends here.
         if other, works { quit(loop) }
         if other { merge() }
@@ -824,6 +826,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         let moments = touches.map(moment)
         if let figure { return now.become(figure.moved(to: moments[moments.count - 1].at).line(now.line)) }
         now.add(moments, next: next.map { spot(canvas.convert($0, from: nil)) })
+        if let ghost, let first = now.line.nodes.first?.at, let last = moments.last?.at, hypot(last.x - first.x, last.y - first.y) * canvas.zoomScale > 8 || !ghost.box.contains(first) { forget() }
         for one in moments where hypot(one.at.x - still.at.x, one.at.y - still.at.y) * canvas.zoomScale > 3 { still = (one.at, one.time) }
     }
 
@@ -1127,6 +1130,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     /// This page is put away: nothing is left that isn't on the canvas.
     func finish() {
         letGo()
+        forget()
         worn = worn || now != nil || grip != nil || using || works
         if now != nil || grip != nil {
             pen.isEnabled = false
@@ -1307,6 +1311,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     }
 
     func scrollViewDidZoom(_ scrollView: UIScrollView) {
+        forget()
         if stained, known == 0, !pending { redraw() }
         settle()
         // On the way there, so that the page takes one way and not two.
@@ -1592,6 +1597,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     @objc private func tapped(_ tap: UITapGestureRecognizer) {
         guard held == nil, writing == nil, chosen.range == nil, strip?.fingers == false, tool != nil else { return }
         let point = spot(tap.location(in: canvas))
+        if let ghost, ghost.box.contains(point) { return keepGhost() }
         if !putAway(at: point), !peel(at: point), !take(at: point) { drop(at: point) }
     }
 
@@ -1818,23 +1824,35 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
 
     /// Changes them so that undo brings the old ones back. Words without a letter can't be seen: they aren't kept, and no
     /// step is only about them.
-    private func set(_ new: [Thing]) {
+    ///
+    /// `alone`: a step of its own, whatever else comes of the same touch.
+    private func set(_ new: [Thing], alone: Bool = false) {
         guard new != things else { return }
         let old = things.filter { !$0.blank }, kept = new.filter { !$0.blank }
         show(new)
         guard kept != old else { return }
-        canvas.undo.registerUndo(withTarget: self) { page in
+        let undo = canvas.undo, own = alone && undo.groupingLevel == 0 && !undo.isUndoing && !undo.isRedoing
+        // Never close a group that the system has opened for this touch: the next step within it would stop the app.
+        if own {
+            undo.groupsByEvent = false
+            undo.beginUndoGrouping()
+        }
+        undo.registerUndo(withTarget: self) { page in
             page.letGo()
             page.set(old)
+        }
+        if own {
+            undo.endUndoGrouping()
+            undo.groupsByEvent = true
         }
         strip?.desk?.setThings(kept, on: id)
     }
 
-    private func change(_ id: UUID?, _ change: (inout Thing) -> Void) {
+    private func change(_ id: UUID?, alone: Bool = false, _ change: (inout Thing) -> Void) {
         guard let index = things.firstIndex(where: { $0.id == id }) else { return }
         var new = things
         change(&new[index])
-        set(new)
+        set(new, alone: alone)
         if writing?.thing.id == id {
             writing?.thing.color = new[index].color
             writing?.field.textColor = new[index].ink(dark)
@@ -1891,7 +1909,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         guard held == thing.id, writing == nil, !thing.kind.thin else { return }
         self.cell = cell
         let table = thing.table
-        let field = UITextView()
+        let field = Inlay()
+        field.holder = holder
         field.backgroundColor = .clear
         field.textColor = thing.ink(dark)
         field.tintColor = Ink.mark(dark && thing.kind != .note)
@@ -1915,6 +1934,15 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         layField()
         field.becomeFirstResponder()
         strip?.desk?.undoChanged()
+    }
+
+    /// Where the words are typed. For words alone it is larger than they are, as they can still get longer. What sticks out of
+    /// the thing in the hand is touched all the same: its corner, the bin and the menu.
+    private final class Inlay: UITextView {
+        weak var holder: Holder?
+        override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
+            super.point(inside: point, with: event) && holder.map { $0.superview != nil && $0.sticks(out: convert(point, to: $0)) } != true
+        }
     }
 
     /// Words were typed or only begun, and undo can take that back although it is no step yet.
@@ -1980,6 +2008,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     }
 
     func textViewDidEndEditing(_ field: UITextView) {
+        guard field === writing?.field else { return }
         note()
         guard var thing = writing?.thing else { return }
         writing = nil
@@ -2012,7 +2041,8 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             strip?.desk?.undoChanged()
             return
         }
-        change(thing.id) { ($0.words, $0.letters, $0.box, $0.table) = (thing.words, thing.letters, thing.box, thing.table) }
+        // Also when the same tap goes on and throws the note away: undo brings it back with its words.
+        change(thing.id, alone: true) { ($0.words, $0.letters, $0.box, $0.table) = (thing.words, thing.letters, thing.box, thing.table) }
     }
 
     /// What can be done with the shape in the hand.
@@ -2052,7 +2082,12 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     }
 
     /// The words that are being written are done: what comes next changes the same shape.
-    private func written() { writing?.field.resignFirstResponder() }
+    private func written() {
+        guard let field = writing?.field else { return }
+        field.resignFirstResponder()
+        // A field that never got the keyboard doesn't tell that it ends, and nothing else could be written here afterwards.
+        if writing?.field === field { textViewDidEndEditing(field) }
+    }
 
     private func double(_ id: UUID) {
         written()
@@ -2087,7 +2122,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         guard held != nil else { return }
         // It stays where it was just being carried to.
         if holder.moves { move(holder.frame, true) }
-        if let field = writing?.field { field.resignFirstResponder() }
+        written()
         held = nil
         holder.choices = nil
         holder.removeFromSuperview()
@@ -2174,12 +2209,50 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     /// Changes ink and things together, so that one undo takes both back.
     func edit(_ work: (PKDrawing, [Thing]) -> (ink: PKDrawing?, things: [Thing]?)) {
         bareAll()
-        let old = canvas.drawing, new = work(old, things)
-        guard new.ink != nil || new.things != nil else { return }
-        canvas.undo.beginUndoGrouping()
+        let old = canvas.drawing, new = work(old, things), both = new.ink != nil && new.things != nil
+        // Begun for nothing, it would be a step of undo that does nothing.
+        if both { canvas.undo.beginUndoGrouping() }
         if let ink = new.ink { put(ink, over: old) }
         if let things = new.things { set(things) }
-        canvas.undo.endUndoGrouping()
+        if both { canvas.undo.endUndoGrouping() }
+    }
+
+    // MARK: What may come next
+
+    /// Whether lines are finished here: where somebody writes, and nothing else is going on.
+    var foresees: Bool { tool?.writes == true && tool != .marker && !board && strip?.desk?.canvas != true && held == nil && picked == nil && writing == nil && strip?.page === self }
+
+    /// Whether nothing is written or lies there.
+    func free(_ box: CGRect) -> Bool {
+        !drawing.strokes.contains { $0.renderBounds.intersects(box) } && !things.contains { $0.comment == nil && $0.box.intersects(box) } && !pictures.contains { $0.box.intersects(box) } && tone?.empty(box) != false
+    }
+
+    func foresee(_ strokes: [PKStroke]) {
+        forget()
+        let part = PKDrawing(strokes: strokes), box = part.bounds.insetBy(dx: -4, dy: -4), zoom = canvas.zoomScale
+        let image = UIImageView(image: Export.ink(part, box, min(zoom * traitCollection.displayScale, 4000 / max(box.width, box.height)), dark: dark))
+        image.frame = CGRect(x: box.minX * zoom, y: box.minY * zoom, width: box.width * zoom, height: box.height * zoom)
+        image.alpha = 0
+        canvas.addSubview(image)
+        // A hand slips, and letters are thin.
+        ghost = Ghost(strokes: strokes, box: box.insetBy(dx: -4, dy: -8), view: image)
+        UIView.animate(withDuration: 0.25, delay: 0, options: .allowUserInteraction) { image.alpha = 0.34 }
+    }
+
+    func forget() {
+        guard let old = ghost?.view else { return }
+        ghost = nil
+        UIView.animate(withDuration: 0.12, delay: 0, options: .allowUserInteraction) { old.alpha = 0 } completion: { _ in old.removeFromSuperview() }
+    }
+
+    /// It becomes ink like any other. One step of undo takes it back.
+    private func keepGhost() {
+        guard let strokes = ghost?.strokes else { return }
+        merge()
+        let old = canvas.drawing
+        Foresight.shared.keeps(old.strokes.count + strokes.count)
+        put(PKDrawing(strokes: old.strokes + strokes), over: old)
+        forget()
     }
 
     // MARK: Writing
@@ -2519,6 +2592,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     /// A tap on a circle that was just drawn turns it into a lasso, and scratching over something deletes it. A tap
     /// anywhere puts the answers away. Nil for ordinary writing. The new stroke isn't among the others.
     private func meaning(of new: PKStroke, among old: @autoclosure () -> [PKStroke], after pause: TimeInterval) -> ((PageView) -> Void)? {
+        if let ghost, Stroke.isTap(new, zoom: canvas.zoomScale), ghost.box.contains(CGPoint(x: new.renderBounds.midX, y: new.renderBounds.midY)) { return { $0.keepGhost() } }
         if putsAway(new, pause) { return { _ in } }
         // A dot on a comment opens it.
         if Stroke.isTap(new, zoom: canvas.zoomScale), case let spot = CGPoint(x: new.renderBounds.midX, y: new.renderBounds.midY), pin(at: spot) != nil { return { _ = $0.peel(at: spot) } }

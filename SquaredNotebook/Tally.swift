@@ -135,7 +135,13 @@ enum Tally {
     /// Into what is said about today. What is on its way already isn't changed any more.
     private static func add(_ change: (inout Word) -> Void) {
         let day = calendar.startOfDay(for: .now), name = name(day)
-        if !sending, let last = memory.words.indices.last, memory.words[last].day == name { return change(&memory.words[last]) }
+        if !sending, let last = memory.words.indices.last, memory.words[last].day == name {
+            // A copy is changed: `change` looks into the memory as well, and Swift closes an app that reads what is just being changed.
+            var word = memory.words[last]
+            change(&word)
+            memory.words[last] = word
+            return
+        }
         var word = Word(day: name, age: age(day), test: tests ? true : nil)
         change(&word)
         memory.words = (memory.words + [word]).suffix(40)
