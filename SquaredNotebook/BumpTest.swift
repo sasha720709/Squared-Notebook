@@ -11,13 +11,15 @@ final class Bumping {
 
     /// What two devices say to each other, one line each.
     private struct Word: Codable {
-        enum Kind: String, Codable { case hello, ping, pong, knock, chose, offer, yes, no }
+        enum Kind: String, Codable { case hello, ping, pong, knock, chose, offer, yes, no, pull, land }
         var kind: Kind
         var name: String?
         var at: Double?
         var mine: Double?
         var strength: Double?
         var limit: Double?
+        /// It shows the page for the swipe.
+        var swipes: Bool?
     }
 
     final class Peer: Identifiable {
@@ -26,11 +28,22 @@ final class Bumping {
         var offset = Offset()
         /// How much it moved at most in the last seconds, and what would have been a knock there.
         var moved: [(at: Double, most: Double, limit: Double)] = []
-        init(id: String, line: NWConnection) { (self.id, self.line) = (id, line) }
+        let swipes: Bool
+        init(id: String, line: NWConnection, swipes: Bool) { (self.id, self.line, self.swipes) = (id, line, swipes) }
     }
 
     /// Different at every start, and says nothing about whose it is.
     let name = (Phone.here ? "iPhone " : "iPad ") + String(Int.random(in: 100...999))
+    /// For the swipe (`SwipeTest.swift`): no knocks are listened to.
+    private let swipes: Bool
+    /// How far the other device has pulled its note, from 0 to 1, and how many have come.
+    private(set) var pulled = 0.0
+    private(set) var landed = 0
+    /// Where a note would go. With several it isn't clear.
+    var target: String? {
+        let all = peers.filter(\.swipes)
+        return all.count == 1 ? all.first?.id : nil
+    }
     private(set) var peers: [Peer] = []
     private(set) var says = "Knock the two devices together"
     private(set) var good = false
@@ -67,6 +80,8 @@ final class Bumping {
     @ObservationIgnored private var offered: String?
     @ObservationIgnored private var trusted: String?
 
+    init(swipes: Bool = false) { self.swipes = swipes }
+
     private static var way: NWParameters {
         let tcp = NWProtocolTCP.Options()
         tcp.noDelay = true
@@ -101,6 +116,7 @@ final class Bumping {
         browser.start(queue: .main)
         self.browser = browser
         (feeler, others, waiting, went) = (Feeler(), Partner(), [], -.infinity)
+        if swipes { return }
         if motion.isAccelerometerAvailable {
             motion.accelerometerUpdateInterval = 0.01
             motion.startAccelerometerUpdates(to: .main) { [weak self] data, _ in
@@ -127,6 +143,7 @@ final class Bumping {
         lines.forEach { $0.cancel() }
         (beat, listener, browser, lines, peers, chosen, choices) = (nil, nil, nil, [], [], nil, [])
         (partner, asks, offered, trusted) = (nil, nil, nil, nil)
+        pulled = 0
     }
 
     func again() {
@@ -151,7 +168,7 @@ final class Bumping {
                 guard let self, let line else { return }
                 switch state {
                 case .ready:
-                    self.send(Word(kind: .hello, name: self.name), line)
+                    self.send(Word(kind: .hello, name: self.name, swipes: self.swipes), line)
                     self.listen(line, Data())
                 case .failed, .cancelled: self.close(line)
                 default: break
@@ -169,6 +186,7 @@ final class Bumping {
             if asks == gone { asks = nil }
         }
         peers.removeAll { $0.line === line }
+        if target == nil { pulled = 0 }
         line.cancel()
         // It may still be there, and only the line broke.
         if let browser { meet(browser.browseResults) }
@@ -201,7 +219,7 @@ final class Bumping {
     private func hear(_ word: Word, _ line: NWConnection, at heard: Double) {
         if word.kind == .hello {
             guard let id = word.name, id.count < 20, id != name, !peers.contains(where: { $0.id == id || $0.line === line }) else { return }
-            peers.append(Peer(id: id, line: line))
+            peers.append(Peer(id: id, line: line, swipes: word.swipes == true))
             peers.sort { $0.id < $1.id }
             return
         }
@@ -228,9 +246,15 @@ final class Bumping {
         case .offer: if peer.id == trusted { asks = peer.id } else { send(.no, to: peer.id) }
         case .yes: if offered == peer.id { tell("The test note arrived on \(peer.id)", true); offered = nil }
         case .no: if offered == peer.id { tell("\(peer.id) said no", false); offered = nil }
+        case .pull: if swipes, peer.id == target { pulled = min(max(word.at ?? 0, 0), 1) }
+        case .land: if swipes, peer.id == target { (pulled, landed) = (0, landed + 1) }
         case .hello: break
         }
     }
+
+    /// The finger moves the note, or has let it go: then it is there.
+    func pull(_ far: Double) { if let peer = peers.first(where: { $0.id == target }) { send(Word(kind: .pull, at: far), peer.line) } }
+    func land() { send(.land, to: target) }
 
     // MARK: Knocks
 
@@ -329,7 +353,9 @@ final class Bumping {
 struct BumpRow: View {
     var body: some View {
         if !Edition.store {
-            Section { NavigationLink { BumpPage() } label: { Label { Text(verbatim: "Bump test") } icon: { Image(systemName: "iphone.radiowaves.left.and.right") } } }
+            Section { NavigationLink { BumpPage() } label: { Label { Text(verbatim: "Bump test") } icon: { Image(systemName: "iphone.radiowaves.left.and.right") } }
+                SwipeRow()
+            }
         }
     }
 }
