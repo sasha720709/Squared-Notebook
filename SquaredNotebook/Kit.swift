@@ -9,14 +9,6 @@ enum Kit {
     /// Where something about the tools is kept.
     static func key(_ name: String) -> String { canvas ? "canvas." + name : name }
 
-    /// Reads or keeps something for the other of the two for a moment.
-    @MainActor static func within<Value>(_ canvas: Bool, _ look: () -> Value) -> Value {
-        let now = self.canvas
-        self.canvas = canvas
-        defer { self.canvas = now }
-        return look()
-    }
-
     /// What one begins to sketch with: also skin, wood, sky and shadow.
     static let inks = ["000000", "7D7D82", "2338B8", "5CB3E8", "1E8A4C", "F2C230", "E07A10", "C42B30", "8A5A3B", "F0C3A0"]
 

@@ -153,7 +153,7 @@ struct HandwritingSection: View {
                 } label: { Label("Add another language", systemImage: "plus") }
             }
         } footer: {
-            Text(failed ? "The language could not be downloaded. Check the connection and choose it again." : "Search finds what you write, also without an AI.")
+            Text(failed ? "The language could not be downloaded. Check the connection and choose it again." : "The words you write are found on this device, without an AI. Each language is a small download from Google, whose reader (ML Kit) also reports to Google how it is used, but not what you write. Choose only those you write in. Formulas are left to the AI.")
         }
         .onReceive(NotificationCenter.default.publisher(for: .mlkitModelDownloadDidSucceed)) { _ in Task { await came() } }
         .onReceive(NotificationCenter.default.publisher(for: .mlkitModelDownloadDidFail)) { _ in

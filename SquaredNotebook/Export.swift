@@ -48,7 +48,6 @@ enum Export {
         let drawing = Disk.queue.sync { Disk.drawing(notebook.id, page) }
         let box = drawing.bounds.intersection(CGRect(origin: .zero, size: size))
         if !box.isNull, !box.isEmpty { lay(drawing, box, min(2.5, 6000 / max(box.width, box.height)), on: Papers.tone(notebook.id, print, notebook.pictures(page), size), dark: dark) }
-        Thing.cover(notebook.things(page), in: context)
         context.restoreGState()
     }
 
@@ -59,7 +58,7 @@ enum Export {
         // Things on a whiteboard may be very far from each other.
         let scale = notebook.isBoard ? min(scale, 4000 / max(whole.width, whole.height)) : scale
         let drawing = Disk.queue.sync { Disk.drawing(notebook.id, page) }, printed = Papers.page(notebook.id, print)
-        let pictures = notebook.pictures(page), things = notebook.things(page).filter { $0.comment == nil }
+        let pictures = notebook.pictures(page), things = notebook.things(page)
         guard printed != nil || !pictures.isEmpty || !things.isEmpty else { return ink(drawing, whole, scale, dark: dark) }
         let format = UIGraphicsImageRendererFormat()
         format.scale = scale
@@ -74,8 +73,6 @@ enum Export {
             Picture.draw(pictures, notebook.id, in: context.cgContext)
             Thing.draw(things, in: context.cgContext, dark: dark)
             if !drawing.strokes.isEmpty { lay(drawing, whole, scale, on: Papers.tone(notebook.id, print, pictures, notebook.size(page)), dark: dark) }
-            // An AI sees what is under it.
-            Thing.cover(things, in: context.cgContext, lifted: !shown)
         }
     }
 
@@ -123,15 +120,6 @@ enum Export {
                         texts: try? Data(contentsOf: folder.appending(path: "pages.json")),
                         copy: try? Data(contentsOf: Copy.file(notebook.id)))
         }
-        return try bound(pack)
-    }
-
-    /// The same out of its parts, as they came from our cloud.
-    static func pack(_ notebook: Notebook, inks: [String: Data], chat: Data?, texts: Data?, copy: Data?) throws -> Data {
-        try bound(Pack(notebook: notebook, inks: inks, chat: chat, texts: texts, copy: copy))
-    }
-
-    private static func bound(_ pack: Pack) throws -> Data {
         let encoder = PropertyListEncoder()
         encoder.outputFormat = .binary
         return try encoder.encode(pack)
@@ -147,11 +135,8 @@ enum Export {
     /// Takes over only the questions that were asked in another version of a notebook.
     static func takeChat(_ data: Data) throws {
         let pack = try PropertyListDecoder().decode(Pack.self, from: data)
-        if let chat = pack.chat { try takeChat(chat, pack.notebook.id) }
-    }
-
-    static func takeChat(_ chat: Data, _ id: UUID) throws {
-        let file = Disk.folder(id).appending(path: "chat.json"), mine = try? Data(contentsOf: file)
+        guard let chat = pack.chat else { return }
+        let file = Disk.folder(pack.notebook.id).appending(path: "chat.json"), mine = try? Data(contentsOf: file)
         func known(_ data: Data?) -> Set<UUID> { Set((data.flatMap { try? JSONDecoder().decode([Turn].self, from: $0) } ?? []).map(\.id)) }
         guard !known(chat).isSubset(of: known(mine)), let all = Turn.joined(chat, mine) else { return }
         try Disk.queue.sync { try Disk.write(all, to: file) }
@@ -194,19 +179,11 @@ enum Export {
         }
         let new = URL.temporaryDirectory.appending(path: UUID().uuidString)
         for (page, ink) in pack.inks { try Disk.write(ink, to: new.appending(path: page + ".ink")) }
-        /// What is the same as before keeps its date: by that, each of the two clouds sees whether something is new.
-        func write(_ data: Data, _ name: String) throws {
-            let old = Disk.folder(pack.notebook.id).appending(path: name)
-            if (try? Data(contentsOf: old)) == data {
-                try FileManager.default.createDirectory(at: new, withIntermediateDirectories: true)
-                try FileManager.default.copyItem(at: old, to: new.appending(path: name))
-            } else { try Disk.write(data, to: new.appending(path: name)) }
-        }
         let mine = try? Data(contentsOf: Disk.folder(pack.notebook.id).appending(path: "chat.json"))
-        if let chat = Turn.joined(pack.chat, mine) { try write(chat, "chat.json") }
+        if let chat = Turn.joined(pack.chat, mine) { try Disk.write(chat, to: new.appending(path: "chat.json")) }
         if let texts = pack.texts { try Disk.write(texts, to: new.appending(path: "pages.json")) }
         // What was typed on this device cost something: it isn't thrown away for nothing.
-        if let copy = pack.copy ?? (try? Data(contentsOf: Copy.file(pack.notebook.id))) { try write(copy, "copy.json") }
+        if let copy = pack.copy ?? (try? Data(contentsOf: Copy.file(pack.notebook.id))) { try Disk.write(copy, to: new.appending(path: "copy.json")) }
         try Disk.write(JSONEncoder().encode(pack.notebook), to: new.appending(path: "notebook.json"))
         for paper in pack.notebook.papers { try FileManager.default.copyItem(at: Papers.file(pack.notebook.id, paper), to: new.appending(path: paper)) }
         return (pack.notebook, new)

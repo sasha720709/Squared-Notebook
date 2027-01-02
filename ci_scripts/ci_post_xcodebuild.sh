@@ -10,10 +10,6 @@ look() { # app
     *iCloud.com.sasha.squarednotebook*) ;;
     *) echo "error: iCloud is missing in the signature of $1"; exit 1 ;;
   esac
-  case "$rights" in
-    *com.apple.developer.applesignin*) ;;
-    *) echo "error: Sign in with Apple is missing in the signature of $1"; exit 1 ;;
-  esac
   # The share menu puts files into a folder that both have to be able to reach.
   for one in "$1" "$1/PlugIns/ShareMenu.appex"; do
     codesign -d --entitlements - --xml "$one" 2>/dev/null | grep -q group.com.sasha.squarednotebook ||
@@ -22,7 +18,7 @@ look() { # app
   say() { /usr/libexec/PlistBuddy -c "Print :$1" "$app/Info.plist"; }
   app=$1
   if [ "${CI_BRANCH:-}" = store ]; then
-    [ "$(say CFBundleShortVersionString)" = "$(cat "$CI_PRIMARY_REPOSITORY_PATH/ci_scripts/store-version")" ] && [ "$(say UIDeviceFamily | tr -dc 0-9)" = 12 ] ||
+    [ -z "$(say GoogleClientID)" ] && [ "$(say CFBundleShortVersionString)" = "$(cat "$CI_PRIMARY_REPOSITORY_PATH/ci_scripts/store-version")" ] && [ "$(say UIDeviceFamily | tr -dc 0-9)" = 12 ] ||
       { echo "error: This isn't the version for the App Store."; exit 1; }
   fi
   echo "Looks right: $(say CFBundleShortVersionString) ($(say CFBundleVersion)), with iCloud."

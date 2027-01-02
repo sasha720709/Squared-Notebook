@@ -20,24 +20,6 @@ struct CoverArt: Hashable {
     }
 }
 
-// For the AI, which knows the covers by their names.
-extension CoverArt {
-    var said: String { pattern.rawValue + " " + tone.rawValue }
-
-    /// What most of these notebooks wear. Of two that are worn as often, the one that comes first.
-    static func usual(_ books: [Notebook]) -> CoverArt? {
-        let worn = books.compactMap { $0.isBoard || $0.isCanvas ? nil : CoverArt($0.cover) }, count = Dictionary(grouping: worn) { $0 }.mapValues(\.count), most = count.values.max()
-        return worn.first { count[$0] == most }
-    }
-
-    /// The one that is asked for. What isn't said stays as it is now: a colour alone keeps the pattern.
-    static func asked(_ input: [String: Any], now: CoverArt?) -> CoverArt? {
-        let name = input["cover"] as? String, pattern = name.flatMap(Pattern.init), tone = (input["colour"] as? String).flatMap(Tone.init)
-        if name == "none" { return nil }
-        return pattern == nil && tone == nil ? now : CoverArt(pattern: pattern ?? now?.pattern ?? .plain, tone: tone ?? now?.tone ?? .navy)
-    }
-}
-
 extension CoverArt.Tone {
     var color: Color {
         switch self {
