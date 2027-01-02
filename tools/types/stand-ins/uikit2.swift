@@ -187,10 +187,14 @@ enum UITextSpellCheckingType: Int { case `default`, no, yes }
 enum UITextAutocapitalizationType: Int { case none, words, sentences, allCharacters }
 @preconcurrency @MainActor protocol UITextViewDelegate: UIScrollViewDelegate { func textViewDidChange(_ t: UITextView); func textViewDidBeginEditing(_ t: UITextView); func textViewDidEndEditing(_ t: UITextView); func textView(_ t: UITextView, shouldChangeTextIn: NSRange, replacementText: String) -> Bool; func textViewDidChangeSelection(_ t: UITextView); func textViewShouldBeginEditing(_ t: UITextView) -> Bool; func textViewShouldEndEditing(_ t: UITextView) -> Bool }
 extension UITextViewDelegate { func textViewDidChange(_ t: UITextView) {}; func textViewDidBeginEditing(_ t: UITextView) {}; func textViewDidEndEditing(_ t: UITextView) {}; func textView(_ t: UITextView, shouldChangeTextIn: NSRange, replacementText: String) -> Bool { true }; func textViewDidChangeSelection(_ t: UITextView) {}; func textViewShouldBeginEditing(_ t: UITextView) -> Bool { true }; func textViewShouldEndEditing(_ t: UITextView) -> Bool { true } }
-class NSTextContainer: NSObject { var lineFragmentPadding: CGFloat = 0, size = CGSize.zero, maximumNumberOfLines = 0, lineBreakMode = NSLineBreakMode.byWordWrapping, widthTracksTextView = true }
+class NSTextContainer: NSObject { override init() {}; init(size: CGSize) {}; var lineFragmentPadding: CGFloat = 0, size = CGSize.zero, maximumNumberOfLines = 0, lineBreakMode = NSLineBreakMode.byWordWrapping, widthTracksTextView = true }
 class NSTextStorage: NSMutableAttributedString, @unchecked Sendable {}
 class UITextView: UIScrollView, UITextInput {
     var text: String!, attributedText: NSAttributedString!, font: UIFont?, textColor: UIColor?, textAlignment = NSTextAlignment.natural, isEditable = true, isSelectable = true, selectedRange = NSRange(), textContainerInset = UIEdgeInsets.zero, typingAttributes: [NSAttributedString.Key: Any] = [:], allowsEditingTextAttributes = false, writingToolsBehavior = UIWritingToolsBehavior.default
+    init(frame: CGRect, textContainer: NSTextContainer?) { super.init(frame: frame) }
+    override convenience init(frame: CGRect) { self.init(frame: frame, textContainer: nil) }
+    required init?(coder: NSCoder) { super.init(coder: coder) }
+    var layoutManager: NSLayoutManager { no() }
     var textContainer: NSTextContainer { no() }
     var textStorage: NSTextStorage { no() }
     var keyboardType = UIKeyboardType.default, returnKeyType = UIReturnKeyType.default, autocorrectionType = UITextAutocorrectionType.default, spellCheckingType = UITextSpellCheckingType.default, autocapitalizationType = UITextAutocapitalizationType.sentences, smartQuotesType = 0, smartDashesType = 0
