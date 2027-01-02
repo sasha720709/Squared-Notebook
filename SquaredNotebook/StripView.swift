@@ -454,6 +454,9 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
     /// Whether it is the open one, or one of several in sight.
     func opens(_ view: PageView) -> Bool { down || view === page }
 
+    /// Keeps what is being typed on a page as it is now.
+    func note() { for view in views.values { view.note() } }
+
     /// The pages have another template.
     func layPaper() { for (id, view) in views { view.lay(desk?.sheet(id) ?? .squares, desk?.tint(id) ?? .blue) } }
 
