@@ -8,7 +8,7 @@ import UIKit
 /// Papers/<id>/<name>: a PDF behind its pages, never changed
 /// Folders/<id>: a folder
 /// Files/<id> and Data/<id>: what another file is called, and the file itself
-/// Setup/iPad and Setup/iPhone: how the app is set up there
+/// Setup/iPad and Setup/iPhone: how the app is set up there, and with -AI behind it what was chosen for the AI
 /// Gone/<kind>/<id>: it was deleted. Nothing else ever counts as deleted: what is only missing is not.
 @MainActor @Observable
 class Keeper {
@@ -218,7 +218,7 @@ class Keeper {
         try await tellGone()
         let marks = await versions.prints()
         try await hearGone(marks)
-        try await each { try await self.setup() }
+        for place in Setup.places { try await each { try await self.setup(place) } }
         for folder in Set(store.folders.map(\.id)).union(ids("Folders")) { try await each { try await self.folder(folder) } }
         // The last used first: after a new start, that is what is looked for.
         let here = store.recent.map(\.id), there = ids("Notebooks").subtracting(here)
@@ -371,23 +371,24 @@ class Keeper {
     }
 
     /// How the app is set up. It comes back once, to where that wasn't done yet. A device that has its own keeps it.
-    private func setup() async throws {
-        let key = Setup.place, mark = state.marks[key]
-        var there = ""
+    private func setup(_ key: String) async throws {
+        let mark = state.marks[key]
+        var there: [String: Any] = [:]
         if mark == nil {
             if let spot = list[key] {
                 guard spot.here else { return try await bring(spot) }
-                let all = Setup.unpack(try await read(spot.url))
-                there = Setup.print(all)
-                Setup.take(all)
-            } else if Setup.here.isEmpty { return } else if !known, since.timeIntervalSinceNow > -60 {
+                there = Setup.unpack(try await read(spot.url))
+                Setup.take(there, key)
+            } else if Setup.here(key).isEmpty { return } else if !known, since.timeIntervalSinceNow > -60 {
                 // On a new device the list may only not be complete yet, and what is there would be lost.
                 return later(65)
             }
         }
-        let mine = Setup.here, print = Setup.print(mine)
+        let mine = Setup.here(key), print = Setup.print(mine)
         guard mark?.mine != print || list[key] == nil, !unsure(key) else { return }
-        if print != there || list[key] == nil { try await write(try Setup.pack(mine), key) }
+        if mark != nil, let spot = list[key], spot.here { there = Setup.unpack(try await read(spot.url)) }
+        let all = Setup.strange(there, key).merging(mine) { $1 }
+        if Setup.print(all) != Setup.print(there) || list[key] == nil { try await write(try Setup.pack(all), key) }
         state.marks[key] = Mark(mine: print, bytes: "")
         keep()
     }
