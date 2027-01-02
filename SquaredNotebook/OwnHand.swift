@@ -249,7 +249,6 @@ struct SampleView: View {
             .frame(maxWidth: 1000)
             .frame(maxWidth: .infinity)
         }
-        // A finger that writes must not move the page.
         .scrollBounceBehavior(.basedOnSize)
         .id(step)
     }
@@ -336,28 +335,54 @@ private struct WritingRow: View {
     }
 }
 
-/// A piece of paper for one row.
+/// A piece of paper for one row. One writes on it as on a page: with a finger too, as long as there is no Pencil.
 private struct Sheetlet: UIViewRepresentable {
     @Binding var ink: PKDrawing
 
-    func makeUIView(context: Context) -> PKCanvasView {
-        let canvas = PKCanvasView()
+    func makeUIView(context: Context) -> Slip {
+        let slip = Slip(), canvas = slip.canvas
         canvas.overrideUserInterfaceStyle = .light
         canvas.backgroundColor = .clear
         canvas.isOpaque = false
         canvas.isScrollEnabled = false
-        canvas.drawingPolicy = .default
+        canvas.drawingPolicy = StripView.byFinger ? .anyInput : .pencilOnly
         canvas.tool = PKInkingTool(.pen, color: .black, width: 2.4)
         canvas.drawing = ink
         canvas.delegate = context.coordinator
         canvas.accessibilityIdentifier = "sample.row"
-        return canvas
+        return slip
     }
 
-    func updateUIView(_ canvas: PKCanvasView, context: Context) {
+    func updateUIView(_ slip: Slip, context: Context) {
         context.coordinator.parent = self
         // Only what was cleared comes from outside.
-        if ink.strokes.isEmpty, !canvas.drawing.strokes.isEmpty { canvas.drawing = PKDrawing() }
+        if ink.strokes.isEmpty, !slip.canvas.drawing.strokes.isEmpty { slip.canvas.drawing = PKDrawing() }
+    }
+
+    final class Slip: UIView {
+        let canvas = Canvas()
+
+        override init(frame: CGRect) {
+            super.init(frame: frame)
+            addSubview(canvas)
+        }
+
+        required init?(coder: NSCoder) { fatalError("not from a storyboard") }
+
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            if canvas.frame != bounds { canvas.frame = bounds }
+        }
+
+        /// What writes here doesn't move the rows.
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            var above = superview
+            while let view = above, !(view is UIScrollView) { above = view.superview }
+            guard window != nil, let pan = (above as? UIScrollView)?.panGestureRecognizer else { return }
+            pan.allowedTouchTypes = [UITouch.TouchType.direct, .indirectPointer].map { NSNumber(value: $0.rawValue) }
+            if canvas.drawingPolicy == .anyInput { pan.require(toFail: canvas.drawingGestureRecognizer) }
+        }
     }
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
