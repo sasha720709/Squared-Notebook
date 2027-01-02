@@ -93,12 +93,13 @@ struct Notebook: Codable, Identifiable, Hashable {
     func wide(_ page: UUID) -> Bool { wides?.contains(page.uuidString) == true && print(page) == nil }
     func pictures(_ page: UUID) -> [Picture] { pictures?[page.uuidString] ?? [] }
 
-    /// One that came damaged has a page all the same, the same one on every device.
+    /// One that came damaged has a page all the same, the same one on every device, and no page twice.
     var whole: Notebook {
-        guard pages.isEmpty || open < 0 else { return self }
+        let once = pages.once
+        guard pages.isEmpty || open < 0 || once.count < pages.count else { return self }
         var new = self
-        if pages.isEmpty { new.pages = [id] }
-        new.open = max(open, 0)
+        new.pages = pages.isEmpty ? [id] : once
+        new.open = pages.isEmpty ? max(open, 0) : once.firstIndex(of: front) ?? 0
         return new
     }
     /// The page that was open last.
@@ -172,12 +173,33 @@ enum Disk {
         try data.write(to: url, options: .atomic)
     }
 
+    /// What was deleted goes into the bin. The same one from an earlier time makes room there: otherwise it would stay where it is,
+    /// and be back at the next start.
+    static func throwAway(_ place: URL, _ name: String) {
+        guard FileManager.default.fileExists(atPath: place.path) else { return }
+        try? FileManager.default.createDirectory(at: bin, withIntermediateDirectories: true)
+        try? FileManager.default.removeItem(at: bin.appending(path: name))
+        try? FileManager.default.moveItem(at: place, to: bin.appending(path: name))
+    }
+
     static func save(_ notebook: Notebook) {
         queue.async {
             guard let data = try? JSONEncoder().encode(notebook) else { return }
             try? write(data, to: folder(notebook.id).appending(path: "notebook.json"))
         }
     }
+}
+
+extension Array {
+    /// Everything only once. Lists with something in them twice close the app.
+    func once<ID: Hashable>(by id: (Element) -> ID) -> [Element] {
+        var seen: Set<ID> = []
+        return filter { seen.insert(id($0)).inserted }
+    }
+}
+
+extension Array where Element: Hashable {
+    var once: [Element] { once(by: \.self) }
 }
 
 /// The folders, notebooks and documents.
@@ -188,8 +210,14 @@ final class Store {
     private(set) var boards: Set<UUID> = []
     private(set) var canvases: Set<UUID> = []
     private(set) var folders: [Folder] = [] {
-        didSet { if folders.count < oldValue.count { tell("Folders/", Set(oldValue.map(\.id.uuidString)).subtracting(folders.map(\.id.uuidString))) } }
+        didSet {
+            if folders.count < oldValue.count { tell("Folders/", Set(oldValue.map(\.id.uuidString)).subtracting(folders.map(\.id.uuidString))) }
+            findRings()
+        }
     }
+    /// Two devices can put two folders into each other at the same time. One of them then lies at the top, on every device the
+    /// same one: otherwise nobody would see them again, nor what is in them.
+    private(set) var ringed: Set<UUID> = []
     private(set) var documents: [Document] = [] {
         didSet { if !oldValue.isEmpty { tell("Files/", Set(oldValue.filter(\.waiting).map(\.id)).subtracting(documents.map(\.id))) } }
     }
@@ -220,14 +248,15 @@ final class Store {
         notebooks = found.compactMap { folder in
             guard let data = try? Data(contentsOf: folder.appending(path: "notebook.json")) else { return nil }
             return (try? JSONDecoder().decode(Notebook.self, from: data))?.whole
-        }
+        }.once(by: \.id)
         sort()
         sortBoards()
         guard let data = try? Data(contentsOf: Disk.library), let saved = try? JSONDecoder().decode(Saved.self, from: data) else {
             Disk.setAside()
             return
         }
-        (folders, documents, bin) = (saved.folders, saved.documents, saved.bin)
+        (folders, documents, bin) = (saved.folders.once(by: \.id), saved.documents.once(by: \.id), saved.bin.once(by: \.id))
+        findRings()
         (goneFiles, goneBooks) = (saved.goneFiles, saved.goneBooks)
         for old in bin where old.date < .now.addingTimeInterval(-30 * 86_400) {
             Disk.queue.async { try? FileManager.default.removeItem(at: Disk.bin.appending(path: old.id.uuidString)) }
@@ -236,6 +265,21 @@ final class Store {
     }
 
     private func sort() { notebooks.sort { $0.changed > $1.changed } }
+
+    private func findRings() {
+        let above = Dictionary(folders.map { ($0.id, $0.parent) }) { $1 }
+        var new: Set<UUID> = [], seen: Set<UUID> = []
+        for folder in folders {
+            var way: [UUID] = [], next: UUID? = folder.id
+            while let id = next, seen.insert(id).inserted {
+                way.append(id)
+                next = above[id] ?? nil
+            }
+            // The way up has come back to itself.
+            if let next, let start = way.firstIndex(of: next), let top = way[start...].min(by: { $0.uuidString < $1.uuidString }) { new.insert(top) }
+        }
+        if new != ringed { ringed = new }
+    }
 
     private func sortBoards() {
         let new = Set(notebooks.lazy.filter(\.isBoard).map(\.id))
@@ -258,9 +302,10 @@ final class Store {
 
     /// What lies in a folder that is no more lies at the top.
     private func home(_ id: UUID?) -> UUID? { folder(id)?.id }
+    private func home(of folder: Folder) -> UUID? { ringed.contains(folder.id) ? nil : home(folder.parent) }
 
     func folders(in parent: UUID?) -> [Folder] {
-        folders.filter { home($0.parent) == parent }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        folders.filter { home(of: $0) == parent }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
     func notebooks(in parent: UUID?) -> [Notebook] { notebooks.filter { home($0.folder) == parent } }
     /// The last opened first.
@@ -274,7 +319,7 @@ final class Store {
         var path: [Folder] = [], next = id
         while let folder = folder(next), !path.contains(where: { $0.id == folder.id }) {
             path.insert(folder, at: 0)
-            next = folder.parent
+            next = home(of: folder)
         }
         return path
     }
@@ -285,7 +330,7 @@ final class Store {
     func inside(_ id: UUID) -> Set<UUID> {
         var all: Set<UUID> = [id], more = [id]
         while let next = more.popLast() {
-            for folder in folders where folder.parent == next && all.insert(folder.id).inserted { more.append(folder.id) }
+            for folder in folders where folder.parent == next && !ringed.contains(folder.id) && all.insert(folder.id).inserted { more.append(folder.id) }
         }
         return all
     }
@@ -543,6 +588,8 @@ final class Store {
     func move(_ item: Item, to folder: UUID?) {
         switch item {
         case .folder(let id):
+            // Where they lie now is where they are shown.
+            for ring in ringed { update(folder: ring) { $0.parent = nil } }
             guard id != folder, folder.map({ !inside(id).contains($0) }) ?? true else { return }
             update(folder: id) { $0.parent = folder }
         case .notebook(let id): update(id) { ($0.folder, $0.quick) = (folder, nil) }
@@ -560,7 +607,7 @@ final class Store {
 
     func parent(_ item: Item) -> UUID? {
         switch item {
-        case .folder(let id): home(folder(id)?.parent)
+        case .folder(let id): folder(id).flatMap(home(of:))
         case .notebook(let id): home(self[id]?.folder)
         case .document(let id): home(document(id)?.folder)
         }
@@ -640,12 +687,10 @@ final class Store {
         guard let notebook = self[id] else { return }
         notebooks.removeAll { $0.id == id }
         tell("Notebooks/", [id.uuidString])
+        bin.removeAll { $0.id == id }
         bin.insert(Thrown(notebook: notebook, from: pathName(notebook.folder)), at: 0)
         if notebook.drive != nil || notebook.original != nil { goneBooks.append(id) }
-        Disk.queue.async {
-            try? FileManager.default.createDirectory(at: Disk.bin, withIntermediateDirectories: true)
-            try? FileManager.default.moveItem(at: Disk.folder(id), to: Disk.bin.appending(path: id.uuidString))
-        }
+        Disk.queue.async { Disk.throwAway(Disk.root.appending(path: id.uuidString), id.uuidString) }
     }
 
     /// Takes a notebook out of the bin again, into its folder if that is still there.
