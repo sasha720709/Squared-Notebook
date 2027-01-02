@@ -7852,52 +7852,6 @@
         }
       }
     },
-    "Delete the picture" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Удалить картинку"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "מחיקת התמונה"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "حذف الصورة"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bild löschen"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Supprimer l'image"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eliminar imagen"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Elimina immagine"
-          }
-        }
-      }
-    },
     "Delete this page?" : {
       "localizations" : {
         "ru" : {
@@ -21954,52 +21908,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dimensione di tutti i pulsanti"
-          }
-        }
-      }
-    },
-    "Size of the picture" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Размер картинки"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "גודל התמונה"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "حجم الصورة"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bildgröße"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Taille de l'image"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tamaño de la imagen"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dimensione dell'immagine"
           }
         }
       }
@@ -47975,52 +47883,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Un momento…"
-          }
-        }
-      }
-    },
-    "Open notebooks stand in a row at the top, as soon as there is more than one." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Открытые блокноты стоят в ряд вверху, как только их больше одного."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "מחברות פתוחות עומדות בשורה למעלה, ברגע שיש יותר מאחת."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "تصطف الدفاتر المفتوحة في الأعلى ما إن يكون هناك أكثر من واحد."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Offene Notizbücher stehen oben in einer Reihe, sobald es mehr als eins ist."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les carnets ouverts sont alignés en haut dès qu'il y en a plusieurs."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Los cuadernos abiertos están en una fila arriba en cuanto hay más de uno."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "I quaderni aperti stanno in fila in alto, appena sono più di uno."
           }
         }
       }

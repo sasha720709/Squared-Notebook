@@ -276,6 +276,11 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
     static var gestures: Bool { UserDefaults.standard.object(forKey: "gestures") as? Bool ?? true }
     /// Once there is a Pencil, only it writes, and a hand can rest on the page. Turned off, fingers write too.
     static var palm: Bool { UserDefaults.standard.object(forKey: "palm") as? Bool ?? true }
+    /// Whether fingers write, here or on any other paper.
+    static var byFinger: Bool {
+        let penOnly = palm && (UIPencilInteraction.prefersPencilOnlyDrawing || UserDefaults.standard.bool(forKey: "pencil"))
+        return !(penOnly && UIDevice.current.userInterfaceIdiom == .pad)
+    }
     /// Pulling past the first or the last page adds one there.
     static var pulls: Bool { UserDefaults.standard.object(forKey: "pull.adds") as? Bool ?? true }
 
@@ -426,9 +431,8 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
     // MARK: Tools
 
     func useTool() {
-        let penOnly = Self.palm && (UIPencilInteraction.prefersPencilOnlyDrawing || UserDefaults.standard.bool(forKey: "pencil"))
         let reading = desk.map { $0.reading || $0.still } ?? false
-        fingers = !reading && !(penOnly && UIDevice.current.userInterfaceIdiom == .pad)
+        fingers = !reading && Self.byFinger
         for hint in [ghost, early] { hint.isHidden = reading || board || !Self.pulls }
         if board { scroll.isScrollEnabled = false }
         // Two fingers on a page zoom it; they don't slide it away.
