@@ -694,6 +694,15 @@ final class UseTests: HandsCase {
         Thread.sleep(forTimeInterval: 1.5); note("turning with late fingers failed \(failed.count) of 20 times: \(failed)")
         XCTAssertEqual(failed, []); XCTAssertLessThan((book("Turn")?.bytes ?? 0) - before, 43 * max(1, (book("Turn")?.pages.count ?? 3) - 3), "turning the page wrote something")
     }
+    /// Only when asked for: how late the second finger may come, for two versions side by side.
+    func testProbeLate() {
+        begin(); make("Notebook", "Turn"); word(0.3, 0.3); for _ in 0..<2 { tap("Page"); tap("Add after"); Thread.sleep(forTimeInterval: 1.5) }; Thread.sleep(forTimeInterval: 20)
+        func number() -> Int { let one = any("count"); return one.exists ? Int("\(one.label) \(one.value ?? "")".components(separatedBy: " of").first?.split(separator: " ").last ?? "") ?? 0 : 0 }
+        for round in 1...2 { for (late, seconds) in [(0, 0.25), (0.03, 0.25), (0.06, 0.25), (0.06, 0.5), (0.1, 0.25), (0.1, 0.5)] {
+            var turned = 0; for back in [true, true, false, false, true, true, false, false] { let from = back ? 0.3 : 0.75, to = back ? 0.8 : 0.25, before = number(); touch([[(from, 0.6), (to, 0.6)], [(from, 0.7), (to, 0.7)]], seconds: seconds, late: late); Thread.sleep(forTimeInterval: 1); let now = number(); if before != 0, now == before + (back ? -1 : 1) { turned += 1 } }
+            note("round \(round), \(late) s late, in \(seconds) s: turned \(turned) of 8, now page \(number()), \(book("Turn")?.pages.count ?? 0) pages")
+        } }
+    }
     /// Undo takes back the last change, also when another page was touched since with the lasso.
     func testUndoAcrossPages() {
         begin(); make("Notebook", "Back", ["Downwards"]); tap("Page"); tap("Add after"); Thread.sleep(forTimeInterval: 2)
@@ -759,7 +768,7 @@ final class UseTests: HandsCase {
     }
     func testWithoutABar() {
         begin(); appearance(); let bar = app.switches["bar"].firstMatch
-        if !bar.waitForExistence(timeout: 2) { let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Arrange the buttons'")).firstMatch; if row.exists { row.tap(); Thread.sleep(forTimeInterval: 1) }; }; if bar.waitForExistence(timeout: 4) { for _ in 0..<5 where !bar.isHittable { app.swipeUp(velocity: .slow) }; bar.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap() } else { XCTFail("no switch for the bar") }
+        for _ in 0..<4 where !bar.exists && !button(from: "Arrange the buttons").firstMatch.exists { app.swipeUp(velocity: .slow); Thread.sleep(forTimeInterval: 0.6) }; if !bar.waitForExistence(timeout: 2) { let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Arrange the buttons'")).firstMatch; if row.exists { row.tap(); Thread.sleep(forTimeInterval: 1) }; }; if bar.waitForExistence(timeout: 4) { for _ in 0..<5 where !bar.isHittable { app.swipeUp(velocity: .slow) }; bar.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap() } else { XCTFail("no switch for the bar") }
         shot("switched", wait: 1); tap("Done"); make("Notebook", "Free"); word(0.3, 0.4); shot("free", wait: 1); any("tool-marker").tap(); line((0.2, 0.5), (0.7, 0.5)); shot("marked", wait: 1); home()
     }
     /// Only for the branch night-probe: how a finger on the bar is seen, with several ways of listening to it.

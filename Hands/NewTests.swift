@@ -697,6 +697,18 @@ final class NewTests: HandsCase {
         XCUIDevice.shared.orientation = .landscapeLeft; shot("lying", wait: 2); XCUIDevice.shared.orientation = .portrait; shot("upright", wait: 2); any("count").tap(); shot("overview", wait: 2); if any("overview-3").exists { any("overview-3").tap() }; shot("chosen", wait: 1.5); XCUIDevice.shared.press(.home); Thread.sleep(forTimeInterval: 3); app.activate(); shot("came-back", wait: 1.5); home(); open("Homework 3"); shot("opened-again", wait: 1.5); here("sharp pages")
     }
 
+    /// A notebook that was closed gives its pages back after two seconds. Whoever comes back finds them, can write and take it back.
+    func testNewThereAndBack() {
+        executionTimeAllowance = 1500; begin("sk-ant-demo"); again(["-import", "/tmp/night/files/Homework 3.pdf"]); choose(); Thread.sleep(forTimeInterval: 2); if any("home").exists { home() }; make("Notebook", "One"); word(0.2, 0.3, 0.4); tap("Page"); tap("Add after"); Thread.sleep(forTimeInterval: 1.2); word(0.2, 0.5, 0.4); home(); make("Notebook", "Two"); word(0.2, 0.4, 0.4); Thread.sleep(forTimeInterval: 1.5)
+        func go(_ name: String) { let one = app.buttons.matching(NSPredicate(format: "identifier == 'tab' AND label == %@", name)).firstMatch; if one.exists { one.tap(); Thread.sleep(forTimeInterval: 1) } else { note("no tab “\(name)”"); home(); open(name) } }
+        func writes(_ name: String, _ what: String) { let before = book(name)?.bytes ?? 0; word(0.3, 0.75, 0.2); Thread.sleep(forTimeInterval: 1.8); let then = book(name)?.bytes ?? 0; XCTAssertGreaterThan(then, before, "\(what): nothing can be written"); tap("Undo"); Thread.sleep(forTimeInterval: 1.8); XCTAssertEqual(book(name)?.bytes ?? 0, before, accuracy: 60, "\(what): undo doesn't take it back") }
+        for (n, wait) in [0.3, 1.2, 1.9, 2.1, 4, 8].enumerated() { go("One"); Thread.sleep(forTimeInterval: wait); shot("one-\(n)", wait: 0.2); writes("One", "back in One after \(wait) s"); go("Two"); Thread.sleep(forTimeInterval: wait); shot("two-\(n)", wait: 0.2); writes("Two", "back in Two after \(wait) s") }
+        go("One"); touch([[(0.3, 0.6), (0.8, 0.6)], [(0.3, 0.7), (0.8, 0.7)]], seconds: 0.25); shot("one-turned", wait: 1.2); go("Homework 3"); shot("printed", wait: 1.5); go("Two"); Thread.sleep(forTimeInterval: 4); go("Homework 3"); shot("printed-again", wait: 1.5); writes("Homework 3", "the printed one")
+        // With something open in it, so that the system may keep it.
+        for what in ["Page", "Share"] { tap(what); Thread.sleep(forTimeInterval: 0.6); at(0.5, 0.9).tap(); Thread.sleep(forTimeInterval: 0.6) }; any("tool-text").tap(); at(0.4, 0.5).tap(); Thread.sleep(forTimeInterval: 1); if app.keyboards.firstMatch.exists { app.typeText("Words") }; go("One"); Thread.sleep(forTimeInterval: 4); go("Homework 3"); shot("after-the-keyboard", wait: 1); any("tool-pen").tap(); writes("Homework 3", "after the keyboard")
+        for _ in 0..<12 { home(); button(from: "One").tap(); Thread.sleep(forTimeInterval: Double.random(in: 0.2...2.4)) }; Thread.sleep(forTimeInterval: 3); shot("many-times"); writes("One", "after twelve times"); note("books: \(books.map { "\($0.name): \($0.pages.count) pages, \($0.bytes)" })"); again(); open("One"); shot("started-again", wait: 1.5); here("there and back")
+    }
+
     /// The instructions of a course take letters, also with the Tab key, and stay.
     func testNewSyllabus() {
         begin("sk-ant-demo"); make("Folder", "Physics"); open("Physics"); let one = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Instructions'")).firstMatch; guard one.waitForExistence(timeout: 4) else { shot("menu"); return XCTFail("no way to the instructions") }
