@@ -71,7 +71,7 @@ extension Try {
                     check(words(page.things.first) == typed, "\(name): undo brings back “\(words(page.things.first))”")
                 default:
                     // In the middle of the words the field is touched, to set the cursor.
-                    let room = field.convert(field.bounds, to: nil), at = CGPoint(x: min(place.minX + 24, room.maxX - 2), y: kind == "a table" ? room.midY : min(place.midY, room.maxY - 2)), view = window.hitTest(at, with: nil)
+                    let room = field.convert(field.bounds, to: nil), at = CGPoint(x: kind == "a table" ? room.midX : min(place.minX + 24, room.maxX - 2), y: kind == "a table" ? room.midY : min(place.midY, room.maxY - 2)), view = window.hitTest(at, with: nil)
                     check(view?.isDescendant(of: field) == true, "\(name): a finger on the words touches \(view.map { "\(type(of: $0))" } ?? "nothing")")
                 }
                 desk.close()

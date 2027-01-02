@@ -174,6 +174,7 @@ if os.path.exists('app/Remarks.swift'):
         for p,pairs in (('app/Remote.swift',[('        let (data, answer) = try await URLSession.own.data(for: request), status = ','        try Net.before(request)\n        let (data, answer) = try await URLSession.own.data(for: request), status = '),
                                              ('        guard (200..<300).contains(status) else { throw Refused(status: status, said: data) }\n','        try Net.after(request, data)\n        guard (200..<300).contains(status) else { throw Refused(status: status, said: data) }\n')]),
                         ('app/Account.swift',[('    private(set) var pass = ','    var pass = ')]),
+                        ('app/Vault.swift',[('    nonisolated private static let drawn = ','    nonisolated(unsafe) static var drawn = ')]),
                         ('app/Store.swift',[('var inUse: Set<UUID> { Set(','var inUse: Set<UUID> { Gadget.held ?? Set(')])):
             s=open(p).read()
             for a,b in pairs: assert s.count(a)==1, a; s=s.replace(a,b)
