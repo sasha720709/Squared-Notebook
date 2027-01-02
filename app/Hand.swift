@@ -239,7 +239,7 @@ extension Hand {
 private extension Hand.Form {
     var mirrored: Hand.Form {
         let wide = ink.joined().map(\.x).max() ?? 0
-        return Hand.Form(ink: ink.map { $0.map { Hand.Dot(wide - $0.x, $0.y, $0.w) } }, joinsLeft: joinsRight, joinsRight: joinsLeft, alone: alone, odd: odd)
+        return Hand.Form(ink: ink.map { $0.map { Hand.Dot(wide - $0.x, $0.y, $0.w) } }, joinsLeft: joinsRight, joinsRight: joinsLeft, alone: alone, odd: odd, line: line)
     }
 
     var first: Hand.Dot { ink.joined().min { $0.x < $1.x } ?? Hand.Dot(0, 0) }
@@ -313,8 +313,38 @@ enum Learner {
 
     static func median(_ all: [Double]) -> Double { all.isEmpty ? 0 : all.sorted()[all.count / 2] }
 
-    /// From where the ink turns: most letters turn at the line and at the height of an “a”.
+    /// By the ink alone. A line that climbs has some of it in every row of its box, so it is laid level first.
     static func level(_ ink: Ink) -> Level? {
+        let climb = climb(ink)
+        guard var level = turns(flat(ink, climb)) else { return nil }
+        level.climb += climb
+        return level
+    }
+
+    private static func flat(_ ink: Ink, _ climb: Double) -> Ink { climb == 0 ? ink : ink.map { $0.map { Hand.Dot($0.x, $0.y - climb * $0.x, $0.w) } } }
+
+    /// Roughly: so that the ink lies in the fewest rows. A short line has to show it more clearly.
+    private static func climb(_ ink: Ink) -> Double {
+        let box = Box(ink), step = box.height / 60, spare = box.width * 0.15
+        guard box.width > 0, box.width.isFinite, box.height.isFinite, box.height * 300 > box.width else { return 0 }
+        let all = ink.flatMap { even($0, max(step, box.width / 2000)) }, dots = all.count > 1500 ? stride(from: 0, to: all.count, by: all.count / 750).map { all[$0] } : all
+        func close(_ climb: Double) -> Double {
+            var rows = [Double](repeating: 0, count: 62 + Int(spare / step))
+            for dot in dots { rows[min(max(Int((dot.y - climb * (dot.x - box.middle) - box.top + spare / 2) / step), 0), rows.count - 1)] += 1 }
+            return rows.reduce(0) { $0 + $1 * $1 }
+        }
+        var climb = 0.0, best = close(0) * (1 + 0.3 * box.height / box.width)
+        for at in 1...30 {
+            for one in [-0.005 * Double(at), 0.005 * Double(at)] {
+                let much = close(one)
+                if much > best { (climb, best) = (one, much) }
+            }
+        }
+        return climb
+    }
+
+    /// From where the ink turns: most letters turn at the line and at the height of an “a”.
+    private static func turns(_ ink: Ink) -> Level? {
         let box = Box(ink)
         guard box.height > 0 else { return nil }
         var lows: [(x: Double, y: Double)] = [], highs: [(x: Double, y: Double)] = [], rows = [Double](repeating: 0, count: 60)
@@ -352,22 +382,48 @@ enum Learner {
         return Level(base: base, tall: max(base - top, box.height * 0.1), climb: climb)
     }
 
+    /// Only what has some height: no dots, no dashes, and nothing that is drawn below the line.
+    private static func upright(_ ink: Ink) -> Box {
+        let all = Box(ink), high = ink.filter { Box([$0]).height > all.height * 0.25 }
+        return high.isEmpty ? all : Box(high)
+    }
+
     /// The same by what the line says: one of digits alone is higher than one of small letters, and it isn't to be taken for them.
-    static func level(_ ink: Ink, _ text: String, _ general: General, _ hand: Hand) -> Level? {
-        let hand = hand.filled(text, general)
+    /// `usual` is how high this person's small letters are in other lines.
+    static func level(_ ink: Ink, _ text: String, _ general: General, _ hand: Hand, _ usual: Double? = nil) -> Level? {
+        let usual = usual ?? (hand.forms.count > 5 ? hand.tall : nil), hand = hand.filled(text, general)
+        var climb = climb(ink)
         if !text.contains(where: \.isLetter) {
             // Too few turns to go by: the digits themselves, each as high as this person, or people in general, write it.
-            let boxes = ink.map { Box([$0]) }, most = boxes.map(\.height).max() ?? 0, high = boxes.filter { $0.height > most * 0.5 }
             let digits = text.filter(\.isNumber).compactMap { hand.forms[String($0)]?.first }.map { Box($0.ink) }
+            // Two or three of them say little about how the line climbs.
+            climb *= min(Double(digits.count) / 6, 1)
+            let boxes = flat(ink, climb).map { Box([$0]) }, most = boxes.map(\.height).max() ?? 0, high = boxes.filter { $0.height > most * 0.5 }
             guard most > 0, !high.isEmpty, !digits.isEmpty else { return nil }
             let tall = median(high.map(\.height)) / max(median(digits.map(\.height)), 0.5)
-            return Level(base: median(high.map(\.bottom)) - median(digits.map(\.bottom)) * tall, tall: tall, climb: 0)
+            return Level(base: median(high.map(\.bottom)) - median(digits.map(\.bottom)) * tall, tall: tall, climb: climb)
         }
-        guard var level = level(ink) else { return nil }
-        guard let line = hand.write(text).first, let usual = Self.level(line.ink), usual.tall > 0.4, usual.tall < 3 else { return level }
-        level.tall /= usual.tall
-        // Measured where it begins, which is at the right for Hebrew: what the app writes climbs a little too.
-        level.base -= (usual.base + usual.climb * (Hand.isRight(text) ? line.width : 0)) * level.tall
+        let ink = flat(ink, climb)
+        guard var level = turns(ink) else { return nil }
+        if let line = hand.write(text).first {
+            let box = upright(ink), same = upright(line.ink), short = text.filter(\.isLetter).count < 14
+            let own = turns(line.ink).flatMap { $0.tall > 0.4 && $0.tall < 3 ? $0 : nil }
+            if let own {
+                level.tall /= own.tall
+                // Measured where it begins, which is at the right for Hebrew: what the app writes climbs a little too.
+                level.base -= (own.base + own.climb * (Hand.isRight(text) ? line.width : 0)) * level.tall
+            }
+            // A longer line is measured to a hair by its turns. A word has too few of them: there the height of the whole box,
+            // and how high this person writes elsewhere, have a say too.
+            if same.height > 0.3, box.height > 0 {
+                let whole = box.height / same.height, far = own == nil ? .infinity : abs(log(level.tall / whole))
+                if short || far > 0.7 {
+                    let tall = own == nil ? whole : usual.map { median([level.tall, whole, $0]) } ?? (far > 0.3 ? whole : level.tall)
+                    level = Level(base: box.bottom - same.bottom * tall, tall: tall, climb: 0)
+                }
+            }
+        }
+        level.climb += climb
         return level
     }
 
@@ -643,17 +699,20 @@ enum Learner {
 
     /// What these lines teach, added to what is known of this hand. The newest line comes last.
     static func learn(_ lines: [Line], _ general: General, _ hand: Hand = Hand()) -> (hand: Hand, cuts: [(line: Int, cut: Cut)]) {
-        var hand = hand, cuts: [(line: Int, cut: Cut)] = [], talls: [Double] = [], pens: [Double] = [], gaps: [Double] = []
+        var hand = hand, cuts: [(line: Int, cut: Cut)] = [], high: [Double] = [], pens: [Double] = [], gaps: [Double] = []
         let patience = Patience(), again = Set(lines.map(\.began))
         hand.forms = hand.forms.compactMapValues { $0.filter { $0.line.map { !again.contains($0) } ?? true }.nonempty }
+        // How high this person writes, by all of these lines: a single word says little about that.
+        let talls = lines.compactMap { line in level(line.ink, line.text, general, hand).map { (tall: $0.tall, long: line.text.filter(\.isLetter).count > 13) } }, long = talls.filter(\.long)
+        let usual = long.count > 1 ? median(long.map(\.tall)) : talls.count > 3 ? median(talls.map(\.tall)) : nil
         for right in [false, true] {
             // Hebrew is turned over, so that it also runs to the right while the letters are looked for.
             func turned(_ ink: Ink) -> Ink { right ? ink.map { $0.map { Hand.Dot(-$0.x, $0.y, $0.w) } } : ink }
             var words: [Word] = []
             for (at, line) in lines.enumerated() where Hand.isRight(line.text) == right {
                 let ink = turned(line.ink), texts = ordered(line.text, right)
-                guard !texts.isEmpty, let level = level(ink, line.text, general, hand), level.tall > least, let parts = parted(ink, into: texts.count) else { continue }
-                talls.append(level.tall)
+                guard !texts.isEmpty, let level = level(ink, line.text, general, hand, usual), level.tall > least, let parts = parted(ink, into: texts.count) else { continue }
+                high.append(level.tall)
                 pens += ink.flatMap { $0.map(\.w) }
                 let boxes = parts.map { Box($0) }
                 gaps += zip(boxes, boxes.dropFirst()).map { ($1.left - $0.right) / level.tall }
@@ -671,7 +730,7 @@ enum Learner {
             hand.right = right
             if !right, !found.styles.isEmpty { hand.styles = found.styles }
         }
-        if !talls.isEmpty { (hand.tall, hand.pen) = (median(talls), median(pens)) }
+        if !high.isEmpty { (hand.tall, hand.pen) = (median(high), median(pens)) }
         if gaps.count > 2 { hand.space = min(max(median(gaps), 0.8), 3) }
         return (hand, cuts)
     }

@@ -75,4 +75,11 @@ while Date() < end {
     print(" \(Int(long * 1000)) ms, \(found.hand.forms.count) letters")
     if long > slowest { (slowest, slow) = (long, "\(count) lines, \(how.joined(separator: ", ").prefix(200))") }
 }
+// A line that is read once more, grown by a word, is learned anew and not once more.
+for (style, text) in [(0, "We meet at the station before the lesson"), (8, "Завтра сдаём работу по алгоритмам"), (12, "ניפגש בתחנה לפני השיעור")] {
+    let all = written(text, style, 9, 0.05)
+    var hand = Hand()
+    for _ in 0..<3 { hand = Learner.learn([Learner.Line(text: text, ink: all, began: 5)], general, hand).hand }
+    for (letter, forms) in hand.forms where forms.count > text.filter({ String($0) == letter }).count { print("CAN'T BE: “\(letter)” \(forms.count) times from “\(text)”") }
+}
 print("\(round) rounds, in \(learned) of them a hand is known, at most \(letters) letters, the slowest \(Int(slowest * 1000)) ms: \(slow)")

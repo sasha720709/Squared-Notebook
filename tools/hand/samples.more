@@ -1,0 +1,9 @@
+
+extension Learner {
+    /// For measuring only: how far this letter is from how it was really written, for each of its dots.
+    static func far(_ ink: Ink, _ truth: Ink) -> Double {
+        let dots = ink.flatMap { even($0, Look.step) }, piece = Piece(dots)
+        guard let look = Look(truth), !dots.isEmpty else { return 1 }
+        return unlike(piece, look, 1e9) / Double(max(dots.count + look.dots.count, 1)) * 2
+    }
+}

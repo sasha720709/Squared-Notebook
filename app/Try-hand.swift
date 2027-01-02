@@ -145,7 +145,8 @@ extension Try {
             write(words, x, y, climb: climb)
             await wait(4)
             shoot("a line that climbs, “\(words)”")
-            guard let ghost = strip.page?.ghost, let level = Learner.level(Hand.dots(ghost.strokes)) else { check(false, "“\(words)”, which climbs: nothing appears"); continue }
+            let knows = OwnHand.shared.hand(for: answer, in: desk.notebook) ?? Hand()
+            guard let ghost = strip.page?.ghost, let level = Learner.level(Hand.dots(ghost.strokes), answer, OwnHand.general, knows) else { check(false, "“\(words)”, which climbs: nothing appears"); continue }
             let middle = Double(ghost.box.midX), wanted = y + climb * (middle - x), found = level.base + level.climb * middle
             say("CLIMB \(words): stands at \(found), the line goes on at \(wanted), \(level.climb) and not \(climb)")
             check(abs(found - wanted) < 4.5, "“\(words)”, which climbs: \(found - wanted) points beside the line")
