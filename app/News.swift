@@ -158,7 +158,7 @@ struct News: View {
         ],
         [
             Change(sign: "slider.horizontal.3", title: "Set up the app by asking", text: "Tell the AI in a notebook, or Claude if it is connected: “I need a ruler”, “Get rid of the tabs” or “A thinner blue pen”. You see it at once, and Undo brings everything back exactly as it was."),
-            Change(sign: "mic", title: "Talk to it on your iPhone", text: "Hold the round button at the lower right and say what to find, open, move or type up. Without an AI, it searches."),
+            Change(sign: "mic", title: "Talk to it on your iPhone", text: "Hold the round button at the lower right and say what to find, open, move or type up. It is there once an AI is set up."),
             Change(sign: "sidebar.left", title: "Swipe for the menu", text: "On Main, swipe to the right over your files, and the menu comes in from the left. Swipe to the left, and it is gone. In a folder, a swipe to the right goes back to the folder above."),
         ],
         [
@@ -198,6 +198,9 @@ struct News: View {
         [
             Change(sign: "creditcard", title: "Try the subscription", text: "The last row in Settings. It costs no real money."),
             Change(sign: "chart.bar", title: "What is used is counted", text: Tally.words),
+        ],
+        [
+            Change(sign: "iphone.radiowaves.left.and.right", title: "Knock two devices together", text: "Open “Bump test” in Settings on both of them, and try whether they find each other."),
         ],
         [
             Change(sign: "signature", title: "Write like me", text: "In Settings, under Handwriting, write a few lines. Then the AI can write in your own hand when you ask."),

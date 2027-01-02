@@ -523,13 +523,8 @@ struct FolderView: View {
         .toolbarVisibility(.hidden, for: .navigationBar)
     }
 
-    /// The round button without an AI: what was said is searched, or the keyboard comes.
-    private func seek(_ said: String?) {
-        if let said { return request = said }
-        withAnimation(.glide) { (LibraryView.pad ? home.top : top).seeking = true }
-        // The field has to be there before it can be typed in.
-        Task { typing = true }
-    }
+    /// What was said to an AI that can't look for it itself is searched.
+    private func seek(_ said: String) { request = said }
 
     /// Where the AI leads.
     private func follow(_ goal: Goal) {
@@ -1026,6 +1021,7 @@ struct FolderView: View {
             }
         }
         .padding(.horizontal, 14).frame(height: 44)
+        .background { TapAway(on: typing) { typing = false }.accessibilityHidden(true) }
         .onChange(of: request) {
             asking?.cancel()
             (found, best, asking, looking) = (nil, nil, nil, false)

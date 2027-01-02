@@ -183,6 +183,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         for name in [Notification.Name.NSUndoManagerDidCloseUndoGroup, .NSUndoManagerDidUndoChange, .NSUndoManagerDidRedoChange] {
             NotificationCenter.default.addObserver(self, selector: #selector(undoChanged), name: name, object: nil)
         }
+        NotificationCenter.default.addObserver(self, selector: #selector(closed), name: UIScene.didDisconnectNotification, object: nil)
     }
 
     required init?(coder: NSCoder) { fatalError("not from a storyboard") }
@@ -190,6 +191,7 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
     /// Going to the right turns a page back. It never leaves the notebook, except where that is only read.
     override func didMoveToWindow() {
         super.didMoveToWindow()
+        if let here = window?.windowScene { scene = here }
         guard window != nil, UIDevice.current.userInterfaceIdiom == .pad else { return }
         desk?.shown()
         var part = next
@@ -197,6 +199,16 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
         guard let stack = part as? UINavigationController else { return }
         stack.interactivePopGestureRecognizer?.require(toFail: scroll.panGestureRecognizer)
         if #available(iOS 26, *) { stack.interactiveContentPopGestureRecognizer?.require(toFail: scroll.panGestureRecognizer) }
+    }
+
+    /// The app's window in which it was seen last.
+    private weak var scene: UIWindowScene?
+
+    /// The whole window was closed. If it was the last one, SwiftUI tells nobody that its pages have gone
+    /// (https://developer.apple.com/forums/thread/759488). The notebook would count as open until the app is started anew:
+    /// nothing new from another device would come into it, and its pages would stay in the memory.
+    @objc private func closed(_ note: Notification) {
+        if let scene, scene === note.object as AnyObject? { desk?.close() }
     }
 
     /// From the first touch of a Pencil on, fingers no longer write: as soon as this first line is done.
@@ -661,16 +673,12 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
 
     /// An empty page gets a canvas that never had ink. Any other one could show what was written on it before.
     private func canvas(for ink: PKDrawing) -> PageView {
-        if Leaf.mode == 0 { return spare.popLast() ?? made() }
         let empty = ink.strokes.isEmpty
-        if let index = spare.lastIndex(where: { $0.inked != empty }) { return spare.remove(at: index) }
-        return empty ? made() : spare.popLast() ?? made()
-    }
-
-    private func made() -> PageView {
-        let begun = CACurrentMediaTime()
-        defer { (Leaf.made, Leaf.making) = (Leaf.made + 1, Leaf.making + CACurrentMediaTime() - begun) }
-        return PageView()
+        // One that was put away this very moment can still have a step for undo that iOS closes only at the end of its turn.
+        // Wiped before that, there would be nothing to close, and iOS can stop an app for it.
+        let free = spare.indices.filter { spare[$0].canvas.undo.groupingLevel == 0 }
+        guard let index = free.last(where: { spare[$0].inked != empty }) ?? (empty ? nil : free.last) else { return PageView() }
+        return spare.remove(at: index)
     }
 
     /// The next page needs no new canvas in the middle of a movement, also if it is empty.
