@@ -639,7 +639,13 @@ struct FolderView: View {
     private var above: Folder? { store.path(id).dropLast().last }
 
     private func header(_ id: UUID?) -> some View {
-        HeaderBar(home: home, top: home.top, narrow: narrow, title: heading(id), symbol: id == nil ? "house" : "folder", asked: !request.isEmpty, typing: $typing, field: finder, more: buttons(id))
+        Group {
+            if flagged("oldhead") {
+                OldHeaderBar(home: home, top: home.top, narrow: narrow, title: heading(id), symbol: id == nil ? "house" : "folder", asked: !request.isEmpty, typing: $typing, field: finder, more: buttons(id))
+            } else {
+                HeaderBar(home: home, top: home.top, narrow: narrow, title: heading(id), symbol: id == nil ? "house" : "folder", asked: !request.isEmpty, typing: $typing, field: finder, more: buttons(id))
+            }
+        }
             // It has one height, so its words don't grow out of it.
             .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }

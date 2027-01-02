@@ -634,3 +634,93 @@ enum Covers {
         return shown
     }
 }
+
+/// As it was.
+struct OldHeaderBar<Field: View, More: View>: View {
+    let home: Home
+    let top: Top
+    let narrow: Bool
+    /// On an iPhone there is no menu, and in a folder a way back in its place.
+    var phone = false
+    var back: (() -> Void)?
+    let title: String
+    let symbol: String
+    /// Something stands in the search.
+    let asked: Bool
+    let typing: FocusState<Bool>.Binding
+    let field: Field
+    let more: More
+    /// How wide all of it is, and the buttons behind the search. Only asked on an iPhone.
+    @State private var whole = 350.0
+    @State private var last = 100.0
+    /// How much the system takes above it. On an iPhone that is far more than on an iPad.
+    @State private var above = 0.0
+
+    var body: some View {
+        let low = top.low, seeking = top.seeking || typing.wrappedValue || asked, short = low && !seeking, leading = phone ? back != nil : !home.isOpen(narrow) || narrow
+        // What is left for the name between the buttons, where it is smaller.
+        let free = max(60, whole - (leading ? 58 : 6) - 44 - 12 - last - 12) / 0.6
+        ZStack(alignment: .topLeading) {
+            HStack(spacing: 12) {
+                if let back {
+                    Button("Back", systemImage: "chevron.backward", action: back)
+                        .labelStyle(.iconOnly).font(.system(size: 18, weight: .medium)).buttonStyle(Round())
+                        .modifier(Glass(shape: Circle(), lively: true)).modifier(Near.round)
+                } else if leading {
+                    Lever(home: home, narrow: narrow, beside: true).modifier(Glass(shape: Circle(), lively: true)).modifier(Near.round).besideWindowButtons()
+                        .transition(.scale(scale: 0.6).combined(with: .opacity))
+                }
+                search(short)
+                    .frame(maxWidth: short ? 44 : .infinity)
+                    .modifier(Glass(shape: Capsule(), lively: true))
+                    // All of it moves, as a file does. While it is typed in, it stays still.
+                    .modifier(short ? Near.round : Near(lift: typing.wrappedValue ? 1 : 1.025, most: 5))
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+                HStack(spacing: 12) { more }
+                    .onGeometryChange(for: Double.self) { $0.size.width } action: { if phone { last = $0 } }
+            }
+            HStack(spacing: 12) {
+                Image(systemName: symbol).font(.system(size: 24, weight: .medium)).foregroundStyle(Color.sign)
+                Text(title).font(.largeTitle.bold()).lineLimit(1).minimumScaleFactor(phone ? 0.5 : 1)
+                Spacer(minLength: 0)
+            }
+            .frame(height: 44)
+            .frame(maxWidth: phone && low ? CGFloat(free) : .infinity, alignment: .leading)
+            .scaleEffect(low ? 0.6 : 1, anchor: .leading)
+            .offset(x: low && leading ? 58 : 6, y: low ? 0 : 56)
+            .opacity(low && seeking ? 0 : 1)
+            .allowsHitTesting(false)
+            .accessibilityAddTraits(.isHeader)
+        }
+        .onGeometryChange(for: Double.self) { $0.size.width } action: { if phone { whole = $0 } }
+        .padding(.horizontal, 20).padding(.vertical, 8)
+        .onGeometryChange(for: Double.self) { $0.safeAreaInsets.top } action: { above = $0 }
+        .modifier(Beside())
+        .background(alignment: .top) {
+            // What is moved up fades away under it, but only below the name, so that this can be read on any cover.
+            let high = above + (low ? 64 : 104)
+            LinearGradient(stops: [.init(color: .desk, location: 0), .init(color: .desk.opacity(0.92), location: (above + 36) / high), .init(color: .desk.opacity(0), location: 1)], startPoint: .top, endPoint: .bottom)
+                .frame(height: high)
+                .ignoresSafeArea(edges: .top)
+                .allowsHitTesting(false)
+        }
+    }
+
+    /// The search, or only its sign when there is no room for more.
+    @ViewBuilder private func search(_ short: Bool) -> some View {
+        if short {
+            Button("Search", systemImage: "magnifyingglass") {
+                withAnimation(.glide) { top.seeking = true }
+                // The field has to be there before it can be typed in.
+                Task { typing.wrappedValue = true }
+            }
+            .labelStyle(.iconOnly).font(.system(size: 18, weight: .medium)).buttonStyle(Round())
+            .transition(.opacity)
+        } else {
+            field
+                .focused(typing)
+                .onChange(of: typing.wrappedValue) { if !typing.wrappedValue { withAnimation(.glide) { top.seeking = false } } }
+                .transition(.opacity)
+        }
+    }
+}
