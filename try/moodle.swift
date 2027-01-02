@@ -513,23 +513,25 @@ extension Try {
         check(presentedViewController != nil || host.presentedViewController != nil, "the window doesn't open")
         check(before == (store.notebooks.count, Campus.asked.count), "something was brought by a tap alone")
         // "Hide" is in the window: it goes, and the homework with it.
+        if CommandLine.arguments.contains("late") { await wait(4) }
         let moodle = Moodle.shared, count = moodle.row.count, hide = (presentedViewController ?? host.presentedViewController).flatMap { look($0.view, 0, "Hide") }
         say("WINDOW hide: \(hide?.accessibilityActivate() == true)")
         for turn in 1...12 {
             await wait(0.25)
-            say("WINDOW \(Double(turn) * 0.25) s later: \(moodle.row.count) of \(count), hidden \(moodle.kept.hidden), above \([presentedViewController, host.presentedViewController].compactMap { $0 }.map { "\(type(of: $0)) \($0.isBeingDismissed)" })")
+            say("WINDOW \(Double(turn) * 0.25) s later: \(moodle.row.count) of \(count), hidden \(moodle.kept.hidden), above \([presentedViewController, host.presentedViewController].compactMap { $0 }.map { "\($0.isBeingDismissed) \($0.isBeingPresented) \($0.transitionCoordinator != nil)" })")
         }
         check(moodle.row.count == count - 1 && !moodle.row.contains { $0.name == name } && presentedViewController == nil && host.presentedViewController == nil, "it isn't hidden, or the window is still there")
         moodle.showAll()
         presentedViewController?.dismiss(animated: false)
         await wait(0.5)
+        for line in Traced.lines.suffix(60) { say("WINDOW trace \(line)") }
         // For comparison: does a plain small window close here at all, when what opened it is set back?
-        do {
-            let plain = UIHostingController(rootView: PlainBubbleCheck())
+        for inside in [false, true] {
+            let plain = UIHostingController(rootView: PlainBubbleCheck(inside: inside))
             addChild(plain); plain.view.frame = CGRect(x: 0, y: 0, width: 400, height: 400); view.addSubview(plain.view); plain.didMove(toParent: self)
             for turn in 1...8 {
                 await wait(0.5)
-                say("WINDOW plain \(turn): \([presentedViewController, plain.presentedViewController].compactMap { $0 }.count)")
+                say("WINDOW plain \(inside ? "in the row" : "alone") \(turn): \([presentedViewController, plain.presentedViewController].compactMap { $0 }.count)")
             }
             plain.presentedViewController?.dismiss(animated: false)
             await wait(0.3)
@@ -1015,9 +1017,13 @@ extension Try {
 }
 
 private struct PlainBubbleCheck: View {
+    let inside: Bool
     @State private var open = false
     var body: some View {
-        Text(verbatim: "plain").popover(isPresented: $open) { Text(verbatim: "window").padding().presentationCompactAdaptation(.popover) }
+        Group { if inside { Leaves(move: { _, _ in }) { ForEach([1, 2], id: \.self) { one in if one == 1 { text.containerValue(\.homework, 1) } else { Text(verbatim: "other").containerValue(\.homework, 2) } } } } else { text } }
             .task { try? await Task.sleep(for: .seconds(0.3)); open = true; try? await Task.sleep(for: .seconds(1.5)); open = false }
+    }
+    private var text: some View {
+        Text(verbatim: "plain").popover(isPresented: $open) { Text(verbatim: "window").padding().presentationCompactAdaptation(.popover) }
     }
 }

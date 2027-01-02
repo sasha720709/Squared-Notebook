@@ -69,7 +69,7 @@ struct HomeworkList: View {
                 }
             } message: { Text(trouble ?? "") }
             .onChange(of: shown) { old, _ in
-                print("HW shown \(old ?? -1) to \(shown ?? -1)")
+                Traced.say("HW shown \(old ?? -1) to \(shown ?? -1)")
                 problem = nil
                 // Not while it is open: it would go to another place.
                 if let old, let one = moodle.homework(old) { withAnimation(.glide) { moodle.opened(one) } }
@@ -97,12 +97,12 @@ struct HomeworkList: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(Springy())
-        .bubble(Binding(get: { if homework.id == 34 { print("HW asked \(shown == homework.id)") }; return shown == homework.id }, set: { if !$0, shown == homework.id { shown = nil } })) {
+        .bubble(Binding(get: { if homework.id == 34 { Traced.say("HW asked \(shown == homework.id)") }; return shown == homework.id }, set: { if !$0, shown == homework.id { shown = nil } })) {
             HomeworkCard(homework: homework, working: moodle.bringing != nil || asking != nil, finding: asking == homework.id && moodle.checked(homework) != nil, problem: $problem) { look(homework) } bring: { take(homework) } hide: { hide(homework) }
                 // A window from in here doesn't get it by itself, and the app would close.
                 .environment(store)
                 .presentationCompactAdaptation(.popover)
-                .onAppear { there = true; print("HW there") }.onDisappear { there = false; print("HW gone") }
+                .onAppear { there = true; Traced.say("HW there") }.onDisappear { there = false; Traced.say("HW gone") }
         }
         .accessibilityActions { Button("Hide") { hide(homework) } }
         .containerValue(\.homework, homework.id)
@@ -110,10 +110,10 @@ struct HomeworkList: View {
 
     /// The window goes first, and then what it points at: without that, the window would stay.
     private func hide(_ homework: Moodle.Homework) {
-        print("HW hide, there \(there), shown \(shown ?? -1)")
+        Traced.say("HW hide, there \(there), shown \(shown ?? -1)")
         guard there else { return withAnimation(.glide) { moodle.hide(homework) } }
         if !CommandLine.arguments.contains("itself") { shown = nil }
-        print("HW set, shown \(shown ?? -1)")
+        Traced.say("HW set, shown \(shown ?? -1)")
         Task {
             for _ in 1...40 where there { try? await Task.sleep(for: .seconds(0.05)) }
             withAnimation(.glide) { moodle.hide(homework) }
@@ -714,3 +714,5 @@ private struct WaysIn: ViewModifier {
         }
     }
 }
+
+@MainActor enum Traced { static var lines: [String] = []; static func say(_ line: String) { lines.append("\(Int(CACurrentMediaTime() * 1000) % 1_000_000) " + line) } }
