@@ -640,7 +640,7 @@ extension Try {
         one.write(book, 444)
         Net.fresh()
         await one.sync()
-        check(vault.unpaid && !vault.whole && vault.trouble == nil && subscription.needed, "without a subscription: unpaid \(vault.unpaid), whole \(vault.whole), \(vault.trouble ?? "no trouble")")
+        check(vault.unpaid && !vault.whole && vault.trouble == nil && subscription.asks, "without a subscription: unpaid \(vault.unpaid), whole \(vault.whole), \(vault.trouble ?? "no trouble")")
         check(Net.count("PUT /app/cloud") == 0, "it is sent all the same: \(Net.calls)")
         check(one.marks(book).contains(444), "the stroke is gone")
         await look(one, KeepingPage())

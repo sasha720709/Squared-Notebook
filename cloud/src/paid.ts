@@ -9,8 +9,12 @@ export type Deal = {
   /** This one payment. */
   payment: string;
   until: number;
+  /** When Apple signed this. */
+  at: number;
   /** The money was given back, or it was taken out of the family. */
   ended?: number;
+  /** Paid with play money, in TestFlight or by who checks the app at Apple. */
+  play?: true;
 };
 type Apple = { APPLE_ROOT: string; APPLE_APPS: string; PLANS: string };
 
@@ -42,7 +46,7 @@ export async function deal(text: unknown, env: Apple): Promise<Deal | null> {
   if (!said || !env.APPLE_APPS.split(' ').includes(said.bundleId) || !env.PLANS.split(' ').includes(said.productId)) return null;
   if (typeof said.originalTransactionId !== 'string' || typeof said.transactionId !== 'string' || typeof said.expiresDate !== 'number') return null;
   const hash = (what: string) => createHash('sha256').update(`${said.environment}:${what}`).digest('hex').slice(0, 32);
-  return { id: hash(said.originalTransactionId), payment: hash(said.transactionId), until: said.expiresDate, ...typeof said.revocationDate === 'number' && { ended: said.revocationDate } };
+  return { id: hash(said.originalTransactionId), payment: hash(said.transactionId), until: said.expiresDate, at: said.signedDate, ...said.environment !== 'Production' && { play: true }, ...typeof said.revocationDate === 'number' && { ended: said.revocationDate } };
 }
 
 /** What Apple sends by itself: it was renewed, it ended, or the money was given back. Nothing if it isn't from Apple. */
