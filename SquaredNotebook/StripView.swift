@@ -672,8 +672,11 @@ final class StripView: UIView, UIScrollViewDelegate, UIPencilInteractionDelegate
     /// An empty page gets a canvas that never had ink. Any other one could show what was written on it before.
     private func canvas(for ink: PKDrawing) -> PageView {
         let empty = ink.strokes.isEmpty
-        if let index = spare.lastIndex(where: { $0.inked != empty }) { return spare.remove(at: index) }
-        return empty ? PageView() : spare.popLast() ?? PageView()
+        // One that was put away this very moment can still have a step for undo that iOS closes only at the end of its turn.
+        // Wiped before that, there would be nothing to close, and iOS can stop an app for it.
+        let free = spare.indices.filter { spare[$0].canvas.undo.groupingLevel == 0 }
+        guard let index = free.last(where: { spare[$0].inked != empty }) ?? (empty ? nil : free.last) else { return PageView() }
+        return spare.remove(at: index)
     }
 
     /// The next page needs no new canvas in the middle of a movement, also if it is empty.

@@ -381,7 +381,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
             guard thing.table != nil else { return self.write(thing) }
             // From one cell of a table to the next.
             let cell = thing.cell(at: CGPoint(x: thing.box.minX + part.x * thing.box.width, y: thing.box.minY + part.y * thing.box.height))
-            if let field = self.writing?.field { field.resignFirstResponder() }
+            self.written()
             if let thing = self.things.first(where: { $0.id == self.held }) { self.write(thing, cell) }
         }
         addGestureRecognizer(UIHoverGestureRecognizer(target: self, action: #selector(hovered)))
@@ -1992,6 +1992,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     }
 
     func textViewDidEndEditing(_ field: UITextView) {
+        guard field === writing?.field else { return }
         note()
         guard var thing = writing?.thing else { return }
         writing = nil
@@ -2065,7 +2066,12 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
     }
 
     /// The words that are being written are done: what comes next changes the same shape.
-    private func written() { writing?.field.resignFirstResponder() }
+    private func written() {
+        guard let field = writing?.field else { return }
+        field.resignFirstResponder()
+        // A field that never got the keyboard doesn't tell that it ends, and nothing else could be written here afterwards.
+        if writing?.field === field { textViewDidEndEditing(field) }
+    }
 
     private func double(_ id: UUID) {
         written()
@@ -2100,7 +2106,7 @@ final class PageView: UIView, PKCanvasViewDelegate, UIEditMenuInteractionDelegat
         guard held != nil else { return }
         // It stays where it was just being carried to.
         if holder.moves { move(holder.frame, true) }
-        if let field = writing?.field { field.resignFirstResponder() }
+        written()
         held = nil
         holder.choices = nil
         holder.removeFromSuperview()
