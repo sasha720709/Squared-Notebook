@@ -21,6 +21,8 @@ look() { # app
   done
   say() { /usr/libexec/PlistBuddy -c "Print :$1" "$app/Info.plist"; }
   app=$1
+  [ "$(say AppStoreEdition)" = "$([ "${CI_BRANCH:-}" = store ] && echo true || echo false)" ] ||
+    { echo "error: The app believes that it is the other edition."; exit 1; }
   if [ "${CI_BRANCH:-}" = store ]; then
     [ "$(say CFBundleShortVersionString)" = "$(cat "$CI_PRIMARY_REPOSITORY_PATH/ci_scripts/store-version")" ] && [ "$(say UIDeviceFamily | tr -dc 0-9)" = 12 ] ||
       { echo "error: This isn't the version for the App Store."; exit 1; }
