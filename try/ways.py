@@ -231,6 +231,19 @@ if os.path.exists('app/Vault.swift'):
     p='app/Keeping.swift'; s=open(p).read(); a='@State private var entering = false'; assert s.count(a)==1; open(p,'w').write(s.replace(a,'@State private var entering = doors'))
     p='app/Google.swift'; s=open(p).read(); a='static var ready: Bool { '; assert s.count(a)==1; open(p,'w').write(s.replace(a,a+'CommandLine.arguments.contains("doors") || '))
 
+# What is counted never reaches the real server from here, and "tally" lets days go by (try/tally.swift).
+p='app/Tally.swift'
+if os.path.exists(p):
+    s=open(p).read()
+    for a,b,n in (('for: .now)','for: clock)',3),('Date.now >= midnight','clock >= midnight',1),('URLSession.own.data(for: request)','Tally.answer(request)',1)): assert s.count(a)==n, a; s=s.replace(a,b)
+    open(p,'w').write(s.replace('private struct','struct').replace('private static','static'))
+else: open('app/Try-tally.swift','w').write('extension Try { func tally() async {} }\n')
+
+# "edition": the app as it is in the App Store, without what only testers get.
+p='app/Edition.swift'
+if os.path.exists(p):
+    s=open(p).read(); a='as? Bool ?? false'; assert s.count(a)==1; open(p,'w').write(s.replace(a,'as? Bool ?? CommandLine.arguments.contains("edition")'))
+
 # "talk": there is no microphone here, so the check plays one (try/talk.swift).
 if os.path.exists('app/Talk.swift'):
     p='app/Voice.swift'; s=open(p).read()

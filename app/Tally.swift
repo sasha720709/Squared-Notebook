@@ -12,12 +12,12 @@ enum Tally {
     /// How it is told before anything is counted.
     static let words = LocalizedStringResource("Open Write counts which features are used, without your name or an ID, and never what you write. You can switch it off in Settings.")
     /// Nothing is counted before the user has read that it is: on the welcome screen, in the news or in a question.
-    private static let toldKey = "tally.told"
+    static let toldKey = "tally.told"
     static var told: Bool { UserDefaults.standard.bool(forKey: toldKey) }
-    private static var on: Bool { told && UserDefaults.standard.object(forKey: key) as? Bool ?? true }
+    static var on: Bool { told && UserDefaults.standard.object(forKey: key) as? Bool ?? true }
 
     /// What is said about one day. The names are those that `stats/src/index.js` knows.
-    private struct Word: Codable {
+    struct Word: Codable {
         var v = 1
         let day: String
         /// How many days ago it began. Nil for those who were here before anything was counted.
@@ -29,7 +29,7 @@ enum Tally {
         var empty: Bool { open == nil && use.isEmpty && steps.isEmpty }
     }
 
-    private struct Memory: Codable {
+    struct Memory: Codable {
         /// The first day, unless somebody was here before.
         var born: Date?
         /// The last day it was opened, and on how many it was.
@@ -42,24 +42,24 @@ enum Tally {
         var words: [Word] = []
     }
 
-    private static var memory = UserDefaults.standard.data(forKey: "tally.memory").flatMap { try? JSONDecoder().decode(Memory.self, from: $0) } ?? Memory() {
+    static var memory = UserDefaults.standard.data(forKey: "tally.memory").flatMap { try? JSONDecoder().decode(Memory.self, from: $0) } ?? Memory() {
         didSet { UserDefaults.standard.set(try? JSONEncoder().encode(memory), forKey: "tally.memory") }
     }
     /// Until then it is the same day.
-    private static var midnight = Date.distantPast
-    private static var sending = false
+    static var midnight = Date.distantPast
+    static var sending = false
 
-    private static let calendar: Calendar = { var one = Calendar(identifier: .iso8601); one.timeZone = .current; return one }()
-    private static func name(_ day: Date) -> String {
+    static let calendar: Calendar = { var one = Calendar(identifier: .iso8601); one.timeZone = .current; return one }()
+    static func name(_ day: Date) -> String {
         let parts = calendar.dateComponents([.year, .month, .day], from: day)
         return String(format: "%04d-%02d-%02d", locale: Locale(identifier: "en_US_POSIX"), parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
     }
-    private static func age(_ day: Date) -> Int? { memory.born.flatMap { calendar.dateComponents([.day], from: $0, to: day).day }.map { max($0, 0) } }
+    static func age(_ day: Date) -> Int? { memory.born.flatMap { calendar.dateComponents([.day], from: $0, to: day).day }.map { max($0, 0) } }
 
     /// The user has read it. `new` if they have just begun.
     static func tell(new: Bool = false) {
         guard !told else { return }
-        if new { memory.born = calendar.startOfDay(for: .now) }
+        if new { memory.born = calendar.startOfDay(for: clock) }
         UserDefaults.standard.set(true, forKey: toldKey)
         opened()
     }
@@ -89,7 +89,7 @@ enum Tally {
     /// Something was used. This is called with every stroke, so it is over at once when it was said already today.
     static func did(_ what: String) {
         guard on else { return }
-        if Date.now >= midnight { today() }
+        if clock >= midnight { today() }
         guard !memory.used.contains(what) else { return }
         add {
             $0.use.insert(what)
@@ -102,11 +102,11 @@ enum Tally {
     }
 
     /// With these somebody has begun to do something of their own.
-    private static let made: Set = ["write", "highlight", "ask", "talk", "pdf", "photo", "scan", "paste", "type", "canvas", "goodnotes"]
+    static let made: Set = ["write", "highlight", "ask", "talk", "pdf", "photo", "scan", "paste", "type", "canvas", "goodnotes"]
 
     /// The first time on a day.
-    private static func today() {
-        let day = calendar.startOfDay(for: .now)
+    static func today() {
+        let day = calendar.startOfDay(for: clock)
         midnight = calendar.date(byAdding: .day, value: 1, to: day) ?? .distantFuture
         // The clock may have been set back.
         if let last = memory.last, day <= last { return }
@@ -133,18 +133,24 @@ enum Tally {
     }
 
     /// Into what is said about today. What is on its way already isn't changed any more.
-    private static func add(_ change: (inout Word) -> Void) {
-        let day = calendar.startOfDay(for: .now), name = name(day)
-        if !sending, let last = memory.words.indices.last, memory.words[last].day == name { return change(&memory.words[last]) }
+    static func add(_ change: (inout Word) -> Void) {
+        let day = calendar.startOfDay(for: clock), name = name(day)
+        if !sending, let last = memory.words.indices.last, memory.words[last].day == name {
+            // A copy is changed: `change` looks into the memory as well, and Swift closes an app that reads what is just being changed.
+            var word = memory.words[last]
+            change(&word)
+            memory.words[last] = word
+            return
+        }
         var word = Word(day: name, age: age(day), test: tests ? true : nil)
         change(&word)
         memory.words = (memory.words + [word]).suffix(40)
     }
 
     /// A TestFlight build, whose numbers are kept apart.
-    private static let tests = Bundle.main.appStoreReceiptURL?.lastPathComponent == "sandboxReceipt"
+    static let tests = Bundle.main.appStoreReceiptURL?.lastPathComponent == "sandboxReceipt"
 
-    private static func send(then: @escaping () -> Void = {}) {
+    static func send(then: @escaping () -> Void = {}) {
         #if targetEnvironment(simulator)
         // The tests on Macs are nobody.
         memory.words = []
@@ -160,14 +166,14 @@ enum Tally {
                 (request.httpMethod, request.httpBody) = ("POST", body)
                 request.setValue("application/json", forHTTPHeaderField: "Content-Type")
                 // Without a connection it waits for the next time. What isn't wanted there is thrown away.
-                guard let (_, answer) = try? await URLSession.own.data(for: request), let code = (answer as? HTTPURLResponse)?.statusCode, code < 500, code != 429, code != 404 else { return }
+                guard let (_, answer) = try? await Tally.answer(request), let code = (answer as? HTTPURLResponse)?.statusCode, code < 500, code != 429, code != 404 else { return }
                 drop()
             }
         }
         #endif
     }
 
-    private static func drop() { if !memory.words.isEmpty { memory.words.removeFirst() } }
+    static func drop() { if !memory.words.isEmpty { memory.words.removeFirst() } }
 }
 
 /// The switch in the settings.

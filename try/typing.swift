@@ -49,7 +49,13 @@ final class Meanwhile {
         UserDefaults.standard.set(true, forKey: "pencil")
     }
 
-    private func pause(_ seconds: Double) async { try? await Task.sleep(for: .seconds(seconds)) }
+    private func pause(_ seconds: Double) async {
+        Self.turn()
+        try? await Task.sleep(for: .seconds(seconds))
+        Self.turn()
+    }
+    /// The end of an event of the system: only then an undo manager closes its step, and in the program for the Mac none ever comes.
+    static func turn() { RunLoop.main.run(mode: .default, before: .now) }
     private func until(_ most: Double = 2, _ right: () -> Bool) async {
         let end = Date.now + most
         while !right(), Date.now < end { await pause(0.01) }
@@ -325,7 +331,8 @@ final class Meanwhile {
                 if one.id == id, one.table != nil { new.table = Cells([["Only one"]], head: false); new.arrange() } // 1.1
                 return new // 1.1
             } } }, // 1.1
-            Deed("something is laid beside it") { $0.desk.lay($0.things + [Thing(.oval, from: CGPoint(x: 60, y: 700), to: CGPoint(x: 200, y: 800), color: "C42B30")], on: $0.page) }, // 1.1
+            // Who does this puts down first what is in the hand (Comment.add), and then reads what is there.
+            Deed("something is laid beside it") { $0.view?.letGo(); $0.desk.lay($0.things + [Thing(.oval, from: CGPoint(x: 60, y: 700), to: CGPoint(x: 200, y: 800), color: "C42B30")], on: $0.page) }, // 1.1
             Deed("something is laid on another page") { one in if let other = one.store[one.book]?.pages.last { one.desk.lay([Thing(.oval, from: CGPoint(x: 60, y: 700), to: CGPoint(x: 200, y: 800), color: "C42B30")], on: other) } }, // 1.1
             Deed("the AI points at something") { $0.desk.point([Remark(.note, "Look here", near: CGRect(x: 100, y: 100, width: 80, height: 30), page: $0.page, on: PKDrawing())]) }, // 1.1
         ]
@@ -374,6 +381,16 @@ final class Meanwhile {
             desk.flush()
             if deed.after == .kept { check(kept(words), "\(name): what was typed is gone\(still ? "" : ", and the keyboard went by itself")") }
             if deed.after == .gone { check(!kept(words), "\(name): what was typed is still there") }
+            if deed.name == "thrown away", let undo = view?.canvas.undo { // 1.1
+                desk.undo() // 1.1
+                await until(4) { undo.canRedo } // 1.1
+                await pause(0.1) // 1.1
+                check(kept(words), "\(name): one step back doesn't bring the note back with what was typed") // 1.1
+                desk.redo() // 1.1
+                await until(4) { !undo.canRedo } // 1.1
+                await pause(0.1) // 1.1
+                check(!kept(words), "\(name): thrown away again, it is still there") // 1.1
+            } // 1.1
             await back(name)
         }
         close()

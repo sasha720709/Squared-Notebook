@@ -392,6 +392,7 @@ struct Trying: View {
         if Subscription.tryable {
             Section {
                 Button { start() } label: { Text(verbatim: "Try the subscription (no real money)") }
+                    .disabled(subscription.trying && subscription.paid && Account.shared.pass != nil)
                     .sheet(isPresented: $page) { if !subscription.paid { subscription.trying = false } } content: { SubscriptionPage() }
                 if subscription.trying {
                     LabeledContent { Text(verbatim: subscription.paid ? "Active" : "None") } label: { Text(verbatim: "Subscription") }

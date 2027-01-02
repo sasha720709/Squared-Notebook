@@ -201,6 +201,7 @@ final class Try: UIViewController {
         if CommandLine.arguments.contains("typing") { return await typing() }
         if CommandLine.arguments.contains("ramble") { return await ramble() }
         if CommandLine.arguments.contains("grip") { return await grip() }
+        if CommandLine.arguments.contains("tally") { return await tally() }
         if CommandLine.arguments.contains("stuck") { return await stuck() }
         if CommandLine.arguments.contains("pauses") { return await pauses() }
         if CommandLine.arguments.contains("plain") { return plain() }

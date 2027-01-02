@@ -81,11 +81,22 @@ extension Try {
                 check(kept() == before, "\(name): it lay at \(before) and lies at \(kept())")
                 guard tool == .pen || tool == .fountain else { continue }
                 // Right across it.
-                let drawn = lines(), a = spot(before.midX - 60, before.midY), b = spot(before.midX + 90, before.midY + 40)
+                let drawn = lines(), a = spot(before.midX - 60, before.midY), b = spot(before.midX + 90, before.midY + 40), ear = Ear()
                 Finger.kind = .pencil
-                await play([Glide(from: a, to: b, start: 0.02, long: 0.35)])
+                if let page = strip.page { ear.listen(to: page.canvas) }
+                await play([Glide(from: a, to: b, start: 0.02, long: 0.35)], ear)
                 await wait(1.5)
-                check(lines() == drawn + 1, "\(name): \(lines() - drawn) lines after one stroke across it")
+                let now = lines()
+                check(now == drawn + 1, "\(name): \(now - drawn) lines after one stroke across it")
+                if now != drawn + 1 {
+                    say("    heard: \(ear.told.joined(separator: " | "))")
+                    for round in 1...3 {
+                        let again = lines(), down = Double(round) * 60
+                        await play([Glide(from: CGPoint(x: a.x, y: a.y + down), to: CGPoint(x: b.x, y: b.y + down), start: 0.02, long: 0.35)])
+                        await wait(1.5)
+                        say("    stroke \(round + 1): \(lines() - again) lines")
+                    }
+                }
                 check(kept() == before, "\(name): the pen carried it from \(before) to \(kept())")
             }
 
@@ -166,6 +177,12 @@ extension Try {
                 }
                 calm("\(name), then a tap beside it")
                 check(near(kept(), after), "\(name): the tap beside it moved it")
+                // The pen writes at once again.
+                let drawn = lines()
+                Finger.kind = .pencil
+                await play([Glide(from: spot(120, 120), to: spot(260, 150), start: 0.02, long: 0.3)])
+                await wait(1.5)
+                check(lines() == drawn + 1, "\(name): \(lines() - drawn) lines after the first stroke that comes then")
             } else { check(false, "\(name): nothing is in the hand") }
         }
         say("grip: \(tried) times in \(Int(CACurrentMediaTime() - begun)) s, \(wrong) things wrong")

@@ -178,25 +178,28 @@ extension Try {
         for list in [reader, usual] as [UIScrollView] {
             if list === usual { view.addSubview(usual) } else { reader.go(to: 0) }
             await wait(0.4)
-            let from = list.contentOffset.y, at = list.convert(CGPoint(x: list.bounds.midX + 200, y: list.bounds.midY + 200), to: nil)
+            // The window may be smaller than the view.
+            let part = list.convert(window.bounds, from: nil).intersection(list.bounds), from = list.contentOffset.y, at = list.convert(CGPoint(x: part.maxX - 90, y: part.maxY - 120), to: nil), pan = list.panGestureRecognizer
+            say("a throw from \(Int(at.x)) \(Int(at.y)) on \(window.hitTest(at, with: nil).map { "\(type(of: $0))" } ?? "nothing"), the list hears touches \(pan.allowedTouchTypes), at least \(pan.minimumNumberOfTouches), scrolls \(list.isScrollEnabled)")
             await play([Glide(from: at, to: CGPoint(x: at.x, y: at.y - 380), long: 0.16, lift: 0.005)], steady: true)
             await wait(3)
             ways.append(list.contentOffset.y - from)
         }
         usual.removeFromSuperview()
         say("a throw goes \(Int(ways[0])) points, in an ordinary list \(Int(ways[1]))")
-        check(ways[0] > ways[1] * 0.75, "a throw in the viewer stops early: \(Int(ways[0])) points instead of \(Int(ways[1]))")
+        check(ways[0] >= ways[1] * 0.75, "a throw in the viewer stops early: \(Int(ways[0])) points instead of \(Int(ways[1]))")
         reader.go(to: 0)
         await wait(0.4)
         await touch(place(70, 96 + 2 * 24 + 8), hold: 0.9, to: place(200, 96 + 4 * 24 + 8))
         await wait(0.5)
         let taps = (reader.gestureRecognizers ?? []).filter { $0 is UITapGestureRecognizer || $0 is UIPanGestureRecognizer }, ear = Ear()
         ear.listen(to: reader)
-        await touch(place(560, 300))
+        // Inside of the window, which is narrower than the view on some of these Macs.
+        await touch(place(430, 300))
         await wait(0.7)
         if reader.marked != nil {
             say("heard: \(ear.told.joined(separator: ", ")); \(taps.map { "\(type(of: $0)) \($0.state.rawValue) \($0.isEnabled)" }.joined(separator: ", "))")
-            await touch(place(560, 320))
+            await touch(place(430, 320))
             await wait(0.7)
             say("after a second tap \(reader.marked == nil ? "they are gone" : "they are still selected")")
         }

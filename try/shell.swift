@@ -63,9 +63,15 @@ extension Try {
             await wait(2.5)
         }
         /// Whether the button to take it back is there.
-        func steps(_ desk: Desk, _ name: String) {
-            let undo = desk.strip.undoes?.canvas.undo
-            say("\(name): the button \(desk.canUndo), the page \(undo?.canUndo ?? false), groups open \(undo?.groupingLevel ?? -1), by event \(undo?.groupsByEvent ?? false), strip knows its desk \(desk.strip.desk === desk)")
+        func steps(_ desk: Desk, _ name: String) async {
+            let undo = desk.strip.undoes?.canvas.undo, own = UndoManager(), open = undo?.groupingLevel ?? -1
+            // A step is closed with the next event of the system, and here none comes along: that is so with every undo manager.
+            own.registerUndo(withTarget: self) { _ in }
+            await wait(0.5)
+            let before = own.groupingLevel
+            Meanwhile.turn()
+            await wait(0.1)
+            say("\(name): the button \(desk.canUndo), the page \(undo?.canUndo ?? false), groups open \(open), in an undo manager of its own \(before), after a turn of the loop \(undo?.groupingLevel ?? -1) and \(own.groupingLevel)")
             check(desk.canUndo, "\(name): nothing to take back after writing")
         }
 
@@ -87,7 +93,7 @@ extension Try {
             kept.zoom(closer: true)
             await wait(0.6)
             await write(kept)
-            steps(kept, "\(name), the first time")
+            await steps(kept, "\(name), the first time")
             kept.undo()
             await wait(0.6)
             check(!kept.canUndo, "\(name), the first time: there is still something to take back")
@@ -145,7 +151,7 @@ extension Try {
 
             // One can write in it, and that is kept.
             await write(low)
-            steps(low, "\(name), again")
+            await steps(low, "\(name), again")
             low.flush()
             let disk = Disk.queue.sync { Disk.drawing(book, all[5]) }.strokes.count
             check(disk == 51, "\(name): \(disk) lines on the disk and not 51")

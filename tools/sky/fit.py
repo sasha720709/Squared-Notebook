@@ -58,6 +58,9 @@ p=A+'ICloud.swift'; s=open(p).read()
 one('found = Result { try Data(contentsOf: url) }','Lazy.read(url); found = Result { try Data(contentsOf: url) }')
 one('do { try data.write(to: url, options: .atomic) } catch { failed = error }','Lazy.mine(url); do { try data.write(to: url, options: .atomic) } catch { failed = error }')
 open(p,'w').write(s)
+# Linux has no words for how long something is free.
+p=A+'Subscription.swift'
+if 'DateComponentsFormatter' in open(p).read(): s=open(p).read(); one('return DateComponentsFormatter.localizedString(from: time, unitsStyle: .full)','return "\\(time)"'); open(p,'w').write(s)
 p=A+'SquaredApp.swift'; s=open(p).read(); one('@main\n',''); open(p,'w').write(s)
 # Nothing measures words here.
 p=A+'Things.swift'; s=open(p).read(); one('    private func high(_ size: Double) -> Double {\n','    private func high(_ size: Double) -> Double { size * 1.2 }\n    private func highest(_ size: Double) -> Double {\n'); open(p,'w').write(s)
