@@ -679,9 +679,8 @@ final class Desk {
         if tool.isPen {
             painted.removeAll { $0 == new }
             painted.append(new)
-            if !quick.contains(new) {
-                // It takes the place of the one that wasn't used for longest.
-                let oldest = quick.indices.min { (painted.lastIndex(of: quick[$0]) ?? -1) < (painted.lastIndex(of: quick[$1]) ?? -1) }!
+            // It takes the place of the one that wasn't used for longest.
+            if !quick.contains(new), let oldest = quick.indices.min(by: { (painted.lastIndex(of: quick[$0]) ?? -1) < (painted.lastIndex(of: quick[$1]) ?? -1) }) {
                 quick[oldest] = new
                 UserDefaults.standard.set(quick, forKey: Kit.key("quick"))
             }
