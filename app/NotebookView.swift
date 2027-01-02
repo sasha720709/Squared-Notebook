@@ -93,11 +93,15 @@ struct NotebookView: View {
             Qwen.around.withLock { $0.open = true }
         }
         .task {
-            // The page for the answers is ready before the first question.
+            // The page for the answers is ready before the first question. To make it holds everything up for a moment: not in
+            // the middle of a line, and not without an AI.
             try? await Task.sleep(for: .seconds(1))
+            while desk.writing, !Task.isCancelled { try? await Task.sleep(for: .seconds(0.3)) }
             guard !Task.isCancelled else { return }
-            chat.answers.show(chat.turns, busy: chat.busy, doing: chat.doing)
-            chat.answers.warm()
+            if Job.answers.ready {
+                chat.answers.show(chat.turns, busy: chat.busy, doing: chat.doing)
+                chat.answers.warm()
+            }
             chat.knows = Shelf.along(id, at: desk.at, store, cloud, reading).names
         }
         .onDisappear {

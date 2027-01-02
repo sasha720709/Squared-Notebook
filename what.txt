@@ -1,10 +1,8 @@
 typing
 shell
-ramble 10 iphone
-ramble 9 key
-talk pad
-tabs
 romp 7
+ramble 13 key
+talk pad
 talk iphone
-skip
-focus fields
+edits
+spares

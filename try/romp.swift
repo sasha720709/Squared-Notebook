@@ -114,7 +114,10 @@ extension Try {
                 guard let shown = strip.view(one) else { continue }
                 let kept = Disk.queue.sync { Disk.drawing(book, one) }
                 check(shown.drawing.strokes.count == kept.strokes.count, "\(number) \(what): \(shown.drawing.strokes.count) lines are shown, \(kept.strokes.count) kept")
-                check(shown.things.count == now.things(one).count && shown.pictures.count == now.pictures(one).count, "\(number) \(what): \(shown.things.count) things and \(shown.pictures.count) pictures are shown, \(now.things(one).count) and \(now.pictures(one).count) kept")
+                // A text without a letter is only there while somebody writes in it, and isn't kept.
+                let things = shown.things.filter { !$0.blank }
+                check(things.count == shown.things.count || shown.typed, "\(number) \(what): \(shown.things.count - things.count) empty texts lie there, and nobody writes in them")
+                check(things.count == now.things(one).count && shown.pictures.count == now.pictures(one).count, "\(number) \(what): \(things.count) things and \(shown.pictures.count) pictures are shown, \(now.things(one).count) and \(now.pictures(one).count) kept")
             }
             check((try? JSONEncoder().encode(now)) != nil, "\(number) \(what): it can't be saved any more")
         }
@@ -196,7 +199,7 @@ extension Try {
                 }
                 let box = CGRect(x: dice.number(20, 600), y: dice.number(20, 900), width: 160, height: 90), kind = dice.one(Thing.Kind.allCases)
                 var new = Thing(kind, from: box.origin, to: CGPoint(x: box.maxX, y: box.maxY), color: "C42B30")
-                new.words = dice.chance(0.5) ? "Words" : ""
+                new.words = dice.chance(0.5) || kind == .text ? "Words" : ""
                 if let now = store[book], let page = now.pages.randomElement(using: &dice) { desk.lay(now.things(page) + [new], on: page) }
                 return "a thing"
             case 87: strip.page?.letGo(); return "let go"

@@ -125,13 +125,14 @@ extension Try {
                 await play([Glide(from: at, to: at, start: 0.05, long: 0.02, lift: 0)])
                 await wait(0.8)
             }
-            for (name, at) in [("first", CGPoint(x: pad ? 560 : 195, y: 560)), ("at the edge", CGPoint(x: size.width - 30, y: 560)), ("on the bar for scrolling", CGPoint(x: size.width - 12, y: 560)), ("on a file", CGPoint(x: pad ? 430 : 90, y: 300)), ("beside the title", CGPoint(x: size.width - 60, y: 150))] {
+            for (name, at) in [("first", CGPoint(x: pad ? 560 : 195, y: 560)), ("at the edge", CGPoint(x: size.width - 30, y: 560)), ("on a file", CGPoint(x: pad ? 430 : 90, y: 300)), ("beside the title", CGPoint(x: size.width - 60, y: 150))] {
                 field()?.becomeFirstResponder()
                 await wait(0.9)
                 check(field()?.isFirstResponder == true, "\(name): it can't be typed in")
                 if let one = field() { await tap(one.convert(CGPoint(x: 30, y: one.bounds.midY), to: nil)) }
                 check(field()?.isFirstResponder == true, "\(name): a tap in the field takes the keyboard away")
-                // A picture keeps the app busy for a moment; the same place is then tapped without one.
+                // A picture keeps the app busy for a moment; the same place is then tapped without one. Not on the bar for
+                // scrolling: on a Mac it takes taps itself and scrolls the page.
                 if name == "first" { shot(); await wait(0.6) }
                 await tap(at)
                 check(field()?.isFirstResponder != true, "\(name): the keyboard stays")
@@ -146,7 +147,7 @@ extension Try {
             field()?.insertText("eigen")
             await wait(1.5)
             shot()
-            await tap(CGPoint(x: size.width - 12, y: 640))
+            await tap(CGPoint(x: size.width - 30, y: 640))
             check(field()?.isFirstResponder != true && field()?.text == "eigen", "with results: the keyboard stays, or the word is gone: \(field()?.text ?? "nothing")")
             shot()
             sheet("without an AI")
