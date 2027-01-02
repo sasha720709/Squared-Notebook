@@ -760,6 +760,17 @@ final class NewTests: HandsCase {
         XCTAssertTrue(third.words.contains("turned"), "what was typed on the turned iPad is lost: \(third.words)"); XCTAssertEqual(third.box.width, second.box.width, accuracy: 2); here("writing in a note")
     }
 
+    /// A long line is typed and pulled at its edge while the keyboard is up. Its letters keep their size.
+    func testNewTextWhileWriting() {
+        begin(); make("Notebook", "Words"); any("tool-text").tap(); at(0.3, 0.3).tap(); guard app.keyboards.firstMatch.waitForExistence(timeout: 5) else { shot("no-keyboard"); return XCTFail("no keyboard for words") }
+        func text() -> (box: CGRect, letters: Double, words: String) { laid("Words").first { $0["kind"] as? String == "text" }.map { (box($0), ($0["letters"] as? NSNumber)?.doubleValue ?? 0, $0["words"] as? String ?? "") } ?? (.zero, 0, "") }
+        app.typeText("A"); at(0.9, 0.6).tap(); Thread.sleep(forTimeInterval: 1.2); let first = text(); note("first \(first)"); at(0.305, 0.305).tap(); Thread.sleep(forTimeInterval: 1); if !app.keyboards.firstMatch.exists { at(0.305, 0.305).tap(); Thread.sleep(forTimeInterval: 1.2) }
+        guard app.keyboards.firstMatch.exists else { shot("not-in-it"); return XCTFail("a tap doesn't lead into the words") }; app.typeText(" long line of words to pull"); shot("typed"); let hand = any("holder").frame, size = app.windows.firstMatch.frame.size; note("in the hand at \(hand)")
+        guard hand.width > 50 else { return XCTFail("nothing is in the hand: \(hand)") }
+        let from = (Double((hand.minX + 1) / size.width), Double(hand.midY / size.height)); line2(from, (from.0 + 0.1, from.1 + 0.08)); shot("pulled"); if app.keyboards.firstMatch.exists { app.typeText(" more") } else { note("the keyboard went away") }; shot("typed-again"); at(0.9, 0.6).tap(); Thread.sleep(forTimeInterval: 1.2); let last = text(); note("last \(last)"); shot("beside")
+        XCTAssertEqual(last.letters, first.letters, accuracy: first.letters * 0.1, "the letters got another size"); XCTAssertTrue(last.words.contains("A") && last.words.contains("pull"), "words are lost: \(last.words)"); here("words pulled while writing")
+    }
+
     /// The app stands still while a notebook slides in. Afterwards one tap has to lead out of it.
     private func heldUp(_ rounds: Int) {
         executionTimeAllowance = 2400; begin("sk-ant-demo"); let phone = UIDevice.current.userInterfaceIdiom == .phone, file = ["-import", "/tmp/night/files/Homework 3.pdf"]
