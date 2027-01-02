@@ -47886,6 +47886,52 @@
           }
         }
       }
+    },
+    "What Claude looks at goes through our server to Anthropic." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "То, что смотрит Claude, идёт через наш сервер в Anthropic."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מה ש-Claude רואה עובר דרך השרת שלנו אל Anthropic."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ما يطّلع عليه Claude يمرّ عبر خادمنا إلى Anthropic."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was Claude sich ansieht, geht über unseren Server an Anthropic."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce que Claude consulte passe par notre serveur vers Anthropic."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo que Claude mira pasa por nuestro servidor hasta Anthropic."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quello che Claude guarda passa dal nostro server ad Anthropic."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
