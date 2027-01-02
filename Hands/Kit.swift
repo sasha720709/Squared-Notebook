@@ -171,13 +171,13 @@ class HandsCase: XCTestCase {
             return (unsafeBitCast(class_getMethodImplementation(object_getClass(object), selector)!, to: type), selector)
         }
         func alloc(_ name: String) -> AnyObject { (NSClassFromString(name)! as AnyObject).perform(NSSelectorFromString("alloc")).takeUnretainedValue() }
-        let size = app.windows.firstMatch.frame.size
+        let place = app.windows.firstMatch.frame   // a small window doesn't begin at the corner of the screen
         var record = alloc("XCSynthesizedEventRecord")
         let named = call(record, "initWithName:interfaceOrientation:", Named.self)
         record = named.0(record, named.1, "touch", XCUIDevice.shared.orientation == .landscapeLeft ? 3 : 1)
         let add = call(record, "addPointerEventPath:", Add.self)
         for (n, points) in fingers.enumerated() {
-            let seconds = each.indices.contains(n) ? each[n] : seconds, wait = Double(n) * late, corners = points.map { CGPoint(x: $0.0 * size.width, y: $0.1 * size.height) }
+            let seconds = each.indices.contains(n) ? each[n] : seconds, wait = Double(n) * late, corners = points.map { CGPoint(x: place.minX + $0.0 * place.width, y: place.minY + $0.1 * place.height) }
             guard let first = corners.first else { continue }
             var path = alloc("XCPointerEventPath")
             let start = call(path, "initForTouchAtPoint:offset:", Start.self)

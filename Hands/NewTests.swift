@@ -448,7 +448,7 @@ final class NewTests: HandsCase {
     }
     private var pins: [XCUIElement] { app.descendants(matching: .any).matching(identifier: "comment").allElementsBoundByIndex }
     private func pin(_ words: String) -> XCUIElement { app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'comment' AND label CONTAINS %@", words)).firstMatch }
-    private func share(_ one: XCUIElement) -> (Double, Double) { let f = one.frame, size = app.windows.firstMatch.frame.size; return (Double(f.midX / size.width), Double(f.midY / size.height)) }
+    private func share(_ one: XCUIElement) -> (Double, Double) { let f = one.frame, all = app.windows.firstMatch.frame; return (Double((f.midX - all.minX) / all.width), Double((f.midY - all.minY) / all.height)) }
 
     func testNewComments() {
         begin("sk-ant-demo"); errand("Put the comment in the bar"); again(); make("Notebook", "Waves"); word(0.2, 0.3, 0.4); tap("Comment"); shot("tool")
